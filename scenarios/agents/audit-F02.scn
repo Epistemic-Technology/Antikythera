@@ -1,0 +1,1665 @@
+# Independent audit of batch F02: opponent counts, commanders, attacked players and reworded cards.
+
+# Klauth's Will
+
+# "deals X damage to each creature without flying": your own too, fliers spared.
+scenario "F02: Klauth's Will burns every creature without flying" {
+  battlefield A: 6 "Mountain", 2 "Forest", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Hill Giant", "Wind Drake", "Raging Goblin"
+  hand A: "Klauth's Will"
+  turn 1 A: cast "Klauth's Will" mode 1 x 2
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Raging Goblin"
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Wind Drake"
+  assert damage "Wind Drake" 0
+  assert damage "Serra Angel" 0
+  assert life B 20
+}
+
+# "If you control a commander as you cast this spell, you may choose both": no commander here (CR 700.2).
+scenario "F02: Klauth's Will can't take both modes without a commander" {
+  battlefield A: 6 "Mountain", 2 "Forest", "Isamaru, Hound of Konda"
+  battlefield B: "Sol Ring"
+  hand A: "Klauth's Will"
+  illegal turn 1 A: cast "Klauth's Will" mode 3 x 1 targeting "Sol Ring"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Sol Ring"
+}
+
+# "up to X target": fewer than X may be chosen (CR 601.2c); your own aren't touched.
+scenario "F02: Klauth's Will may destroy fewer than X" {
+  battlefield A: 6 "Mountain", 2 "Forest", "Mind Stone"
+  battlefield B: "Sol Ring", "Hill Giant"
+  hand A: "Klauth's Will"
+  turn 1 A: cast "Klauth's Will" mode 2 x 3 targeting "Sol Ring"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Sol Ring"
+  assert battlefield A contains "Mind Stone"
+  assert damage "Hill Giant" 0
+}
+
+scenario "F02: Klauth's Will with X 1 can't take two targets" {
+  battlefield A: 6 "Mountain", 2 "Forest"
+  battlefield B: "Sol Ring", "Mind Stone"
+  hand A: "Klauth's Will"
+  illegal turn 1 A: cast "Klauth's Will" mode 2 x 1 targeting "Sol Ring", "Mind Stone"
+  run_to turn 1 begin_combat
+}
+
+scenario "F02: Klauth's Will can't smash a plain creature" {
+  battlefield A: 6 "Mountain", 2 "Forest"
+  battlefield B: "Hill Giant", "Sol Ring"
+  hand A: "Klauth's Will"
+  illegal turn 1 A: cast "Klauth's Will" mode 2 x 1 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+# The land cycle
+
+scenario "F02: Training Center makes blue or red, no other" {
+  battlefield A: "Training Center"
+  hand A: "Shock", "Opt", "Giant Growth"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: check can_cast "Opt"
+  turn 1 A: check cannot_cast "Giant Growth"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Luxury Suite makes black or red, no other" {
+  battlefield A: "Luxury Suite"
+  hand A: "Shock", "Fatal Push", "Opt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: check can_cast "Fatal Push"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Spire Garden makes red or green, no other" {
+  battlefield A: "Spire Garden", "Grizzly Bears"
+  hand A: "Shock", "Giant Growth", "Opt"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: check can_cast "Giant Growth"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Vault of Champions makes white or black, no other" {
+  battlefield A: "Vault of Champions"
+  battlefield B: "Grizzly Bears"
+  hand A: "Healing Salve", "Fatal Push", "Opt"
+  turn 1 A: check can_cast "Healing Salve"
+  turn 1 A: check can_cast "Fatal Push"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Bountiful Promenade makes green or white, no other" {
+  battlefield A: "Bountiful Promenade", "Grizzly Bears"
+  hand A: "Healing Salve", "Giant Growth", "Opt"
+  turn 1 A: check can_cast "Healing Salve"
+  turn 1 A: check can_cast "Giant Growth"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 begin_combat
+}
+
+# Namor
+
+scenario "F02: Namor makes a Merfolk for a noncreature spell only" {
+  battlefield A: "Namor, Atlantean King", 3 "Mountain"
+  battlefield B: 1 "Mountain"
+  hand A: "Raging Goblin", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Merfolk"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Merfolk"
+  assert pt "Merfolk" 1 1
+  assert is "Merfolk" blue
+}
+
+# "a player who has more life than you" is part of the event, not an intervening if (CR 603.4): not checked again.
+scenario "F02: Namor's boost isn't checked again as it resolves" {
+  life A 10
+  life B 11
+  battlefield A: "Namor, Atlantean King", "Grizzly Bears", 1 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Namor, Atlantean King", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  # 11 - 3 - 2 - 4
+  assert life B 2
+}
+
+# Attacking a planeswalker isn't attacking the player (CR 508.3a); others there aren't boosted.
+scenario "F02: Namor boosts only creatures attacking that player" {
+  life A 10
+  battlefield A: "Namor, Atlantean King", "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Namor, Atlantean King", "Grizzly Bears", "Hill Giant" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 4
+  assert power "Hill Giant" 3
+  assert power "Namor, Atlantean King" 2
+  assert power "Raging Goblin" 1
+  run_to turn 2 upkeep
+  assert power "Grizzly Bears" 2
+}
+scenario "F02: Namor attacking a planeswalker doesn't boost" {
+  life A 10
+  battlefield A: "Namor, Atlantean King", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Namor, Atlantean King" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 2
+}
+
+# Food Chain
+
+# A token's mana value is 0 (CR 202.3a): one mana.
+scenario "F02: Food Chain gets one mana from a token" {
+  battlefield A: "Food Chain", "Soldier"
+  hand A: "Llanowar Elves"
+  turn 1 A: activate "Food Chain"
+  turn 1 A: choose green
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A lacks "Soldier"
+  assert exile A count 0
+}
+scenario "F02: Food Chain's one mana from a token doesn't pay for two" {
+  battlefield A: "Food Chain", "Soldier"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+}
+# "Spend this mana only to cast creature spells."
+scenario "F02: Food Chain's mana casts no instant" {
+  battlefield A: "Food Chain", "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Food Chain"
+  turn 1 A: choose red
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+}
+# Ruling: the mana may pay additional costs such as kicker.
+scenario "F02: Food Chain's mana pays a kicker" {
+  battlefield A: "Food Chain", "Raging Goblin", "Grizzly Bears"
+  hand A: "Goblin Bushwhacker"
+  turn 1 A: activate "Food Chain" sacrificing "Raging Goblin"
+  turn 1 A: choose red
+  turn 1 A: cast "Goblin Bushwhacker" kicked
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Bushwhacker"
+  assert has "Grizzly Bears" haste
+  assert exile A contains "Raging Goblin"
+}
+# "a creature you control", and the exile is a cost: nothing to exile, no mana.
+scenario "F02: Food Chain needs a creature of yours" {
+  battlefield A: "Food Chain"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Food Chain"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+}
+# "any one color": all four mana the same, so not Serra Angel's from a red choice.
+scenario "F02: Food Chain's mana is of one color" {
+  battlefield A: "Food Chain", "Hill Giant"
+  hand A: "Watchwolf"
+  turn 1 A: activate "Food Chain"
+  turn 1 A: choose green
+  turn 1 A: check cannot_cast "Watchwolf"
+  run_to turn 1 begin_combat
+}
+
+# Super State
+
+scenario "F02: Super State sets the base, counters add" {
+  battlefield A: 7 "Mountain", "Raging Goblin" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Super State"
+  turn 1 A: cast "Super State" targeting "Raging Goblin"
+  run_to turn 1 begin_combat
+  assert pt "Raging Goblin" 10 10
+  assert has "Raging Goblin" flying
+  assert has "Raging Goblin" first_strike
+  assert has "Raging Goblin" trample
+  assert has "Raging Goblin" haste
+}
+scenario "F02: Super State enchants only your creature" {
+  battlefield A: 7 "Mountain", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  hand A: "Super State"
+  illegal turn 1 A: cast "Super State" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Super State tramples in the first strike step" {
+  battlefield A: "Grizzly Bears", "Super State" on "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  turn 1 first_strike_damage A: assign "Grizzly Bears" to "Wind Drake" 2, player B 7
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Wind Drake"
+}
+
+# Shredder
+
+# 20 - 5 = 15, half rounded up is 8 (tested); 21 - 5 = 16, half is 8.
+scenario "F02: Shredder halves an even life total" {
+  life B 21
+  battlefield A: "Shredder, Shadow Master"
+  turn 1 A: attack "Shredder, Shadow Master"
+  run_to turn 1 postcombat_main
+  assert life B 8
+  assert life A 20
+}
+# Rounded up: 1 life left loses 1 (CR 107.1a).
+scenario "F02: Shredder's last point is lost too" {
+  life B 6
+  battlefield A: "Shredder, Shadow Master"
+  turn 1 A: attack "Shredder, Shadow Master"
+  run_to end
+  assert winner A
+}
+scenario "F02: Shredder blocked takes no life" {
+  battlefield A: "Shredder, Shadow Master"
+  battlefield B: "Raging Goblin", "Jace Beleren"
+  turn 1 A: attack "Shredder, Shadow Master"
+  turn 1 B: block "Shredder, Shadow Master" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "F02: Shredder hitting a planeswalker takes no life" {
+  battlefield A: "Shredder, Shadow Master"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Shredder, Shadow Master" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 1 "Shredder, Shadow Master"
+  assert graveyard B contains "Jace Beleren"
+}
+
+# Woodvine Elemental
+
+scenario "F02: Woodvine Elemental with two lands revealed" {
+  battlefield A: "Woodvine Elemental"
+  library A: 3 "Forest"
+  library B: 3 "Island"
+  turn 1 A: attack "Woodvine Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 1
+  assert hand B count 1
+}
+# "attacking creatures you control": not one that stayed home; one nonland card, the opponent's.
+scenario "F02: Woodvine Elemental boosts attackers only" {
+  battlefield A: "Woodvine Elemental", "Grizzly Bears", "Hill Giant"
+  library A: 3 "Forest"
+  library B: "Shock", 3 "Island"
+  turn 1 A: attack "Woodvine Elemental", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert pt "Woodvine Elemental" 5 5
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 3 3
+  assert hand B contains "Shock"
+  run_to turn 2 upkeep
+  assert pt "Woodvine Elemental" 4 4
+}
+# The Elemental gone, the other attackers still get it (CR 113.7a).
+scenario "F02: Woodvine Elemental's parley survives it" {
+  battlefield A: "Woodvine Elemental", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Shock", 3 "Forest"
+  library B: "Shock", 3 "Island"
+  turn 1 A: attack "Woodvine Elemental", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Murder" targeting "Woodvine Elemental"
+  run_to turn 1 declare_blockers
+  assert pt "Grizzly Bears" 4 4
+  assert graveyard A contains "Woodvine Elemental"
+}
+
+# Mirkwood Trapper
+
+# Ruling: attacking a planeswalker you control but not you, the last ability still triggers.
+scenario "F02: Mirkwood Trapper when only its planeswalker is attacked" {
+  battlefield A: "Mirkwood Trapper", "Jace Beleren" with 3 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant" at "Jace Beleren"
+  turn 2 declare_attackers B: choose "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 5
+  assert power "Grizzly Bears" 2
+  assert toughness "Hill Giant" 3
+}
+scenario "F02: Mirkwood Trapper attacked itself and its planeswalker" {
+  battlefield A: "Mirkwood Trapper", "Jace Beleren" with 3 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant"
+  turn 2 A: trigger "Mirkwood Trapper" targeting "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 3
+  assert power "Grizzly Bears" 0
+}
+scenario "F02: Mirkwood Trapper targets only an attacker" {
+  battlefield A: "Mirkwood Trapper"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: trigger "Mirkwood Trapper" targeting "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert power "Grizzly Bears" 0
+  assert power "Hill Giant" 3
+}
+# The attacking player, not Trapper's controller, chooses (here A attacks with two and picks).
+scenario "F02: Mirkwood Trapper's attacker choice among two" {
+  battlefield A: "Mirkwood Trapper", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert power "Hill Giant" 5
+  assert power "Grizzly Bears" 2
+}
+
+# The Golem of Vulshok Factory: X/X by its charge counters
+
+scenario "F02: Vulshok Factory's Golem is as big as the counters and has haste" {
+  battlefield A: "Vulshok Factory" with 3 charge, 3 "Mountain"
+  turn 1 A: activate "Vulshok Factory" ability 2
+  turn 1 A: attack "Golem"
+  run_to turn 1 postcombat_main
+  assert pt "Golem" 3 3
+  assert is "Golem" artifact
+  assert life B 17
+  assert graveyard A contains "Vulshok Factory"
+}
+scenario "F02: Vulshok Factory without counters makes a Golem that dies" {
+  battlefield A: "Vulshok Factory", 3 "Mountain"
+  turn 1 A: activate "Vulshok Factory" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Golem"
+  assert graveyard A contains "Vulshok Factory"
+}
+
+# Arwen
+
+scenario "F02: Arwen helps tokens, not the opponent's creatures or herself" {
+  battlefield A: "Arwen, Weaver of Hope", 2 "Plains", 3 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Raise the Alarm"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Raise the Alarm"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert pt all "Soldier" 2 2
+  assert pt B "Grizzly Bears" 2 2
+  assert counters "Arwen, Weaver of Hope" +1/+1 0
+}
+# Ruling: her toughness as the creature enters.
+scenario "F02: Arwen's toughness as the creature enters" {
+  battlefield A: "Arwen, Weaver of Hope", 3 "Forest"
+  hand A: "Grizzly Bears", "Giant Growth"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Giant Growth" targeting "Arwen, Weaver of Hope" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+# Ruling: entering at the same time, no counters.
+scenario "F02: Arwen entering with another creature gives it nothing" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Arwen, Weaver of Hope", "Grizzly Bears"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Arwen, Weaver of Hope"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+# "additional": on top of a creature's own counters.
+scenario "F02: Arwen's counters are additional" {
+  battlefield A: "Arwen, Weaver of Hope", 4 "Forest"
+  hand A: "Servant of the Scale", "Mind Stone"
+  turn 1 A: cast "Servant of the Scale"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert counters "Servant of the Scale" +1/+1 2
+  assert counters "Mind Stone" +1/+1 0
+}
+scenario "F02: Arwen cast alone enters without counters" {
+  battlefield A: 3 "Forest"
+  hand A: "Arwen, Weaver of Hope"
+  turn 1 A: cast "Arwen, Weaver of Hope"
+  run_to turn 1 begin_combat
+  assert pt "Arwen, Weaver of Hope" 2 1
+}
+
+# Skyboon Evangelist
+
+scenario "F02: Skyboon Evangelist supports up to six others" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Raging Goblin"
+  hand A: "Skyboon Evangelist"
+  turn 1 A: cast "Skyboon Evangelist"
+  turn 1 A: trigger "Skyboon Evangelist" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Raging Goblin" +1/+1 0
+  assert counters "Skyboon Evangelist" +1/+1 0
+}
+scenario "F02: Skyboon Evangelist can't support itself" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  hand A: "Skyboon Evangelist"
+  turn 1 A: cast "Skyboon Evangelist"
+  illegal turn 1 A: trigger "Skyboon Evangelist" targeting "Skyboon Evangelist"
+  run_to turn 1 begin_combat
+  assert counters "Skyboon Evangelist" +1/+1 0
+}
+# "a counter": any kind; "attacks one of your opponents": not a planeswalker.
+scenario "F02: Skyboon Evangelist counts any counter, and only players attacked" {
+  battlefield A: "Skyboon Evangelist", "Hill Giant" with 1 -1/-1, "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert has "Hill Giant" flying
+  assert has not "Grizzly Bears" flying
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" flying
+}
+scenario "F02: Skyboon Evangelist doesn't lift a creature attacking you" {
+  battlefield A: "Skyboon Evangelist"
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert has not "Grizzly Bears" flying
+}
+
+# Quintorius
+
+# Ruling: several cards at once, one trigger; the opponent does it, "leave" however.
+scenario "F02: Quintorius makes one Spirit for a graveyard exiled at once" {
+  battlefield A: "Quintorius, History Chaser"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Hill Giant", "Shock", "Forest"
+  graveyard B: "Shock"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+  assert pt "Spirit" 3 2
+  assert is "Spirit" red
+  assert is "Spirit" white
+}
+scenario "F02: Quintorius ignores the opponent's graveyard" {
+  battlefield A: "Quintorius, History Chaser", "Tormod's Crypt"
+  graveyard B: "Shock"
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Spirit"
+}
+scenario "F02: Quintorius sees a flashback card leave" {
+  battlefield A: "Quintorius, History Chaser", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+}
+# "If you do": no discard, no cards, no mill.
+scenario "F02: Quintorius without a discard does nothing" {
+  battlefield A: "Quintorius, History Chaser"
+  hand A: "Hill Giant"
+  library A: 6 "Island"
+  turn 1 A: activate "Quintorius, History Chaser" ability 1
+  turn 1 A: decline "Quintorius, History Chaser"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A count 0
+  assert counters "Quintorius, History Chaser" loyalty 6
+}
+scenario "F02: Quintorius with an empty hand does nothing" {
+  battlefield A: "Quintorius, History Chaser"
+  library A: 6 "Island"
+  turn 1 A: activate "Quintorius, History Chaser" ability 1
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard A count 0
+}
+scenario "F02: Quintorius arms your Spirits until end of turn" {
+  battlefield A: "Quintorius, History Chaser", "3/2 red and white Spirit creature", "Grizzly Bears"
+  battlefield B: "Wall of Air"
+  turn 1 A: activate "Quintorius, History Chaser" ability 2
+  turn 1 A: attack "Spirit", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert untapped "Spirit"
+  assert tapped "Grizzly Bears"
+  assert counters "Quintorius, History Chaser" loyalty 1
+  run_to turn 2 upkeep
+  assert has not "Spirit" double_strike
+}
+
+# Black Widow
+
+scenario "F02: Black Widow blocked or at a planeswalker draws nothing" {
+  battlefield A: "Black Widow, Intel Expert"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Black Widow, Intel Expert" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 0
+}
+scenario "F02: Black Widow defending: first strike, and no cards" {
+  battlefield A: "Black Widow, Intel Expert"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Black Widow, Intel Expert"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Black Widow, Intel Expert"
+  assert hand A count 0
+}
+
+# Minsc & Boo
+
+scenario "F02: Minsc enters with Boo, and makes another each upkeep of yours" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Minsc & Boo, Timeless Heroes"
+  turn 1 A: cast "Minsc & Boo, Timeless Heroes"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Boo"
+  assert pt "Boo" 1 1
+  assert has "Boo" trample
+  assert has "Boo" haste
+  assert is "Boo" legendary
+  assert is "Boo" "Hamster"
+  assert is "Boo" red
+  run_to turn 2 draw
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Boo"
+}
+scenario "F02: Minsc's Boo may be declined" {
+  battlefield A: "Minsc & Boo, Timeless Heroes"
+  start turn 1 A upkeep
+  turn 1 upkeep A: decline "Minsc & Boo, Timeless Heroes"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Boo"
+}
+scenario "F02: Minsc's counters go on a creature with trample or haste" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Raging Goblin", "Grizzly Bears"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 1 targeting "Raging Goblin"
+  run_to turn 1 begin_combat
+  assert pt "Raging Goblin" 4 4
+  assert counters "Minsc & Boo, Timeless Heroes" loyalty 4
+}
+scenario "F02: Minsc's counters not on a creature with neither" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Raging Goblin", "Grizzly Bears"
+  illegal turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Minsc's +1 needs no target" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Raging Goblin"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 1 targeting none
+  run_to turn 1 begin_combat
+  assert pt "Raging Goblin" 1 1
+  assert counters "Minsc & Boo, Timeless Heroes" loyalty 4
+}
+# X is the power as it last existed: counters count (CR 608.2h).
+scenario "F02: Minsc throws a grown Boo at a creature and draws as many" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Boo" with 3 +1/+1
+  battlefield B: "Craw Wurm"
+  library A: 6 "Island"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+  assert hand A count 4
+  assert counters "Minsc & Boo, Timeless Heroes" loyalty 1
+}
+# A changeling is a Hamster (CR 702.73a).
+scenario "F02: Minsc throwing a changeling draws" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Woodland Changeling"
+  library A: 6 "Island"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand A count 2
+}
+# Ruling: an illegal target as it resolves, no cards. (Zulaport Cutthroat's trigger marks the moment
+# after the sacrifice, with the reflexive trigger on the stack.)
+scenario "F02: Minsc's target gone, no cards" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Woodland Changeling", "Zulaport Cutthroat"
+  battlefield B: "Hill Giant", 1 "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 6 "Island"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: choose "Woodland Changeling"
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Zulaport Cutthroat"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Woodland Changeling"
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 0
+  assert life B 19
+}
+# "that creature": the one sacrificed to the ability, not one sacrificed in response to the reflexive trigger (CR 603.12).
+scenario "F02: Minsc remembers which creature was thrown" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Hill Giant", "Woodland Changeling", "Zulaport Cutthroat", 1 "Swamp"
+  hand A: "Village Rites"
+  library A: 6 "Island"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting player B
+  turn 1 A: cast "Village Rites" sacrificing "Woodland Changeling" in response to trigger "Zulaport Cutthroat"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Woodland Changeling"
+  # 3 from Hill Giant, 1 for each creature that died
+  assert life B 15
+  # the two of Village Rites
+  assert hand A count 2
+}
+scenario "F02: Minsc with nothing to sacrifice does nothing" {
+  start turn 1 A precombat_main
+  battlefield A: "Minsc & Boo, Timeless Heroes"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Minsc & Boo, Timeless Heroes" loyalty 1
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+# Wolfcaller's Howl
+
+# Ruling: the number as the ability resolves.
+scenario "F02: Wolfcaller's Howl counts hands as it resolves" {
+  battlefield A: "Wolfcaller's Howl"
+  battlefield B: 1 "Mountain"
+  hand A: 5 "Island"
+  hand B: 3 "Island", "Shock"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Shock" targeting player A
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Wolf"
+}
+scenario "F02: Wolfcaller's Howl only in your upkeep" {
+  battlefield A: "Wolfcaller's Howl"
+  hand B: 6 "Island"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Wolf"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Wolf"
+  assert pt "Wolf" 2 2
+  assert is "Wolf" green
+}
+
+# Sins of the Father
+
+scenario "F02: Sins of the Father, chapter by chapter" {
+  battlefield A: 4 "Swamp", 1 "Mountain", "Elite Vanguard"
+  battlefield B: "Soldier", "Hill Giant", "Grizzly Bears"
+  hand A: "Sins of the Father"
+  turn 1 A: cast "Sins of the Father"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Soldier"
+  assert battlefield A contains "Elite Vanguard"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Klingon Warrior"
+  assert pt "Klingon Warrior" 2 1
+  assert has "Klingon Warrior" haste
+  assert battlefield B lacks "Klingon Warrior"
+}
+scenario "F02: Sins of the Father spares a token" {
+  battlefield A: 4 "Swamp", 1 "Mountain"
+  battlefield B: "Soldier"
+  hand A: "Sins of the Father"
+  turn 1 A: cast "Sins of the Father"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Soldier"
+}
+# "target player": your own graveyard; the opponent still loses the life, and the Saga goes after III.
+scenario "F02: Sins of the Father exiles your own graveyard" {
+  battlefield A: "Sins of the Father" with 2 lore
+  graveyard A: "Hill Giant", "Grizzly Bears", "Raging Goblin", "Shock"
+  graveyard B: "Craw Wurm"
+  turn 1 precombat_main A: trigger "Sins of the Father" targeting player A
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 20
+  assert exile A count 4
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Sins of the Father"
+}
+
+# Inniaz
+
+scenario "F02: Inniaz pumps attacking fliers only" {
+  battlefield A: "Inniaz, the Gale Force", "Grizzly Bears", "Wind Drake", 3 "Plains"
+  turn 1 A: attack "Inniaz, the Gale Force", "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Inniaz, the Gale Force"
+  run_to turn 1 declare_blockers
+  assert pt "Inniaz, the Gale Force" 5 5
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Wind Drake" 2 2
+}
+# Rulings: once however many; a given attacker leaves combat, still tapped; it lasts.
+scenario "F02: Inniaz gives away an attacker for good" {
+  battlefield A: "Inniaz, the Gale Force", 2 "Wind Drake", "Serra Angel", "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  turn 1 A: attack "Inniaz, the Gale Force", "Wind Drake", "Wind Drake", "Serra Angel"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert battlefield B contains 1 "Serra Angel"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 2 "Wind Drake"
+  assert battlefield B contains 1 "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield B contains 1 "Serra Angel"
+  assert battlefield A contains 1 "Hill Giant"
+}
+# Ruling: if a player controls no nonland permanents, the player to their left gains nothing; the other half still happens.
+scenario "F02: Inniaz when the opponent has only lands" {
+  battlefield A: "Inniaz, the Gale Force", 2 "Wind Drake", "Ornithopter"
+  battlefield B: 2 "Mountain"
+  turn 1 A: attack "Inniaz, the Gale Force", "Wind Drake", "Wind Drake"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Ornithopter"
+  assert battlefield B contains 2 "Mountain"
+  assert life B 12
+}
+# Ruling: it resolves though the attackers have left.
+scenario "F02: Inniaz's trigger needs no fliers left" {
+  battlefield A: "Inniaz, the Gale Force", 2 "Wind Drake", "Ornithopter"
+  battlefield B: "Hill Giant", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Inniaz, the Gale Force", "Wind Drake", "Wind Drake"
+  turn 1 declare_attackers B: cast "Murder" targeting "Inniaz, the Gale Force"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Ornithopter"
+  assert battlefield A contains 1 "Hill Giant"
+}
+scenario "F02: Inniaz ignores the opponent's three fliers" {
+  battlefield A: "Inniaz, the Gale Force"
+  battlefield B: 3 "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Wind Drake", "Wind Drake", "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Inniaz, the Gale Force"
+  assert battlefield B contains 3 "Wind Drake"
+}
+
+# Road of Return
+
+scenario "F02: Road of Return entwined still returns the card" {
+  battlefield A: 4 "Forest"
+  graveyard A: "Mind Stone"
+  hand A: "Road of Return"
+  turn 1 A: cast "Road of Return" mode 3 targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert hand A contains "Mind Stone"
+  assert tapped_count "Forest" 4
+}
+scenario "F02: Road of Return needs a permanent card" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Shock", "Mind Stone"
+  hand A: "Road of Return"
+  illegal turn 1 A: cast "Road of Return" mode 1 targeting "Shock"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Road of Return needs your graveyard" {
+  battlefield A: 2 "Forest"
+  graveyard A: "Mind Stone"
+  graveyard B: "Hill Giant"
+  hand A: "Road of Return"
+  illegal turn 1 A: cast "Road of Return" mode 1 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+# Juju Bubble
+
+# The trigger resolves before the spell (CR 603.3b).
+scenario "F02: Juju Bubble pops for a spell, before it resolves" {
+  start turn 1 A precombat_main
+  battlefield A: "Juju Bubble", 1 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check graveyard A contains "Juju Bubble"
+  turn 1 A: check life B 20
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+scenario "F02: Juju Bubble ignores the opponent's cards" {
+  battlefield A: "Juju Bubble", 3 "Island"
+  battlefield B: 1 "Mountain"
+  hand B: "Shock", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Juju Bubble"
+}
+# Ruling: from anywhere.
+scenario "F02: Juju Bubble pops for a flashback spell" {
+  start turn 1 A precombat_main
+  battlefield A: "Juju Bubble", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Juju Bubble"
+}
+# CR 702.24a: {1} for each age counter; unpaid, sacrificed.
+scenario "F02: Juju Bubble's upkeep grows" {
+  battlefield A: "Juju Bubble", 1 "Island"
+  run_to turn 1 precombat_main
+  assert counters "Juju Bubble" age 1
+  assert tapped "Island"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Juju Bubble"
+}
+
+# Loyal Subordinate, Loyal Drake
+
+scenario "F02: Loyal Subordinate has menace" {
+  battlefield A: "Loyal Subordinate"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Loyal Subordinate"
+  illegal turn 1 B: block "Loyal Subordinate" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+scenario "F02: Loyal Drake isn't satisfied by a legendary creature" {
+  battlefield A: "Loyal Drake", "Loyal Subordinate", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 20
+}
+
+# Grenzo's Ruffians
+
+# Rulings: melee triggers on a planeswalker but counts opponents attacked by any creature.
+scenario "F02: Grenzo's Ruffians at a planeswalker alone get nothing" {
+  battlefield A: "Grenzo's Ruffians"
+  battlefield B: "Jace Beleren" with 1 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grenzo's Ruffians" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert pt "Grenzo's Ruffians" 2 2
+}
+scenario "F02: Grenzo's Ruffians count a player another creature attacked" {
+  battlefield A: "Grenzo's Ruffians", 2 "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 1 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grenzo's Ruffians" at "Jace Beleren", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert pt "Grenzo's Ruffians" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grenzo's Ruffians" 2 2
+  assert life B 16
+}
+
+# Curse of Verbosity
+
+scenario "F02: Curse of Verbosity: a planeswalker attacked is no attack on the player" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Curse of Verbosity"
+  turn 1 A: cast "Curse of Verbosity" targeting player B
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+scenario "F02: Curse of Verbosity: once for several attackers" {
+  battlefield A: 2 "Grizzly Bears", "Hill Giant", 3 "Island"
+  hand A: "Curse of Verbosity"
+  turn 1 A: cast "Curse of Verbosity" targeting player B
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+# Ruling: no creature attacking as it resolves, only the Curse's controller draws.
+scenario "F02: Curse of Verbosity on yourself, the attacker killed" {
+  battlefield A: 3 "Island", 1 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of Verbosity", "Lightning Bolt"
+  turn 1 A: cast "Curse of Verbosity" targeting player A
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+  # only the turn's draw
+  assert hand B count 1
+}
+
+# Azra Bladeseeker
+
+scenario "F02: Azra Bladeseeker declined" {
+  battlefield A: 3 "Mountain"
+  hand A: "Azra Bladeseeker", "Hill Giant"
+  turn 1 A: cast "Azra Bladeseeker"
+  turn 1 A: decline "Azra Bladeseeker"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+  assert graveyard A count 0
+}
+scenario "F02: Azra Bladeseeker with an empty hand draws nothing" {
+  battlefield A: 3 "Mountain"
+  hand A: "Azra Bladeseeker"
+  turn 1 A: cast "Azra Bladeseeker"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+# Hired Giant
+
+scenario "F02: Hired Giant's search declined" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hired Giant"
+  library B: "Shock", "Forest"
+  turn 1 A: cast "Hired Giant"
+  turn 1 B: decline "Hired Giant"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert library B count 2
+}
+# Any land card; Spire Garden still enters tapped, its player having one opponent.
+scenario "F02: Hired Giant finds a nonbasic land, which enters as it would" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hired Giant"
+  library A: "Forest", "Island"
+  library B: "Shock", "Forest", "Spire Garden"
+  turn 1 A: cast "Hired Giant"
+  turn 1 B: choose "Spire Garden"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Spire Garden"
+  assert tapped "Spire Garden"
+  assert battlefield B count 1
+  assert library A count 2
+}
+
+# Will of the Mardu
+
+scenario "F02: Will of the Mardu damages by your creatures as it resolves" {
+  battlefield A: 3 "Plains", 2 "Plains", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant", 1 "Mountain"
+  hand A: "Will of the Mardu"
+  hand B: "Shock"
+  turn 1 A: cast "Will of the Mardu" mode 2 targeting "Hill Giant"
+  turn 1 B: cast "Shock" targeting oldest "Grizzly Bears" in response to "Will of the Mardu"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 1
+}
+scenario "F02: Will of the Mardu counts your own creatures when you are the target" {
+  battlefield A: 3 "Plains", 2 "Grizzly Bears", "Hill Giant"
+  battlefield B: "Raging Goblin"
+  hand A: "Will of the Mardu"
+  turn 1 A: cast "Will of the Mardu" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Warrior"
+  assert pt all "Warrior" 1 1
+  assert is any "Warrior" red
+}
+scenario "F02: Will of the Mardu: one mode without a commander" {
+  battlefield A: 3 "Plains", 2 "Grizzly Bears"
+  battlefield B: "Raging Goblin"
+  hand A: "Will of the Mardu"
+  illegal turn 1 A: cast "Will of the Mardu" mode 3 targeting player B, "Raging Goblin"
+  run_to turn 1 begin_combat
+}
+
+# Field-Tested Frying Pan
+
+scenario "F02: Frying Pan grows only for your own life gain, until end of turn" {
+  battlefield A: "Grizzly Bears", "Field-Tested Frying Pan" on "Grizzly Bears", 2 "Plains"
+  battlefield B: 1 "Plains"
+  hand A: 2 "Healing Salve"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 5 5
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 begin_combat B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 1 declare_attackers
+  assert pt "Grizzly Bears" 8 8
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "F02: Frying Pan moved: the old bearer keeps its bonus, only the new one grows" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Field-Tested Frying Pan" on "Grizzly Bears", 4 "Plains"
+  hand A: 2 "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Field-Tested Frying Pan" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 6 6
+}
+# Ruling: two Halflings, attached to one of them.
+scenario "F02: Frying Pan with Doubling Season" {
+  battlefield A: 3 "Plains", "Doubling Season"
+  hand A: "Field-Tested Frying Pan"
+  turn 1 A: cast "Field-Tested Frying Pan"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Halfling"
+  assert battlefield A contains 2 "Food"
+  assert attached "Field-Tested Frying Pan" to any "Halfling"
+}
+
+# Will of the Jeskai
+
+scenario "F02: Will of the Jeskai: each player chooses" {
+  battlefield A: 4 "Mountain"
+  hand A: "Will of the Jeskai", "Hill Giant"
+  hand B: "Shock", "Forest"
+  turn 1 A: cast "Will of the Jeskai" mode 1
+  turn 1 A: accept "Will of the Jeskai"
+  turn 1 B: decline "Will of the Jeskai"
+  run_to turn 1 begin_combat
+  assert hand A count 5
+  assert graveyard A contains "Hill Giant"
+  assert hand B count 2
+  assert graveyard B count 0
+}
+# Ruling: a player may discard an empty hand, and draws five.
+scenario "F02: Will of the Jeskai: an empty hand still draws five" {
+  battlefield A: 4 "Mountain"
+  hand A: "Will of the Jeskai", "Hill Giant"
+  turn 1 A: cast "Will of the Jeskai" mode 1
+  turn 1 A: decline "Will of the Jeskai"
+  turn 1 B: accept "Will of the Jeskai"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert hand B count 5
+}
+scenario "F02: Will of the Jeskai: both empty-handed draw five" {
+  battlefield A: 4 "Mountain"
+  hand A: "Will of the Jeskai"
+  turn 1 A: cast "Will of the Jeskai" mode 1
+  run_to turn 1 begin_combat
+  assert hand A count 5
+  assert hand B count 5
+}
+# The cost is the card's mana cost; one Mountain left can't pay {1}{R}; a creature card gains nothing.
+scenario "F02: Will of the Jeskai: flashback for the mana cost, instants and sorceries only" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Lightning Bolt", "Tormenting Voice", "Raging Goblin"
+  graveyard B: "Shock"
+  hand A: "Will of the Jeskai", "Island"
+  turn 1 A: cast "Will of the Jeskai" mode 2
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: check cannot_cast "Tormenting Voice"
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: check can_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+}
+# CR 611.2c: cards put there later, the spell itself among them, have no flashback; and it ends with the turn.
+scenario "F02: Will of the Jeskai: only the cards there as it resolves" {
+  battlefield A: 12 "Mountain"
+  graveyard A: "Shock"
+  hand A: "Will of the Jeskai", "Lightning Bolt"
+  turn 1 A: cast "Will of the Jeskai" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: check cannot_cast "Will of the Jeskai"
+  turn 1 A: check can_cast "Shock"
+  turn 3 A: check cannot_cast "Shock"
+  run_to turn 3 begin_combat
+  assert life B 17
+}
+
+# Ironsoul Enforcer
+
+scenario "F02: Ironsoul Enforcer attacking with another" {
+  battlefield A: "Ironsoul Enforcer", "Grizzly Bears"
+  graveyard A: "Sol Ring"
+  turn 1 A: attack "Ironsoul Enforcer", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sol Ring"
+}
+scenario "F02: Ironsoul Enforcer alone at a planeswalker still attacks alone" {
+  battlefield A: "Ironsoul Enforcer"
+  battlefield B: "Jace Beleren"
+  graveyard A: "Hill Giant", "Sol Ring", "Ornithopter"
+  graveyard B: "Mind Stone"
+  turn 1 A: attack "Ironsoul Enforcer" at "Jace Beleren"
+  turn 1 A: trigger "Ironsoul Enforcer" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Sol Ring"
+}
+scenario "F02: Ironsoul Enforcer returns only an artifact card of yours" {
+  battlefield A: "Ironsoul Enforcer"
+  graveyard A: "Hill Giant"
+  graveyard B: "Mind Stone"
+  turn 1 A: attack "Ironsoul Enforcer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Mind Stone"
+  assert battlefield A count 1
+}
+
+# Standstill
+
+# "that player's opponents": its controller casting gives the other player the cards.
+scenario "F02: Standstill broken by its controller" {
+  battlefield A: "Standstill", 1 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert hand B count 3
+  assert graveyard A contains "Standstill"
+}
+# Ruling: a second trigger can't sacrifice it again, so does nothing.
+scenario "F02: Standstill works once" {
+  battlefield A: "Standstill", 2 "Mountain"
+  battlefield B: 1 "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Shock" targeting player A in response to trigger "Standstill"
+  run_to turn 1 begin_combat
+  # B's spell's trigger resolved first: A draws, and nobody else.
+  assert hand A count 3
+  assert hand B count 0
+}
+# Gone before the trigger resolves, it can't be sacrificed: "if you do" fails (CR 608.2c).
+scenario "F02: Standstill destroyed under its trigger: no cards" {
+  battlefield A: "Standstill", 1 "Mountain"
+  battlefield B: "Seal of Cleansing"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: activate "Seal of Cleansing" targeting "Standstill" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Standstill"
+  assert hand B count 0
+  assert life B 18
+}
+scenario "F02: Standstill broken by the spell that would destroy it" {
+  battlefield A: "Standstill"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 B: cast "Disenchant" targeting "Standstill"
+  run_to turn 1 begin_combat
+  # The trigger resolves first (CR 603.3b): sacrificed, so A draws.
+  assert hand A count 3
+  assert graveyard B contains "Disenchant"
+}
+scenario "F02: Standstill isn't broken by itself, a land or an ability" {
+  battlefield A: 2 "Island", "Prodigal Sorcerer"
+  hand A: "Standstill", "Island"
+  turn 1 A: cast "Standstill"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert battlefield A contains "Standstill"
+  assert hand B count 0
+}
+
+# Kirri
+
+# Ruling: Plant and Treefolk both, still only +2/+0.
+scenario "F02: Kirri's boost" {
+  battlefield A: "Kirri, Talented Sprout", "Woodland Changeling", "Rowan Treefolk", "Grave Bramble", "Grizzly Bears"
+  battlefield B: "Rowan Treefolk"
+  run_to turn 1 begin_combat
+  assert pt "Woodland Changeling" 4 2
+  assert pt A "Rowan Treefolk" 5 4
+  assert pt "Grave Bramble" 5 4
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Kirri, Talented Sprout" 0 3
+  assert pt B "Rowan Treefolk" 3 4
+}
+scenario "F02: Kirri returns a Treefolk card, in postcombat main only" {
+  battlefield A: "Kirri, Talented Sprout"
+  graveyard A: "Grizzly Bears", "Forest", "Rowan Treefolk"
+  turn 1 postcombat_main A: trigger "Kirri, Talented Sprout" targeting "Rowan Treefolk"
+  run_to turn 1 end_combat
+  assert hand A count 0
+  run_to turn 1 end
+  assert hand A contains "Rowan Treefolk"
+  assert hand A count 1
+}
+scenario "F02: Kirri can't return another card" {
+  battlefield A: "Kirri, Talented Sprout"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Forest"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard B contains "Forest"
+}
+
+# Vrondiss's Dragon Spirit
+
+# "deals damage": to a creature while blocking, too.
+scenario "F02: the Dragon Spirit goes after blocking" {
+  battlefield A: "5/4 red and green Dragon Spirit creature sacrificed when it deals damage"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Dragon Spirit"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A count 0
+}
+scenario "F02: the Dragon Spirit is dealt damage and stays" {
+  battlefield A: "5/4 red and green Dragon Spirit creature sacrificed when it deals damage"
+  battlefield B: 1 "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Dragon Spirit"
+  run_to turn 1 begin_combat
+  assert pt "Dragon Spirit" 5 4
+  assert is "Dragon Spirit" red
+  assert is "Dragon Spirit" green
+  assert is "Dragon Spirit" dragon
+}
+
+# Cloudkill: no commander, X is 0, so even a 1/1 lives.
+
+scenario "F02: Cloudkill without a commander kills nothing" {
+  battlefield A: 6 "Swamp", "Raging Goblin"
+  battlefield B: "Isamaru, Hound of Konda", "Raging Goblin"
+  hand A: "Cloudkill"
+  turn 1 A: cast "Cloudkill"
+  run_to turn 1 begin_combat
+  assert pt A "Raging Goblin" 1 1
+  assert pt B "Raging Goblin" 1 1
+  assert graveyard A contains "Cloudkill"
+}
+
+# Tribble Cluster
+
+scenario "F02: Tribble Cluster grows at your combats only" {
+  battlefield A: "Tribble Cluster"
+  run_to turn 1 declare_attackers
+  assert counters "Tribble Cluster" +1/+1 1
+  run_to turn 2 end
+  assert counters "Tribble Cluster" +1/+1 1
+  run_to turn 3 postcombat_main
+  assert counters "Tribble Cluster" +1/+1 2
+}
+# Ruling: its power as it last existed, a pump included.
+scenario "F02: Tribble Cluster's last power includes a pump" {
+  battlefield A: "Tribble Cluster", 1 "Forest", 2 "Swamp"
+  hand A: "Giant Growth", "Murder"
+  battlefield A: 1 "Swamp"
+  turn 1 A: cast "Giant Growth" targeting "Tribble Cluster"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Tribble Cluster"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Tribble"
+  assert pt all "Tribble" 1 1
+}
+scenario "F02: Tribble Cluster returned to hand makes none" {
+  battlefield A: "Tribble Cluster", 1 "Island"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Tribble Cluster"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Tribble"
+}
+# Power 0 at death (1/1 with -3/-3 has power -2): none.
+scenario "F02: Tribble Cluster shrunk to death makes none" {
+  battlefield A: "Tribble Cluster"
+  battlefield B: 2 "Swamp"
+  hand B: "Last Gasp"
+  turn 1 B: cast "Last Gasp" targeting "Tribble Cluster"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Tribble Cluster"
+  assert battlefield A count 0
+}
+
+# Ordruun Mentor
+
+scenario "F02: Ordruun Mentor mentors and gives first strike" {
+  battlefield A: "Ordruun Mentor", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Ordruun Mentor", "Grizzly Bears"
+  turn 1 A: trigger "Ordruun Mentor" targeting "Grizzly Bears"
+  turn 1 A: trigger "Ordruun Mentor" targeting "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+}
+# "a player": an attack only on a planeswalker isn't one.
+scenario "F02: Ordruun Mentor: a planeswalker attacked gives no first strike" {
+  battlefield A: "Ordruun Mentor", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert has not "Hill Giant" first_strike
+}
+# "that's attacking that player": not the one at the planeswalker.
+scenario "F02: Ordruun Mentor can't target the creature at the planeswalker" {
+  battlefield A: "Ordruun Mentor", "Hill Giant", "Craw Wurm"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren", "Craw Wurm"
+  illegal turn 1 A: trigger "Ordruun Mentor" targeting "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert has "Craw Wurm" first_strike
+  assert has not "Hill Giant" first_strike
+}
+
+# Kamahl's Will
+
+scenario "F02: Kamahl's Will animates several lands until end of turn" {
+  battlefield A: 4 "Forest", "Island", "Plains", "Mountain"
+  hand A: "Kamahl's Will"
+  turn 1 A: cast "Kamahl's Will" mode 1 targeting "Island", "Plains"
+  turn 1 A: attack "Island", "Plains"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Island" 1 1
+  assert untapped "Island"
+  assert is "Island" elemental
+  assert is "Island" island
+  assert is "Island" land
+  assert is not "Mountain" creature
+  run_to turn 2 upkeep
+  assert is not "Island" creature
+}
+scenario "F02: Kamahl's Will animates only your lands" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Island"
+  hand A: "Kamahl's Will"
+  illegal turn 1 A: cast "Kamahl's Will" mode 1 targeting "Island"
+  run_to turn 1 begin_combat
+}
+scenario "F02: Kamahl's Will bites only a creature you don't control" {
+  battlefield A: 4 "Forest", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Kamahl's Will"
+  illegal turn 1 A: cast "Kamahl's Will" mode 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+# Each creature is the source (CR 120.1): deathtouch and lifelink are the creature's; tapped ones too; no damage back.
+scenario "F02: Kamahl's Will: the creatures deal the damage" {
+  battlefield A: 4 "Forest", "Typhoid Rats" tapped, "Vampire Nighthawk", "Wall of Air"
+  battlefield B: "Indomitable Ancients"
+  hand A: "Kamahl's Will"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kamahl's Will" mode 2 targeting "Indomitable Ancients"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Indomitable Ancients"
+  assert life A 22
+  assert battlefield A contains "Typhoid Rats"
+  assert damage "Vampire Nighthawk" 0
+}
+scenario "F02: Kamahl's Will: no commander, not both" {
+  battlefield A: 4 "Forest", "Hill Giant", "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Kamahl's Will"
+  illegal turn 1 A: cast "Kamahl's Will" mode 3 targeting "Island", "Craw Wurm"
+  run_to turn 1 begin_combat
+}
+
+# Canoptek Scarab Swarm
+
+# Ruling: an artifact land is one token. Your own graveyard may be the target.
+scenario "F02: Canoptek Scarab Swarm counts an artifact land once" {
+  battlefield A: 4 "Island"
+  graveyard A: "Seat of the Synod", "Shock"
+  graveyard B: "Forest"
+  hand A: "Canoptek Scarab Swarm"
+  turn 1 A: cast "Canoptek Scarab Swarm"
+  turn 1 A: trigger "Canoptek Scarab Swarm" targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Insect"
+  assert pt "Insect" 1 1
+  assert has "Insect" flying
+  assert is "Insect" artifact
+  assert exile A count 2
+  assert graveyard B contains "Forest"
+}
+scenario "F02: Canoptek Scarab Swarm and an empty graveyard" {
+  battlefield A: 4 "Island"
+  hand A: "Canoptek Scarab Swarm"
+  turn 1 A: cast "Canoptek Scarab Swarm"
+  turn 1 A: trigger "Canoptek Scarab Swarm" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Insect"
+}
+
+# Drain Life
+
+# "Spend only black mana on X": Swamps pay {B} and X, the Mountain only {1}.
+scenario "F02: Drain Life's X takes black mana" {
+  battlefield A: 3 "Swamp", 4 "Mountain"
+  hand A: "Drain Life"
+  illegal turn 1 A: cast "Drain Life" x 3 targeting player B
+  run_to turn 1 begin_combat
+}
+scenario "F02: Drain Life: the {1} may be any mana" {
+  battlefield A: 3 "Swamp", 1 "Mountain"
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+}
+# Ruling: the total toughness, though already damaged.
+scenario "F02: Drain Life on a damaged creature" {
+  battlefield A: 7 "Swamp", 1 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Drain Life", "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Drain Life" x 5 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert life A 23
+}
+scenario "F02: Drain Life on a planeswalker gains up to its loyalty" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Jace Beleren" with 2 loyalty
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 5 targeting "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert graveyard B contains "Jace Beleren"
+}
+scenario "F02: Drain Life kills a player and gains only their life" {
+  life B 2
+  battlefield A: 7 "Swamp"
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 5 targeting player B
+  run_to end
+  assert winner A
+  assert life A 22
+}
+# "equal to the damage dealt": doubled (CR 614.1a), and prevented (CR 615.1).
+scenario "F02: Drain Life doubled" {
+  battlefield A: 4 "Swamp", "Furnace of Rath"
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert life A 24
+}
+scenario "F02: Drain Life partly prevented" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 1 "Plains"
+  hand A: "Drain Life"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Drain Life" x 4 targeting player B
+  turn 1 B: cast "Healing Salve" mode 2 targeting player B in response to "Drain Life"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 21
+}
+scenario "F02: Drain Life's target gone" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears", 1 "Mountain"
+  hand A: "Drain Life"
+  hand B: "Shock"
+  turn 1 A: cast "Drain Life" x 4 targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Drain Life"
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+# Amarant Coral
+
+scenario "F02: Amarant Coral must attack, and tramples" {
+  battlefield A: "Amarant Coral"
+  battlefield B: "Grizzly Bears"
+  turn 1 B: block "Amarant Coral" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Amarant Coral" to "Grizzly Bears" 2, player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert tapped "Amarant Coral"
+}
+# Ruling: tapped, it doesn't.
+scenario "F02: Amarant Coral tapped stays home" {
+  battlefield A: "Amarant Coral" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Lolth's emblem
+
+scenario "F02: Lolth's emblem: a planeswalker dealt damage isn't the opponent" {
+  battlefield A: "Lolth, Spider Queen" with 8 loyalty, "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  turn 1 A: activate "Lolth, Spider Queen" ability 3
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+# Each turn counts its own loss: 8 and 8 again.
+scenario "F02: Lolth's emblem works again next turn" {
+  battlefield A: "Lolth, Spider Queen" with 8 loyalty, "Grizzly Bears"
+  turn 1 A: activate "Lolth, Spider Queen" ability 3
+  turn 1 A: attack "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 4
+}
+
+# More of the same cards: odd mana costs, copies, noncreature types
+
+# No mana cost: a flashback cost that can't be paid (CR 118.6). {X} is chosen as it is cast (CR 601.2b).
+scenario "F02: Will of the Jeskai: a card without a mana cost, and one with X" {
+  battlefield A: 7 "Mountain", 1 "Island"
+  graveyard A: "Ancestral Vision", "Blaze"
+  hand A: "Will of the Jeskai"
+  turn 1 A: cast "Will of the Jeskai" mode 2
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Ancestral Vision"
+  turn 1 A: cast "Blaze" from graveyard x 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Blaze"
+}
+scenario "F02: Will of the Jeskai: no commander, one mode" {
+  battlefield A: 4 "Mountain", "Isamaru, Hound of Konda"
+  graveyard A: "Shock"
+  hand A: "Will of the Jeskai"
+  illegal turn 1 A: cast "Will of the Jeskai" mode 3
+  run_to turn 1 begin_combat
+}
+# A copy has the copied mana value (CR 202.3, 707.2): a Clone of Craw Wurm gives 7.
+scenario "F02: Food Chain reads the mana value a copy has" {
+  battlefield A: "Food Chain", 4 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Clone", "Craw Wurm"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: activate "Food Chain"
+  turn 1 A: choose green
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert exile A contains "Clone"
+  assert battlefield A contains 1 "Craw Wurm"
+}
+# "Plant, Treefolk, or land card": a kindred instant is a Treefolk card (CR 308.1).
+scenario "F02: Kirri returns a kindred Treefolk card" {
+  battlefield A: "Kirri, Talented Sprout"
+  graveyard A: "Shock", "Rootgrapple"
+  turn 1 postcombat_main A: trigger "Kirri, Talented Sprout" targeting "Rootgrapple"
+  run_to turn 1 end
+  assert hand A contains "Rootgrapple"
+}
+# Its base power and toughness are X/X, and Arwen's counters are on top.
+scenario "F02: Vulshok Factory's Golem beside Arwen" {
+  battlefield A: "Vulshok Factory" with 2 charge, 3 "Mountain", "Arwen, Weaver of Hope"
+  turn 1 A: activate "Vulshok Factory" ability 2
+  run_to turn 1 begin_combat
+  assert pt "Golem" 3 3
+  assert counters "Golem" +1/+1 1
+}
+# X is 0 in "up to X target": legal, no targets.
+scenario "F02: Klauth's Will with X 0" {
+  battlefield A: 2 "Mountain", 1 "Forest"
+  battlefield B: "Sol Ring", "Raging Goblin"
+  hand A: "Klauth's Will"
+  turn 1 A: cast "Klauth's Will" mode 2 x 0
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Klauth's Will"
+  assert battlefield B count 2
+}
+# The animated land is indestructible (CR 702.12b).
+scenario "F02: Kamahl's Will: a land dealt lethal damage" {
+  battlefield A: 4 "Forest", "Island", "Plains"
+  battlefield B: 1 "Mountain"
+  hand A: "Kamahl's Will"
+  hand B: "Shock"
+  turn 1 A: cast "Kamahl's Will" mode 1 targeting "Island", "Plains"
+  turn 1 begin_combat B: cast "Shock" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert damage "Island" 2
+  assert is "Plains" creature
+}
+# The mentor's own first strike target may be itself: "target creature that's attacking that player".
+scenario "F02: Ordruun Mentor may give itself first strike" {
+  battlefield A: "Ordruun Mentor"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ordruun Mentor"
+  turn 1 B: block "Ordruun Mentor" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ordruun Mentor"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Ordruun Mentor" 0
+}
