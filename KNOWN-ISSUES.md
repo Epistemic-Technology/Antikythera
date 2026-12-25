@@ -284,13 +284,6 @@ touch the most played cards come first.
   relation to the ability's source (CR 400.7; only the trigger for Jackdaw
   Savior's own death finds it, CR 400.7e).
   `JackdawSaviorTest.test_Simultaneous`.
-- **Tovolar's Packleader can choose itself as "another target Wolf or Werewolf
-  you control".** `another target <subtype> or <subtype>` loses "another", so
-  the source can be the creature that fights. `target other Wolf or Werewolf
-  you control` prints the same and works, but the formatter (format.rs) writes
-  it as the first form, and the format round-trip test wants card files as the
-  formatter writes them: the parser or the formatter has to change with the
-  card.
 
 ### Triggered abilities
 
