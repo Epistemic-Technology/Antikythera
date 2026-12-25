@@ -1,0 +1,44 @@
+# CR 205.1b: "Some effects state that an object becomes an 'artifact creature';
+# these effects also allow the object to retain all of its prior card types and
+# subtypes."
+
+# Coated, Narset is a noncreature artifact: a 3/3 artifact creature that is still
+# a planeswalker, so damage takes loyalty too (CR 306.8).
+scenario "Karn and Liquimetal Coating: Narset attacks as a 3/3 and loses loyalty to the block" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Liquimetal Coating", "Narset, Parter of Veils" with 5 loyalty
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Narset, Parter of Veils"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Narset, Parter of Veils"
+  turn 1 A: attack "Narset, Parter of Veils"
+  turn 1 B: block "Narset, Parter of Veils" with "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Narset, Parter of Veils" 3 3
+  assert is "Narset, Parter of Veils" planeswalker
+  assert counters "Narset, Parter of Veils" loyalty 3
+  run_to turn 2 end
+  assert is "Narset, Parter of Veils" creature
+}
+
+scenario "Karn: +1 on Bident of Thassa, still an enchantment" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Bident of Thassa"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Bident of Thassa"
+  run_to turn 1 end
+  assert pt "Bident of Thassa" 4 4
+  assert is "Bident of Thassa" artifact
+  assert is "Bident of Thassa" creature
+  assert is "Bident of Thassa" enchantment
+}
+
+scenario "Ensoul Artifact: an enchantment artifact stays an enchantment" {
+  battlefield A: "Bident of Thassa", 2 "Island"
+  hand A: "Ensoul Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ensoul Artifact" targeting "Bident of Thassa"
+  run_to turn 1 end
+  assert pt "Bident of Thassa" 5 5
+  assert is "Bident of Thassa" enchantment
+}
