@@ -168,8 +168,6 @@ OverlaidTerrainTest.test_Mana	prompt	payment picks which mana the source makes
 RebornHeroTest.test_ReturnUnderYourControl	engine	Which lands pay a cost is chosen for the player
 BalothPrimeTest.test_Simple	engine	Which lands pay a cost is chosen for the player
 ThePrincessTakesFlightTest.test_TokenCopy	prompt	the chapter's trigger is not named by XMage's text for it; either order gives the same
-AttachmentTest.testProtectionPreventsAttachment	engine	An effect that moves an Aura ignores protection
-AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	engine	An effect that moves an Aura ignores protection
 DiscardTest.testCabalTherapyAfterMathCard	engine	A split card's halves aren't compared as names by "same name" effects
 ReplicateTest.testMultipleInstancesReplicate	engine	Only one instance of replicate can be paid
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
