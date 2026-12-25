@@ -1,0 +1,6 @@
+card "Dance with Calamity" {
+  oracle_id 615b4189-e800-408b-99e0-71ae7089b937
+  cost {7}{R}
+  type Sorcery
+  spell: procedure exile until thirteen then cast
+}

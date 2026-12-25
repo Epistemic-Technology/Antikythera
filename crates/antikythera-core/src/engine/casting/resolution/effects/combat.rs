@@ -15,7 +15,8 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::Tap`.
-    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
+    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+        let mut any = false;
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 let was = self.objects[id].tapped;
@@ -25,8 +26,14 @@ impl GameState {
                 // tapped (its ruling; CR 608.2c).
                 if !was && self.objects[id].tapped {
                     self.note_tapped_for_cost(id);
+                    any = true;
                 }
             }
+        }
+        // "You may tap this creature. If you do, ...": not if it was
+        // tapped already or is gone (CR 608.2c, 701.26a).
+        if !any {
+            ctx.nothing_done();
         }
     }
 
@@ -234,6 +241,10 @@ impl GameState {
             // A planeswalker gone from the battlefield can't be
             // attacked; the requirement then asks nothing.
             DemandAim::Source => Some(Target::Object(ctx.source)),
+            DemandAim::Chosen => match ctx.chosen {
+                crate::state::Chosen::Player(p) => Some(Target::Player(p)),
+                _ => return,
+            },
         };
         let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();
         match who {
@@ -263,7 +274,8 @@ impl GameState {
                 span,
                 by: ctx.controller,
                 created: self.turn_number,
-                started: None,
+                started: (span == DemandSpan::ThisCombat)
+                    .then_some(u32::from(self.combats_this_turn)),
             });
         }
     }

@@ -653,6 +653,17 @@ pub struct BlockRecord {
     pub attacker_c: Characteristics,
 }
 
+/// A creature that left the battlefield while in combat, as it last existed
+/// (CR 608.2h).
+#[derive(Clone, Debug)]
+pub struct GoneFromCombat {
+    pub id: ObjId,
+    /// The creatures that were blocking it.
+    pub blockers: SmallVec<[ObjId; 4]>,
+    /// The attackers it was blocking.
+    pub blocked: SmallVec<[ObjId; 4]>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct CombatState {
     pub attackers: Vec<Attacker>,
@@ -673,6 +684,8 @@ pub struct CombatState {
     /// Goblin Tactician) reads its blockers as it last existed (CR
     /// 608.2h).
     pub left_attackers: Vec<Attacker>,
+    /// Creatures that left the battlefield while in combat.
+    pub gone: Vec<GoneFromCombat>,
     /// The total power of the creatures declared as attackers this
     /// combat, as they were declared (pack tactics).
     pub attacked_power: i32,
@@ -2535,6 +2548,10 @@ pub struct GameState {
     /// began, so "except the first one you draw in each of your draw
     /// steps" (Bard, King of Dale) knows the first (CR 504.1).
     pub drawn_before_draw_step: u32,
+    /// The game was set up to start in the draw step that the starting
+    /// player skips (CR 103.8a), so that step has no draw. Cleared as the
+    /// step begins.
+    pub set_up_in_first_draw: bool,
     /// Battlefield objects whose definition has a control-changing static
     /// ability (Control Magic), and stored effects with a control part;
     /// `sync_control` does nothing while both are zero.
@@ -2978,6 +2995,14 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The permanents whose held enters events are happening now
+    /// (`release_enters`): they entered at once, so none was on the
+    /// battlefield as another of the cards left a graveyard (CR 603.10a).
+    pub entered_at_once: Vec<ObjId>,
+    /// The permanents that last entered at once, for a tie under the world
+    /// rule (CR 704.5k), until state-based actions are checked. Kept only
+    /// with a world card in the game (`CardPool::worlds`).
+    pub worlds_at_once: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
@@ -3706,9 +3731,22 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        if events.len() > 1 {
+            self.entered_at_once = events
+                .iter()
+                .filter_map(|e| match e {
+                    Event::ZoneChange { new, .. } => Some(*new),
+                    _ => None,
+                })
+                .collect();
+            if self.pool.worlds {
+                self.worlds_at_once.clone_from(&self.entered_at_once);
+            }
+        }
         for e in events {
             self.emit_now(e);
         }
+        self.entered_at_once.clear();
     }
 
     fn emit_now(&mut self, event: Event) {
@@ -5049,6 +5087,22 @@ impl GameState {
     /// another player counts too, and "You can't lose the game this turn"
     /// (Angel's Grace).
     pub fn cant_lose(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
+                who == p
+                    && matches!(
+                        kind,
+                        crate::card::PlayerStaticKind::CantLose
+                            | crate::card::PlayerStaticKind::CantLoseOnly
+                    )
+                    || who != p && kind == crate::card::PlayerStaticKind::CantWin
+            })
+            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantLose)
+    }
+
+    /// Whether `p`'s opponents can't win the game: `cant_lose` by anything
+    /// but a "You can't lose the game." of its own.
+    pub fn opponents_cant_win(&self, p: PlayerId) -> bool {
         self.player_static_sources > 0
             && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::CantLose
@@ -10073,6 +10127,7 @@ impl GameState {
             C::ExiledWith(n) => self.count_exiled_with(source, None, you) >= *n as usize,
             C::EverExiledWith(n) => self.count_ever_exiled_with(source) >= *n as usize,
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
+            C::ManaValuesExiledWith(n) => self.mana_values_exiled_with(source) >= *n,
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::Initiative => self.desig.initiative == Some(you),
@@ -10845,8 +10900,8 @@ impl GameState {
     }
 
     /// Whether `id` is in combat with `source` as `with` asks (CR
-    /// 509.1g); a source no longer on the battlefield as it last was, so
-    /// the relation doesn't restrict (CR 113.7a).
+    /// 509.1g); a source no longer on the battlefield as it last was there
+    /// (`CombatState::gone`, CR 113.7a). Nothing is outside combat.
     pub fn combat_with_ok(
         &self,
         with: Option<crate::card::CombatWith>,
@@ -10866,23 +10921,24 @@ impl GameState {
         if with == CombatWith::CrewedBy {
             return self.crewed.contains(&(id, source));
         }
-        if self
-            .objects
-            .get(source)
-            .is_none_or(|o| o.zone != Zone::Battlefield)
-        {
-            return true;
-        }
         let Some(cb) = self.combat.as_ref() else {
             return false;
         };
-        let blocking = || {
-            cb.attacker(source)
-                .is_some_and(|a| a.blockers.contains(&id))
+        // Once the source has left the battlefield, as it last existed
+        // ("When this creature dies, destroy all creatures blocking or
+        // blocked by it", Abu Ja'far; CR 113.7a, 608.2h).
+        let gone = cb.gone.iter().find(|g| g.id == source);
+        let blocking = || match gone {
+            Some(g) => g.blockers.contains(&id),
+            None => cb
+                .attacker(source)
+                .is_some_and(|a| a.blockers.contains(&id)),
         };
-        let blocked_by = || {
-            cb.attacker(id)
-                .is_some_and(|a| a.blockers.contains(&source))
+        let blocked_by = || match gone {
+            Some(g) => g.blocked.contains(&id),
+            None => cb
+                .attacker(id)
+                .is_some_and(|a| a.blockers.contains(&source)),
         };
         match with {
             CombatWith::Blocking => blocking(),
@@ -10919,6 +10975,11 @@ impl GameState {
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
+                // `started` holds the combat's number in its turn.
+                crate::card::DemandSpan::ThisCombat => {
+                    d.created == self.turn_number
+                        && d.started == Some(u32::from(self.combats_this_turn))
+                }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
                 crate::card::DemandSpan::UntilYourNextTurn => true,
             };

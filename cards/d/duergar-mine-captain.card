@@ -3,5 +3,5 @@ card "Duergar Mine-Captain" {
   cost {2}{R/W}
   type Creature — Dwarf Soldier
   pt 2/1
-  activated {1}{R/W}, {Q}: each Attacking creature gets +1/+0
+  activated {1}{R/W}, {Q}: each attacking creature gets +1/+0
 }

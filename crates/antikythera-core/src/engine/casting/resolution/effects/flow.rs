@@ -7,7 +7,7 @@ use crate::card::{
     ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::EffectCtx;
+use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{DelayedTrigger, Duration, GameState, StackAbility, Target, Zone};
@@ -189,6 +189,21 @@ impl GameState {
         }
     }
 
+    /// The effects of a conditional that holds. An instruction among them
+    /// that can do nothing doesn't bring on an "Otherwise" after it: only a
+    /// "you may" declined inside does ("if you don't, ...").
+    fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+        let outer = std::mem::replace(&mut ctx.idle, Idle::No);
+        for e in effects {
+            self.apply_effect(ctx, e);
+        }
+        ctx.idle = if ctx.did || ctx.idle == Idle::No {
+            outer
+        } else {
+            Idle::Branch
+        };
+    }
+
     /// `Effect::IfCondition`.
     pub(in crate::engine::casting) fn if_condition_effect(
         &mut self,
@@ -201,9 +216,7 @@ impl GameState {
             // For an "Otherwise" after it; optional actions inside
             // set it again.
             ctx.did = true;
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         } else {
             // "If you control a Raccoon, you may discard a card. If
             // you do, draw a card.": nothing was done.
@@ -346,9 +359,7 @@ impl GameState {
         // For an "Otherwise" after it.
         ctx.did = holds;
         if holds {
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 
@@ -447,9 +458,7 @@ impl GameState {
             ctx.did = false;
         } else {
             ctx.did = true;
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 
@@ -501,9 +510,7 @@ impl GameState {
         let kicked = self.was_kicked(ctx.source);
         ctx.did = kicked;
         if kicked {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 
@@ -513,7 +520,7 @@ impl GameState {
         ctx: &mut EffectCtx,
         inner: &[Effect],
     ) {
-        if !ctx.did {
+        if !ctx.did && ctx.idle != Idle::Branch {
             for e in inner {
                 self.apply_effect(ctx, e);
             }
@@ -527,9 +534,7 @@ impl GameState {
         inner: &[Effect],
     ) {
         if ctx.did {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 
@@ -541,9 +546,7 @@ impl GameState {
         inner: &[Effect],
     ) {
         if ctx.did || self.if_condition_holds(ctx, cond) {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 
@@ -920,6 +923,7 @@ impl GameState {
         };
         let mut done = 0;
         let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
+        let mut returning: Vec<ObjId> = Vec::new();
         // "with total mana value 4 or less": what is left of the bound.
         let mut budget = match act {
             ChooseAct::GraveyardToBattlefield {
@@ -943,7 +947,11 @@ impl GameState {
             ) {
                 // "at random": from the game's random number generator.
                 cands[rand::Rng::random_range(&mut self.rng, 0..cands.len())]
-            } else if act == ChooseAct::ExileTopOfGraveyard || (!up_to && cands.len() == n - done) {
+            } else if matches!(
+                act,
+                ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield
+            ) || (!up_to && cands.len() == n - done)
+            {
                 cands[0]
             } else {
                 let mut options: Vec<Choice> = cands
@@ -973,6 +981,15 @@ impl GameState {
             if filter.status.different_mana_values {
                 let mv = self.mana_value(&self.objects[id]);
                 cands.retain(|c| self.mana_value(&self.objects[*c]) != mv);
+            }
+            // "with different names": none named like the one taken (a card
+            // of several names shares any of them, CR 201.2a).
+            if filter.status.different_names {
+                let c = self.zone_characteristics(id, &self.objects[id]);
+                cands.retain(|x| {
+                    let o = &self.objects[*x];
+                    self.zone_characteristics(*x, o).name != c.name
+                });
             }
             match act {
                 ChooseAct::FromBatch | ChooseAct::FromGraveyard => ctx.created = Some(id),
@@ -1151,9 +1168,11 @@ impl GameState {
                         },
                     ));
                 }
+                // All chosen first, then they enter (below).
+                ChooseAct::GraveyardToBattlefield { .. } => returning.push(id),
                 ChooseAct::MilledToBattlefield
-                | ChooseAct::GraveyardToBattlefield { .. }
                 | ChooseAct::RandomGraveyardToBattlefield
+                | ChooseAct::TopGraveyardToBattlefield
                 | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::AnyGraveyardToBattlefieldTapped
                 | ChooseAct::HandToBattlefield { .. }
@@ -1162,9 +1181,6 @@ impl GameState {
                 | ChooseAct::ExiledThisWayToBattlefield
                 | ChooseAct::OwnedExileToBattlefield => {
                     let (tapped, counter, many) = match act {
-                        ChooseAct::GraveyardToBattlefield {
-                            tapped, counter, ..
-                        } => (tapped, counter, 1),
                         ChooseAct::HandToBattlefield {
                             tapped,
                             counter,
@@ -1221,6 +1237,17 @@ impl GameState {
             }
             done += 1;
         }
+        if let ChooseAct::GraveyardToBattlefield {
+            tapped, counter, ..
+        } = act
+        {
+            let enter = crate::engine::replace::Enter {
+                tapped,
+                counters: counter.map(|k| (k, 1)),
+                ..crate::engine::replace::Enter::default()
+            };
+            self.return_together(ctx, &returning, enter);
+        }
         if matches!(
             act,
             ChooseAct::HandToBattlefield { .. }
@@ -1260,6 +1287,40 @@ impl GameState {
             self.move_object(ctx.source, Zone::Exile, true);
         }
         done
+    }
+
+    /// Return the chosen graveyard cards to the battlefield at once, under
+    /// their owners' control. CR 303.4f: what an Aura among them enchants
+    /// is chosen before any of them enters, so not one of the others; with
+    /// nothing it could enchant, it stays in the graveyard.
+    fn return_together(
+        &mut self,
+        ctx: &mut EffectCtx,
+        cards: &[ObjId],
+        enter: crate::engine::replace::Enter,
+    ) {
+        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::with_capacity(cards.len());
+        for &id in cards {
+            let owner = self.objects[id].owner;
+            if let Ok(host) = self.aura_host_among(id, owner, false) {
+                puts.push((id, owner, host));
+            }
+        }
+        for (id, owner, host) in puts {
+            self.aura_hosted = true;
+            let new = self.put_onto_battlefield_with(id, owner, enter);
+            if let Some(h) = host
+                && self
+                    .objects
+                    .get(new)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.objects.contains_key(h)
+            {
+                self.objects[new].attached_to = Some(h);
+                self.cbump();
+            }
+            ctx.created = Some(new);
+        }
     }
 
     /// Whether a delayed triggered ability about several objects is one

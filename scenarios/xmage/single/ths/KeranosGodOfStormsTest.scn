@@ -1,0 +1,34 @@
+# Converted from XMage's cards/single/ths/KeranosGodOfStormsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KeranosGodOfStormsTest.testKeranosNormal" {
+  # from cards/single/ths/KeranosGodOfStormsTest.java
+  battlefield B: "Keranos, God of Storms"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  target B: player A
+  run_through turn 2 end
+  assert battlefield B contains 1 "Keranos, God of Storms"
+  assert hand B contains 1 "Silvercoat Lion"
+  assert life A 17
+  assert life B 20
+}
+
+scenario "KeranosGodOfStormsTest.testKeranosCastAfterFirstDraw" {
+  # from cards/single/ths/KeranosGodOfStormsTest.java
+  battlefield B: "Mountain"
+  battlefield B: 5 "Island"
+  hand B: "Keranos, God of Storms"
+  hand B: "Peek"
+  library A: 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  turn 2 precombat_main B: cast "Keranos, God of Storms" any_cost targeting auto
+  turn 2 postcombat_main B: cast "Peek" any_cost targeting player A
+  run_through turn 2 end
+  assert battlefield B contains 1 "Keranos, God of Storms"
+  assert graveyard B contains 1 "Peek"
+  assert hand B contains 2 "Silvercoat Lion"
+  assert life A 20
+  assert life B 20
+}

@@ -1,0 +1,6 @@
+card "Patriarch's Bidding" {
+  oracle_id 25fc3bc2-d852-4f52-9adb-c7e35c06f3af
+  cost {3}{B}{B}
+  type Sorcery
+  spell: whole types return
+}

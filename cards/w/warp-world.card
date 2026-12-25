@@ -1,0 +1,6 @@
+card "Warp World" {
+  oracle_id 50a228a2-c8b6-4416-b0ab-417926a9b9b6
+  cost {5}{R}{R}{R}
+  type Sorcery
+  spell: procedure permanents rerevealed
+}

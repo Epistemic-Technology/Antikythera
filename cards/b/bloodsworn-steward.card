@@ -4,5 +4,5 @@ card "Bloodsworn Steward" {
   type Creature — Vampire Knight
   pt 4/4
   keywords flying
-  static Commander creature you control: +2/+2, has haste
+  static commander creature you control: +2/+2, has haste
 }

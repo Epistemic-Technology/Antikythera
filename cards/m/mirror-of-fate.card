@@ -1,0 +1,6 @@
+card "Mirror of Fate" {
+  oracle_id 38ffe614-e8f7-4625-b921-9409e7e7ee5b
+  cost {5}
+  type Artifact
+  activated {T}, sacrifice this: procedure library from seven exiled
+}

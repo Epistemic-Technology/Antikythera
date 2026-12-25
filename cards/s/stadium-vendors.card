@@ -1,0 +1,7 @@
+card "Stadium Vendors" {
+  oracle_id 84904dd3-8987-47c2-b508-f87519157b00
+  cost {3}{R}
+  type Creature — Goblin
+  pt 3/3
+  triggered when this enters: choose player; chosen player does add any 2
+}

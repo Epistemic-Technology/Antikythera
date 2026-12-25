@@ -1,0 +1,137 @@
+# The game's picks: an opponent, a mode, a number.
+
+# CR 508.1d, 506.1: the requirement binds this combat only.
+scenario "random opponent: Ruhan attacks that player this combat if able" {
+  battlefield A: "Ruhan of the Fomori"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert tapped "Ruhan of the Fomori"
+}
+
+scenario "random opponent: Ursine Monstrosity mills, attacks, and counts card types" {
+  battlefield A: "Ursine Monstrosity"
+  graveyard A: "Shock"
+  library A: "Hill Giant", "Forest", "Forest"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert graveyard A count 2
+  assert life B 15
+}
+
+# CR 700.2: the mode is picked as the ability goes on the stack; whichever it
+# is, exactly one happens.
+scenario "random mode: Cult of Skaro does one of its four" {
+  battlefield A: "Cult of Skaro"
+  start turn 3 A
+  seed 1
+  turn 3 A: attack "Cult of Skaro"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert hand A count 1
+  assert counters "Cult of Skaro" +1/+1 0
+  assert battlefield A count 2
+}
+
+# CR 706.2: the result is the number the die shows.
+scenario "die result: Ancient Copper Dragon makes that many Treasures" {
+  battlefield A: "Ancient Copper Dragon"
+  start turn 3 A
+  seed 1
+  turn 3 A: attack "Ancient Copper Dragon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 11 "Treasure"
+}
+
+scenario "die result: Ancient Bronze Dragon's reflexive ability keeps the result" {
+  battlefield A: "Ancient Bronze Dragon", "Grizzly Bears"
+  start turn 3 A
+  seed 1
+  turn 3 A: attack "Ancient Bronze Dragon"
+  turn 3 A: trigger "Ancient Bronze Dragon" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 11
+}
+
+# CR 706.2: the modifier changes the result, so 20 or less minus 20 cards in
+# hand is always 0 or less.
+scenario "die modifier: The Deck of Many Things with 20 cards in hand discards them" {
+  battlefield A: "The Deck of Many Things", 2 "Forest"
+  hand A: 20 "Shock"
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 20
+}
+
+scenario "die result: Ancient Gold Dragon makes that many Faerie Dragons" {
+  battlefield A: "Ancient Gold Dragon"
+  start turn 3 A
+  seed 1
+  turn 3 A: attack "Ancient Gold Dragon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 11 "Faerie Dragon"
+  assert has any "Faerie Dragon" flying
+}
+
+# The cards stay past the cleanup step: no maximum hand size (CR 402.2).
+scenario "die result: Ancient Silver Dragon draws that many and keeps them" {
+  battlefield A: "Ancient Silver Dragon"
+  start turn 3 A precombat_main
+  seed 1
+  turn 3 A: attack "Ancient Silver Dragon"
+  run_to turn 4 upkeep
+  assert hand A count 11
+}
+
+# CR 700.2, 603.3c: one mode, the game's pick, one scenario for each.
+scenario "random mode: Umaro pumps the others" {
+  battlefield A: "Umaro, Raging Yeti", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 3 A precombat_main
+  seed 2
+  turn 3 A: attack "Umaro, Raging Yeti", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 5 2
+  assert has "Grizzly Bears" trample
+  assert pt "Umaro, Raging Yeti" 6 6
+  assert life B 9
+  assert hand A count 1
+}
+
+scenario "random mode: Umaro discards the hand and draws four" {
+  battlefield A: "Umaro, Raging Yeti", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 3 A precombat_main
+  seed 1
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A count 4
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "random mode: Umaro deals 5 damage to any target" {
+  battlefield A: "Umaro, Raging Yeti", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 3 A precombat_main
+  seed 4
+  turn 3 A: trigger "Umaro, Raging Yeti" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert hand A count 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+# The creature's owner loses, not the player who controlled it.
+scenario "die result: The Deck of Many Things, a 20 returns a creature whose death loses its owner the game" {
+  battlefield A: "The Deck of Many Things", 2 "Forest", "Prodigal Sorcerer"
+  graveyard B: "Llanowar Elves"
+  start turn 3 A precombat_main
+  seed 4
+  turn 3 A: activate "The Deck of Many Things"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Llanowar Elves"
+  turn 3 A: activate "Prodigal Sorcerer" targeting "Llanowar Elves"
+  run_to end
+  assert winner A
+}

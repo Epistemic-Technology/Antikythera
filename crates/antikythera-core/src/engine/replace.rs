@@ -4236,7 +4236,7 @@ impl GameState {
         // "Your opponents can't win the game" (Platinum Angel).
         if self
             .players_in_game()
-            .any(|p| p != winner && self.cant_lose(p))
+            .any(|p| p != winner && self.opponents_cant_win(p))
         {
             return;
         }

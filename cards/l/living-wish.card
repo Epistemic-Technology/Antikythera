@@ -1,0 +1,6 @@
+card "Living Wish" {
+  oracle_id b9d186f5-1c92-4539-a5b5-e7fbd4b726fe
+  cost {1}{G}
+  type Sorcery
+  spell: you may wish reveal creature or land card; exile this
+}

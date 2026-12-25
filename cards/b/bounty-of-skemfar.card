@@ -1,0 +1,6 @@
+card "Bounty of Skemfar" {
+  oracle_id e4bfe005-7c4e-4178-ae41-a28eb2352ad1
+  cost {2}{G}
+  type Sorcery
+  spell: procedure dig six land and Elf
+}

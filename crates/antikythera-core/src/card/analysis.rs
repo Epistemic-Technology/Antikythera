@@ -22,8 +22,8 @@
 //! and compares them with what was stored.
 
 use super::{
-    AbilityDef, CardDef, CardDest, CardPool, ChooseAct, Condition, CountExpr, CounterKind,
-    CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
+    AbilityDef, CardDef, CardDest, CardPool, CastFreeFrom, ChooseAct, Condition, CountExpr,
+    CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
     LibraryPlace, MOVE_ANY_NUMBER, Modification, NameSearch, PlayerStaticKind, PlayerTest,
     Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
     SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
@@ -137,6 +137,9 @@ impl Effect {
             | Effect::AddManaColorsAmong(..)
             | Effect::DoublePool
             | Effect::AddManaCommander { .. } => F::ADDS_MANA,
+            // A chosen card enters, whatever it is; a card discarded or
+            // exiled may have a replacement of its own.
+            Effect::MovePicked { .. } | Effect::Whole { .. } => F::ASKS | F::ENTERS_UNKNOWN,
             // By what they act on.
             Effect::DamageFrom { source, to, .. } => {
                 F::NAMES_GRANTER.when(*source == g || *to == g)
@@ -186,6 +189,18 @@ impl Effect {
                     | (F::NAMES_BATCH | F::ASKS).when(matches!(of, Recipient::BatchOne { .. }))
             }
             Effect::BecomeCopy { .. } => F::ENTERS_UNKNOWN,
+            // Most ask, and many put cards onto the battlefield.
+            // "exile one of them": a batch's. The one that
+            // adds mana is a loyalty ability's, never a mana ability (CR
+            // 605.1a).
+            Effect::Procedure { what, .. } => {
+                F::ENTERS_UNKNOWN
+                    | F::ASKS
+                    | F::NAMES_BATCH.when(matches!(
+                        what,
+                        crate::card::Procedure::ExileOneDiscardedCast
+                    ))
+            }
             // A question in some forms only. "look at the top nine cards
             // ..., exile two of them face down" (Black Cat, Cunning
             // Thief): the player chooses. "Choose one of them."
@@ -347,6 +362,7 @@ impl Effect {
             | Effect::ChooseExiledPlay { .. }
             | Effect::ChooseExiledCard { .. }
             | Effect::ChooseExiledThisWay { .. }
+            | Effect::PickCards(..)
             | Effect::Forage
             | Effect::OneOf(..)
             | Effect::DiscardUnless { .. }
@@ -576,6 +592,7 @@ impl Effect {
             | Effect::LifeBecomes { .. }
             | Effect::WinGame { .. }
             | Effect::NoMaxHandSize { .. }
+            | Effect::NoMaxHandSizeWhileControlled
             | Effect::ReduceMaxHandSize { .. }
             | Effect::Firebend(..)
             | Effect::KeepRedManaThisTurn
@@ -1756,7 +1773,7 @@ impl CardPool {
                     // as a spell is paid for.
                     || matches!(a, AbilityDef::CardGrant(g)
                         if matches!(&g.grant, GrantedWay::Escape(_))
-                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage))
+                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.exile_others > 0))
                     // "you may cast creature spells from your graveyard by
                     // foraging" (Osteomancer Adept): the forage is asked
                     // as such a spell is paid for.
@@ -1846,6 +1863,7 @@ pool_caps! {
     enters_attacking,
     static_player_grants,
     coin_ignorers,
+    worlds,
     loss_shufflers,
     player_counter_mods,
     outside_play,
@@ -1929,6 +1947,7 @@ impl CardPool {
                 }
             )
         });
+        let worlds = def.supertypes.contains(Supertype::World);
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
@@ -2006,6 +2025,7 @@ impl CardPool {
             enters_attacking,
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
+            worlds,
             loss_shufflers,
             player_counter_mods,
             outside_play,
@@ -2067,7 +2087,13 @@ impl CardPool {
         // effect, whose ability may be registered apart from any card.
         let mut outside = false;
         for a in &self.abilities {
-            a.visit(&mut |e| outside |= matches!(e, Effect::OutsidePlayThisTurn));
+            a.visit(&mut |e| {
+                outside |= match e {
+                    Effect::OutsidePlayThisTurn => true,
+                    Effect::CastFree { more, .. } => more.from == CastFreeFrom::Outside,
+                    _ => false,
+                };
+            });
         }
         caps.outside_play |= outside;
         for ((name, stored), (_, now)) in self.caps().named().into_iter().zip(caps.named()) {

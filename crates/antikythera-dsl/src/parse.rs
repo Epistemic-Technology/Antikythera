@@ -1563,6 +1563,9 @@ impl P {
         if !of_choice && self.eat_words(&["creature", "you", "control", "attach"]) {
             return Ok(ChoiceKind::CreatureYouControlAttach);
         }
+        if !of_choice && self.eat_words(&["opponent", "at", "random"]) {
+            return Ok(ChoiceKind::RandomOpponent);
+        }
         if !of_choice && self.eat_word("opponent") {
             return Ok(ChoiceKind::Player { opponent: true });
         }
@@ -2685,12 +2688,19 @@ impl P {
         if self.eat_word("by") {
             if self.eat_word("forage") {
                 r.forage = true;
+            } else if self.eat_word("exile") {
+                // `by exile 3 other cards` (Kotis, Sibsig Champion).
+                r.exile_others = self.number()?;
+                self.expect_words(&["other", "cards"])?;
             } else {
                 self.expect_word("pay")?;
                 r.life = self.number()?;
                 self.expect_word("life")?;
             }
         }
+        // `play split`: "You may play lands and cast spells from your
+        // graveyard." (Yawgmoth's Agenda).
+        r.split = lands && self.eat_word("split");
         r.brief = self.eat_word("brief");
         r.finality = self.eat_word("finality");
         // `once`: "Once during each of your turns, you may cast ..."
@@ -2705,6 +2715,21 @@ impl P {
         // cast a permanent spell of each permanent type from your
         // graveyard." (Muldrotha).
         r.each_type = self.eat_words(&["each", "type"]);
+        // `milled this turn`, `from library this turn`, `not from
+        // battlefield this turn`: "from among cards in your graveyard that
+        // were ..." (CR 400.7).
+        r.arrived = if self.eat_words(&["milled", "this", "turn"]) {
+            Some(antikythera_core::card::GraveArrival::Milled)
+        } else if self.eat_words(&["from", "library", "this", "turn"]) {
+            Some(antikythera_core::card::GraveArrival::Library)
+        } else if self.eat_words(&["not", "from", "battlefield", "this", "turn"]) {
+            Some(antikythera_core::card::GraveArrival::NotBattlefield)
+        } else {
+            None
+        };
+        if r.arrived.is_some() && !r.once {
+            return self.fail("cards that arrived this turn need `once`");
+        }
         Ok(r)
     }
 
@@ -2812,7 +2837,15 @@ impl P {
             Some(w @ ("cast" | "play")) if zone == antikythera_core::state::Zone::Graveyard => {
                 let lands = w == "play";
                 self.pos += 1;
-                crate::ast::Granted::Cast(self.grave_rider(lands)?)
+                let r = self.grave_rider(lands)?;
+                // `gains ability { ... }`: "If you do, it gains \"...\""
+                // (Serra Paragon).
+                if r.once && self.eat_words(&["gains", "ability"]) {
+                    let a = self.nested_ability()?;
+                    crate::ast::Granted::CastGains(r, Box::new(a))
+                } else {
+                    crate::ast::Granted::Cast(r)
+                }
             }
             _ => {
                 let a = self.ability()?;
@@ -4416,7 +4449,13 @@ impl P {
             }
             "you" if self.at_words(&["you", "can't", "lose", "the", "game"]) => {
                 self.pos += 5;
-                self.player_static(antikythera_core::card::PlayerStaticKind::CantLose)
+                // "You can't lose the game." alone (Lich's Mastery).
+                let only = self.eat_word("only");
+                self.player_static(if only {
+                    antikythera_core::card::PlayerStaticKind::CantLoseOnly
+                } else {
+                    antikythera_core::card::PlayerStaticKind::CantLose
+                })
             }
             // CR 702.11 (Glaring Spotlight; Kaya, Bane of the Dead).
             "creatures"
@@ -9364,6 +9403,8 @@ impl P {
             (ModeHead::Exactly(u8::try_from(*k).ok()?), 2)
         } else if w(1, "one") && w(2, "at") && w(3, "random") && w(4, "tokens") {
             (ModeHead::Characteristics { random: true }, 5)
+        } else if w(1, "one") && w(2, "at") && w(3, "random") {
+            (ModeHead::Random, 4)
         } else if w(1, "one") && w(2, "unchosen") && w(3, "this") && w(4, "turn") && w(5, "tokens")
         {
             (ModeHead::Characteristics { random: false }, 6)
@@ -11845,6 +11886,9 @@ impl P {
             let filter = self.filter()?;
             return Ok(StaticCond::YouControlExactly { filter, n });
         }
+        if self.eat_words(&["opponent", "discarded", "this", "turn"]) {
+            return Ok(StaticCond::OpponentDiscardedThisTurn);
+        }
         if self.eat_words(&["player", "discarded", "this", "turn"]) {
             return Ok(StaticCond::PlayerDiscardedThisTurn);
         }
@@ -12120,6 +12164,9 @@ impl P {
         if self.eat_words(&["card", "types", "exiled", "with", "this"]) {
             return Ok(StaticCond::TypesExiledWith(n));
         }
+        if self.eat_words(&["mana", "values", "exiled", "with", "this"]) {
+            return Ok(StaticCond::ManaValuesExiledWith(n));
+        }
         if self.eat_words(&["cards", "are", "in", "your", "graveyard"]) {
             return Ok(StaticCond::GraveyardCards {
                 filter: Filter::default(),
@@ -12292,7 +12339,7 @@ impl P {
     }
 
     /// `result 1 to 9: <effects>`, `result 20: ...`, `result 20 or more:
-    /// ...`.
+    /// ...`, `result 0 or less: ...`.
     fn die_row(&mut self) -> R<DieRow> {
         self.expect_word("result")?;
         let lo = self.number()?;
@@ -12300,6 +12347,10 @@ impl P {
             Some(self.number()?)
         } else if self.eat_words(&["or", "more"]) {
             None
+        } else if lo == 0 {
+            // A result below 0 is read as 0.
+            self.expect_words(&["or", "less"])?;
+            Some(0)
         } else {
             Some(lo)
         };
@@ -12611,6 +12662,7 @@ impl P {
     }
 
     /// `cast now <card>` / `cast free <card>` (`Effect::CastAmong`).
+    #[allow(clippy::too_many_lines)] // one branch per wording
     fn cast_among(&mut self) -> R<Effect> {
         use crate::ast::AmongWords;
         use antikythera_core::card::AmongCost;
@@ -12707,6 +12759,10 @@ impl P {
             cost = AmongCost::Discard;
         } else if cost == AmongCost::Paid && self.eat_words(&["by", "paying", "energy"]) {
             cost = AmongCost::Energy;
+        } else if cost == AmongCost::Paid && self.eat_words(&["by", "paying", "life"]) {
+            cost = AmongCost::Life;
+        } else if cost == AmongCost::Paid && self.eat_words(&["by", "paying", "one"]) {
+            cost = AmongCost::One;
         }
         Ok(Effect::CastAmong {
             words,
@@ -12821,6 +12877,10 @@ impl P {
             if self.at_words(&["up", "to"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
                 self.pos += 2;
                 more.up_to = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            } else if self.eat_words(&["any", "number"]) {
+                // `cast free any number spell from hand` (The Great
+                // Synthesis).
+                more.up_to = u8::MAX;
             }
             let filter = if self.at_word("spell") {
                 None
@@ -12832,7 +12892,13 @@ impl P {
             // `from exile owned with dream counter` (Goliath Daydreamer):
             // "from among cards you own in exile with dream counters on
             // them".
-            if self.eat_word("exile") {
+            if self.eat_words(&["hand", "or", "graveyard", "or", "owned", "exile"]) {
+                more.from = CastFreeFrom::HandGraveyardExile;
+            } else if self.eat_words(&["opponents", "face-up", "exile"]) {
+                more.from = CastFreeFrom::OpponentsExile;
+            } else if self.eat_words(&["outside", "the", "game"]) {
+                more.from = CastFreeFrom::Outside;
+            } else if self.eat_word("exile") {
                 more.from = CastFreeFrom::Exile;
                 more.owned = self.eat_word("owned");
                 self.expect_word("with")?;
@@ -13405,6 +13471,8 @@ impl P {
         if self.at_words(&["unless", "controller", "of", "that"])
             || self.at_words(&["unless", "its", "controller", "may"])
             || self.at_words(&["unless", "target", "opponent", "may"])
+            || self.at_words(&["unless", "that", "player", "may"])
+            || self.at_words(&["unless", "that", "target"])
         {
             let at = self.pos;
             self.pos += 1;
@@ -15859,9 +15927,19 @@ impl P {
                 && !(4..12).any(|k| {
                     self.word_at(k).as_deref() == Some("spell")
                         && self.word_at(k + 1).as_deref() == Some("from")
-                        && matches!(self.word_at(k + 2).as_deref(), Some("graveyard" | "hand"))
+                        && matches!(
+                            self.word_at(k + 2).as_deref(),
+                            Some("graveyard" | "hand" | "opponents")
+                        )
                 })
+            // (`cast free any number spell from hand` is `cast_free`'s, The
+            // Great Synthesis.)
             || self.word_pair_at(2) == ("any", "number")
+                && !(4..12).any(|k| {
+                    self.word_at(k).as_deref() == Some("spell")
+                        && self.word_at(k + 1).as_deref() == Some("from")
+                        && matches!(self.word_at(k + 2).as_deref(), Some("outside" | "hand"))
+                })
             // `cast free all instant or sorcery spell from among them`
             // (Epic Experiment).
             || (self.word_at(2).as_deref() == Some("all")
@@ -16020,6 +16098,23 @@ impl P {
                 that_player: false,
                 their: false,
                 random: false,
+                rest: None,
+                attacking: false,
+            });
+        }
+        // `that player puts exiled cards not cast this way on bottom of
+        // library random` (Gríma, Saruman's Footman), the same cards.
+        if self.eat_words(&[
+            "that", "player", "puts", "exiled", "cards", "not", "cast", "this", "way", "on",
+            "bottom", "of", "library", "random",
+        ]) {
+            return Ok(Effect::PutCard {
+                what: crate::ast::CardWords::NotCastThisWay,
+                to: antikythera_core::card::CardDest::LibraryBottom,
+                who: None,
+                that_player: true,
+                their: true,
+                random: true,
                 rest: None,
                 attacking: false,
             });
@@ -16314,6 +16409,16 @@ impl P {
                 won,
                 reflexive: Box::new(e?),
             });
+        }
+        // `each player: return all card exiled with this to battlefield`
+        // (Parallax Wave).
+        if self.at_words(&["each", "player"])
+            && matches!(self.peek_at(2), Some(Tok::Colon))
+            && self.word_at(3).as_deref() == Some("return")
+        {
+            self.pos += 3;
+            let e = self.verb_first()?;
+            return Ok(Effect::EachPlayerReturns(Box::new(e)));
         }
         // "When an exiled card enters under your control this way, ..."
         // (Lagrella, the Magpie): a delayed ability on the cards exiled
@@ -17086,6 +17191,18 @@ impl P {
         // Delina, Wild Mage.
         if self.eat_words(&["roll", "again"]) {
             return Ok(Effect::RollAgain);
+        }
+        // `procedure <words>` with no subject.
+        if self.eat_word("procedure") {
+            let what = self.procedure_words()?;
+            // "If it's a land card, ..." may follow.
+            if what == antikythera_core::card::Procedure::ExiledToGraveyard {
+                self.revealed = true;
+            }
+            return Ok(Effect::Procedure {
+                what,
+                who: Recipient::You,
+            });
         }
         // Moonlight Bargain.
         if self.at_words(&["look", "at", "top"])
@@ -18767,6 +18884,10 @@ impl P {
             "can't" if self.eat_words(&["attack", "this", "turn"]) => {
                 Ok(Effect::CantAttackThisTurn { who: subject })
             }
+            "procedure" => {
+                let what = self.procedure_words()?;
+                Ok(Effect::Procedure { what, who: subject })
+            }
             "cross" if self.eat_words(&["reveal", "top", "card"]) => {
                 Ok(Effect::CrossReveal { who: subject })
             }
@@ -19647,6 +19768,11 @@ impl P {
             // game".
             "have" if self.at_words(&["no", "maximum", "hand", "size"]) => {
                 self.pos += 4;
+                if subject == Recipient::You
+                    && self.eat_words(&["for", "as", "long", "as", "you", "control", "this"])
+                {
+                    return Ok(Effect::NoMaxHandSizeWhileControlled);
+                }
                 // "until your next turn" (Deep Space Scan).
                 let until_next_turn = self.eat_words(&["until", "your", "next", "turn"]);
                 if !until_next_turn {
@@ -21272,6 +21398,15 @@ impl P {
                     }
                 }
             }
+            // `return top 1 creature card from your graveyard to battlefield
+            // chosen`: "return the top creature card of your graveyard to
+            // the battlefield" (Shallow Grave).
+            "return" if self.at_word("top") => {
+                self.pos += 1;
+                let f = self.filter()?;
+                self.expect_words(&["card", "from", "your", "graveyard", "to", "battlefield"])?;
+                (ChooseAct::TopGraveyardToBattlefield, f)
+            }
             "return" => {
                 let f = if self.at_word("card") || self.at_word("cards") {
                     Filter::default()
@@ -21796,7 +21931,11 @@ impl P {
         ) {
             self.group_named = true;
         }
-        if matches!(act, ChooseAct::HandToBattlefield { .. }) && count == Num::N(1) {
+        if matches!(
+            act,
+            ChooseAct::HandToBattlefield { .. } | ChooseAct::TopGraveyardToBattlefield
+        ) && count == Num::N(1)
+        {
             self.put_one_chosen = true;
         }
         Ok(Effect::ChooseAct {
@@ -22754,6 +22893,55 @@ impl P {
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
     }
 
+    /// After `pick`: `[may] [N] [<filter> card] from <where> by <who>`.
+    fn pick_cards(&mut self) -> R<Effect> {
+        use antikythera_core::card::PickFrom;
+        let may = self.eat_word("may");
+        let count = if matches!(self.peek(), Some(Tok::Num(_))) {
+            u8::try_from(self.number()?).unwrap_or(u8::MAX)
+        } else {
+            1
+        };
+        let filter = if self.at_word("from") {
+            None
+        } else {
+            let f = self.filter()?;
+            self.cards_word()?;
+            Some(f)
+        };
+        self.expect_word("from")?;
+        let from = if self.eat_words(&["your", "graveyard"]) {
+            PickFrom::YourGraveyard
+        } else if self.eat_words(&["their", "graveyard"]) {
+            PickFrom::TheirGraveyard
+        } else if self.eat_words(&["each", "graveyard"]) {
+            PickFrom::EachGraveyard
+        } else if self.eat_words(&["your", "hand"]) {
+            PickFrom::YourHand
+        } else if self.eat_word("exiled") {
+            PickFrom::Exiled
+        } else if self.eat_word("revealed") {
+            PickFrom::Revealed
+        } else {
+            self.expect_word("targets")?;
+            PickFrom::Targets
+        };
+        self.expect_word("by")?;
+        let who = if self.eat_word("opponent") {
+            None
+        } else {
+            Some(self.recipient()?)
+        };
+        self.group_named = true;
+        Ok(Effect::PickCards {
+            who,
+            from,
+            count,
+            may,
+            filter,
+        })
+    }
+
     #[allow(clippy::too_many_lines)]
     fn verb_first(&mut self) -> R<Effect> {
         if self.chosen_act_ahead() {
@@ -22912,6 +23100,7 @@ impl P {
                     // resolves (Slithermuse, Spectral Searchlight).
                     || (matches!(self.word_at(0).as_deref(), Some("opponent" | "player"))
                         && matches!(self.peek_at(1), None | Some(Tok::Semi | Tok::Newline | Tok::RBrace)))
+                    || self.at_words(&["opponent", "at", "random"])
                     || self.at_words(&["card", "name"])
                     || self.at_words(&["card", "type"])
                     || self.at_words(&["permanent", "type"])
@@ -23202,6 +23391,47 @@ impl P {
                 self.votes.clone_from(&words);
                 Ok(Effect::Vote(words))
             }
+            "pick" => self.pick_cards(),
+            "whole" => {
+                let row = crate::whole::ROWS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r.words.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`whole` and a sentence of SYNTAX.md's table");
+                };
+                self.pos += w.len();
+                let who = if self.eat_word("by") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
+                if who.is_some() != crate::whole::ROWS[i].text.contains("{who}") {
+                    return self.fail("this sentence takes `by <player>`, or doesn't");
+                }
+                self.group_named = true;
+                Ok(Effect::Whole {
+                    row: u8::try_from(i).unwrap_or(0),
+                    who,
+                })
+            }
+            "picked" => {
+                // The longest row that fits.
+                let row = crate::ast::PICK_ACTS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (w, ..))| (i, w.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`picked` and where the cards go (SYNTAX.md)");
+                };
+                self.pos += w.len();
+                self.group_named = true;
+                Ok(Effect::MovePicked(u8::try_from(i).unwrap_or(0)))
+            }
             "roll" => {
                 let die = self.word()?;
                 let sides = die
@@ -23209,10 +23439,21 @@ impl P {
                     .and_then(|n| n.parse::<u32>().ok())
                     .filter(|n| (1..=255).contains(n));
                 match sides {
-                    Some(sides) => Ok(Effect::RollDie {
-                        sides,
-                        rows: Vec::new(),
-                    }),
+                    Some(sides) => {
+                        use antikythera_core::card::DieModifier;
+                        let modifier = if self.eat_word("plus") {
+                            Some(DieModifier::Plus(self.num()?))
+                        } else if self.eat_word("minus") {
+                            Some(DieModifier::Minus(self.num()?))
+                        } else {
+                            None
+                        };
+                        Ok(Effect::RollDie {
+                            sides,
+                            modifier,
+                            rows: Vec::new(),
+                        })
+                    }
                     None => self.fail(format!("`roll d<N>`, not `roll {die}`")),
                 }
             }
@@ -23456,14 +23697,17 @@ impl P {
                     }
                     self.expect_words(&["onto", "battlefield"])?;
                 } else {
-                    self.expect_words(&[
-                        "card",
-                        "from",
-                        "all",
-                        "graveyards",
-                        "onto",
-                        "battlefield",
-                    ])?;
+                    self.expect_words(&["card", "from", "all", "graveyards"])?;
+                    // `put there from battlefield this turn` (Thrilling
+                    // Encore), `put there from anywhere this turn` (Myojin
+                    // of Grim Betrayal).
+                    if self.eat_words(&["put", "there"]) {
+                        filter.status.put_there_this_turn = true;
+                        filter.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
+                        filter.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
+                        self.expect_words(&["this", "turn"])?;
+                    }
+                    self.expect_words(&["onto", "battlefield"])?;
                 }
                 let tapped = self.eat_word("tapped");
                 self.expect_words(&["under", "your", "control"])?;
@@ -26092,12 +26336,16 @@ impl P {
                     DemandAim::You
                 } else if self.eat_word("this") {
                     DemandAim::Source
+                } else if self.eat_words(&["chosen", "player"]) {
+                    DemandAim::Chosen
                 } else {
                     self.expect_word("any")?;
                     DemandAim::Any
                 };
                 let span = if self.eat_words(&["this", "turn"]) {
                     DemandSpan::ThisTurn
+                } else if self.eat_words(&["this", "combat"]) {
+                    DemandSpan::ThisCombat
                 } else if self.eat_words(&["next", "turn"]) {
                     DemandSpan::NextTurn
                 } else {
@@ -27910,6 +28158,18 @@ impl P {
         Ok(out)
     }
 
+    /// The words after `procedure` (`Procedure::words`).
+    fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
+        for p in antikythera_core::card::Procedure::ALL {
+            let ws: Vec<&str> = p.words().split(' ').collect();
+            let ends = !matches!(self.peek_at(ws.len()), Some(Tok::Word(_)));
+            if ends && self.eat_words(&ws) {
+                return Ok(*p);
+            }
+        }
+        self.unexpected("the words of a procedure")
+    }
+
     fn expect_words(&mut self, ws: &[&str]) -> R<()> {
         if self.eat_words(ws) {
             Ok(())
@@ -27953,6 +28213,9 @@ impl P {
         }
         if self.eat_words(&["to", "library", "top"]) {
             return CounteredTo::LibraryTop;
+        }
+        if self.eat_words(&["to", "library", "bottom"]) {
+            return CounteredTo::LibraryBottom;
         }
         // `to hand` (Remand).
         if self.eat_words(&["to", "hand"]) {
@@ -28921,6 +29184,9 @@ impl P {
         if self.at_words(&["life", "you", "gained"]) && self.word_at(3).as_deref() != Some("this") {
             self.pos += 3;
             return Ok(CountExpr::LifeYouGained);
+        }
+        if self.eat_words(&["die", "result"]) {
+            return Ok(CountExpr::DieResult);
         }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
@@ -33289,7 +33555,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                                 && f.any_types.is_empty()
                                 // "a non-Saga permanent card" (The World
                                 // Spell).
-                                && (!f.subtypes.is_empty() || !f.not_subtypes.is_empty()))) =>
+                                // "snow permanent cards" (The Three
+                                // Seasons).
+                                && (!f.subtypes.is_empty()
+                                    || !f.not_subtypes.is_empty()
+                                    || f.supertypes == [Supertype::Snow]))) =>
                 {
                     f.not_types = vec![CardType::Instant, CardType::Sorcery];
                     self.pos += 1;
@@ -34550,6 +34820,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 // "creature and/or Vehicle cards with different powers".
                 "with" if self.at_words(&["with", "different", "powers"]) => {
                     f.status.different_powers = true;
+                    self.pos += 3;
+                }
+                // "permanent cards with different names" (Eerie Ultimatum).
+                "with" if self.at_words(&["with", "different", "names"]) => {
+                    f.status.different_names = true;
                     self.pos += 3;
                 }
                 // "cards with different mana values" (Seasons Past).
@@ -36654,6 +36929,40 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 whose: Who::You,
             });
         }
+        if self.eat_words(&["you", "discard", "a", "card", "if", "it", "has", "madness"]) {
+            return Ok(Trigger::DiscardsMadness);
+        }
+        if self.eat_words(&[
+            "you", "cast", "a", "spell", "with", "one", "or", "more", "targets",
+        ]) {
+            return Ok(Trigger::CastsTargeting);
+        }
+        if self.eat_words(&["you", "reveal"]) {
+            let filter = self.filter()?;
+            for w in ["card", "as", "first", "draw", "each"] {
+                self.expect_word(w)?;
+            }
+            let yours = self.eat_words(&["of", "your", "turns"]);
+            if !yours {
+                self.expect_word("turn")?;
+            }
+            return Ok(Trigger::RevealsFirstDraw { filter, yours });
+        }
+        if self.eat_words(&[
+            "you",
+            "sacrifice",
+            "this",
+            "while",
+            "casting",
+            "spell",
+            "with",
+            "emerge",
+        ]) {
+            return Ok(Trigger::SacrificedCastingEmerge);
+        }
+        if self.eat_words(&["you", "scry", "one", "or", "more", "to", "bottom"]) {
+            return Ok(Trigger::ScriesToBottom);
+        }
         if self.eat_words(&["you", "scry"]) {
             return Ok(Trigger::Scries);
         }
@@ -38496,6 +38805,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 cards: true,
                 library: None,
             }))));
+        }
+        if self.eat_words(&[
+            "one", "or", "more", "cards", "are", "put", "into", "library", "from", "anywhere",
+        ]) {
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::CardsToLibrary))));
         }
         // "Whenever one or more cards are put into exile during your
         // turn" (Stonebinder's Familiar): from anywhere.

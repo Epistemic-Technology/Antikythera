@@ -1,0 +1,6 @@
+card "Primitive Etchings" {
+  oracle_id dddda9a2-dc59-446d-bfc4-3240d12a3654
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever you reveal creature card as first draw each turn: draw 1 card
+}

@@ -36,10 +36,12 @@ mod life;
 mod mana;
 mod optional;
 mod play;
+mod procedures;
 mod random;
 mod stack;
 mod tokens;
 mod turns;
+mod whole;
 mod zones;
 
 use crate::ids::ObjId;

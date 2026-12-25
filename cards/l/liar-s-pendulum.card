@@ -1,0 +1,6 @@
+card "Liar's Pendulum" {
+  oracle_id 4f88ddfa-5478-426a-a978-dfc64c687db1
+  cost {1}
+  type Artifact
+  activated {2}, {T}: choose card name; whole guess name by target opponent
+}

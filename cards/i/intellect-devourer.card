@@ -1,0 +1,8 @@
+card "Intellect Devourer" {
+  oracle_id a06fa827-900b-46d4-8f48-b4e15964951a
+  cost {3}{B}
+  type Creature — Horror
+  pt 2/4
+  label "Devour Intellect" triggered when this enters: procedure each opponent exiles from hand
+  label "Body Thief" play exiled any type any color lands and spells
+}

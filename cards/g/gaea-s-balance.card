@@ -1,0 +1,7 @@
+card "Gaea's Balance" {
+  oracle_id 5aadbd03-c459-4893-aa1b-efcf193faa1b
+  cost {3}{G}
+  type Sorcery
+  additional cost sacrifice 5 land
+  spell: procedure search each basic land type
+}

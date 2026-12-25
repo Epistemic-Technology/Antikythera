@@ -71,6 +71,10 @@ pub struct PlayerState {
     /// "You have no maximum hand size until your next turn" (Deep Space
     /// Scan): none while `turns_begun` is below this.
     pub no_max_hand_until: u32,
+    /// "You have no maximum hand size for as long as you control this
+    /// Saga." (The Great Synthesis): these permanents, while the player
+    /// controls them.
+    pub no_max_hand_while: Vec<ObjId>,
     /// The first spell this player cast this game, while it is the same
     /// object ("If this spell is the first spell you've cast this game",
     /// First Contact).

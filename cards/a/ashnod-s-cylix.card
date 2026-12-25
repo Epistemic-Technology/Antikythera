@@ -1,0 +1,6 @@
+card "Ashnod's Cylix" {
+  oracle_id fdf4e4c3-fe17-4098-9f76-e98f3f00bd3e
+  cost {2}
+  type Artifact
+  activated {3}, {T}: target player procedure top three keep one
+}

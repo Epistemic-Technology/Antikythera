@@ -1,0 +1,170 @@
+# `procedure ...`: searches and digs of one or two cards.
+
+# Rulings: no targets; one search; the cards enter together and tapped; two
+# permanents of one name find up to two cards.
+scenario "Clarion Ultimatum: a card for each of five chosen permanents" {
+  battlefield A: 2 "Forest", 3 "Plains", 2 "Island", "Grizzly Bears"
+  hand A: "Clarion Ultimatum"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Forest", "Forest", "Island", "Swamp"
+  turn 1 A: cast "Clarion Ultimatum"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped any "Grizzly Bears"
+  assert battlefield A contains 4 "Forest"
+  assert battlefield A contains 3 "Island"
+  assert battlefield A contains 3 "Plains"
+  assert library A count 3
+}
+
+# Ruling: only creature cards; each search is a "may".
+scenario "Doubling Chant: a creature card for each creature you control" {
+  battlefield A: 6 "Forest", 2 "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Doubling Chant"
+  library A: 3 "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest"
+  turn 1 A: cast "Doubling Chant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield A contains 6 "Forest"
+  assert library A count 4
+}
+
+# The opponent's library, under the caster's control (CR 110.2a); untapped
+# permanents and lands aren't counted.
+scenario "Dichotomancy: a copy from their library of each tapped nonland permanent" {
+  battlefield A: 9 "Island"
+  battlefield B: "Hill Giant" tapped, "Serra Angel", "Forest" tapped
+  hand A: "Dichotomancy"
+  library B: "Hill Giant", "Serra Angel", "Forest"
+  turn 1 A: cast "Dichotomancy" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield A lacks "Forest"
+  assert untapped A "Hill Giant"
+  assert library B count 2
+}
+
+# Ruling: a color pair is exactly two colors; as many as there are.
+scenario "Niv-Mizzet Reborn: one card for each pair, exactly those colors" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Niv-Mizzet Reborn"
+  library A: "Lightning Helix", "Boros Charm", "Terminate", "Shock", "Nicol Bolas, Planeswalker", "Forest", "Grizzly Bears", "Opt", "Island", "Swamp", "Putrefy"
+  turn 1 A: cast "Niv-Mizzet Reborn"
+  turn 1 A: choose "Boros Charm"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Boros Charm"
+  assert hand A contains "Terminate"
+  assert library A count 9
+}
+
+# X lands sacrificed on resolution; nonland cards enter untapped before lands
+# enter tapped.
+scenario "Hew the Entwood: artifacts and lands among as many cards as lands sacrificed" {
+  battlefield A: 5 "Mountain", 2 "Forest"
+  hand A: "Hew the Entwood"
+  library A: "Ornithopter", "Island", "Grizzly Bears", "Swamp"
+  turn 1 A: cast "Hew the Entwood"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose done
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Mountain"
+  assert battlefield A contains "Ornithopter"
+  assert untapped "Ornithopter"
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert library A count 2
+  assert library A contains "Grizzly Bears"
+}
+
+# Ruling: the types of every noncreature spell cast this turn; an artifact
+# card may be taken for artifact.
+scenario "Hurkyl, Master Wizard: a card of each type among the noncreature spells cast" {
+  battlefield A: "Hurkyl, Master Wizard", 5 "Mountain"
+  hand A: "Shock", "Mind Stone", "Raging Goblin"
+  library A: "Grizzly Bears", "Opt", "Ornithopter", "Shock", "Divination", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 end A: choose "Ornithopter"
+  turn 1 end A: choose "Shock"
+  run_to turn 1 cleanup
+  assert hand A count 2
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Shock"
+  assert library A count 4
+}
+
+scenario "Hurkyl, Master Wizard: a creature spell alone doesn't trigger it" {
+  battlefield A: "Hurkyl, Master Wizard", "Mountain"
+  hand A: "Raging Goblin"
+  library A: 5 "Raging Goblin"
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 cleanup
+  assert hand A count 0
+}
+
+# Rulings: the creature and the land enter at the same time, under your
+# control, whoever controlled the creature.
+scenario "Sword of Hearth and Home: the exiled creature you own comes back with a basic land" {
+  battlefield A: "Raging Goblin", "Sword of Hearth and Home" on "Raging Goblin", "Wall of Omens"
+  library A: "Plains", "Forest", "Opt"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 A: trigger "Sword of Hearth and Home" targeting "Wall of Omens"
+  turn 1 combat_damage A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Wall of Omens"
+  assert battlefield A contains "Forest"
+  assert untapped "Forest"
+  # Wall of Omens entered again: one card drawn.
+  assert hand A count 1
+  assert library A count 1
+}
+
+# Without a target the search still happens.
+scenario "Sword of Hearth and Home: no target, only the land" {
+  battlefield A: "Raging Goblin", "Sword of Hearth and Home" on "Raging Goblin"
+  library A: "Plains", "Forest"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 A: trigger "Sword of Hearth and Home" targeting none
+  turn 1 combat_damage A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "Amplifire: twice the revealed creature's power and toughness until your next turn" {
+  battlefield A: "Amplifire"
+  library A: "Forest", "Hill Giant", "Shock", 20 "Forest"
+  library B: 20 "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Amplifire" 6 6
+  assert library A count 23
+  run_to turn 2 precombat_main
+  assert pt "Amplifire" 6 6
+}
+
+# With no creature card nothing is set.
+scenario "Amplifire: no creature card revealed" {
+  battlefield A: "Amplifire"
+  library A: 5 "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Amplifire" 1 1
+  assert library A count 5
+}

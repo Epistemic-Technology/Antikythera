@@ -1,0 +1,8 @@
+card "Ancient Silver Dragon" {
+  oracle_id 939556c8-e363-4453-a624-ca52b151467e
+  cost {6}{U}{U}
+  type Creature — Elder Dragon
+  pt 8/8
+  keywords flying
+  triggered whenever this deals combat damage to a player: roll d20; draw count equal die result cards; you have no maximum hand size for the rest of the game
+}

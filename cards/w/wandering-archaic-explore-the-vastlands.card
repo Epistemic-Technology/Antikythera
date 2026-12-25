@@ -1,0 +1,13 @@
+card "Wandering Archaic // Explore the Vastlands" {
+  oracle_id 6556c4c0-b10d-4208-821b-0c0a49abd188
+  layout modal_dfc
+  cost {5}
+  type Creature — Avatar
+  pt 4/4
+  triggered whenever an opponent casts instant or sorcery spell: they may pay {2}; if they don't, you may copy that spell new targets
+  face "Explore the Vastlands" {
+    cost {3}
+    type Sorcery
+    spell: procedure each digs land and spell; each player gains 3 life
+  }
+}

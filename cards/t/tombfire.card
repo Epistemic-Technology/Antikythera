@@ -1,0 +1,6 @@
+card "Tombfire" {
+  oracle_id 37feb05b-1f69-4d0d-837c-592461a431e0
+  cost {B}
+  type Sorcery
+  spell: target player procedure exiles flashback cards
+}

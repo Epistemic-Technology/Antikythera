@@ -1,0 +1,8 @@
+card "Lonis, Cryptozoologist" {
+  oracle_id 0ee06ed0-717a-4bfa-b634-d00e013c1f16
+  cost {G}{U}
+  type Legendary Creature — Snake Elf Scout
+  pt 1/2
+  triggered whenever another nontoken creature you control enters: investigate
+  activated {T}, sacrifice X Clue: target opponent procedure take from their top X
+}

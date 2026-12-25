@@ -1,0 +1,8 @@
+card "Decree of Annihilation" {
+  oracle_id 6679b462-3c90-418c-8727-acd1a61d988b
+  cost {8}{R}{R}
+  type Sorcery
+  spell: procedure exile permanents graveyards and hands
+  cycling {5}{R}{R}
+  triggered when you cycle this: destroy all land
+}

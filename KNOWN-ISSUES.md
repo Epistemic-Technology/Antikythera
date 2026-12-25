@@ -340,10 +340,6 @@ touch the most played cards come first.
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
   condition's context has no ability id to filter by.
-- **"That player" in a leaves trigger doesn't find the player the enters
-  trigger targeted.** The form gates and does nothing: Soul Scourge's "that
-  player gains 3 life" gives no one life. Laquatus's Champion has the same
-  text; its card is not written.
 
 ### Replacement and prevention
 
@@ -441,13 +437,6 @@ touch the most played cards come first.
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
   casts while another player controls Teferi.
-- **The Kingpin of Crime's affected group is fixed as the ability resolves.**
-  The keyword is granted until end of turn to the creatures that qualify then;
-  a creature that later has toughness greater than its power isn't covered (CR
-  611.2c). CR 611.2c locks the set only for an effect that changes
-  characteristics; this one changes how combat damage is assigned, so the
-  fix needs a rule effect over a filter judged continuously (no such
-  `Affected` form is built today), not a keyword grant.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
@@ -514,12 +503,6 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
-- **A multi-card return from a graveyard to the battlefield moves the cards
-  one at a time.** An Aura chosen later in the same effect could attach to a
-  creature returned earlier in it, which CR 303.4f forbids (they enter
-  together). No card with a file reaches this; Eerie Ultimatum waits on
-  it. Backlog: "Graveyard returns of new shapes" in [Zones, digs and
-  searches](docs/coverage-backlog.md#zones-digs-and-searches).
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so
@@ -528,6 +511,11 @@ touch the most played cards come first.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
+- **A search doesn't see flash given to cards in a library.** Teferi, Mage of
+  Zhalfir gives creature cards you own flash wherever they are, so Mystical
+  Teachings should find one ("a card with flash"); the search reads the
+  printed keyword only.
+  `AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary`.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -675,6 +663,11 @@ touch the most played cards come first.
   Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
   it next. A card choosing twice before "the rest" would read the second.
   `scenarios/m5/player-choices.scn`.
+- **A state trigger is judged only as a player would get priority.** A state
+  true for a moment inside one resolution is missed (CR 603.8): with
+  Porphyry Nodes and a single creature, Momentary Blink exiling and returning
+  it should trigger "When there are no creatures on the battlefield" (its
+  ruling), and doesn't.
 
 ## 3. The engine chooses for the player
 
@@ -867,8 +860,10 @@ Right with two players, wrong with three or more.
   Wishclaw Talisman).
 - **"An opponent chooses" is put to the next opponent in turn order.** The
   controller should choose which opponent: Murmurs from Beyond ("an opponent
-  chooses one of them"), Tasigur, the Golden Fang, and "an opponent chooses"
-  among searched cards. One target per player likewise assumes two players.
+  chooses one of them"), Tasigur, the Golden Fang, "an opponent chooses"
+  among searched cards, and `pick ... by opponent` and the opponent's guesses
+  and casts of `whole` (Wake to Slaughter, Gollum, Scheming Guide, Allure of
+  the Unknown). One target per player likewise assumes two players.
   Backlog: "Another player making the choice an effect needs" in [Choices and
   randomness](docs/coverage-backlog.md#choices-and-randomness).
 - **"Each opponent may ... or ..." and "unless that player sacrifices" act on
@@ -1361,15 +1356,14 @@ the feature they also need.
   empty hand, the reanimated creature is sacrificed. `that card` binds right
   but prints "It gains haste". Unchecked report.
 - **`return that card to your hand` has no referent in a trigger that works
-  from the graveyard.** Pyre Zombie: `if you do, return that card to your
-  hand` gates Match, but the mana is paid and the card stays in the graveyard.
-  The form that works prints "return this card to your hand", not "return it".
-  Unchecked report.
+  from the graveyard.** `if you do, return that card to your hand` gates
+  Match, but the mana is paid and the card stays in the graveyard. Write `if
+  you do, return this to hand`, which prints "return it" too (Pyre Zombie).
 - **A second independent `if it is creature card` re-checks a card the first
-  branch already moved.** Bison Whistle: the form gates Match, but the second
-  check sees the card already put onto the battlefield and moves it again
-  (Appa went to the battlefield, then to hand). The card language has no
-  else-if form. Unchecked report.
+  branch already moved.** Bison Whistle (written as a `procedure` instead):
+  the form gates Match, but the second check sees the card already put onto
+  the battlefield and moves it again (Appa went to the battlefield, then to
+  hand). The card language has no else-if form. Unchecked report.
 - **A bite from a card just exiled from a graveyard deals no damage.**
   Selfless Exorcist: `exile target creature card from a graveyard; that target
   1 bites this` gates Match, but the exiled card deals no damage to the
@@ -1491,11 +1485,11 @@ the feature they also need.
   Rebellion (not in): the form gates Match but deals nothing when both players
   have creatures. The `their creature` form that counts per player prints
   "that player controls" instead of "they control". Unchecked report.
-- **"Each opponent who didn't" tracks only discard and sacrifice, not putting
-  a land onto the battlefield.** Kynaios and Tiro of Meletis (not in): `each
-  player does you may put land card from hand onto battlefield then each
-  opponent who didn't draws 1 card` gates Match, but an opponent with no land
-  in hand never draws. Unchecked report.
+- **"Each opponent who didn't" tracks only discard and sacrifice, not putting a
+  land onto the battlefield.** Kynaios and Tiro of Meletis (written as a
+  `procedure` instead): `each player does you may put land card from hand onto
+  battlefield then each opponent who didn't draws 1 card` gates Match, but an
+  opponent with no land in hand never draws. Unchecked report.
 - **"that player" outside a trigger, with no earlier target naming a player,
   means nobody.** (A targeted spell, or a permanent or graveyard card of an
   opponent, does name one.) It falls back to the triggering player, which does not exist

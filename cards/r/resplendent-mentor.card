@@ -3,5 +3,5 @@ card "Resplendent Mentor" {
   cost {4}{W}
   type Creature — Kithkin Cleric
   pt 2/2
-  static White creature you control: has ability { activated {T}: you gains 1 life }
+  static white creature you control: has ability { activated {T}: you gains 1 life }
 }

@@ -137,6 +137,7 @@ impl GameState {
         if self.pool.card_grants && self.player_static_sources > 0 {
             for (src, a, g) in self.grants_with_source_as(card, face) {
                 if let GrantedWay::Cast(r) = g
+                    && r.arrived.is_none_or(|a| self.arrived_this_turn(o, a))
                     && (!r.once || self.grave_once_open(p, src, a))
                     && (!r.each_type || self.grave_type_pick(p, src, a, card).is_some())
                 {
@@ -145,6 +146,24 @@ impl GameState {
             }
         }
         found
+    }
+
+    /// Whether the graveyard card `o` was put there this turn in the way
+    /// `a` names (Raul, Trouble Shooter; Kagha, Shadow Archdruid). A spell
+    /// already cast by such a permission was.
+    fn arrived_this_turn(
+        &self,
+        o: &crate::state::GameObject,
+        a: crate::card::GraveArrival,
+    ) -> bool {
+        use crate::card::GraveArrival;
+        o.zone == Zone::Stack
+            || o.timestamp >= self.turn_started_at
+                && match a {
+                    GraveArrival::Library => o.cast.from_library(),
+                    GraveArrival::Milled => o.cast.milled(),
+                    GraveArrival::NotBattlefield => !o.cast.from_battlefield(),
+                }
     }
 
     /// Whether `p` may still use a "Once during each of your turns"
@@ -1042,13 +1061,17 @@ impl GameState {
     /// of your turns, you may play ... from your graveyard" permission it
     /// is played by is used (The Holodeck), unless a permission without
     /// that limit lets it be played.
-    pub(in crate::engine) fn use_grave_land_once(&mut self, p: PlayerId, card: ObjId) {
-        let Some(r) = self.grave_permission(p, card).filter(|r| r.once).cloned() else {
-            return;
-        };
-        if let Some(key) = self.grave_once_source(p, card, None, &r) {
-            self.activated_once.push(key);
-        }
+    /// The permission's source and the ability it gives the land ("If you
+    /// do, it gains ...", Serra Paragon), if any.
+    pub(in crate::engine) fn use_grave_land_once(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+    ) -> Option<(ObjId, crate::card::AbilityId)> {
+        let r = self.grave_permission(p, card).filter(|r| r.once).cloned()?;
+        let key = self.grave_once_source(p, card, None, &r)?;
+        self.activated_once.push(key);
+        r.gains.map(|a| (key.0, a))
     }
 
     /// `card_grant_options` for `p`'s hand: abilities activated from it,
@@ -1377,6 +1400,22 @@ impl GameState {
                 .any(|m| self.targets_available(p, &m.targets, Some(id))),
             None => self.spell_targets_available(p, def, id),
         }
+    }
+
+    /// Whether `p` is paying the costs of a spell with emerge (CR 601.2h).
+    pub(in crate::engine) fn casting_with_emerge(&self, p: PlayerId) -> bool {
+        use crate::state::Flow;
+        matches!(
+            self.flow,
+            Flow::Casting { .. }
+                | Flow::ChoosingPhyrexian { .. }
+                | Flow::ChoosingUncounterable { .. }
+        ) && self.stack.last().is_some_and(|s| {
+            let o = &self.objects[*s];
+            o.kind != crate::state::ObjKind::Ability
+                && o.controller == p
+                && (self.pool.get(o.def).emerge || self.granted_emerge(*s))
+        })
     }
 
     /// The parts other than mana of the granted alternative cost `spell`

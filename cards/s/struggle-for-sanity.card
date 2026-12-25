@@ -1,0 +1,6 @@
+card "Struggle for Sanity" {
+  oracle_id 5c0f63ad-4bb1-479e-9760-5421265da40b
+  cost {2}{B}{B}
+  type Sorcery
+  spell: target opponent procedure hand exiled in turns
+}

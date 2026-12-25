@@ -1,0 +1,19 @@
+# Converted from XMage's cards/replacement/GrindstoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GrindstoneTest.testGrindstoneUlamog" {
+  # from cards/replacement/GrindstoneTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Painter's Servant"
+  battlefield A: "Grindstone"
+  library A: 30 "Mountain"
+  library B: "Ulamog, the Infinite Gyre", "Ulamog, the Infinite Gyre", 30 "Mountain"
+  turn 1 precombat_main A: cast "Painter's Servant" any_cost targeting auto
+  answer A: "Blue"
+  turn 1 postcombat_main A: activate "Grindstone" targeting auto
+  target A: player B
+  run_through turn 1 end
+  assert graveyard B count 0
+  assert battlefield A contains 1 "Painter's Servant"
+}

@@ -1,0 +1,8 @@
+card "Conundrum Sphinx" {
+  oracle_id fb1bd39c-c870-4f63-9e4f-32c94ac46555
+  cost {2}{U}{U}
+  type Creature — Sphinx
+  pt 4/4
+  keywords flying
+  triggered whenever this attacks: procedure each name then reveal
+}

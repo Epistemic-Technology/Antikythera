@@ -2262,6 +2262,10 @@ impl Fmt {
                     s.push_str(" by discarding");
                 } else if *cost == AmongCost::Energy {
                     s.push_str(" by paying energy");
+                } else if *cost == AmongCost::Life {
+                    s.push_str(" by paying life");
+                } else if *cost == AmongCost::One {
+                    s.push_str(" by paying one");
                 }
                 s
             }
@@ -2537,7 +2541,11 @@ impl Fmt {
                 "{} if it {} {}{}",
                 self.line(then, t),
                 if *negated { "isnt" } else { "is" },
-                filter(f),
+                if *card {
+                    card_filter_words(f)
+                } else {
+                    filter(f)
+                },
                 if *card { " card" } else { "" },
             ),
             Effect::IfCard {
@@ -2551,7 +2559,11 @@ impl Fmt {
                 "if {} {} {}{}, {}",
                 if *that { "that card" } else { "it" },
                 if *negated { "isnt" } else { "is" },
-                filter(f),
+                if *card {
+                    card_filter_words(f)
+                } else {
+                    filter(f)
+                },
                 if *card { " card" } else { "" },
                 self.line(then, t)
             ),
@@ -2597,6 +2609,10 @@ impl Fmt {
                     }
                     CardWords::NotCastThisWay if *to == CardDest::Graveyard => {
                         return "put exiled cards not cast this way into graveyard".to_string();
+                    }
+                    CardWords::NotCastThisWay if *that_player && *their => {
+                        return "that player puts exiled cards not cast this way on bottom of library random"
+                            .to_string();
                     }
                     CardWords::NotCastThisWay if *that_player => {
                         return "put exiled cards not cast this way on bottom of that library random"
@@ -3085,6 +3101,13 @@ impl Fmt {
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
             Effect::RollAgain => "roll again".to_string(),
+            Effect::Procedure { what, who } => {
+                if *who == Recipient::You {
+                    format!("procedure {}", what.words())
+                } else {
+                    format!("{} procedure {}", self.recipient(*who, t), what.words())
+                }
+            }
             Effect::LookPayLifeEach { count, life } => {
                 format!("look at top {count} each to graveyard unless pay {life} life rest hand")
             }
@@ -3814,9 +3837,16 @@ impl Fmt {
                 tapped,
                 all_graveyards: true,
                 ..
-            } if f.who == Some(Who::Opponents) => {
+            } if f.who == Some(Who::Opponents) || f.status.put_there_this_turn => {
+                let whose = if f.who == Some(Who::Opponents) {
+                    "opponents"
+                } else {
+                    "all"
+                };
                 let mut g = f.clone();
-                g.who = None;
+                if whose == "opponents" {
+                    g.who = None;
+                }
                 g.status.put_there_this_turn = false;
                 g.status.from_battlefield = false;
                 g.put_there_anywhere = false;
@@ -3837,7 +3867,7 @@ impl Fmt {
                     format!("{} card", filter(&g))
                 };
                 format!(
-                    "put all {what} from opponents graveyards{put} onto battlefield{} under your control",
+                    "put all {what} from {whose} graveyards{put} onto battlefield{} under your control",
                     if *tapped { " tapped" } else { "" }
                 )
             }
@@ -4171,9 +4201,11 @@ impl Fmt {
                     DemandAim::You => "you",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
+                    DemandAim::Chosen => "chosen player",
                 };
                 let span = match span {
                     DemandSpan::ThisTurn => "this turn",
+                    DemandSpan::ThisCombat => "this combat",
                     DemandSpan::NextTurn => "next turn",
                     DemandSpan::UntilYourNextTurn => "until your next turn",
                 };
@@ -4893,7 +4925,9 @@ impl Fmt {
                     if more.copy {
                         s.push_str("copy of ");
                     }
-                    if more.up_to > 0 {
+                    if more.up_to == u8::MAX {
+                        s.push_str("any number ");
+                    } else if more.up_to > 0 {
                         let _ = write!(s, "up to {} ", more.up_to);
                     }
                     if let Some(f) = f {
@@ -4902,6 +4936,15 @@ impl Fmt {
                     }
                     s.push_str(match more.from {
                         antikythera_core::card::CastFreeFrom::Exile => "spell from exile",
+                        antikythera_core::card::CastFreeFrom::HandGraveyardExile => {
+                            "spell from hand or graveyard or owned exile"
+                        }
+                        antikythera_core::card::CastFreeFrom::OpponentsExile => {
+                            "spell from opponents face-up exile"
+                        }
+                        antikythera_core::card::CastFreeFrom::Outside => {
+                            "spell from outside the game"
+                        }
                         antikythera_core::card::CastFreeFrom::Hand => "spell from hand",
                         antikythera_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
                         antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
@@ -4974,7 +5017,57 @@ impl Fmt {
                 self.recipient(*who, t)
             ),
             Effect::LookAtHand { who } => format!("look at hand of {}", self.recipient(*who, t)),
-            Effect::RollDie { sides, .. } => format!("roll d{sides}"),
+            Effect::PickCards {
+                who,
+                from,
+                count,
+                may,
+                filter: f,
+            } => {
+                use antikythera_core::card::PickFrom;
+                let mut s = "pick".to_string();
+                if *may {
+                    s.push_str(" may");
+                }
+                if *count != 1 {
+                    let _ = write!(s, " {count}");
+                }
+                if let Some(f) = f {
+                    let _ = write!(s, " {} card", filter(f));
+                }
+                s.push_str(match from {
+                    PickFrom::YourGraveyard => " from your graveyard",
+                    PickFrom::TheirGraveyard => " from their graveyard",
+                    PickFrom::EachGraveyard => " from each graveyard",
+                    PickFrom::YourHand => " from your hand",
+                    PickFrom::Exiled => " from exiled",
+                    PickFrom::Revealed => " from revealed",
+                    PickFrom::Targets => " from targets",
+                });
+                let who = who.map_or_else(|| "opponent".to_string(), |w| self.recipient(w, t));
+                let _ = write!(s, " by {who}");
+                s
+            }
+            Effect::Whole { row, who } => {
+                let words = crate::whole::ROWS[usize::from(*row)].words;
+                match who {
+                    Some(w) => format!("whole {words} by {}", self.recipient(*w, t)),
+                    None => format!("whole {words}"),
+                }
+            }
+            Effect::MovePicked(i) => {
+                format!("picked {}", crate::ast::PICK_ACTS[usize::from(*i)].0)
+            }
+            Effect::RollDie {
+                sides, modifier, ..
+            } => {
+                use antikythera_core::card::DieModifier;
+                match modifier {
+                    None => format!("roll d{sides}"),
+                    Some(DieModifier::Plus(n)) => format!("roll d{sides} plus {}", num(*n)),
+                    Some(DieModifier::Minus(n)) => format!("roll d{sides} minus {}", num(*n)),
+                }
+            }
             Effect::FlipCoin => "flip coin".to_string(),
             Effect::FlipCoins(n) => format!("flip {n} coins"),
             Effect::FlipUntilLose => "flip coin until lose".to_string(),
@@ -5035,6 +5128,7 @@ impl Fmt {
             Effect::IfLostFlip(inner) => {
                 format!("if you lose the flip, {}", self.line(inner, t))
             }
+            Effect::EachPlayerReturns(e) => format!("each player: {}", self.effect(e, t)),
             Effect::WhenExiledReturns(reflexive) => {
                 let body = self.effect(reflexive, t);
                 let body = body.strip_prefix("when you do").unwrap_or(&body);
@@ -5994,6 +6088,9 @@ impl Fmt {
                     "choose exiled card an opponent owns with {} counter",
                     k.name()
                 )
+            }
+            Effect::NoMaxHandSizeWhileControlled => {
+                "you have no maximum hand size for as long as you control this".to_string()
             }
             Effect::NoMaxHandSize {
                 who,
@@ -7080,6 +7177,9 @@ impl Fmt {
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
                     }
+                    ChooseAct::TopGraveyardToBattlefield => {
+                        format!("return {n} top {f} card from your graveyard to battlefield chosen")
+                    }
                     ChooseAct::RandomGraveyardToBattlefield => {
                         format!("return {n} {f} {cs} from your graveyard to battlefield at random")
                     }
@@ -8050,6 +8150,7 @@ fn countered_to(d: crate::ast::CounteredTo) -> String {
         CounteredTo::Exile => " to exile".to_string(),
         CounteredTo::ExilePermanent => " to exile if permanent".to_string(),
         CounteredTo::LibraryTop => " to library top".to_string(),
+        CounteredTo::LibraryBottom => " to library bottom".to_string(),
         CounteredTo::LibraryTopOrBottom => " to library top or bottom".to_string(),
         CounteredTo::Hand => " to hand".to_string(),
         CounteredTo::Suspended(n) => format!(" to exile suspended {n}"),
@@ -8961,6 +9062,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::RingBearerPower => "ring-bearer power".to_string(),
         CountExpr::DungeonsCompletedNames => "differently named dungeons completed".to_string(),
         CountExpr::TheirGraveyard(f) => format!("their graveyard {}", filter(f)),
+        CountExpr::DieResult => "die result".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::FlipsWon => "flip you win".to_string(),
         CountExpr::FlipsYouWon => "flip you won".to_string(),
@@ -9710,6 +9812,9 @@ fn filter_one(f: &Filter) -> String {
         words.push("each".to_string());
     }
     // Before the card types: `with different mana values creature card`.
+    if f.status.different_names {
+        words.push("with different names".to_string());
+    }
     if f.status.different_mana_values {
         words.push("with different mana values".to_string());
     }
@@ -11220,6 +11325,15 @@ fn card_filter_words(f: &Filter) -> String {
         }) == Filter::default()
     {
         "other".to_string()
+    } else if f.supertypes == [Supertype::Snow]
+        && (Filter {
+            supertypes: Vec::new(),
+            ..f.clone()
+        }) == Filter::default()
+    {
+        // "a snow card" (Frost Augur); "snow permanent card" isn't an
+        // instant or sorcery.
+        "snow".to_string()
     } else {
         filter(f)
     }
@@ -11536,7 +11650,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             library: None,
         } => format!("whenever a {} is exiled from the battlefield", filter(b)),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } | Trigger::CardsToExile => {
+        Trigger::PutIntoExile { .. } | Trigger::CardsToExile | Trigger::CardsToLibrary => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
         }
         Trigger::Next(inner)
@@ -11588,6 +11702,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more players discard one or more cards".to_string()
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
+            Trigger::CardsToLibrary => {
+                "whenever one or more cards are put into library from anywhere".to_string()
+            }
             Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::PutIntoExile {
                 battlefield: None,
@@ -12376,6 +12493,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
         }
         Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield".to_string(),
+        Trigger::RevealsFirstDraw { filter: f, yours } => format!(
+            "whenever you reveal {} card as first draw {}",
+            filter(f),
+            if *yours { "each of your turns" } else { "each turn" }
+        ),
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             discards_words(*whose),
@@ -12564,6 +12686,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::ScriesOrSurveils => "whenever you scry or surveil".to_string(),
         Trigger::Scries => "whenever you scry".to_string(),
+        Trigger::DiscardsMadness => "whenever you discard a card if it has madness".to_string(),
+        Trigger::CastsTargeting => {
+            "whenever you cast a spell with one or more targets".to_string()
+        }
+        Trigger::SacrificedCastingEmerge => {
+            "whenever you sacrifice this while casting spell with emerge".to_string()
+        }
+        Trigger::ScriesToBottom => "whenever you scry one or more to bottom".to_string(),
         Trigger::Acts { action, whose } => acts_words(*action, *whose, false),
         Trigger::SourceDealsDamage {
             from,
@@ -13490,6 +13620,7 @@ fn body(
                 line.clear();
                 for row in &rows {
                     let range = match row.hi {
+                        Some(0) => "0 or less".to_string(),
                         Some(hi) if hi == row.lo => format!("{hi}"),
                         Some(hi) => format!("{} to {hi}", row.lo),
                         None => format!("{} or more", row.lo),
@@ -13730,6 +13861,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YouControlExactly { filter: fl, n } => {
             format!("you control exactly {n} {}", filter(fl))
         }
+        StaticCond::OpponentDiscardedThisTurn => "opponent discarded this turn".to_string(),
         StaticCond::PlayerDiscardedThisTurn => "player discarded this turn".to_string(),
         StaticCond::YouControlEach(fs) => format!(
             "you control {}",
@@ -14486,6 +14618,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EverExiledWith(n) => format!("{n} cards have been exiled with this"),
         StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
+        StaticCond::ManaValuesExiledWith(n) => format!("{n} mana values exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),
         StaticCond::DelveExiledSameKeyword => "delve exiled creature has same".to_string(),
         StaticCond::GraveyardCreatureSameKeyword => "graveyard creature has same".to_string(),
@@ -16590,6 +16723,12 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     if r.lands { "play" } else { "cast" },
                     grave_rider(r)
                 ),
+                crate::ast::Granted::CastGains(r, a) => format!(
+                    "{}{} gains ability {{ {} }}",
+                    if r.lands { "play" } else { "cast" },
+                    grave_rider(r),
+                    nested(a, groups)
+                ),
                 crate::ast::Granted::JumpStart => "jump start".to_string(),
                 crate::ast::Granted::BeamMeUp => "beam me up".to_string(),
                 crate::ast::Granted::Ability(a) => {
@@ -17376,6 +17515,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     }
                 ),
                 K::CantLose => "you can't lose the game".to_string(),
+                K::CantLoseOnly => "you can't lose the game only".to_string(),
                 K::CantWin => "you can't win the game".to_string(),
                 K::ExileInsteadOfLosing => {
                     "lose game instead exile this and life starting".to_string()
@@ -17677,6 +17817,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
             None => "card type".to_string(),
         },
+        ChoiceKind::RandomOpponent => "opponent at random".to_string(),
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
@@ -17878,6 +18019,7 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }
         crate::ast::ModeHead::Exactly(n) => format!("choose {n}"),
+        crate::ast::ModeHead::Random => "choose one at random".to_string(),
         crate::ast::ModeHead::Characteristics { random } => if random {
             "choose one at random tokens"
         } else {
@@ -17951,6 +18093,11 @@ fn grave_rider(r: &antikythera_core::card::GraveRider) -> String {
         s.push_str(" by forage");
     } else if r.life > 0 {
         let _ = write!(s, " by pay {} life", r.life);
+    } else if r.exile_others > 0 {
+        let _ = write!(s, " by exile {} other cards", r.exile_others);
+    }
+    if r.split {
+        s.push_str(" split");
     }
     if r.brief {
         s.push_str(" brief");
@@ -17970,6 +18117,14 @@ fn grave_rider(r: &antikythera_core::card::GraveRider) -> String {
     if r.each_type {
         s.push_str(" each type");
     }
+    s.push_str(match r.arrived {
+        None => "",
+        Some(antikythera_core::card::GraveArrival::Library) => " from library this turn",
+        Some(antikythera_core::card::GraveArrival::Milled) => " milled this turn",
+        Some(antikythera_core::card::GraveArrival::NotBattlefield) => {
+            " not from battlefield this turn"
+        }
+    });
     s
 }
 

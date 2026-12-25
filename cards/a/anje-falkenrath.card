@@ -1,0 +1,9 @@
+card "Anje Falkenrath" {
+  oracle_id 4dab6a96-4376-4aea-983d-406167993214
+  cost {1}{B}{R}
+  type Legendary Creature — Vampire
+  pt 1/3
+  keywords haste
+  activated {T}, discard 1 card: draw 1 card
+  triggered whenever you discard a card if it has madness: untap this
+}

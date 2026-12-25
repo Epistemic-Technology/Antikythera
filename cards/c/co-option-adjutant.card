@@ -3,5 +3,5 @@ card "Co-Option Adjutant" {
   cost {3}{U}
   type Artifact Creature — Borg
   pt 3/3
-  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: draw 1 cards }
+  static artifact creature you control: has ability { triggered whenever this deals combat damage to a player: draw 1 cards }
 }

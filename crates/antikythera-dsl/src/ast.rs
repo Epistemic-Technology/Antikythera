@@ -1463,6 +1463,9 @@ pub enum CountExpr {
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
+    /// `die result`: "the result" of the `roll d20` (with no `result`
+    /// lines) before it.
+    DieResult,
     /// `flip you win`: the same count, printed "for each flip you win"
     /// (Goblin Traprunner: no call is made, so winning is heads).
     FlipsWon,
@@ -2914,6 +2917,9 @@ pub enum ChoiceKind {
         min: u8,
         max: u8,
     },
+    /// `opponent at random`: "an opponent at random" (Ruhan of the
+    /// Fomori), the game's pick, for `chosen player`.
+    RandomOpponent,
     /// `player`, `opponent`: "a player", "an opponent", for `chosen
     /// player`.
     Player {
@@ -2976,6 +2982,9 @@ pub enum Granted {
     /// costs. If you cast a spell this way, that artifact enters with a
     /// finality counter on it.", "You may play cards from your graveyard."
     Cast(antikythera_core::card::GraveRider),
+    /// `play once gains ability { ... }`: "... If you do, it gains
+    /// \"...\"" (Serra Paragon): what is played has the ability.
+    CastGains(antikythera_core::card::GraveRider, Box<Ability>),
 }
 
 /// Whose activated abilities an `Ability::ActivationCost` changes
@@ -4665,7 +4674,9 @@ pub struct PlayExiledMore {
     pub any_type: bool,
     /// `any color`: "You may play cards exiled with this Class, and you may
     /// spend mana as though it were mana of any color to cast those
-    /// spells." (Rogue Class; CR 609.4b).
+    /// spells." (Rogue Class; CR 609.4b). `any type any color`: "If you
+    /// cast a spell this way, you may spend mana as though it were mana of
+    /// any color to cast it." (Intellect Devourer; wording only).
     pub any_color: bool,
     /// `flash`: "During your turn, you may cast cards exiled with Azula and
     /// you may cast them as though they had flash."
@@ -5030,6 +5041,9 @@ pub enum ModeHead {
     /// all share in the head. Without `random`, as `choose one unchosen
     /// this turn`.
     Characteristics { random: bool },
+    /// `choose one at random`: "choose one at random —" (Cult of Skaro),
+    /// the game's pick as the ability is put on the stack.
+    Random,
     /// `choose 3`: "choose three —" (Mishra, Lost to Phyrexia), exactly
     /// that many different modes (CR 700.2).
     Exactly(u8),
@@ -6163,6 +6177,18 @@ pub enum Trigger {
         whose: Who,
         filter: Filter,
     },
+    /// `whenever you discard a card if it has madness` (Anje Falkenrath).
+    DiscardsMadness,
+    /// `whenever you cast a spell with one or more targets` (Voracious
+    /// Bibliophile).
+    CastsTargeting,
+    /// `whenever you reveal land card as first draw each turn`, `... each
+    /// of your turns` (Rowen, Keranos): "Reveal the first card you draw
+    /// each turn. Whenever you reveal a land card this way, ...".
+    RevealsFirstDraw {
+        filter: Filter,
+        yours: bool,
+    },
     /// `whenever one or more cards leave your graveyard`, `... creature
     /// cards leave your graveyard`: once for the cards leaving together
     /// (CR 603.2c).
@@ -6357,6 +6383,11 @@ pub enum Trigger {
     },
     /// `whenever you scry or surveil`.
     ScriesOrSurveils,
+    /// `when you sacrifice this while casting spell with emerge` (Foul
+    /// Emissary).
+    SacrificedCastingEmerge,
+    /// `whenever you scry one or more to bottom` (The Temporal Anchor).
+    ScriesToBottom,
     /// `whenever you scry` (CR 701.22).
     Scries,
     /// `whenever this saddles a Mount or crews a Vehicle`.
@@ -6498,6 +6529,9 @@ pub enum Trigger {
     /// `whenever one or more cards are put into exile` (batched only;
     /// `TriggerSpec::CardsToExile`).
     CardsToExile,
+    /// `whenever one or more cards are put into library from anywhere`
+    /// (batched only; `TriggerSpec::CardsToLibrary`).
+    CardsToLibrary,
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).
@@ -8404,12 +8438,39 @@ pub enum Effect {
     /// The rows are the ability's last paragraphs.
     RollDie {
         sides: u32,
+        /// `roll d20 minus count where hand cards`: "Roll a d20 and
+        /// subtract the number of cards in your hand."; `plus`: "and add
+        /// that spell's mana value".
+        modifier: Option<antikythera_core::card::DieModifier>,
         rows: Vec<DieRow>,
     },
     /// `choose target creature an opponent controls`: "Choose target
     /// creature ..., then roll a d20.", the target named before the roll
     /// whose results act on it. Wording only: the target is the ability's.
     ChooseTarget(Recipient),
+    /// `pick 2 from targets by opponent`: "an opponent chooses two of
+    /// them"; `pick nonlegendary creature card from your graveyard by
+    /// defending player`: "defending player chooses a nonlegendary creature
+    /// card in your graveyard" (CR 608.2d, not targeted). The sentences
+    /// after it, `picked <words>`, say where the cards go.
+    PickCards {
+        /// `None`: an opponent.
+        who: Option<Recipient>,
+        from: antikythera_core::card::PickFrom,
+        count: u8,
+        may: bool,
+        filter: Option<Filter>,
+    },
+    /// `whole bid life`, `whole three zones by target opponent`: a row of
+    /// `whole::ROWS`, sentences one or two cards print, about the player
+    /// or creature named after `by`.
+    Whole {
+        row: u8,
+        who: Option<Recipient>,
+    },
+    /// `picked to hand`: "return that card to your hand"; a row of
+    /// `PICK_ACTS`.
+    MovePicked(u8),
     /// `vote sprout or harvest`: "starting with you, each player votes for
     /// sprout or harvest" (CR 701.38); `count each votes for sprout` counts
     /// the votes.
@@ -8526,6 +8587,11 @@ pub enum Effect {
     /// under your control, that card its "it"; `reflexive` is its
     /// `WhenYouDo` (`CoreEffect::OnExiledReturn` once compiled).
     WhenExiledReturns(Box<Effect>),
+    /// `each player: return all card exiled with this to battlefield` (or
+    /// `to hand`), wording only: "each player returns to the battlefield
+    /// all cards they own exiled with it" (the Parallaxes). Each card goes
+    /// where the effect it holds puts it, under its owner's control.
+    EachPlayerReturns(Box<Effect>),
     /// `clash`: "clash with an opponent" (CR 701.23); what happens if the
     /// clash is won is the next sentence, `if you win, <sentence>`.
     Clash,
@@ -8973,6 +9039,9 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// `you have no maximum hand size for as long as you control this`
+    /// (The Great Synthesis).
+    NoMaxHandSizeWhileControlled,
     /// `maximum hand size reduced by 3 for the rest of the game`: "Your
     /// maximum hand size is reduced by three for the rest of the game."
     /// (Inspired Idea).
@@ -10982,6 +11051,13 @@ pub enum Effect {
     /// `roll again`: "You may roll again." in a row of a results table
     /// (Delina, Wild Mage).
     RollAgain,
+    /// `procedure <words>`, `<who> procedure <words>`: an instruction one
+    /// or two cards print, run as a whole (the table in the engine's
+    /// `card/procedures.rs`).
+    Procedure {
+        what: antikythera_core::card::Procedure,
+        who: Recipient,
+    },
     /// `look at top 5 each to graveyard unless pay 2 life rest hand`:
     /// Moonlight Bargain.
     LookPayLifeEach {
@@ -11353,3 +11429,66 @@ impl Effect {
         }
     }
 }
+
+/// What `picked <words>` does with the cards of the `pick` before it:
+/// the words, the Oracle text, and each group of cards moved (the cards
+/// left, or those chosen) with where it goes.
+#[allow(clippy::type_complexity)]
+pub const PICK_ACTS: &[(&str, &str, &[(bool, antikythera_core::card::PickTo)])] = {
+    use antikythera_core::card::PickTo;
+    &[
+        (
+            "you return with additional counter",
+            "you return that card to the battlefield with an additional +1/+1 counter on it",
+            &[(false, PickTo::Battlefield { counters: 1 })],
+        ),
+        (
+            "to hand",
+            "return that card to your hand",
+            &[(false, PickTo::Hand)],
+        ),
+        (
+            "onto battlefield rest graveyard",
+            "put that card onto the battlefield and the rest into your graveyard",
+            &[
+                (false, PickTo::Battlefield { counters: 0 }),
+                (true, PickTo::Graveyard),
+            ],
+        ),
+        (
+            "onto battlefield",
+            "put that card onto the battlefield under your control",
+            &[(false, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "all onto battlefield",
+            "put those cards onto the battlefield under your control",
+            &[(false, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "onto battlefield under their control",
+            "put it onto the battlefield under their control",
+            &[(false, PickTo::BattlefieldChooser)],
+        ),
+        (
+            "other onto battlefield",
+            "return the other to the battlefield under your control",
+            &[(true, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "rest onto battlefield",
+            "put the rest onto the battlefield under your control",
+            &[(true, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "left rest to hand",
+            "leave the chosen cards in your graveyard and put the rest into your hand",
+            &[(true, PickTo::Hand)],
+        ),
+        (
+            "shuffled in",
+            "shuffle that card into your library",
+            &[(false, PickTo::Library)],
+        ),
+    ]
+};
