@@ -32,7 +32,6 @@ it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 155 |
 | 6. Card-language traps | 158 |
 | 7. Tools and performance | 63 |
 
@@ -1079,9 +1078,6 @@ the feature they also need.
 
 ### Triggered abilities
 
-- **`triggered when this dies if enchanted` never triggers**, though it prints
-  "if it's enchanted": the condition looks at the permanent once it is gone.
-  Gunner Conscript waits for a form that looks back (CR 603.10a).
 - **`exile that card and create ...` in a card-to-graveyard trigger exiles
   nothing.** In "Whenever a creature card is put into an opponent's graveyard
   from their library, exile that card and create a 2/2 black Zombie creature

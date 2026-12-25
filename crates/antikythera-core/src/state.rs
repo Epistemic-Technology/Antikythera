@@ -10015,6 +10015,21 @@ impl GameState {
                 } else {
                     crate::card::Subtype::EQUIPMENT
                 };
+                // "When this creature dies, if it was enchanted" (Gunner
+                // Conscript): what was attached to it as it left (CR
+                // 603.10a), an Aura in the graveyard by now.
+                if let Some(l) = self.lki.get(&source)
+                    && l.object.zone == Zone::Battlefield
+                    && self
+                        .objects
+                        .get(source)
+                        .is_none_or(|o| o.zone != Zone::Battlefield)
+                {
+                    return l.attached.iter().any(|id| {
+                        self.characteristics_or_lki(*id)
+                            .is_some_and(|c| c.has_subtype(want))
+                    });
+                }
                 self.battlefield.iter().any(|id| {
                     self.objects[*id].attached_to == Some(source)
                         && self

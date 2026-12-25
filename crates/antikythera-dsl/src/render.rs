@@ -46778,6 +46778,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         this_ref(card)
                     );
                 }
+                // "When this creature dies, if it was enchanted" (Gunner
+                // Conscript): as it last existed.
+                Some(crate::ast::TrigCond::Static(
+                    c @ (StaticCond::Enchanted | StaticCond::Equipped),
+                )) if matches!(trigger, Trigger::Dies(TriggerObj::This)) => {
+                    out.push_str(if *c == StaticCond::Enchanted {
+                        ", if it was enchanted"
+                    } else {
+                        ", if it was equipped"
+                    });
+                }
                 Some(crate::ast::TrigCond::Static(StaticCond::NotYourTurn))
                     if out.to_lowercase().ends_with("whenever you draw a card") =>
                 {

@@ -46,7 +46,7 @@ what to build next.
 | Keyword mechanics | 29 | 70 |
 | Choices and randomness | 13 | 45 |
 | Counts, conditions and one-off effects | 13 | 34 |
-| Wording families and the rest | 26 | 134 |
+| Wording families and the rest | 26 | 133 |
 
 ## The features with the most cards waiting
 
@@ -1518,9 +1518,8 @@ what to build next.
   "where X is"); Superior Numbers (the same); Arwen, Weaver of Hope (the same);
   Volcanic Wind ("X is fixed as you cast"); Fire Nation Turret ("fifty" as a
   word); Knuckles the Echidna ("thirty" as a word).
-- **Small grammar and spelling differences.** [6] *(wording)* Tense, irregular
-  plurals, capitals and stray words. Cards: Gunner Conscript ("if it was
-  enchanted"); Serendib Djinn ("if you sacrifice"); Thurid, Mare of Destiny
+- **Small grammar and spelling differences.** [5] *(wording)* Tense, irregular
+  plurals, capitals and stray words. Cards: Serendib Djinn ("if you sacrifice"); Thurid, Mare of Destiny
   ("Pegasi"); Captain America, Unbowed (capital in "Soldiers"); Gandalf, Party
   Guest ("you may may"); RMS Titanic ("and" printed for ", then").
 - **"An additional {B}" or "additional cards".** [1] *(wording)* Cards:

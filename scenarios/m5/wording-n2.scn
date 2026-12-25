@@ -1,0 +1,32 @@
+# Forms that passed the gate but did something other than what they print.
+
+scenario "Gunner Conscript dies enchanted: one Junk" {
+  # CR 603.10a: "if it was enchanted" looks back at it as it left.
+  battlefield A: "Gunner Conscript", "Unholy Strength" on "Gunner Conscript"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Junk"
+}
+
+scenario "Gunner Conscript dies enchanted and equipped: two Junks" {
+  battlefield A: "Gunner Conscript", "Unholy Strength" on "Gunner Conscript", "Leonin Scimitar" on "Gunner Conscript"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Junk"
+}
+
+scenario "Gunner Conscript dies bare: no Junk" {
+  battlefield A: "Gunner Conscript", "Leonin Scimitar"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 0 "Junk"
+}
