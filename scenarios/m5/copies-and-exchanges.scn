@@ -800,3 +800,34 @@ scenario "frontline heroism: with two Soldiers there is one copy" {
   assert pt any A "Soldier" 1 1
   assert pt "Grizzly Bears" 5 5
 }
+
+# "that card" as it last existed (CR 608.2h).
+scenario "Hashaton: the card leaving the graveyard doesn't stop the copy" {
+  battlefield A: "Hashaton, Scarab's Fist", 3 "Island", "Merfolk Looter"
+  battlefield B: "Swamp"
+  hand B: "Cremate"
+  hand A: "Serra Angel"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Serra Angel"
+  turn 1 B: cast "Cremate" targeting "Serra Angel" in response to trigger "Hashaton, Scarab's Fist"
+  turn 1 A: accept "Hashaton, Scarab's Fist"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert battlefield A contains 1 "Serra Angel"
+  assert pt "Serra Angel" 4 4
+  assert has "Serra Angel" flying
+}
+
+# Discarded into exile (CR 702.35a), it has left there for the graveyard once
+# this resolves.
+scenario "Hashaton: a creature card with madness, discarded into exile" {
+  battlefield A: "Hashaton, Scarab's Fist", 3 "Island", "Merfolk Looter"
+  hand A: "Archfiend of Spite"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Archfiend of Spite"
+  turn 1 A: accept "Hashaton, Scarab's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Archfiend of Spite"
+  assert pt "Archfiend of Spite" 4 4
+  assert is not "Archfiend of Spite" Demon
+}
