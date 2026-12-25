@@ -1919,7 +1919,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             });
             match cond {
                 StaticCondition::TotalPower(n) => {
-                    powers.map(|p| p.max(0)).sum::<i32>() >= i32::try_from(*n).unwrap_or(i32::MAX)
+                    powers.sum::<i32>() >= i32::try_from(*n).unwrap_or(i32::MAX)
                 }
                 StaticCondition::DifferentPowers(n) => {
                     let mut v: Vec<i32> = powers.collect();
@@ -1939,7 +1939,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                 .filter_map(|id| {
                     let c = &chars[work.index[id]];
                     (work.on_battlefield(*id) && work.controller_of(*id) == you && c.is_creature())
-                        .then(|| c.toughness().max(0))
+                        .then(|| c.toughness())
                 })
                 .sum::<i32>()
                 >= i32::try_from(*n).unwrap_or(i32::MAX)

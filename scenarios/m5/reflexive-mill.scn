@@ -1,0 +1,66 @@
+# "Mill N cards. When you do, ...": the ability triggers when that many were
+# milled (CR 603.12). With fewer in the library, you mill as many as you can
+# (CR 701.17b), and it doesn't trigger.
+
+scenario "The Last Ronin II: an empty library, nothing milled, no return" {
+  battlefield A: "The Last Ronin" with 1 lore
+  library A: "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Wick's Patrol: two cards in the library are milled, and nothing triggers" {
+  # Ruling: "If your library has two or fewer cards in it when Wick's
+  # Patrol's ability resolves, you'll mill as many cards as you can, but the
+  # reflexive ability won't trigger."
+  battlefield A: 6 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Wick's Patrol"
+  library A: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wick's Patrol"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Wick's Patrol: exactly three cards in the library, and it triggers" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Wick's Patrol"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wick's Patrol"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Wick's Patrol: cards milled into exile are still milled" {
+  # CR 701.17c; the graveyard is empty, so X is 0.
+  battlefield A: 6 "Swamp", "Rest in Peace"
+  battlefield B: "Serra Angel"
+  hand A: "Wick's Patrol"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wick's Patrol"
+  turn 1 A: trigger "Wick's Patrol" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "The Last Ronin II: four cards are milled, and an old creature card comes back" {
+  battlefield A: "The Last Ronin" with 1 lore
+  library A: 5 "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: trigger "The Last Ronin" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert library A count 0
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 4
+}

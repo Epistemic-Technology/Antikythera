@@ -2177,11 +2177,7 @@ impl GameState {
 
     /// The players in the game, from the active player (CR 101.4).
     pub(super) fn in_turn_order(&self) -> Vec<PlayerId> {
-        let n = self.num_players();
-        let active = self.active_player.index();
-        let mut ps: Vec<PlayerId> = self.players_in_game().collect();
-        ps.sort_by_key(|p| (p.index() + n - active) % n);
-        ps
+        self.players_in_turn_order().collect()
     }
 
     /// The kinds of counters on any of `ids`, each once.

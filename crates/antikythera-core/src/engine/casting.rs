@@ -10580,7 +10580,7 @@ impl GameState {
     fn apply_overloaded(&mut self, ctx: &mut EffectCtx, spec: TargetSpec, effects: &[Effect]) {
         let spec = self.pool.base_spec(spec);
         let mut each: Vec<Target> = self
-            .players_in_game()
+            .players_in_turn_order()
             .map(Target::Player)
             .filter(|t| self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false))
             .collect();
@@ -12180,7 +12180,7 @@ impl GameState {
             }
             Recipient::EachOpponent => {
                 out.extend(
-                    self.players_in_game()
+                    self.players_in_turn_order()
                         .filter(|p| *p != ctx.controller)
                         .map(Target::Player),
                 );
@@ -12239,7 +12239,7 @@ impl GameState {
             Recipient::PlayersSourceAttacked => {
                 let src = ctx.source;
                 out.extend(
-                    self.players_in_game()
+                    self.players_in_turn_order()
                         .filter(|p| self.player_attackers_this_turn.contains(&(src, *p)))
                         .map(Target::Player),
                 );
@@ -12248,7 +12248,7 @@ impl GameState {
             Recipient::OthersThanTriggeringPlayer => {
                 let t = ctx.trigger_player;
                 out.extend(
-                    self.players_in_game()
+                    self.players_in_turn_order()
                         .filter(|p| Some(*p) != t)
                         .map(Target::Player),
                 );
@@ -12311,7 +12311,7 @@ impl GameState {
                 );
                 self.note_group(&out);
             }
-            Recipient::EachPlayer => out.extend(self.players_in_game().map(Target::Player)),
+            Recipient::EachPlayer => out.extend(self.players_in_turn_order().map(Target::Player)),
             Recipient::Declined => {
                 if let Some(l) = &self.this_way {
                     out.extend(l.declined.iter().map(|p| Target::Player(*p)));
@@ -12321,7 +12321,7 @@ impl GameState {
                 let filter = self.pool.filter(f);
                 let source = self.current_object(ctx.source);
                 let counts: SmallVec<[(PlayerId, usize); 4]> = self
-                    .players_in_game()
+                    .players_in_turn_order()
                     .map(|q| {
                         let n = self
                             .permanents_of(q)

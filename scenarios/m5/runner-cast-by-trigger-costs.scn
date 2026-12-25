@@ -1,0 +1,15 @@
+# Scenario runner: `sacrificing` and `discarding` on a `cast` line give the
+# additional costs of a spell a resolving ability casts too (CR 601.2h).
+
+scenario "Goblin Dark-Dwellers casts Bone Splinters, sacrificing the scripted creature" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Goblin Dark-Dwellers"
+  graveyard A: "Bone Splinters"
+  turn 1 A: cast "Goblin Dark-Dwellers"
+  turn 1 A: cast "Bone Splinters" sacrificing "Hill Giant" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

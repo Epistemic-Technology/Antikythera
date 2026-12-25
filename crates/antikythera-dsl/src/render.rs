@@ -9748,7 +9748,7 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         }
         let other = if x.creature_types {
             "creature types"
-        } else if x.colors.is_empty() || x.keywords_with {
+        } else if x.colors.is_empty() || x.colors_only {
             "types"
         } else {
             "colors and types"

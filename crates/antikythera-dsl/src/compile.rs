@@ -3045,7 +3045,7 @@ impl Compiler<'_> {
                 exactly: x.exactly,
                 own_name: x.own_name,
                 no_mana_cost: false,
-                colors_exactly: false,
+                colors_exactly: x.colors_only,
                 loyalty_x: false,
                 loyalty: x.loyalty,
                 snow: x.snow,

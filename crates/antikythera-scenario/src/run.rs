@@ -2793,12 +2793,20 @@ impl Runner {
                 return Ok(0);
             };
             self.fired[j] = true;
-            let Action::Trigger { targets, .. } = &self.actions[j].action else {
+            let Action::Trigger {
+                targets, divide, ..
+            } = &self.actions[j].action
+            else {
                 unreachable!()
             };
             let targets = targets.clone();
+            self.pending_division.clone_from(divide);
             let line = self.actions[j].line;
-            self.pending_targets = (index + 1 < targets.len()).then(|| targets.clone());
+            // The ability is done with its targets when this line's are,
+            // not the refused line's.
+            let more = index + 1 < targets.len();
+            self.pending_targets = more.then(|| targets.clone());
+            self.targets_done = (!more).then_some(ability);
             let Some(tr) = targets.get(index) else {
                 return fail(line, format!("trigger needs target #{}", index + 1));
             };
@@ -4181,6 +4189,7 @@ impl Runner {
             if matches!(&self.actions[i].action, Action::Cast { kicked: true, .. }) {
                 self.pending_kicked = true;
             }
+            self.take_costs(i);
             // `cast "Avacyn's Judgment" x 3 targeting ... dividing 2, 1`:
             // the X and division of a card a madness trigger casts.
             if let Action::Cast { x, divide, .. } = &self.actions[i].action {
@@ -4217,10 +4226,27 @@ impl Runner {
         );
         if let Some(&i) = idxs.first() {
             self.fired[i] = true;
+            self.take_costs(i);
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {
                 self.pending_targets = Some(targets.clone());
+            }
+        }
+    }
+
+    /// `sacrificing "X"` and `discarding "X"` of the `cast` line `i`, for a
+    /// spell an effect casts: its additional costs (CR 601.2h).
+    fn take_costs(&mut self, i: usize) {
+        if let Action::Cast {
+            sacrifice, discard, ..
+        } = &self.actions[i].action
+        {
+            if sacrifice.is_some() {
+                self.pending_sacrifice.clone_from(sacrifice);
+            }
+            if discard.is_some() {
+                self.pending_discard.clone_from(discard);
             }
         }
     }

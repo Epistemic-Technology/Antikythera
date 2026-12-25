@@ -4486,6 +4486,12 @@ impl GameState {
     /// CR 104.2b: an effect makes `winner` win; every opponent leaves the
     /// game.
     pub(super) fn win_game(&mut self, winner: PlayerId) {
+        // CR 104.1: the game is over once a player has won, though the rest
+        // of the effect is still carried out here (two Laboratory Maniacs
+        // and "each player draws a card"). A player who has lost can't win.
+        if self.player(winner).lost.is_some() || self.players_in_game().all(|p| p == winner) {
+            return;
+        }
         // "Your opponents can't win the game" (Platinum Angel).
         if self
             .players_in_game()

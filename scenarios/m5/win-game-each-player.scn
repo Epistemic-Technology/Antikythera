@@ -1,0 +1,49 @@
+# "Each player draws": the active player first, then the others in turn order
+# (CR 121.2c, 101.4), and the game is over as soon as one has won (CR 104.1).
+
+scenario "Laboratory Maniac: with one each, the player whose turn it is wins" {
+  # Ruling: "first the player whose turn it is draws that many cards. If
+  # this causes that player to win the game instead, the game is immediately over."
+  battlefield A: "Laboratory Maniac", "Temple Bell"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 A: activate "Temple Bell"
+  run_to end
+  assert winner B
+}
+
+scenario "Laboratory Maniac: once A has won, B's replaced draw can't win too" {
+  battlefield A: "Laboratory Maniac", "Temple Bell"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Temple Bell"
+  run_to end
+  assert winner A
+}
+
+scenario "Jace, Wielder of Mysteries: Vision Skeins in the opponent's turn wins for them" {
+  battlefield A: "Jace, Wielder of Mysteries", 2 "Island"
+  battlefield B: "Jace, Wielder of Mysteries"
+  hand A: "Vision Skeins"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 A: cast "Vision Skeins"
+  run_to end
+  assert winner B
+}
+
+scenario "Laboratory Maniac: the active player has cards left, so the other wins" {
+  battlefield A: "Laboratory Maniac", "Temple Bell"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B: 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Temple Bell"
+  run_to end
+  assert winner A
+}

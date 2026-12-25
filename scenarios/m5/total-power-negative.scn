@@ -1,0 +1,37 @@
+# "If creatures you control have total power 8 or greater": a power below 0
+# counts as it is (CR 107.1b).
+
+scenario "Surrak, the Hunt Caller: a negative power counts as it is" {
+  # Ruling: "If you control a creature with power less than 0, use its
+  # actual power": 5 + 3 - 1 = 7.
+  battlefield A: "Surrak, the Hunt Caller", "Hill Giant", "Char-Rumbler"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert has not "Surrak, the Hunt Caller" haste
+  assert has not "Hill Giant" haste
+}
+
+scenario "Surrak, the Hunt Caller: 5 + 4 - 1 is enough" {
+  battlefield A: "Surrak, the Hunt Caller", "Serra Angel", "Char-Rumbler"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Surrak, the Hunt Caller" targeting "Serra Angel"
+  run_to turn 1 declare_attackers
+  assert has "Serra Angel" haste
+}
+
+scenario "Atarka Beastbreaker: a negative power keeps formidable off" {
+  # 2 + 4 + 3 - 1 = 8 with the Giant; 2 + 4 + 2 - 1 = 7 with the Bears.
+  battlefield A: "Atarka Beastbreaker", "Serra Angel", "Grizzly Bears", "Char-Rumbler", 5 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Atarka Beastbreaker"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Atarka Beastbreaker: total power 8 with a negative power among them" {
+  battlefield A: "Atarka Beastbreaker", "Serra Angel", "Hill Giant", "Char-Rumbler", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Atarka Beastbreaker"
+  run_to turn 1 begin_combat
+  assert power "Atarka Beastbreaker" 6
+  assert toughness "Atarka Beastbreaker" 6
+}

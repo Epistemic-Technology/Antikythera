@@ -1,0 +1,44 @@
+# "if this is tapped" and "if this is untapped", checked again as the
+# ability resolves (CR 603.4): with the permanent gone, as it last existed
+# on the battlefield (CR 608.2h).
+
+scenario "Kona, Rescue Beastie: gone while tapped, the ability still works" {
+  # Ruling: "use its tapped or untapped status as it last existed on the battlefield".
+  battlefield A: "Kona, Rescue Beastie"
+  battlefield B: 3 "Swamp"
+  hand A: "Serra Angel"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kona, Rescue Beastie"
+  turn 1 postcombat_main B: cast "Murder" targeting "Kona, Rescue Beastie" in response to trigger "Kona, Rescue Beastie"
+  run_to turn 1 end
+  assert graveyard A contains "Kona, Rescue Beastie"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Howling Mine: destroyed while untapped, the card is still drawn" {
+  # Ruling: "the last known tap or untap state of the card is used for resolution".
+  battlefield A: "Howling Mine"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  library A: 5 "Island"
+  start turn 3 A upkeep
+  turn 3 draw B: cast "Naturalize" targeting "Howling Mine" in response to trigger "Howling Mine"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Howling Mine"
+  assert hand A count 2
+}
+
+scenario "Howling Mine: tapped and then destroyed, no card is drawn" {
+  battlefield A: "Howling Mine"
+  battlefield B: 3 "Forest", "Icy Manipulator"
+  hand B: "Naturalize"
+  library A: 5 "Island"
+  start turn 3 A upkeep
+  turn 3 draw B: activate "Icy Manipulator" targeting "Howling Mine"
+  turn 3 draw B: wait one
+  turn 3 draw B: cast "Naturalize" targeting "Howling Mine" in response to trigger "Howling Mine"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Howling Mine"
+  assert hand A count 1
+}

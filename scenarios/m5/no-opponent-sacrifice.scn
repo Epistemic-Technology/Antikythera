@@ -86,3 +86,25 @@ scenario "Vein Ripper: Sigarda's controller can't pay ward by sacrificing" {
   assert battlefield B contains "Grizzly Bears"
   assert graveyard B contains "Murder"
 }
+
+# "Any player may sacrifice a land. If a player does, ...": nor to these.
+scenario "Shivan Wumpus: Sigarda's controller can't sacrifice a land to it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Sigarda, Host of Herons", "Forest"
+  hand A: "Shivan Wumpus"
+  turn 1 A: cast "Shivan Wumpus"
+  turn 1 precombat_main A: decline "Shivan Wumpus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Wumpus"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Clackbridge Troll: Sigarda's controller can't tap it" {
+  battlefield A: "Clackbridge Troll"
+  battlefield B: "Sigarda, Host of Herons", "Grizzly Bears"
+  turn 1 A: attack "Clackbridge Troll"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+  assert life B 12
+}

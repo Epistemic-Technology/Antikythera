@@ -2401,18 +2401,18 @@ scenario "The Last Ronin I: an indestructible creature lives, a token dies, nonc
   assert battlefield B contains "Mind Stone"
 }
 
-scenario "The Last Ronin II: fewer than four cards are milled and the return still triggers; an old creature card will do" {
-  # CR 701.17b: "they mill as many as possible"; the target is any creature card in your graveyard
+scenario "The Last Ronin II: fewer than four cards are milled and nothing returns" {
+  # CR 701.17b, 603.12. Wick's Patrol's ruling: "you'll mill as many cards as
+  # you can, but the reflexive ability won't trigger."
   battlefield A: "The Last Ronin" with 1 lore
   library A: "Forest", "Island", "Swamp"
   graveyard A: "Grizzly Bears"
   graveyard B: "Hill Giant"
   start turn 3 A upkeep
-  turn 3 A: trigger "The Last Ronin" targeting "Grizzly Bears"
   run_to turn 3 postcombat_main
   assert library A count 0
-  assert hand A contains "Grizzly Bears"
-  assert graveyard A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 3
 }
 
 scenario "The Last Ronin II: the return can be answered after the mill" {
