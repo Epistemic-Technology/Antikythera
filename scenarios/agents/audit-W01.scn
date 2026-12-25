@@ -442,16 +442,17 @@ scenario "W01: Pitchstone Wall can't return a card discarded into exile" {
   assert battlefield A lacks "Pitchstone Wall"
 }
 
-// The same for madness (CR 702.35a), whose card is exiled; declining to
-// cast it puts it into the graveyard, a new object.
-scenario "W01: Pitchstone Wall doesn't take a madness card out of exile" {
+// A madness card is exiled as it is discarded (CR 702.35a). Its madness
+// trigger resolves first; declining to cast it puts it into the graveyard,
+// where the Wall's effect can still find it (CR 400.7k, 702.35c).
+scenario "W01: Pitchstone Wall returns a madness card that wasn't cast" {
   battlefield A: "Pitchstone Wall", 2 "Mountain"
   hand A: "Tormenting Voice", "Fiery Temper"
   library A: 6 "Plains"
   turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
   turn 1 A: accept "Pitchstone Wall"
   run_to turn 1 begin_combat
-  assert hand A lacks "Fiery Temper"
+  assert hand A contains "Fiery Temper"
 }
 
 // The card exiled from the graveyard in response: nothing to return.
