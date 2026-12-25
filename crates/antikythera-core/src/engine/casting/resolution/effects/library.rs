@@ -431,12 +431,13 @@ impl GameState {
     /// `Effect::PutInLibrary`.
     pub(in crate::engine::casting) fn put_in_library_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         what: Recipient,
         place: LibraryPlace,
     ) {
         let ts = self.recipients(ctx, what);
         let ts = self.owners_order(ts, what, place);
+        let mut any = false;
         for t in self.with_merged_siblings(&ctx.targets, ts) {
             let Target::Object(id) = t else {
                 continue;

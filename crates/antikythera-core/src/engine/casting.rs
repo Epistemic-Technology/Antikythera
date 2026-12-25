@@ -12459,6 +12459,7 @@ impl GameState {
                     && (id == o
                         || self.moved_this_way(id)
                         || !(ctx.entered_left
+                            || ctx.cast_left
                             || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
