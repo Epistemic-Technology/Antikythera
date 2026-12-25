@@ -1024,6 +1024,18 @@ impl GameState {
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
         // nothing else about them changes.
+        // "If X is 6 or more, those permanents are 4/4 creatures in addition
+        // to their other types." (Dance of the Manse): those effects go
+        // with it, so it enters so (its ruling).
+        let follow: Vec<crate::state::ContinuousEffect> = match &self.this_way {
+            Some(log) if to == Zone::Battlefield && log.entering_as.contains(&id) => self
+                .effects
+                .iter()
+                .filter(|e| matches!(&e.affected, Affected::Objects(set) if set.contains(&id)))
+                .cloned()
+                .collect(),
+            _ => Vec::new(),
+        };
         let mut effects_changed = false;
         for e in &mut self.effects {
             if let Affected::Objects(set) = &mut e.affected {
@@ -1298,6 +1310,13 @@ impl GameState {
                 self.cbump();
             }
         }
+        if !follow.is_empty() {
+            for mut e in follow {
+                e.affected = Affected::Objects(smallvec::smallvec![new]);
+                self.effects.push(e);
+            }
+            self.cbump();
+        }
         // "enters ... as a Mutant in addition to its other types" (Master
         // Biomancer, CR 614.1c): an effect from the moment it enters.
         if to == Zone::Battlefield
@@ -1419,6 +1438,18 @@ impl GameState {
         // stays theirs when control is recomputed (`sync_control`).
         if to == Zone::Battlefield && controller != old.owner {
             self.entered_under.push((new, controller));
+        }
+        // CR 601.2a: who cast the spell it was, if not the player it
+        // enters under (Gather Specimens, Aethersnatch).
+        if to == Zone::Battlefield && old.zone == Zone::Stack && old.cast.cast_from().is_some() {
+            let by = self
+                .cast_by_other
+                .iter()
+                .position(|(o, _)| *o == id)
+                .map_or(old.controller, |i| self.cast_by_other.swap_remove(i).1);
+            if by != controller {
+                self.cast_by_other.push((new, by));
+            }
         }
         // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
         // CR 506.3a): attacking the opponent, planeswalker, or battle its

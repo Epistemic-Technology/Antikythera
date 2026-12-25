@@ -9067,6 +9067,16 @@ impl GameState {
     }
 
     pub(super) fn end_this_way(&mut self, outer: Option<crate::state::ThisWayLog>) {
+        // What was to enter as something else and didn't enter
+        // (`ThisWayLog::entering_as`).
+        if let Some(log) = &self.this_way
+            && !log.entering_as.is_empty()
+        {
+            let left = &log.entering_as;
+            self.effects.retain(|e| {
+                !matches!(&e.affected, Affected::Objects(ids) if ids.iter().any(|id| left.contains(id)))
+            });
+        }
         self.this_way = outer;
     }
 
@@ -15344,7 +15354,7 @@ impl GameState {
                 after_phase,
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
-            Effect::SkipNextUntap { to } => self.skip_next_untap_effect(ctx, *to),
+            Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
             Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {

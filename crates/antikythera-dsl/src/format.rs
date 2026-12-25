@@ -1196,10 +1196,10 @@ impl Fmt {
                     }
                     _ => {
                         if let Some(f) = from {
-                            let source = if *wording == DamageWording::FromSource {
-                                " source"
-                            } else {
-                                ""
+                            let source = match wording {
+                                DamageWording::FromSource => " source",
+                                DamageWording::ByPermanents => " permanent",
+                                _ => "",
                             };
                             let _ = write!(s, " from{source} {}", self.affects(f, targets));
                         }
@@ -12762,6 +12762,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
         Trigger::PlaysLand {
+            play_card: true,
+            from: antikythera_core::card::SpellFrom::Exile,
+            ..
+        } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
         Trigger::PlaysLand {
@@ -13589,6 +13594,13 @@ fn modification(m: &Mod) -> String {
         Mod::NotLegendary => "isnt legendary".to_string(),
         Mod::RemoveTypes(ts) => format!(
             "isnt {}",
+            ts.iter()
+                .map(|t| format!("{t:?}").to_lowercase())
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
+        Mod::SetTypesOnly(ts) => format!(
+            "set type only {}",
             ts.iter()
                 .map(|t| format!("{t:?}").to_lowercase())
                 .collect::<Vec<_>>()

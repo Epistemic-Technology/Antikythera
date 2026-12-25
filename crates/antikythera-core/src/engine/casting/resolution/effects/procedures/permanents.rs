@@ -476,6 +476,7 @@ impl GameState {
                     return;
                 }
                 self.hand_over(ctx, this, theirs, Duration::Permanent);
+                self.note_caster(spell);
                 let o = &mut self.objects[spell];
                 o.controller = mine;
                 // CR 702.62a: haste "until you lose control of the spell".
