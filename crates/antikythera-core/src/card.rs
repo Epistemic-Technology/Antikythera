@@ -13003,8 +13003,8 @@ pub struct GraveRider {
     /// it is cast (`Effect::GraveCastTurn` only).
     #[serde(default)]
     pub one: bool,
-    /// "... and is a Vampire in addition to its other types": the
-    /// permanent the spell becomes has this subtype too, for as long as
+    /// "... and is a Vampire in addition to its other types": the spell
+    /// has this subtype too, and the permanent it becomes for as long as
     /// it stays on the battlefield (CR 613.1d, layer 4).
     #[serde(default)]
     pub subtype: Option<Subtype>,
