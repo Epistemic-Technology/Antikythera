@@ -1239,7 +1239,7 @@ impl GameState {
                     // (Myriad Construct): the condition, judged for the
                     // entering object.
                     if let Some(k) = r.condition
-                        && !self.condition_now(self.pool.condition(k), *controller, *obj)
+                        && !self.enter_condition(k, *controller, *obj)
                     {
                         continue;
                     }
@@ -3116,7 +3116,7 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let enter = if self.condition_now(self.pool.condition(cond), controller, obj) {
+                let enter = if self.enter_condition(cond, controller, obj) {
                     enter.add_counters(kind, n)
                 } else {
                     enter
@@ -3139,7 +3139,7 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let taps = !self.condition_now(self.pool.condition(cond), controller, obj);
+                let taps = !self.enter_condition(cond, controller, obj);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3259,9 +3259,7 @@ impl GameState {
                 // "unless you revealed a Dragon card this way or you
                 // control a Dragon".
                 let untapped = revealed
-                    || or.is_some_and(|c| {
-                        self.condition_now(self.pool.condition(c), controller, obj)
-                    });
+                    || or.is_some_and(|c| self.enter_condition(c, controller, obj));
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3458,7 +3456,7 @@ impl GameState {
                 },
             ) => {
                 let applies = cond
-                    .is_none_or(|c| self.condition_now(self.pool.condition(c), controller, obj));
+                    .is_none_or(|c| self.enter_condition(c, controller, obj));
                 let enter = if applies {
                     let def = self.objects[obj].def;
                     let labels = kinds
@@ -4471,6 +4469,29 @@ impl GameState {
                 self.apply_effect(&mut ctx, effect);
             }
         }
+    }
+
+    /// Whether condition `k` of how `obj` enters under `controller` holds
+    /// ("unless you control a Mountain"): judged before it is on the
+    /// battlefield, so without what enters at the same time (CR 614.12).
+    fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
+        let cond = self.pool.condition(k);
+        if !self.entering_together() {
+            return self.condition_now(cond, controller, obj);
+        }
+        let mut before = self.clone();
+        let there: Vec<ObjId> = before
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| !self.entered_together(*id))
+            .collect();
+        if there.len() == before.battlefield.len() {
+            return self.condition_now(cond, controller, obj);
+        }
+        before.battlefield = there;
+        before.cbump();
+        before.condition_now(cond, controller, obj)
     }
 
     /// The source of "Lands you control enter untapped." (Spelunking)
