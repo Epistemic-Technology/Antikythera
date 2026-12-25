@@ -1393,9 +1393,7 @@ impl GameState {
             if one {
                 out.truncate(1);
             }
-            for k in &mut out {
-                *k = kinds;
-            }
+            out.fill(kinds);
             tie = if kinds.is_power_of_two() || out.len() < 2 {
                 Tie::Free
             } else {

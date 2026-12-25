@@ -2110,6 +2110,7 @@ impl GameState {
 
     /// Untapped sources of restricted mana `p` controls (CR 106.6) whose
     /// mana may be spent on `spend`. Empty without any in play.
+    #[allow(clippy::too_many_lines)] // one arm per kind of source
     fn restricted_sources(&self, p: PlayerId, spend: Spend) -> Sources {
         let mut out = Sources::new();
         if !self.restricted_mana_possible() {

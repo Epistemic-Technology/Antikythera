@@ -9225,6 +9225,7 @@ pub fn colored_amount(generic: u32, colors: antikythera_core::mana::ColorSet) ->
     s
 }
 
+#[allow(clippy::too_many_lines)] // one arm per outcome
 fn outcome(o: &Outcome) -> String {
     match o {
         Outcome::Prevent => "prevent".to_string(),

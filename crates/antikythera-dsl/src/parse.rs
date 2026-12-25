@@ -42811,6 +42811,13 @@ pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::car
     }
 }
 
+/// The color of the basic land type `w` names (CR 305.6).
+fn basic_type(w: &str) -> Option<antikythera_core::mana::Color> {
+    antikythera_core::mana::Color::ALL
+        .into_iter()
+        .find(|c| c.basic_land_type().eq_ignore_ascii_case(w))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43042,11 +43049,4 @@ card "Blood Artist" {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
     }
-}
-
-/// The color of the basic land type `w` names (CR 305.6).
-fn basic_type(w: &str) -> Option<antikythera_core::mana::Color> {
-    antikythera_core::mana::Color::ALL
-        .into_iter()
-        .find(|c| c.basic_land_type().eq_ignore_ascii_case(w))
 }
