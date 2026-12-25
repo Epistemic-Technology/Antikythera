@@ -10011,7 +10011,7 @@ impl GameState {
                     .filter(|id| self.objects[**id].controller == you)
                     .filter_map(|id| self.characteristics(*id))
                     .filter(Characteristics::is_creature)
-                    .map(|c| c.power().max(0))
+                    .map(|c| c.power())
                     .sum();
                 total >= i32::try_from(*n).unwrap_or(i32::MAX)
             }
@@ -10035,7 +10035,7 @@ impl GameState {
                 let total: i32 = self
                     .creatures_of(you)
                     .filter_map(|id| self.characteristics(id))
-                    .map(|c| c.toughness().max(0))
+                    .map(|c| c.toughness())
                     .sum();
                 total >= i32::try_from(*n).unwrap_or(i32::MAX)
             }
