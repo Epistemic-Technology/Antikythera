@@ -10984,9 +10984,10 @@ pub enum Effect {
     /// "you may tap two other untapped creatures you control", "return up
     /// to two lands you control to their owner's hand": the controller
     /// chooses `count` objects matching `filter` (up to `count` with
-    /// `up_to`) and `act`s on each. Without `up_to` it happens only if
-    /// they can choose all of them (CR 101.3 doesn't let a partial cost
-    /// count as done); "If you do" then sees whether it happened.
+    /// `up_to`) and `act`s on each. With fewer to choose it is done to
+    /// those there are (CR 609.3), and "If you do" fails. In "you may" and
+    /// "unless you" it happens only if they can choose all of them; "If
+    /// you can't" after it makes it so too (`OneOf` of this alone).
     ChooseAct {
         act: ChooseAct,
         filter: ObjFilter,

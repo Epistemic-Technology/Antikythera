@@ -3,7 +3,7 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
+    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
     ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -379,7 +379,9 @@ impl GameState {
         // revealing (X can be 0).
         let any_reveal =
             act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
-        if did == 0 && !any_reveal {
+        // Only some of them: not done, for "if you do".
+        let short = !up_to && n != u32::MAX as usize && did < n;
+        if short || did == 0 && !any_reveal {
             ctx.did = false;
         } else if matches!(
             act,
@@ -970,7 +972,14 @@ impl GameState {
         } else {
             n
         };
-        if n == 0 || (!up_to && cands.len() < n) {
+        // Fewer than asked for: as many as there are (CR 609.3). What is a
+        // cost in effect ("you may ...", "unless you ...", "if you can't")
+        // is all or nothing, and its holder looks first (`can_do`). "Exile
+        // this spell and four cards named ~" likewise.
+        if n == 0
+            || cands.is_empty() && !up_to
+            || act == ChooseAct::ExileWithThisSpell && !up_to && cands.len() < n
+        {
             // "Choose up to that many creatures ... Put a stun counter on
             // each of them." with none to choose (Suppression Ray, no
             // {E} paid): "them" is nothing, not an earlier group.
@@ -1020,7 +1029,7 @@ impl GameState {
             } else if matches!(
                 act,
                 ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield
-            ) || (!up_to && cands.len() == n - done)
+            ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
             } else {

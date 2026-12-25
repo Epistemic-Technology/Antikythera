@@ -11280,8 +11280,21 @@ impl Compiler<'_> {
                     then,
                 });
             }
-            Effect::IfYouDont { then, .. } => {
+            Effect::IfYouDont { then, cant, .. } => {
                 let mut effects = self.sentences(then)?;
+                // "Exile two cards from your graveyard. If you can't, ..."
+                // (Egon, God of Death): one card isn't exiled (its ruling),
+                // so all of them or none (`OneOf` asks `can_do`).
+                if *cant
+                    && matches!(
+                        out.last(),
+                        Some(CoreEffect::ChooseAct { count, up_to: false, .. })
+                            if *count != Num::N(1)
+                    )
+                    && let Some(e) = out.pop()
+                {
+                    out.push(CoreEffect::OneOf(vec![e]));
+                }
                 // "Target opponent may sacrifice ... . If they don't, they
                 // lose 2 life" (Braids's Frightful Return): "they" is the
                 // player who was asked, not the triggering player.
