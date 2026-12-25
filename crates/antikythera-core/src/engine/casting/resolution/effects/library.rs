@@ -2232,10 +2232,17 @@ impl GameState {
         if from_library && !more.no_shuffle {
             self.shuffle_library(lp);
         }
+        // Put there after the shuffle, so where it is is known: to every
+        // player if it was revealed (CR 701.20a), else to the searcher.
         for id in top {
-            let lib = &mut self.player_mut(p).library;
+            let lib = &mut self.player_mut(lp).library;
             lib.retain(|x| *x != id);
             lib.push(id);
+            if reveal {
+                self.reveal_in_library(id);
+            } else if let Some(o) = self.objects.get_mut(id) {
+                o.revealed |= 1 << p.index().min(7);
+            }
         }
     }
 
