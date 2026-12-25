@@ -1,0 +1,6 @@
+card "Tunnel Vision" {
+  oracle_id 0e134040-1fe3-410c-aac5-94ae1bd17637
+  cost {5}{U}
+  type Sorcery
+  spell: target player procedure name then reveal until
+}

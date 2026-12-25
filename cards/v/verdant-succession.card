@@ -1,0 +1,6 @@
+card "Verdant Succession" {
+  oracle_id 1440ec54-067e-479b-9196-edf84534a04e
+  cost {4}{G}
+  type Enchantment
+  triggered whenever green nontoken creature dies: procedure controller may search same name
+}

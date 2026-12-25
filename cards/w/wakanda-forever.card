@@ -1,0 +1,6 @@
+card "Wakanda Forever!" {
+  oracle_id b8add484-8ed1-4a1c-aff9-dec65d60e4b1
+  cost {4}{G}{G}
+  type Sorcery
+  spell: procedure dig six permanent two ways
+}

@@ -1,0 +1,6 @@
+card "Doubling Chant" {
+  oracle_id be48877f-97b1-4a10-a618-cbc57515e617
+  cost {5}{G}
+  type Sorcery
+  spell: procedure search same names as your creatures
+}

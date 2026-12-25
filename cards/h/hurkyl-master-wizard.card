@@ -1,0 +1,7 @@
+card "Hurkyl, Master Wizard" {
+  oracle_id 957df9f4-73e9-4540-b838-52f65d0c62ee
+  cost {1}{U}{U}
+  type Legendary Creature — Human Wizard Advisor
+  pt 2/4
+  triggered at beginning of your end step if cast noncreature spell this turn: procedure dig five types cast
+}

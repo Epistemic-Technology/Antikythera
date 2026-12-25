@@ -4446,7 +4446,13 @@ impl P {
             }
             "you" if self.at_words(&["you", "can't", "lose", "the", "game"]) => {
                 self.pos += 5;
-                self.player_static(antikythera_core::card::PlayerStaticKind::CantLose)
+                // "You can't lose the game." alone (Lich's Mastery).
+                let only = self.eat_word("only");
+                self.player_static(if only {
+                    antikythera_core::card::PlayerStaticKind::CantLoseOnly
+                } else {
+                    antikythera_core::card::PlayerStaticKind::CantLose
+                })
             }
             // CR 702.11 (Glaring Spotlight; Kaya, Bane of the Dead).
             "creatures"
@@ -11875,6 +11881,9 @@ impl P {
             let filter = self.filter()?;
             return Ok(StaticCond::YouControlExactly { filter, n });
         }
+        if self.eat_words(&["opponent", "discarded", "this", "turn"]) {
+            return Ok(StaticCond::OpponentDiscardedThisTurn);
+        }
         if self.eat_words(&["player", "discarded", "this", "turn"]) {
             return Ok(StaticCond::PlayerDiscardedThisTurn);
         }
@@ -17172,6 +17181,18 @@ impl P {
         if self.eat_words(&["roll", "again"]) {
             return Ok(Effect::RollAgain);
         }
+        // `procedure <words>` with no subject.
+        if self.eat_word("procedure") {
+            let what = self.procedure_words()?;
+            // "If it's a land card, ..." may follow.
+            if what == antikythera_core::card::Procedure::ExiledToGraveyard {
+                self.revealed = true;
+            }
+            return Ok(Effect::Procedure {
+                what,
+                who: Recipient::You,
+            });
+        }
         // Moonlight Bargain.
         if self.at_words(&["look", "at", "top"])
             && self.word_at(4).as_deref() == Some("each")
@@ -18851,6 +18872,10 @@ impl P {
             // "they can't attack this turn" (Peace in Our Time).
             "can't" if self.eat_words(&["attack", "this", "turn"]) => {
                 Ok(Effect::CantAttackThisTurn { who: subject })
+            }
+            "procedure" => {
+                let what = self.procedure_words()?;
+                Ok(Effect::Procedure { what, who: subject })
             }
             "cross" if self.eat_words(&["reveal", "top", "card"]) => {
                 Ok(Effect::CrossReveal { who: subject })
@@ -28016,6 +28041,18 @@ impl P {
         Ok(out)
     }
 
+    /// The words after `procedure` (`Procedure::words`).
+    fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
+        for p in antikythera_core::card::Procedure::ALL {
+            let ws: Vec<&str> = p.words().split(' ').collect();
+            let ends = !matches!(self.peek_at(ws.len()), Some(Tok::Word(_)));
+            if ends && self.eat_words(&ws) {
+                return Ok(*p);
+            }
+        }
+        self.unexpected("the words of a procedure")
+    }
+
     fn expect_words(&mut self, ws: &[&str]) -> R<()> {
         if self.eat_words(ws) {
             Ok(())
@@ -28059,6 +28096,9 @@ impl P {
         }
         if self.eat_words(&["to", "library", "top"]) {
             return CounteredTo::LibraryTop;
+        }
+        if self.eat_words(&["to", "library", "bottom"]) {
+            return CounteredTo::LibraryBottom;
         }
         // `to hand` (Remand).
         if self.eat_words(&["to", "hand"]) {
@@ -33395,7 +33435,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                                 && f.any_types.is_empty()
                                 // "a non-Saga permanent card" (The World
                                 // Spell).
-                                && (!f.subtypes.is_empty() || !f.not_subtypes.is_empty()))) =>
+                                // "snow permanent cards" (The Three
+                                // Seasons).
+                                && (!f.subtypes.is_empty()
+                                    || !f.not_subtypes.is_empty()
+                                    || f.supertypes == [Supertype::Snow]))) =>
                 {
                     f.not_types = vec![CardType::Instant, CardType::Sorcery];
                     self.pos += 1;
@@ -36765,6 +36809,40 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 whose: Who::You,
             });
         }
+        if self.eat_words(&["you", "discard", "a", "card", "if", "it", "has", "madness"]) {
+            return Ok(Trigger::DiscardsMadness);
+        }
+        if self.eat_words(&[
+            "you", "cast", "a", "spell", "with", "one", "or", "more", "targets",
+        ]) {
+            return Ok(Trigger::CastsTargeting);
+        }
+        if self.eat_words(&["you", "reveal"]) {
+            let filter = self.filter()?;
+            for w in ["card", "as", "first", "draw", "each"] {
+                self.expect_word(w)?;
+            }
+            let yours = self.eat_words(&["of", "your", "turns"]);
+            if !yours {
+                self.expect_word("turn")?;
+            }
+            return Ok(Trigger::RevealsFirstDraw { filter, yours });
+        }
+        if self.eat_words(&[
+            "you",
+            "sacrifice",
+            "this",
+            "while",
+            "casting",
+            "spell",
+            "with",
+            "emerge",
+        ]) {
+            return Ok(Trigger::SacrificedCastingEmerge);
+        }
+        if self.eat_words(&["you", "scry", "one", "or", "more", "to", "bottom"]) {
+            return Ok(Trigger::ScriesToBottom);
+        }
         if self.eat_words(&["you", "scry"]) {
             return Ok(Trigger::Scries);
         }
@@ -38607,6 +38685,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 cards: true,
                 library: None,
             }))));
+        }
+        if self.eat_words(&[
+            "one", "or", "more", "cards", "are", "put", "into", "library", "from", "anywhere",
+        ]) {
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::CardsToLibrary))));
         }
         // "Whenever one or more cards are put into exile during your
         // turn" (Stonebinder's Familiar): from anywhere.

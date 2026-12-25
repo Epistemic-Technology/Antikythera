@@ -1,0 +1,390 @@
+# `procedure ...`: hands, graveyards, and another player's library.
+
+scenario "Head Games: the hand is replaced by as many cards the caster finds" {
+  battlefield A: 5 "Swamp"
+  hand A: "Head Games"
+  hand B: "Shock", "Serra Angel"
+  library B: "Forest", "Island", "Hill Giant"
+  turn 1 A: cast "Head Games" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand B contains "Forest"
+  assert hand B contains "Island"
+  assert library B count 3
+  assert library B contains "Shock"
+}
+
+# Ruling: the exiled cards were exiled anyhow; the library is exiled face up,
+# and those cards weren't in exile when the seven were chosen.
+scenario "Mirror of Fate: the library becomes the chosen exiled cards, in the order chosen" {
+  battlefield A: "Mirror of Fate"
+  exile A: "Shock", "Opt", "Forest"
+  library A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Mirror of Fate"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert exile A count 3
+  assert exile A contains "Grizzly Bears"
+  assert face_up "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert hand A contains "Opt"
+}
+
+# CR 201.4 and the exact number.
+scenario "Mindblaze: exactly the number named is 8 damage" {
+  battlefield A: 6 "Mountain"
+  hand A: "Mindblaze"
+  library B: 3 "Hill Giant", 2 "Forest"
+  turn 1 A: cast "Mindblaze" targeting player B
+  answer A: "Hill Giant"
+  answer A: x 3
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert library B count 5
+}
+
+scenario "Mindblaze: any other number is nothing" {
+  battlefield A: 6 "Mountain"
+  hand A: "Mindblaze"
+  library B: 3 "Hill Giant", 2 "Forest"
+  turn 1 A: cast "Mindblaze" targeting player B
+  answer A: "Hill Giant"
+  answer A: x 2
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# X is both the number of cards and the greatest mana value; not a land.
+scenario "Lonis, Cryptozoologist: a small enough nonland permanent from their top X" {
+  battlefield A: "Lonis, Cryptozoologist", 2 "Clue"
+  library B: "Forest", "Grizzly Bears", "Ornithopter"
+  turn 1 A: activate "Lonis, Cryptozoologist" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  # Both Clues sacrificed; Lonis investigates for the Bears.
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A lacks "Forest"
+  assert library B count 2
+}
+
+scenario "Lonis, Cryptozoologist: mana value above X can't be taken" {
+  battlefield A: "Lonis, Cryptozoologist", 2 "Clue"
+  library B: "Hill Giant", "Forest", "Ornithopter"
+  turn 1 A: activate "Lonis, Cryptozoologist" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "Ornithopter"
+  assert library B count 3
+}
+
+# That player picks first and keeps what they picked.
+scenario "Struggle for Sanity: picks in turns, theirs come back, yours are lost" {
+  battlefield A: 4 "Swamp"
+  hand A: "Struggle for Sanity"
+  hand B: "Shock", "Opt", "Forest"
+  turn 1 A: cast "Struggle for Sanity" targeting player B
+  turn 1 B: choose "Opt"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand B contains "Opt"
+  assert hand B contains "Forest"
+  assert graveyard B count 1
+  assert graveyard B contains "Shock"
+}
+
+# Rulings: a card of each of 1, 2 and 3, put onto the battlefield together.
+scenario "Queen Kayla bin-Kroog: discard the hand, redraw, return one of each" {
+  battlefield A: "Queen Kayla bin-Kroog", 4 "Plains"
+  hand A: "Grizzly Bears", "Mind Stone", "Hill Giant", "Serra Angel", "Raging Goblin", "Shock"
+  turn 1 A: activate "Queen Kayla bin-Kroog"
+  turn 1 A: choose "Raging Goblin"
+  turn 1 A: choose "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+  assert battlefield A contains "Raging Goblin"
+  assert battlefield A contains "Mind Stone"
+  assert battlefield A lacks "Grizzly Bears"
+  # Hill Giant costs four.
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A count 4
+}
+
+# Ruling: the types it had on the battlefield; its controller's library.
+scenario "Chaotic Transformation: each exiled permanent becomes the next card sharing a type" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Mind Stone", "Forest"
+  hand A: "Chaotic Transformation"
+  library A: "Shock", "Island", "Serra Angel", "Opt"
+  library B: "Hill Giant", "Swamp", "Ornithopter"
+  turn 1 A: cast "Chaotic Transformation" targeting "Mind Stone", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Mind Stone"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B lacks "Swamp"
+  assert battlefield B lacks "Hill Giant"
+  assert library A count 3
+  assert library B count 2
+}
+
+scenario "Thought Dissector: an artifact card within X is yours and the Dissector is sacrificed" {
+  battlefield A: "Thought Dissector", 3 "Island"
+  library B: "Forest", "Ornithopter", "Shock"
+  turn 1 A: activate "Thought Dissector" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Thought Dissector"
+  assert graveyard B count 1
+  assert library B count 1
+}
+
+scenario "Thought Dissector: X cards without one are milled and it stays" {
+  battlefield A: "Thought Dissector", 2 "Island"
+  library B: "Forest", "Shock", "Ornithopter"
+  turn 1 A: activate "Thought Dissector" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought Dissector"
+  assert graveyard B count 2
+  assert library B count 1
+}
+
+scenario "Tunnel Vision: down to the named card, which stays on top" {
+  battlefield A: 6 "Island"
+  hand A: "Tunnel Vision"
+  library B: "Forest", "Shock", "Hill Giant", "Opt"
+  turn 1 A: cast "Tunnel Vision" targeting player B
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert library B count 2
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Tunnel Vision: not there, the library is shuffled and nothing is lost" {
+  battlefield A: 6 "Island"
+  hand A: "Tunnel Vision"
+  library B: "Forest", "Shock", "Opt"
+  turn 1 A: cast "Tunnel Vision" targeting player B
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert library B count 3
+}
+
+scenario "Psychotic Episode: the top card may be the one put on the bottom" {
+  battlefield A: 3 "Swamp"
+  hand A: "Psychotic Episode"
+  hand B: "Shock"
+  library B: "Hill Giant", "Forest"
+  turn 1 A: cast "Psychotic Episode" targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert library B count 2
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+}
+
+# "in any order": the first picked is on top.
+scenario "Dimir Machinations: exile any of their top three and order the rest" {
+  battlefield A: 3 "Swamp"
+  hand A: "Dimir Machinations"
+  library B: "Hill Giant", "Forest", "Shock", "Opt"
+  turn 1 A: cast "Dimir Machinations" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B count 1
+  assert exile B contains "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+}
+
+# Ruling: one at a time; an artifact creature isn't both.
+scenario "Linessa, Zephyr Mage: the target player returns a creature, then an artifact, and so on" {
+  battlefield A: "Linessa, Zephyr Mage"
+  hand A: "Linessa, Zephyr Mage"
+  battlefield B: "Ornithopter", "Hill Giant", "Glorious Anthem", 2 "Forest"
+  turn 1 A: activate "Linessa, Zephyr Mage" ability 2 targeting player B
+  turn 1 B: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert hand B contains "Ornithopter"
+  assert hand B contains "Glorious Anthem"
+  assert hand B contains "Forest"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains 1 "Forest"
+}
+
+# Ruling: sacrificed on resolution; the creature may be one of the cards.
+scenario "Bound: as many cards as the sacrificed creature had colors" {
+  battlefield A: 4 "Swamp", "Forest", "Tidehollow Sculler"
+  hand A: "Bound // Determined"
+  graveyard A: "Shock", "Opt", "Forest"
+  turn 1 A: cast "Bound"
+  # Sacrificed, then returned.
+  turn 1 A: choose "Tidehollow Sculler"
+  turn 1 A: choose "Tidehollow Sculler"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Tidehollow Sculler"
+  assert hand A contains "Shock"
+  assert graveyard A count 2
+  assert exile A contains "Bound // Determined"
+}
+
+scenario "Determined: other spells you control can't be countered this turn" {
+  battlefield A: "Forest", "Island", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Bound // Determined", "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Determined"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# The difference between the hand and four; the player chooses.
+scenario "Isildur's Fateful Strike: its controller's hand comes down to four" {
+  battlefield A: 4 "Swamp", "Isamaru, Hound of Konda"
+  battlefield B: "Hill Giant"
+  hand A: "Isildur's Fateful Strike"
+  hand B: 4 "Forest", "Shock", "Opt"
+  turn 1 A: cast "Isildur's Fateful Strike" targeting "Hill Giant"
+  turn 1 B: choose "Shock"
+  turn 1 B: choose "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 4
+  assert exile B contains "Shock"
+  assert exile B contains "Opt"
+}
+
+scenario "Isildur's Fateful Strike: four cards or fewer are safe" {
+  battlefield A: 4 "Swamp", "Isamaru, Hound of Konda"
+  battlefield B: "Hill Giant"
+  hand A: "Isildur's Fateful Strike"
+  hand B: 4 "Forest"
+  turn 1 A: cast "Isildur's Fateful Strike" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 4
+  assert exile B count 0
+}
+
+# Rulings: from any of the three places; life totals change as usual.
+scenario "Lich's Mastery: a card or permanent for each life lost, and no loss at 0" {
+  battlefield A: "Lich's Mastery", "Forest"
+  battlefield B: 2 "Mountain"
+  life A 1
+  hand A: "Opt"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Opt"
+  run_to turn 1 postcombat_main
+  assert life A -1
+  assert not game_over
+  assert exile A count 2
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Opt"
+  assert battlefield A contains "Lich's Mastery"
+}
+
+# Ruling: out of everything else, Lich's Mastery itself goes, and the game.
+scenario "Lich's Mastery: exiling it loses the game" {
+  battlefield A: "Lich's Mastery"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to end
+  assert winner B
+}
+
+# The exiled card is linked to the Saga through all three chapters (CR 607.2).
+scenario "The Aesir Escape Valhalla: life, counters and both cards back" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "The Aesir Escape Valhalla"
+  graveyard A: "Serra Angel", "Shock"
+  turn 1 A: cast "The Aesir Escape Valhalla"
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert exile A contains "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 5
+  run_to turn 5 postcombat_main
+  assert hand A contains "The Aesir Escape Valhalla"
+  assert hand A contains "Serra Angel"
+  assert exile A count 0
+}
+
+scenario "The Creation of Avacyn: any card face down, turned up, then onto the battlefield" {
+  battlefield A: 3 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: 5 "Forest", "Serra Angel", 10 "Forest"
+  turn 1 A: cast "The Creation of Avacyn"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert face_down "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert face_up "Serra Angel"
+  assert life A 15
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "The Creation of Avacyn: a noncreature card goes to hand and costs no life" {
+  battlefield A: 3 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: 5 "Forest", "Shock", 10 "Forest"
+  turn 1 A: cast "The Creation of Avacyn"
+  turn 1 A: choose "Shock"
+  run_to turn 5 postcombat_main
+  assert life A 20
+  assert hand A contains "Shock"
+}
+
+# "that graveyard": the exiled card's owner's.
+scenario "Nezumi Graverobber: flips only when the graveyard is emptied" {
+  battlefield A: "Nezumi Graverobber", 4 "Swamp"
+  graveyard A: "Forest"
+  graveyard B: "Shock", "Opt"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Nezumi Graverobber"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nighteyes the Desecrator"
+}
+
+# The library is searched by the Mask's controller; the old hand is in it.
+scenario "Jester's Mask: the opponent's hand is replaced by the cards you choose" {
+  battlefield A: "Jester's Mask", "Plains"
+  hand B: "Shock", "Serra Angel"
+  library B: "Forest", "Island", "Hill Giant"
+  turn 1 A: activate "Jester's Mask" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jester's Mask"
+  assert hand B count 2
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Serra Angel"
+  assert library B count 3
+  assert library B contains "Shock"
+  assert known A "Hill Giant"
+  assert unknown A "Shock"
+}

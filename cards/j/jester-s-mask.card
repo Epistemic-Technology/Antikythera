@@ -1,0 +1,7 @@
+card "Jester's Mask" {
+  oracle_id bcc797b9-d2e5-4fde-8d80-c890c871f344
+  cost {5}
+  type Artifact
+  enters tapped
+  activated {1}, {T}, sacrifice this: target opponent procedure hand replaced
+}

@@ -1,0 +1,6 @@
+card "Spell Crumple" {
+  oracle_id d4ab7848-5c37-4c6b-be29-0bb703333e5b
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target spell to library bottom; put this on bottom of library
+}

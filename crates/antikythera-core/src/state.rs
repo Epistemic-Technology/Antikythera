@@ -5071,6 +5071,22 @@ impl GameState {
     pub fn cant_lose(&self, p: PlayerId) -> bool {
         self.player_static_sources > 0
             && self.player_statics().any(|(who, kind)| {
+                who == p
+                    && matches!(
+                        kind,
+                        crate::card::PlayerStaticKind::CantLose
+                            | crate::card::PlayerStaticKind::CantLoseOnly
+                    )
+                    || who != p && kind == crate::card::PlayerStaticKind::CantWin
+            })
+            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantLose)
+    }
+
+    /// Whether `p`'s opponents can't win the game: `cant_lose` by anything
+    /// but a "You can't lose the game." of its own.
+    pub fn opponents_cant_win(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::CantLose
                     || who != p && kind == crate::card::PlayerStaticKind::CantWin
             })

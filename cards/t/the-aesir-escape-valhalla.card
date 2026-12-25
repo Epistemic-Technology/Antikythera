@@ -1,0 +1,8 @@
+card "The Aesir Escape Valhalla" {
+  oracle_id 6afe197b-0779-4284-a192-357a3c89b7e3
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1: procedure exile linked permanent card gain mana value
+  triggered chapter 2: put count equal mana value of exiled card +1/+1 counters on target creature you control
+  triggered chapter 3: procedure return this Saga and exiled card
+}

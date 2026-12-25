@@ -1,0 +1,6 @@
+card "Timesifter" {
+  oracle_id 99f8805f-6618-4838-a4e7-a3660e3b087f
+  cost {5}
+  type Artifact
+  triggered at beginning of every upkeep: procedure extra turn contest
+}

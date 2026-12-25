@@ -1,0 +1,8 @@
+card "The Creation of Avacyn" {
+  oracle_id 7f32344f-06d8-4862-bfeb-f90a3e1d7fc2
+  cost {1}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1: search card to exile face down
+  triggered chapter 2: procedure turn exiled card up lose life
+  triggered chapter 3: procedure exiled card to battlefield or hand
+}

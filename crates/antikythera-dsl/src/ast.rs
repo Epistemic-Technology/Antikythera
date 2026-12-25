@@ -4668,7 +4668,9 @@ pub struct PlayExiledMore {
     pub any_type: bool,
     /// `any color`: "You may play cards exiled with this Class, and you may
     /// spend mana as though it were mana of any color to cast those
-    /// spells." (Rogue Class; CR 609.4b).
+    /// spells." (Rogue Class; CR 609.4b). `any type any color`: "If you
+    /// cast a spell this way, you may spend mana as though it were mana of
+    /// any color to cast it." (Intellect Devourer; wording only).
     pub any_color: bool,
     /// `flash`: "During your turn, you may cast cards exiled with Azula and
     /// you may cast them as though they had flash."
@@ -6166,6 +6168,18 @@ pub enum Trigger {
         whose: Who,
         filter: Filter,
     },
+    /// `whenever you discard a card if it has madness` (Anje Falkenrath).
+    DiscardsMadness,
+    /// `whenever you cast a spell with one or more targets` (Voracious
+    /// Bibliophile).
+    CastsTargeting,
+    /// `whenever you reveal land card as first draw each turn`, `... each
+    /// of your turns` (Rowen, Keranos): "Reveal the first card you draw
+    /// each turn. Whenever you reveal a land card this way, ...".
+    RevealsFirstDraw {
+        filter: Filter,
+        yours: bool,
+    },
     /// `whenever one or more cards leave your graveyard`, `... creature
     /// cards leave your graveyard`: once for the cards leaving together
     /// (CR 603.2c).
@@ -6360,6 +6374,11 @@ pub enum Trigger {
     },
     /// `whenever you scry or surveil`.
     ScriesOrSurveils,
+    /// `when you sacrifice this while casting spell with emerge` (Foul
+    /// Emissary).
+    SacrificedCastingEmerge,
+    /// `whenever you scry one or more to bottom` (The Temporal Anchor).
+    ScriesToBottom,
     /// `whenever you scry` (CR 701.22).
     Scries,
     /// `whenever this saddles a Mount or crews a Vehicle`.
@@ -6501,6 +6520,9 @@ pub enum Trigger {
     /// `whenever one or more cards are put into exile` (batched only;
     /// `TriggerSpec::CardsToExile`).
     CardsToExile,
+    /// `whenever one or more cards are put into library from anywhere`
+    /// (batched only; `TriggerSpec::CardsToLibrary`).
+    CardsToLibrary,
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).
@@ -10993,6 +11015,13 @@ pub enum Effect {
     /// `roll again`: "You may roll again." in a row of a results table
     /// (Delina, Wild Mage).
     RollAgain,
+    /// `procedure <words>`, `<who> procedure <words>`: an instruction one
+    /// or two cards print, run as a whole (the table in the engine's
+    /// `card/procedures.rs`).
+    Procedure {
+        what: antikythera_core::card::Procedure,
+        who: Recipient,
+    },
     /// `look at top 5 each to graveyard unless pay 2 life rest hand`:
     /// Moonlight Bargain.
     LookPayLifeEach {

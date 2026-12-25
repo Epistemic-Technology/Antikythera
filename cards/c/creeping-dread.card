@@ -1,0 +1,6 @@
+card "Creeping Dread" {
+  oracle_id 3bb16720-18dc-44b7-adb0-c9b7adda9ebe
+  cost {3}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: procedure discard shared type
+}

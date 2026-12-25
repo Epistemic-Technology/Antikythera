@@ -1,0 +1,6 @@
+card "Chaotic Transformation" {
+  oracle_id a754458d-55b5-44c2-98de-8bf26b82c1b1
+  cost {5}{R}
+  type Sorcery
+  spell: exile up to 1 target artifact and up to 1 target creature and up to 1 target enchantment and up to 1 target planeswalker and up to 1 target land; procedure exiled reveal shared type
+}

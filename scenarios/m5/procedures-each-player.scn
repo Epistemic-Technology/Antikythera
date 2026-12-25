@@ -1,0 +1,230 @@
+# `procedure ...` (`card/procedures.rs`): instructions one or two cards print,
+# run as a whole. Here, those in which each player acts.
+
+# CR 701.24, ruling: "The number of cards you draw is equal to the number of
+# permanents on the battlefield that you shuffle into your library plus the
+# number of cards from your hand"; "Tokens shuffled into a library count".
+# CR 108.3: a permanent goes to its owner's library.
+scenario "The Great Aurora: each player redraws hand and permanents, then may put lands from hand" {
+  battlefield A: 9 "Forest"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "The Great Aurora", "Serra Angel"
+  hand B: "Shock"
+  library A: 3 "Island"
+  library B:
+  turn 1 A: cast "The Great Aurora"
+  run_to turn 1 postcombat_main
+  # Ten shuffled in (nine Forests and the Angel; the spell is on the stack),
+  # ten drawn out of thirteen.
+  assert library A count 3
+  assert hand B contains "Shock"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert library B count 0
+  assert exile A contains "The Great Aurora"
+  assert graveyard A count 0
+}
+
+# Rulings: artifacts, creatures and lands enter at the same time, enchantments
+# after them, so an Aura can enchant one of the first; planeswalkers and
+# instants go to the bottom.
+scenario "Warp World: as many cards as permanents owned; an Aura may enchant what entered first" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Forest", "Hill Giant"
+  hand A: "Warp World"
+  library A: 32 "Mountain"
+  library B:
+  turn 1 A: cast "Warp World"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 8 "Mountain"
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Hill Giant"
+  assert library A count 32
+  assert library B count 0
+}
+
+scenario "Warp World: what isn't an artifact, creature, land or enchantment goes to the bottom" {
+  battlefield A: 8 "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Warp World"
+  library A:
+  library B: 40 "Shock"
+  turn 1 A: cast "Warp World"
+  seed 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 8 "Mountain"
+  assert graveyard B count 0
+  assert exile B count 0
+}
+
+# CR 608.2h: the counts are taken once; a nonpermanent card goes to the
+# graveyard. Lands aren't counted, though they are put onto the battlefield.
+scenario "Over the Top: one card for each nonland permanent, permanents enter, the rest to the graveyard" {
+  battlefield A: 7 "Mountain", "Grizzly Bears", "Hill Giant", "Ornithopter"
+  battlefield B: 2 "Forest", "Serra Angel"
+  hand A: "Over the Top"
+  library A: "Shock", "Island", "Air Elemental", "Swamp"
+  library B: "Craw Wurm", "Plains"
+  turn 1 A: cast "Over the Top"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert battlefield A contains "Island"
+  assert untapped "Island"
+  assert battlefield A contains "Air Elemental"
+  assert library A count 1
+  assert battlefield B contains "Craw Wurm"
+  assert library B count 1
+}
+
+# Ruling: a card is compared with the name that particular player chose, and
+# in no case stays on top.
+scenario "Conundrum Sphinx: each player's own name decides hand or bottom" {
+  battlefield A: "Conundrum Sphinx"
+  library A: "Island", "Forest"
+  library B: "Island", "Swamp"
+  turn 1 A: attack "Conundrum Sphinx"
+  turn 1 declare_attackers A: choose "Island"
+  turn 1 declare_attackers B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert library A count 1
+  assert hand B count 0
+  assert library B count 2
+}
+
+# CR 500.7: the extra turn comes right after this one.
+scenario "Timesifter: the greatest mana value takes the next turn" {
+  battlefield A: "Timesifter"
+  library A: "Forest", 10 "Plains"
+  library B: "Grizzly Bears", 10 "Plains"
+  run_to turn 1 precombat_main
+  assert exile A contains "Forest"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 untap
+  assert exile B count 1
+}
+
+# Ruling: only the players in the tie continue; each repeat exiles another card.
+scenario "Timesifter: a tie repeats until it is broken, and A's extra turn follows A's own" {
+  battlefield A: "Timesifter"
+  library A: "Forest", "Hill Giant", 10 "Plains"
+  library B: "Island", "Grizzly Bears", 10 "Plains"
+  run_to turn 1 precombat_main
+  assert exile A count 2
+  assert exile B count 2
+  run_to turn 2 precombat_main
+  # A's second turn in a row: another card of each exiled, tied at 0 until
+  # the libraries run out, so no one takes an extra turn after it.
+  assert exile A contains "Plains"
+}
+
+scenario "Explore the Vastlands: each player takes a land and an instant from their own five" {
+  battlefield A: 3 "Forest"
+  hand A: "Wandering Archaic // Explore the Vastlands"
+  library A: "Shock", "Island", "Swamp", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  library B: "Grizzly Bears", "Mountain", "Hill Giant", "Craw Wurm", "Air Elemental", "Opt"
+  turn 1 A: cast "Explore the Vastlands"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Shock"
+  turn 1 B: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Swamp"
+  assert hand A contains "Shock"
+  assert hand B count 1
+  assert hand B contains "Mountain"
+  assert library A count 4
+  assert library B count 5
+  assert life A 23
+  assert life B 23
+}
+
+# Not targeted (CR 115.10); the controller chooses in every graveyard. Ruling:
+# a player with no cards in their graveyard doesn't shuffle.
+scenario "The Three Seasons: three cards of each graveyard go home" {
+  battlefield A: "The Three Seasons" with 2 lore
+  graveyard A: "Shock", "Opt"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Craw Wurm"
+  library B:
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main A: choose "Serra Angel"
+  turn 1 precombat_main A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Shock"
+  assert graveyard A lacks "Opt"
+  assert graveyard B count 1
+  assert graveyard B contains "Grizzly Bears"
+  assert library B count 3
+}
+
+# CR 101.4: chosen in turn order, discarded at once. Rulings: any shared card
+# type will do; if you discard nothing, no one shares a type with it.
+scenario "Creeping Dread: an opponent whose card shares a type with yours loses 3 life" {
+  battlefield A: "Creeping Dread"
+  hand A: "Grizzly Bears"
+  hand B: "Ornithopter"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Ornithopter"
+  assert life B 17
+  assert life A 20
+}
+
+scenario "Creeping Dread: no shared type, no loss; nothing discarded, no loss" {
+  battlefield A: "Creeping Dread"
+  hand A: "Shock"
+  hand B: "Grizzly Bears", "Hill Giant"
+  library A: 5 "Plains"
+  run_to turn 1 precombat_main
+  assert graveyard A count 1
+  assert graveyard B count 1
+  assert life B 20
+  # A has no card by the next upkeep; B still discards.
+  run_to turn 3 precombat_main
+  assert graveyard A count 1
+  assert graveyard B count 2
+  assert life B 20
+}
+
+# Each player acts by themselves: B's hand returns to B.
+scenario "Magus of the Jar: seven new cards for the turn, then the old hand back" {
+  battlefield A: "Magus of the Jar"
+  hand A: "Shock"
+  hand B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Magus of the Jar"
+  run_to turn 1 postcombat_main
+  assert hand A count 7
+  assert hand B count 7
+  assert exile A count 1
+  assert exile B count 2
+  assert face_down "Shock"
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert hand B count 2
+  assert hand B contains "Grizzly Bears"
+  assert graveyard A count 8
+  assert graveyard B count 7
+}
+
+# CR 701.40a: manifested from the hand, a 2/2 of the player who had it; the
+# draw is its controller's.
+scenario "Kozilek, the Broken Reality: both players manifest from their hands and its caster draws for each" {
+  battlefield A: 9 "Wastes"
+  hand A: "Kozilek, the Broken Reality", "Forest", "Shock", "Opt"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Kozilek, the Broken Reality"
+  turn 1 A: trigger "Kozilek, the Broken Reality" targeting player A, player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  # Three manifested, three drawn: Opt and three Plains.
+  assert hand A count 4
+  assert hand A contains "Opt"
+  assert hand B count 0
+  # Manifests are colorless creatures: A's get +3/+2.
+  assert battlefield A contains 2 "face-down creature"
+  assert battlefield B contains 1 "face-down creature"
+  assert power A "face-down creature" 5
+  assert power B "face-down creature" 2
+}

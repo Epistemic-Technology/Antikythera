@@ -1,0 +1,6 @@
+card "Ransack" {
+  oracle_id 5b4a400b-435d-4140-984b-65f034c6a9fc
+  cost {3}{U}
+  type Sorcery
+  spell: target player procedure their top five bottom any
+}

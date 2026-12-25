@@ -1,0 +1,8 @@
+card "Currency Converter" {
+  oracle_id 981298e6-ddee-49c0-9377-f47f019b4138
+  cost {1}
+  type Artifact
+  triggered whenever you discard a card: you may exile triggering card
+  activated {2}, {T}: draw 1 card then discard 1 card
+  activated {T}: procedure exiled card to graveyard; if it is land card, create 1 "Treasure"; if it is nonland card, create 1 "2/2 black Rogue creature"
+}

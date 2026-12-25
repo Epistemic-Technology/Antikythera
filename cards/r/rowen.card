@@ -1,0 +1,6 @@
+card "Rowen" {
+  oracle_id eb44f5eb-1c6a-49f0-9751-23d167bf8288
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever you reveal basic land card as first draw each turn: draw 1 card
+}

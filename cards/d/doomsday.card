@@ -1,0 +1,6 @@
+card "Doomsday" {
+  oracle_id 721eb5a2-d7cf-4db0-8013-ef3f596c52a5
+  cost {B}{B}{B}
+  type Sorcery
+  spell: procedure library becomes five
+}

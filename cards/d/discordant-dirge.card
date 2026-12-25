@@ -1,0 +1,7 @@
+card "Discordant Dirge" {
+  oracle_id edd4741b-3ee6-421a-8bac-d60736755356
+  cost {3}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: you may put 1 verse counters on this
+  activated {B}, sacrifice this: target opponent procedure strip verse counters from hand
+}

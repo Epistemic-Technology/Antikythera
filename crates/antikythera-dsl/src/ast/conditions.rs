@@ -483,6 +483,9 @@ pub enum StaticCond {
     /// `player discarded this turn`: "a player discarded a card this
     /// turn" (you or any one opponent).
     PlayerDiscardedThisTurn,
+    /// `opponent discarded this turn`: "an opponent discarded a card this
+    /// turn" (Tinybones, Trinket Thief).
+    OpponentDiscardedThisTurn,
     /// `you control at least 5 other Forest`: "you control at least five
     /// other Forests" (Roiling Canopy; the same condition as `you control
     /// 5 other Forest`).

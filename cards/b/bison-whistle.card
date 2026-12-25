@@ -1,0 +1,6 @@
+card "Bison Whistle" {
+  oracle_id 47e77918-13ec-47ce-9256-5a3b5bf8d315
+  cost {1}{G}
+  type Artifact
+  activated {1}, {T}: procedure top card Bison creature or else
+}
