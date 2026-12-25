@@ -8866,7 +8866,8 @@ impl Compiler<'_> {
                 let name = name.as_deref().map(|n| self.pool.name_id(n));
                 // "Gideon becomes a 5/5 Human Soldier creature ... that's
                 // still a planeswalker" (CR 205.1b): printed so by
-                // `render`, the planeswalker type stays.
+                // `render`, the planeswalker type stays, and with it the
+                // subtypes that go with it (Gideon's Defeat).
                 let still_planeswalker = self
                     .card
                     .types
@@ -8881,20 +8882,6 @@ impl Compiler<'_> {
                     && supertype.is_none()
                     // `only`: Arlinn, the Moon's Fury, likewise.
                     && !*bare;
-                // Its planeswalker types stay with the card type (CR
-                // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
-                let subtypes = if still_planeswalker
-                    && !self
-                        .card
-                        .types
-                        .contains(&antikythera_core::card::CardType::Creature)
-                {
-                    let own = self.card.subtypes.clone();
-                    let own = self.subtypes(&own);
-                    subtypes.iter().chain(own.iter()).copied().collect()
-                } else {
-                    subtypes
-                };
                 out.push(CoreEffect::Animate {
                     to: r(*to),
                     types: TypeSet::of(

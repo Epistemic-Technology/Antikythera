@@ -3,10 +3,11 @@
 //! prints "Plains"), so the parser and the compiler refuse it.
 
 /// Every subtype of CR 205.3g-m and 205.3q (not the planar types), sorted.
-/// Beyond the rules' lists: the Star Trek sets' creature types, newer than
-/// the rules text in `data/cr`; Cloud and Chorus, printed on cards outside
-/// it; and `Time` and `Lord`, the two words of the type line's "Time Lord".
-/// A new set's types are added here.
+/// Beyond the rules' lists: the Star Trek sets' creature types and
+/// Communicator, newer than the rules text in `data/cr`; Cloud and Chorus,
+/// printed on cards outside it; and `Time` and `Lord`, the two words of the
+/// type line's "Time Lord". A new set's types are added here, and to the
+/// core's `NONCREATURE_SUBTYPES` when they aren't creature types.
 const SUBTYPES: [&str; 510] = [
     "Adventure",
     "Advisor",
@@ -595,6 +596,34 @@ mod tests {
                 .flat_map(|f| &f.subtypes)
             {
                 assert!(is_known(s), "{}: `{s}` is not in SUBTYPES", c.name);
+            }
+        }
+    }
+
+    /// A subtype missing from the core's `NONCREATURE_SUBTYPES`, or out of
+    /// place in it, counts as a creature type, which a changeling has.
+    #[test]
+    fn every_type_line_has_the_card_type_of_its_subtypes() {
+        use antikythera_core::card::{CardPool, CardType};
+        let mut pool = CardPool::new();
+        for c in crate::builtin_cards().expect("the cards parse") {
+            for f in std::iter::once(&c).chain(&c.faces) {
+                for s in &f.subtypes {
+                    let kind = pool.subtype(s).card_type();
+                    let fits = match kind {
+                        Some(CardType::Creature) => {
+                            f.types.contains(&CardType::Creature)
+                                || f.types.contains(&CardType::Kindred)
+                        }
+                        Some(CardType::Instant) => {
+                            f.types.contains(&CardType::Instant)
+                                || f.types.contains(&CardType::Sorcery)
+                        }
+                        Some(t) => f.types.contains(&t),
+                        None => false,
+                    };
+                    assert!(fits, "{}: `{s}` goes with {kind:?}", f.name);
+                }
             }
         }
     }
