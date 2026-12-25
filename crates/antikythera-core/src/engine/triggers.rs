@@ -5974,11 +5974,7 @@ impl GameState {
     /// CR 702.33c: whether the object (or, once it has moved, the object it
     /// was) was kicked.
     pub(super) fn was_kicked(&self, id: ObjId) -> bool {
-        self.objects
-            .get(id)
-            .map(|o| o.cast.kicked())
-            .or_else(|| self.lki.get(&id).map(|l| l.object.cast.kicked()))
-            .unwrap_or(false)
+        self.object_or_lki(id).is_some_and(|o| o.cast.kicked())
     }
 
     /// Persist and undying: the source, as it last existed on the

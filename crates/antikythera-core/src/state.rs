@@ -9528,7 +9528,7 @@ impl GameState {
     }
 
     /// `id` as it is, or as it last existed (CR 608.2h).
-    fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
+    pub(crate) fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
         self.objects
             .get(id)
             .or_else(|| self.lki.get(&id).map(|l| &l.object))
@@ -10190,8 +10190,9 @@ impl GameState {
                 .any(|p| p != you && self.player(p).poison >= *n),
             C::AttackedLastTurn => self.attacked_last_turn.contains(&(you, source)),
             C::PairedWithSoulbond => self.paired_with_soulbond(source),
-            C::Kicked => self.objects.get(source).is_some_and(|o| o.cast.kicked()),
-            C::NotKicked => self.objects.get(source).is_some_and(|o| !o.cast.kicked()),
+            // Once it has left, as it last existed (CR 608.2h).
+            C::Kicked => self.object_or_lki(source).is_some_and(|o| o.cast.kicked()),
+            C::NotKicked => self.object_or_lki(source).is_some_and(|o| !o.cast.kicked()),
             C::KickedWith(which) => self
                 .objects
                 .get(source)
@@ -10325,7 +10326,7 @@ impl GameState {
                     .is_some_and(|l| l.object.cast.bargained()),
             },
             C::Saddled => self.saddled.contains(&source),
-            C::Beheld => self.objects.get(source).is_some_and(|o| o.cast.beheld()),
+            C::Beheld => self.object_or_lki(source).is_some_and(|o| o.cast.beheld()),
             C::Teamwork => match self.objects.get(source) {
                 Some(o) => o.cast.teamwork(),
                 None => self
@@ -10353,8 +10354,7 @@ impl GameState {
                 .or_else(|| self.lki.get(&source).map(|l| l.object.cast.offspring()))
                 .unwrap_or(false),
             C::Escaped => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .is_some_and(|o| o.alt == AltCast::Escape),
             // "If this ability has been activated four or more times this
             // turn": the source's counted activations, this one included.
