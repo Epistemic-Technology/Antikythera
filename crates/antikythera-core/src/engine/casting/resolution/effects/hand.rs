@@ -13,7 +13,7 @@ impl GameState {
     /// `Effect::DrawCards`.
     pub(in crate::engine::casting) fn draw_cards_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         count: Num,
         who: Recipient,
     ) {
@@ -25,6 +25,7 @@ impl GameState {
             if let Target::Player(p) = t {
                 self.set_acting(Some(p));
                 let n = self.eval_num(count, ctx);
+                ctx.drew = (!each).then_some((p, count, n));
                 self.draw_n(p, n);
             }
         }

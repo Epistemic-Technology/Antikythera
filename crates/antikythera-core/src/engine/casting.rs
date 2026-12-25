@@ -1184,6 +1184,34 @@ impl GameState {
         self.eval_count(expr, ctx)
     }
 
+    /// Whether `a` and `b` are the same amount in words, for one X named
+    /// twice in a sentence: the same count, perhaps listed twice on the
+    /// card.
+    pub(super) fn same_num(
+        &self,
+        a: crate::card::Num,
+        b: crate::card::Num,
+        ctx: &EffectCtx,
+    ) -> bool {
+        let (crate::card::Num::Count(i), crate::card::Num::Count(j)) = (a, b) else {
+            return a == b;
+        };
+        i == j
+            || ctx
+                .counts
+                .or_else(|| {
+                    self.objects
+                        .get(ctx.source)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                })
+                .is_some_and(|d| {
+                    let counts = &self.pool.get(d).counts;
+                    let first = counts.get(usize::from(i));
+                    first.is_some() && first == counts.get(usize::from(j))
+                })
+    }
+
     /// Whether `n` is "your devotion to that color" (`DevotionChosen`).
     pub(super) fn is_devotion_chosen(&self, n: crate::card::Num, ctx: &EffectCtx) -> bool {
         let crate::card::Num::Count(i) = n else {
@@ -16760,6 +16788,9 @@ impl GameState {
         // Whether holding was on, and kept, before the first part.
         let mut held: Option<(bool, bool)> = None;
         for (i, effect) in effects.iter().enumerate() {
+            if !matches!(effect, Effect::LoseLife { .. }) {
+                ctx.drew = None;
+            }
             if held.is_none() && enters_as(i) {
                 held = Some((self.held_enters.is_some(), self.held_keep));
                 if !self.held_keep {

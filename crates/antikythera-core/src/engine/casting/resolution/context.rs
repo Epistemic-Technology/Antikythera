@@ -90,6 +90,10 @@ pub(in crate::engine) struct EffectCtx {
     pub echo_free: bool,
     /// Why `did` is false, for an "Otherwise" after a conditional.
     pub idle: Idle,
+    /// The effect just before had this player draw this many cards: "you
+    /// draw X cards and lose X life" fixes X once (CR 608.2h), whatever
+    /// the draws change (a dredge, a replacement that makes a token).
+    pub drew: Option<(crate::ids::PlayerId, crate::card::Num, u32)>,
 }
 
 /// Whether an instruction that could do nothing (a counter for a permanent
@@ -135,6 +139,7 @@ impl EffectCtx {
             source_left: false,
             echo_free: false,
             idle: Idle::No,
+            drew: None,
         }
     }
 
