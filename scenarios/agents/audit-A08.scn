@@ -639,15 +639,14 @@ scenario "Gloom: other sources pay the printed cost" {
   assert graveyard B contains "Bonesplitter"
   assert graveyard B contains "Hill Giant"
 }
-scenario "Type-03 Borg Vessel: any spell makes a Borg; artifacts cost less" {
+scenario "Type-03 Borg Vessel: artifacts cost less at any count; no Borg below seven (CR 721.2a)" {
   battlefield A: "Type-03 Borg Vessel", "Mountain", "Plains"
   hand A: "Shock", "Mind Stone"
   turn 1 A: cast "Shock" targeting player B
   turn 1 A: wait
   turn 1 A: cast "Mind Stone"
   run_to turn 1 postcombat_main
-  assert battlefield A contains 2 "Borg"
-  assert pt any A "Borg" 1 1
+  assert battlefield A lacks "Borg"
   assert battlefield A contains "Mind Stone"
   assert is not "Type-03 Borg Vessel" creature
 }

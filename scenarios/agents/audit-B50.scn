@@ -762,7 +762,7 @@ scenario "Jackal Familiar can't block alone" {
   battlefield B: "Hill Giant"
   start turn 2 B
   turn 2 B: attack "Hill Giant"
-  turn 2 A: block "Hill Giant" with "Jackal Familiar"
+  illegal turn 2 A: block "Hill Giant" with "Jackal Familiar"
   run_to turn 2 postcombat_main
   assert life A 17
 }

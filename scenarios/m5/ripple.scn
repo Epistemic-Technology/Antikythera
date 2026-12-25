@@ -53,3 +53,43 @@ scenario "ripple: the reveal is optional, and declined moves no card" {
   assert library A count 5
   assert unknown B "Hill Giant"
 }
+
+# CR 702.60a, 701.20b: the cards are revealed in the library, not exiled.
+scenario "Surging Aether's ripple reveals without exiling" {
+  battlefield A: 4 "Island", "Laelia, the Blade Reforged"
+  battlefield B: "Hill Giant"
+  hand A: "Surging Aether"
+  library A: "Forest", "Plains", "Shock", "Plains", "Swamp"
+  turn 1 A: cast "Surging Aether" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Laelia, the Blade Reforged" 2 2
+  assert exile A count 0
+}
+
+scenario "Surging Flame: rippled cards cast from the library aren't exiled either" {
+  battlefield A: 2 "Mountain", "Laelia, the Blade Reforged"
+  hand A: "Surging Flame"
+  library A: "Forest", "Surging Flame", "Shock", "Plains", "Swamp"
+  turn 1 A: cast "Surging Flame" targeting player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert pt "Laelia, the Blade Reforged" 2 2
+  assert graveyard A contains 2 "Surging Flame"
+  assert exile A count 0
+}
+
+# The player puts the rest on the bottom in the order they choose (CR 401.4).
+scenario "Ripple: the player orders the cards put on the bottom" {
+  battlefield A: 2 "Mountain"
+  hand A: "Surging Flame"
+  library A: "Forest", "Shock", "Murder", "Plains"
+  turn 1 A: cast "Surging Flame" targeting player B
+  turn 1 A: choose "Murder"
+  turn 1 A: choose "Plains"
+  run_to turn 3 precombat_main
+  assert hand A contains "Murder"
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A contains "Plains"
+}

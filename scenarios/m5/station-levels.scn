@@ -76,3 +76,64 @@ scenario "A Planet with station is never a creature" {
   run_to turn 1 precombat_main
   assert is not "Uthros, Titanic Godcore" creature
 }
+
+# CR 721.2a: everything in a striation needs its number of counters, the
+# abilities below the keywords included.
+scenario "Type-03 Borg Vessel below seven: no token" {
+  battlefield A: "Type-03 Borg Vessel" with 6 charge, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Borg"
+}
+
+scenario "Type-03 Borg Vessel at seven: a token for each spell" {
+  battlefield A: "Type-03 Borg Vessel" with 7 charge, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Borg"
+}
+
+scenario "Hearthhull below eight: no life loss" {
+  battlefield A: "Hearthhull, the Worldseed" with 7 charge, "Mountain", "Forest"
+  library A: 5 "Plains"
+  turn 1 A: activate "Hearthhull, the Worldseed" ability 2
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Hearthhull at eight: each opponent loses 2 life" {
+  battlefield A: "Hearthhull, the Worldseed" with 8 charge, "Mountain", "Forest"
+  library A: 5 "Plains"
+  turn 1 A: activate "Hearthhull, the Worldseed" ability 2
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# Below sixteen counters the Enterprise is no creature; animated, it still
+# has no trigger.
+scenario "Starship Enterprise below sixteen, animated: no cards for its damage" {
+  battlefield A: "Starship Enterprise" with 1 charge
+  battlefield A: "Ensoul Artifact" on "Starship Enterprise"
+  library A: 6 "Plains"
+  turn 1 A: attack "Starship Enterprise"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A count 0
+}
+
+scenario "Uthros Research Craft below twelve, animated: no power for artifacts" {
+  battlefield A: "Uthros Research Craft" with 11 charge
+  battlefield A: "Ensoul Artifact" on "Uthros Research Craft"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Uthros Research Craft" 5
+}
+
+scenario "Uthros Research Craft at twelve: +1/+0 for each artifact" {
+  battlefield A: "Uthros Research Craft" with 12 charge, "Mind Stone"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Uthros Research Craft" 2 8
+}
