@@ -838,7 +838,20 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+            if o.zone != Zone::Graveyard || o.owner != p {
+                continue;
+            }
+            if self.pool.get(o.def).flashback.is_some() {
+                self.second_flashback_option(
+                    p,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    &mut options,
+                );
+            }
+            if options.contains(&Choice::Cast(*id)) {
                 continue;
             }
             let def = self.pool.get(o.def);
@@ -7316,7 +7329,9 @@ impl GameState {
                 .get(o.def)
                 .flashback
                 .as_deref()
-                .filter(|fb| o.cast.flashback() && fb.exile_cards.is_some())
+                .filter(|fb| {
+                    o.cast.flashback() && o.alt != AltCast::Flashback && fb.exile_cards.is_some()
+                })
                 .map(|fb| &fb.exile_cards)
         };
         let exile = match ability {
@@ -8830,7 +8845,10 @@ impl GameState {
             self.uncounterable_spells.push(spell);
         }
         let mut discard = discard;
-        if let (Some(fb), true) = (&def.flashback, flashback) {
+        if let (Some(fb), true) = (
+            &def.flashback,
+            flashback && self.objects[spell].alt != AltCast::Flashback,
+        ) {
             // A permanent chosen for the flashback cost (`additional_of`);
             // one to tap was tapped above. Likewise the card discarded for
             // jump-start or retrace (CR 702.133a, 702.81a).

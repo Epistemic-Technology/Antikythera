@@ -2,6 +2,7 @@
 //! the payment: the offer describes the card it would cast where it is,
 //! the payment the spell on the stack, and both read `cost_of`.
 
+use super::grants::GrantCost;
 use super::{Sources, Spend, adjust_generic};
 use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost};
 use crate::ids::{ObjId, PlayerId};
@@ -655,6 +656,12 @@ impl GameState {
                         g.2.mana.requirements(x)
                     },
                 );
+        }
+        if alt == AltCast::Flashback {
+            return match self.granted_flashback(b.id).and_then(GrantCost::fixed) {
+                Some(c) => reqs(c),
+                None => reqs(&def.mana_cost),
+            };
         }
         match (&def.flashback, b.flashback) {
             (Some(fb), true) => reqs(&fb.mana),

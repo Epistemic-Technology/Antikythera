@@ -911,6 +911,7 @@ impl GameState {
         if let Some(fb) = def.flashback.as_deref()
             && (fb.sacrifice.is_some() || fb.discard > 0 || fb.discard_x)
             && o.cast.flashback()
+            && o.alt != AltCast::Flashback
         {
             return fb;
         }

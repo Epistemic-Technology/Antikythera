@@ -214,6 +214,10 @@ pub enum AltCast {
     /// {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
     /// cast."): X is 0.
     Granted,
+    /// Cast with a flashback a grant gives a card that has one of its own
+    /// (Firebolt under Past in Flames), for the granted cost instead (CR
+    /// 702.34a; with several, the player chooses which).
+    Flashback,
     /// Cast from exile "by waterbending {X} rather than paying its mana
     /// cost, where X is its mana value" (Hama, the Bloodbender; CR 118.9,
     /// 701.67a): that much generic mana, which the caster's untapped

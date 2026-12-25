@@ -106,6 +106,17 @@ impl GameState {
                     return Some(CastWay::new(card, AltCast::PayLife));
                 }
                 let def = def_of(card);
+                // CR 702.34a: for the flashback cost it is given rather
+                // than its own (`second_flashback_option`).
+                if self.objects[card].zone == Zone::Graveyard
+                    && def.flashback.is_some()
+                    && def.alt_cost.is_none()
+                {
+                    return Some(CastWay {
+                        flashback: true,
+                        ..CastWay::new(card, AltCast::Flashback)
+                    });
+                }
                 // CR 118.9: a card without one of its own is cast for the
                 // alternative cost a permanent gives it.
                 if def.alt_cost.is_none() && self.pool.alt_grants {
