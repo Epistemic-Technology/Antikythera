@@ -357,16 +357,6 @@ touch the most played cards come first.
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **Vraska, the Silencer's returned card enters as a creature.** It becomes a
-  Treasure after it has entered, so "whenever another creature enters"
-  triggers. `VraskaTheSilencerTest`. Same cause as Assimilate below: the
-  `Animate` (or `Assimilated`) after the `ReturnToBattlefield` is a
-  separate effect, applied once the card is on the battlefield and its
-  enters event has been seen. A fix needs the return to know the
-  characteristics it enters with: the compiler folding the following
-  "it's a ..." into the return, and
-  `move_object_now` putting the effect on the new object before the
-  enters event, as `copy_eot_pending` does for Cursed Mirror.
 - **Back for Seconds's bargained card passes through the hand.** "put one of
   those cards ... onto the battlefield instead of putting it into your hand"
   is applied after the return (`ChooseAct::ThisWayHandToBattlefield`), not as
@@ -417,10 +407,8 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Assimilate makes the card a Borg artifact creature only once it is on the
-  battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
-  Irrelevant). It also acts on one card at a time. Same cause and fix as
-  Vraska, the Silencer's Treasure above.
+- **Assimilate acts on one card at a time.** Borg Cube, Death Is
+  Irrelevant.
 - **"Card types among spells you've cast this turn" reads the cast cards'
   printed types.** April O'Neil, Hacktivist: it should read the spells as they
   were on the stack. Only an effect changing a spell's types would differ.

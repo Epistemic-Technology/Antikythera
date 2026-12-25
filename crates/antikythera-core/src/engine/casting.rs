@@ -12079,8 +12079,9 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
-        // Grafdigger's Cage: it stays where it is, as itself.
-        if self.enter_banned(obj) {
+        // Grafdigger's Cage: it stays where it is, as itself. "... and has no
+        // abilities" (Xu-Ifit): nor the one that copies.
+        if self.enter_banned(obj) || self.entering_without_abilities(obj) {
             return false;
         }
         // The face it enters as: a back face cast transformed (Lazotep
@@ -14877,7 +14878,7 @@ impl GameState {
 
     /// Store an effect on one object for `duration` (CR 611.2a, 611.2c):
     /// until end of turn, or indefinitely.
-    fn effect_on(
+    pub(super) fn effect_on(
         &mut self,
         ctx: &EffectCtx,
         id: ObjId,
@@ -17011,7 +17012,8 @@ impl GameState {
         // "Return target creature card ... to the battlefield. That creature
         // is a black Zombie in addition to its other colors and types": the
         // second part applies as the permanent enters (CR 611.2e), so its
-        // enters event waits for it (`GameState::held_enters`).
+        // enters event waits for it (`GameState::held_enters`), unless the
+        // card can be given it before it enters (`begin_enters_as`).
         let enters_as = |i: usize| {
             matches!(effects.get(i), Some(Effect::ReturnToBattlefield { .. }))
                 && matches!(
@@ -17024,11 +17026,23 @@ impl GameState {
         };
         // Whether holding was on, and kept, before the first part.
         let mut held: Option<(bool, bool)> = None;
+        let mut done: SmallVec<[usize; 2]> = SmallVec::new();
         for (i, effect) in effects.iter().enumerate() {
+            // Carried out as the card entered.
+            if done.contains(&i) {
+                continue;
+            }
             if !matches!(effect, Effect::LoseLife { .. }) {
                 ctx.drew = None;
             }
-            if held.is_none() && enters_as(i) {
+            let mode_end = splits
+                .iter()
+                .map(|(e, _)| *e)
+                .filter(|e| *e > i)
+                .min()
+                .unwrap_or(effects.len());
+            let said = self.begin_enters_as(ctx, effects, i, mode_end);
+            if held.is_none() && said.is_empty() && enters_as(i) {
                 held = Some((self.held_enters.is_some(), self.held_keep));
                 if !self.held_keep {
                     self.release_enters();
@@ -17099,6 +17113,7 @@ impl GameState {
                 }
                 _ => self.apply_effect(ctx, effect),
             }
+            done.extend(self.end_enters_as(said));
             if !enters_as(i)
                 && let Some((holding, keep)) = held.take()
             {

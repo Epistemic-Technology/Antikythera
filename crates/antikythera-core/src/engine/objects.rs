@@ -464,6 +464,16 @@ impl GameState {
         {
             return id;
         }
+        if self
+            .this_way
+            .as_ref()
+            .is_some_and(|log| log.enters_as.is_some())
+            && self.objects.get(id).is_some_and(|o| {
+                o.kind == ObjKind::Card && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            })
+        {
+            self.give_enters_as(id);
+        }
         // The copy comes first: a card entering as a copy of an Aura
         // (Estrid's Invocation, returned from exile) is one here.
         let before = self
@@ -663,6 +673,7 @@ impl GameState {
         to: Zone,
         enter: Enter,
         life_symbols: u8,
+        no_abilities: bool,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
         let compleated_less = 2 * u32::from(life_symbols);
         let mut counters = SmallVec::new();
@@ -725,9 +736,12 @@ impl GameState {
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.
-        add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
-        add(CounterKind::Time, d.vanishing);
-        add(CounterKind::Fade, d.fading);
+        // All of them abilities, which a card may enter without (Xu-Ifit).
+        if !no_abilities {
+            add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
+            add(CounterKind::Time, d.vanishing);
+            add(CounterKind::Fade, d.fading);
+        }
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
@@ -770,6 +784,19 @@ impl GameState {
             }
         }
         counters
+    }
+
+    /// Whether `id` enters the battlefield with no abilities because the
+    /// effect putting it there says so ("It's a Skeleton in addition to its
+    /// other types and has no abilities", Xu-Ifit, Osteoharmonist).
+    pub(super) fn entering_without_abilities(&self, id: ObjId) -> bool {
+        self.this_way
+            .as_ref()
+            .is_some_and(|log| log.entering_as.contains(&id))
+            && self.effects.iter().any(|e| {
+                matches!(&e.affected, Affected::Objects(set) if set.contains(&id))
+                    && removes_abilities(e)
+            })
     }
 
     /// Whether `id`, entering the battlefield under `controller`, would
@@ -1070,7 +1097,13 @@ impl GameState {
         } else {
             0
         };
-        let mut counters = self.entering_counters(def, to, enter, life_symbols);
+        let mut counters = self.entering_counters(
+            def,
+            to,
+            enter,
+            life_symbols,
+            follow.iter().any(removes_abilities),
+        );
         // "loyalty X" (Nissa, Steward of Elements; CR 306.5b, 107.3m): X
         // loyalty counters, the spell's X (0 if it wasn't cast).
         if to == Zone::Battlefield && self.pool.get(def).loyalty_x {
@@ -1313,6 +1346,9 @@ impl GameState {
         if !follow.is_empty() {
             for mut e in follow {
                 e.affected = Affected::Objects(smallvec::smallvec![new]);
+                // Later than its own static abilities (a crewed Vehicle
+                // stays 1/1, Excava's ruling).
+                e.timestamp = self.tick();
                 self.effects.push(e);
             }
             self.cbump();
@@ -5016,4 +5052,11 @@ impl GameState {
         self.move_object(id, Zone::Graveyard, true);
         self.note_moved_how(id, false);
     }
+}
+
+/// Whether `e` takes away every ability of what it affects.
+fn removes_abilities(e: &crate::state::ContinuousEffect) -> bool {
+    e.parts
+        .iter()
+        .any(|m| matches!(m, crate::card::Modification::RemoveAllAbilities))
 }

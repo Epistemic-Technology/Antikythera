@@ -1,0 +1,212 @@
+# CR 611.2e: "If a resolving spell or ability both puts a nontoken permanent
+# onto the battlefield and creates a continuous effect stating that the
+# permanent 'is [characteristic],' that it 'has [characteristic],' or that it
+# doesn't have a particular characteristic, that continuous effect applies
+# simultaneously with the permanent entering the battlefield."
+
+scenario "Xu-Ifit: a creature that enters tapped enters untapped" {
+  battlefield A: "Xu-Ifit, Osteoharmonist"
+  graveyard A: "Diregraf Ghoul"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Diregraf Ghoul"
+  run_to turn 1 postcombat_main
+  assert untapped "Diregraf Ghoul"
+}
+
+scenario "Xu-Ifit: no enters-with counters" {
+  battlefield A: "Xu-Ifit, Osteoharmonist"
+  graveyard A: "Triskelion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Triskelion"
+  run_to turn 1 postcombat_main
+  assert pt "Triskelion" 1 1
+  assert counters "Triskelion" +1/+1 0
+}
+
+scenario "Xu-Ifit: a Clone copies nothing, enters as a 0/0 and dies" {
+  battlefield A: "Xu-Ifit, Osteoharmonist", "Mirror Gallery"
+  graveyard A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Clone"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert battlefield A contains 1 "Xu-Ifit, Osteoharmonist"
+}
+
+scenario "Grimoire of the Dead: the creatures enter as Zombies" {
+  # CR 611.2e: "They're black Zombies in addition to their other colors and types" applies as they enter.
+  battlefield A: "Grimoire of the Dead" with 3 study, "Binding Mummy"
+  battlefield B: "Yoked Ox"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grimoire of the Dead" ability 2
+  turn 1 A: trigger "Binding Mummy" targeting "Yoked Ox"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" Zombie
+  assert tapped "Yoked Ox"
+}
+
+scenario "Supper for Spiders: a Food artifact entering is no creature entering (Soul Warden)" {
+  battlefield A: "Mountain", 2 "Swamp", "Soul Warden"
+  battlefield B: "Walking Corpse"
+  hand A: "Shock", "Supper for Spiders"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: cast "Supper for Spiders"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Supper for Spiders: nor an enchantment entering (Optimistic Scavenger)" {
+  battlefield A: "Mountain", 2 "Swamp", "Optimistic Scavenger"
+  battlefield B: "Spirited Companion"
+  hand A: "Shock", "Supper for Spiders"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Spirited Companion"
+  turn 1 A: wait
+  turn 1 A: cast "Supper for Spiders"
+  run_to turn 1 postcombat_main
+  assert counters "Optimistic Scavenger" +1/+1 0
+}
+
+scenario "Supper for Spiders: it is an artifact entering (Reckless Fireweaver)" {
+  # CR 611.2e: it enters as an artifact.
+  battlefield A: "Mountain", 2 "Swamp", "Reckless Fireweaver"
+  battlefield B: "Walking Corpse"
+  hand A: "Shock", "Supper for Spiders"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: cast "Supper for Spiders"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# Xu-Ifit's ruling: "abilities that ... apply 'as' it enters, such as Famished
+# Worldsire's devour land ability".
+scenario "Xu-Ifit: no devour" {
+  battlefield A: "Xu-Ifit, Osteoharmonist", "Grizzly Bears"
+  graveyard A: "Gluttonous Slime"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Gluttonous Slime"
+  run_to turn 1 postcombat_main
+  assert counters "Gluttonous Slime" +1/+1 0
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Gluttonous Slime" Skeleton
+}
+
+scenario "Xu-Ifit: no modular counters" {
+  battlefield A: "Xu-Ifit, Osteoharmonist", "Glorious Anthem"
+  graveyard A: "Arcbound Bruiser"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Arcbound Bruiser"
+  run_to turn 1 postcombat_main
+  assert pt "Arcbound Bruiser" 1 1
+  assert counters "Arcbound Bruiser" +1/+1 0
+}
+
+scenario "Xu-Ifit: no ability that triggers as it enters" {
+  battlefield A: "Xu-Ifit, Osteoharmonist"
+  graveyard A: "Elvish Visionary"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert is "Elvish Visionary" Skeleton
+  assert is "Elvish Visionary" Elf
+}
+
+scenario "Vraska, the Silencer: no creature enters, an artifact does" {
+  battlefield A: "Vraska, the Silencer", "Soul Warden", "Reckless Fireweaver", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert is "Grizzly Bears" Treasure
+  assert is not "Grizzly Bears" creature
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Death Is Irrelevant: the assimilated card enters as an artifact" {
+  battlefield A: "Death Is Irrelevant", "Reckless Fireweaver"
+  graveyard B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "Death Is Irrelevant" targeting "Serra Angel"
+  run_to turn 1 cleanup
+  assert is "Serra Angel" Borg
+  assert is not "Serra Angel" Angel
+  assert counters "Serra Angel" +1/+1 1
+  assert life B 19
+}
+
+scenario "Rise from the Grave: it enters as a Zombie" {
+  battlefield A: 5 "Swamp", "Binding Mummy"
+  battlefield B: "Yoked Ox"
+  graveyard B: "Grizzly Bears"
+  hand A: "Rise from the Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  turn 1 A: trigger "Binding Mummy" targeting "Yoked Ox"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" green
+  assert tapped "Yoked Ox"
+}
+
+scenario "Necromantic Selection: the chosen card enters as a Zombie" {
+  battlefield A: 7 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Darksteel Myr"
+  hand A: "Necromantic Selection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necromantic Selection"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" Zombie
+  assert is "Hill Giant" black
+  assert is "Hill Giant" Giant
+}
+
+scenario "Enduring Courage: it enters as an enchantment, no creature" {
+  battlefield A: "Enduring Courage", "Soul Warden", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Enduring Courage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Enduring Courage"
+  assert is not "Enduring Courage" creature
+  assert is "Enduring Courage" enchantment
+  assert life A 20
+}
+
+# Excava's ruling: a Vehicle returned this way remains 1/1 when crewed.
+scenario "Excava, the Risen Past: a returned Vehicle enters as a creature and stays 1/1 crewed" {
+  battlefield A: "Excava, the Risen Past", "Soul Warden", "Craw Wurm"
+  graveyard A: "Smuggler's Copter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Excava, the Risen Past"
+  turn 1 A: trigger "Excava, the Risen Past" targeting "Smuggler's Copter"
+  turn 1 postcombat_main A: activate "Smuggler's Copter"
+  run_to turn 1 end
+  assert life A 21
+  assert is "Smuggler's Copter" Spirit
+  assert pt "Smuggler's Copter" 1 1
+}
+
+scenario "Clone returned by Rise from the Grave still copies" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Clone"
+  hand A: "Rise from the Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise from the Grave" targeting "Clone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Clone"
+}

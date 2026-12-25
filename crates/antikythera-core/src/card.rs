@@ -11940,6 +11940,28 @@ pub enum ChooseAct {
     ExiledWithRandom,
 }
 
+impl ChooseAct {
+    /// Whether it puts cards from another zone onto the battlefield.
+    pub fn onto_battlefield(self) -> bool {
+        matches!(
+            self,
+            Self::RandomGraveyardToBattlefield
+                | Self::TopGraveyardToBattlefield
+                | Self::MilledToBattlefield
+                | Self::DiscardedToBattlefield
+                | Self::DiscardedItToBattlefield
+                | Self::GraveyardToBattlefield { .. }
+                | Self::AnyGraveyardToBattlefield
+                | Self::AnyGraveyardToBattlefieldTapped
+                | Self::HandToBattlefield { .. }
+                | Self::ThisWayToBattlefield { .. }
+                | Self::ExiledThisWayToBattlefield
+                | Self::OwnedExileToBattlefield
+                | Self::ThisWayHandToBattlefield
+        )
+    }
+}
+
 /// What a player chooses as a permanent enters ("As this land enters,
 /// choose a color", CR 614.12) or as an effect resolves ("the color of
 /// your choice").
