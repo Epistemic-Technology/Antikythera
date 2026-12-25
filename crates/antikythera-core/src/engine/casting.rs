@@ -8655,7 +8655,7 @@ impl GameState {
         if ab.is_mana_ability() {
             let had = self.player(controller).mana_pool;
             let before = (self.mana_trigger_sources > 0 && ab.cost.tap)
-                .then(|| (had, self.restricted_pool.len()));
+                .then_some((had, self.restricted_pool.len()));
             self.resolve_top();
             if treasure {
                 let now = self.player(controller).mana_pool;
