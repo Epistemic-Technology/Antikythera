@@ -6883,6 +6883,10 @@ impl GameState {
                 if !self.activation_permitted(p, id, *a, ab, sorcery_timing) {
                     continue;
                 }
+                // "Reveal the creature type you chose": only its chooser.
+                if ab.cost.reveal_chosen && !self.secret_choosers.contains(&(id, p)) {
+                    continue;
+                }
                 // "X is the mana value of that card": none exiled, no X.
                 if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
                     continue;

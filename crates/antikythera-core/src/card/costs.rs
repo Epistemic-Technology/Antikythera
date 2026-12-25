@@ -259,6 +259,11 @@ pub struct Cost {
     /// ability is activated from the hand and the card becomes known.
     #[serde(default)]
     pub reveal_self: bool,
+    /// "Reveal the creature type you chose" (A Killer Among Us): only the
+    /// player who secretly chose for the source can pay it
+    /// (`GameState::secret_choosers`), and nobody if none was chosen.
+    #[serde(default)]
+    pub reveal_chosen: bool,
     /// "Blight N" (CR 701.68a): put N -1/-1 counters on a creature the
     /// payer controls, of their choice (unanswered, the toughest).
     #[serde(default)]
@@ -669,6 +674,7 @@ impl Cost {
             exile_pips: None,
             reveal_hand: false,
             reveal_self: false,
+            reveal_chosen: false,
             blight: 0,
             behold: None,
             evidence: 0,

@@ -982,6 +982,7 @@ impl GameState {
             counter_deniers: 0,
             entering_chosen: None,
             unattached_from: Vec::new(),
+            secret_choosers: Vec::new(),
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),

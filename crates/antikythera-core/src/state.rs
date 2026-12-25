@@ -3095,6 +3095,9 @@ pub struct GameState {
     /// was attached to (CR 704.5m, 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
+    /// Who secretly chose for a permanent (`OBJ_SECRET_CHOICE`), who alone
+    /// knows the choice and can reveal it (A Killer Among Us' ruling).
+    pub secret_choosers: Vec<(ObjId, PlayerId)>,
     /// While a delayed trigger is matched against an event: its source and
     /// what its creator chose (`DelayedTrigger::chosen`), read by
     /// `with_source_chosen`.
