@@ -199,7 +199,7 @@ pub(crate) enum Proposed {
         player: PlayerId,
         amount: u32,
     },
-    /// A player would lose life (not by paying it). `floor`: the loss
+    /// A player would lose life, by paying it too (CR 119.4). `floor`: the loss
     /// comes from damage, so "damage that would reduce your life total to
     /// less than 1 reduces it to 1 instead" (Worship) caps it as it is
     /// applied, after the replacements that change the loss (CR 616.1:
@@ -4252,6 +4252,16 @@ impl GameState {
     /// nor does compleated's among them (it takes from the counters the
     /// planeswalker's own rules give).
     fn commute(candidates: &[Candidate]) -> bool {
+        // Two doublings of a loss of life (two Bloodletters of Aclazotz):
+        // nothing to ask, also while a cost is being paid.
+        if candidates.iter().all(|c| {
+            c.ability.then.is_empty()
+                && !c.ability.may
+                && matches!(c.ability.replaces, Replaces::LoseLife { .. })
+                && c.ability.replacement == Replacement::Double
+        }) {
+            return true;
+        }
         candidates
             .iter()
             .filter(|c| c.key != Key::Compleated)

@@ -148,7 +148,7 @@ impl GameState {
         for (at, p) in ps.iter().enumerate() {
             let diff = lives[chosen[at]] - lives[at];
             match diff.cmp(&0) {
-                std::cmp::Ordering::Less => self.change_life(*p, diff),
+                std::cmp::Ordering::Less => self.lose_life(*p, diff.unsigned_abs()),
                 std::cmp::Ordering::Greater => self.gain_life(*p, diff.unsigned_abs()),
                 std::cmp::Ordering::Equal => {}
             }
@@ -379,7 +379,7 @@ impl GameState {
                 if life > 0 {
                     self.gain_life(p, life.unsigned_abs());
                 } else if life < 0 {
-                    self.change_life(p, life);
+                    self.lose_life(p, life.unsigned_abs());
                 }
             }
         }
