@@ -6417,11 +6417,17 @@ impl GameState {
             self.reveal_in_library(*id);
         }
         let mut rest = Vec::new();
+        let mut cast = Vec::new();
         for id in revealed {
             let same = self.pool.get(self.objects[id].def).name == name;
-            if !(same && self.offer_exile_cast_by(id, AltCast::Free, p)) {
+            if same && self.offer_exile_cast_by(id, AltCast::Free, p) {
+                cast.push(id);
+            } else {
                 rest.push(id);
             }
+        }
+        if let Some(e) = self.exile_casts.as_mut() {
+            e.rippled = cast;
         }
         self.put_on_bottom_in_order(p, rest);
     }
