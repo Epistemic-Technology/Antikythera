@@ -2438,7 +2438,9 @@ fn per_count(
                     f.as_ref().is_none_or(|f| {
                         let o = &state.objects[**id];
                         let c = state.base_characteristics(o);
-                        f.matches(**id, o.owner, &c, None, Some(you))
+                        // While its card is there, the source isn't "other"
+                        // (Boneyard Mycodrax off the battlefield; CR 604.3).
+                        f.matches(**id, o.owner, &c, source, Some(you))
                             // "for each card with cycling in your
                             // graveyard": qualities of the card.
                             && GameState::card_quals_ok(&f.status, state.pool.get(o.def))
