@@ -3404,6 +3404,27 @@ impl GameState {
         }
     }
 
+    /// Whether the resolving ability's source has, since the ability was put
+    /// on the stack, met with something that `ends` its duration
+    /// (`GameState::source_broke`).
+    pub(super) fn source_broke_since(
+        &self,
+        ctx: &super::casting::EffectCtx,
+        ends: impl Fn(crate::state::SourceBroke) -> bool,
+    ) -> bool {
+        !self.source_broke.is_empty()
+            && self.stack.last().is_some_and(|s| {
+                self.source_broke
+                    .iter()
+                    .any(|(b, how)| b == s && ends(*how))
+                    && self
+                        .objects
+                        .get(*s)
+                        .and_then(|o| o.ability)
+                        .is_some_and(|a| a.source == ctx.source)
+            })
+    }
+
     /// CR 119.3: a player gains life, subject to replacement effects and to
     /// "can't gain life" (CR 614.17c: such an event is not replaced).
     pub(super) fn gain_life(&mut self, p: PlayerId, amount: u32) {

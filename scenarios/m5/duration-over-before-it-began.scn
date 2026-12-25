@@ -74,3 +74,24 @@ scenario "Dragonlord Silumgar: taken and taken back in response" {
   assert battlefield A contains "Dragonlord Silumgar"
   assert battlefield B contains "Hill Giant"
 }
+
+# "You may play that card for as long as you control this creature": the same
+# for a permission to play a card.
+scenario "Gwen Stacy: taken and taken back in response, the card can't be played" {
+  battlefield A: 5 "Mountain", 2 "Forest", "Vedalken Orrery"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Gwen Stacy // Ghost-Spider", "Threaten"
+  hand B: "Threaten"
+  library A: "Grizzly Bears", 5 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Gwen Stacy"
+  turn 2 precombat_main B: cast "Threaten" targeting "Gwen Stacy" in response to trigger "Gwen Stacy"
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main A: cast "Threaten" targeting "Gwen Stacy" in response to trigger "Gwen Stacy"
+  illegal turn 2 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Threaten"
+  assert graveyard B contains "Threaten"
+  assert battlefield A contains "Gwen Stacy"
+  assert exile A contains "Grizzly Bears"
+}
