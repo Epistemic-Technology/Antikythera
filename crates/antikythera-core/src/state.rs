@@ -420,6 +420,11 @@ pub struct ExileCasts {
     pub madness_granted: Vec<ObjId>,
     /// Cards exiled by impulse effects that a player may play.
     pub playable: Vec<PlayableExile>,
+    /// "you may play a card exiled with Raphael" this turn (`ONE_OF`): the
+    /// player, the source, and how many such permissions are unused. Each
+    /// covers whatever is exiled with the source at the time, a card exiled
+    /// later in the turn too (CR 611.2c: it changes no characteristics).
+    pub one_of_plays: Vec<(PlayerId, ObjId, u32)>,
     /// Whether some `playable` entry ever had a `CastRider`: until one
     /// does, offers don't look for one.
     pub riders: bool,
@@ -448,8 +453,9 @@ pub struct ExileCasts {
 pub const WARP_LATER: u8 = u8::MAX;
 
 /// `PlayableExile::own_ends` with `PlayUntil::ThisTurn`: one of the cards
-/// with this mark and the same source and player may be played
-/// (`Effect::PlayOneExiledWith`); playing it ends the others'.
+/// with this mark and the same source and player may be played for each
+/// time the effect gave the permission (`Effect::PlayOneExiledWith`,
+/// `ExileCasts::one_of_plays`); the last play ends the others'.
 pub const ONE_OF: u8 = u8::MAX - 1;
 
 /// An exiled card a player may play (impulse draw), and until when.
@@ -3143,6 +3149,9 @@ pub struct GameState {
     /// was attached to (CR 704.5m, 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
+    /// Who secretly chose for a permanent (`OBJ_SECRET_CHOICE`), who alone
+    /// knows the choice and can reveal it (A Killer Among Us' ruling).
+    pub secret_choosers: Vec<(ObjId, PlayerId)>,
     /// While a delayed trigger is matched against an event: its source and
     /// what its creator chose (`DelayedTrigger::chosen`), read by
     /// `with_source_chosen`.

@@ -6119,6 +6119,7 @@ impl Compiler<'_> {
             }),
             reveal_hand: c.reveal_hand,
             reveal_self: c.reveal_this,
+            reveal_chosen: c.order.contains(&crate::ast::CostItem::RevealChosen),
             behold: c.behold.as_ref().map(|b| {
                 Box::new(antikythera_core::card::Behold {
                     filter: self.filter(&b.filter),

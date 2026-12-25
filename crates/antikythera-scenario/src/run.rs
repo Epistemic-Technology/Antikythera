@@ -2881,7 +2881,20 @@ impl Runner {
                     | Action::IgnoreSearchBan(_)
             )
         });
+        // A `check` written before a special action is evaluated before it:
+        // the special action is held back until the checks are done.
+        let next_check = |s: &Self| {
+            s.matching(d.player, pos, false, |a| matches!(a, Action::Check(_)))
+                .first()
+                .copied()
+        };
+        let first_check = next_check(self);
+        let mut held = None;
         for i in special {
+            if first_check.is_some_and(|c| c < i) {
+                held = Some(i);
+                break;
+            }
             let (Action::TurnFaceUp(name, _)
             | Action::Suspend(name, _)
             | Action::Foretell(name)
@@ -2973,7 +2986,21 @@ impl Runner {
             _ => false,
         });
         for i in candidates {
+            if held.is_some_and(|h| h < i) && next_check(self).is_none_or(|c| held < Some(c)) {
+                return self.priority_action(d, pos);
+            }
             let a = self.actions[i].clone();
+            // An `unlock` written before a check is made first: it waits for
+            // an empty stack, as a sorcery-speed cast does below.
+            if matches!(a.action, Action::Check(_))
+                && !self.state().stack.is_empty()
+                && self
+                    .matching(d.player, pos, false, |a| matches!(a, Action::Unlock(_)))
+                    .first()
+                    .is_some_and(|u| *u < i && !self.actions[*u].illegal)
+            {
+                break;
+            }
             if let Action::Check(assertion) = &a.action {
                 match &**assertion {
                     Assertion::CanCast(name, want)
@@ -3755,6 +3782,9 @@ impl Runner {
                     return Ok(idx);
                 }
             }
+        }
+        if held.is_some() && next_check(self).is_none_or(|c| held < Some(c)) {
+            return self.priority_action(d, pos);
         }
         index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no Pass option"))
     }

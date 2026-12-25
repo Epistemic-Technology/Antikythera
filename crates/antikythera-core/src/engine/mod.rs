@@ -986,6 +986,7 @@ impl GameState {
             counter_deniers: 0,
             entering_chosen: None,
             unattached_from: Vec::new(),
+            secret_choosers: Vec::new(),
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
@@ -6586,6 +6587,7 @@ impl GameState {
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
+                e.one_of_plays.clear();
                 if !e.playable.is_empty() {
                     // Impulse permissions end with the turn ("this turn") or
                     // with the player's next turn.

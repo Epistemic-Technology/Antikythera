@@ -1,0 +1,72 @@
+# Raphael, Most Attitude: "Whenever Raphael attacks, until end of turn, you
+# may play a card exiled with Raphael."
+
+# Each attack's trigger gives a permission of its own, for one card.
+scenario "Raphael, Most Attitude: two attacks, two cards" {
+  battlefield A: "Raphael, Most Attitude", 2 "Forest", 7 "Mountain"
+  hand A: 3 "Llanowar Elves", "Relentless Assault"
+  library A: "Shock", "Lightning Bolt", "Lava Spike", 5 "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: attack "Raphael, Most Attitude"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Raphael, Most Attitude"
+  turn 1 end A: cast "Shock" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 cleanup
+  assert life B 7
+}
+
+scenario "Raphael, Most Attitude: two attacks, not three cards" {
+  battlefield A: "Raphael, Most Attitude", 3 "Forest", 7 "Mountain"
+  hand A: 3 "Llanowar Elves", "Relentless Assault"
+  library A: "Shock", "Lightning Bolt", "Lava Spike", 5 "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: attack "Raphael, Most Attitude"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Raphael, Most Attitude"
+  turn 1 end A: cast "Shock" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: check can_cast "Lightning Bolt"
+  turn 1 end A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: wait
+  turn 1 end A: check cannot_cast "Lava Spike"
+  run_to turn 1 cleanup
+  assert life B 7
+}
+
+# The permission changes no characteristics, so a card exiled with him later
+# in the turn is covered too (CR 611.2c).
+scenario "Raphael, Most Attitude: a card exiled after the attack" {
+  battlefield A: "Raphael, Most Attitude", "Forest", "Mountain"
+  hand A: "Llanowar Elves"
+  library A: "Shock", 5 "Plains"
+  turn 1 A: attack "Raphael, Most Attitude"
+  turn 1 postcombat_main A: cast "Llanowar Elves"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "Raphael, Most Attitude: a used permission doesn't cover a later card" {
+  battlefield A: "Raphael, Most Attitude", 2 "Forest", 3 "Mountain"
+  hand A: 2 "Llanowar Elves"
+  library A: "Shock", "Lightning Bolt", 5 "Plains"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: attack "Raphael, Most Attitude"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Llanowar Elves"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+  assert life B 14
+}

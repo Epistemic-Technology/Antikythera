@@ -392,7 +392,7 @@ impl GameState {
         let Some(e) = &mut self.exile_casts else {
             return;
         };
-        let Some((src, two)) = e
+        let Some((src, two, mark)) = e
             .playable
             .iter()
             .find(|pe| {
@@ -400,10 +400,28 @@ impl GameState {
                     && pe.player == p
                     && (pe.own_ends == crate::state::ONE_OF || pe.one_of)
             })
-            .map(|pe| (pe.source, pe.two && pe.one_of))
+            .map(|pe| {
+                let mark = pe.own_ends == crate::state::ONE_OF;
+                (pe.source, pe.two && pe.one_of, mark)
+            })
         else {
             return;
         };
+        // One permission for each attack (Raphael, Most Attitude): the
+        // others still cover the other cards.
+        if mark
+            && let Some(i) = e
+                .one_of_plays
+                .iter()
+                .position(|(q, s, _)| (*q, *s) == (p, src))
+        {
+            e.one_of_plays[i].2 -= 1;
+            if e.one_of_plays[i].2 > 0 {
+                e.playable.retain(|pe| pe.card != id || pe.player != p);
+                return;
+            }
+            e.one_of_plays.swap_remove(i);
+        }
         // "You may play up to two of those cards" (March of Reckless
         // Joy): the first play leaves the others one.
         if two {

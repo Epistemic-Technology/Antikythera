@@ -1,0 +1,50 @@
+# CR 121.3: "if an effect says that a player can't draw cards and another
+# effect offers that player the choice to draw a card, that player can't
+# choose to do so."
+
+scenario "Peace in Our Time: a player who can't draw doesn't, and may attack" {
+  # Narset: "Each opponent can't draw more than one card each turn." B drew for the turn, so "if they do" isn't met (CR 121.3).
+  battlefield A: "Peace in Our Time", "Narset, Parter of Veils"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B count 1
+  assert counters "Peace in Our Time" peace 0
+  assert life A 18
+}
+
+scenario "Skyswimmer Koi under Narset: the draw can't be chosen, so no discard" {
+  # CR 121.3: "if an effect says that a player can't draw cards and another effect offers that player the choice to draw a card, that player can't choose to do so."
+  battlefield A: "Skyswimmer Koi"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Ornithopter", "Forest"
+  start turn 3 A
+  turn 3 A: cast "Ornithopter"
+  run_to turn 3 begin_combat
+  assert graveyard A count 0
+  assert hand A count 2
+}
+
+scenario "Peace in Our Time: a player who can draw may" {
+  battlefield A: "Peace in Our Time"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B count 2
+  assert counters "Peace in Our Time" peace 1
+  assert life A 20
+}
+
+scenario "Skyswimmer Koi: an empty library doesn't stop the choice" {
+  # CR 121.3: "that player can choose to do so".
+  battlefield A: "Skyswimmer Koi"
+  hand A: "Ornithopter", "Forest"
+  library A: "Island"
+  start turn 3 A
+  turn 3 A: cast "Ornithopter"
+  turn 3 A: accept "Skyswimmer Koi"
+  run_to turn 3 begin_combat
+  assert winner B
+}

@@ -1984,6 +1984,14 @@ impl GameState {
                 self.cbump();
             }
         }
+        // "you may play a card exiled with Raphael": this one too.
+        if self
+            .exile_casts
+            .as_ref()
+            .is_some_and(|e| !e.one_of_plays.is_empty())
+        {
+            self.open_one_of(source, card);
+        }
         // "You may play that card until you exile another card with this
         // creature." (CR 607.2a): a new card linked to the source ends
         // the permission for the ones before it.
@@ -2266,6 +2274,44 @@ impl GameState {
             return u32::try_from(colors.iter().count()).unwrap_or(0);
         }
         u32::try_from(sum.max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// The players with an unused permission to play one of the cards
+    /// exiled with `source` this turn (`ExileCasts::one_of_plays`) may play
+    /// `card`, one of them.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn open_one_of(&mut self, source: ObjId, card: ObjId) {
+        let Some(e) = &mut self.exile_casts else {
+            return;
+        };
+        for &(player, s, _) in &e.one_of_plays {
+            if s != source
+                || e.playable.iter().any(|pe| {
+                    pe.card == card
+                        && pe.player == player
+                        && pe.source == source
+                        && pe.own_ends == crate::state::ONE_OF
+                })
+            {
+                continue;
+            }
+            e.playable.push(crate::state::PlayableExile {
+                one_of: false,
+                two: false,
+                card,
+                player,
+                until: crate::card::PlayUntil::ThisTurn,
+                cond: None,
+                own_ends: crate::state::ONE_OF,
+                cast_only: false,
+                free: false,
+                source,
+                adventure: false,
+                faces: crate::state::PlayableExile::FACES_ALL,
+                rider: crate::card::CastRider::default(),
+            });
+        }
     }
 
     /// The cards `source` exiled that are still in exile (CR 607.2a).

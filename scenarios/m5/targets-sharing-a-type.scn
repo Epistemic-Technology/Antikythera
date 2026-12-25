@@ -1,0 +1,60 @@
+# "Two target creatures that share a creature type": once they don't, both
+# are illegal (CR 608.2b; Rivals' Duel: "doesn't resolve for having no legal
+# targets").
+
+scenario "Secret Tunnel: the pair no longer sharing a type as it resolves" {
+  # CR 608.2b: both targets are checked again. Turn to Frog makes the Bears a Frog.
+  battlefield A: "Secret Tunnel", 4 "Forest", "Grizzly Bears", "Runeclaw Bear"
+  battlefield B: "Wall of Stone", 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Tunnel" ability 2 targeting "Grizzly Bears", "Runeclaw Bear"
+  turn 1 B: cast "Turn to Frog" targeting "Runeclaw Bear"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Secret Tunnel: one gone, the other still can't be blocked" {
+  # "If one of the two creatures leaves the battlefield before Secret
+  # Tunnel's ability resolves, the other still can't be blocked".
+  battlefield A: "Secret Tunnel", 4 "Forest", "Grizzly Bears", "Runeclaw Bear"
+  battlefield B: "Wall of Stone", 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Tunnel" ability 2 targeting "Grizzly Bears", "Runeclaw Bear"
+  turn 1 B: cast "Murder" targeting "Runeclaw Bear"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Rivals' Duel: the pair sharing a type as it resolves" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Rivals' Duel"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rivals' Duel" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Turn to Frog" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  # A Frog and a Bear still share none: they fight.
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Raise the Draugr: one card gone, the other still returns" {
+  # "you'll still return the other card to your hand as long as it has a
+  # creature type that the other card had as it left your graveyard".
+  battlefield A: 2 "Swamp"
+  battlefield B: "Swamp", "Withered Wretch"
+  graveyard A: "Grizzly Bears", "Runeclaw Bear"
+  hand A: "Raise the Draugr"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Draugr" mode 2 targeting "Grizzly Bears", "Runeclaw Bear"
+  turn 1 B: activate "Withered Wretch" targeting "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Runeclaw Bear"
+}

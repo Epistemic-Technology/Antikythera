@@ -3186,7 +3186,12 @@ impl GameState {
             act,
             ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none())
-            || act == ChooseAct::Choose;
+            || act == ChooseAct::Choose
+            // "attach an Equipment that was attached to Zack Fair":
+            // whoever controls it.
+            || (matches!(act, ChooseAct::AttachToTarget(_))
+                && filter.who.is_none()
+                && filter.attached_to == Some(crate::card::AttachedTo::Source));
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -4262,6 +4267,11 @@ impl GameState {
                 who: crate::card::Recipient::You,
                 count,
             } => self.player(ctx.controller).library.len() >= self.eval_num(*count, ctx) as usize,
+            // CR 121.3: a player who can't draw cards can't choose to.
+            Effect::DrawCards {
+                who: crate::card::Recipient::You,
+                ..
+            } => !self.cant_draw(ctx.controller),
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
@@ -6882,6 +6892,10 @@ impl GameState {
                 }
                 // Timing, the ability's restrictions, and its uses.
                 if !self.activation_permitted(p, id, *a, ab, sorcery_timing) {
+                    continue;
+                }
+                // "Reveal the creature type you chose": only its chooser.
+                if ab.cost.reveal_chosen && !self.secret_choosers.contains(&(id, p)) {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
@@ -11211,6 +11225,7 @@ impl GameState {
         if self.moved_source_known.contains(&of) {
             self.moved_source_known.push(copy);
         }
+        self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
             let source = orig.ability.map_or(copy, |sa| sa.source);
@@ -11218,6 +11233,29 @@ impl GameState {
         }
         self.emit_targeted_objects(copy);
         copy
+    }
+
+    /// CR 707.10: `copy`, a copy of the spell or ability `of`, has its
+    /// division (of damage or counters, CR 601.2d), and what its costs
+    /// sacrificed or moved ("the sacrificed permanent", Fatal Grudge;
+    /// Fling's "the sacrificed creature's power").
+    fn copy_division_and_costs(&mut self, of: ObjId, copy: ObjId) {
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
+            self.divisions.push((copy, d));
+        }
+        if !self.paid_costs.is_empty()
+            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
+        {
+            let moved = moved.clone();
+            self.paid_costs.push((copy, moved));
+        }
     }
 
     /// Each target of `copy` becomes `to`.
@@ -11365,10 +11403,21 @@ impl GameState {
             o.chosen = orig.chosen;
             // CR 707.10: the copy keeps the choices made as the spell was
             // cast, an alternative cost among them (overload; blitz and
-            // prowl, cast for the card's alternative cost; dash).
+            // prowl, cast for the card's alternative cost; dash; "if this
+            // spell's mayhem cost was paid"). Not the ones cards ask about
+            // as a way of casting, which a copy wasn't: "escaped" (CR
+            // 702.138b), "foretold" (CR 702.143c), "was cast using
+            // web-slinging".
             o.alt = if matches!(
                 orig.alt,
-                AltCast::Overload | AltCast::AltCost | AltCast::Dash
+                AltCast::Overload
+                    | AltCast::AltCost
+                    | AltCast::Dash
+                    | AltCast::Mayhem
+                    | AltCast::Sneak
+                    | AltCast::Madness
+                    | AltCast::Warp
+                    | AltCast::Impending
             ) {
                 orig.alt
             } else {
@@ -11377,6 +11426,13 @@ impl GameState {
             o.targets.clone_from(&orig.targets);
         }
         self.retarget_copy(copy, retarget);
+        // CR 702.190b: what the creature returned for the sneak cost was
+        // attacking, for the copy too.
+        if orig.alt == AltCast::Sneak
+            && let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of)
+        {
+            self.ninjutsu.push((copy, at));
+        }
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
             .x_chosen(of)
@@ -11384,25 +11440,7 @@ impl GameState {
         {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self
-            .divisions
-            .iter()
-            .find(|(s, _)| *s == of)
-            .map(|d| &d.1)
-            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
-        {
-            let d = d.clone();
-            self.divisions.push((copy, d));
-        }
-        // CR 707.10: what the original's costs sacrificed or moved ("the
-        // sacrificed permanent", Fatal Grudge; Fling's "the sacrificed
-        // creature's power") is the copy's too.
-        if !self.paid_costs.is_empty()
-            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
-        {
-            let moved = moved.clone();
-            self.paid_costs.push((copy, moved));
-        }
+        self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self
             .splices
@@ -11680,7 +11718,11 @@ impl GameState {
             // scenario.
             // "As this creature enters, flip a coin." (Molten Sentry).
             ChoiceKind::Coin => {
-                let heads = self.first_flips_won(p) || self.flip_one_coin(p);
+                let first = self.first_flips_won(p);
+                if first {
+                    self.uncalled_flip_won(p);
+                }
+                let heads = first || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
             // "note your life total" (Sigarda's Splendor): no decision.
@@ -16844,10 +16886,13 @@ impl GameState {
             id
         };
         // "If that creature was cast for its warp cost": the permanent
-        // still on the battlefield, kept how it was cast.
+        // still on the battlefield, kept how it was cast. (A token that was
+        // a copy of a warped spell wasn't cast, CR 707.10.)
         if filter.status.warped
             && !self.objects.get(id).is_some_and(|o| {
-                o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
+                o.zone == Zone::Battlefield
+                    && o.alt == crate::state::AltCast::Warp
+                    && o.kind != ObjKind::Token
             })
         {
             return false;
