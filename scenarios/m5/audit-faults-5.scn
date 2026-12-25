@@ -1,0 +1,14 @@
+# CR 602.2b, 601.2b: X is announced as the ability is activated, mana
+# abilities included (CR 605.3a).
+scenario "Wizard's Rockets: X mana of any colors, and a card" {
+  battlefield A: "Wizard's Rockets", 2 "Forest"
+  hand A: "Intruding Soulrager"
+  turn 1 A: activate "Wizard's Rockets" x 2
+  turn 1 A: choose blue
+  turn 1 A: choose red
+  turn 1 A: cast "Intruding Soulrager"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Intruding Soulrager"
+  assert graveyard A contains "Wizard's Rockets"
+  assert hand A count 1
+}
