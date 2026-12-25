@@ -8572,7 +8572,7 @@ impl GameState {
         };
         let a = if o.zone == Zone::Battlefield {
             match self.characteristics(card) {
-                Some(a) => a.clone(),
+                Some(a) => a,
                 None => return false,
             }
         } else {
@@ -8591,25 +8591,25 @@ impl GameState {
         {
             return self.could_enchant(card, spec, host, p);
         }
-        let Some(l) = self
+        let Some(last) = self
             .lki
             .get(&host)
             .filter(|l| l.object.zone == Zone::Battlefield)
         else {
             return false;
         };
-        let c = &l.characteristics;
+        let was = &last.characteristics;
         self.attachment_fits(
             spec,
             host,
-            c,
-            (l.object.controller, l.object.tapped),
+            was,
+            (last.object.controller, last.object.tapped),
             Some(p),
         ) && (!matches!(
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
-        ) || l.object.controller == p)
-            && !c.protected_from(&a, l.object.controller != p, &self.pool, false, 0)
+        ) || last.object.controller == p)
+            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, 0)
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with

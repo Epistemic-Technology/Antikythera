@@ -9071,6 +9071,10 @@ fn merge_protections(items: Vec<String>) -> Vec<String> {
     out
 }
 
+/// The creature of "Whenever another equipped creature you control
+/// attacks" (Rhuk, Hexgold Nabber).
+const EQUIPPED: &str = "another equipped creature you control";
+
 /// "Protection from each color" (Iridescent Angel): the five protections
 /// of a creature's own keyword lines.
 fn merge_five_protections(lines: &mut Vec<String>) {
@@ -52359,7 +52363,6 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
         }
         // "Whenever an equipped creature you control other than Rhuk attacks
         // or dies": one creature, two events.
-        const EQUIPPED: &str = "another equipped creature you control";
         if l.has(&format!("{EQUIPPED} attacks and whenever {EQUIPPED} dies")) {
             *l = l.sub(
                 &format!("{EQUIPPED} attacks and whenever {EQUIPPED} dies"),
