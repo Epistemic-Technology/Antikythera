@@ -7408,6 +7408,31 @@ impl GameState {
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
             c.subtypes.retain(|s| !s.is_creature_type());
+            // CR 707.9d: a characteristic-defining ability that defines the
+            // creature types or colors the exception sets isn't copied
+            // (changeling, "~ is every creature type", "~ is also a
+            // Cleric"; devoid, "~ is all colors").
+            let sets_colors = ce.colors != crate::mana::ColorSet::default();
+            c.keywords = c
+                .keywords
+                .difference(crate::card::KeywordSet::of([Keyword::Changeling]));
+            if sets_colors {
+                c.keywords = c
+                    .keywords
+                    .difference(crate::card::KeywordSet::of([Keyword::Devoid]));
+            }
+            let pool = &self.pool;
+            c.abilities.retain(|a| {
+                !matches!(pool.ability(*a), crate::card::AbilityDef::Static(s)
+                if s.condition.is_none()
+                    && s.affected.relation == crate::card::Relation::This
+                    && s.parts.iter().all(|m| match m {
+                        crate::card::Modification::AllCreatureTypes => true,
+                        crate::card::Modification::AddSubtype(t) => t.is_creature_type(),
+                        crate::card::Modification::CdaColors(_) => sets_colors,
+                        _ => false,
+                    }))
+            });
             // "he's a legendary Human Mercenary Villain creature" (Taskmaster,
             // Mercenary Mimic): the card types named instead of its own,
             // and none of the subtypes of the ones it loses (CR 707.9b,
@@ -7418,7 +7443,7 @@ impl GameState {
             }
             // "he's a legendary Human Mercenary Villain creature": no
             // colors named, its colors stay.
-            if ce.colors != crate::mana::ColorSet::default() {
+            if sets_colors {
                 c.colors = crate::mana::ColorSet::default();
             }
         }
