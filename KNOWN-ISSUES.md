@@ -340,10 +340,6 @@ touch the most played cards come first.
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
   condition's context has no ability id to filter by.
-- **"That player" in a leaves trigger doesn't find the player the enters
-  trigger targeted.** The form gates and does nothing: Soul Scourge's "that
-  player gains 3 life" gives no one life. Laquatus's Champion has the same
-  text; its card is not written.
 
 ### Replacement and prevention
 
