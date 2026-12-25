@@ -1531,11 +1531,15 @@ impl Runner {
             if let RunTarget::Position(t) = target
                 && pos >= t
             {
+                // An `illegal` line for a step just passed is settled now:
+                // no later decision may come to do it.
+                self.check_overdue(pos)?;
                 return Ok(());
             }
             if let RunTarget::Through(t) = target
                 && pos > t
             {
+                self.check_overdue(pos)?;
                 return Ok(());
             }
             self.check_overdue(pos)?;
