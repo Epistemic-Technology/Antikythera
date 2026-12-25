@@ -517,13 +517,21 @@ impl GameState {
                 }
             );
             match self.apply_replacement(chosen, ev) {
-                Outcome::Event(e) => ev = e,
+                Outcome::Event(e) => {
+                    if self.dredge_instead(&e) {
+                        return None;
+                    }
+                    ev = e;
+                }
                 Outcome::Events(events) => {
                     // Each happens in turn (CR 614.11a). Effects already
                     // applied get no second chance at the events that replace
                     // this one (CR 614.5); others may now apply (CR 616.2).
                     let mut last = None;
                     for e in events {
+                        if self.dredge_instead(&e) {
+                            continue;
+                        }
                         let mut a = applied.clone();
                         last = self.propose_with(e, &mut a).or(last);
                     }
@@ -542,6 +550,16 @@ impl GameState {
 }
 
 impl GameState {
+    /// Dredge (CR 702.52a), asked before a draw's other replacements
+    /// (`draw`), may still replace a draw one of them left or made
+    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
+    fn dredge_instead(&mut self, ev: &Proposed) -> bool {
+        match ev {
+            Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
+            _ => false,
+        }
+    }
+
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
     /// creature type" applied before the other replacements look at it,
     /// when its own static abilities read the choice ("This creature is

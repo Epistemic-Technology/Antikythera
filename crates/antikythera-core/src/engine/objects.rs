@@ -2982,10 +2982,11 @@ impl GameState {
     /// Dredge (CR 702.52a): instead of drawing, `p` may mill N cards and
     /// return a card with dredge N from their graveyard to their hand, if
     /// their library has at least N cards (CR 702.52b). Asked before other
-    /// replacement effects of the draw. Whether they did.
+    /// replacement effects of the draw, and again after each that leaves a
+    /// draw (`dredge_instead`). Whether they did.
     #[cold]
     #[inline(never)]
-    fn dredge(&mut self, p: PlayerId) -> bool {
+    pub(super) fn dredge(&mut self, p: PlayerId) -> bool {
         use crate::decision::{Choice, DecisionKind};
         let library = self.player(p).library.len();
         // "Land cards in your graveyard have dredge 2." (The Necrobloom):
