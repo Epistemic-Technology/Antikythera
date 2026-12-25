@@ -4758,13 +4758,19 @@ impl GameState {
             leaving: leaving.as_slice(),
         };
         let ps = self.player(p);
+        // What the rest of a spell's cost leaves of the caster's life.
+        let life = if self.objects[spell].kind == ObjKind::Ability {
+            ps.life
+        } else {
+            self.life_for_symbols(spell, &req)
+        };
         (0..=req.phyrexian_count())
             .filter(|k| {
                 let r = ManaRequirement {
                     life_symbols: Some(u8::try_from(*k).unwrap_or(u8::MAX)),
                     ..req
                 };
-                self.payable_barred(p, &sources, &ps.mana_pool, &r, ps.life, barred)
+                self.payable_barred(p, &sources, &ps.mana_pool, &r, life, barred)
             })
             .collect()
     }

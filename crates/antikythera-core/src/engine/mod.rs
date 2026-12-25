@@ -2382,9 +2382,11 @@ impl GameState {
                     }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
-                    // much life (CR 119.4). Only a permanent with such an
-                    // ability makes a target cost life: with none in play,
-                    // no target is asked about.
+                    // much life to pay (CR 119.4, 119.8), besides the rest
+                    // of the cost and its Phyrexian symbols (CR 601.2f).
+                    // Only a permanent with such an ability makes a target
+                    // cost life: with none in play, no target is asked
+                    // about.
                     if !is_ability
                         && self.pool.targeted_life
                         && self
@@ -2392,11 +2394,29 @@ impl GameState {
                             .iter()
                             .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
                     {
-                        let life = self.player(caster).life;
+                        let owed = i32::try_from(self.life_owed(spell)).unwrap_or(i32::MAX);
+                        let life = self.payable_cost_life(caster).saturating_sub(owed);
+                        // (An emerge cost isn't known before its sacrifice.)
+                        let req = self.cast_requirements(spell, None);
+                        let symbols = req.phyrexian_count() > 0 && !self.pool.get(def).emerge;
+                        let sources = self.spell_sources(spell);
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             let need = self.targets_life(spell, Some(*t));
-                            need == 0 || i64::from(need) <= i64::from(life)
+                            if need == 0 {
+                                return true;
+                            }
+                            let left = life.saturating_sub(i32::try_from(need).unwrap_or(i32::MAX));
+                            left >= 0
+                                && (!symbols
+                                    || self.payable(
+                                        caster,
+                                        &sources,
+                                        &self.player(caster).mana_pool,
+                                        &req,
+                                        left,
+                                        None,
+                                    ))
                         });
                     }
                     // An ability whose cost depends on its first target

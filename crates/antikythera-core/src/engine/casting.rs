@@ -8881,7 +8881,8 @@ impl GameState {
             if !leaving.is_empty() {
                 sources = self.without_leaving(&sources, &leaving);
             }
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, ps.life, barred) {
+            let life = self.life_for_symbols(spell, &req);
+            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
                 self.undo_cast(spell, false);
                 return;
             }
@@ -9016,7 +9017,8 @@ impl GameState {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
             let ps = self.player(caster);
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, ps.life, barred) {
+            let life = self.life_for_symbols(spell, &req);
+            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
                 req.life_symbols = None;
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);

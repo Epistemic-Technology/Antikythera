@@ -85,6 +85,50 @@ impl GameState {
         life
     }
 
+    /// The life `spell`, being cast, costs besides its targets
+    /// (`targets_life`) and its Phyrexian symbols (CR 601.2f).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let x = self.x_of(spell);
+        let of = |c: &Cost| c.life + if c.life_x { x } else { 0 };
+        let mut life = match o.alt {
+            AltCast::PayLife => self.mana_value(o),
+            AltCast::Warp => u32::from(self.pool.get(o.def).warp_life),
+            AltCast::AltCost => {
+                let alt = self.pool.get(o.card).alt_cost.as_ref();
+                alt.map_or(0, |a| of(&a.cost))
+            }
+            AltCast::Granted => self.granted_alt_rest(spell).as_ref().map_or(0, of),
+            _ => 0,
+        };
+        let add = self.additional_of(spell);
+        life += of(add);
+        if let Some(fb) = self.own_flashback_cost(spell)
+            && !std::ptr::eq(fb, add)
+        {
+            life += of(fb);
+        }
+        if let Some((_, r)) = self.grave_cast_spells.iter().find(|(s, _)| *s == spell) {
+            life += of(&r.cost());
+        }
+        life
+    }
+
+    /// The life `spell`'s caster has left for the Phyrexian symbols of its
+    /// cost `req`, once the rest of the total cost is paid (CR 601.2f,
+    /// 119.4).
+    #[inline]
+    pub(in crate::engine) fn life_for_symbols(&self, spell: ObjId, req: &ManaRequirement) -> i32 {
+        let life = self.player(self.objects[spell].controller).life;
+        if req.phyrexian_count() == 0 {
+            return life;
+        }
+        let owed = self.life_owed(spell) + self.targets_life(spell, None);
+        life.saturating_sub(i32::try_from(owed).unwrap_or(i32::MAX))
+    }
+
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
     /// by the permanents they control that make plotting cheaper ("Plotting
     /// cards from your hand costs {2} less.").
