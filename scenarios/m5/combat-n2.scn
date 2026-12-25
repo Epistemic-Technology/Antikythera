@@ -39,3 +39,26 @@ scenario "Zurgo and Ojutai: a trigger returns only a Dragon that damaged its own
   assert hand A contains "Shivan Dragon"
   assert hand A contains "Zurgo and Ojutai"
 }
+
+scenario "Maddening Imp: a Wall another effect made attack isn't one of those creatures" {
+  # "Non-Wall creatures ... destroy each of those creatures that didn't attack".
+  battlefield A: "Maddening Imp", "Alluring Siren"
+  battlefield B: "Wall of Stone"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: activate "Maddening Imp"
+  turn 2 precombat_main A: activate "Alluring Siren" targeting "Wall of Stone"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Wall of Stone"
+}
+
+scenario "Maddening Imp: gone by the end step, its creature that stayed home still dies" {
+  battlefield A: "Maddening Imp"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 3 B precombat_main
+  turn 3 precombat_main A: activate "Maddening Imp"
+  turn 3 postcombat_main B: cast "Shock" targeting "Maddening Imp"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Maddening Imp"
+  assert graveyard B contains "Grizzly Bears"
+}

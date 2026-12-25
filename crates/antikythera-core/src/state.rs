@@ -670,6 +670,9 @@ pub struct AttackDemand {
     pub created: u32,
     /// For a `NextTurn` one, the turn it applies in, once begun.
     pub started: Option<u32>,
+    /// The permanent whose ability says "each of those creatures" of the
+    /// creatures it made attack (Maddening Imp).
+    pub those_of: Option<ObjId>,
 }
 
 /// A block declared this turn (`GameState::blocks_this_turn`).

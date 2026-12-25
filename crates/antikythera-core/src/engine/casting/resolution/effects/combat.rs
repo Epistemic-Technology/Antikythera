@@ -281,6 +281,7 @@ impl GameState {
                 created: self.turn_number,
                 started: (span == DemandSpan::ThisCombat)
                     .then_some(u32::from(self.combats_this_turn)),
+                those_of: None,
             });
         }
     }
