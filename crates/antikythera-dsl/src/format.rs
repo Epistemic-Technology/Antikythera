@@ -723,6 +723,7 @@ impl Fmt {
             Recipient::TargetHost(i) => format!("host of target {}", i + 1),
             Recipient::TargetPartner(i) => format!("partner of target {}", i + 1),
             Recipient::ChosenPlayer => "chosen player".to_string(),
+            Recipient::LinkedPlayer => "linked player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
             Recipient::Convoked => "each creature that convoked it".to_string(),

@@ -3479,6 +3479,7 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringPlayer
             | Recipient::AnotherPlayer
             | Recipient::ThatOwner(_)
+            | Recipient::LinkedPlayer
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::ThatOpponent(_) => "that opponent".to_string(),
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {

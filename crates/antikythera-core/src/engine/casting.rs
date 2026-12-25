@@ -7564,8 +7564,42 @@ impl GameState {
         }
     }
 
+    /// `CardDef::links_target`: the player the ability `obj` targets is its
+    /// source's linked player, on the battlefield or as it last existed
+    /// (its enters trigger may still be on the stack, or not there yet, as
+    /// it leaves).
+    fn link_target(&mut self, obj: ObjId) {
+        let o = &self.objects[obj];
+        // Only the enters trigger: another ability of the permanent's, one
+        // granted to it too (Viridian Longbow), names no linked player.
+        let Some(sa) = o.ability.filter(|sa| {
+            self.pool.get(sa.def).links_target
+                && matches!(self.pool.ability(sa.ability), AbilityDef::Triggered(t)
+                if matches!(
+                    t.trigger,
+                    crate::card::TriggerSpec::Enters(crate::card::TriggerObj::This)
+                ))
+        }) else {
+            return;
+        };
+        let Some(p) = o.targets.iter().find_map(|t| match t {
+            Target::Player(p) => Some(*p),
+            Target::Object(_) => None,
+        }) else {
+            return;
+        };
+        let chosen = crate::state::Chosen::Player(p);
+        if let Some(s) = self.objects.get_mut(sa.source) {
+            s.chosen = chosen;
+        } else if let Some(l) = self.lki.get_mut(&sa.source) {
+            l.object.chosen = chosen;
+        }
+        self.cbump();
+    }
+
     /// The permanents a stack object targets become its targets.
     fn emit_targeted_objects(&mut self, obj: ObjId) {
+        self.link_target(obj);
         // "Whenever a player or permanent becomes the target of an ability
         // you control" (Loki): players too, only while one watches.
         if self.player_target_watchers > 0 {

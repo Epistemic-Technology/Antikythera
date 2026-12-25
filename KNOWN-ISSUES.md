@@ -948,6 +948,10 @@ the feature they also need.
   target; write `attached to them` (`AttachedTo::Targets`), as Silence the
   Believers is written. The compiler should refuse the `target N` form for a
   group.
+- **`linked player` remembers one player.** Soul Scourge or Laquatus's
+  Champion with its enters trigger doubled or copied (Panharmonicon,
+  Strionic Resonator): only the player targeted last gains the life when it
+  leaves.
 - **`except for artifact, land, or Phyrexian` with commas excepts only the
   first.** `destroy all other permanent except for artifact, land, or
   Phyrexian` gates Match ("except for artifacts, lands, and Phyrexians") but
@@ -1426,7 +1430,8 @@ the feature they also need.
   opponent who didn't draws 1 card` gates Match, but an opponent with no land
   in hand never draws. Unchecked report.
 - **"that player" outside a trigger, with no earlier target naming a player,
-  means nobody.** It falls back to the triggering player, which does not exist
+  means nobody.** (A targeted spell, or a permanent or graveyard card of an
+  opponent, does name one.) It falls back to the triggering player, which does not exist
   there, so the effect applies to no one. The form still gates.
 
 ### Keyword mechanics

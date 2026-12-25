@@ -7239,6 +7239,10 @@ pub enum Recipient {
     /// `chosen player`: "the chosen player" (the source's choice as it
     /// entered).
     ChosenPlayer,
+    /// `linked player`: "that player" in a leaves-the-battlefield trigger,
+    /// the player the card's own enters trigger targeted (Soul Scourge,
+    /// Laquatus's Champion; linked abilities, CR 607).
+    LinkedPlayer,
     /// `the chosen creature`: "the chosen creature" (Dauntless Bodyguard:
     /// what `as this enters choose other creature you control` chose).
     ChosenLinked,

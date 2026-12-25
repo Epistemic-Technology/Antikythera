@@ -793,11 +793,54 @@ impl Compiler<'_> {
         Ok(())
     }
 
+    /// Whether the card says `linked player`: its leaves-the-battlefield
+    /// trigger's "that player" is the player its enters trigger targeted
+    /// (CR 607). The two abilities must be there.
+    fn links_target(&self) -> Result<bool, CompileError> {
+        fn event(t: &Trigger) -> &Trigger {
+            match t {
+                Trigger::When(t) => event(t),
+                t => t,
+            }
+        }
+        let card = self.card;
+        if !walk::mentions(&card.abilities, "LinkedPlayer") {
+            return Ok(false);
+        }
+        let only_leaves = card.abilities.iter().all(|a| {
+            !walk::mentions(a, "LinkedPlayer")
+                || matches!(a, Ability::Triggered { trigger, .. }
+                    if matches!(event(trigger), Trigger::Leaves(TriggerObj::This)))
+        });
+        let aimed = card
+            .abilities
+            .iter()
+            .filter(|a| {
+                matches!(a, Ability::Triggered { trigger, targets, .. }
+                if matches!(event(trigger), Trigger::Enters(TriggerObj::This))
+                    && matches!(
+                        targets.as_slice(),
+                        [Target::Spec(TargetSpec::Player | TargetSpec::Opponent)]
+                    ))
+            })
+            .count();
+        // The player is kept in the object's one remembered choice.
+        let chooses = walk::mentions(&card.abilities, "ChosenPlayer")
+            || walk::mentions(&card.abilities, "EntersChoos");
+        if !only_leaves || aimed != 1 || chooses {
+            return self.err(
+                "`linked player` is for a `when this leaves the battlefield` trigger on a card with one `when this enters` trigger targeting a player",
+            );
+        }
+        Ok(true)
+    }
+
     #[allow(clippy::too_many_lines)] // one step per header part
     fn card(&mut self) -> Result<antikythera_core::card::CardDef, CompileError> {
         let card = self.card;
         // Each ability is printed for the card's text and again for its own.
         let _texts = render::remember(card, self.lookup);
+        let links_target = self.links_target()?;
         // "counters removed this way" is the X of a "Remove X counters"
         // cost (`CountExpr::X`): without one it would read 0 or another X.
         if card
@@ -2952,6 +2995,7 @@ impl Compiler<'_> {
             b = b.cast_snapshot(self.pool.intern_condition(c));
         }
         let mut def = b.build();
+        def.links_target = links_target;
         def.choice_names = std::mem::take(&mut self.choice_names);
         if let (Some(a), Some(b)) = (&self.card.additional, &self.card.additional_or) {
             def.additional_text = vec![
@@ -5922,7 +5966,9 @@ impl Compiler<'_> {
             Recipient::AttachedHost => CoreRecipient::AttachedHost,
             Recipient::TargetHost(i) => CoreRecipient::TargetHost(ti(i)),
             Recipient::TargetPartner(i) => CoreRecipient::TargetPartner(ti(i)),
-            Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
+            // The engine keeps the enters trigger's target as the source's
+            // choice (`CardDef::links_target`).
+            Recipient::ChosenPlayer | Recipient::LinkedPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
             Recipient::Convoked => CoreRecipient::Convoked,

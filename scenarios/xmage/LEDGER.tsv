@@ -6475,10 +6475,10 @@ pass	cards/single/tmt/MadameNullPowerBrokerTest.java	MadameNullPowerBrokerTest.t
 pass	cards/single/tmt/QuintessentialKatanaTest.java	QuintessentialKatanaTest.test_CombatDamageToPlayer_UntapAndGainLife	
 pass	cards/single/tmt/QuintessentialKatanaTest.java	QuintessentialKatanaTest.test_CombatDamageToCreature_UntapAndGainLife	
 uncovered	cards/single/tor/HypnoxTest.java	HypnoxTest.testExileAndReturn	uncovered card: Hypnox
-uncovered	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testEntersBattlefieldTriggeredAbility	uncovered card: Laquatus's Champion
-uncovered	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testLeavesBattlefieldTriggeredAbility	uncovered card: Laquatus's Champion
-uncovered	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testDoubleZoneChange	uncovered card: Laquatus's Champion
-uncovered	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testLeavesBattlefieldWhenFirstAbilityInStack	uncovered card: Laquatus's Champion; unknown name: enters
+pass	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testEntersBattlefieldTriggeredAbility	
+pass	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testLeavesBattlefieldTriggeredAbility	
+pass	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testDoubleZoneChange	
+untranslated	cards/single/tor/LaquatussChampionTest.java	LaquatussChampionTest.testLeavesBattlefieldWhenFirstAbilityInStack	unknown name: enters
 internals	cards/single/tor/RadiateTest.java	RadiateTest.test_Play_Manual	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/tor/RadiateTest.java	RadiateTest.test_Play_AI	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 uncovered	cards/single/tor/RebornHeroTest.java	RebornHeroTest.test_ReturnUnderYourControl	uncovered card: Reborn Hero

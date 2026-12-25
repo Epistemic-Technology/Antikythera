@@ -16292,6 +16292,12 @@ pub struct CardDef {
     /// (`GameState::linked_exiles`).
     #[serde(default)]
     pub links_exile: bool,
+    /// CR 607: the card's leaves-the-battlefield trigger refers to the
+    /// player its enters trigger targeted ("that player gains 3 life",
+    /// Soul Scourge), kept as the permanent's `GameObject::chosen` from
+    /// the moment that trigger has its target.
+    #[serde(default)]
+    pub links_target: bool,
     /// Multikicker (CR 702.33c): a kicker cost paid any number of times.
     #[serde(default)]
     pub multikicker: Option<Box<ManaCost>>,
@@ -19239,6 +19245,7 @@ impl Builder {
             disturb: None,
             graveyard_exile: false,
             links_exile: false,
+            links_target: false,
             teamwork: 0,
             optional_cost: None,
             hand_exile_less: None,
