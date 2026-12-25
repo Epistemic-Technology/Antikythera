@@ -11141,6 +11141,10 @@ pub enum Effect {
     },
     SkipNextUntap {
         to: Recipient,
+        /// "during your next untap step" (Reveka, Wizard Savant): the
+        /// controller of this effect's, whoever controls the permanent by
+        /// then; else its controller's.
+        yours: bool,
     },
     /// "that player chooses draw step, main phase, or combat phase. The
     /// player skips each instance of the chosen step or phase this turn."

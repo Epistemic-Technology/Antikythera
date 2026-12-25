@@ -15322,7 +15322,7 @@ impl GameState {
                 after_phase,
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
-            Effect::SkipNextUntap { to } => self.skip_next_untap_effect(ctx, *to),
+            Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
             Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {

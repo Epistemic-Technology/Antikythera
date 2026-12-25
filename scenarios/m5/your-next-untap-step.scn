@@ -1,0 +1,23 @@
+# "It doesn't untap during your next untap step": yours, not that of a player
+# who has gained control of it since (Reveka, Wizard Savant's ruling).
+
+scenario "Reveka, Wizard Savant: under another player's control she untaps in their untap step" {
+  battlefield A: "Reveka, Wizard Savant"
+  battlefield B: 2 "Island", "Vedalken Shackles"
+  turn 1 A: activate "Reveka, Wizard Savant" targeting player B
+  turn 1 postcombat_main B: activate "Vedalken Shackles" targeting "Reveka, Wizard Savant"
+  turn 2 untap B: accept "Vedalken Shackles"
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert battlefield B contains "Reveka, Wizard Savant"
+  assert untapped "Reveka, Wizard Savant"
+}
+
+scenario "Reveka, Wizard Savant: under yours she stays tapped in your next one only" {
+  battlefield A: "Reveka, Wizard Savant"
+  turn 1 A: activate "Reveka, Wizard Savant" targeting player B
+  run_to turn 3 precombat_main
+  assert tapped "Reveka, Wizard Savant"
+  run_to turn 5 precombat_main
+  assert untapped "Reveka, Wizard Savant"
+}

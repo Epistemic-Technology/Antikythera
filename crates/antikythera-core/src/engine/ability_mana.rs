@@ -115,6 +115,7 @@ fn rest_ok(e: &Effect) -> bool {
         // bounce-tap lands).
         | Effect::SkipNextUntap {
             to: crate::card::Recipient::Source,
+            ..
         } => true,
         _ => false,
     }

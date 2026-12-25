@@ -2330,6 +2330,9 @@ pub struct GameState {
     /// untap during that player's next untap step, whoever controls it
     /// in between), until that untap step.
     pub exerted: Vec<(ObjId, PlayerId)>,
+    /// "It doesn't untap during your next untap step.": likewise, for the
+    /// ability's controller, without exerting.
+    pub stays_tapped: Vec<(ObjId, PlayerId)>,
     /// The effect putting the next permanent onto the battlefield attaches
     /// it itself (an Aura "attached to that creature", or to a host
     /// already chosen): `put_onto_battlefield_with` asks for none.

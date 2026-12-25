@@ -12149,10 +12149,13 @@ impl Compiler<'_> {
                     })
                     .collect();
                 for to in tapped.into_iter().rev() {
-                    out.push(CoreEffect::SkipNextUntap { to });
+                    out.push(CoreEffect::SkipNextUntap { to, yours: false });
                 }
             }
-            Effect::SkipNextUntap { to, .. } => out.push(CoreEffect::SkipNextUntap { to: r(*to) }),
+            Effect::SkipNextUntap { to, .. } => {
+                let yours = your_untap_step(self.card, *to);
+                out.push(CoreEffect::SkipNextUntap { to: r(*to), yours });
+            }
             Effect::ExtraTurns {
                 who,
                 n,
@@ -18348,6 +18351,40 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     Some(separate_words(targets, effects)).filter(|b| *b != 0)
 }
 
+/// Whether `to`, that doesn't untap next untap step, stays tapped in "your
+/// next untap step" (this permanent, an attacking one it names again, or a
+/// target you control), not "its controller's" (`render`'s words).
+fn your_untap_step(card: &crate::ast::Card, to: Recipient) -> bool {
+    match to {
+        Recipient::Source | Recipient::SourceNamed | Recipient::SourceIt => true,
+        Recipient::TriggeringIt | Recipient::TriggeringObject => card.abilities.iter().any(|a| {
+            matches!(
+                unlabeled(a),
+                Ability::Triggered {
+                    trigger: Trigger::Attacks(crate::ast::TriggerObj::This),
+                    ..
+                }
+            )
+        }),
+        Recipient::Target(n) | Recipient::ThatTarget(n) => {
+            card.abilities.iter().any(|a| match unlabeled(a) {
+                Ability::Triggered { targets, .. }
+                | Ability::Activated { targets, .. }
+                | Ability::Spell { targets, .. } => match targets.get(n).map(Target::base) {
+                    Some(Target::Filter(f)) => f.who == Some(Who::You) && f.or.is_none(),
+                    Some(Target::Spec(s)) => matches!(
+                        s,
+                        TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
+                    ),
+                    _ => false,
+                },
+                _ => false,
+            })
+        }
+        _ => false,
+    }
+}
+
 /// "If X is 6 or more, those permanents are 4/4 creatures" (Dance of the
 /// Manse) says how they enter, so it goes before the instruction that puts
 /// them onto the battlefield (CR 614.12).
@@ -19145,6 +19182,7 @@ fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, Com
             first,
             CoreEffect::SkipNextUntap {
                 to: antikythera_core::card::Recipient::Source,
+                ..
             }
         )
     {
