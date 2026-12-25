@@ -2,5 +2,5 @@ card "Chill" {
   oracle_id 70a93d0f-9a02-4e60-a2b8-827fd2410604
   cost {1}{U}
   type Enchantment
-  spells Red cost {2} more
+  spells red cost {2} more
 }

@@ -340,10 +340,6 @@ touch the most played cards come first.
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
   condition's context has no ability id to filter by.
-- **"That player" in a leaves trigger doesn't find the player the enters
-  trigger targeted.** The form gates and does nothing: Soul Scourge's "that
-  player gains 3 life" gives no one life. Laquatus's Champion has the same
-  text; its card is not written.
 
 ### Replacement and prevention
 
@@ -1360,10 +1356,9 @@ the feature they also need.
   empty hand, the reanimated creature is sacrificed. `that card` binds right
   but prints "It gains haste". Unchecked report.
 - **`return that card to your hand` has no referent in a trigger that works
-  from the graveyard.** Pyre Zombie: `if you do, return that card to your
-  hand` gates Match, but the mana is paid and the card stays in the graveyard.
-  The card is written with `return this to hand`, which works. Unchecked
-  report.
+  from the graveyard.** `if you do, return that card to your hand` gates
+  Match, but the mana is paid and the card stays in the graveyard. Write `if
+  you do, return this to hand`, which prints "return it" too (Pyre Zombie).
 - **A second independent `if it is creature card` re-checks a card the first
   branch already moved.** Bison Whistle (written as a `procedure` instead):
   the form gates Match, but the second check sees the card already put onto

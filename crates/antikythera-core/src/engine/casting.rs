@@ -7895,14 +7895,17 @@ impl GameState {
             let gone = self.player_mut(p).outside.remove(side);
             self.remove_from_game(gone);
         }
-        // CR 701.20a: revealed as it comes in.
         if top {
             let id = self.new_object(def, p, Zone::Library);
             self.player_mut(p).library.push(id);
         } else {
             let id = self.new_object(def, p, Zone::Hand);
             self.player_mut(p).hand.push(id);
-            self.emit(Event::Revealed { obj: id, def });
+            // "Reveal a sorcery card ...": every player knows it (CR
+            // 701.20a). "Put a card you own ..." (no filter) shows nothing.
+            if filter.is_some() {
+                self.reveal_in_hand(id);
+            }
         }
     }
 

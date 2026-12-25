@@ -4,5 +4,5 @@ card "Locutus of Borg" {
   type Legendary Artifact Creature — Borg
   pt 3/3
   keywords lifelink
-  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: create 1 "1/1 colorless Borg artifact creature" }
+  static artifact creature you control: has ability { triggered whenever this deals combat damage to a player: create 1 "1/1 colorless Borg artifact creature" }
 }

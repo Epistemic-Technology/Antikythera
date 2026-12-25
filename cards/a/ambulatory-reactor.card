@@ -3,5 +3,5 @@ card "Ambulatory Reactor" {
   cost {3}{U}
   type Artifact Creature — Borg
   pt 2/5
-  static Artifact creature you control: has ability { activated {T}: add {C} only to cast artifact spell or activate of artifact }
+  static artifact creature you control: has ability { activated {T}: add {C} only to cast artifact spell or activate of artifact }
 }

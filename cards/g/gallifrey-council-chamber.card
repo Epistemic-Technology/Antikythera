@@ -1,0 +1,7 @@
+card "Gallifrey Council Chamber" {
+  oracle_id 26e4b49e-77e7-41d9-94c5-924669a82591
+  type Legendary Land
+  triggered when this enters: surveil 1
+  mana {C}
+  activated {T}: add any only to cast Time Lord or Alien spell or activate of Time Lord or Alien bare
+}
