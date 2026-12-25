@@ -1577,13 +1577,12 @@ scenario "Transcendent Archaic: one card drawn still discards two" {
 }
 
 scenario "Transcendent Archaic: a draw that can't happen discards nothing" {
-  # CR 101.3, 121.3: with "can't draw cards" nothing is drawn this way.
+  # CR 121.3: with "can't draw cards" the draw can't be chosen.
   battlefield A: "Plains", "Island", 5 "Swamp"
   battlefield B: "Maralen of the Mornsong"
   hand A: "Transcendent Archaic", "Shock", "Opt"
   start turn 1 A precombat_main
   turn 1 A: cast "Transcendent Archaic"
-  turn 1 A: accept "Transcendent Archaic"
   run_to turn 1 postcombat_main
   assert hand A count 2
   assert graveyard A count 0
