@@ -1,0 +1,1877 @@
+# Deep audit D46: second scenarios for tournament cards, Daze to Dream Beavers.
+
+# Daze
+scenario "D46 Daze: a tapped dual with the Island type may be returned" {
+  # "return an Island you control": any land with the subtype (CR 205.3i).
+  battlefield A: "Mountain"
+  battlefield B: "Tropical Island" tapped
+  hand A: "Shock"
+  hand B: "Daze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Daze" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B contains "Tropical Island"
+}
+scenario "D46 Daze: neither a Mountain nor an opponent's Island pays for it" {
+  battlefield A: "Mountain", "Island"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Daze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 B: cast "Daze" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "D46 Daze: a tax is added to the alternative cost, and the returned Island may pay it first" {
+  # Ruling: "start with the mana cost or alternative cost you're paying ...,
+  # add any cost increases". Mana abilities come before paying (CR 601.2g-h).
+  battlefield A: "Sphere of Resistance", 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Shock"
+  hand B: "Daze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Daze" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B contains "Island"
+}
+scenario "D46 Daze: a tax can't be paid with the only Island tapped" {
+  battlefield A: "Sphere of Resistance", 2 "Mountain"
+  battlefield B: "Island" tapped
+  hand A: "Shock"
+  hand B: "Daze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 B: cast "Daze" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "D46 Daze: its mana value is 2 however it is cast" {
+  # Ruling: "The mana value of the spell is determined by only its mana cost".
+  battlefield A: "Mountain", "Chalice of the Void" with 2 charge
+  battlefield B: "Island"
+  hand A: "Shock"
+  hand B: "Daze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Daze" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Daze"
+  assert hand B contains "Island"
+}
+
+# Deathcap Glade
+scenario "D46 Deathcap Glade: an opponent's lands don't count" {
+  battlefield A: "Forest"
+  battlefield B: 3 "Forest"
+  hand A: "Deathcap Glade"
+  start turn 1 A precombat_main
+  turn 1 A: play "Deathcap Glade"
+  run_to turn 1 begin_combat
+  assert tapped "Deathcap Glade"
+}
+scenario "D46 Deathcap Glade: untapped it pays for black, not red" {
+  battlefield A: "Deathcap Glade"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disfigure", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Declaration in Stone
+scenario "D46 Declaration in Stone: a namesake with hexproof is exiled" {
+  # Ruling: "a creature with hexproof will be exiled if it has the same name".
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  battlefield B: "Swiftfoot Boots" on "Grizzly Bears", 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting any "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Grizzly Bears"
+  assert battlefield B contains "Swiftfoot Boots"
+  assert battlefield B contains 2 "Clue"
+}
+scenario "D46 Declaration in Stone: your own creature, and you investigate" {
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield B lacks "Clue"
+}
+scenario "D46 Declaration in Stone: the controller investigates, not the owner" {
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Declaration in Stone" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert graveyard B contains "Control Magic"
+  assert battlefield B contains 1 "Clue"
+  assert battlefield A lacks "Clue"
+}
+scenario "D46 Declaration in Stone: a noncreature permanent of that name stays" {
+  # Ruling: two copies of the same land, one of which has become a creature.
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mutavault", "Island"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Mutavault"
+  turn 1 A: cast "Declaration in Stone" targeting any "Mutavault"
+  run_to turn 1 postcombat_main
+  assert exile B contains 1 "Mutavault"
+  assert battlefield B contains 1 "Mutavault"
+  assert battlefield B contains 1 "Clue"
+}
+scenario "D46 Declaration in Stone: a face-down creature shares its name with none" {
+  # Ruling: "A face-down creature ... has no name".
+  hand B: 2 "Atarka Efreet"
+  battlefield B: 6 "Mountain"
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Atarka Efreet" face_down
+  turn 2 B: wait
+  turn 2 B: cast "Atarka Efreet" face_down
+  turn 3 A: cast "Declaration in Stone" targeting any "face-down creature"
+  run_to turn 3 postcombat_main
+  assert exile B contains 1 "Atarka Efreet"
+  assert battlefield B contains 1 "face-down creature"
+  assert battlefield B contains 1 "Clue"
+}
+scenario "D46 Declaration in Stone: a token copy goes too, but only the card gives a Clue" {
+  hand B: "Quasiduplicate"
+  battlefield B: 3 "Island", "Hill Giant"
+  hand A: "Declaration in Stone"
+  battlefield A: 2 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Quasiduplicate" targeting "Hill Giant"
+  turn 3 A: cast "Declaration in Stone" targeting newest "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert exile B contains 1 "Hill Giant"
+  assert battlefield B contains 1 "Clue"
+}
+
+# Deduce
+scenario "D46 Deduce: at instant speed, and the Clue can be used at once" {
+  battlefield B: 4 "Island"
+  hand B: "Deduce"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Deduce"
+  turn 1 end B: wait
+  turn 1 end B: activate "Clue"
+  run_to turn 2 upkeep
+  assert hand B count 2
+  assert battlefield B lacks "Clue"
+}
+scenario "D46 Deduce: the Clue's ability costs {2}" {
+  battlefield A: 3 "Island"
+  hand A: "Deduce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deduce"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Clue"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains 1 "Clue"
+}
+scenario "D46 Deduce: a replaced Clue token" {
+  # Investigate creates a Clue token (CR 701.16a), which Academy Manufactor
+  # replaces with one of each.
+  battlefield A: 2 "Island", "Academy Manufactor"
+  hand A: "Deduce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deduce"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+}
+
+# Deep Analysis
+scenario "D46 Deep Analysis: from the hand it goes to the graveyard; any player may draw" {
+  battlefield A: 4 "Island"
+  hand A: "Deep Analysis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep Analysis" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand A count 0
+  assert life A 20
+  assert graveyard A contains "Deep Analysis"
+}
+scenario "D46 Deep Analysis: countered, the flashback spell is exiled and the life stays paid" {
+  # Ruling: exiled "whether it resolves, is countered, or leaves the stack".
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: "Deep Analysis"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep Analysis" from graveyard targeting player A
+  turn 1 B: cast "Counterspell" targeting "Deep Analysis"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Deep Analysis"
+  assert life A 17
+  assert hand A count 0
+}
+scenario "D46 Deep Analysis: 3 life can't be paid with 2" {
+  # CR 119.4: a player can pay life only with at least that much.
+  life A 2
+  battlefield A: 2 "Island"
+  graveyard A: "Deep Analysis"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Deep Analysis"
+  run_to turn 1 postcombat_main
+  assert life A 2
+}
+scenario "D46 Deep Analysis: a player whose life total can't change can't flash it back" {
+  # CR 119.8 / Platinum Emperion's ruling: life can't be paid.
+  battlefield A: 2 "Island", "Platinum Emperion"
+  graveyard A: "Deep Analysis"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Deep Analysis"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Deep Analysis: flashback keeps sorcery timing" {
+  # Ruling: "You must still follow any timing restrictions".
+  battlefield B: 2 "Island"
+  graveyard B: "Deep Analysis"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Deep Analysis" from graveyard targeting player B
+  run_to turn 2 upkeep
+  assert graveyard B contains "Deep Analysis"
+}
+
+# Deep-Cavern Bat
+scenario "D46 Deep-Cavern Bat: gone before the trigger resolves, it looks but exiles nothing" {
+  # Ruling: "you'll still look at the target opponent's hand, but you won't
+  # exile any cards from it."
+  battlefield A: 2 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Deep-Cavern Bat"
+  hand B: "Shock", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep-Cavern Bat"
+  turn 1 B: cast "Shock" targeting "Deep-Cavern Bat" in response to trigger "Deep-Cavern Bat"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert exile B count 0
+  assert known A "Hill Giant"
+}
+scenario "D46 Deep-Cavern Bat: the exile is optional" {
+  battlefield A: 2 "Swamp"
+  hand A: "Deep-Cavern Bat"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep-Cavern Bat"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert known A "Hill Giant"
+}
+scenario "D46 Deep-Cavern Bat: only an opponent is a target" {
+  battlefield A: 2 "Swamp"
+  hand A: "Deep-Cavern Bat", "Hill Giant"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep-Cavern Bat"
+  illegal turn 1 A: trigger "Deep-Cavern Bat" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile B contains "Shock"
+}
+scenario "D46 Deep-Cavern Bat: changing control doesn't end the exile, leaving does" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 4 "Island", "Mountain"
+  hand A: "Deep-Cavern Bat"
+  hand B: "Control Magic", "Shock", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep-Cavern Bat"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 2 B: cast "Control Magic" targeting "Deep-Cavern Bat"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Deep-Cavern Bat"
+  assert exile B contains "Hill Giant"
+  turn 2 postcombat_main B: cast "Shock" targeting "Deep-Cavern Bat"
+  run_to turn 2 end
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Deep-Cavern Bat"
+}
+scenario "D46 Deep-Cavern Bat: flying and lifelink" {
+  battlefield A: "Deep-Cavern Bat"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Deep-Cavern Bat"
+  illegal turn 1 B: block "Deep-Cavern Bat" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 19
+}
+
+# Defend the Celestus
+scenario "D46 Defend the Celestus: all three on one" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Defend the Celestus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defend the Celestus" targeting "Grizzly Bears" dividing 3
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}
+scenario "D46 Defend the Celestus: an illegal target's counters are lost" {
+  # Ruling: "the original distribution of counters remains the same".
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  battlefield B: "Mountain"
+  hand A: "Defend the Celestus"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defend the Celestus" targeting "Grizzly Bears", "Hill Giant", "Serra Angel" dividing 1, 1, 1
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Defend the Celestus"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Serra Angel" +1/+1 1
+}
+
+# Defend the Rider
+scenario "D46 Defend the Rider: a land, until end of turn" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Defend the Rider"
+  hand B: "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defend the Rider" mode 1 targeting any "Forest"
+  run_to turn 1 postcombat_main
+  assert has any "Forest" hexproof
+  turn 2 B: cast "Stone Rain" targeting any A "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Forest"
+}
+scenario "D46 Defend the Rider: in response, the removal spell has no target" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Defend the Rider"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: cast "Defend the Rider" mode 1 targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "D46 Defend the Rider: an opponent's permanent isn't a target" {
+  battlefield A: "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Defend the Rider"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Defend the Rider" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Defend the Rider: the 1/1 Pilot crews 3 by itself the turn it is made" {
+  # "as though its power were 2 greater"; crew has no summoning sickness
+  # restriction (CR 702.122a).
+  battlefield A: "Forest", "Skysovereign, Consul Flagship"
+  hand A: "Defend the Rider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defend the Rider" mode 2
+  turn 1 A: wait
+  turn 1 A: activate "Skysovereign, Consul Flagship"
+  turn 1 A: attack "Skysovereign, Consul Flagship"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped "Pilot"
+  assert power "Pilot" 1
+}
+
+# Deglamer
+scenario "D46 Deglamer: the owner shuffles it in, not its controller" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Steal Artifact" on "Bonesplitter"
+  battlefield A: "Bonesplitter"
+  library A: "Island"
+  library B: "Island"
+  hand A: "Deglamer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deglamer" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert library A contains "Bonesplitter"
+  assert library B count 1
+  assert graveyard B contains "Steal Artifact"
+}
+scenario "D46 Deglamer: an indestructible artifact, but not a creature" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Darksteel Relic", "Grizzly Bears"
+  library B: "Island"
+  hand A: "Deglamer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Deglamer" targeting "Grizzly Bears"
+  turn 1 begin_combat A: cast "Deglamer" targeting "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert library B contains "Darksteel Relic"
+}
+scenario "D46 Deglamer: a token ceases to exist" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Treasure"
+  library B: "Island"
+  hand A: "Deglamer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deglamer" targeting "Treasure"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Treasure"
+  assert library B count 1
+}
+
+# Delirium Skeins
+scenario "D46 Delirium Skeins: fewer than three cards are all discarded; the caster chooses too" {
+  battlefield A: 3 "Swamp"
+  hand A: "Delirium Skeins", "Forest", "Island", "Shock", "Hill Giant"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Delirium Skeins"
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 precombat_main A: discard "Island"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert hand B count 0
+}
+scenario "D46 Delirium Skeins: each card discarded counts, and madness works" {
+  # Megrim: 2 damage for each card an opponent discards. Fiery Temper has
+  # madness {R}.
+  battlefield A: 3 "Swamp", "Megrim"
+  battlefield B: "Mountain"
+  hand A: "Delirium Skeins"
+  hand B: "Forest", "Island", "Fiery Temper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Delirium Skeins"
+  target B: player A
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 17
+  assert graveyard B count 3
+}
+
+# Delver of Secrets
+scenario "D46 Delver of Secrets: only its controller's upkeep" {
+  battlefield A: "Delver of Secrets"
+  library A: 3 "Lightning Bolt"
+  library B: 3 "Lightning Bolt"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Delver of Secrets"
+  assert unknown B "Lightning Bolt"
+}
+scenario "D46 Delver of Secrets: an instant on an Adventure doesn't make the card an instant" {
+  # CR 715.4: in a library the card has only its normal characteristics.
+  battlefield A: "Delver of Secrets"
+  library A: "Bonecrusher Giant // Stomp", "Island"
+  start turn 3 A upkeep
+  run_through turn 3 upkeep
+  assert battlefield A contains "Delver of Secrets"
+  assert known B "Bonecrusher Giant"
+}
+scenario "D46 Delver of Secrets: a split card of two instants" {
+  battlefield A: "Delver of Secrets"
+  library A: "Fire // Ice", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Insectile Aberration"
+  assert is "Insectile Aberration" blue
+  assert is not "Insectile Aberration" wizard
+}
+scenario "D46 Delver of Secrets: a modal double-faced card goes by its front" {
+  # CR 712.8a: in the library it has only its front face's characteristics.
+  battlefield A: "Delver of Secrets"
+  library A: "Valakut Awakening // Valakut Stoneforge", "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Insectile Aberration"
+}
+scenario "D46 Delver of Secrets: the copied trigger doesn't transform it back" {
+  # CR 701.27f: it transforms only if it hasn't since the ability was put
+  # onto the stack.
+  battlefield A: "Delver of Secrets", "Strionic Resonator", 2 "Island"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Delver of Secrets"
+  run_to turn 3 precombat_main
+  assert tapped "Strionic Resonator"
+  assert battlefield A contains "Insectile Aberration"
+}
+scenario "D46 Delver of Secrets: a Clone of it reveals but can't transform" {
+  # CR 701.27c: a permanent that isn't a double-faced card can't transform.
+  battlefield B: "Delver of Secrets"
+  battlefield A: 4 "Island"
+  hand A: "Clone"
+  library A: "Island", "Lightning Bolt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  library B: "Forest", "Forest"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Delver of Secrets"
+  run_to turn 3 draw
+  assert battlefield A contains "Delver of Secrets"
+}
+
+# Demigod of Revenge
+scenario "D46 Demigod of Revenge: countered with the trigger on the stack, it comes back" {
+  # Ruling: countered before its triggered ability resolves, it is returned.
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Demigod of Revenge"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demigod of Revenge"
+  turn 1 B: cast "Counterspell" targeting "Demigod of Revenge" in response to trigger "Demigod of Revenge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Demigod of Revenge"
+  assert graveyard B contains "Counterspell"
+}
+scenario "D46 Demigod of Revenge: countered after the trigger, it stays in the graveyard" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Demigod of Revenge"
+  graveyard A: "Demigod of Revenge"
+  graveyard B: "Demigod of Revenge"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demigod of Revenge"
+  turn 1 B: wait one
+  turn 1 B: cast "Counterspell" targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Demigod of Revenge"
+  assert graveyard A contains 1 "Demigod of Revenge"
+  assert graveyard B contains 1 "Demigod of Revenge"
+}
+scenario "D46 Demigod of Revenge: put onto the battlefield, it returns no others" {
+  # Ruling: "It won't trigger if ... put directly onto the battlefield."
+  battlefield A: "Swamp"
+  hand A: "Reanimate"
+  graveyard A: 2 "Demigod of Revenge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting any "Demigod of Revenge"
+  turn 1 A: attack "Demigod of Revenge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Demigod of Revenge"
+  assert life A 15
+  assert life B 15
+}
+
+# Demilich
+scenario "D46 Demilich: its reduction also covers added generic mana" {
+  # Ruling: with an additional {1} to pay and five spells cast, "you would
+  # pay {0} to cast Demilich".
+  battlefield A: 10 "Island", "Sphere of Resistance"
+  hand A: 5 "Opt", "Demilich"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Demilich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demilich"
+  assert tapped_count "Island" 10
+}
+scenario "D46 Demilich: an opponent's spells don't count" {
+  # "you've cast this turn": cast, whatever became of it. Each player
+  # casts one, so Demilich costs {U}{U}{U} with two Islands left.
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Opt", "Demilich"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 B: cast "Counterspell" targeting "Opt"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Demilich"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Demilich: a countered spell counts" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Opt", "Demilich"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 B: cast "Counterspell" targeting "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Demilich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demilich"
+}
+scenario "D46 Demilich: three other instants and sorceries aren't enough in the graveyard" {
+  battlefield A: 4 "Island"
+  graveyard A: "Demilich", "Opt", "Shock", "Divination", "Grizzly Bears"
+  graveyard B: "Opt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Demilich"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Demilich: from the graveyard the mana is still owed, less the reduction" {
+  # "in addition to paying its other costs": one spell cast, three left to pay.
+  battlefield A: 4 "Island"
+  graveyard A: "Demilich", "Opt", "Shock", "Divination"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Demilich" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demilich"
+  assert exile A count 4
+  assert tapped_count "Island" 4
+}
+scenario "D46 Demilich: three Islands and no spell cast don't pay from the graveyard" {
+  battlefield A: 3 "Island"
+  graveyard A: "Demilich", "Opt", "Shock", "Divination", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Demilich"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Demilich: the graveyard cast is at sorcery speed" {
+  # Ruling: "doesn't change when you can cast it".
+  battlefield A: 4 "Island"
+  graveyard A: "Demilich", "Opt", "Shock", "Divination", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 end A: cast "Demilich" from graveyard
+  run_to turn 2 upkeep
+}
+scenario "D46 Demilich attacks: the copy is cast for its cost and the card stays exiled" {
+  battlefield A: "Demilich", "Mountain", "Monastery Swiftspear"
+  graveyard A: "Lava Spike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Demilich", "Monastery Swiftspear"
+  turn 1 A: trigger "Demilich" targeting "Lava Spike"
+  turn 1 declare_attackers A: cast "Lava Spike" targeting player B
+  run_to turn 1 postcombat_main
+  # 3 from the copy, 4 + 2 (prowess: the copy is cast) in combat.
+  assert life B 11
+  assert tapped "Mountain"
+  assert exile A contains 1 "Lava Spike"
+  assert graveyard A count 0
+}
+scenario "D46 Demilich attacks: an unaffordable copy isn't cast, the card stays exiled" {
+  # Rulings: "You must pay all normal costs"; the card "will remain exiled
+  # whether you cast the copy or not".
+  battlefield A: "Demilich"
+  graveyard A: "Lava Spike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Demilich"
+  turn 1 A: trigger "Demilich" targeting "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains 1 "Lava Spike"
+}
+scenario "D46 Demilich attacks: declining the cast, and never later" {
+  battlefield A: "Demilich", "Mountain"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Demilich"
+  turn 1 A: trigger "Demilich" targeting "Lightning Bolt"
+  turn 1 declare_attackers A: decline "Lightning Bolt"
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains 1 "Lightning Bolt"
+}
+scenario "D46 Demilich attacks: only from your graveyard" {
+  battlefield A: "Demilich", "Mountain"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Demilich"
+  illegal turn 1 A: trigger "Demilich" targeting "Shock"
+  turn 1 declare_attackers A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert exile A contains "Lightning Bolt"
+}
+scenario "D46 Demilich attacks: up to one, so none" {
+  battlefield A: "Demilich", "Mountain"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Demilich"
+  turn 1 A: trigger "Demilich" targeting none
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Demonic Bargain
+scenario "D46 Demonic Bargain: thirteen or fewer cards all go, and nothing comes" {
+  # Ruling: "You won't put any cards into your hand."
+  battlefield A: 3 "Swamp"
+  hand A: "Demonic Bargain"
+  library A: 13 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demonic Bargain"
+  run_to turn 1 postcombat_main
+  assert exile A count 13
+  assert library A count 0
+  assert hand A count 0
+  assert not game_over
+}
+scenario "D46 Demonic Bargain: a player who can't search still exiles thirteen" {
+  # CR 101.2 / Stranglehold: "Your opponents can't search libraries."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Stranglehold"
+  hand A: "Demonic Bargain"
+  library A: 13 "Forest", "Serra Angel", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demonic Bargain"
+  run_to turn 1 postcombat_main
+  assert exile A count 13
+  assert hand A count 0
+  assert library A count 2
+}
+scenario "D46 Demonic Bargain: exiled face up, the found card unrevealed; Mindcensor sees four" {
+  # Ruling: "You do not have to reveal the card you find." Aven Mindcensor's
+  # top four are counted after the exile.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Aven Mindcensor"
+  hand A: "Demonic Bargain"
+  library A: 13 "Forest", 3 "Island", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demonic Bargain"
+  illegal turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert face_up "Forest"
+}
+
+# Dennick
+scenario "D46 Dennick: an ability can't target a card in a graveyard either, whoever controls it" {
+  battlefield B: "Dennick, Pious Apprentice"
+  battlefield A: 4 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Gravedigger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravedigger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gravedigger"
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "D46 Dennick: an effect that doesn't target is unaffected" {
+  # Ruling: "affects only spells and abilities that actually target".
+  battlefield B: "Dennick, Pious Apprentice"
+  battlefield A: 9 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Rise of the Dark Realms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise of the Dark Realms"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+scenario "D46 Dennick: put in play in response, he makes the target illegal" {
+  # CR 608.2b.
+  battlefield B: "Aether Vial" with 2 charge
+  battlefield A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Disentomb"
+  hand B: "Dennick, Pious Apprentice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disentomb" targeting "Grizzly Bears"
+  turn 1 B: activate "Aether Vial" in response to "Disentomb"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Dennick, Pious Apprentice"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Disentomb"
+}
+scenario "D46 Dennick: the disturbed spell has mana value 2 and is exiled when countered" {
+  # Rulings: the mana value comes from the front face; "if the spell is
+  # countered ..., it will be put into exile".
+  battlefield A: 2 "Plains", 2 "Island"
+  battlefield B: "Island"
+  graveyard A: "Dennick, Pious Apprentice"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 B: cast "Spell Snare" targeting auto
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dennick, Pious Apprentice"
+  assert battlefield A lacks "Dennick, Pious Apparition"
+}
+scenario "D46 Dennick: the front face dies to the graveyard; lifelink" {
+  battlefield A: "Dennick, Pious Apprentice", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dennick, Pious Apprentice"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Dennick, Pious Apprentice"
+  run_to turn 1 end
+  assert life A 22
+  assert graveyard A contains "Dennick, Pious Apprentice"
+}
+
+# Depart the Realm
+scenario "D46 Depart the Realm: a stolen permanent goes to its owner; not a land" {
+  battlefield A: "Control Magic" on "Hill Giant", 2 "Island"
+  battlefield B: "Hill Giant", "Forest", 2 "Island"
+  hand B: "Depart the Realm"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Depart the Realm" targeting "Forest"
+  turn 1 begin_combat B: cast "Depart the Realm" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Control Magic"
+}
+scenario "D46 Depart the Realm: foretold, it is castable as soon as the opponent's turn" {
+  # Ruling: "you can cast it as soon as the next player's turn".
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Depart the Realm"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Depart the Realm"
+  run_to turn 1 end
+  assert unknown B "Depart the Realm"
+  assert known A "Depart the Realm"
+  turn 2 A: cast "Depart the Realm" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Depart the Realm"
+  assert tapped_count "Island" 3
+}
+scenario "D46 Depart the Realm: foretelling is for your own turn" {
+  battlefield B: 2 "Island"
+  hand B: "Depart the Realm"
+  start turn 1 A precombat_main
+  illegal turn 1 B: foretell "Depart the Realm"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Depart the Realm"
+}
+
+# Deputy of Detention
+scenario "D46 Deputy of Detention: gone before the trigger resolves, nothing is exiled" {
+  battlefield A: 2 "Island", "Plains"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Deputy of Detention"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Deputy of Detention" in response to trigger "Deputy of Detention"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert exile B count 0
+}
+scenario "D46 Deputy of Detention: the target gone, its namesakes stay" {
+  battlefield A: 2 "Island", "Plains"
+  battlefield B: "Mountain", 2 "Grizzly Bears"
+  hand A: "Deputy of Detention"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting oldest B "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting oldest B "Grizzly Bears" in response to trigger "Deputy of Detention"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert exile B count 0
+}
+scenario "D46 Deputy of Detention: Auras fall off, Equipment stays, counters and tokens don't come back" {
+  # Rulings on Auras, Equipment, counters and tokens.
+  battlefield A: 2 "Island", "Plains", "Mountain"
+  battlefield B: "Hill Giant" with 2 +1/+1, "Holy Strength" on "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Deputy of Detention", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Holy Strength"
+  assert battlefield B contains "Bonesplitter"
+  assert exile B contains "Hill Giant"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Deputy of Detention"
+  run_to turn 1 end
+  assert pt "Hill Giant" 3 3
+  assert battlefield B contains "Hill Giant"
+}
+scenario "D46 Deputy of Detention: exiled tokens never return" {
+  battlefield A: 2 "Island", "Plains", "Mountain"
+  battlefield B: 2 "Soldier", "Goblin"
+  hand A: "Deputy of Detention", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting oldest "Soldier"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Deputy of Detention"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains "Goblin"
+}
+scenario "D46 Deputy of Detention: a namesake with hexproof is exiled, your own permanent is no target" {
+  battlefield A: 2 "Island", "Plains", "Hill Giant"
+  battlefield B: "Swiftfoot Boots" on "Grizzly Bears", 2 "Grizzly Bears"
+  hand A: "Deputy of Detention"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  illegal turn 1 A: trigger "Deputy of Detention" targeting "Hill Giant"
+  turn 1 A: trigger "Deputy of Detention" targeting newest B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Grizzly Bears"
+}
+scenario "D46 Deputy of Detention: a stolen creature returns under its owner's control" {
+  # CR 610.3b (returned under its owner's control).
+  battlefield A: 2 "Island", "Plains", "Mountain", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Deputy of Detention", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Deputy of Detention"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Control Magic"
+}
+
+# Deserted Temple
+scenario "D46 Deserted Temple: an opponent's land, and not a creature" {
+  battlefield A: "Deserted Temple", "Forest", "Grizzly Bears"
+  battlefield B: "Island" tapped
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Deserted Temple" targeting "Grizzly Bears"
+  turn 1 begin_combat A: activate "Deserted Temple" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert untapped "Island"
+}
+scenario "D46 Deserted Temple: it can't pay its own {1}" {
+  battlefield A: "Deserted Temple"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Deserted Temple"
+  run_to turn 1 postcombat_main
+}
+
+# Desperate Bloodseeker
+scenario "D46 Desperate Bloodseeker: a library of one card" {
+  # CR 701.17b: mill as many as possible.
+  battlefield A: 2 "Swamp"
+  library B: "Forest"
+  hand A: "Desperate Bloodseeker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Bloodseeker"
+  turn 1 A: trigger "Desperate Bloodseeker" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert library B count 0
+  assert not game_over
+}
+
+# Desperate Measures
+scenario "D46 Desperate Measures: an opponent's creature you have taken" {
+  battlefield A: "Swamp", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Desperate Measures", "Act of Treason", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Measures" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 2
+}
+scenario "D46 Desperate Measures: no creature any more, it still draws" {
+  # Ruling: "If the creature is no longer a creature at the time it goes to
+  # the graveyard, you will still draw two cards".
+  battlefield A: "Swamp", 3 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Desperate Measures", "Imprisoned in the Moon", "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Measures" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Stone Rain" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 2
+}
+scenario "D46 Desperate Measures: dying on the next turn draws nothing" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Desperate Measures"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Measures" targeting "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+scenario "D46 Desperate Measures: under Rest in Peace it doesn't die" {
+  # CR 700.4: dies means put into a graveyard from the battlefield.
+  battlefield A: "Swamp", "Llanowar Elves", "Rest in Peace"
+  hand A: "Desperate Measures"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Measures" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Llanowar Elves"
+  assert hand A count 0
+}
+
+# Destroy Evil
+scenario "D46 Destroy Evil: toughness below 4 in response makes the target illegal" {
+  # CR 608.2b.
+  battlefield A: 2 "Plains"
+  battlefield B: "Serra Angel", "Swamp"
+  hand A: "Destroy Evil"
+  hand B: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Destroy Evil" mode 1 targeting "Serra Angel"
+  turn 1 B: cast "Disfigure" targeting "Serra Angel" in response to "Destroy Evil"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Destroy Evil"
+}
+scenario "D46 Destroy Evil: the toughness as it is now, not as printed" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears" with 2 +1/+1, "Bad Moon"
+  hand A: "Destroy Evil"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Destroy Evil" mode 2 targeting "Grizzly Bears"
+  turn 1 begin_combat A: cast "Destroy Evil" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Detention Sphere
+scenario "D46 Detention Sphere: your own permanent of that name goes too" {
+  # "all other permanents with the same name", whoever controls them.
+  battlefield A: 2 "Plains", "Island", "Hill Giant"
+  battlefield B: 2 "Hill Giant", "Grizzly Bears"
+  hand A: "Detention Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting oldest B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert exile B contains 2 "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "D46 Detention Sphere: no land and no other Detention Sphere as the target" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Detention Sphere", "Mutavault"
+  hand A: "Detention Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Detention Sphere"
+  assert battlefield A contains "Detention Sphere"
+  assert battlefield B contains "Mutavault"
+}
+scenario "D46 Detention Sphere: you may decline" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Detention Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: decline "Detention Sphere"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "D46 Detention Sphere: hexproof doesn't save a namesake; all return to their owners" {
+  battlefield A: 2 "Plains", "Island", "Grizzly Bears", 2 "Forest"
+  battlefield B: "Swiftfoot Boots" on "Grizzly Bears", "Control Magic" on "Grizzly Bears", 2 "Grizzly Bears"
+  hand A: "Detention Sphere", "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting newest B "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile A contains 1 "Grizzly Bears"
+  assert exile B contains 2 "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Naturalize" targeting "Detention Sphere"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 2 "Grizzly Bears"
+}
+scenario "D46 Detention Sphere: the target gone, nothing is exiled" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Mountain", 2 "Grizzly Bears"
+  hand A: "Detention Sphere"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting oldest B "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting oldest B "Grizzly Bears" in response to trigger "Detention Sphere"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert exile B count 0
+}
+
+# Diabolic Intent
+scenario "D46 Diabolic Intent: countered, the creature is still gone" {
+  # Ruling: "Players can only respond once ... all its costs have been paid."
+  battlefield A: 2 "Swamp", "Ornithopter"
+  battlefield B: 2 "Island"
+  hand A: "Diabolic Intent"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Diabolic Intent" sacrificing "Ornithopter"
+  turn 1 B: cast "Counterspell" targeting "Diabolic Intent"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard A contains "Diabolic Intent"
+  assert hand A count 0
+}
+scenario "D46 Diabolic Intent: exactly one creature, and a card must be found" {
+  # Rulings: "You must sacrifice exactly one creature"; "You must choose a
+  # card if there are any in your library."
+  battlefield A: 2 "Swamp", "Ornithopter", "Grizzly Bears"
+  library A: "Forest", "Island"
+  hand A: "Diabolic Intent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Diabolic Intent" sacrificing "Grizzly Bears"
+  illegal turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert hand A count 1
+  assert library A count 1
+}
+
+# Didn't Say Please
+scenario "D46 Didn't Say Please: a spell that can't be countered still mills" {
+  # Ruling: the spell won't be countered, "but its controller still puts the
+  # top three cards ... into their graveyard."
+  battlefield A: 6 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Carnage Tyrant"
+  hand B: "Didn't Say Please"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Carnage Tyrant"
+  turn 1 B: cast "Didn't Say Please" targeting "Carnage Tyrant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnage Tyrant"
+  assert graveyard A count 3
+  assert graveyard B count 1
+}
+scenario "D46 Didn't Say Please: with its target gone it mills nothing" {
+  # CR 608.2b: the second one has no legal target.
+  battlefield A: "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Shock"
+  hand B: 2 "Didn't Say Please"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Didn't Say Please" targeting "Shock"
+  turn 1 B: cast "Didn't Say Please" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert life B 20
+}
+
+# Dina's Guidance
+scenario "D46 Dina's Guidance: the card is revealed; finding none is allowed" {
+  # CR 701.23b: a search for a quality may fail to find.
+  battlefield A: 4 "Swamp", 4 "Forest"
+  hand A: 2 "Dina's Guidance"
+  library A: "Hill Giant", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dina's Guidance"
+  turn 1 precombat_main A: choose "Serra Angel"
+  turn 1 precombat_main A: choose "1"
+  run_to turn 1 begin_combat
+  assert hand A contains "Serra Angel"
+  assert known B "Serra Angel"
+  assert unknown B "Hill Giant"
+  turn 1 postcombat_main A: cast "Dina's Guidance"
+  turn 1 postcombat_main A: choose done
+  run_to turn 1 end
+  assert library A contains "Hill Giant"
+  assert library A count 2
+}
+
+# Disenchant
+scenario "D46 Disenchant: a creature made an artifact in addition" {
+  battlefield A: 2 "Plains", "Liquimetal Coating"
+  battlefield B: "Hill Giant"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Disenchant" targeting "Hill Giant"
+  turn 1 A: activate "Liquimetal Coating" targeting "Hill Giant"
+  turn 1 begin_combat A: cast "Disenchant" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# Displacement Wave
+scenario "D46 Displacement Wave: X on the battlefield is 0, and a token copy has its original's mana value" {
+  # Rulings: "If a permanent has an {X} in its mana cost, that X is 0"; a
+  # token copy has the mana cost of what it copies.
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Hangarback Walker" with 3 +1/+1, "Ornithopter", "Soldier", "Raging Goblin", "Mutavault"
+  hand A: "Quasiduplicate", "Displacement Wave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Displacement Wave"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hangarback Walker"
+  assert hand B contains "Ornithopter"
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains "Raging Goblin"
+  assert battlefield B contains "Mutavault"
+  assert battlefield A contains 2 "Hill Giant"
+}
+scenario "D46 Displacement Wave: to the owner's hand" {
+  battlefield A: 6 "Island", "Control Magic" on "Hill Giant"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Displacement Wave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Displacement Wave" x 4
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A contains "Control Magic"
+  assert battlefield B contains "Serra Angel"
+}
+
+# Disruptive Stormbrood
+scenario "D46 Disruptive Stormbrood: its trigger destroys an enchantment" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Bad Moon", "Grizzly Bears"
+  hand A: "Disruptive Stormbrood // Petty Revenge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disruptive Stormbrood"
+  illegal turn 1 A: trigger "Disruptive Stormbrood" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bad Moon"
+  assert has "Disruptive Stormbrood" flying
+}
+scenario "D46 Petty Revenge: power above 3 in response, and the card goes to the graveyard" {
+  # Ruling: "the target is illegal and the spell is put into its owner's
+  # graveyard."
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant", "Forest"
+  library A: "Island"
+  hand A: "Disruptive Stormbrood // Petty Revenge"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Revenge" targeting "Hill Giant"
+  turn 1 B: cast "Giant Growth" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Disruptive Stormbrood"
+  assert library A count 1
+}
+scenario "D46 Petty Revenge: countered, it isn't shuffled in; in the graveyard it is a creature card" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 2 "Island"
+  library A: "Island"
+  hand A: "Disruptive Stormbrood // Petty Revenge", "Disentomb"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Revenge" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting auto
+  turn 1 postcombat_main A: cast "Disentomb" targeting "Disruptive Stormbrood"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert hand A contains "Disruptive Stormbrood"
+  assert library A count 1
+}
+scenario "D46 Petty Revenge: a copy of it ceases to exist, the card alone goes to the library" {
+  # Ruling on copied Omens.
+  battlefield A: 2 "Swamp", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  library A: "Island"
+  hand A: "Disruptive Stormbrood // Petty Revenge", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Revenge" targeting "Hill Giant"
+  turn 1 A: cast "Twincast" targeting auto
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert library A count 2
+  assert graveyard A count 1
+}
+
+# Disruptor of Currents
+scenario "D46 Disruptor of Currents: flash, and your own permanent" {
+  battlefield B: 5 "Island", "Mind Stone"
+  hand B: "Disruptor of Currents"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Disruptor of Currents"
+  turn 1 end B: trigger "Disruptor of Currents" targeting "Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Disruptor of Currents"
+  assert hand B contains "Mind Stone"
+}
+scenario "D46 Disruptor of Currents: green creatures can't convoke the blue mana" {
+  # CR 702.51a: {1} or one mana of that creature's color.
+  battlefield A: "Island", 4 "Grizzly Bears"
+  hand A: "Disruptor of Currents"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Disruptor of Currents"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Disruptor of Currents: summoning-sick creatures convoke; the target is optional" {
+  # Ruling: "even one you haven't controlled continuously".
+  battlefield A: 4 "Island", 2 "Grizzly Bears"
+  hand A: "Coral Merfolk", "Disruptor of Currents"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Merfolk"
+  turn 1 A: wait
+  turn 1 A: cast "Disruptor of Currents"
+  turn 1 A: trigger "Disruptor of Currents" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Disruptor of Currents"
+  assert tapped "Coral Merfolk"
+  assert tapped_count "Grizzly Bears" 2
+}
+
+# Dissection Practice
+scenario "D46 Dissection Practice: one creature may be both targets" {
+  # CR 601.2c: the word "target" is used for each separately.
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "Dissection Practice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Practice" targeting player B, "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert life A 21
+}
+scenario "D46 Dissection Practice: a creature gone in response, the rest still happens" {
+  # CR 608.2b.
+  battlefield A: "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Dissection Practice"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Practice" targeting player B, "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Dissection Practice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Hill Giant" 2 2
+  assert life B 19
+  assert life A 21
+}
+scenario "D46 Dissection Practice: it needs an opponent to target" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Dissection Practice"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dissection Practice"
+  run_to turn 1 postcombat_main
+}
+
+# Dissection Tools
+scenario "D46 Dissection Tools: manifests dread, is attached, and stays on as the creature turns up" {
+  # Ruling: "A permanent that turns face up ... is otherwise the same
+  # permanent."
+  battlefield A: 9 "Mountain"
+  library A: "Hill Giant", "Shock", "Island"
+  hand A: "Dissection Tools"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Tools"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shock"
+  assert pt "face-down creature" 4 4
+  assert has "face-down creature" deathtouch
+  assert has "face-down creature" lifelink
+  turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert attached "Dissection Tools" to "Hill Giant"
+  assert pt "Hill Giant" 5 5
+}
+scenario "D46 Dissection Tools: destroyed in response, it still manifests dread" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Plains"
+  library A: "Hill Giant", "Shock", "Island"
+  hand A: "Dissection Tools"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Tools"
+  turn 1 B: cast "Disenchant" targeting "Dissection Tools" in response to trigger "Dissection Tools"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dissection Tools"
+  assert graveyard A contains "Shock"
+  assert pt "face-down creature" 2 2
+}
+scenario "D46 Dissection Tools: sacrificing the creature it targets leaves it where it was" {
+  # Ruling: "the ability won't resolve and the Equipment will remain attached".
+  battlefield A: "Dissection Tools" on "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dissection Tools" sacrificing "Hill Giant" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert attached "Dissection Tools" to "Grizzly Bears"
+}
+scenario "D46 Dissection Tools: the equipped creature may be the one sacrificed" {
+  battlefield A: "Dissection Tools" on "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dissection Tools" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert attached "Dissection Tools" to "Hill Giant"
+  assert pt "Hill Giant" 5 5
+}
+scenario "D46 Dissection Tools: one card in the library is manifested, no choice" {
+  battlefield A: 5 "Swamp"
+  library A: "Island"
+  hand A: "Dissection Tools"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dissection Tools"
+  run_to turn 1 postcombat_main
+  assert library A count 0
+  assert graveyard A count 0
+  assert attached "Dissection Tools" to "face-down creature"
+}
+
+# Distorting Lens
+scenario "D46 Distorting Lens: black in response makes Doom Blade's target illegal" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Distorting Lens", "Hill Giant"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Hill Giant"
+  turn 1 B: activate "Distorting Lens" targeting "Hill Giant" in response to "Doom Blade"
+  turn 1 B: choose black
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert is "Hill Giant" black
+}
+
+# Doc Ock's Tentacles
+scenario "D46 Doc Ock's Tentacles: X is 0 in an entering creature's mana value" {
+  battlefield A: "Doc Ock's Tentacles", 6 "Forest"
+  hand A: "Hangarback Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hangarback Walker" x 3
+  run_to turn 1 postcombat_main
+  assert pt "Hangarback Walker" 3 3
+}
+scenario "D46 Doc Ock's Tentacles: not only cast creatures; it moves from another" {
+  battlefield A: "Doc Ock's Tentacles" on "Grizzly Bears", "Grizzly Bears", "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert attached "Doc Ock's Tentacles" to "Serra Angel"
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "D46 Doc Ock's Tentacles: declined it stays" {
+  battlefield A: "Doc Ock's Tentacles" on "Grizzly Bears", "Grizzly Bears", "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Serra Angel"
+  turn 1 A: decline "Doc Ock's Tentacles"
+  run_to turn 1 postcombat_main
+  assert attached "Doc Ock's Tentacles" to "Grizzly Bears"
+  assert pt "Serra Angel" 4 4
+}
+scenario "D46 Doc Ock's Tentacles: not an opponent's creature, nor one gone in response" {
+  battlefield A: "Doc Ock's Tentacles" on "Grizzly Bears", "Grizzly Bears", "Swamp"
+  battlefield B: 5 "Plains", 3 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Reanimate"
+  hand B: "Murder", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Serra Angel"
+  turn 1 B: cast "Murder" targeting "Serra Angel" in response to trigger "Doc Ock's Tentacles"
+  turn 2 B: cast "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert attached "Doc Ock's Tentacles" to "Grizzly Bears"
+  assert pt "Serra Angel" 4 4
+}
+
+# Does Machines
+scenario "D46 Does Machines: level 2 returns up to two artifact cards, once" {
+  # Rulings: a level can't be gained twice, nor skipped.
+  battlefield A: 9 "Island", "Does Machines"
+  graveyard A: "Mind Stone", "Ornithopter", "Bonesplitter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: trigger "Does Machines" targeting "Mind Stone", "Ornithopter"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert hand A contains "Mind Stone"
+  assert graveyard A contains "Bonesplitter"
+  assert tapped_count "Island" 2
+  turn 1 postcombat_main A: activate "Does Machines"
+  run_to turn 1 end
+  # The second activation is level 3's {4}{U}.
+  assert tapped_count "Island" 7
+  assert hand A count 2
+}
+scenario "D46 Does Machines: level 3 can't be reached from level 1, and only as a sorcery" {
+  battlefield A: 2 "Island", "Does Machines"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Does Machines"
+  run_to turn 1 postcombat_main
+}
+scenario "D46 Does Machines: gaining a level is at sorcery speed" {
+  battlefield A: 2 "Island", "Does Machines"
+  start turn 1 A precombat_main
+  illegal turn 1 end A: activate "Does Machines"
+  run_to turn 2 upkeep
+}
+scenario "D46 Does Machines: level 3 makes a noncreature artifact a Robot for good; it attacks at once" {
+  # Ruling: it can attack if controlled continuously since the turn began.
+  battlefield A: 7 "Island", "Does Machines", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: wait
+  turn 1 A: activate "Does Machines"
+  turn 1 A: attack "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Mind Stone" Robot
+  assert is "Mind Stone" artifact
+  run_to turn 2 precombat_main
+  assert pt "Mind Stone" 3 3
+  assert is "Mind Stone" creature
+}
+scenario "D46 Does Machines: an artifact creature keeps its size and types" {
+  battlefield A: 7 "Island", "Does Machines", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: wait
+  turn 1 A: activate "Does Machines"
+  run_to turn 1 declare_attackers
+  assert pt "Ornithopter" 3 5
+  assert is not "Ornithopter" Robot
+  assert is "Ornithopter" Thopter
+  assert has "Ornithopter" flying
+}
+scenario "D46 Does Machines: an attached Equipment comes off" {
+  # Ruling: "it becomes unattached" (CR 301.5c).
+  battlefield A: 7 "Island", "Does Machines", "Bonesplitter" on "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: wait
+  turn 1 A: activate "Does Machines"
+  run_to turn 1 postcombat_main
+  assert pt "Bonesplitter" 3 3
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "D46 Does Machines: a Vehicle's base size becomes 0/0, crewed or not" {
+  # Ruling: "Crewing that Vehicle will not restore its power and toughness."
+  battlefield A: 7 "Island", "Does Machines", "Smuggler's Copter", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Does Machines"
+  turn 1 A: wait
+  turn 1 A: activate "Does Machines"
+  turn 1 postcombat_main A: activate "Smuggler's Copter"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert pt "Smuggler's Copter" 3 3
+  assert has "Smuggler's Copter" flying
+}
+
+# Doom Whisperer
+scenario "D46 Doom Whisperer: one card to the graveyard, on the opponent's turn, twice" {
+  battlefield A: "Doom Whisperer"
+  library A: "Forest", "Hill Giant", "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Doom Whisperer"
+  turn 2 A: surveil "Forest"
+  turn 2 A: wait
+  turn 2 A: activate "Doom Whisperer"
+  turn 2 A: surveil none top "Shock", "Hill Giant"
+  run_to turn 3 precombat_main
+  assert life A 16
+  assert graveyard A count 1
+  assert hand A contains "Shock"
+  assert library A count 1
+}
+scenario "D46 Doom Whisperer: the last 2 life may be paid" {
+  # CR 119.4: with life at least 2 it can be paid; at 0 the player loses.
+  life A 2
+  battlefield A: "Doom Whisperer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Doom Whisperer"
+  run_to end
+  assert winner B
+}
+scenario "D46 Doom Whisperer: flying and trample" {
+  battlefield A: "Doom Whisperer"
+  battlefield B: "Air Elemental", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Doom Whisperer"
+  turn 1 B: block "Doom Whisperer" with "Air Elemental"
+  turn 1 A: assign "Doom Whisperer" to "Air Elemental" 4, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Doom Whisperer"
+  assert graveyard B contains "Air Elemental"
+}
+
+# Dovin, Hand of Control
+scenario "D46 Dovin: damage to the permanent is prevented until your next turn, even with Dovin gone" {
+  # Ruling: "continues to apply even if Dovin leaves the battlefield."
+  battlefield A: "Dovin, Hand of Control" with 1 loyalty, 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: 2 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dovin, Hand of Control" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Dovin, Hand of Control"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 20
+  turn 3 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+scenario "D46 Dovin: damage from an ability of the permanent too; another source's goes through" {
+  battlefield A: "Dovin, Hand of Control"
+  battlefield B: "Prodigal Sorcerer", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dovin, Hand of Control" targeting "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 B: attack "Raging Goblin" at player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+scenario "D46 Dovin: a land is a legal target, your own permanent isn't" {
+  # Ruling: "any permanent an opponent controls".
+  battlefield A: "Dovin, Hand of Control", "Grizzly Bears"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Dovin, Hand of Control" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Dovin, Hand of Control" targeting "Forest"
+  run_to turn 1 end
+  assert counters "Dovin, Hand of Control" loyalty 4
+}
+scenario "D46 Dovin: an artifact creature costs one more, a creature nothing; yours are untaxed" {
+  battlefield A: "Dovin, Hand of Control", "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Shock"
+  hand B: "Ornithopter", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 B: wait
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Forest" 3
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 18
+}
+
+# Dragonskull Summit
+scenario "D46 Dragonskull Summit: under Blood Moon it enters untapped as a Mountain" {
+  # CR 614.12: what it would be on the battlefield decides; Blood Moon has
+  # taken its ability.
+  battlefield A: "Island", "Blood Moon"
+  hand A: "Dragonskull Summit", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dragonskull Summit"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "D46 Dragonskull Summit: an Island that is a Swamp too will do" {
+  battlefield A: "Island"
+  battlefield B: "Urborg, Tomb of Yawgmoth"
+  hand A: "Dragonskull Summit"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dragonskull Summit"
+  run_to turn 1 postcombat_main
+  assert untapped "Dragonskull Summit"
+}
+
+# Dreadhorde Arcanist
+scenario "D46 Dreadhorde Arcanist: power raised before it attacks" {
+  battlefield A: "Dreadhorde Arcanist", "Forest"
+  graveyard A: "Divination"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Dreadhorde Arcanist"
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Divination"
+  assert life B 16
+}
+scenario "D46 Dreadhorde Arcanist: power lowered in response makes the target illegal" {
+  battlefield A: "Dreadhorde Arcanist"
+  battlefield B: "Swamp"
+  graveyard A: "Shock"
+  hand B: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Shock"
+  turn 1 declare_attackers B: cast "Disfigure" targeting "Dreadhorde Arcanist" in response to trigger "Dreadhorde Arcanist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life B 20
+}
+scenario "D46 Dreadhorde Arcanist: killed in response, its last power counts" {
+  # Ruling: "use its power as it last existed on the battlefield".
+  battlefield A: "Dreadhorde Arcanist"
+  battlefield B: "Mountain"
+  graveyard A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Shock"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Dreadhorde Arcanist" in response to trigger "Dreadhorde Arcanist"
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dreadhorde Arcanist"
+  assert exile A contains "Shock"
+  assert life B 18
+}
+scenario "D46 Dreadhorde Arcanist: declined, the card stays in the graveyard" {
+  battlefield A: "Dreadhorde Arcanist"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Shock"
+  turn 1 declare_attackers A: decline "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life B 19
+}
+scenario "D46 Dreadhorde Arcanist: countered, the spell is exiled" {
+  # "If that spell would be put into your graveyard, exile it instead."
+  battlefield A: "Dreadhorde Arcanist"
+  battlefield B: 2 "Island"
+  graveyard A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Shock"
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  turn 1 declare_attackers B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert life B 19
+}
+scenario "D46 Dreadhorde Arcanist: a mandatory additional cost is paid" {
+  # Ruling: "If the card has any mandatory additional costs, you must pay
+  # those". Bone Splinters: sacrifice a creature.
+  battlefield A: "Dreadhorde Arcanist", "Ornithopter"
+  battlefield B: "Serra Angel"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Bone Splinters"
+  turn 1 declare_attackers A: cast "Bone Splinters" targeting "Serra Angel"
+  answer A: "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Serra Angel"
+  assert exile A contains "Bone Splinters"
+}
+scenario "D46 Dreadhorde Arcanist: X is 0" {
+  # Ruling: "you must choose 0 as the value of X".
+  battlefield A: "Dreadhorde Arcanist", 5 "Mountain"
+  graveyard A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  turn 1 A: trigger "Dreadhorde Arcanist" targeting "Blaze"
+  turn 1 declare_attackers A: cast "Blaze" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped_count "Mountain" 0
+  assert exile A contains "Blaze"
+}
+scenario "D46 Dreadhorde Arcanist: not an opponent's card" {
+  battlefield A: "Dreadhorde Arcanist"
+  graveyard B: "Shock"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Arcanist"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert life B 19
+}
+
+# Dreadhorde Butcher
+scenario "D46 Dreadhorde Butcher: damage to a planeswalker counts; haste" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Dreadhorde Butcher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreadhorde Butcher"
+  turn 1 A: attack "Dreadhorde Butcher" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert counters "Dreadhorde Butcher" +1/+1 1
+}
+scenario "D46 Dreadhorde Butcher: damage to a creature gives no counter" {
+  battlefield A: "Dreadhorde Butcher" with 3 +1/+1
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreadhorde Butcher"
+  turn 1 B: block "Dreadhorde Butcher" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Dreadhorde Butcher" +1/+1 3
+}
+scenario "D46 Dreadhorde Butcher: its last power, pumped, to any target" {
+  # Ruling: its last known existence on the battlefield is checked.
+  battlefield A: "Dreadhorde Butcher", "Forest", 3 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Giant Growth", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Dreadhorde Butcher"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Dreadhorde Butcher"
+  turn 1 A: trigger "Dreadhorde Butcher" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+scenario "D46 Dreadhorde Butcher: power below 0 deals nothing" {
+  # Ruling: "If its power was 0 or less, the ability resolves with no effect."
+  battlefield A: "Dreadhorde Butcher"
+  battlefield B: "Swamp"
+  hand B: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Disfigure" targeting "Dreadhorde Butcher"
+  turn 1 A: trigger "Dreadhorde Butcher" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dreadhorde Butcher"
+  assert life B 20
+}
+
+# Dream Beavers
+scenario "D46 Dream Beavers: no target is needed; the card may stay on top" {
+  battlefield A: "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  library A: "Shock", "Forest"
+  hand A: "Dream Beavers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream Beavers"
+  turn 1 A: scry none
+  turn 3 A: attack "Dream Beavers"
+  run_to turn 3 postcombat_main
+  assert life A 21
+  assert life B 18
+  assert hand A contains "Shock"
+}
