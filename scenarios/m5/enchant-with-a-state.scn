@@ -1,0 +1,53 @@
+# An enchant ability that asks for a state of the creature ("modified", a mana
+# value) is judged by it as long as the Aura is attached (CR 303.4c, 704.5m).
+
+scenario "Lion Umbra: on the opponent's creature it falls off with the Equipment" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Lion Umbra", "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lion Umbra" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 8 6
+  turn 1 A: cast "Naturalize" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lion Umbra"
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Lion Umbra: on the opponent's creature it falls off when the last counter goes" {
+  battlefield A: "Lion Umbra" on "Hill Giant", "Vampire Hexmage"
+  battlefield B: "Hill Giant" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lion Umbra"
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Lion Umbra: on your own creature it is itself the modification" {
+  battlefield A: 4 "Forest", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Lion Umbra", "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lion Umbra" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Naturalize" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lion Umbra"
+  assert pt "Hill Giant" 6 6
+}
+
+scenario "Threads of Disloyalty: the enchanted creature's mana value becomes 4" {
+  # Grizzly Bears becomes a copy of Hill Giant, so the Aura falls off and its
+  # control effect ends.
+  battlefield A: "Threads of Disloyalty" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Island", "Forest"
+  hand B: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Threads of Disloyalty"
+  assert battlefield A count 0
+  assert battlefield B contains 2 "Hill Giant"
+}
