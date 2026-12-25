@@ -11055,8 +11055,10 @@ pub fn targeting(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> String) 
 /// "Goblin or Orc you control", "another Wolf or Werewolf", "Elf or
 /// Soldier creature": qualifiers printed once apply to both sides of an
 /// `or`. Parsing shares them out (this); printing factors them back
-/// (`factor_qualifiers`).
-pub fn share_qualifiers(base: &mut Filter, alt: &mut Filter) {
+/// (`factor_qualifiers`). An alternative with an article of its own
+/// ("another creature or an artifact") takes nothing from what comes
+/// before the first side.
+pub fn share_qualifiers(base: &mut Filter, alt: &mut Filter, own_article: bool) {
     if base.who.is_none() && alt.who.is_some() {
         base.who = alt.who;
         base.dont_control = alt.dont_control;
@@ -11069,9 +11071,6 @@ pub fn share_qualifiers(base: &mut Filter, alt: &mut Filter) {
     {
         base.types.clone_from(&alt.types);
     }
-    if base.relation == Relation::Other && alt.relation == Relation::Any {
-        alt.relation = Relation::Other;
-    }
     // "each Frog, Rabbit, Raccoon, or Squirrel you control that entered
     // the battlefield this turn" (Oakhollow Village): every side entered
     // this turn, as every side is controlled by you.
@@ -11079,6 +11078,72 @@ pub fn share_qualifiers(base: &mut Filter, alt: &mut Filter) {
         base.status.entered_this_turn = true;
         base.entered_long = alt.entered_long;
     }
+    // What is printed before the first side is said of every side after
+    // it, up to one with an article of its own.
+    let mut side = (!own_article).then_some(alt);
+    while let Some(alt) = side {
+        if base.relation == Relation::Other && alt.relation == Relation::Any {
+            alt.relation = Relation::Other;
+        }
+        if leads(base, alt) && states(alt) == States::default() && alt.status.token.is_none() {
+            let of = states(base);
+            alt.tapped = of.tapped;
+            alt.attacking |= of.attacking;
+            alt.blocking |= of.blocking;
+            if of.nontoken {
+                alt.status.token = Some(false);
+            }
+        }
+        if leads_basic(base, alt) {
+            alt.supertypes.clone_from(&base.supertypes);
+        }
+        if alt.alt_article {
+            break;
+        }
+        side = alt.or.as_deref_mut();
+    }
+}
+
+/// The states an adjective before the first side of an `or` gives every
+/// side: "untapped Mount or Vehicle", "attacking Kithkin or Elf",
+/// "nontoken Elf or Berserker". ("token" isn't one: "that's a token or a
+/// Rabbit".)
+#[derive(PartialEq, Eq, Default)]
+struct States {
+    tapped: Option<bool>,
+    attacking: bool,
+    blocking: bool,
+    nontoken: bool,
+}
+
+fn states(f: &Filter) -> States {
+    States {
+        tapped: f.tapped,
+        // "creature that's attacking" names it after its own noun.
+        attacking: f.attacking && !f.attacking_late,
+        blocking: f.blocking,
+        nontoken: f.status.token == Some(false),
+    }
+}
+
+/// Whether an adjective before `base` is read as said of `alt` too: `alt`
+/// is a subtype ("untapped creature or Treasure"). Card types repeat it
+/// ("tapped artifact, or tapped creature", Nahiri, the Harbinger) or are
+/// one filter ("untapped artifact or creature").
+fn leads(base: &Filter, alt: &Filter) -> bool {
+    !alt.subtypes.is_empty()
+        && !(base.subtypes.is_empty() && base.types.is_empty() && base.any_types.is_empty())
+}
+
+/// "basic Forest or Plains card": both are basic. (A "basic land card or
+/// Gate card" has a noun of its own on each side.)
+fn leads_basic(base: &Filter, alt: &Filter) -> bool {
+    base.supertypes == [Supertype::Basic]
+        && alt.supertypes.is_empty()
+        && base.types.is_empty()
+        && alt.types.is_empty()
+        && !base.subtypes.is_empty()
+        && !alt.subtypes.is_empty()
 }
 
 /// The filter without "other", on each side of an `or` ("another Wolf or
@@ -11121,8 +11186,31 @@ pub fn factor_qualifiers(base: &Filter, alt: &Filter) -> (Filter, Filter) {
     }
     // The relation prints once, before the first side ("another Wolf or
     // Werewolf"), however the caller printed it.
-    if a.relation == Relation::Other && b.relation == Relation::Other {
-        a.relation = Relation::Any;
+    // So do the states before it ("untapped Mount or Vehicle").
+    let mut side = Some(&mut a);
+    while let Some(alt) = side {
+        if alt.relation == Relation::Other && b.relation == Relation::Other {
+            alt.relation = Relation::Any;
+        }
+        let of = states(alt);
+        if !base.alt_article && leads(&b, alt) && of == states(&b) && of != States::default() {
+            alt.tapped = None;
+            alt.attacking = false;
+            alt.blocking = false;
+            if alt.status.token == Some(false) {
+                alt.status.token = None;
+            }
+        }
+        if !base.alt_article && alt.supertypes == b.supertypes {
+            let own = std::mem::take(&mut alt.supertypes);
+            if !leads_basic(&b, alt) {
+                alt.supertypes = own;
+            }
+        }
+        if alt.alt_article {
+            break;
+        }
+        side = alt.or.as_deref_mut();
     }
     (b, a)
 }
