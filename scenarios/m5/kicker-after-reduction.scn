@@ -1,0 +1,34 @@
+# CR 601.2f: the total cost is the mana cost plus additional costs, then less
+# reductions: a kicked Burst Lightning ({R} and {4}) costs {3}{R} with a Ruby
+# Medallion, though its {R} alone can't be reduced.
+
+scenario "Ruby Medallion: reduces a kicker cost" {
+  battlefield A: "Ruby Medallion", 4 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Ruby Medallion: three Mountains don't kick Burst Lightning" {
+  battlefield A: "Ruby Medallion", 3 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Buyback {5} on {U}: {4}{U}.
+scenario "Sapphire Medallion: reduces a buyback cost" {
+  battlefield A: "Sapphire Medallion", 5 "Island"
+  battlefield B: "Memnite"
+  hand A: "Whispers of the Muse"
+  library A: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whispers of the Muse" kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Whispers of the Muse"
+}

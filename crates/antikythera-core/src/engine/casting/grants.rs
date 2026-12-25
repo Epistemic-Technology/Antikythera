@@ -125,7 +125,7 @@ impl GameState {
             if zone == Some(Zone::Graveyard) {
                 let chars = match face {
                     Some(f) => self.printed(f),
-                    None => self.base_characteristics(o),
+                    None => self.zone_characteristics(card, o),
                 };
                 for (who, f, r) in &self.grave_turn_grants {
                     if *who == p && f.matches(card, o.owner, &chars, None, Some(p)) {
@@ -575,6 +575,142 @@ impl GameState {
         way
     }
 
+    /// The retrace or jump-start a grant gives `card`, as the rider of a
+    /// spell cast by it that pays another cost too (`grave_cast_spells`).
+    pub(in crate::engine) fn discard_way_rider(&self, card: ObjId) -> Option<GraveRider> {
+        match self.granted_discard_way(card)? {
+            AltCast::Retrace => Some(GraveRider {
+                retrace: true,
+                ..GraveRider::default()
+            }),
+            AltCast::JumpStart => Some(GraveRider {
+                jump_start: true,
+                exile: true,
+                ..GraveRider::default()
+            }),
+            _ => None,
+        }
+    }
+
+    /// What lets `p` cast the graveyard card `card` (as `face`) for an
+    /// alternative cost of its own (CR 118.9), with what that adds: "You
+    /// may cast this card from your graveyard" given until end of turn, a
+    /// permission, or a retrace or jump-start given it, whose discard is an
+    /// additional cost (CR 118.9d). Flashback and escape are alternative
+    /// costs themselves, so they give none.
+    pub(in crate::engine) fn alternative_permission(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) -> Option<GraveRider> {
+        let o = self.objects.get(card)?;
+        if o.zone != Zone::Graveyard || o.owner != p {
+            return None;
+        }
+        if self.granted_graveyard_cast.contains(&card) {
+            return Some(GraveRider::default());
+        }
+        if !self.card_grants_live() {
+            return None;
+        }
+        self.grave_permission_as(p, card, face)
+            .cloned()
+            .or_else(|| self.discard_way_rider(card))
+    }
+
+    /// The options to cast the graveyard card `id` for its own alternative
+    /// costs, by what lets `p` cast it from there
+    /// (`alternative_permission`).
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::engine) fn graveyard_alt_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        if !def.other_casts || def.is_land() || def.layout == crate::card::Layout::Split {
+            return;
+        }
+        let mut ways = Vec::new();
+        self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
+        ways.retain(|c| {
+            let Some(way) = self.way_of(p, c) else {
+                return false;
+            };
+            // CR 601.3e: judged as the spell it would be (the prototype).
+            !options.contains(c)
+                && self
+                    .alternative_permission(p, id, way.face)
+                    .is_some_and(|r| {
+                        let own = match c {
+                            Choice::CastAlt(_) => def.alt_cost.as_ref().map(|a| &a.cost),
+                            _ => None,
+                        };
+                        self.additional_payable(p, &r.cost(), id)
+                            && self.discards_together(p, id, &r, own.unwrap_or(&def.additional))
+                    })
+        });
+        options.append(&mut ways);
+    }
+
+    /// Whether the graveyard card `id`, given retrace or jump-start, is cast
+    /// by it as its rider (`discard_way_rider`), the card having an
+    /// additional cost of its own that the spell pays as from the hand.
+    pub(in crate::engine) fn retraced_beside(&self, id: ObjId, def: &crate::card::CardDef) -> bool {
+        (def.additional != Cost::default() || def.additional_or.is_some())
+            && matches!(
+                self.granted_discard_way(id),
+                Some(AltCast::Retrace | AltCast::JumpStart)
+            )
+    }
+
+    /// Whether `p`'s hand has cards enough for both the card `r` discards
+    /// (retrace's land, jump-start's) and those `own` asks for.
+    fn discards_together(&self, p: PlayerId, id: ObjId, r: &GraveRider, own: &Cost) -> bool {
+        let c = r.cost();
+        if c.discard == 0 || own.discard == 0 {
+            return true;
+        }
+        let mut all = self.discard_candidates(p, c.discard_filter.as_ref(), id);
+        for o in self.discard_candidates(p, own.discard_filter.as_ref(), id) {
+            if !all.contains(&o) {
+                all.push(o);
+            }
+        }
+        all.len() >= (c.discard + own.discard) as usize
+    }
+
+    /// Of `cands`, the cards that may be chosen for `spell`'s own cost, a
+    /// card left for the retrace or jump-start it is cast by (CR 601.2h:
+    /// every cost is paid).
+    pub(in crate::engine) fn keep_retrace_discard(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        cands: &mut Vec<ObjId>,
+    ) {
+        if self.grave_cast_spells.is_empty() {
+            return;
+        }
+        let Some(c) = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, r)| *s == spell && (r.retrace || r.jump_start))
+            .map(|(_, r)| r.cost())
+        else {
+            return;
+        };
+        let theirs = self.discard_candidates(p, c.discard_filter.as_ref(), spell);
+        if let [only] = theirs.as_slice() {
+            cands.retain(|id| id != only);
+        }
+    }
+
     fn granted_cost<'a>(
         &'a self,
         card: ObjId,
@@ -707,6 +843,7 @@ impl GameState {
             {
                 options.push(Choice::CastPermitted(id));
             }
+            self.graveyard_alt_options(p, id, def, sorcery_timing, sources, changers, options);
             if options.contains(&Choice::Cast(id)) {
                 continue;
             }
@@ -714,6 +851,7 @@ impl GameState {
             // graveyard using their sneak abilities." (Ninja Teen).
             if self.step == crate::turn::Step::DeclareBlockers
                 && self.granted_sneak(id).is_some()
+                && !options.contains(&Choice::CastSneak(id))
                 && self.sneak_castable(p, def, id, sources)
             {
                 options.push(Choice::CastSneak(id));
@@ -770,6 +908,17 @@ impl GameState {
                         .is_empty()
                 };
                 if none {
+                    continue;
+                }
+                // CR 601.2f: the card's own additional cost is paid too.
+                if self.retraced_beside(id, def) {
+                    if self
+                        .discard_way_rider(id)
+                        .is_some_and(|r| self.discards_together(p, id, &r, &def.additional))
+                        && self.castable(p, def, id, sorcery_timing, sources, changers)
+                    {
+                        options.push(Choice::Cast(id));
+                    }
                     continue;
                 }
                 if self.granted_castable(
@@ -842,22 +991,6 @@ impl GameState {
                 )
             {
                 options.push(Choice::Cast(id));
-            }
-            // CR 118.9a: for an alternative cost of its own, when the
-            // permission covers the spell it would be (Lurrus).
-            if open
-                && def.other_casts
-                && self
-                    .grave_permission(p, id)
-                    .is_some_and(|r| self.additional_payable(p, &r.cost(), id))
-            {
-                let from = options.len();
-                self.own_way_options(p, id, false, sorcery_timing, sources, changers, options);
-                let own = options.split_off(from);
-                options.extend(own.into_iter().filter(|c| {
-                    self.way_of(p, c)
-                        .is_some_and(|w| self.grave_permission_as(p, id, w.face).is_some())
-                }));
             }
             // CR 715.3a, 720.3a, 709.3a: its Adventure, its Omen or one
             // half, when the permission covers that spell (an aftermath
@@ -1011,7 +1144,7 @@ impl GameState {
         if o.owner != p || o.zone != Zone::Command {
             return None;
         }
-        let chars = self.base_characteristics(o);
+        let chars = self.zone_characteristics(card, o);
         self.card_grants_in_force()
             .find(|(src, who, a, g)| {
                 *who == p

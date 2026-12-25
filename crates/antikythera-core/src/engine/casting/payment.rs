@@ -1252,9 +1252,9 @@ impl GameState {
     pub(in crate::engine) fn kicker_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(k) = &def.kicker else {
+        if def.kicker.is_none() {
             return false;
-        };
+        }
         // Two kickers are chosen together (`kicker2_options`).
         if def.kicker2.is_some() {
             return false;
@@ -1278,9 +1278,25 @@ impl GameState {
         // 118.9), not its mana cost.
         // "Kicker {X}. X can't be 0." (Thieving Skydiver): X of 1 at least.
         let x = u32::from(def.kicker_x_nonzero);
-        let mut req = self.spell_requirements(spell, x);
-        req.add(&k.requirements(x));
+        let req = self.requirements_with(spell, x, |c| c.set_kicked(true));
         self.kicker_req_payable(o.controller, spell, req)
+    }
+
+    /// `spell_requirements` for `spell` (being cast) with one more optional
+    /// cost chosen by `choose`: CR 601.2f adds every additional cost before
+    /// any reduction, so a reduction the mana cost has no generic mana for
+    /// (Ruby Medallion and Burst Lightning's {R}) comes off the kicker.
+    /// Flashback pays them too (CR 702.34a replaces the mana cost only).
+    fn requirements_with(
+        &self,
+        spell: ObjId,
+        x: u32,
+        choose: impl FnOnce(&mut crate::state::CastInfo),
+    ) -> ManaRequirement {
+        let cast = self.objects[spell].cast;
+        let mut basis = self.spell_basis(spell, x, cast.other_cost(), cast.mode());
+        choose(&mut basis.cast);
+        self.cost_of(&basis, &self.cost_changers())
     }
 
     /// `kicked_payable` for `req`, `spell`'s cost with a kicker, less the
@@ -1316,9 +1332,9 @@ impl GameState {
     pub(in crate::engine) fn buyback_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(b) = &def.buyback else {
+        if def.buyback.is_none() {
             return false;
-        };
+        }
         if let Some(f) = def.buyback_sacrifice.as_deref()
             && self.sacrifice_candidates(o.controller, f, spell).len()
                 < usize::from(def.buyback_sacrifices.max(1))
@@ -1332,8 +1348,7 @@ impl GameState {
         {
             return false;
         }
-        let mut req = self.spell_requirements(spell, 0);
-        req.add(&b.requirements(0));
+        let req = self.requirements_with(spell, 0, |c| c.set_bought_back(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1342,11 +1357,10 @@ impl GameState {
     pub(in crate::engine) fn offspring_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = &def.offspring else {
+        if def.offspring.is_none() {
             return false;
-        };
-        let mut req = self.spell_requirements(spell, 0);
-        req.add(&c.requirements(0));
+        }
+        let req = self.requirements_with(spell, 0, |c| c.set_offspring(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1357,19 +1371,12 @@ impl GameState {
     pub(in crate::engine) fn kicker2_options(&self, spell: ObjId) -> Vec<u32> {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
+        if def.kicker.is_none() || def.kicker2.is_none() {
             return Vec::new();
-        };
-        let base = self.spell_requirements(spell, 0);
+        }
         let mut out = vec![0];
         for mask in 1..=3u32 {
-            let mut req = base;
-            if mask & 1 != 0 {
-                req.add(&k1.requirements(0));
-            }
-            if mask & 2 != 0 {
-                req.add(&k2.requirements(0));
-            }
+            let req = self.requirements_with(spell, 0, |c| c.set_kicks(mask));
             if self.kicker_req_payable(o.controller, spell, req) {
                 out.push(mask);
             }
@@ -1382,14 +1389,12 @@ impl GameState {
     pub(in crate::engine) fn multikicker_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = &def.multikicker else {
+        if def.multikicker.is_none() {
             return 0;
-        };
-        let one = c.requirements(0);
-        let mut req = self.spell_requirements(spell, 0);
+        }
         let mut n = 0;
         while n < 15 {
-            req.add(&one);
+            let req = self.requirements_with(spell, 0, |c| c.set_kicks(n + 1));
             if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
             }
@@ -1403,12 +1408,9 @@ impl GameState {
     pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = self.replicate_cost(spell) else {
+        if self.replicate_cost(spell).is_none() {
             return 0;
-        };
-        let c = &c;
-        let one = c.requirements(0);
-        let mut req = self.spell_requirements(spell, 0);
+        }
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
@@ -1416,7 +1418,7 @@ impl GameState {
             e => (self.player(o.controller).energy / u32::from(e)).min(15),
         };
         while n < cap {
-            req.add(&one);
+            let req = self.requirements_with(spell, 0, |c| c.set_replicated(n + 1));
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
             }
