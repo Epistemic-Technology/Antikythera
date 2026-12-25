@@ -2054,6 +2054,7 @@ Burning Prophet	template-reproducible	r:15d3360f,r:7cae29a1	0
 Burning Shield Askari	template-reproducible	r:8e7f2214	0	
 Burning Sun Cavalry	template-reproducible		1	
 Burning Sun's Avatar	template-reproducible	r:5bc05905?	0	
+Burning Wish	template		1	Cunning Wish
 Burning-Fist Minotaur	template-reproducible	r:7cae29a1	0	
 Burning-Tree Bloodscale	template-reproducible	r:8012c187	1	
 Burning-Tree Emissary	template-reproducible	r:2e6b8c07	0	
@@ -3162,6 +3163,7 @@ Crucible of the Spirit Dragon	template-reproducible	r:eb0eb2a5	1
 Crude Bent Blade	template-reproducible	r:5d9e76b3	0	
 Cruel Administrator	template-reproducible		1	
 Cruel Alliance	template-reproducible	r:9219595b	1	
+Cruel Bargain	template	r:7d2c16e7	1	
 Cruel Calculations	template-reproducible		1	
 Cruel Celebrant	template-reproducible		1	
 Cruel Deceiver	template-reproducible	r:8fa965f6	2	
@@ -5511,6 +5513,7 @@ Flinthoof Boar	template-reproducible	r:8e7f2214	0
 Flip the Switch	template-reproducible	r:a81e05b0,r:b161ad16	0	
 Flitterstep Eidolon	template-reproducible		0	
 Flock Impostor	template-reproducible	r:7cda0441	0	
+Flockchaser Phantom	template		1	
 Flood	template-reproducible	r:c6bc913f	0	
 Flood of Recollection	template-reproducible	r:7cda0441,r:9219595b	0	
 Floodbringer	template-reproducible	r:c6bc913f	0	
@@ -6200,6 +6203,7 @@ Give // Take	template-reproducible	r:eb0eb2a5	1	Take
 Give In to Violence	template-reproducible	r:7cae29a1	0	
 Gix's Caress	template-reproducible	r:c5c5d466	0	
 Gixian Puppeteer	template-reproducible	r:ee0972f7,r:fa01f2f4	0	
+Glacial Chasm	template	r:fed4528f	2	Inner Sanctum; Solitary Confinement
 Glacial Crasher	template-reproducible		1	
 Glacial Crevasses	template-reproducible		1	
 Glacial Floodplain	template-reproducible		0	
@@ -7701,6 +7705,7 @@ Infectious Bloodlust	template-reproducible		2
 Infectious Horror	template-reproducible	r:ee0972f7	0	
 Infectious Host	template-reproducible	r:ee0972f7	0	
 Infernal Captor	template-reproducible	r:04634474,r:8e7f2214,r:c6bc913f	0	
+Infernal Contract	template	r:7d2c16e7	1	
 Infernal Grasp	template-reproducible	r:8fa965f6,r:ee0972f7	0	
 Infernal Plunge	template-reproducible	r:2e6b8c07	0	
 Infernal Scarring	template-reproducible	r:7d2c16e7	0	
@@ -8185,6 +8190,7 @@ Karn Liberated	template-reproducible	r:9219595b	2
 Karn's Bastion	template-reproducible	r:98a33a37	0	
 Karn's Sylex	template-reproducible	r:8fa965f6	1	
 Karn, Argent Defender	template-reproducible		1	
+Karn, Silver Golem	template	r:7cae29a1	1	Karn's Touch
 Karn, the Great Creator	template-reproducible		2	
 Karok Wrangler	template-reproducible	r:eb0eb2a5	0	
 Karoo	template-reproducible	r:2e6b8c07	1	
@@ -8924,6 +8930,7 @@ Living Tempest	template-reproducible		0
 Living Totem	template-reproducible	r:eb0eb2a5	0	
 Living Twister	template-reproducible	r:5bc05905,r:a8066de1	0	
 Living Wall	template-reproducible	r:6c869fe0	0	
+Living Wish	template		1	Golden Wish
 Lizard Blades	template-reproducible		0	
 Lizard Warrior	template-reproducible		0	
 Llanowar Augur	template-reproducible	r:7cae29a1	0	
@@ -10026,6 +10033,7 @@ Morgue Toad	template-reproducible	r:2e6b8c07	0
 Morgul-Knife Wound	template-reproducible	r:9219595b	0	
 Moria Marauder	template-reproducible		1	
 Moria Scavenger	template-reproducible	r:7d2c16e7?	1	
+Morinfen	template		1	Dystopia
 Moriok Reaver	template-reproducible		0	
 Moriok Rigger	template-reproducible		1	
 Moriok Scavenger	template-reproducible	r:7cda0441	0	
@@ -11482,6 +11490,7 @@ Portcullis Vine	template-reproducible		1
 Portent Tracker	template-reproducible	r:c6bc913f	1	
 Portent of Betrayal	template-reproducible	r:04634474,r:15d3360f,r:8e7f2214,r:c6bc913f	0	
 Portent of Calamity	template-reproducible		1	
+Possessed Aven	template		1	Possessed Centaur
 Possessed Goat	template-reproducible		1	
 Possessed Skaab	template-reproducible	r:7cda0441	0	
 Possibility Technician	template-reproducible		1	
@@ -11775,6 +11784,7 @@ Pyramid of the Pantheon	template-reproducible	r:867da585,r:d332ab6e,r:eb0eb2a5	0
 Pyre Charger	template-reproducible	r:7cae29a1	0	
 Pyre Hound	template-reproducible	r:eb0eb2a5	0	
 Pyre Spawn	template-reproducible	r:5bc05905	0	
+Pyre Zombie	template	r:5bc05905	1	Ghastly Remains
 Pyre of Heroes	template-reproducible		1	
 Pyreheart Wolf	template-reproducible	r:8e7f2214	0	
 Pyreswipe Hawk	template-reproducible		2	
@@ -16563,6 +16573,7 @@ Tunnel Tipster	template-reproducible		1
 Tunneler Wurm	template-reproducible	r:6c869fe0	0	
 Tunneling Geopede	template-reproducible	r:5bc05905	0	
 Tura Kennerüd, Skyknight	template-reproducible	r:b161ad16	0	
+Turbulent Crater	template		1	Turbulent Fen
 Turn // Burn	template-reproducible	r:5bc05905	1	Turn
 Turn Against	template-reproducible	r:04634474,r:8e7f2214,r:c6bc913f	0	
 Turn Aside	template-reproducible	r:a81e05b0	0	
