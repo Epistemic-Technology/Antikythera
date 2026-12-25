@@ -253,13 +253,6 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
-- **A permanent with a tap mana ability and a sacrifice mana ability gives
-  only one of them to a spell.** Payment doesn't tap it for mana and then
-  sacrifice it for more (CR 601.2g, 605.3a): Tooth of Ramos alone can't cast
-  White Knight. `ability_plan`, `plan_with_abilities` in ability_mana.rs.
-  Tooth, Eye, Skull and Horn of Ramos. Heart of Ramos, written `activated {T}:
-  add {R}`, can be tapped and then sacrificed by hand, but payment alone still
-  uses one.
 - **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
   deals 2 damage to that player unless they pay {2}`, "they" is taken as the
   clause's subject, the enchantment (CR 118.12a). `unless that player pays
