@@ -3743,13 +3743,16 @@ impl GameState {
         }
         self.end_together(together);
         self.shuffle_library(p);
+        // Tokens among them count, but aren't cards to shuffle or reveal
+        // (the ruling; CR 111.7).
         let revealed: Vec<ObjId> = self
             .player(p)
             .library
             .iter()
             .rev()
-            .take(n)
             .copied()
+            .filter(|id| self.objects[*id].kind != ObjKind::Token)
+            .take(n)
             .collect();
         for id in &revealed {
             let def = self.objects[*id].def;
