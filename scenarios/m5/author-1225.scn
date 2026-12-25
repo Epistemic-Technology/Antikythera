@@ -1,0 +1,221 @@
+# The twelve cards `aky-cards author --format legacy --write` wrote on
+# 2026-12-25.
+
+scenario "Burning Wish: a sorcery from outside the game, and Burning Wish is exiled" {
+  battlefield A: 2 "Mountain"
+  hand A: "Burning Wish"
+  sideboard A: "Lightning Bolt", "Divination"
+  turn 1 A: cast "Burning Wish"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert hand A count 1
+  assert known B "Divination"
+  assert exile A contains "Burning Wish"
+}
+
+# "You may put a card you own from outside the game into your hand": not
+# revealed.
+scenario "Death Wish: the opponent doesn't learn the card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Death Wish"
+  sideboard A: "Divination"
+  turn 1 A: cast "Death Wish"
+  run_to turn 1 postcombat_main
+  assert unknown B "Divination"
+  assert hand A contains "Divination"
+}
+
+scenario "Living Wish: a land card may be chosen" {
+  battlefield A: 2 "Forest"
+  hand A: "Living Wish"
+  sideboard A: "Lightning Bolt", "Hill Giant", "Glacial Chasm"
+  turn 1 A: cast "Living Wish"
+  turn 1 A: choose "Glacial Chasm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Glacial Chasm"
+  assert hand A count 1
+  assert exile A contains "Living Wish"
+}
+
+# "You lose half your life, rounded up."
+scenario "Cruel Bargain: four cards for half the life, rounded up" {
+  battlefield A: 3 "Swamp"
+  life A 15
+  hand A: "Cruel Bargain"
+  turn 1 A: cast "Cruel Bargain"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert life A 7
+}
+
+scenario "Infernal Contract: four cards for half the life" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infernal Contract"
+  turn 1 A: cast "Infernal Contract"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert life A 10
+}
+
+# The Phantom has vigilance: it helps pay for the spell itself.
+scenario "Flockchaser Phantom: the next spell after its attack has convoke" {
+  battlefield A: "Flockchaser Phantom", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: attack "Flockchaser Phantom"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 15
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert tapped "Flockchaser Phantom"
+}
+
+scenario "Flockchaser Phantom: no convoke before it attacks" {
+  battlefield A: "Flockchaser Phantom", "Forest"
+  hand A: "Grizzly Bears"
+  illegal turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+}
+
+scenario "Gallifrey Council Chamber: any color for a Time Lord spell" {
+  battlefield A: "Gallifrey Council Chamber", "Forest", "Island"
+  hand A: "The Thirteenth Doctor"
+  turn 1 A: cast "The Thirteenth Doctor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Thirteenth Doctor"
+}
+
+scenario "Gallifrey Council Chamber: no colored mana for another spell" {
+  battlefield A: "Gallifrey Council Chamber"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Gallifrey Council Chamber surveils as it enters" {
+  hand A: "Gallifrey Council Chamber"
+  library A: "Shock", "Island"
+  turn 1 A: play "Gallifrey Council Chamber"
+  turn 1 A: surveil "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+}
+
+scenario "Glacial Chasm: a land is sacrificed, and damage to its controller is prevented" {
+  battlefield A: "Forest", "Hill Giant"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Glacial Chasm"
+  hand B: "Shock"
+  turn 1 A: play "Glacial Chasm"
+  turn 1 A: choose "Forest"
+  illegal turn 1 A: attack "Hill Giant"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Glacial Chasm"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Glacial Chasm: 2 life for each age counter" {
+  battlefield A: "Glacial Chasm" with 1 age
+  start turn 3 A upkeep
+  turn 3 A: accept "Glacial Chasm"
+  run_to turn 3 precombat_main
+  assert counters "Glacial Chasm" age 2
+  assert life A 16
+}
+
+scenario "Glacial Chasm: sacrificed if the upkeep isn't paid" {
+  battlefield A: "Glacial Chasm" with 1 age
+  start turn 3 A upkeep
+  turn 3 A: decline "Glacial Chasm"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Glacial Chasm"
+  assert life A 20
+}
+
+scenario "Morinfen: 1 life for each age counter" {
+  battlefield A: "Morinfen" with 2 age
+  start turn 3 A upkeep
+  turn 3 A: accept "Morinfen"
+  run_to turn 3 precombat_main
+  assert counters "Morinfen" age 3
+  assert life A 17
+}
+
+scenario "Karn, Silver Golem animates an artifact with its mana value" {
+  battlefield A: "Karn, Silver Golem", "Mind Stone", "Forest"
+  turn 1 A: activate "Karn, Silver Golem" targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" creature
+  assert is "Mind Stone" artifact
+  assert pt "Mind Stone" 2 2
+  run_to turn 2 upkeep
+  assert is not "Mind Stone" creature
+}
+
+scenario "Karn, Silver Golem gets -4/+4 when it's blocked" {
+  battlefield A: "Karn, Silver Golem"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Karn, Silver Golem"
+  turn 1 B: block "Karn, Silver Golem" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Karn, Silver Golem" 0 8
+  assert damage "Karn, Silver Golem" 3
+  assert damage "Hill Giant" 0
+}
+
+scenario "Possessed Aven with threshold: 4/4, black, destroys a blue creature" {
+  battlefield A: "Possessed Aven", 3 "Swamp"
+  battlefield B: "Wind Drake", "Hill Giant"
+  graveyard A: 7 "Island"
+  turn 1 A: activate "Possessed Aven" targeting "Wind Drake"
+  run_to turn 1 begin_combat
+  assert pt "Possessed Aven" 4 4
+  assert is "Possessed Aven" black
+  assert is not "Possessed Aven" blue
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "Possessed Aven without threshold is a blue 3/3" {
+  battlefield A: "Possessed Aven"
+  graveyard A: 6 "Island"
+  run_to turn 1 begin_combat
+  assert pt "Possessed Aven" 3 3
+  assert is "Possessed Aven" blue
+}
+
+scenario "Pyre Zombie returns to hand for {1}{B}{B}" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Pyre Zombie"
+  turn 1 A: accept "Pyre Zombie"
+  run_to turn 1 precombat_main
+  assert hand A contains "Pyre Zombie"
+  assert graveyard A count 0
+}
+
+scenario "Pyre Zombie: sacrificed for 2 damage" {
+  battlefield A: "Pyre Zombie", 3 "Mountain"
+  turn 1 A: activate "Pyre Zombie" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Pyre Zombie"
+}
+
+scenario "Turbulent Crater: tapped against seven lands" {
+  hand A: "Turbulent Crater"
+  battlefield A: 8 "Plains"
+  battlefield B: 7 "Plains"
+  turn 1 A: play "Turbulent Crater"
+  run_to turn 1 begin_combat
+  assert tapped "Turbulent Crater"
+}
+
+scenario "Turbulent Crater: untapped against eight lands" {
+  hand A: "Turbulent Crater"
+  battlefield B: 8 "Plains"
+  turn 1 A: play "Turbulent Crater"
+  run_to turn 1 begin_combat
+  assert untapped "Turbulent Crater"
+}

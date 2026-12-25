@@ -377,6 +377,7 @@ impl Engine {
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
+        state.set_up_in_first_draw = setup.step == Step::Draw && setup.turn_number == 1;
         // The turns each player has begun, taking turns in order with the
         // active player's being this one ("your first, second, or third
         // turn of the game").
@@ -869,6 +870,7 @@ impl GameState {
             loyalty_again: Vec::new(),
             replacement_sources: 0,
             drawn_before_draw_step: 0,
+            set_up_in_first_draw: false,
             control_sources: 0,
             control_effects: 0,
             entered_under: Vec::new(),
@@ -5006,9 +5008,9 @@ impl GameState {
             Step::Draw => {
                 // CR 103.8a: the starting player skips this step on their
                 // first turn (`end_step`); a game set up to start in it has
-                // no draw.
+                // no draw. An additional draw step that turn has one.
                 self.drawn_before_draw_step = self.tallied(crate::card::TurnEvent::Drew, active);
-                if !(self.turn_number == 1 && active == self.starting_player) {
+                if !std::mem::take(&mut self.set_up_in_first_draw) {
                     self.draw_n(active, 1);
                 }
                 self.give_priority(active);
@@ -5921,8 +5923,12 @@ impl GameState {
                 next = after;
             }
             // CR 103.8a: the starting player skips the draw step of their
-            // first turn; nothing triggers at its beginning.
+            // first turn; nothing triggers at its beginning. That is the
+            // draw step the turn has by itself: one an effect adds, as a
+            // step or in an additional beginning phase (CR 500.8, 500.9),
+            // happens.
             if added.is_none()
+                && self.resume_step.is_none()
                 && next == Step::Draw
                 && self.turn_number == 1
                 && self.active_player == self.starting_player
@@ -6353,7 +6359,7 @@ impl GameState {
                 let (p, turn) = (self.active_player, self.turn_number);
                 let objects = &self.objects;
                 self.attack_demands.retain_mut(|d| match d.span {
-                    DemandSpan::ThisTurn => false,
+                    DemandSpan::ThisTurn | DemandSpan::ThisCombat => false,
                     DemandSpan::UntilYourNextTurn => d.by != p,
                     DemandSpan::NextTurn => {
                         if d.started.is_some() {
@@ -6460,6 +6466,34 @@ mod tests {
         // 28-card decks, 7 drawn: the first player to run out draws on their
         // 22nd draw step.
         assert!(state.turn_number >= 40, "turn {}", state.turn_number);
+    }
+
+    /// CR 103.8a skips the draw step of the starting player's first turn:
+    /// the turn's own, not one an effect adds, as a step (CR 500.9) or in an
+    /// additional beginning phase (CR 500.8).
+    #[test]
+    fn an_additional_draw_step_on_the_first_turn_draws() {
+        let pool = Arc::new(test_pool());
+        for phase in [false, true] {
+            let mut e = Engine::new(pool.clone(), &config(&pool, 5));
+            while e.state().step != Step::PrecombatMain {
+                e.step(0).unwrap();
+            }
+            let p = e.state().active_player;
+            assert_eq!(e.state().turn_number, 1);
+            let library = |e: &Engine| e.state().players[p.index()].library.len();
+            let before = library(&e);
+            assert_eq!(before, 21, "no draw in the turn's own draw step");
+            if phase {
+                e.state.extra_phases.push(Step::Untap);
+            } else {
+                e.state.extra_steps.push(Step::Draw);
+            }
+            while e.state().turn_number == 1 {
+                e.step(0).unwrap();
+            }
+            assert_eq!(library(&e), before - 1, "phase: {phase}");
+        }
     }
 
     #[test]

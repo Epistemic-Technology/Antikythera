@@ -4,11 +4,10 @@
 
 /// Every subtype of CR 205.3g-m and 205.3q (not the planar types), sorted.
 /// Beyond the rules' lists: the Star Trek sets' creature types and
-/// Communicator, newer than the rules text in `data/cr`; Cloud and Chorus,
-/// printed on cards outside it; and `Time` and `Lord`, the two words of the
-/// type line's "Time Lord". A new set's types are added here, and to the
+/// Communicator, newer than the rules text in `data/cr`; and Cloud and
+/// Chorus, printed on cards outside it. A new set's types are added here, and to the
 /// core's `NONCREATURE_SUBTYPES` when they aren't creature types.
-const SUBTYPES: [&str; 510] = [
+const SUBTYPES: [&str; 509] = [
     "Adventure",
     "Advisor",
     "Aenar",
@@ -269,7 +268,6 @@ const SUBTYPES: [&str; 510] = [
     "Lobster",
     "Locus",
     "Lolth",
-    "Lord",
     "Lukka",
     "Manticore",
     "Map",
@@ -458,7 +456,7 @@ const SUBTYPES: [&str; 510] = [
     "Thrull",
     "Tibalt",
     "Tiefling",
-    "Time",
+    "Time Lord",
     "Tosk",
     "Tower",
     "Town",
@@ -633,6 +631,8 @@ mod tests {
         assert_eq!(in_filter("Goblins"), Some("Goblin"));
         assert_eq!(in_filter("Plains"), Some("Plains"));
         assert_eq!(in_filter("Xenagos"), Some("Xenagos"));
+        assert_eq!(in_filter("Time Lords"), Some("Time Lord"));
+        assert_eq!(in_filter("Time"), None);
         for (word, s) in [
             ("Plain", "Plains"),
             ("Elves", "Elf"),

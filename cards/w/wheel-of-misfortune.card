@@ -1,0 +1,6 @@
+card "Wheel of Misfortune" {
+  oracle_id 10aff3f6-8347-4e1b-b8e7-c204c9e46657
+  cost {2}{R}
+  type Sorcery
+  spell: whole numbers wheel
+}

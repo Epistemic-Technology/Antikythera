@@ -1,0 +1,6 @@
+card "Rites of Initiation" {
+  oracle_id 77aa591d-efb5-48b5-98aa-5c8912ede11b
+  cost {R}
+  type Instant
+  spell: whole discard any at random; each creature you control gets +1/+0 count each discarded this way
+}

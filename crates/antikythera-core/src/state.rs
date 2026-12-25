@@ -2544,6 +2544,10 @@ pub struct GameState {
     /// began, so "except the first one you draw in each of your draw
     /// steps" (Bard, King of Dale) knows the first (CR 504.1).
     pub drawn_before_draw_step: u32,
+    /// The game was set up to start in the draw step that the starting
+    /// player skips (CR 103.8a), so that step has no draw. Cleared as the
+    /// step begins.
+    pub set_up_in_first_draw: bool,
     /// Battlefield objects whose definition has a control-changing static
     /// ability (Control Magic), and stored effects with a control part;
     /// `sync_control` does nothing while both are zero.
@@ -10989,6 +10993,11 @@ impl GameState {
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
+                // `started` holds the combat's number in its turn.
+                crate::card::DemandSpan::ThisCombat => {
+                    d.created == self.turn_number
+                        && d.started == Some(u32::from(self.combats_this_turn))
+                }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
                 crate::card::DemandSpan::UntilYourNextTurn => true,
             };

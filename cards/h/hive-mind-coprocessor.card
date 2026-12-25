@@ -3,5 +3,5 @@ card "Hive Mind Coprocessor" {
   cost {4}{B}
   type Artifact Creature — Borg
   pt 4/4
-  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: you may pay 1 life; if you do, draw 1 cards }
+  static artifact creature you control: has ability { triggered whenever this deals combat damage to a player: you may pay 1 life; if you do, draw 1 cards }
 }

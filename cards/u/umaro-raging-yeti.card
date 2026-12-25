@@ -1,0 +1,12 @@
+card "Umaro, Raging Yeti" {
+  oracle_id 0f4350ad-dc44-4942-b097-e4033e29d659
+  cost {5}{R}
+  type Legendary Creature — Yeti Berserker
+  pt 6/6
+  keywords trample
+  triggered at beginning of your combat: choose one at random {
+    mode: each other creature you control gets +3/+0 and gains trample until end of turn
+    mode: discard hand then draw 4 cards
+    mode: this deals 5 damage to any target
+  }
+}

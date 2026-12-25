@@ -2,5 +2,5 @@ card "On the Shoulders of Giants" {
   oracle_id 8abb1be2-d02b-4a78-9fcb-d2c9102a840b
   cost {2}{U}
   type Enchantment
-  static Historic creature you control: has flying
+  static historic creature you control: has flying
 }

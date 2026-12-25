@@ -1,0 +1,6 @@
+card "Worldpurge" {
+  oracle_id 285ecbd5-ff7c-4919-ab0b-7fc05e5a0a0a
+  cost {4}{W/U}{W/U}{W/U}{W/U}
+  type Sorcery
+  spell: return all permanent to their owners' hands; whole keep seven; whole lose mana
+}

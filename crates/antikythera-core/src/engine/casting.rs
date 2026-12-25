@@ -6215,9 +6215,10 @@ impl GameState {
         fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
     ) -> bool {
         let main = self.objects[card].def;
+        let shown = self.before_resolution(card);
         let mut faces = self.effect_cast_faces(card);
         if faces.as_slice() == [main] {
-            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, card);
+            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown);
         }
         faces.retain(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f));
         if faces.is_empty() {
@@ -6225,7 +6226,7 @@ impl GameState {
         }
         let k = self.choose_mid(
             p,
-            DecisionKind::CastFromExile { card },
+            DecisionKind::CastFromExile { card: shown },
             vec![Choice::Accept, Choice::Decline],
         );
         if k != 0 {
@@ -6237,6 +6238,19 @@ impl GameState {
             .pending
             .push((p, card, alt));
         true
+    }
+
+    /// The object `card` was before the resolution under way moved it: a
+    /// decision is asked with the game as it was then, where the new object
+    /// (CR 400.7) doesn't exist yet and has no name.
+    fn before_resolution(&self, card: ObjId) -> ObjId {
+        let mut id = card;
+        for m in self.this_way.iter().flat_map(|log| log.moved.iter().rev()) {
+            if m.new == id {
+                id = m.old;
+            }
+        }
+        id
     }
 
     /// `offer_exile_cast_by`, the decision naming `shown` (the encoded card
@@ -7918,14 +7932,17 @@ impl GameState {
             let gone = self.player_mut(p).outside.remove(side);
             self.remove_from_game(gone);
         }
-        // CR 701.20a: revealed as it comes in.
         if top {
             let id = self.new_object(def, p, Zone::Library);
             self.player_mut(p).library.push(id);
         } else {
             let id = self.new_object(def, p, Zone::Hand);
             self.player_mut(p).hand.push(id);
-            self.emit(Event::Revealed { obj: id, def });
+            // "Reveal a sorcery card ...": every player knows it (CR
+            // 701.20a). "Put a card you own ..." (no filter) shows nothing.
+            if filter.is_some() {
+                self.reveal_in_hand(id);
+            }
         }
     }
 
@@ -10943,6 +10960,15 @@ impl GameState {
             // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
             ChoiceKind::RandomNumber { min, max } => {
                 return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
+            }
+            // "choose an opponent at random" (Ruhan of the Fomori).
+            ChoiceKind::RandomOpponent => {
+                let players: Vec<PlayerId> = self.players_in_game().filter(|q| *q != p).collect();
+                if players.is_empty() {
+                    return Chosen::None;
+                }
+                let k = rand::Rng::random_range(&mut self.rng, 0..players.len());
+                return Chosen::Player(players[k]);
             }
             ChoiceKind::Named(n) => (
                 DecisionKind::ChooseOption { def },
@@ -14421,6 +14447,9 @@ impl GameState {
             Effect::ExileAllGraveyards => self.exile_all_graveyards_effect(),
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
             Effect::CreateReplacementNext(r) => self.create_replacement_next_effect(ctx, r),
+            Effect::Whole { act, who } => self.whole_effect(ctx, *act, *who),
+            Effect::PickCards(p) => self.pick_cards_effect(ctx, p),
+            Effect::MovePicked { others, to } => self.move_picked_effect(ctx, *others, *to),
             Effect::EachPutsFromGraveyard { who, filter, count } => {
                 self.each_puts_from_graveyard_effect(ctx, *who, filter, *count);
             }
@@ -14699,7 +14728,11 @@ impl GameState {
                 self.flip_coin_effect(ctx, won, lost, *no_call);
             }
             Effect::Clash { won } => self.clash_effect(ctx, won),
-            Effect::RollDie { sides, rows } => self.roll_die_effect(ctx, *sides, rows),
+            Effect::RollDie {
+                sides,
+                modifier,
+                rows,
+            } => self.roll_die_effect(ctx, *sides, *modifier, rows),
             Effect::DiscardRandom { count, who } => self.discard_random_effect(ctx, *count, *who),
             Effect::DiscardChosen { .. } => self.discard_chosen_effect(ctx, effect),
             Effect::Sacrifice { what } => self.sacrifice_effect(ctx, *what),

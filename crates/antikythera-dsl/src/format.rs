@@ -4201,9 +4201,11 @@ impl Fmt {
                     DemandAim::You => "you",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
+                    DemandAim::Chosen => "chosen player",
                 };
                 let span = match span {
                     DemandSpan::ThisTurn => "this turn",
+                    DemandSpan::ThisCombat => "this combat",
                     DemandSpan::NextTurn => "next turn",
                     DemandSpan::UntilYourNextTurn => "until your next turn",
                 };
@@ -5015,7 +5017,57 @@ impl Fmt {
                 self.recipient(*who, t)
             ),
             Effect::LookAtHand { who } => format!("look at hand of {}", self.recipient(*who, t)),
-            Effect::RollDie { sides, .. } => format!("roll d{sides}"),
+            Effect::PickCards {
+                who,
+                from,
+                count,
+                may,
+                filter: f,
+            } => {
+                use antikythera_core::card::PickFrom;
+                let mut s = "pick".to_string();
+                if *may {
+                    s.push_str(" may");
+                }
+                if *count != 1 {
+                    let _ = write!(s, " {count}");
+                }
+                if let Some(f) = f {
+                    let _ = write!(s, " {} card", filter(f));
+                }
+                s.push_str(match from {
+                    PickFrom::YourGraveyard => " from your graveyard",
+                    PickFrom::TheirGraveyard => " from their graveyard",
+                    PickFrom::EachGraveyard => " from each graveyard",
+                    PickFrom::YourHand => " from your hand",
+                    PickFrom::Exiled => " from exiled",
+                    PickFrom::Revealed => " from revealed",
+                    PickFrom::Targets => " from targets",
+                });
+                let who = who.map_or_else(|| "opponent".to_string(), |w| self.recipient(w, t));
+                let _ = write!(s, " by {who}");
+                s
+            }
+            Effect::Whole { row, who } => {
+                let words = crate::whole::ROWS[usize::from(*row)].words;
+                match who {
+                    Some(w) => format!("whole {words} by {}", self.recipient(*w, t)),
+                    None => format!("whole {words}"),
+                }
+            }
+            Effect::MovePicked(i) => {
+                format!("picked {}", crate::ast::PICK_ACTS[usize::from(*i)].0)
+            }
+            Effect::RollDie {
+                sides, modifier, ..
+            } => {
+                use antikythera_core::card::DieModifier;
+                match modifier {
+                    None => format!("roll d{sides}"),
+                    Some(DieModifier::Plus(n)) => format!("roll d{sides} plus {}", num(*n)),
+                    Some(DieModifier::Minus(n)) => format!("roll d{sides} minus {}", num(*n)),
+                }
+            }
             Effect::FlipCoin => "flip coin".to_string(),
             Effect::FlipCoins(n) => format!("flip {n} coins"),
             Effect::FlipUntilLose => "flip coin until lose".to_string(),
@@ -9010,6 +9062,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::RingBearerPower => "ring-bearer power".to_string(),
         CountExpr::DungeonsCompletedNames => "differently named dungeons completed".to_string(),
         CountExpr::TheirGraveyard(f) => format!("their graveyard {}", filter(f)),
+        CountExpr::DieResult => "die result".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::FlipsWon => "flip you win".to_string(),
         CountExpr::FlipsYouWon => "flip you won".to_string(),
@@ -13567,6 +13620,7 @@ fn body(
                 line.clear();
                 for row in &rows {
                     let range = match row.hi {
+                        Some(0) => "0 or less".to_string(),
                         Some(hi) if hi == row.lo => format!("{hi}"),
                         Some(hi) => format!("{} to {hi}", row.lo),
                         None => format!("{} or more", row.lo),
@@ -17763,6 +17817,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
             None => "card type".to_string(),
         },
+        ChoiceKind::RandomOpponent => "opponent at random".to_string(),
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
@@ -17964,6 +18019,7 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }
         crate::ast::ModeHead::Exactly(n) => format!("choose {n}"),
+        crate::ast::ModeHead::Random => "choose one at random".to_string(),
         crate::ast::ModeHead::Characteristics { random } => if random {
             "choose one at random tokens"
         } else {

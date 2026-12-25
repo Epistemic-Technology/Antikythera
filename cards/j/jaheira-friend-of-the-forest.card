@@ -3,6 +3,6 @@ card "Jaheira, Friend of the Forest" {
   cost {2}{G}
   type Legendary Creature — Human Elf Druid
   pt 2/3
-  static Token you control: has ability { mana {G} }
+  static token you control: has ability { mana {G} }
   keywords choose a background
 }

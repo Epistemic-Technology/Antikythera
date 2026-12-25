@@ -1563,6 +1563,9 @@ impl P {
         if !of_choice && self.eat_words(&["creature", "you", "control", "attach"]) {
             return Ok(ChoiceKind::CreatureYouControlAttach);
         }
+        if !of_choice && self.eat_words(&["opponent", "at", "random"]) {
+            return Ok(ChoiceKind::RandomOpponent);
+        }
         if !of_choice && self.eat_word("opponent") {
             return Ok(ChoiceKind::Player { opponent: true });
         }
@@ -9400,6 +9403,8 @@ impl P {
             (ModeHead::Exactly(u8::try_from(*k).ok()?), 2)
         } else if w(1, "one") && w(2, "at") && w(3, "random") && w(4, "tokens") {
             (ModeHead::Characteristics { random: true }, 5)
+        } else if w(1, "one") && w(2, "at") && w(3, "random") {
+            (ModeHead::Random, 4)
         } else if w(1, "one") && w(2, "unchosen") && w(3, "this") && w(4, "turn") && w(5, "tokens")
         {
             (ModeHead::Characteristics { random: false }, 6)
@@ -12334,7 +12339,7 @@ impl P {
     }
 
     /// `result 1 to 9: <effects>`, `result 20: ...`, `result 20 or more:
-    /// ...`.
+    /// ...`, `result 0 or less: ...`.
     fn die_row(&mut self) -> R<DieRow> {
         self.expect_word("result")?;
         let lo = self.number()?;
@@ -12342,6 +12347,10 @@ impl P {
             Some(self.number()?)
         } else if self.eat_words(&["or", "more"]) {
             None
+        } else if lo == 0 {
+            // A result below 0 is read as 0.
+            self.expect_words(&["or", "less"])?;
+            Some(0)
         } else {
             Some(lo)
         };
@@ -13462,6 +13471,8 @@ impl P {
         if self.at_words(&["unless", "controller", "of", "that"])
             || self.at_words(&["unless", "its", "controller", "may"])
             || self.at_words(&["unless", "target", "opponent", "may"])
+            || self.at_words(&["unless", "that", "player", "may"])
+            || self.at_words(&["unless", "that", "target"])
         {
             let at = self.pos;
             self.pos += 1;
@@ -22882,6 +22893,55 @@ impl P {
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
     }
 
+    /// After `pick`: `[may] [N] [<filter> card] from <where> by <who>`.
+    fn pick_cards(&mut self) -> R<Effect> {
+        use antikythera_core::card::PickFrom;
+        let may = self.eat_word("may");
+        let count = if matches!(self.peek(), Some(Tok::Num(_))) {
+            u8::try_from(self.number()?).unwrap_or(u8::MAX)
+        } else {
+            1
+        };
+        let filter = if self.at_word("from") {
+            None
+        } else {
+            let f = self.filter()?;
+            self.cards_word()?;
+            Some(f)
+        };
+        self.expect_word("from")?;
+        let from = if self.eat_words(&["your", "graveyard"]) {
+            PickFrom::YourGraveyard
+        } else if self.eat_words(&["their", "graveyard"]) {
+            PickFrom::TheirGraveyard
+        } else if self.eat_words(&["each", "graveyard"]) {
+            PickFrom::EachGraveyard
+        } else if self.eat_words(&["your", "hand"]) {
+            PickFrom::YourHand
+        } else if self.eat_word("exiled") {
+            PickFrom::Exiled
+        } else if self.eat_word("revealed") {
+            PickFrom::Revealed
+        } else {
+            self.expect_word("targets")?;
+            PickFrom::Targets
+        };
+        self.expect_word("by")?;
+        let who = if self.eat_word("opponent") {
+            None
+        } else {
+            Some(self.recipient()?)
+        };
+        self.group_named = true;
+        Ok(Effect::PickCards {
+            who,
+            from,
+            count,
+            may,
+            filter,
+        })
+    }
+
     #[allow(clippy::too_many_lines)]
     fn verb_first(&mut self) -> R<Effect> {
         if self.chosen_act_ahead() {
@@ -23040,6 +23100,7 @@ impl P {
                     // resolves (Slithermuse, Spectral Searchlight).
                     || (matches!(self.word_at(0).as_deref(), Some("opponent" | "player"))
                         && matches!(self.peek_at(1), None | Some(Tok::Semi | Tok::Newline | Tok::RBrace)))
+                    || self.at_words(&["opponent", "at", "random"])
                     || self.at_words(&["card", "name"])
                     || self.at_words(&["card", "type"])
                     || self.at_words(&["permanent", "type"])
@@ -23330,6 +23391,47 @@ impl P {
                 self.votes.clone_from(&words);
                 Ok(Effect::Vote(words))
             }
+            "pick" => self.pick_cards(),
+            "whole" => {
+                let row = crate::whole::ROWS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r.words.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`whole` and a sentence of SYNTAX.md's table");
+                };
+                self.pos += w.len();
+                let who = if self.eat_word("by") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
+                if who.is_some() != crate::whole::ROWS[i].text.contains("{who}") {
+                    return self.fail("this sentence takes `by <player>`, or doesn't");
+                }
+                self.group_named = true;
+                Ok(Effect::Whole {
+                    row: u8::try_from(i).unwrap_or(0),
+                    who,
+                })
+            }
+            "picked" => {
+                // The longest row that fits.
+                let row = crate::ast::PICK_ACTS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (w, ..))| (i, w.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`picked` and where the cards go (SYNTAX.md)");
+                };
+                self.pos += w.len();
+                self.group_named = true;
+                Ok(Effect::MovePicked(u8::try_from(i).unwrap_or(0)))
+            }
             "roll" => {
                 let die = self.word()?;
                 let sides = die
@@ -23337,10 +23439,21 @@ impl P {
                     .and_then(|n| n.parse::<u32>().ok())
                     .filter(|n| (1..=255).contains(n));
                 match sides {
-                    Some(sides) => Ok(Effect::RollDie {
-                        sides,
-                        rows: Vec::new(),
-                    }),
+                    Some(sides) => {
+                        use antikythera_core::card::DieModifier;
+                        let modifier = if self.eat_word("plus") {
+                            Some(DieModifier::Plus(self.num()?))
+                        } else if self.eat_word("minus") {
+                            Some(DieModifier::Minus(self.num()?))
+                        } else {
+                            None
+                        };
+                        Ok(Effect::RollDie {
+                            sides,
+                            modifier,
+                            rows: Vec::new(),
+                        })
+                    }
                     None => self.fail(format!("`roll d<N>`, not `roll {die}`")),
                 }
             }
@@ -26223,12 +26336,16 @@ impl P {
                     DemandAim::You
                 } else if self.eat_word("this") {
                     DemandAim::Source
+                } else if self.eat_words(&["chosen", "player"]) {
+                    DemandAim::Chosen
                 } else {
                     self.expect_word("any")?;
                     DemandAim::Any
                 };
                 let span = if self.eat_words(&["this", "turn"]) {
                     DemandSpan::ThisTurn
+                } else if self.eat_words(&["this", "combat"]) {
+                    DemandSpan::ThisCombat
                 } else if self.eat_words(&["next", "turn"]) {
                     DemandSpan::NextTurn
                 } else {
@@ -29067,6 +29184,9 @@ impl P {
         if self.at_words(&["life", "you", "gained"]) && self.word_at(3).as_deref() != Some("this") {
             self.pos += 3;
             return Ok(CountExpr::LifeYouGained);
+        }
+        if self.eat_words(&["die", "result"]) {
+            return Ok(CountExpr::DieResult);
         }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);

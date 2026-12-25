@@ -40,3 +40,25 @@ scenario "Sterling Grove: both players know the card put on top" {
   assert known A "Pacifism"
   assert known B "Pacifism"
 }
+
+scenario "Enlightened Tutor: all players know the revealed card on top" {
+  battlefield A: "Plains"
+  hand A: "Enlightened Tutor"
+  library A: "Hill Giant", 5 "Plains", "Glorious Anthem"
+  turn 1 A: cast "Enlightened Tutor"
+  turn 1 A: choose "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert known A "Glorious Anthem"
+  assert known B "Glorious Anthem"
+}
+
+scenario "Cruel Tutor: its caster knows the card on top" {
+  battlefield A: 3 "Swamp"
+  hand A: "Cruel Tutor"
+  library A: "Hill Giant", 5 "Plains"
+  turn 1 A: cast "Cruel Tutor"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert unknown B "Hill Giant"
+  assert known A "Hill Giant"
+}
