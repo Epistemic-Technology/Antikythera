@@ -1,0 +1,45 @@
+# CR 603.2c: cards exiled "until ..." are exiled one at a time, each its own
+# event for "whenever one or more cards are put into exile from your library".
+
+scenario "Laelia: a cascade that exiles three cards is three counters" {
+  battlefield A: "Laelia, the Blade Reforged", 3 "Mountain", "Forest"
+  library A: "Forest", "Hill Giant", "Grizzly Bears", "Island"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Laelia, the Blade Reforged" +1/+1 3
+}
+
+scenario "Laelia: a discover that exiles three cards is three counters" {
+  battlefield A: "Laelia, the Blade Reforged", 5 "Mountain"
+  library A: "Forest", "Hill Giant", "Grizzly Bears", "Island"
+  hand A: "Geological Appraiser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  run_to turn 1 postcombat_main
+  assert counters "Laelia, the Blade Reforged" +1/+1 3
+}
+
+scenario "Laelia: Territorial Bruntar's exile of two cards is two counters" {
+  battlefield A: "Laelia, the Blade Reforged", "Territorial Bruntar"
+  library A: "Forest", "Hill Giant", "Island"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  run_to turn 1 begin_combat
+  assert counters "Laelia, the Blade Reforged" +1/+1 2
+}
+
+scenario "Laelia: cards exiled at once for delve are one counter" {
+  battlefield A: "Laelia, the Blade Reforged", "Island"
+  graveyard A: 7 "Mountain"
+  hand A: "Treasure Cruise"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert counters "Laelia, the Blade Reforged" +1/+1 1
+}

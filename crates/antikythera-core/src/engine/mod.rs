@@ -996,6 +996,7 @@ impl GameState {
             effect_controller: None,
             life_source: None,
             lifelink_batch: None,
+            wither_batch: Vec::new(),
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
@@ -1984,6 +1985,30 @@ impl GameState {
                                     let x = self.x_of(spell);
                                     c.retain(|s| self.mana_value(&self.objects[*s]) == x);
                                 }
+                                // One that leaves the mana payable: with a
+                                // Swamp and a Treasure, not the Treasure
+                                // for Deadly Dispute.
+                                if c.len() > 1 && c.iter().any(|s| self.leaves_for_mana(*s)) {
+                                    let req = self.cast_requirements(spell, None);
+                                    let sources = self.spell_sources(spell);
+                                    let ok: Vec<ObjId> = c
+                                        .iter()
+                                        .copied()
+                                        .filter(|s| {
+                                            self.chosen_cost_leaves_mana(
+                                                caster,
+                                                add,
+                                                spell,
+                                                &sources,
+                                                &req,
+                                                Some(*s),
+                                            )
+                                        })
+                                        .collect();
+                                    if !ok.is_empty() {
+                                        c = ok;
+                                    }
+                                }
                                 c
                             }
                             .into_iter()
@@ -2002,8 +2027,10 @@ impl GameState {
                         if discard.is_none()
                             && (add.discard > 0 || (add.discard_x && self.x_of(spell) > 0))
                         {
-                            let options: Vec<Choice> = self
-                                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
+                            let mut cands =
+                                self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            self.keep_retrace_discard(caster, spell, &mut cands);
+                            let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
                                     card: id,
@@ -3566,6 +3593,13 @@ impl GameState {
             }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
+                // CR 702.174a: to the opponent chosen (there is one), kept
+                // by a copy of the spell and by the permanent it becomes.
+                let by = self.objects[spell].controller;
+                let to = self.players_in_game().find(|q| *q != by);
+                if let Some(to) = to {
+                    self.objects[spell].chosen = crate::state::Chosen::Player(to);
+                }
                 self.objects[spell].cast.set_kicked(true);
                 self.flow = self.after_gift(spell);
             }

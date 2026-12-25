@@ -1218,18 +1218,8 @@ impl Characteristics {
     /// has (creature types without Creature or Kindred, land types without
     /// Land, an Equipment's type without Artifact, ...).
     pub fn retain_typed_subtypes(&mut self) {
-        use crate::card::CardType;
         let types = self.types;
-        self.subtypes.retain(|s| match s.card_type() {
-            Some(CardType::Creature) => {
-                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
-            }
-            Some(CardType::Instant) => {
-                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
-            }
-            Some(t) => types.contains(t),
-            None => true,
-        });
+        self.subtypes.retain(|s| types.can_have(*s));
     }
 
     /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
@@ -3094,6 +3084,11 @@ pub struct GameState {
     /// lifelink source's damage gains its controller, gained once for the
     /// source's total when the damage is done (CR 120.3f, 702.15b).
     pub lifelink_batch: Option<Vec<(ObjId, PlayerId, u32)>>,
+    /// While `lifelink_batch` is open: the -1/-1 counters damage from
+    /// sources with wither or infect puts on each creature (CR 120.3d),
+    /// with the first source's controller, put together when the damage is
+    /// done.
+    pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -3796,6 +3791,20 @@ impl GameState {
     }
 
     fn emit_now(&mut self, event: Event) {
+        // CR 702.131b, 702.195a: the tenth permanent gives the city's
+        // blessing as it enters, before what that triggers is judged
+        // (Bifur, Melodic Rider's rulings).
+        if self.mark_sources > 0
+            && matches!(
+                event,
+                Event::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            self.count_designations();
+        }
         // Cheap test first: nothing on the battlefield (or just leaving it)
         // can have a triggered ability on most boards.
         let may_trigger = event.watch_bit() != 0
@@ -7276,14 +7285,19 @@ impl GameState {
         if xd.copy_except.as_ref().is_some_and(|ce| ce.colors_exactly) {
             c.colors = crate::mana::ColorSet::default();
         }
+        if let Some(ce) = &xd.copy_except {
+            c.types = c.types.union(ce.types);
+        }
+        // CR 205.3d: a copy that isn't a creature doesn't get the creature
+        // types ("except it's a Shapeshifter Rogue in addition to its other
+        // types", Glasspool Mimic's ruling), even if it becomes one later.
         for s in &xd.except_subtype_ids {
-            if !c.subtypes.contains(s) {
+            if !c.subtypes.contains(s) && c.types.can_have(*s) {
                 c.subtypes.push(*s);
             }
         }
         if let Some(ce) = &xd.copy_except {
             c.keywords = c.keywords.union(ce.keywords);
-            c.types = c.types.union(ce.types);
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }
@@ -9010,7 +9024,7 @@ impl GameState {
             .filter(|id| *id != except)
             .filter(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 f.matches(*id, o.owner, &c, Some(except), Some(p)) && self.status_ok(f, *id)
             })
             .collect();

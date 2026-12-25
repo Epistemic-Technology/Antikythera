@@ -15069,7 +15069,8 @@ impl P {
             });
         }
         let it = self.at_words(&["it", "put", "is"]);
-        if it || self.eat_words(&["that", "card", "put", "is"]) {
+        let creature = self.eat_words(&["that", "creature", "put", "is"]);
+        if it || creature || self.eat_words(&["that", "card", "put", "is"]) {
             if it {
                 self.pos += 3;
             }
@@ -15081,6 +15082,8 @@ impl P {
                 negated: false,
                 wording: if it {
                     ThisWayWording::ItIs
+                } else if creature {
+                    ThisWayWording::ThatCreatureIs
                 } else {
                     ThisWayWording::ThatCardIs
                 },
@@ -17104,6 +17107,7 @@ impl P {
             && !self.at_words(&["if", "count"])
             && (self.this_way_ahead()
                 || self.at_words(&["if", "that", "card", "put", "is"])
+                || self.at_words(&["if", "that", "creature", "put", "is"])
                 || (self.at_words(&["if", "that", "card"])
                     && self.word_at(4).as_deref() == Some("is")
                     && self

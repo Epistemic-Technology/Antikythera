@@ -1,0 +1,128 @@
+# CR 601.2g-h, 602.2b: mana abilities are activated before costs are paid, so
+# a permanent sacrificed for its mana isn't there to be sacrificed as a cost:
+# it pays one or the other.
+
+scenario "Fountainport: one Treasure doesn't pay both the mana and the token" {
+  battlefield A: "Fountainport", "Island", "Treasure"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Fountainport" ability 1 sacrificing "Treasure"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Fountainport: two Treasures and a land do" {
+  battlefield A: "Fountainport", "Island", 2 "Treasure"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert hand A contains "Shock"
+}
+
+scenario "Fountainport: the Treasure may be the token when lands pay" {
+  battlefield A: "Fountainport", 2 "Island", "Treasure"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert hand A contains "Shock"
+}
+
+scenario "Fountainport: another token is sacrificed while the Treasure makes mana" {
+  battlefield A: "Fountainport", "Island", "Treasure", "Eldrazi Spawn"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountainport" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert battlefield A lacks "Eldrazi Spawn"
+  assert hand A contains "Shock"
+}
+
+scenario "Makeshift Munitions: one Treasure can't pay the {1} and be the sacrifice" {
+  battlefield A: "Makeshift Munitions", "Treasure"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Makeshift Munitions" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Makeshift Munitions: an Eldrazi Spawn can't either, but two can" {
+  battlefield A: "Makeshift Munitions", 2 "Eldrazi Spawn"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Makeshift Munitions" targeting player B
+  illegal turn 1 postcombat_main A: activate "Makeshift Munitions" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert battlefield A lacks "Eldrazi Spawn"
+}
+
+scenario "Makeshift Munitions: a mana rock may be tapped for mana and then sacrificed" {
+  # Its mana ability doesn't use it up.
+  battlefield A: "Makeshift Munitions", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Makeshift Munitions" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "Sai: two Treasures and an Island don't pay {1}{U} and two artifacts" {
+  battlefield A: "Sai, Master Thopterist", "Island", 2 "Treasure"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Sai, Master Thopterist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Sai: three Treasures and an Island do" {
+  battlefield A: "Sai, Master Thopterist", "Island", 3 "Treasure"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sai, Master Thopterist"
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+  assert hand A contains "Shock"
+}
+
+scenario "Deadly Dispute: a Swamp and one Treasure don't pay for it" {
+  battlefield A: "Swamp", "Treasure"
+  hand A: "Deadly Dispute"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Deadly Dispute"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Deadly Dispute"
+}
+
+scenario "Deadly Dispute: with a creature too, the Treasure makes the mana" {
+  battlefield A: "Swamp", "Treasure", "Grizzly Bears"
+  hand A: "Deadly Dispute"
+  library A: 3 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadly Dispute" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Altar's Reap: one Eldrazi Spawn can't be the {1} and the creature" {
+  battlefield A: "Swamp", "Eldrazi Spawn"
+  hand A: "Altar's Reap"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Altar's Reap"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eldrazi Spawn"
+}
+
+scenario "Altar's Reap: two can" {
+  battlefield A: "Swamp", 2 "Eldrazi Spawn"
+  hand A: "Altar's Reap"
+  library A: 3 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Altar's Reap"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield A lacks "Eldrazi Spawn"
+}

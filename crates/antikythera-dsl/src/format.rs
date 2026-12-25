@@ -8400,6 +8400,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             format!("that card {verb} is {what}")
         }
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
+        ThisWayWording::ThatCreatureIs => format!("that creature put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
         ThisWayWording::ThatDies(noun) => format!("that {noun} dies this way"),

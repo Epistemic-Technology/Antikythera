@@ -1,0 +1,42 @@
+# "... except it has haste" is part of the ability that makes the copy (CR
+# 707.9a), also when another object has that ability.
+
+scenario "Conspicuous Snoop: with Kiki-Jiki on top it copies creatures" {
+  battlefield A: "Conspicuous Snoop", "Hill Giant"
+  library A: "Kiki-Jiki, Mirror Breaker", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Conspicuous Snoop" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert tapped "Conspicuous Snoop"
+  assert life B 14
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "Necrotic Ooze: Kiki-Jiki's ability from a graveyard gives haste" {
+  battlefield A: "Necrotic Ooze", "Hill Giant"
+  graveyard B: "Kiki-Jiki, Mirror Breaker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Ooze" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert has newest A "Hill Giant" haste
+}
+
+scenario "Phantasmal Image as Kiki-Jiki: its token has haste and isn't an Illusion" {
+  battlefield A: "Hill Giant", 2 "Island"
+  battlefield B: "Kiki-Jiki, Mirror Breaker"
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert has newest A "Hill Giant" haste
+  assert is not newest A "Hill Giant" Illusion
+}

@@ -1,0 +1,68 @@
+# CR 205.1a: what becomes "a Treasure artifact" loses its other card types, Land
+# too, and its other subtypes, artifact types too; supertypes stay.
+
+scenario "Kitesail Larcenist: a legendary creature stays legendary; an artifact land stops being a land" {
+  battlefield A: 3 "Island", "Darksteel Citadel"
+  hand A: "Kitesail Larcenist"
+  battlefield B: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Larcenist"
+  turn 1 A: trigger "Kitesail Larcenist" targeting "Darksteel Citadel", "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert is "Isamaru, Hound of Konda" legendary
+  assert is "Isamaru, Hound of Konda" artifact
+  assert is not "Isamaru, Hound of Konda" creature
+  assert is not "Isamaru, Hound of Konda" dog
+  assert is not "Darksteel Citadel" land
+  assert is "Darksteel Citadel" treasure
+  assert has not "Darksteel Citadel" indestructible
+}
+
+# It is no Equipment, so it becomes unattached (CR 704.5n).
+scenario "Kitesail Larcenist: an Equipment falls off and gives nothing" {
+  battlefield A: 3 "Island"
+  hand A: "Kitesail Larcenist"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kitesail Larcenist"
+  turn 1 A: trigger "Kitesail Larcenist" targeting none, "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert is "Bonesplitter" treasure
+  assert is not "Bonesplitter" equipment
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Vraska, Betrayal's Sting: Dryad Arbor made a Treasure is no longer a land" {
+  battlefield A: "Vraska, Betrayal's Sting"
+  battlefield B: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska, Betrayal's Sting" ability 2 targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert is "Dryad Arbor" treasure
+  assert is not "Dryad Arbor" creature
+  assert is not "Dryad Arbor" land
+}
+
+scenario "Minimus Containment: an Equipment falls off" {
+  battlefield A: 3 "Plains"
+  hand A: "Minimus Containment"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Minimus Containment" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert is "Bonesplitter" treasure
+  assert is not "Bonesplitter" equipment
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Vraska, the Silencer: a returned Equipment creature is only a Treasure" {
+  battlefield A: "Mountain", "Rabbit Battery"
+  battlefield B: "Vraska, the Silencer", "Forest"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Rabbit Battery"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Rabbit Battery"
+  assert is "Rabbit Battery" treasure
+  assert is not "Rabbit Battery" equipment
+  assert is not "Rabbit Battery" creature
+}
