@@ -116,8 +116,11 @@ impl GameState {
                     Target::Object(id) => self.characteristics(id).map_or(0, |c| {
                         if c.is_creature() {
                             u32::try_from(c.toughness().max(0)).unwrap_or(0)
-                        } else {
+                        } else if c.types.contains(crate::card::CardType::Planeswalker) {
                             self.objects[id].counters(crate::card::CounterKind::Loyalty)
+                        } else {
+                            // A battle: no cap names it.
+                            u32::MAX
                         }
                     }),
                 };

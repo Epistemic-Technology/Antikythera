@@ -1,0 +1,11 @@
+# "You gain life equal to the damage dealt, but not more life than the
+# player's life total ..., the planeswalker's loyalty ..., or the creature's
+# toughness.": no cap names a battle.
+scenario "Drain Life on a battle" {
+  battlefield A: 5 "Swamp", "Invasion of Gobakhan // Lightshield Array" with 5 defense
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 3 targeting "Invasion of Gobakhan"
+  run_to turn 1 begin_combat
+  assert counters "Invasion of Gobakhan" defense 2
+  assert life A 23
+}
