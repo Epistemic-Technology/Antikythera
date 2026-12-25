@@ -194,6 +194,11 @@ fn unless_after_sacrifice_this_and_is_refused() {
     let r = load_card(
         "Creature — Fish\n  pt 6/6",
         "triggered at beginning of your upkeep: sacrifice this unless you sacrifice 1 Island chosen",
+    );
+    assert!(r.is_ok(), "{r:?}");
+}
+
+#[test]
 fn that_card_in_a_graveyard_trigger_needs_an_antecedent() {
     // `that card` names a card an earlier instruction moved: here nothing,
     // so nothing was returned.
