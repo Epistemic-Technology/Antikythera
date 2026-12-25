@@ -6040,7 +6040,7 @@ pass	cards/single/otj/SlickSequenceTest.java	SlickSequenceTest.testOneRemandedTh
 pass	cards/single/otj/SlickSequenceTest.java	SlickSequenceTest.testOtherPlayerSpellsNotCounting	
 pass	cards/single/otj/TinybonesThePickpocketTest.java	TinybonesThePickpocketTest.test_CastPermanent_WithOtherType	
 pass	cards/single/otj/TinybonesThePickpocketTest.java	TinybonesThePickpocketTest.test_NoToCast	
-known-issue	cards/single/otj/VraskaTheSilencerTest.java	VraskaTheSilencerTest.test_CorrectTypes	Vraska, the Silencer's returned card enters as a creature (ran: life of A is 21, expected 20)
+known-issue	cards/single/otj/VraskaTheSilencerTest.java	VraskaTheSilencerTest.test_CorrectTypes	Vraska, the Silencer's returned card enters as a creature (ran: "Red Herring" is clue is false, expected true)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.test_FracturedPowerstone_Single	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.test_FracturedPowerstone_NoCost	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.testIchorElixir	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
