@@ -1,0 +1,25 @@
+# A spell an effect lets its controller cast as it resolves (CR 608.2g): its
+# cost must be payable (CR 118.6), "cast only" restrictions still hold (CR
+# 101.2; only the timing its card type sets is ignored), and it may be cast as
+# its Adventure or as a split card's half (CR 715.3a, 709.3a), which is then the
+# spell any "exile it instead" looks at.
+
+scenario "Chandra, Torch of Defiance: Ancestral Vision has no mana cost to pay, so 2 damage" {
+  battlefield A: "Chandra, Torch of Defiance", 5 "Island"
+  library A: "Ancestral Vision", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+scenario "Chandra, Torch of Defiance: Ancestral Vision isn't free with no lands" {
+  battlefield A: "Chandra, Torch of Defiance"
+  library A: "Ancestral Vision", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 18
+}

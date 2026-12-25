@@ -1866,6 +1866,8 @@ impl GameState {
                 self.payable_cost_life(p)
                     >= i32::try_from(def.mana_cost.mana_value()).unwrap_or(i32::MAX)
             }
+            // Its mana cost, which a card may lack (CR 202.1b).
+            AltCast::None => !def.no_mana_cost,
             _ => true,
         };
         // CR 601.2f-h: what payment charges, without paying its mana cost
