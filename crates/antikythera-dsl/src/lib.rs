@@ -14,6 +14,7 @@ pub mod parse;
 pub mod render;
 mod text;
 pub mod walk;
+mod whole;
 
 use std::collections::HashMap;
 

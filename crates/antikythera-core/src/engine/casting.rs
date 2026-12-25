@@ -10834,6 +10834,15 @@ impl GameState {
             ChoiceKind::RandomNumber { min, max } => {
                 return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
             }
+            // "choose an opponent at random" (Ruhan of the Fomori).
+            ChoiceKind::RandomOpponent => {
+                let players: Vec<PlayerId> = self.players_in_game().filter(|q| *q != p).collect();
+                if players.is_empty() {
+                    return Chosen::None;
+                }
+                let k = rand::Rng::random_range(&mut self.rng, 0..players.len());
+                return Chosen::Player(players[k]);
+            }
             ChoiceKind::Named(n) => (
                 DecisionKind::ChooseOption { def },
                 (0..usize::from(n)).map(Choice::Mode).collect(),
@@ -14282,6 +14291,9 @@ impl GameState {
             Effect::ExileAllGraveyards => self.exile_all_graveyards_effect(),
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
             Effect::CreateReplacementNext(r) => self.create_replacement_next_effect(ctx, r),
+            Effect::Whole { act, who } => self.whole_effect(ctx, *act, *who),
+            Effect::PickCards(p) => self.pick_cards_effect(ctx, p),
+            Effect::MovePicked { others, to } => self.move_picked_effect(ctx, *others, *to),
             Effect::EachPutsFromGraveyard { who, filter, count } => {
                 self.each_puts_from_graveyard_effect(ctx, *who, filter, *count);
             }
@@ -14557,7 +14569,11 @@ impl GameState {
                 self.flip_coin_effect(ctx, won, lost, *no_call);
             }
             Effect::Clash { won } => self.clash_effect(ctx, won),
-            Effect::RollDie { sides, rows } => self.roll_die_effect(ctx, *sides, rows),
+            Effect::RollDie {
+                sides,
+                modifier,
+                rows,
+            } => self.roll_die_effect(ctx, *sides, *modifier, rows),
             Effect::DiscardRandom { count, who } => self.discard_random_effect(ctx, *count, *who),
             Effect::DiscardChosen { .. } => self.discard_chosen_effect(ctx, effect),
             Effect::Sacrifice { what } => self.sacrifice_effect(ctx, *what),

@@ -3689,6 +3689,12 @@ impl Compiler<'_> {
             // CR 700.2: "choose one at random" is the game's pick as the
             // ability is put on the stack; the other is "choose one that
             // hasn't been chosen this turn".
+            ModeHead::Random => {
+                for m in &mut singles {
+                    m.random = true;
+                }
+                return Ok(singles);
+            }
             ModeHead::Characteristics { random } => {
                 for m in &mut singles {
                     if random {
@@ -5357,7 +5363,7 @@ impl Compiler<'_> {
             A::DungeonsCompletedNames => C::DungeonsCompletedNames,
             A::TheirGraveyard(f) => C::TheirGraveyard(self.filter(f)),
             A::CoinsHeads | A::FlipsWon | A::FlipsYouWon | A::CoinHeads => C::CoinsHeads,
-            A::X | A::RemovedThisWay(_) | A::Removed(_) => C::X,
+            A::X | A::DieResult | A::RemovedThisWay(_) | A::Removed(_) => C::X,
         }
     }
 
@@ -6384,6 +6390,7 @@ impl Compiler<'_> {
                 look: *look,
                 only: antikythera_core::card::TypeSet::of(only.iter().copied()),
             },
+            ChoiceKind::RandomOpponent => CoreChoiceKind::RandomOpponent,
             ChoiceKind::Player { opponent } => CoreChoiceKind::Player {
                 opponent: *opponent,
             },
@@ -8056,7 +8063,43 @@ impl Compiler<'_> {
                 count: *count,
                 who: r(who.unwrap_or(Recipient::You)),
             }),
-            Effect::RollDie { sides, rows } => {
+            Effect::PickCards {
+                who,
+                from,
+                count,
+                may,
+                filter,
+            } => {
+                let filter = match filter {
+                    Some(f) => self.filter(f),
+                    None => antikythera_core::card::ObjFilter::default(),
+                };
+                out.push(CoreEffect::PickCards(Box::new(
+                    antikythera_core::card::PickCards {
+                        who: who.map(r),
+                        from: *from,
+                        count: *count,
+                        up_to: *may,
+                        filter,
+                    },
+                )));
+            }
+            Effect::Whole { row, who } => {
+                out.extend((crate::whole::ROWS[usize::from(*row)].effects)(who.map(r)));
+            }
+            Effect::MovePicked(i) => {
+                for (others, to) in crate::ast::PICK_ACTS[usize::from(*i)].2 {
+                    out.push(CoreEffect::MovePicked {
+                        others: *others,
+                        to: *to,
+                    });
+                }
+            }
+            Effect::RollDie {
+                sides,
+                modifier,
+                rows,
+            } => {
                 let Ok(sides) = u8::try_from(*sides) else {
                     return self.err("a die has at most 255 sides");
                 };
@@ -8071,6 +8114,7 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::RollDie {
                     sides,
+                    modifier: *modifier,
                     rows: core_rows,
                 });
             }

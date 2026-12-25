@@ -1948,6 +1948,9 @@ pub enum DemandAim {
     You,
     /// The source, a planeswalker ("attack Gideon Jura").
     Source,
+    /// The player chosen as the ability resolves ("choose an opponent at
+    /// random. Ruhan attacks that player this combat if able.").
+    Chosen,
 }
 
 /// When an `Effect::AttackDemand` applies.
@@ -1955,6 +1958,9 @@ pub enum DemandAim {
 pub enum DemandSpan {
     /// "this turn".
     ThisTurn,
+    /// "this combat": the combat phase under way as it is made (CR 506.1),
+    /// not a later one of the same turn.
+    ThisCombat,
     /// "during target opponent's next turn", "during its controller's
     /// next turn": the next turn of the player whose creatures it binds
     /// (for one creature, of whoever controls it as that turn begins),
@@ -7247,8 +7253,14 @@ pub enum Effect {
     /// then the row of the results table whose range holds the result
     /// happens (CR 706.3a), if any. The roll draws on the game's random
     /// number generator like a shuffle, so a game replays from its seed.
+    /// With no rows, the result is the resolution's X, for "equal to the
+    /// result" and "where X is the result" (CR 706.2).
     RollDie {
         sides: u8,
+        /// "and subtract the number of cards in your hand", "and add that
+        /// spell's mana value" (CR 706.2b).
+        #[serde(default)]
+        modifier: Option<DieModifier>,
         rows: Vec<DieRow>,
     },
     /// "You may roll again." in a row of an `Effect::RollDie` table
@@ -10169,6 +10181,25 @@ pub enum Effect {
     /// (knowing the choices before theirs), then everything not kept
     /// sacrificed or discarded at once.
     Balance(Vec<BalanceKind>),
+    /// A player chooses cards of one zone or group as the effect resolves
+    /// (CR 608.2d, not targeted): those chosen are `ThisWayLog::chosen` and
+    /// the last of them the resolution's card, and every other card they
+    /// were chosen among, matching the filter or not,
+    /// `ThisWayLog::unchosen`, for the `Effect::MovePicked`s after it.
+    PickCards(Box<PickCards>),
+    /// An instruction with a handler of its own (`effects/whole.rs`), of
+    /// the player or creature `who`, or of an opponent with none.
+    Whole {
+        act: WholeAct,
+        who: Option<Recipient>,
+    },
+    /// "Put that card into your hand and the rest into your graveyard.":
+    /// the cards the last `Effect::PickCards` chose, or with `others` those
+    /// it left, moved at once; the last is the resolution's card after.
+    MovePicked {
+        others: bool,
+        to: PickTo,
+    },
     /// "Separate all permanents target player controls into two piles.
     /// That player sacrifices all permanents in the pile of their choice."
     /// (Liliana of the Veil): the controller separates every permanent
@@ -10541,6 +10572,144 @@ pub enum Effect {
     /// Saddle's effect (CR 702.171a): the source becomes saddled until end
     /// of turn.
     BecomeSaddled,
+}
+
+/// The instructions of `Effect::Whole`, each printed by one or two cards.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum WholeAct {
+    /// "Each player chooses a creature type. Each player returns all
+    /// creature cards of a type chosen this way from their graveyard to
+    /// the battlefield." (Patriarch's Bidding); without `battlefield`,
+    /// "... and returns any number of cards of that type from their
+    /// graveyard to their hand" (Grave Sifter).
+    TypesReturn { battlefield: bool },
+    /// "Each player chooses up to seven cards in their hand, then shuffles
+    /// the rest into their library." (Worldpurge).
+    KeepSeven,
+    /// "Each player loses all unspent mana." (CR 106.4).
+    LoseMana,
+    /// Master of the Wild Hunt's Wolves and the target dealing damage to
+    /// each other.
+    PackDamage,
+    /// "Target opponent exiles the top card of their library, a card at
+    /// random from their graveyard, and a card at random from their hand."
+    /// (Crabomination).
+    ExileThreeZones,
+    /// The cards the last `Effect::PickCards` chose are no longer among
+    /// those exiled this way ("from among the other cards exiled this
+    /// way", Plargg and Nassari).
+    SetPickedAside,
+    /// Stronghold Gambit.
+    HandGambit,
+    /// Wheel of Misfortune.
+    NumbersWheel,
+    /// Menacing Ogre; "if you do" after it asks whether the controller is
+    /// one of the players with the highest number.
+    NumbersOgre,
+    /// Pain's Reward.
+    BidLife,
+    /// The player guesses whether the top card of the controller's library
+    /// is of the chosen kind, and it is revealed (Gollum, Scheming Guide):
+    /// "if you do" after it asks whether they guessed right.
+    GuessTop,
+    /// The player guesses whether a card with the chosen name is in the
+    /// controller's hand, which they may reveal (Liar's Pendulum): "if you
+    /// do" asks whether they did and the guess was wrong.
+    GuessName,
+    /// The player guesses whether the resolution's card has mana value
+    /// greater than 4 (Master of Predicaments): "if you do" asks whether
+    /// the guess was wrong.
+    GuessManaValue,
+    /// "Choose a card in your hand.": the resolution's card.
+    ChooseInHand,
+    /// "Choose a creature at random.": the resolution's object.
+    RandomCreature,
+    /// "Discard any number of cards at random."
+    DiscardAnyRandom,
+    /// "Reveal the top five cards of your library.": the cards revealed
+    /// this way, left where they are.
+    RevealTop { count: u8 },
+    /// "Its owner loses the game." (The Deck of Many Things): the owner of
+    /// the creature the ability triggered on.
+    TriggeringOwnerLoses,
+    /// "Destroy the creature with the least power. It can't be regenerated.
+    /// If two or more creatures are tied for least power, you choose one of
+    /// them." (Porphyry Nodes): not targeted.
+    LeastPowerDestroyed,
+    /// "Look at the top ten cards of your library, exile up to two
+    /// creature cards from among them, then shuffle." (Dubious Challenge).
+    ExileTwoOfTen,
+    /// "Put a creature card from any graveyard onto the battlefield under
+    /// your control." (The Deck of Many Things): not targeted.
+    AnyGraveyardCreature,
+    /// Selective Obliteration.
+    ColorSpared,
+    /// "Target opponent may choose to put those cards into your hand. If
+    /// they don't, put those cards into your graveyard and draw five
+    /// cards." (Covenant of Minds), of the cards revealed.
+    GiveRevealed,
+    /// "That opponent may cast the exiled card without paying its mana
+    /// cost." (Allure of the Unknown): the resolution's card.
+    OpponentCasts,
+}
+
+/// "An opponent chooses one of those cards.", "Defending player chooses a
+/// nonlegendary creature card in your graveyard." (`Effect::PickCards`).
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct PickCards {
+    /// The chooser; `None`, an opponent (the next in turn order).
+    pub who: Option<Recipient>,
+    pub from: PickFrom,
+    pub count: u8,
+    /// "may choose", "chooses up to".
+    pub up_to: bool,
+    pub filter: ObjFilter,
+}
+
+/// The cards an `Effect::PickCards` chooses among.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PickFrom {
+    /// The controller's graveyard.
+    YourGraveyard,
+    /// The chooser's graveyard.
+    TheirGraveyard,
+    /// "For each player, choose ... in that player's graveyard": so many
+    /// of each graveyard.
+    EachGraveyard,
+    /// The controller's hand.
+    YourHand,
+    /// The cards this resolution exiled, still in exile.
+    Exiled,
+    /// The cards this resolution revealed, still in the library.
+    Revealed,
+    /// The spell's or ability's targets, those still legal.
+    Targets,
+}
+
+/// Where an `Effect::MovePicked` puts the cards.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PickTo {
+    Hand,
+    Graveyard,
+    Exile,
+    /// Into the owner's library, then shuffled.
+    Library,
+    /// Discarded by the card's owner.
+    Discard,
+    /// Under the controller's control, with this many +1/+1 counters.
+    Battlefield {
+        counters: u8,
+    },
+    /// Under the control of the player who chose it.
+    BattlefieldChooser,
+}
+
+/// What a roll adds to or subtracts from the number the die shows (CR
+/// 706.2b); the result is never read as less than 0.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DieModifier {
+    Plus(Num),
+    Minus(Num),
 }
 
 /// One row of a die roll's results table (CR 706.3a): "1—9 | ...",
@@ -11032,6 +11201,9 @@ pub enum ChoiceKind {
     /// "As Haktos enters, choose 2, 3, or 4 at random.": a number from
     /// `min` to `max` picked by the game, `Chosen::Number`.
     RandomNumber { min: u8, max: u8 },
+    /// "choose an opponent at random" (Ruhan of the Fomori): the game's
+    /// pick, `Chosen::Player`.
+    RandomOpponent,
     /// "choose a card type other than creature" (CR 205.2a): `Chosen::
     /// CardType`, for "spells of the chosen type"; with `look`, "look at
     /// an opponent's hand, then choose ..." (Arachne, Psionic Weaver).

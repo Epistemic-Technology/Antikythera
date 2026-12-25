@@ -7679,6 +7679,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
             Some(t) => format!("a card type other than {}", type_noun(*t)),
             None => "a card type".to_string(),
         },
+        ChoiceKind::RandomOpponent => "an opponent at random".to_string(),
         ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "a player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
@@ -11801,6 +11802,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the number of coins that came up heads".to_string();
         }
         CountExpr::X => return "X".to_string(),
+        CountExpr::DieResult => return "the result".to_string(),
         CountExpr::TargetHandDeclared {
             opponent,
             exile: false,
@@ -12033,6 +12035,19 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
             phrase.sub_n("its", its_poss(ctx.card), 1)
         }
         _ => phrase,
+    }
+}
+
+/// What a roll adds or subtracts: "the number of cards in your hand",
+/// "that spell's mana value", "3".
+fn die_modifier_text(n: Num, ctx: &Ctx) -> String {
+    match n {
+        Num::Count(i) => ctx
+            .card
+            .counts
+            .get(usize::from(i))
+            .map_or_else(String::new, |c| count_phrase_in(&c.expr, ctx, false)),
+        n => count_words(n, "one"),
     }
 }
 
@@ -20826,6 +20841,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 DemandAim::You => "you".to_string(),
                 DemandAim::Source => this_ref(ctx.card),
                 DemandAim::Any => String::new(),
+                DemandAim::Chosen => "that player".to_string(),
             };
             let text = match (who, *of_player, span) {
                 // "until your next turn, creatures your opponents control
@@ -20850,6 +20866,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (Some(c), false, DemandSpan::NextTurn) => {
                     let s = ctx.subj(*c);
                     format!("{s} attacks {aim_text} during its controller's next turn if able")
+                }
+                // "Ruhan attacks that player this combat if able."
+                (Some(c), false, DemandSpan::ThisCombat) => {
+                    let s = ctx.subj(*c);
+                    format!("{s} attacks {aim_text} this combat if able")
                 }
                 // "Target creature an opponent controls attacks you this
                 // turn if able." (Alluring Siren).
@@ -21735,10 +21756,110 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("{head}, {}", body.trim_end_matches('.')))
         }
-        Effect::RollDie { sides, rows } => {
+        Effect::PickCards {
+            who,
+            from,
+            count,
+            may,
+            filter,
+        } => {
+            use antikythera_core::card::PickFrom;
+            let n = Num::N(u32::from(*count));
+            let what = match filter {
+                Some(f) => {
+                    let p = card_filter_phrase(f, ctx.card);
+                    if *count > 1 {
+                        format!("{} {p} cards", count_words(n, "one"))
+                    } else {
+                        with_article(&format!("{p} card"))
+                    }
+                }
+                None => count_words(n, "one"),
+            };
+            // "For each player, choose a creature or planeswalker card in
+            // that player's graveyard." (Breach the Multiverse).
+            if *from == PickFrom::EachGraveyard {
+                return Clause::imperative(format!(
+                    "for each player, choose {what} in that player's graveyard"
+                ));
+            }
+            let place = match (from, filter.is_some()) {
+                (PickFrom::YourGraveyard, _) => " in your graveyard",
+                (PickFrom::TheirGraveyard, _) => " in their graveyard",
+                (PickFrom::EachGraveyard, _) => "",
+                (PickFrom::YourHand, _) => " in your hand",
+                (PickFrom::Exiled, true) => " exiled this way",
+                (PickFrom::Exiled, false) if *may => " of the exiled cards",
+                (PickFrom::Exiled | PickFrom::Revealed, false) => " of those cards",
+                (PickFrom::Revealed, true) => " from among them",
+                (PickFrom::Targets, _) => " of them",
+            };
+            let verb = if *may { "may choose" } else { "chooses" };
+            let text = format!("{verb} {what}{place}");
+            match who {
+                Some(w) => {
+                    let s = ctx.subj(*w);
+                    Clause::with_subject(*w, s, text)
+                }
+                None => Clause::imperative(format!("an opponent {text}")),
+            }
+        }
+        Effect::Whole { row, who } => {
+            // An instant or sorcery names itself.
+            let this = if is_spell(ctx.card) {
+                ctx.card.name.clone()
+            } else {
+                this_ref(ctx.card)
+            };
+            let mut text = crate::whole::ROWS[usize::from(*row)]
+                .text
+                .sub("{this}", &this);
+            if let Some(w) = who {
+                let w = ctx.subj(*w);
+                // At the start of a later sentence, a capital.
+                let mut c = w.chars();
+                let upper: String = c
+                    .next()
+                    .map(|c| c.to_ascii_uppercase())
+                    .into_iter()
+                    .chain(c)
+                    .collect();
+                text = text
+                    .sub(". {who}", &format!(". {upper}"))
+                    .sub("{who}", &w);
+            }
+            Clause::imperative(text)
+        }
+        Effect::MovePicked(i) => {
+            Clause::imperative(crate::ast::PICK_ACTS[usize::from(*i)].1.to_string())
+        }
+        Effect::RollDie {
+            sides,
+            modifier,
+            rows,
+        } => {
             // "Roll a d20." then a paragraph per row of the results table
             // (CR 706.3a): "1—9 | ...", "20 | ...", "20+ | ...".
-            let mut text = format!("roll a d{sides}");
+            // One row for one number is a sentence: "roll a four-sided
+            // die. If the result is 1, ..." (Arden Angel).
+            let spelled = rows.len() == 1 && rows[0].hi == Some(rows[0].lo);
+            let mut text = if spelled && *sides == 4 {
+                "roll a four-sided die".to_string()
+            } else {
+                format!("roll a d{sides}")
+            };
+            // "... and subtract the number of cards in your hand."
+            match modifier {
+                None => {}
+                Some(antikythera_core::card::DieModifier::Plus(n)) => {
+                    let n = die_modifier_text(*n, ctx);
+                    let _ = write!(text, " and add {n}");
+                }
+                Some(antikythera_core::card::DieModifier::Minus(n)) => {
+                    let n = die_modifier_text(*n, ctx);
+                    let _ = write!(text, " and subtract {n}");
+                }
+            }
             let mut first_token: Option<String> = None;
             for (i, row) in rows.iter().enumerate() {
                 let range = match row.hi {
@@ -21763,6 +21884,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     });
                 }
                 let body = body.strip_suffix('.').unwrap_or(&body);
+                // "If the result is 0 or less, discard your hand." (The
+                // Deck of Many Things).
+                if row.hi == Some(0) || spelled {
+                    let is = if row.hi == Some(0) {
+                        "0 or less".to_string()
+                    } else {
+                        range
+                    };
+                    let mut c = body.chars();
+                    let low: String = c.next().map(|c| c.to_ascii_lowercase()).into_iter().collect();
+                    let _ = write!(text, ". If the result is {is}, {low}{}", c.as_str());
+                    continue;
+                }
                 let _ = write!(text, ".\n{range} | {body}");
             }
             ctx.those_tokens = None;
@@ -26983,6 +27117,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
                 ChoiceKind::Player { .. }
+                | ChoiceKind::RandomOpponent
                 | ChoiceKind::OtherCreatureYouControl
                 | ChoiceKind::CreatureYouControlAttach => {
                     "the player of your choice".to_string()
@@ -27097,7 +27232,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ) {
                 ctx.named_artifact = true;
             }
-            if matches!(kind, ChoiceKind::Player { .. }) {
+            if matches!(kind, ChoiceKind::Player { .. } | ChoiceKind::RandomOpponent) {
                 ctx.player_chosen_now = true;
             }
             // "Then note your life total." (Sigarda's Splendor).
@@ -29881,7 +30016,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Choose a player. That player adds one mana of any color
             // they choose." (Spectral Searchlight): the player chosen as
             // it resolves picks the color.
-            if who == "that player" && text == "adds one mana of any color" {
+            if who == "that player"
+                && (text == "adds one mana of any color"
+                    || text == "adds two mana of any one color")
+            {
                 text.push_str(" they choose");
             }
             // "..., then draws that many cards".
@@ -50762,7 +50900,65 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .filter(|r| r.is_for(card, lookup))
             .and_then(|r| r.oracle.take())
     });
-    ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup))
+    around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)))
+}
+
+/// Sentences printed otherwise beside a choice of cards by another player
+/// (`Effect::PickCards`, `Effect::Whole`): the first of each pair, as the
+/// clauses print by themselves, becomes the second.
+const AROUND_PICKS: &[(&str, &str)] = &[
+    // Emergent Ultimatum: the shuffle comes with the card put back.
+    (
+        " permanent cards with different names, exile them, then shuffle. An opponent chooses one of those cards.",
+        " cards with different names and exile them. An opponent chooses one of those cards.",
+    ),
+    // Gollum, Scheming Guide.
+    (
+        ", then put them back in any order, then choose land or nonland. An opponent guesses",
+        ", put them back in any order, then choose land or nonland. An opponent guesses",
+    ),
+    // Drana, the Last Bloodchief.
+    (
+        "with an additional +1/+1 counter on it. That creature is a",
+        "with an additional +1/+1 counter on it. The creature is a",
+    ),
+    // O-Kagachi Made Manifest.
+    (
+        "This creature is all colors.",
+        "O-Kagachi Made Manifest is all colors.",
+    ),
+    (
+        "Return that card to your hand. This creature gets +X/+0 until end of turn, where X is that card's mana value.",
+        "Return that card to your hand. This creature gets +X/+0 until end of turn, where X is the mana value of that card.",
+    ),
+    // Breach the Multiverse.
+    (
+        "Put those cards onto the battlefield under your control. Then creatures you control become Phyrexians in addition to their other types.",
+        "Put those cards onto the battlefield under your control. Then each creature you control becomes a Phyrexian in addition to its other types.",
+    ),
+    // Deliver Unto Evil.
+    (
+        "return those cards from your graveyard to their owners' hands. Otherwise, an opponent chooses two of them and leave",
+        "return those cards to your hand. Otherwise, an opponent chooses two of them. Leave",
+    ),
+];
+
+fn around_picks(text: String) -> String {
+    // Each of them has a chooser or a guesser.
+    if !text.contains("chooses")
+        && !text.contains("for each player, choose")
+        && !text.contains("For each player, choose")
+        && !text.contains("guesses")
+    {
+        return text;
+    }
+    let mut text = text;
+    for (plain, printed) in AROUND_PICKS {
+        if text.contains(plain) {
+            text = text.sub(plain, printed);
+        }
+    }
+    text
 }
 
 #[allow(clippy::too_many_lines)]
@@ -52094,6 +52290,7 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::Exactly(n) => {
             format!("choose {}", count_words(Num::N(u32::from(n)), "one"))
         }
+        crate::ast::ModeHead::Random => "choose one at random".to_string(),
         crate::ast::ModeHead::Characteristics { random } => if random {
             "choose one at random"
         } else {
