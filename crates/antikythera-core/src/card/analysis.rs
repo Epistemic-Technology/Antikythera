@@ -551,6 +551,7 @@ impl Effect {
             | Effect::CrossReveal { .. }
             | Effect::Pay { .. }
             | Effect::Reflexive(..)
+            | Effect::ReflexiveTokens { .. }
             | Effect::OnExiledReturn(..)
             | Effect::SetBasePt { .. }
             | Effect::SetBasePtVar { .. }
@@ -843,7 +844,7 @@ impl CardPool {
             names_granter: a.sacrifices_granter()
                 || facts.has(EffectFacts::NAMES_GRANTER)
                 || effects.iter().any(|e| {
-                    matches!(e, Effect::Reflexive(r)
+                    matches!(e, Effect::Reflexive(r) | Effect::ReflexiveTokens { ability: r, .. }
                         if self.names_granter.get(r.0 as usize).copied().unwrap_or(false))
                 }),
             keeps_batch: facts.has(EffectFacts::NAMES_BATCH),

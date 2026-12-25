@@ -8994,6 +8994,16 @@ pub enum Effect {
     /// `TriggerSpec::Reflexive`), that triggers if the optional action
     /// before happened; its targets are chosen as it is put on the stack.
     Reflexive(AbilityId),
+    /// "Create a Food token. When you do, [this]": the same after creating
+    /// tokens. It triggers only if one of the tokens is `token` (not what a
+    /// replacement effect made instead); with `each` ("create a token"),
+    /// once for each of them (Doubling Season; Ajani, Nacatl Avenger's
+    /// rulings).
+    ReflexiveTokens {
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    },
     /// "When an exiled card enters under your control this way, put two
     /// +1/+1 counters on it." (Lagrella, the Magpie; CR 603.7): after an
     /// exile "until this leaves the battlefield", a delayed ability
@@ -11025,9 +11035,10 @@ pub enum Effect {
     /// "you may tap two other untapped creatures you control", "return up
     /// to two lands you control to their owner's hand": the controller
     /// chooses `count` objects matching `filter` (up to `count` with
-    /// `up_to`) and `act`s on each. Without `up_to` it happens only if
-    /// they can choose all of them (CR 101.3 doesn't let a partial cost
-    /// count as done); "If you do" then sees whether it happened.
+    /// `up_to`) and `act`s on each. With fewer to choose it is done to
+    /// those there are (CR 609.3), and "If you do" fails. In "you may" and
+    /// "unless you" it happens only if they can choose all of them; "If
+    /// you can't" after it makes it so too (`OneOf` of this alone).
     ChooseAct {
         act: ChooseAct,
         filter: ObjFilter,
@@ -15195,6 +15206,25 @@ impl TriggerSpec {
         match self {
             TriggerSpec::TargetedByYouFirstTime => true,
             TriggerSpec::Either(pair) => pair.0.is_valiant() || pair.1.is_valiant(),
+            _ => false,
+        }
+    }
+
+    /// "Whenever a creature card is put into an opponent's graveyard from
+    /// anywhere", "Whenever one or more cards are put into exile": never a
+    /// leaves-the-battlefield ability (CR 603.6c), so it doesn't look back.
+    pub fn from_anywhere(&self) -> bool {
+        match self {
+            TriggerSpec::PutIntoGraveyard(_)
+            | TriggerSpec::PutIntoAnyGraveyard(_)
+            | TriggerSpec::PutIntoGraveyardFrom { from: None, .. }
+            | TriggerSpec::CardsToExile => true,
+            TriggerSpec::Batch(t)
+            | TriggerSpec::Each(t)
+            | TriggerSpec::YourTurn(t)
+            | TriggerSpec::Next(t)
+            | TriggerSpec::OnNextTurn(t) => t.from_anywhere(),
+            TriggerSpec::Either(pair) => pair.0.from_anywhere() && pair.1.from_anywhere(),
             _ => false,
         }
     }

@@ -668,18 +668,17 @@ impl GameState {
         // still in its owner's graveyard, is exiled; its "When the
         // creature it haunts dies" ability watches that creature from
         // exile (702.55c).
-        // CR 702.72a: the source still on the battlefield, another
-        // permanent of its controller's matching the filter is exiled
-        // (the first option; declining sacrifices the source).
+        // CR 702.72a: another permanent of its controller's matching the
+        // filter is exiled (the first option; declining sacrifices the
+        // source). CR 118.12a: that may be done though the source has left
+        // the battlefield; its return ability has then resolved already, so
+        // the card stays exiled, and no "championed with this" triggers.
         let p = ctx.controller;
-        let Some(me) = self
+        let me = ctx.source;
+        let here = self
             .objects
-            .get(ctx.source)
-            .filter(|o| o.zone == Zone::Battlefield)
-            .map(|_| ctx.source)
-        else {
-            return;
-        };
+            .get(me)
+            .is_some_and(|o| o.zone == Zone::Battlefield);
         let cands: Vec<ObjId> = self
             .permanents_of(p)
             .filter(|id| {
@@ -694,7 +693,7 @@ impl GameState {
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
         if let Choice::Sacrifice(id) = options[k] {
             let new = self.move_object(id, Zone::Exile, true);
-            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+            if here && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                 self.link_exile(me, new, false);
                 // "When a Faerie is championed with this creature,
                 // ..." (Mistbind Clique).
@@ -708,7 +707,7 @@ impl GameState {
                     }
                 }
             }
-        } else {
+        } else if here {
             self.sacrifice(me);
         }
     }

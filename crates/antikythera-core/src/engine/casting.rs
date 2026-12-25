@@ -3857,6 +3857,7 @@ impl GameState {
         let mut exiled: Vec<ObjId> = Vec::new();
         let mut hit = None;
         while let Some(top) = self.player(p).library.last().copied() {
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, true);
             let d = self.pool.get(self.objects[new].def);
             if !d.is_land() && d.name != name {
@@ -13882,6 +13883,7 @@ impl GameState {
             while sum < need
                 && let Some(top) = self.player(pl).library.last().copied()
             {
+                self.own_event();
                 let new = self.move_object(top, Zone::Exile, true);
                 let Some(o) = self.objects.get(new) else {
                     continue;
@@ -14552,9 +14554,9 @@ impl GameState {
         self.effect_controller = outer;
         // CR 702.131b: a permanent's ascend gives the city's blessing any
         // time its controller has ten permanents, so the next instruction
-        // sees it (Ocelot Pride).
-        if self.battlefield.len() >= 10 {
-            self.ascend_permanents();
+        // sees it (Ocelot Pride); storied likewise.
+        if self.mark_sources > 0 {
+            self.count_designations();
         }
     }
 
@@ -15207,7 +15209,12 @@ impl GameState {
             Effect::IfYouDo(inner) => self.if_you_do_effect(ctx, inner),
             Effect::IfYouDoOr(cond, inner) => self.if_you_do_or_effect(ctx, *cond, inner),
             Effect::OnExiledReturn(ability) => self.on_exiled_return_effect(ctx, *ability),
-            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability),
+            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability, None),
+            Effect::ReflexiveTokens {
+                ability,
+                token,
+                each,
+            } => self.reflexive_tokens_effect(ctx, *ability, *token, *each),
             Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
                 self.opponent_chooses_graveyard_repeat_effect(ctx, *who, mana);
             }

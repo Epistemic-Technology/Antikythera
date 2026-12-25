@@ -1,0 +1,45 @@
+# CR 702.63a: "When the last time counter is removed from this permanent,
+# sacrifice it" is a trigger of its own, however the counter is removed.
+
+scenario "Lost Auramancers: Vampire Hexmage removes the counters, it dies and finds" {
+  battlefield A: "Lost Auramancers" with 3 time, "Vampire Hexmage"
+  library A: "Glorious Anthem", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Lost Auramancers"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lost Auramancers"
+  assert battlefield A contains "Glorious Anthem"
+}
+
+scenario "Reality Acid: Vampire Hexmage removes the counters, it goes and takes the permanent" {
+  battlefield A: "Vampire Hexmage"
+  battlefield B: "Hill Giant"
+  battlefield A: "Reality Acid" on "Hill Giant" with 3 time
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Reality Acid"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Reality Acid"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Aven Riftwatcher: the sacrifice uses the stack and can be countered" {
+  battlefield A: "Vampire Hexmage"
+  battlefield B: "Aven Riftwatcher" with 2 time, "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Aven Riftwatcher"
+  turn 1 B: cast "Stifle" targeting "Aven Riftwatcher" in response to trigger "Aven Riftwatcher"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield B contains "Aven Riftwatcher"
+  assert counters "Aven Riftwatcher" time 0
+}
+
+scenario "Waning Wurm: with a counter left it stays" {
+  battlefield A: "Waning Wurm" with 2 time
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Waning Wurm" time 1
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Waning Wurm"
+}

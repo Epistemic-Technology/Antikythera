@@ -249,21 +249,34 @@ impl GameState {
         true
     }
 
-    /// CR 702.131b: each permanent with ascend gives its controller the
-    /// city's blessing if they control ten or more permanents.
-    pub(super) fn ascend_permanents(&mut self) {
-        let players: SmallVec<[PlayerId; 2]> = self
+    /// CR 702.131b, 702.195a: a permanent with ascend gives its controller
+    /// the city's blessing any time they control ten or more permanents,
+    /// one with storied an enduring story. Neither is a state-based action:
+    /// it comes before those of the same moment, as a permanent enters
+    /// (before what that triggers is judged) and after each instruction.
+    /// Whether any player got one.
+    pub(crate) fn count_designations(&mut self) -> bool {
+        let counting: SmallVec<[(PlayerId, bool); 2]> = self
             .battlefield
             .iter()
-            .filter_map(|id| {
+            .flat_map(|id| {
                 let o = &self.objects[*id];
-                (!self.desig.blessed(o.controller) && self.pool.get(o.def).marks.has(Marks::ASCEND))
-                    .then_some(o.controller)
+                let (p, m) = (o.controller, self.pool.get(o.def).marks);
+                let ascend = m.has(Marks::ASCEND) && !self.desig.blessed(p);
+                let storied = m.has(Marks::STORIED) && !self.desig.storied(p);
+                [ascend.then_some((p, true)), storied.then_some((p, false))]
             })
+            .flatten()
             .collect();
-        for p in players {
-            self.ascend(p);
+        let mut any = false;
+        for (p, ascend) in counting {
+            any |= if ascend {
+                self.ascend(p)
+            } else {
+                self.storied(p)
+            };
         }
+        any
     }
 
     /// CR 702.195a: an enduring story, for the rest of the game, if `p`
@@ -292,9 +305,9 @@ impl GameState {
         true
     }
 
-    /// The state-based parts of ascend (CR 702.131b) and start your
-    /// engines! (CR 702.179a): permanents with them give their controllers
-    /// the city's blessing and a speed of 1.
+    /// The state-based parts of daybound and nightbound (CR 702.145), and
+    /// of start your engines! (CR 702.179a): a permanent with it gives its
+    /// controller a speed of 1.
     pub(super) fn designation_sba(&mut self) -> bool {
         let mut acted = false;
         let marked: SmallVec<[(ObjId, PlayerId, Marks); 4]> = self
@@ -325,12 +338,6 @@ impl GameState {
             }
             if m.has(Marks::ENGINES) && self.desig.speed(p) == 0 {
                 self.set_speed(p, 1);
-                acted = true;
-            }
-            if m.has(Marks::ASCEND) && self.ascend(p) {
-                acted = true;
-            }
-            if m.has(Marks::STORIED) && self.storied(p) {
                 acted = true;
             }
         }
