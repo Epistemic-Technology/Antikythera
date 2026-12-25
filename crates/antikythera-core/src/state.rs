@@ -9724,13 +9724,17 @@ impl GameState {
                     .is_some_and(|c| f.matches(h, controller, &c, Some(source), Some(you)))
             });
         }
+        // The spell as it last existed, once it was countered (CR 603.10a).
         if *cond == crate::card::StaticCondition::ThatKicked {
             return trigger_obj
-                .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.kicked()));
+                .and_then(|t| self.object_or_lki(t))
+                .is_some_and(|o| o.cast.kicked());
         }
+        // The spell as it last existed, once it was countered (CR 603.10a).
         if *cond == crate::card::StaticCondition::ThatTeamwork {
             return trigger_obj
-                .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.teamwork()));
+                .and_then(|t| self.object_or_lki(t))
+                .is_some_and(|o| o.cast.teamwork());
         }
         // "Whenever a creature you control enters, if you cast it" (The
         // Sibsig Ceremony): "it" is the triggering object, which is the
