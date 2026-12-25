@@ -1856,12 +1856,7 @@ impl GameState {
                 of: crate::card::SameOf::Triggering,
                 what: crate::card::SameWhat::LesserManaValue,
             }) => {
-                let mv = |x: ObjId| {
-                    self.objects
-                        .get(x)
-                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
-                        .map(|o| self.mana_value(o))
-                };
+                let mv = |x: ObjId| self.mana_value_or_lki(x);
                 matches!((mv(id), trigger_obj.and_then(mv)), (Some(a), Some(b)) if a < b)
             }
             _ => true,

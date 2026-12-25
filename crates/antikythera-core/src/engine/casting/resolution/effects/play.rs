@@ -1114,14 +1114,11 @@ impl GameState {
         let mv = if let Some(n) = discover {
             n + 1
         } else {
-            let obj = self
-                .objects
-                .get(ctx.source)
-                .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object));
-            let Some(obj) = obj else {
+            // The spell's, X as chosen for it (CR 202.3e).
+            let Some(mv) = self.mana_value_or_lki(ctx.source) else {
                 return;
             };
-            self.mana_value(obj)
+            mv
         };
         let mut exiled: Vec<ObjId> = Vec::new();
         let mut hit = None;

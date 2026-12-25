@@ -3026,14 +3026,7 @@ impl GameState {
                 what: crate::card::SameWhat::LesserManaValue,
             })
         )
-        .then(|| {
-            ctx.trigger_obj.and_then(|t| {
-                self.objects
-                    .get(t)
-                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
-                    .map(|o| self.mana_value(o))
-            })
-        });
+        .then(|| ctx.trigger_obj.and_then(|t| self.mana_value_or_lki(t)));
         // "Choose a creature type. Return up to two creature cards of that
         // type from your graveyard to the battlefield." (Haunting Voyage):
         // the type the resolution chose.

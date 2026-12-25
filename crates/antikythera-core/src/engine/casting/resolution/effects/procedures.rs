@@ -2148,12 +2148,7 @@ impl GameState {
     /// value, X as chosen for it (CR 202.3e).
     fn exile_until_lesser_spell(&mut self, ctx: &EffectCtx) {
         let me = ctx.controller;
-        let Some(cap) = ctx.trigger_obj.and_then(|id| {
-            self.objects
-                .get(id)
-                .or_else(|| self.lki.get(&id).map(|l| &l.object))
-                .map(|o| self.mana_value(o))
-        }) else {
+        let Some(cap) = ctx.trigger_obj.and_then(|id| self.mana_value_or_lki(id)) else {
             return;
         };
         let mut others = Vec::new();

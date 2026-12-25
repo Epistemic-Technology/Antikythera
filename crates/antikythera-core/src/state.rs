@@ -3407,6 +3407,23 @@ impl GameState {
         mv
     }
 
+    /// The mana value of an object as it is, or as it last existed (CR
+    /// 608.2h): of a spell, with X as chosen for it, also once it has left
+    /// the stack (CR 202.3e). `None` for an object never known.
+    pub fn mana_value_or_lki(&self, id: ObjId) -> Option<u32> {
+        if self.objects.contains_key(id) {
+            return Some(self.spell_mana_value(id));
+        }
+        self.lki.get(&id).map(|l| {
+            let mut mv = self.mana_value(&l.object);
+            let cost = &self.pool.get(l.object.def).mana_cost;
+            if l.object.zone == Zone::Stack && cost.has_x() {
+                mv += cost.mana_value_x(l.x) - cost.mana_value();
+            }
+            mv
+        })
+    }
+
     /// A filtered turn count (`TurnCount::filter`) of `p`'s events, or with
     /// none every player's, from the turn's list of the objects involved:
     /// attackers and entered permanents judged as they are or as they last
@@ -10924,12 +10941,7 @@ impl GameState {
         {
             let mut g = f.clone();
             g.same = None;
-            let mv = of.and_then(|id| {
-                self.objects
-                    .get(id)
-                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
-                    .map(|o| self.mana_value(o))
-            });
+            let mv = of.and_then(|id| self.mana_value_or_lki(id));
             let bound = match (same.what, mv) {
                 (crate::card::SameWhat::LesserManaValue, Some(v)) if v > 0 => Some((
                     crate::card::Cmp::AtMost,
@@ -10955,16 +10967,10 @@ impl GameState {
         {
             let mut g = f.clone();
             g.same = None;
-            match of.and_then(|id| {
-                self.objects
-                    .get(id)
-                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
-            }) {
-                Some(o) => {
-                    g.mana_value = Some((
-                        crate::card::Cmp::AtMost,
-                        u8::try_from(self.mana_value(o)).unwrap_or(u8::MAX),
-                    ));
+            match of.and_then(|id| self.mana_value_or_lki(id)) {
+                Some(v) => {
+                    g.mana_value =
+                        Some((crate::card::Cmp::AtMost, u8::try_from(v).unwrap_or(u8::MAX)));
                 }
                 None => g.named = Some((crate::card::NameId::NONE, true)),
             }
@@ -11753,13 +11759,7 @@ impl GameState {
                 controller(id) != controller(trig) && a.types.intersects(b.types)
             }
             crate::card::SameWhat::LesserManaValue => {
-                let mv = |x: ObjId| {
-                    self.objects
-                        .get(x)
-                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
-                        .map(|o| self.mana_value(o))
-                };
-                match (mv(id), mv(trig)) {
+                match (self.mana_value_or_lki(id), self.mana_value_or_lki(trig)) {
                     (Some(a), Some(b)) => a < b,
                     _ => false,
                 }

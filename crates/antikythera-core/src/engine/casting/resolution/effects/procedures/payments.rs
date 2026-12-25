@@ -425,13 +425,7 @@ impl GameState {
             }
             P::BanThatManaValue => {
                 // The spell as it is, or last was (X counts, CR 202.3e).
-                let Some(mv) = ctx.trigger_obj.and_then(|s| {
-                    let o = self
-                        .objects
-                        .get(s)
-                        .or_else(|| self.lki.get(&s).map(|l| &l.object));
-                    o.map(|o| self.mana_value(o))
-                }) else {
+                let Some(mv) = ctx.trigger_obj.and_then(|s| self.mana_value_or_lki(s)) else {
                     return;
                 };
                 let spells = crate::card::ObjFilter {
