@@ -4433,6 +4433,11 @@ impl GameState {
         }
         if !back.is_empty() {
             self.cbump();
+            // An effect that gave it to another player may have ended while
+            // it was phased out: it phases in under its owner's control
+            // (March of Swirling Mist's ruling).
+            self.control_dirty = true;
+            self.sync_control();
             // "Whenever ... phases in" (King of the Oathbreakers).
             for id in &back {
                 // One that phases in prepared gets a new copy, of the

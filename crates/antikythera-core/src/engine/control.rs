@@ -99,13 +99,13 @@ impl GameState {
         }
         effects.sort_by_key(|(t, _, _)| *t);
         // CR 110.2a: a permanent's controller is the player it entered
-        // under, before control effects.
+        // under, before control effects; through phasing too (CR 702.26d).
         if !self.entered_under.is_empty() {
             let objects = &self.objects;
             self.entered_under.retain(|(id, _)| {
                 objects
                     .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
             });
         }
         let mut desired: Vec<(ObjId, PlayerId)> = self
