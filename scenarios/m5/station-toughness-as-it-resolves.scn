@@ -1,0 +1,54 @@
+# Tapestry Warden: whether a station ability counts toughness depends on whether
+# its controller controls the Warden as it resolves; a creature that has left is
+# measured as it last existed (its rulings).
+
+scenario "Tapestry Warden: tapped itself and gone" {
+  battlefield A: "Wurmwall Sweeper", "Tapestry Warden"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Tapestry Warden"
+  turn 1 B: cast "Murder" targeting "Tapestry Warden"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tapestry Warden"
+  assert counters "Wurmwall Sweeper" charge 3
+}
+
+scenario "Tapestry Warden: the creature tapped gone, then the Warden" {
+  battlefield A: "Wurmwall Sweeper", "Tapestry Warden", "Giant Spider"
+  battlefield B: 6 "Swamp"
+  hand B: 2 "Murder"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Giant Spider"
+  turn 1 B: cast "Murder" targeting "Giant Spider"
+  turn 1 B: wait one
+  turn 1 B: cast "Murder" targeting "Tapestry Warden"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Giant Spider"
+  assert graveyard A contains "Tapestry Warden"
+  assert counters "Wurmwall Sweeper" charge 2
+}
+
+scenario "Tapestry Warden: arrives after the creature tapped has left" {
+  battlefield A: "Wurmwall Sweeper", "Giant Spider", "Vedalken Orrery", 4 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Tapestry Warden"
+  hand B: "Murder"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Giant Spider"
+  turn 1 B: cast "Murder" targeting "Giant Spider"
+  turn 1 A: wait one
+  turn 1 A: cast "Tapestry Warden"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Giant Spider"
+  assert battlefield A contains "Tapestry Warden"
+  assert counters "Wurmwall Sweeper" charge 4
+}
+
+scenario "Tapestry Warden: a creature with less toughness than power, gone, uses its power" {
+  battlefield A: "Wurmwall Sweeper", "Tapestry Warden", "Goblin Piker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Goblin Piker"
+  turn 1 B: cast "Lightning Bolt" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Piker"
+  assert counters "Wurmwall Sweeper" charge 2
+}

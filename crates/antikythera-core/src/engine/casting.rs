@@ -2629,9 +2629,7 @@ impl GameState {
                         // using their toughness (CR 702.184a).
                         let stat = if *verb == crate::card::ThisWay::Tapped
                             && *stat == crate::card::Stat::Power
-                            && self
-                                .characteristics_or_lki(m.old)
-                                .is_some_and(|c| c.has(Keyword::StationsToughness))
+                            && self.stations_with_toughness(m.old)
                         {
                             crate::card::Stat::Toughness
                         } else {
@@ -3011,6 +3009,50 @@ impl GameState {
             }
         };
         u32::try_from(n).unwrap_or(u32::MAX)
+    }
+
+    /// Whether a creature tapped for a station cost counts its toughness as
+    /// the ability resolves ("each creature you control with toughness
+    /// greater than its power stations permanents using its toughness"). One
+    /// that has left is judged as it last existed, but against what its
+    /// last controller controls now (Tapestry Warden's rulings).
+    fn stations_with_toughness(&self, id: ObjId) -> bool {
+        let there = |x: ObjId| {
+            self.objects
+                .get(x)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        };
+        if there(id) {
+            return self
+                .characteristics(id)
+                .is_some_and(|c| c.has(Keyword::StationsToughness));
+        }
+        let Some(l) = self.lki.get(&id) else {
+            return false;
+        };
+        let last = &l.characteristics;
+        if !last.is_creature() || last.toughness() <= last.power() {
+            return false;
+        }
+        self.permanents_of(l.object.controller).any(|w| {
+            self.characteristics(w).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::Static(s)
+                        if s.parts.iter().any(|p| matches!(p,
+                            crate::card::Modification::AddKeywords(ks)
+                                if ks.contains(Keyword::StationsToughness))))
+                })
+            })
+        })
+    }
+
+    /// The permanent `source` is attached to, or was as it last existed
+    /// (CR 608.2h), whether or not that permanent is still there.
+    pub(super) fn attached_or_was(&self, source: ObjId) -> Option<ObjId> {
+        match self.objects.get(source) {
+            Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+            _ => self.lki.get(&source).and_then(|l| l.object.attached_to),
+        }
     }
 
     /// An object's power, toughness, or mana value, as it last existed if
