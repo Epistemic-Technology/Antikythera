@@ -734,6 +734,7 @@ impl GameState {
             reflexive_x: Vec::new(),
             reflexive_moved: Vec::new(),
             batch_kept: Vec::new(),
+            attack_caused: Vec::new(),
             stack_batches: Vec::new(),
             reflexive_revealed: Vec::new(),
             stack_revealed: Vec::new(),
@@ -977,6 +978,7 @@ impl GameState {
             distributing: Vec::new(),
             moved_source_known: Vec::new(),
             counter_stamps: Vec::new(),
+            suspect_stamps: Vec::new(),
             spending: None,
             helped: None,
             convoking: None,
@@ -5405,6 +5407,7 @@ impl GameState {
                 self.reflexive_moved.clear();
                 self.reflexive_revealed.clear();
                 self.batch_kept.clear();
+                self.attack_caused.clear();
                 self.pending_granters.clear();
                 self.flow = Flow::Discarding;
             }

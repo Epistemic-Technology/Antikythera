@@ -2073,7 +2073,7 @@ impl GameState {
                 list.push((id, Mana::Colored(color)));
             }
             for a in &c.abilities {
-                if once && self.once_granted(id, *a) && self.activated_once.contains(&(id, *a)) {
+                if once && self.once_used(id, *a) {
                     continue;
                 }
                 match self.pool.ability(*a) {
@@ -4604,9 +4604,9 @@ impl GameState {
 
     /// "You may activate each of those abilities only once each turn."
     /// (Locus of Enlightenment): whether `ability` of `id` is one of those
-    /// (`once_granted`) and was activated this turn.
-    fn once_used(&self, id: ObjId, ability: crate::card::AbilityId) -> bool {
-        self.activated_once.contains(&(id, ability)) && self.once_granted(id, ability)
+    /// (`once_granted`) and was activated this turn, each instance of it.
+    pub(in crate::engine) fn once_used(&self, id: ObjId, ability: crate::card::AbilityId) -> bool {
+        self.uses_spent(&self.activated_once, id, ability, 1) && self.once_granted(id, ability)
     }
 
     /// "You may activate each of those abilities only once each turn."
@@ -4647,7 +4647,7 @@ impl GameState {
             if !self.once_granted(id, *a) {
                 return;
             }
-            if used.is_none() && !self.activated_once.contains(&(id, *a)) {
+            if used.is_none() && !self.uses_spent(&self.activated_once, id, *a, 1) {
                 used = Some(*a);
             }
         }

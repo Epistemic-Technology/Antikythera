@@ -1,0 +1,155 @@
+# CR 702.37e, 702.168d: a face-down permanent is turned face up for its morph
+# or disguise cost only if it would have that cost were it face up. Ruling
+# (Lumbering Laundry and others): "If a face-down creature loses its abilities,
+# it can't be turned face up with a disguise ability because it will no longer
+# have a disguise ability (or a disguise cost) once face up." A manifested or
+# cloaked creature card still turns up for its mana cost (CR 701.40b), which
+# needs no ability.
+
+scenario "Lumbering Laundry: under Humility it can't be turned face up for its disguise cost" {
+  battlefield A: 12 "Plains"
+  hand A: "Lumbering Laundry", "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lumbering Laundry" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  illegal turn 1 postcombat_main A: unmorph "Lumbering Laundry"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Coral Trickster: under Humility it can't be turned face up for its morph cost" {
+  battlefield A: 13 "Plains", 2 "Island", "Humility"
+  hand A: "Coral Trickster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Trickster" face_down
+  illegal turn 1 postcombat_main A: unmorph "Coral Trickster"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Lumbering Laundry: turned into a Frog without abilities it can't be turned face up" {
+  battlefield A: 13 "Plains", 2 "Island"
+  hand A: "Lumbering Laundry", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lumbering Laundry" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "face-down creature"
+  illegal turn 1 postcombat_main A: unmorph "Lumbering Laundry"
+  run_to turn 1 end
+}
+
+scenario "Forum Familiar: with its abilities lost it can't be turned face up" {
+  # Ruling: "it can't be turned face up with a disguise ability because it will no longer have a disguise ability".
+  battlefield A: 5 "Plains", "Humility"
+  hand A: "Forum Familiar"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Forum Familiar" face_down
+  illegal turn 2 main2 A: unmorph "Forum Familiar"
+  run_to turn 2 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "morph: with its abilities lost a creature can't be turned face up for its morph cost" {
+  # CR 702.37e: "If the permanent wouldn't have a morph cost if it were face up, it can't be turned face up this way."
+  battlefield A: 7 "Mountain", "Humility"
+  hand A: "Battering Craghorn"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Battering Craghorn" face_down
+  illegal turn 2 main2 A: unmorph "Battering Craghorn"
+  run_to turn 2 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Crowd-Control Warden: without its abilities it can't be turned face up" {
+  # Ruling: "If a face-down creature loses its abilities, it can't be turned face up with a disguise ability".
+  battlefield A: 8 "Forest"
+  battlefield B: 4 "Island"
+  hand A: "Crowd-Control Warden"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crowd-Control Warden" face_down
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "face-down creature"
+  illegal turn 1 postcombat_main A: unmorph "Crowd-Control Warden"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Bubble Smuggler: under Humility it can't be turned up" {
+  battlefield A: 9 "Island", "Humility"
+  hand A: "Bubble Smuggler"
+  turn 1 A: cast "Bubble Smuggler" face_down
+  illegal turn 1 postcombat_main A: unmorph "Bubble Smuggler"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Bubble Smuggler: with its abilities, it is turned up" {
+  # The positive case of the scenarios above.
+  battlefield A: 9 "Island"
+  hand A: "Bubble Smuggler"
+  turn 1 A: cast "Bubble Smuggler" face_down
+  turn 1 postcombat_main A: unmorph "Bubble Smuggler"
+  run_to turn 1 end
+  assert battlefield A contains "Bubble Smuggler"
+}
+
+scenario "Battering Craghorn: a Frog only until end of turn, it is turned up the turn after" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Battering Craghorn"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "face-down creature"
+  illegal turn 1 postcombat_main A: unmorph "Battering Craghorn"
+  turn 2 upkeep A: unmorph "Battering Craghorn"
+  run_to turn 2 draw
+  assert battlefield A contains "Battering Craghorn"
+}
+
+scenario "Zoetic Cavern: a land face up, Humility leaves it its morph" {
+  # Face up it isn't a creature, so it would have its morph cost.
+  battlefield A: 5 "Plains", "Humility"
+  hand A: "Zoetic Cavern"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 postcombat_main A: unmorph "Zoetic Cavern"
+  run_to turn 1 end
+  assert battlefield A contains "Zoetic Cavern"
+}
+
+scenario "Zoetic Cavern: Blood Moon would take its morph" {
+  # Face up it would be a Mountain without its rules text (CR 305.7).
+  battlefield A: 5 "Plains", "Blood Moon"
+  hand A: "Zoetic Cavern"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  illegal turn 1 postcombat_main A: unmorph "Zoetic Cavern"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Battering Craghorn manifested: under Humility it turns up for its mana cost" {
+  # {2}{R}{R} beside Soul Summons's {1}{W} (CR 701.40b).
+  battlefield A: 2 "Plains", 4 "Mountain", "Humility"
+  hand A: "Soul Summons"
+  library A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Battering Craghorn"
+  run_to turn 1 end
+  assert battlefield A contains "Battering Craghorn"
+}
+
+scenario "Battering Craghorn manifested: under Humility not for its morph cost" {
+  # Three Mountains pay {1}{R}{R} but not {2}{R}{R}.
+  battlefield A: 2 "Plains", 3 "Mountain", "Humility"
+  hand A: "Soul Summons"
+  library A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  illegal turn 1 postcombat_main A: unmorph "Battering Craghorn"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}

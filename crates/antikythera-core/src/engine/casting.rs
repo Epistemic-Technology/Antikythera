@@ -5252,12 +5252,15 @@ impl GameState {
     #[inline(never)]
     fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for id in self.permanents_of(p) {
-            if let Some(cost) = self.face_up_cost(id)
-                && !self.face_up_banned(id)
-                && (self.face_up_payable(p, id, &cost, sources)
-                    || self
-                        .face_up_mana_cost(id)
-                        .is_some_and(|c| self.face_up_payable(p, id, &c, sources)))
+            let o = &self.objects[id];
+            if !self.pool.is_face_down(o.def) || self.face_up_banned(id) {
+                continue;
+            }
+            let payable = |c: Cost| self.face_up_payable(p, id, &c, sources);
+            // The mana cost first: whether the morph cost is there may take
+            // a look at the permanent face up.
+            if self.face_up_mana_cost(id).is_some_and(payable)
+                || self.face_up_cost(id).is_some_and(payable)
             {
                 options.push(Choice::TurnFaceUp(id));
             }
@@ -6871,11 +6874,16 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
-            for a in &c.abilities {
+            for (i, a) in c.abilities.iter().enumerate() {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
                 if barred || (barred_nonmana && !ab.is_mana_ability()) {
+                    continue;
+                }
+                // Another instance of one offered already: the same choice
+                // (`uses_spent` counts the instances).
+                if c.abilities.iter().take(i).any(|x| x == a) {
                     continue;
                 }
                 // CR 602.1: who may activate it.

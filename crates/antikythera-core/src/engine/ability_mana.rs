@@ -302,11 +302,15 @@ impl GameState {
             // CR 302.6: only a creature's {T} abilities need it to have
             // been controlled since the turn began.
             let sick = self.summoning_sick(o, &c);
-            for a in &c.abilities {
+            for (i, a) in c.abilities.iter().enumerate() {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
                 if ab.cost.tap && (o.tapped || sick) || ab.cost.untap || ab.from_hand {
+                    continue;
+                }
+                // Another instance of one listed (its uses cover both).
+                if c.abilities.iter().take(i).any(|x| x == a) {
                     continue;
                 }
                 if barred.leaving.contains(&id) && leaves_as_cost(ab) {
@@ -1369,25 +1373,25 @@ impl GameState {
         // "You may activate each of those abilities only once each turn."
         // (Locus of Enlightenment): a crafted mana ability too.
         let once = self.granted_once_sources > 0 && self.once_granted(id, a);
-        if once && self.activated_once.contains(&(id, a)) {
-            return None;
-        }
-        let used = if ab.per_turn > 0 {
+        // How many uses are left, over every instance of it (CR 113.2c).
+        let used = if once || ab.per_turn > 0 {
+            let each = if once { 1 } else { usize::from(ab.per_turn) };
             let n = self
                 .activated_once
                 .iter()
                 .filter(|x| **x == (id, a))
                 .count();
-            if n >= usize::from(ab.per_turn) {
+            let left = (each * self.ability_instances(id, a)).saturating_sub(n);
+            if left == 0 {
                 return None;
             }
-            u8::try_from(usize::from(ab.per_turn) - n).unwrap_or(MAX_TIMES)
+            u8::try_from(left).unwrap_or(MAX_TIMES)
         } else {
             MAX_TIMES
         };
         let sac = cost.sacrifice.is_some();
         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
-        let times = if cost.tap || sac || ab.once_ever || counters || once {
+        let times = if cost.tap || sac || ab.once_ever || counters {
             1
         } else {
             used.min(MAX_TIMES)

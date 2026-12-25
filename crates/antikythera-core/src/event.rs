@@ -328,6 +328,9 @@ pub enum Event {
         obj: ObjId,
         source: ObjId,
         def: CardRef,
+        /// Its source's attacking caused it to trigger (told only while a
+        /// permanent watches for that, `GameState::attack_caused`).
+        attacking: bool,
     },
     /// A triggered ability was removed without going on the stack or
     /// without resolving: no legal targets (CR 603.3d) or its intervening

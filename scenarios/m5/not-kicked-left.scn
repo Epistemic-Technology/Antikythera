@@ -1,0 +1,39 @@
+# CR 608.2h: whether a permanent was kicked, or its gift promised, is read from
+# its last known information once it has left the battlefield.
+
+scenario "Kitnap: destroyed with its trigger on the stack, it still taps and stuns the creature" {
+  # "Enchanted creature" is the one it last enchanted (CR 608.2h).
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Kitnap"
+  hand B: "Disenchant"
+  turn 1 A: cast "Kitnap" targeting "Hill Giant"
+  turn 1 B: cast "Disenchant" targeting "Kitnap" in response to trigger "Kitnap"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 3
+}
+
+scenario "Sphinx of Lost Truths: gone in response and unkicked, three cards are discarded" {
+  # "draw three cards. Then if it wasn't kicked, discard three cards."
+  battlefield A: 5 "Island"
+  battlefield B: "Island"
+  hand A: "Sphinx of Lost Truths"
+  hand B: "Unsummon"
+  turn 1 A: cast "Sphinx of Lost Truths"
+  turn 1 B: cast "Unsummon" targeting "Sphinx of Lost Truths" in response to trigger "Sphinx of Lost Truths"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Sphinx of Lost Truths: gone in response but kicked, nothing is discarded" {
+  battlefield A: 7 "Island"
+  battlefield B: "Island"
+  hand A: "Sphinx of Lost Truths"
+  hand B: "Unsummon"
+  turn 1 A: cast "Sphinx of Lost Truths" kicked
+  turn 1 B: cast "Unsummon" targeting "Sphinx of Lost Truths" in response to trigger "Sphinx of Lost Truths"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}

@@ -1,0 +1,80 @@
+# CR 613.6: an effect that began applying in an earlier layer goes on in the
+# later ones even if its ability is removed, so in layer 6 a "loses all
+# abilities" doesn't change whether it exists: no dependency (CR 613.8a), and
+# timestamps order the two (CR 613.7).
+
+scenario "Goddric: abilities lost, still a 4/4 Dragon" {
+  battlefield A: "Goddric, Cloaked Reveler", 2 "Island"
+  hand A: 2 "Memnite", "Mystic Subdual"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Subdual" targeting "Goddric, Cloaked Reveler"
+  run_to turn 1 begin_combat
+  assert is "Goddric, Cloaked Reveler" "Dragon"
+  assert pt "Goddric, Cloaked Reveler" 2 4
+  assert has not "Goddric, Cloaked Reveler" flying
+}
+
+scenario "Goddric: abilities lost, no {R} ability" {
+  battlefield A: "Goddric, Cloaked Reveler", 2 "Island", "Mountain"
+  hand A: 2 "Memnite", "Mystic Subdual"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Subdual" targeting "Goddric, Cloaked Reveler"
+  illegal turn 1 postcombat_main A: activate "Goddric, Cloaked Reveler"
+  run_to turn 1 end
+  assert has not "Goddric, Cloaked Reveler" haste
+}
+
+scenario "Goddric: newer than Humility, he is a flying 4/4 Dragon" {
+  # His effect is the later one in layers 6 and 7b.
+  battlefield A: "Humility", 3 "Mountain"
+  hand A: "Goddric, Cloaked Reveler", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Goddric, Cloaked Reveler"
+  run_to turn 1 begin_combat
+  assert is "Goddric, Cloaked Reveler" "Dragon"
+  assert pt "Goddric, Cloaked Reveler" 4 4
+  assert has "Goddric, Cloaked Reveler" flying
+}
+
+scenario "Warden of the Wall: Mystic Subdual takes its flying, not its type" {
+  battlefield A: "Warden of the Wall", 2 "Island"
+  hand A: "Mystic Subdual"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Mystic Subdual" targeting "Warden of the Wall"
+  run_to turn 2 begin_combat
+  assert is "Warden of the Wall" "Gargoyle"
+  assert pt "Warden of the Wall" 0 3
+  assert has not "Warden of the Wall" flying
+}
+
+scenario "Repentant Vampire: with threshold and Mystic Subdual, no {T} ability" {
+  # White (layer 5), but without the ability of layer 6.
+  battlefield A: "Repentant Vampire", 2 "Island"
+  battlefield B: "Walking Corpse"
+  graveyard A: 7 "Island"
+  hand A: "Mystic Subdual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Subdual" targeting "Repentant Vampire"
+  illegal turn 1 postcombat_main A: activate "Repentant Vampire" targeting "Walking Corpse"
+  run_to turn 1 end
+  assert has not "Repentant Vampire" flying
+  assert battlefield B contains "Walking Corpse"
+}
+
+scenario "Repentant Vampire: with threshold, the {T} ability" {
+  battlefield A: "Repentant Vampire"
+  battlefield B: "Walking Corpse"
+  graveyard A: 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repentant Vampire" targeting "Walking Corpse"
+  run_to turn 1 end
+  assert graveyard B contains "Walking Corpse"
+}

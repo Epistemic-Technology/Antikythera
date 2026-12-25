@@ -16284,6 +16284,16 @@ impl ActivatedKeyword {
 }
 
 impl ActivatedAbility {
+    /// Whether it may be activated only so many times, a turn or ever, so
+    /// that a second instance of it counts (CR 113.2c).
+    pub fn uses_limited(&self) -> bool {
+        self.per_turn > 0
+            || self.once_ever
+            || self
+                .keyword
+                .is_some_and(|k| k.once_ever() || k == ActivatedKeyword::Boast)
+    }
+
     /// Saddle's ability (CR 702.171a), whose cost is a crew-like tap.
     pub fn saddles(&self) -> bool {
         self.effects.contains(&Effect::BecomeSaddled)
