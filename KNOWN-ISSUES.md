@@ -32,8 +32,7 @@ it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 155 |
-| 6. Card-language traps | 158 |
+| 6. Card-language traps | 161 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
