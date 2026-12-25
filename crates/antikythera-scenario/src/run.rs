@@ -6154,22 +6154,25 @@ mod tests {
         assert!(m.contains("has 2 modes"), "{m}");
     }
 
-    /// The modes of a pawprint spell are the combinations worth at most
-    /// five (CR 700.2i): the last is {P}{P}{P} alone, and there is none of
-    /// {P}{P}{P} twice.
+    /// The combinations of modes a spell offers stop where its text says:
+    /// a pawprint spell's at five pawprints (CR 700.2i), so {P}{P}{P} twice
+    /// is not after {P}{P}{P} alone, and "choose one. If ..., you may
+    /// choose two instead" at pairs. A scenario can't say so, as naming a
+    /// mode that isn't there is an authoring error.
     #[test]
-    fn pawprint_modes_stop_at_five() {
-        let r = run_text(
-            r#"scenario "x" {
-  battlefield A: 5 "Plains"
-  graveyard A: "Memnite", "Grizzly Bears"
-  hand A: "Season of the Burrow"
-  illegal turn 1 A: cast "Season of the Burrow" mode 16 targeting "Memnite", "Grizzly Bears"
+    fn combined_modes_stop_at_the_most_allowed() {
+        for (card, modes) in [("Season of the Burrow", 15), ("Flame of Anor", 6)] {
+            let r = run_text(&format!(
+                r#"scenario "x" {{
+  hand A: "{card}"
+  illegal turn 1 A: cast "{card}" mode {}
   run_to turn 1 end
-}"#,
-        );
-        let m = r.failure.expect("no such mode").message;
-        assert!(m.contains("has 15 modes"), "{m}");
+}}"#,
+                modes + 1
+            ));
+            let m = r.failure.expect("no such mode").message;
+            assert!(m.contains(&format!("has {modes} modes")), "{m}");
+        }
     }
 
     /// A cost named on an `illegal cast` line: refused only if the game

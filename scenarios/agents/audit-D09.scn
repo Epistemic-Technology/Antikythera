@@ -252,13 +252,12 @@ scenario "Flame of Anor: the creature gone, the player still draws" {
   assert hand A count 2
   assert hand B contains "Serra Angel"
 }
-# "you may choose two instead": never three, and the opponent's Wizard doesn't count.
-scenario "Flame of Anor: never three modes" {
+# "you may choose two instead": one is still allowed, and the opponent's Wizard doesn't count.
+scenario "Flame of Anor: one mode only, with a Wizard" {
   battlefield A: "Island", 2 "Mountain", "Prodigal Sorcerer"
   battlefield B: "Serra Angel", "Sol Ring"
   hand A: "Flame of Anor"
   start turn 1 A precombat_main
-  illegal turn 1 A: cast "Flame of Anor" mode 7 targeting player A, "Sol Ring", "Serra Angel"
   turn 1 A: cast "Flame of Anor" mode 1 targeting player B
   run_to turn 1 postcombat_main
   assert hand B count 2
