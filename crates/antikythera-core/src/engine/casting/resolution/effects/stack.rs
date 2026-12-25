@@ -326,7 +326,7 @@ impl GameState {
     /// "They resolve even if that ability is countered." (Rings of
     /// Brighthearth, CR 707.10): a trigger that copies a countered ability
     /// reads it as it last existed on the stack (`copy_spell_object_with`).
-    fn remember_countered_ability(&mut self, id: ObjId) {
+    fn remember_countered(&mut self, id: ObjId) {
         if let Some(characteristics) = self.characteristics(id) {
             let object = self.objects[id].clone();
             self.lki.insert(
@@ -358,7 +358,7 @@ impl GameState {
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
             let def = o.def;
-            self.remember_countered_ability(id);
+            self.remember_countered(id);
             // Its X too (CR 707.10, 107.3). The key is never reused
             // (versioned), and abilities with X countered are rare, so the
             // entry is left in place.
@@ -421,8 +421,16 @@ impl GameState {
             );
         }
         self.emit(Event::Countered { spell: id, def });
+        // CR 704.5e: a copy ceases to exist; "then search ... for all cards
+        // with the same name as that spell" (Test of Talents) uses it as it
+        // last existed (CR 608.2h), its X too.
         if self.objects[id].cast.copy() {
+            self.remember_countered(id);
+            let x = self.x_chosen(id);
             self.remove_from_game(id);
+            if let Some(x) = x {
+                self.x_values.push((id, x));
+            }
             return;
         }
         match dest {
