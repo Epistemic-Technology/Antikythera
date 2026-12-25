@@ -448,16 +448,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **An effect that moves an Aura ignores protection.**
-  `reattach_same_controller` and `attach` check `is_legal_attachment` but
-  not `protected_attachment`, so a black Aura is offered and attached to a
-  creature with protection from black, and then goes to the graveyard. It
-  should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
-  Graft; Simic Guildmage and Glamer Spinners use the same effect. Codsworth,
-  Handy Helper: the same with Equipment, and with an Aura whose enchant
-  ability forbids the new host for another reason than its card type ("enchant
-  creature you don't control"). `AttachmentTest`.
-  `scenarios/m5/legacy-faults-open.scn`.
 - **A split card's combined mana cost isn't equal to the same cost printed
   whole.** "Different mana costs" compares symbols as they are listed, so
   Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
@@ -552,6 +542,11 @@ touch the most played cards come first.
   battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
   Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
   the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **A card revealed from a hand and put into the library isn't known.**
+  `GameObject::revealed` isn't kept for the card Vendilion Clique's
+  controller chose once its owner puts it on the bottom, though every player
+  saw it and knows where it is (CR 701.20a). It affects only what an agent
+  may look at. `scenarios/m5/clique-revealed-card.scn`.
 - **"Can block an additional creature" doesn't add up.**
   `Combat::block_capacity` reads the keyword once, so two activations of
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR

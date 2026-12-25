@@ -215,7 +215,7 @@ impl GameState {
                                 .is_some_and(|f| self.pool.get(*f).is_creature())
                         }))
                 }
-                Choice::CastFace { card, face } => {
+                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
                     !(creatures
                         && self.objects.get(*card).is_some_and(|o| {
                             self.pool
@@ -252,7 +252,7 @@ impl GameState {
                 | Choice::CastMutate(id)
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id) => !in_hand(id),
-                Choice::CastFace { card, .. } => !in_hand(card),
+                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !in_hand(card),
                 _ => true,
             };
             if !allowed {
@@ -285,15 +285,17 @@ impl GameState {
                     })
                 }
                 // CR 715.3a-b, 712.11c: judged as the face being cast.
-                Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
-                    self.cast_from_hand_only(*card, p)
-                        || self
-                            .pool
-                            .get(o.def)
-                            .faces
-                            .get(usize::from(*face))
-                            .is_some_and(|f| self.spell_banned(p, *card, *f))
-                }),
+                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
+                    !self.objects.get(*card).is_some_and(|o| {
+                        self.cast_from_hand_only(*card, p)
+                            || self
+                                .pool
+                                .get(o.def)
+                                .faces
+                                .get(usize::from(*face))
+                                .is_some_and(|f| self.spell_banned(p, *card, *f))
+                    })
+                }
                 Choice::Cast(id)
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
@@ -383,7 +385,7 @@ impl GameState {
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id)
                 | Choice::CastDisturb(id) => !banned(id),
-                Choice::CastFace { card, .. } => !banned(card),
+                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !banned(card),
                 _ => true,
             };
             if !allowed {
@@ -411,6 +413,7 @@ impl GameState {
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastDisturb(_)
                 | Choice::CastFaceDown(_) => false,
                 _ => true,
@@ -520,13 +523,13 @@ impl GameState {
                 Choice::CastAlt(x) => *x == id && def.alt_cost.is_some(),
                 Choice::CastEvoke(x)
                 | Choice::CastDash(x)
-                | Choice::CastSneak(x)
                 | Choice::CastWebSlinging(x)
                 | Choice::CastImpending(x)
                 | Choice::CastBestow(x)
                 | Choice::CastMutate(x)
                 | Choice::CastOverload(x)
-                | Choice::CastAwaken(x) => *x == id,
+                | Choice::CastAwaken(x)
+                | Choice::CastSneak(x) => *x == id,
                 _ => false,
             })
         {

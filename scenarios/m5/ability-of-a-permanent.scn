@@ -1,0 +1,48 @@
+# "Whenever an opponent activates an ability of an artifact, creature, or
+# land on the battlefield" and "an ability of an artifact or creature": a
+# permanent's (CR 109.2), as it is or as it last existed on the battlefield.
+# Not a card's in a hand (cycling) or a graveyard (embalm), though that card
+# has left its zone to pay the cost (Harsh Mentor's ruling).
+
+scenario "Harsh Mentor: cycling a creature card doesn't trigger it" {
+  battlefield A: "Harsh Mentor"
+  battlefield B: 3 "Island"
+  hand B: "Striped Riverwinder"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Striped Riverwinder"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Striped Riverwinder"
+  assert life B 20
+}
+
+scenario "Harsh Mentor: embalm doesn't trigger it" {
+  battlefield A: "Harsh Mentor"
+  battlefield B: 8 "Island"
+  graveyard B: "Aven Initiate"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Aven Initiate"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Aven Initiate"
+  assert life B 20
+}
+
+scenario "Harsh Mentor: a creature sacrificed for its own ability's cost triggers it" {
+  battlefield A: "Harsh Mentor"
+  battlefield B: "Mogg Fanatic"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mogg Fanatic" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Mogg Fanatic"
+  assert life A 19
+  assert life B 18
+}
+
+scenario "Kurkesh, Onakke Ancient: cycling an artifact card doesn't trigger it" {
+  battlefield A: "Kurkesh, Onakke Ancient", 8 "Mountain"
+  hand A: "Sojourner's Companion"
+  library A: "Seat of the Synod", "Darksteel Citadel", "Ancient Den"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sojourner's Companion"
+  turn 1 A: check stack count 1
+  run_to turn 1 postcombat_main
+}

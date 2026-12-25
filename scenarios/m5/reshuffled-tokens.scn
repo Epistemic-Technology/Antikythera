@@ -1,0 +1,17 @@
+# Ruling: tokens "count toward the number of cards you reveal", but "they won't affect the shuffle or
+# the cards you reveal". Three permanents (one a token) and one Shock: exactly three cards are in the
+# library, so all three are revealed and the Forest comes back.
+scenario "Glimpse of Tomorrow: a token shuffled away takes no slot among the cards revealed" {
+  battlefield A: "Omniscience", "Forest", "Soldier"
+  hand A: "Glimpse of Tomorrow"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse of Tomorrow" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Omniscience"
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Soldier"
+  assert library A contains "Shock"
+  assert library A count 1
+  assert graveyard A contains "Glimpse of Tomorrow"
+}
