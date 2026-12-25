@@ -3776,7 +3776,11 @@ impl GameState {
                     return None;
                 }
                 let o = self.objects.get(*new)?;
-                if !whose_ok(*whose, o.owner) || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if !whose_ok(*whose, o.owner)
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -3859,7 +3863,11 @@ impl GameState {
                 },
             ) => {
                 let o = self.objects.get(*new)?;
-                if o.owner != w.controller || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if o.owner != w.controller
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
