@@ -1,0 +1,8 @@
+card "The Three Seasons" {
+  oracle_id a38ebf4a-064c-4517-a553-15f0a252c159
+  cost {G}{U}
+  type Enchantment — Saga
+  triggered chapter 1: mill 3 cards
+  triggered chapter 2: return up to 2 target snow permanent card from your graveyard to hand
+  triggered chapter 3: procedure graveyards shuffle three
+}

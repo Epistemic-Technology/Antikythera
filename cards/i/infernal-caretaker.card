@@ -1,0 +1,8 @@
+card "Infernal Caretaker" {
+  oracle_id bd310727-1091-4474-8d9e-ce56f7dac7c1
+  cost {3}{B}
+  type Creature — Human Cleric
+  pt 2/2
+  morph {3}{B}
+  triggered when this is turned face up: procedure return all Zombie cards
+}

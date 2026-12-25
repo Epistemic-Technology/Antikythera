@@ -1,0 +1,6 @@
+card "Breakthrough" {
+  oracle_id c6b26c1f-121f-4b7c-921e-429b623ca934
+  cost {X}{U}
+  type Sorcery
+  spell: procedure draw four keep X
+}

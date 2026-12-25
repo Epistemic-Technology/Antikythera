@@ -1,0 +1,6 @@
+card "Helm of Obedience" {
+  oracle_id 16cadebf-c484-41f8-9e38-5c2c528f5b54
+  cost {4}
+  type Artifact
+  activated {X}, {T}, x can't be 0: target opponent procedure mill until creature or X
+}

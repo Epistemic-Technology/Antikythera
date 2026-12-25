@@ -1,0 +1,7 @@
+card "Mind Extraction" {
+  oracle_id 0077740a-528b-4ee3-b331-fac321b95302
+  cost {2}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: target player procedure discard sacrificed colors
+}

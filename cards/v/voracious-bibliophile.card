@@ -1,0 +1,8 @@
+card "Voracious Bibliophile" {
+  oracle_id dcc323d6-ddae-4fd9-9c9e-466b07895d73
+  cost {3}{U}
+  type Creature — Dragon
+  pt 3/3
+  keywords flying, vigilance
+  triggered whenever you cast a spell with one or more targets: draw that much cards
+}

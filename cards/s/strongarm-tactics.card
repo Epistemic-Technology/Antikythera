@@ -1,0 +1,6 @@
+card "Strongarm Tactics" {
+  oracle_id 04ec6f72-8b7e-487b-b075-84276cd6ecfd
+  cost {1}{B}
+  type Sorcery
+  spell: procedure discard creature or lose life
+}

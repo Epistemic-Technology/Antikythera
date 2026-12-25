@@ -1,0 +1,13 @@
+card "Nezumi Graverobber // Nighteyes the Desecrator" {
+  oracle_id 1373fa8d-0a39-4451-a482-ce2071438dc8
+  layout flip
+  cost {1}{B}
+  type Creature — Rat Rogue
+  pt 2/1
+  activated {1}{B}: exile target card from an opponent's graveyard; procedure flip if that graveyard is empty
+  face "Nighteyes the Desecrator" {
+    type Legendary Creature — Rat Wizard
+    pt 4/2
+    activated {4}{B}: put target creature card from a graveyard onto battlefield under your control
+  }
+}

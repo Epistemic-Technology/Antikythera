@@ -1,0 +1,8 @@
+card "Selvala, Heart of the Wilds" {
+  oracle_id 1d725121-e50c-42f0-9128-56802f07c89e
+  cost {1}{G}{G}
+  type Legendary Creature — Elf Scout
+  pt 2/3
+  triggered whenever another creature enters: procedure controller may draw if power is greatest
+  activated {G}, {T}: add X mana any combination count where greatest power creature you control
+}

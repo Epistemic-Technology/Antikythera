@@ -1,0 +1,7 @@
+card "Psychic Purge" {
+  oracle_id 6af596d2-f075-4f55-b088-a5237fcdaa51
+  cost {U}
+  type Sorcery
+  spell: deal 1 damage to any target
+  triggered when a spell or ability an opponent controls causes you to discard this: that player loses 5 life
+}

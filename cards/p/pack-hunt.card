@@ -1,0 +1,6 @@
+card "Pack Hunt" {
+  oracle_id 3ee41993-9d14-43a8-bf92-433c4f3aab01
+  cost {3}{G}
+  type Sorcery
+  spell: target creature procedure search three with same name
+}

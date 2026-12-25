@@ -1,0 +1,6 @@
+card "Grinning Totem" {
+  oracle_id fa798a3d-7797-4795-b251-a45f0429d169
+  cost {4}
+  type Artifact
+  activated {2}, {T}, sacrifice this: target opponent procedure search library exile card play until next upkeep; delayed this: at beginning of your next upkeep, procedure unplayed card to graveyard
+}

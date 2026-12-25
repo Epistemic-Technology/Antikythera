@@ -147,3 +147,9 @@ TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set u
 LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)
 GracefulTakedownTest.twoCreaturesDealingDamage	engine	Scenario runner: queued targets are taken in the order the engine asks for them
 AshPartyCrasherTest.celebrationBearThenItself	engine	Which lands pay a cost is chosen for the player
+AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	engine	A search doesn't see flash given to cards in a library
+LeylineOfTheVoidTest.testGrindstoneProgenius	rules	the whole library is exiled, as Helm of Obedience's ruling says; the test counts the 71 cards of XMage's default library, and the converted one has 30
+ConspiracyTheoristTest.test_ExileOneOfDiscardedAndCast	prompt	whether to exile a card and which one is a single question
+ConspiracyTheoristTest.test_CastOnlyThisTurn	prompt	whether to exile a card and which one is a single question
+DecadentDragonTest.test_MDFC_And_Split	engine	A modal double-faced card's land face can't be played from exile
+VerdantSuccessionTest.boardWipeTest	prompt	triggers of one name are ordered alike

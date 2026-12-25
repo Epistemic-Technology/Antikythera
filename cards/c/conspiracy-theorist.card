@@ -1,0 +1,8 @@
+card "Conspiracy Theorist" {
+  oracle_id fa81e7ff-0f2c-40df-9169-c0a22f00cd76
+  cost {1}{R}
+  type Creature — Human Shaman
+  pt 2/2
+  triggered whenever this attacks: you may pay {1} and discard 1 card; if you do, draw 1 card
+  triggered whenever you discard one or more nonland cards: procedure exile one of them may cast
+}

@@ -1,0 +1,17 @@
+# Converted from XMage's cards/replacement/LeylineOfTheVoidTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LeylineOfTheVoidTest.testGrindstoneProgenius" {
+  skip "adjudicated: the whole library is exiled, as Helm of Obedience's ruling says; the test counts the 71 cards of XMage's default library, and the converted one has 30 (ran: cards in B's Exile is 30, expected 71)"
+  # from cards/replacement/LeylineOfTheVoidTest.java
+  battlefield A: "Plains"
+  battlefield A: "Leyline of the Void"
+  battlefield A: "Helm of Obedience"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: activate "Helm of Obedience" targeting player B
+  answer A: x 1
+  run_through turn 1 end
+  assert exile B count 71
+}

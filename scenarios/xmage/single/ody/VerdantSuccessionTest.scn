@@ -1,0 +1,54 @@
+# Converted from XMage's cards/single/ody/VerdantSuccessionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VerdantSuccessionTest.singleTest" {
+  # from cards/single/ody/VerdantSuccessionTest.java
+  battlefield A: "Verdant Succession"
+  battlefield A: "Memnite"
+  battlefield A: "Birds of Paradise"
+  battlefield A: 4 "Swamp"
+  hand A: "Damnation"
+  library A: "Birds of Paradise", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
+  answer A: yes
+  target A: "Birds of Paradise"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Memnite"
+  assert battlefield A contains 1 "Birds of Paradise"
+  assert graveyard A contains 1 "Memnite"
+  assert graveyard A contains 1 "Birds of Paradise"
+}
+
+scenario "VerdantSuccessionTest.boardWipeTest" {
+  # Not asked here: triggers of one name are ordered alike
+  # from cards/single/ody/VerdantSuccessionTest.java
+  battlefield A: "Verdant Succession"
+  battlefield A: "Memnite"
+  battlefield A: "Birds of Paradise"
+  battlefield A: "Arbor Elf"
+  battlefield A: "Ankle Biter"
+  battlefield A: 4 "Swamp"
+  hand A: "Damnation"
+  library A: "Ankle Biter", "Arbor Elf", "Birds of Paradise", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
+  answer A: "Whenever"
+  answer A: "Whenever"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  target A: "Birds of Paradise"
+  # XMage asks: target A: "Arbor Elf"
+  # XMage asks: target A: "Ankle Biter"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Memnite"
+  assert battlefield A contains 1 "Birds of Paradise"
+  assert battlefield A contains 1 "Arbor Elf"
+  assert battlefield A contains 1 "Ankle Biter"
+  assert graveyard A contains 1 "Memnite"
+  assert graveyard A contains 1 "Birds of Paradise"
+  assert graveyard A contains 1 "Arbor Elf"
+  assert graveyard A contains 1 "Ankle Biter"
+}
