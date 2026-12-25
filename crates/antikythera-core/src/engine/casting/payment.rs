@@ -3958,6 +3958,9 @@ impl GameState {
         if self.restricted_mana_sources > 0 {
             self.note_uncounterable(plan);
         }
+        // What convoke and improvise tap: sources that don't make that mana
+        // by an ability (CR 702.51a, 702.126a).
+        let makes = self.helped.is_some().then(|| self.mana_sources(p));
         for &(id, mana) in plan {
             // Delve's cards are exiled; everything else is tapped.
             if self
@@ -3968,6 +3971,21 @@ impl GameState {
                 let new = self.move_object(id, Zone::Exile, true);
                 self.delve_exiled.push(new);
                 self.player_mut(p).mana_pool.add(mana);
+                if let Some(h) = &mut self.helped {
+                    h.add(mana);
+                }
+                continue;
+            }
+            if let Some(makes) = &makes
+                && !makes
+                    .iter()
+                    .any(|(s, m)| *s == id && (*m == mana || *m == Mana::Any))
+            {
+                self.tap(id);
+                self.player_mut(p).mana_pool.add(mana);
+                if let Some(h) = &mut self.helped {
+                    h.add(mana);
+                }
                 continue;
             }
             self.tap(id);
@@ -4383,6 +4401,9 @@ impl GameState {
             .expect("pool covers the cost after activating mana abilities");
         if let Some(s) = &mut self.spending {
             s.add_paid(&pool, &left);
+            if let Some(h) = &self.helped {
+                s.take_out(h);
+            }
         }
         self.player_mut(p).mana_pool = left;
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.

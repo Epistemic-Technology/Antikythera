@@ -275,6 +275,15 @@ impl SpentMana {
             .colorless
             .saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
     }
+
+    /// Take out what wasn't mana (`GameState::helped`).
+    pub fn take_out(&mut self, helped: &crate::mana::ManaPool) {
+        let less = |a: u8, n: u32| a.saturating_sub(u8::try_from(n).unwrap_or(u8::MAX));
+        for (slot, n) in self.colored.iter_mut().zip(helped.colored) {
+            *slot = less(*slot, n);
+        }
+        self.colorless = less(self.colorless, helped.colorless);
+    }
 }
 
 /// A spell's chosen mode (CR 700.2, the low six bits) and cast flags:
