@@ -3060,7 +3060,12 @@ impl Runner {
                 Action::Play(name) => {
                     // `play "Murkwater Pathway"`: a modal double-faced
                     // card's back face (CR 712.12).
-                    let choice = if let Some(c) = self.face_in_hand(whose, name) {
+                    // Also one in the graveyard a permission offers
+                    // (Crucible of Worlds).
+                    let choice = if let Some(c) = self
+                        .face_in_hand(whose, name)
+                        .or_else(|| self.offered_graveyard_face(d, name))
+                    {
                         c
                     } else {
                         Choice::PlayLand(
