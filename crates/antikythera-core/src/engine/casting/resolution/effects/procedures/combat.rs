@@ -151,6 +151,7 @@ impl GameState {
             }
             P::MustBeBlockedThisCombat => {
                 if let Some(id) = it.filter(|id| self.is_in(*id, Zone::Battlefield)) {
+                    self.combat_durations += 1;
                     self.effect_on(
                         ctx,
                         id,
