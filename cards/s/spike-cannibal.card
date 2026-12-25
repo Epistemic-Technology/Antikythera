@@ -1,0 +1,8 @@
+card "Spike Cannibal" {
+  oracle_id c175ab0e-7085-41ec-83e4-38fc85c338fa
+  cost {1}{B}{B}
+  type Creature — Spike
+  pt 0/0
+  enters with 1 +1/+1 counter
+  triggered when this enters: procedure move all plus counters here
+}

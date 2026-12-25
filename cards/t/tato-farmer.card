@@ -1,0 +1,8 @@
+card "Tato Farmer" {
+  oracle_id 71b5a3b4-31bb-44d8-a80c-36efff2a621e
+  cost {2}{G}
+  type Creature — Zombie Mutant Peasant
+  pt 1/4
+  label "Landfall" triggered whenever land you control enters: you may you get 2 rad counters
+  activated {T}: put target land card in a graveyard milled this turn onto battlefield tapped under your control
+}

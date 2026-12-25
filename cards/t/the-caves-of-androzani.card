@@ -1,0 +1,8 @@
+card "The Caves of Androzani" {
+  oracle_id 5ce47fb9-4e4f-4419-af75-309d2743f5f9
+  cost {3}{W}
+  type Enchantment — Saga
+  triggered chapter 1: put 2 stun counters on up to 2 target tapped creature
+  triggered chapter 2, 3: procedure another counter on each non-Saga
+  triggered chapter 4: search Doctor card reveal to hand
+}

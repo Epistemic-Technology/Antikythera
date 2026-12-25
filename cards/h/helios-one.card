@@ -1,0 +1,7 @@
+card "HELIOS One" {
+  oracle_id cfb1a656-0bf1-484d-b099-33087914250b
+  type Land
+  activated {T}: add {C}
+  activated {1}, {T}: you get 1 energy
+  activated {3}, {T}, pay X energy, sacrifice this, sorcery: destroy target nonland permanent with mana value X
+}

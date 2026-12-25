@@ -360,7 +360,7 @@ what to build next.
   card" and "target permanent or suspended card" for adding or removing time
   counters; "each permanent and each suspended card" as a group;
   suspended-card costs and conditions. Cards: Dust of Moments (the group, and
-  a permanent-or-suspended target); Clockspinning (a chosen counter); Jhoira's
+  a permanent-or-suspended target); Jhoira's
   Timebug (a chosen counter); Rift Elemental (costs and conditions).
 - **Changing a target to a given object.** [4] A spell's or ability's target
   is changed to a specific object rather than to a new choice. Cards:
@@ -1135,12 +1135,9 @@ what to build next.
   "for each kind of counter"; a count of counter kinds among permanents; with
   no card named, "three different kinds of counters" as a condition and a
   count of counters of every kind on an object ("counters on it"). Cards:
-  Rikku, Resourceful Guardian; Tidus, Yuna's Guardian; Forgotten Ancient;
-  Black Panther, Wakandan King; Spike Cannibal; Resourceful Defense;
-  Contractual Safeguard (a chosen kind); The Caves of Androzani (a chosen
-  kind); Bribe Taker (a chosen kind); Captain Marvel, Apex Avenger ("the same
-  number and kind"); Goldberry, River-Daughter (moving a counter of any kind);
-  Exotic Pets ("for each kind of counter"); Aragorn, Company Leader; Storm of
+  Rikku, Resourceful Guardian; Black Panther, Wakandan King; Resourceful
+  Defense; Captain Marvel, Apex Avenger ("the same number and kind");
+  Aragorn, Company Leader; Storm of
   Forms (a count of kinds among permanents).
 - **Experience counters on players.** [8] Cards: Ezuri, Claw of Progress;
   Aang, Airbending Master; Katara, Waterbending Master; Zuko, Firebending
@@ -1150,7 +1147,7 @@ what to build next.
   Counters put on a card in exile and counted or checked there later, and
   reading the counters a target had when it left. Cards: Kianne, Dean of
   Substance // Imbraham, Dean of Theory (study counters); Altaïr Ibn-La'Ahad
-  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus.
+  (memory counters); Draugr Necromancer; The Animus.
 - **Token descriptions the renderer prints differently from Oracle.** [8]
   *(wording)* A named token printed by its stats ("Vibranium token", "Walker
   tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
@@ -1161,16 +1158,16 @@ what to build next.
   ("named Zeppelin"); Tarmogoyf Nest; Boris Devilboon (word order); Tatsunari,
   Toad Rider (joined subject); Sand Scout (colors before the type); Drudge
   Spell ("It has" sentence).
-- **Rad counters on players, with their mill trigger.** [6] Cards: The Master,
-  Transcendent; Mariposa Military Base; Nuclear Fallout; Vault 12: The
-  Necropolis; Feral Ghoul; Tato Farmer.
-- **Player counters as targets or recipients.** [3] Counters on players as the
+- **Cards with rad counters.** [4] The counters and their trigger are done;
+  these need another form. Cards: The Master, Transcendent; Mariposa Military
+  Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
+  The Ghoul, Gunslinger ("if that player is you").
+- **Player counters as targets or recipients.** [2] Counters on players as the
   thing an effect targets, moves, removes or adds to; "players can't get
-  counters"; "each opponent loses all counters". Cards: Etched Slith; Price of
-  Betrayal; Final Act ("each opponent loses all counters").
-- **"Counters among" a group in a count.** [4] *(wording)* Cards: Ferrafor,
-  Young Yew; Chong and Lily, Nomads; Moira Brown, Guide Author; Ascendant
-  Acolyte.
+  counters". Cards: Etched Slith; Price of Betrayal.
+- **"Counters among" a group in a count.** [1] *(wording)* The count is
+  done (`among`); the token's own text isn't. Cards: Moira Brown, Guide
+  Author.
 - **Counters removed from among every permanent, one amount for a draw and a
   life loss.** [1] *(wording)* `remove any number counters from among
   permanent` prints "from among all permanents" where the card has "from
@@ -1355,8 +1352,7 @@ what to build next.
   Hellion (echo {X} with X your life total, and "an amount of damage of your
   choice", both missing).
 - **Suspend and time counters given by an effect.** [8] An effect that exiles
-  a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Sibylline
-  Soothsayer; Kang Prime; Doom's Time Platform; Suspended Sentence; Alaundo
+  a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Doom's Time Platform; Alaundo
   the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
   Cosima, God of the Voyage // The Omenkeel.
 - **Protection or hexproof from new qualities.** [3] "Protection from each
@@ -1385,7 +1381,7 @@ what to build next.
   Loyalties.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
+- **"Suspended card" in choices, costs and groups.** [3] Cards:
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a

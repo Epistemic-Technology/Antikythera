@@ -189,6 +189,11 @@ fn put_there_suffix(f: &mut Filter, plural: bool) -> String {
     if std::mem::take(&mut f.status.discarded) {
         return " that you cycled or discarded this turn".to_string();
     }
+    // "that was milled this turn" (Tato Farmer).
+    if std::mem::take(&mut f.status.milled) {
+        let was = if plural { "were" } else { "was" };
+        return format!(" that {was} milled this turn");
+    }
     let anywhere = if std::mem::take(&mut f.put_there_anywhere) {
         " from anywhere"
     } else if std::mem::take(&mut f.status.from_battlefield) {
@@ -3919,6 +3924,13 @@ impl<'a> Ctx<'a> {
             Recipient::GranterController => format!("{}'s controller", self.card.name),
             Recipient::SourceController => format!("{}'s controller", this_ref(self.card)),
             Recipient::OthersThanTriggeringPlayer => "each other player".to_string(),
+            // "Whenever a creature ... dies, each of its controller's
+            // opponents ..." (Bounty Board).
+            Recipient::TriggeringPlayersOpponents
+                if matches!(self.trigger, Some(Trigger::Dies(TriggerObj::Filter(_)))) =>
+            {
+                "each of its controller's opponents".to_string()
+            }
             Recipient::TriggeringPlayersOpponents => "each of that player's opponents".to_string(),
             // "for each of them" (Kambal, Profiteering Mayor).
             Recipient::Batch(_) => "each of them".to_string(),
@@ -6772,7 +6784,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             " that wasn't put there this combat"
         });
     }
-    if f.status.put_there_this_turn {
+    if f.status.put_there_this_turn && f.status.milled {
+        s.push_str(if plural_form {
+            " that were milled this turn"
+        } else {
+            " that was milled this turn"
+        });
+    } else if f.status.put_there_this_turn {
         let anywhere = if f.put_there_anywhere {
             " from anywhere"
         } else if f.status.from_battlefield {
@@ -10812,6 +10830,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card in your library".to_string(),
             "cards in your library".to_string(),
         ),
+        CountExpr::RadCounters { all: false } => (
+            "rad counter you have".to_string(),
+            "rad counters you have".to_string(),
+        ),
+        CountExpr::RadCounters { all: true } => {
+            return "the total number of rad counters among players".to_string();
+        }
         CountExpr::OpponentsPoison => (
             "poison counter your opponents have".to_string(),
             "poison counters your opponents have".to_string(),
@@ -11839,15 +11864,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("graveyards with {n} or more cards in them"),
             )
         }
-        CountExpr::CountersAmong(kind, f) => {
+        CountExpr::CountersAmong(kind, f, among) => {
+            let on = if *among { "among" } else { "on" };
             let kind = if *kind == antikythera_core::card::CounterKind::Any {
                 String::new()
             } else {
                 format!("{} ", counter_name(*kind))
             };
             (
-                format!("{kind}counter on {}", filter_phrase(f, card, true)),
-                format!("{kind}counters on {}", filter_phrase(f, card, true)),
+                format!("{kind}counter {on} {}", filter_phrase(f, card, true)),
+                format!("{kind}counters {on} {}", filter_phrase(f, card, true)),
             )
         }
         CountExpr::KeywordsAmong(ks, f) => {
@@ -19024,7 +19050,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // count's "equal to ..." follows.
         Effect::PayEnergyCount(_) => Clause::imperative("pay an amount of {E}".to_string()),
         Effect::PayAnyLife => Clause::imperative("pay any amount of life".to_string()),
-        Effect::AddPoison { count, who } => {
+        Effect::AddPoison { count, who, rad } => {
+            let kind = if *rad { "rad" } else { "poison" };
             let s = ctx.subj(*who);
             // "Whenever a creature you control with toxic deals combat
             // damage to a player, that player gets an additional poison
@@ -19036,21 +19063,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         if f.status.toxic
                 );
             let what = if *count == Num::N(1) && additional {
-                "an additional poison counter".to_string()
+                format!("an additional {kind} counter")
             } else if *count == Num::ThatMuch {
-                "that many poison counters".to_string()
+                format!("that many {kind} counters")
             } else if let Num::Count(i) = count {
                 match ctx.card.counts[usize::from(*i)].style {
                     crate::ast::CountStyle::Each | crate::ast::CountStyle::EachFirst => {
-                        "a poison counter".to_string()
+                        format!("a {kind} counter")
                     }
-                    crate::ast::CountStyle::Equal => "a number of poison counters".to_string(),
-                    _ => "X poison counters".to_string(),
+                    crate::ast::CountStyle::Equal => format!("a number of {kind} counters"),
+                    _ => format!("X {kind} counters"),
                 }
             } else if *count == Num::N(1) {
-                "a poison counter".to_string()
+                format!("a {kind} counter")
             } else {
-                format!("{} poison counters", count_words(*count, "a"))
+                format!("{} {kind} counters", count_words(*count, "a"))
             };
             Clause::with_subject(*who, s, format!("{} {what}", ctx.verb(*who, "gets", "get")))
         }
@@ -27960,6 +27987,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (Recipient::You, _) => "you pay".to_string(),
                 (Recipient::EachPlayer, _) => "any player pays".to_string(),
                 (p, Some((s, _))) if p == s => "they pay".to_string(),
+                // "... deals 2 damage to that player unless they pay {2}"
+                // (Soul Barrier).
+                (p, _)
+                    if matches!(effect.as_ref(),
+                        Effect::DealDamage { to, .. } if to.as_slice() == [*p]) =>
+                {
+                    "they pay".to_string()
+                }
                 (p, _) => {
                     let mut w = ctx.obj(*p);
                     // "Whenever a permanent an opponent controls is put into
@@ -35320,6 +35355,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             with_article(&filter_phrase(victim, ctx.card, false))
         ),
         // "Whenever you create a Blood token" (Voldaren Bloodcaster).
+        Trigger::CreatesTokens(f) => format!(
+            "whenever you create one or more {}",
+            filter_phrase(f, ctx.card, true)
+        ),
         Trigger::CreatesToken(f) => format!(
             "whenever you create {}",
             with_article(&filter_phrase(f, ctx.card, false))
@@ -42074,12 +42113,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 // Jaces you control" (Jace, Reality Sculptor).
                 // "there are two or more counters among creatures you
                 // control" (Backstreet Bruiser): any kind.
-                CountExpr::CountersAmong(antikythera_core::card::CounterKind::Any, f) => format!(
+                CountExpr::CountersAmong(antikythera_core::card::CounterKind::Any, f, _) => format!(
                     "there are {} or more counters among {}",
                     tens_word(*n),
                     filter_phrase(f, card, true)
                 ),
-                CountExpr::CountersAmong(kind, f) => format!(
+                CountExpr::CountersAmong(kind, f, _) => format!(
                     "there are {} or more {} counters among {}",
                     tens_word(*n),
                     kind.name(),
@@ -42773,6 +42812,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 )
             }
         }
+        StaticCond::DefenderRad => "defending player has a rad counter".to_string(),
         StaticCond::DefenderPoisoned => "defending player is poisoned".to_string(),
         StaticCond::OthersInCombat {
             filter,
@@ -43699,6 +43739,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("{} hasn't been exerted this turn", this_ref(card))
         }
         StaticCond::Not(a) if **a == StaticCond::Attacking => "it isn't attacking".to_string(),
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::CreaturesAttacked,
+                    n: 1,
+                }) =>
+        {
+            "no creatures attacked this turn".to_string()
+        }
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "you didn't attack with a creature this turn".to_string()
         }
@@ -44498,6 +44547,7 @@ fn turn_time_text(t: antikythera_core::card::TurnTime) -> &'static str {
     use antikythera_core::card::TurnTime as T;
     match t {
         T::YourUpkeep => "during your upkeep",
+        T::AnyUpkeep => "during any upkeep step",
         T::OpponentUpkeep => "during an opponent's upkeep",
         T::AnyUpkeep => "during any upkeep step",
         T::OpponentAfterUpkeep => "during an opponent's turn after their upkeep step",
@@ -44707,7 +44757,16 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
             out = " Any player may activate this ability but only during any upkeep step."
                 .to_string();
         }
-        Some(Who::Any) => out.push_str(" Any player may activate this ability."),
+        // The same sentence when the timing is an activation restriction
+        // (Armageddon Clock).
+        Some(Who::Any) => match out.strip_suffix(" Activate only during any upkeep step.") {
+            Some(rest) => {
+                out = format!(
+                    "{rest} Any player may activate this ability but only during any upkeep step."
+                );
+            }
+            None => out.push_str(" Any player may activate this ability."),
+        },
         // "Only your opponents may activate this ability and only as a
         // sorcery." (Detention Vortex): one sentence.
         Some(Who::Opponents) => match out.strip_suffix(" Activate only as a sorcery.") {

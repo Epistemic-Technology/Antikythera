@@ -2561,6 +2561,10 @@ pub struct StatusQuals {
     /// CR 702.29a).
     #[serde(default)]
     pub discarded: bool,
+    /// With `put_there_this_turn`: "that was milled this turn" (Tato
+    /// Farmer; `CastInfo::milled`).
+    #[serde(default)]
+    pub milled: bool,
     /// "card in your graveyard that wasn't put there this combat"
     /// (Storrev, Devkarin Lich): not put into the graveyard since this
     /// combat phase began (`GameState::combat_started_at`).
@@ -4742,6 +4746,9 @@ pub enum CountExpr {
     /// characteristics cache (`Engine::add_poison_by`), so a static may
     /// read it.
     OpponentsPoison,
+    /// "for each rad counter you have"; `all`: "the total number of rad
+    /// counters among players".
+    RadCounters { all: bool },
     /// The colors of each affected object ("Each other multicolored
     /// creature you control gets +1/+1 for each of its colors", CR 105.2):
     /// in a static ability over a group, each object's own, as layer 5
@@ -5057,6 +5064,7 @@ impl CountExpr {
             | CountExpr::CounterKindsAmong(_)
             | CountExpr::SharingCreatureType(_)
             | CountExpr::OpponentsPoison
+            | CountExpr::RadCounters { .. }
             | CountExpr::DungeonsCompletedNames
             | CountExpr::ItsColors
             | CountExpr::ItsManaValue
@@ -6442,6 +6450,44 @@ pub enum CounterKind {
     Corruption,
     /// Karn, Scion of Urza.
     Silver,
+    /// Named counters with no rules of their own (CR 122.1), added for
+    /// the 2026-12-25 counter wave.
+    Rally,
+    Slumber,
+    Blessing,
+    Fury,
+    Strife,
+    Descent,
+    Despair,
+    Flame,
+    Hit,
+    Vortex,
+    Elixir,
+    Rope,
+    Wind,
+    Vitality,
+    Petal,
+    Reprieve,
+    Winch,
+    Music,
+    Feeding,
+    Everything,
+    Vow,
+    Saurian,
+    Cell,
+    Story,
+    Hourglass,
+    Takeover,
+    Pain,
+    Contested,
+    Pin,
+    Kick,
+    Refine,
+    Delay,
+    Hatching,
+    /// A shadow counter (CR 122.1b): the permanent has shadow (Minas
+    /// Morgul, Dark Fortress).
+    Shadow,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -6481,7 +6527,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 150] = [
+    pub const NAMED: [(&'static str, CounterKind); 184] = [
         ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
@@ -6632,6 +6678,40 @@ impl CounterKind {
         ("theft", CounterKind::Theft),
         ("corruption", CounterKind::Corruption),
         ("silver", CounterKind::Silver),
+        ("rally", CounterKind::Rally),
+        ("slumber", CounterKind::Slumber),
+        ("blessing", CounterKind::Blessing),
+        ("fury", CounterKind::Fury),
+        ("strife", CounterKind::Strife),
+        ("descent", CounterKind::Descent),
+        ("despair", CounterKind::Despair),
+        ("flame", CounterKind::Flame),
+        ("hit", CounterKind::Hit),
+        ("vortex", CounterKind::Vortex),
+        ("elixir", CounterKind::Elixir),
+        ("rope", CounterKind::Rope),
+        ("wind", CounterKind::Wind),
+        ("vitality", CounterKind::Vitality),
+        ("petal", CounterKind::Petal),
+        ("reprieve", CounterKind::Reprieve),
+        ("winch", CounterKind::Winch),
+        ("music", CounterKind::Music),
+        ("feeding", CounterKind::Feeding),
+        ("everything", CounterKind::Everything),
+        ("vow", CounterKind::Vow),
+        ("saurian", CounterKind::Saurian),
+        ("cell", CounterKind::Cell),
+        ("story", CounterKind::Story),
+        ("hourglass", CounterKind::Hourglass),
+        ("takeover", CounterKind::Takeover),
+        ("pain", CounterKind::Pain),
+        ("contested", CounterKind::Contested),
+        ("pin", CounterKind::Pin),
+        ("kick", CounterKind::Kick),
+        ("refine", CounterKind::Refine),
+        ("delay", CounterKind::Delay),
+        ("hatching", CounterKind::Hatching),
+        ("shadow", CounterKind::Shadow),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -6740,6 +6820,7 @@ impl CounterKind {
             CounterKind::DoubleStrike => Keyword::DoubleStrike,
             CounterKind::Decayed => Keyword::Decayed,
             CounterKind::Haste => Keyword::Haste,
+            CounterKind::Shadow => Keyword::Shadow,
             CounterKind::Exalted => Keyword::Exalted,
             _ => return None,
         })
@@ -9346,6 +9427,9 @@ pub enum Effect {
     AddPoison {
         count: Num,
         who: Recipient,
+        /// "target player gets two rad counters" (CR 728) instead.
+        #[serde(default)]
+        rad: bool,
     },
     /// "You get {E}{E}" (CR 107.14).
     AddEnergy {
@@ -18784,6 +18868,9 @@ pub struct DesigBuiltins {
     pub initiative: CardRef,
     pub speed: CardRef,
     pub ring: CardRef,
+    /// The ability of rad counters (CR 728.1).
+    pub radiate: AbilityId,
+    pub radiation: CardRef,
 }
 
 impl Default for CardPool {
@@ -19543,6 +19630,10 @@ impl CardPool {
                 },
             ])),
             ring_block: AbilityId(0),
+            radiate: self.register(trig(vec![Effect::Procedure {
+                what: Procedure::Radiation,
+                who: Recipient::You,
+            }])),
             ring_damage: self.register(trig(vec![Effect::LoseLife {
                 amount: Num::N(3),
                 who: Recipient::EachOpponent,
@@ -19574,6 +19665,7 @@ impl CardPool {
         }]));
         d.monarch = self.add(Builder::new("The Monarch", "").emblem().build());
         d.initiative = self.add(Builder::new("The Initiative", "").emblem().build());
+        d.radiation = self.add(Builder::new("Radiation", "").emblem().build());
         d.speed = self.add(Builder::new("Speed", "").emblem().build());
         d.ring = self.add(Builder::new("The Ring", "").emblem().build());
         self.desig = d;

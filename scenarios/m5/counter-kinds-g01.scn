@@ -1,0 +1,214 @@
+# Cards that count, spend or look for their own named kind of counter
+# (CR 122.1).
+
+# The token count is read after the counter is put on.
+scenario "counter kinds: Aligned Heart makes a Monk for each rally counter" {
+  battlefield A: "Aligned Heart" with 1 rally, 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Aligned Heart" rally 2
+  assert battlefield A contains 2 "Monk"
+}
+
+# Any player, in any upkeep: B does so in A's upkeep.
+scenario "counter kinds: Armageddon Clock is wound back by another player in an upkeep" {
+  battlefield A: "Armageddon Clock" with 2 doom
+  battlefield B: 4 "Forest"
+  start turn 3 A
+  turn 3 upkeep B: activate A "Armageddon Clock"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "counter kinds: Boon of the Spirit Realm counts itself and each enchantment" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  hand A: "Boon of the Spirit Realm", "Glorious Anthem"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Boon of the Spirit Realm"
+  run_to turn 1 postcombat_main
+  assert counters "Boon of the Spirit Realm" blessing 1
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 603.10a: the counter is looked for on the creature as it last existed.
+scenario "counter kinds: Bounty Board pays the opponents of the creature's controller" {
+  battlefield A: "Bounty Board", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Bounty Board" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert hand A count 1
+}
+
+scenario "counter kinds: Charging Cinderhorn burns the player whose turn had no attack" {
+  battlefield A: "Charging Cinderhorn"
+  run_to turn 3 untap
+  assert life A 19
+  assert life B 18
+  assert counters "Charging Cinderhorn" fury 2
+}
+
+scenario "counter kinds: Charging Cinderhorn is quiet after an attack" {
+  battlefield A: "Charging Cinderhorn"
+  turn 1 A: attack "Charging Cinderhorn"
+  run_to turn 2 untap
+  assert life A 20
+  assert life B 16
+  assert counters "Charging Cinderhorn" fury 0
+}
+
+scenario "counter kinds: Crescendo of War helps every attacker, and your blockers" {
+  battlefield A: "Crescendo of War" with 1 strife, "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  turn 2 declare_blockers B: check pt "Hill Giant" 5 3
+  turn 2 declare_blockers B: check pt "Grizzly Bears" 4 2
+  run_to turn 2 postcombat_main
+  assert counters "Crescendo of War" strife 2
+}
+
+scenario "counter kinds: Energy Vortex asks for {1} a counter, and loses them in your upkeep" {
+  battlefield A: 5 "Island"
+  battlefield B: "Forest"
+  hand A: "Energy Vortex"
+  turn 1 A: cast "Energy Vortex"
+  turn 2 upkeep B: accept "Energy Vortex"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: activate "Energy Vortex" x 2
+  run_to turn 4 precombat_main
+  assert counters "Energy Vortex" vortex 2
+  assert life B 17
+  run_to turn 5 precombat_main
+  assert counters "Energy Vortex" vortex 0
+}
+
+scenario "counter kinds: Living Artifact stores damage and pays a life a turn" {
+  battlefield A: "Darksteel Ingot", "Living Artifact" on "Darksteel Ingot"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 3 A: accept "Living Artifact"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert counters "Living Artifact" vitality 2
+}
+
+scenario "counter kinds: Lotus Blossom's mana is its petal counters" {
+  battlefield A: "Lotus Blossom" with 3 petal
+  hand A: "Hill Giant", "Shivan Dragon", "Ball Lightning"
+  turn 1 A: decline "Lotus Blossom"
+  turn 1 A: cast "Ball Lightning"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ball Lightning"
+  assert graveyard A contains "Lotus Blossom"
+}
+
+scenario "counter kinds: Mercadian Lift puts in a creature of exactly the value removed" {
+  battlefield A: "Mercadian Lift" with 3 winch
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Mercadian Lift" ability 2 x 2
+  turn 1 A: accept "Mercadian Lift"
+  run_to turn 1 postcombat_main
+  assert counters "Mercadian Lift" winch 1
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "counter kinds: Mathas's bounty is on the creature" {
+  battlefield A: "Mathas, Fiend Seeker"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: trigger "Mathas, Fiend Seeker" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert life B 20
+}
+
+scenario "counter kinds: Nazar draws for three feeding counters" {
+  battlefield A: "Nazar, the Velvet Fang" with 3 feeding
+  turn 1 A: attack "Nazar, the Velvet Fang"
+  turn 1 A: accept "Nazar, the Velvet Fang"
+  run_to turn 1 postcombat_main
+  assert counters "Nazar, the Velvet Fang" feeding 0
+  assert hand A count 3
+  assert life A 17
+}
+
+scenario "counter kinds: Staff of the Storyteller counts tokens made together once" {
+  battlefield A: "Staff of the Storyteller", 3 "Mountain"
+  hand A: "Hordeling Outburst"
+  turn 1 A: cast "Hordeling Outburst"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+  assert counters "Staff of the Storyteller" story 1
+}
+
+scenario "counter kinds: Temporal Distortion holds a tapped permanent until the next upkeep" {
+  battlefield A: "Temporal Distortion", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert tapped "Grizzly Bears"
+  assert counters "Grizzly Bears" hourglass 0
+  run_to turn 5 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "counter kinds: Torture Chamber deals its counters to a creature or to you" {
+  battlefield A: "Torture Chamber" with 2 pain, "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Torture Chamber" targeting "Hill Giant"
+  run_to turn 2 untap
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "counter kinds: Sephiroth makes each modified creature 7/5, the counted one too" {
+  battlefield A: "Sephiroth, Fallen Hero", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Sephiroth, Fallen Hero"
+  turn 1 A: trigger "Sephiroth, Fallen Hero" targeting "Grizzly Bears"
+  turn 1 A: accept "Sephiroth, Fallen Hero"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 7 5
+  assert pt "Hill Giant" 3 3
+}
+
+# "... deals damage to that player unless they pay": the player who would be
+# dealt the damage is the one who may pay (CR 118.12a).
+scenario "unless they pay: Soul Barrier's damage is bought off by the caster" {
+  battlefield A: "Soul Barrier"
+  battlefield B: 4 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 B: accept "Soul Barrier"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert tapped_count "Forest" 4
+}
+
+scenario "unless they pay: Energy Vortex is bought off at {1} a counter" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Energy Vortex"
+  turn 1 A: cast "Energy Vortex"
+  turn 2 upkeep B: accept "Energy Vortex"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: activate "Energy Vortex" x 2
+  turn 4 upkeep B: accept "Energy Vortex"
+  run_to turn 4 precombat_main
+  assert life B 20
+  assert tapped_count "Forest" 2
+}

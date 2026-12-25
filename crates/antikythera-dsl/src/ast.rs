@@ -1009,6 +1009,12 @@ pub enum CountExpr {
     /// `poison counters opponents have`: "for each poison counter your
     /// opponents have".
     OpponentsPoison,
+    /// `rad counters you have`: "for each rad counter you have"; `rad
+    /// counters among players` (`all`): "the total number of rad counters
+    /// among players".
+    RadCounters {
+        all: bool,
+    },
     /// `its colors`: "for each of its colors" (each affected creature's
     /// own, in a static ability over a group or an attached one).
     ItsColors,
@@ -1424,7 +1430,9 @@ pub enum CountExpr {
     GraveyardsWithAtLeast(u32),
     /// `+1/+1 counters on land you control`: "the number of +1/+1 counters
     /// on lands you control".
-    CountersAmong(antikythera_core::card::CounterKind, Filter),
+    /// `+1/+1 counters among other creature you control` (`true`):
+    /// worded "among" instead of "on" (Ascendant Acolyte).
+    CountersAmong(antikythera_core::card::CounterKind, Filter, bool),
     /// `counter kinds among creature you control`: "different kinds of
     /// counters among creatures you control".
     CounterKindsAmong(Filter),
@@ -6425,6 +6433,12 @@ pub enum Trigger {
     },
     /// `whenever you create a Blood token` (Voldaren Bloodcaster).
     CreatesToken(Filter),
+    /// `whenever you create one or more creature token`: "Whenever you
+    /// create one or more creature tokens" (Staff of the Storyteller):
+    /// once for tokens created together. A token enters under the control
+    /// of the player who created it (CR 111.2), so it is the batch of those
+    /// entering under yours.
+    CreatesTokens(Filter),
     /// `whenever you cycle another card first time each turn` (Valiant
     /// Rescuer).
     CyclesFirst,
@@ -11270,6 +11284,8 @@ pub enum Effect {
     AddPoison {
         count: Num,
         who: Recipient,
+        /// `each player gets 3 rad counters` (CR 728).
+        rad: bool,
     },
     /// `you get 2 energy`: "you get {E}{E}".
     AddEnergy {

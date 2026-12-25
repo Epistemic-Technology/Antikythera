@@ -1,0 +1,8 @@
+card "Sephiroth, Fallen Hero" {
+  oracle_id ca9ab230-51e2-4ef2-a7b9-4e325d9f9657
+  cost {3}{R}{W}
+  type Legendary Creature — Human Avatar Soldier
+  pt 7/5
+  label "Jenova Cells" triggered whenever this attacks: you may put 1 cell counter on target creature; until end of turn, each single modified creature you control has base power and toughness 7/5
+  label "The Reunion" activated {3}, sacrifice modified creature, from graveyard: return this to battlefield tapped
+}

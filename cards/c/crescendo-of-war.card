@@ -1,0 +1,8 @@
+card "Crescendo of War" {
+  oracle_id 3c6a8ad8-9b40-4136-9cfd-2b4cf9a9d900
+  cost {3}{W}
+  type Enchantment
+  triggered at beginning of every upkeep: put 1 strife counter on this
+  static attacking creature: +1/+0 count each strife counters on this
+  static blocking creature you control: +1/+0 count each strife counters on this
+}

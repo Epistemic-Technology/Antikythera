@@ -1,0 +1,9 @@
+card "Etrata, the Silencer" {
+  oracle_id 2ee87667-ec9d-4ced-b7e6-df3fd18b0ed6
+  cost {2}{U}{B}
+  type Legendary Creature — Vampire Assassin
+  pt 3/5
+  short_name "Etrata"
+  keywords can't be blocked
+  triggered whenever this deals combat damage to a player: target creature that player controls procedure exile with hit counter and shuffle away
+}

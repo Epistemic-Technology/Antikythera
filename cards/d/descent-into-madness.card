@@ -1,0 +1,6 @@
+card "Descent into Madness" {
+  oracle_id 88d42e0e-3921-4873-a53b-146220341f76
+  cost {3}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: put 1 despair counter on this, then procedure each exiles per despair counter
+}

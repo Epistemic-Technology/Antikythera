@@ -1,0 +1,8 @@
+card "Forgotten Ancient" {
+  oracle_id 2ef75cf3-30dc-4852-a6d1-1d6391fad022
+  cost {3}{G}
+  type Creature — Elemental
+  pt 0/3
+  triggered whenever a player casts spell: you may put 1 +1/+1 counter on this
+  triggered at beginning of your upkeep: you may procedure move any plus counters onto others
+}

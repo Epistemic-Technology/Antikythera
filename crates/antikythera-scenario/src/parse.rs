@@ -362,6 +362,16 @@ impl Line {
             counters,
         })
     }
+
+    /// A card in a zone other than the battlefield, which the setup puts
+    /// there bare: `tapped`, `on` and `with` are refused, not dropped.
+    fn bare_card_spec(&mut self) -> Result<CardSpec, ParseError> {
+        let card = self.card_spec()?;
+        if card.tapped || card.attached_to.is_some() || !card.counters.is_empty() {
+            return self.fail("`tapped`, `on` and `with` are only for `battlefield`");
+        }
+        Ok(card)
+    }
 }
 
 /// Parse a scenario file into its scenarios.
@@ -478,6 +488,12 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             sc.setup.poison[p.index()] =
                 u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?;
         }
+        "rad" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.rad[p.index()] =
+                u32::try_from(line.number()?).or_else(|_| line.fail("rad out of range"))?;
+        }
         "speed" => {
             let p = line.player()?;
             line.colon()?;
@@ -497,7 +513,11 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             let mut cards = Vec::new();
             if !line.at_end() {
                 loop {
-                    cards.push(line.card_spec()?);
+                    cards.push(if zone == antikythera_core::state::Zone::Battlefield {
+                        line.card_spec()?
+                    } else {
+                        line.bare_card_spec()?
+                    });
                     if !line.comma_or_end()? {
                         break;
                     }
@@ -516,7 +536,7 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             let mut cards = Vec::new();
             if !line.at_end() {
                 loop {
-                    cards.push(line.card_spec()?);
+                    cards.push(line.bare_card_spec()?);
                     if !line.comma_or_end()? {
                         break;
                     }
@@ -1252,6 +1272,13 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
                 u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?,
             )
         }
+        "rad" => {
+            let p = line.player()?;
+            Assertion::Rad(
+                p,
+                u32::try_from(line.number()?).or_else(|_| line.fail("rad out of range"))?,
+            )
+        }
         "life" => {
             let p = line.player()?;
             let n = line.number()?;
@@ -1452,6 +1479,21 @@ scenario "deathtouch kills regardless of toughness" {
         assert_eq!(e.line, 2);
         let e = parse("scenario \"x\" {\n").unwrap_err();
         assert_eq!(e.line, 1);
+    }
+
+    /// The setup puts these cards in their zone and nothing more.
+    #[test]
+    fn refuses_counters_off_the_battlefield() {
+        for z in ["exile", "graveyard", "hand", "library", "sideboard"] {
+            for rider in ["with 1 hit", "tapped", "on \"Forest\""] {
+                let e = parse(&format!(
+                    "scenario \"x\" {{\n  {z} B: \"Hill Giant\" {rider}\n}}\n"
+                ))
+                .unwrap_err();
+                assert_eq!(e.line, 2);
+            }
+        }
+        assert!(parse("scenario \"x\" {\n  battlefield B: \"Hill Giant\" with 1 hit\n}\n").is_ok());
     }
 
     #[test]

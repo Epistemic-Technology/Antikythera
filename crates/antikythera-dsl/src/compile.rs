@@ -4285,6 +4285,7 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::DefenderPoisoned => StaticCondition::DefenderPoisoned,
+            StaticCond::DefenderRad => StaticCondition::DefenderRad,
             StaticCond::OthersInCombat {
                 filter,
                 at_least,
@@ -5290,6 +5291,7 @@ impl Compiler<'_> {
             },
             A::CardsInLibrary => C::CardsInLibrary,
             A::OpponentsPoison => C::OpponentsPoison,
+            A::RadCounters { all } => C::RadCounters { all: *all },
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
@@ -5523,7 +5525,7 @@ impl Compiler<'_> {
             A::CardTypesThisWay(verb) | A::CardTypesOfThe(verb) => C::CardTypesThisWay(*verb),
             A::PermanentTypesInGraveyard => C::PermanentTypesInGraveyard,
             A::GraveyardsWithAtLeast(n) => C::GraveyardsWithAtLeast(*n),
-            A::CountersAmong(kind, f) => C::CountersAmong(*kind, self.filter(f)),
+            A::CountersAmong(kind, f, _) => C::CountersAmong(*kind, self.filter(f)),
             A::CounterKindsAmong(f) => C::CounterKindsAmong(self.filter(f)),
             A::KeywordsAmong(ks, f) => C::KeywordsAmong(
                 antikythera_core::card::KeywordSet::of(ks.iter().copied()),
@@ -12341,8 +12343,9 @@ impl Compiler<'_> {
                     one: *one,
                 });
             }
-            Effect::AddPoison { count, who } => out.push(CoreEffect::AddPoison {
+            Effect::AddPoison { count, who, rad } => out.push(CoreEffect::AddPoison {
                 count: *count,
+                rad: *rad,
                 who: r(*who),
             }),
             Effect::AddEnergy { count, who } => out.push(CoreEffect::AddEnergy {
@@ -12967,6 +12970,7 @@ impl Compiler<'_> {
             Trigger::PhasesIn(o) => TriggerSpec::PhasesIn(self.trigger_obj(o)),
             Trigger::CyclesFirst => TriggerSpec::CyclesFirst,
             Trigger::CreatesToken(f) => TriggerSpec::CreatesToken(self.filter(f)),
+            Trigger::CreatesTokens(f) => TriggerSpec::EntersBatch(self.filter(f).who(Who::You)),
             Trigger::CreatureExploits { exploiter, victim } => TriggerSpec::CreatureExploits {
                 exploiter: self.filter(exploiter),
                 victim: self.filter(victim),
@@ -16947,6 +16951,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             condition: None,
             targets: Vec::new(),
             effects: one(E::AddPoison {
+                rad: false,
                 count: Num::N(*n),
                 who: Recipient::TriggeringPlayer,
             }),

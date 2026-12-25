@@ -9,6 +9,7 @@ use crate::card::{
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::engine::objects::PlayerCounter;
 use crate::engine::replace::Enter;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
@@ -136,6 +137,266 @@ impl GameState {
                     }
                     self.bottom_at_random(&top);
                 }
+            }
+            P::Radiation => {
+                // The intervening "if" (CR 603.4): with none left, nothing.
+                if let Some(p) = them {
+                    let n = self.player(p).rad;
+                    let nonland = self
+                        .mill_seen(p, n as usize)
+                        .iter()
+                        .filter(|c| !c.is_land())
+                        .count();
+                    let nonland = u32::try_from(nonland).unwrap_or(u32::MAX);
+                    if nonland > 0 {
+                        self.lose_life(p, nonland);
+                        self.remove_player_counters(p, PlayerCounter::Rad, nonland);
+                    }
+                }
+            }
+            P::KindsOntoThis => {
+                let mine: Vec<ObjId> = self.permanents_of(me).collect();
+                for k in self.counter_kinds_on(&mine) {
+                    let opts = if k == CounterKind::PlusOnePlusOne {
+                        vec![k]
+                    } else {
+                        vec![CounterKind::PlusOnePlusOne, k]
+                    };
+                    if let Some(k) = self.pick_kind(ctx, &opts, "put a", true)
+                        && self.is_in(ctx.source, Zone::Battlefield)
+                    {
+                        self.add_counters(ctx.source, k, 1);
+                    }
+                }
+            }
+            P::KindsOntoEither => {
+                let mine: Vec<ObjId> = self.creatures_of(me).collect();
+                let tokens: Vec<ObjId> = ctx.created_tokens.iter().copied().collect();
+                for k in self.counter_kinds_on(&mine) {
+                    let there = self.still_in(&tokens, Zone::Battlefield);
+                    if let Some(t) = self.pick_from(me, &there) {
+                        self.add_counters(t, k, 1);
+                    }
+                }
+            }
+            P::MoveMissingKinds => {
+                if let Some(from) = it.filter(|c| self.is_in(*c, Zone::Battlefield))
+                    && self.is_in(ctx.source, Zone::Battlefield)
+                {
+                    let have = self.counter_kinds_on(&[ctx.source]);
+                    for k in self.counter_kinds_on(&[from]) {
+                        if !have.contains(&k) {
+                            self.move_one_counter(from, ctx.source, k);
+                        }
+                    }
+                }
+            }
+            P::MoveSomeOnto => {
+                let mut moved = 0;
+                if let Some(to) = it.filter(|c| self.is_in(*c, Zone::Battlefield)) {
+                    loop {
+                        if !self.is_in(ctx.source, Zone::Battlefield) {
+                            break;
+                        }
+                        let kinds = self.counter_kinds_on(&[ctx.source]);
+                        let Some(k) = self.pick_kind(ctx, &kinds, "move a", moved > 0) else {
+                            break;
+                        };
+                        if !self.move_one_counter(ctx.source, to, k) {
+                            break;
+                        }
+                        moved += 1;
+                    }
+                }
+                ctx.did = moved > 0;
+            }
+            P::ChosenKindOntoOthers => {
+                let with: Vec<ObjId> = self
+                    .creatures_of(me)
+                    .filter(|c| !self.counter_kinds_on(&[*c]).is_empty())
+                    .collect();
+                if let Some(c) = self.pick_from(me, &with) {
+                    let kinds = self.counter_kinds_on(&[c]);
+                    if let Some(k) = self.pick_kind(ctx, &kinds, "put a", false) {
+                        let others: Vec<ObjId> =
+                            self.creatures_of(me).filter(|x| *x != c).collect();
+                        for x in others {
+                            self.add_counters(x, k, 1);
+                        }
+                    }
+                }
+            }
+            P::RemoveOrAddChosen => {
+                if let Some(c) = it {
+                    let kinds = self.counter_kinds_on(&[c]);
+                    if let Some(k) = self.pick_kind(ctx, &kinds, "choose a", false) {
+                        self.counter_off_or_on(ctx, c, k);
+                    }
+                }
+            }
+            P::AnotherOnEachNonSaga => {
+                let all: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        self.characteristics(*c)
+                            .is_some_and(|k| !k.has_subtype(Subtype::SAGA))
+                    })
+                    .collect();
+                let mut chosen = Vec::new();
+                for c in all {
+                    let kinds = self.counter_kinds_on(&[c]);
+                    if let Some(k) = self.pick_kind(ctx, &kinds, "put another", true) {
+                        chosen.push((c, k));
+                    }
+                }
+                for (c, k) in chosen {
+                    self.add_counters(c, k, 1);
+                }
+            }
+            P::MoveAllPlusOnesHere => {
+                let from: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        *c != ctx.source
+                            && self.characteristics(*c).is_some_and(|k| k.is_creature())
+                    })
+                    .collect();
+                if self.is_in(ctx.source, Zone::Battlefield) {
+                    let one = CounterKind::PlusOnePlusOne;
+                    let mut total = 0;
+                    let had = self.objects[ctx.source].counters(one);
+                    let each: Vec<(ObjId, u32)> = from
+                        .iter()
+                        .map(|c| (*c, self.objects[*c].counters(one)))
+                        .collect();
+                    total += each.iter().map(|(_, n)| n).sum::<u32>();
+                    self.add_counters(ctx.source, one, total);
+                    // CR 122.5: one that can't be put there stays.
+                    if self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.counters(one) > had)
+                    {
+                        for (c, n) in each {
+                            if n > 0 {
+                                self.remove_counters(c, one, n);
+                            }
+                        }
+                    }
+                }
+            }
+            P::ShareOutPlusOnes => loop {
+                let one = CounterKind::PlusOnePlusOne;
+                if !self.is_in(ctx.source, Zone::Battlefield)
+                    || self.objects[ctx.source].counters(one) == 0
+                {
+                    break;
+                }
+                let others: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        *c != ctx.source
+                            && self.characteristics(*c).is_some_and(|k| k.is_creature())
+                    })
+                    .collect();
+                let Some(to) = self.pick_or_stop(me, &others, Choice::Done) else {
+                    break;
+                };
+                self.move_one_counter(ctx.source, to, one);
+            },
+            P::EtrataHit => {
+                if let Some(c) = it.filter(|c| self.is_in(*c, Zone::Battlefield)) {
+                    let card = self.move_object(c, Zone::Exile, false);
+                    // `add_counters` is for permanents.
+                    if let Some(o) = self.objects.get_mut(card).filter(|o| o.zone == Zone::Exile) {
+                        o.add_counters(CounterKind::Hit, 1);
+                        self.bump();
+                    }
+                }
+                if let Some(p) = ctx.trigger_player {
+                    let marked = self
+                        .player(p)
+                        .exile
+                        .iter()
+                        .filter(|c| self.objects[**c].counters(CounterKind::Hit) > 0)
+                        .count();
+                    if marked >= 3 {
+                        self.lose_by_effect(p);
+                    }
+                }
+                // Once she has left the battlefield she stays where she
+                // went (CR 400.7).
+                if self.is_in(ctx.source, Zone::Battlefield) {
+                    let owner = self.objects[ctx.source].owner;
+                    self.move_object(ctx.source, Zone::Library, false);
+                    self.shuffle_library(owner);
+                }
+            }
+            P::ExilePerDespair => {
+                let n = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map_or(0, |o| o.counters(CounterKind::Despair));
+                // CR 101.4: every choice, then all of them at once.
+                let mut gone = Vec::new();
+                for p in self.in_turn_order() {
+                    let mut from: Vec<ObjId> = self.permanents_of(p).collect();
+                    from.extend(self.player(p).hand.iter().copied());
+                    gone.extend(self.pick_exactly(p, from, n as usize));
+                }
+                self.move_all(gone, Zone::Exile);
+            }
+            P::WheelOfPotential => {
+                let paid = ctx.x;
+                let mut mine = Vec::new();
+                for p in self.in_turn_order() {
+                    if !self.asks_may(p, ctx) {
+                        continue;
+                    }
+                    for card in self.player(p).hand.clone() {
+                        let new = self.move_object(card, Zone::Exile, false);
+                        if self.is_in(new, Zone::Exile) && self.objects[new].owner == me {
+                            mine.push(new);
+                        }
+                    }
+                    self.draw_cards_by(p, paid as usize);
+                }
+                if paid >= 7 {
+                    for c in mine {
+                        self.may_play(
+                            ctx,
+                            c,
+                            crate::card::PlayUntil::EndOfYourNextTurn,
+                            false,
+                            false,
+                        );
+                    }
+                }
+            }
+            P::ExileUntilNonlandSuspend => {
+                while let Some(top) = self.player(me).library.last().copied() {
+                    let land = self.card_chars(top).is_land();
+                    let new = self.move_object(top, Zone::Exile, false);
+                    if !land {
+                        self.make_suspended(new, 2);
+                        break;
+                    }
+                }
+            }
+            P::RevealUntilThreeSuspend => {
+                let (seen, hit) = self.reveal_until_three(me);
+                if let Some(c) = hit {
+                    let new = self.move_object(c, Zone::Exile, false);
+                    self.make_suspended(new, 3);
+                }
+                self.bottom_at_random(&seen);
             }
             P::GraveyardsShuffleThree => self.graveyards_shuffle_three(me),
             P::CreaturesReplaced => self.creatures_replaced(),
@@ -1882,6 +2143,102 @@ impl GameState {
         let mut ps: Vec<PlayerId> = self.players_in_game().collect();
         ps.sort_by_key(|p| (p.index() + n - active) % n);
         ps
+    }
+
+    /// The kinds of counters on any of `ids`, each once.
+    fn counter_kinds_on(&self, ids: &[ObjId]) -> Vec<CounterKind> {
+        let mut out = Vec::new();
+        for id in ids {
+            for (k, n) in self.objects.get(*id).iter().flat_map(|o| &o.counters) {
+                if *n > 0 && !out.contains(k) {
+                    out.push(*k);
+                }
+            }
+        }
+        out
+    }
+
+    /// The controller chooses one of `kinds` (or none, last, if `may`).
+    fn pick_kind(
+        &mut self,
+        ctx: &EffectCtx,
+        kinds: &[CounterKind],
+        verb: &str,
+        may: bool,
+    ) -> Option<CounterKind> {
+        if kinds.len() + usize::from(may) < 2 {
+            return kinds.first().copied().filter(|_| !may);
+        }
+        let mut options: Vec<Choice> = (0..kinds.len()).map(Choice::Mode).collect();
+        let mut labels: Vec<String> = kinds
+            .iter()
+            .map(|k| format!("{verb} {}", crate::decision::counter_label(*k)))
+            .collect();
+        if may {
+            options.push(Choice::Done);
+            labels.push(String::new());
+        }
+        let def = self.source_def(ctx);
+        let i = self.choose_mid_labeled(
+            ctx.controller,
+            DecisionKind::ChooseOption { def },
+            options,
+            labels,
+        );
+        kinds.get(i).copied()
+    }
+
+    /// Move one counter (CR 122.5): one that can't be put where it is
+    /// moved to stays where it was. Whether it moved.
+    fn move_one_counter(&mut self, from: ObjId, to: ObjId, kind: CounterKind) -> bool {
+        let before = self.objects.get(to).map_or(0, |o| o.counters(kind));
+        self.add_counters(to, kind, 1);
+        let took = self.objects.get(to).map_or(0, |o| o.counters(kind)) > before;
+        if took {
+            self.remove_counters(from, kind, 1);
+        }
+        took
+    }
+
+    /// Take a counter of `kind` off the permanent or suspended card `c`,
+    /// or put another on it, as the controller chooses.
+    fn counter_off_or_on(&mut self, ctx: &EffectCtx, c: ObjId, kind: CounterKind) {
+        let def = self.source_def(ctx);
+        let label = crate::decision::counter_label(kind);
+        let options = vec![Choice::Mode(0), Choice::Mode(1)];
+        let labels = vec![format!("remove a {label}"), format!("add a {label}")];
+        let i = self.choose_mid_labeled(
+            ctx.controller,
+            DecisionKind::ChooseOption { def },
+            options,
+            labels,
+        );
+        let there = self.is_in(c, Zone::Battlefield);
+        match i {
+            0 if there => self.remove_counters(c, kind, 1),
+            0 => self.remove_exiled_counters(c, kind, 1),
+            1 if there => self.add_counters(c, kind, 1),
+            1 => {
+                if let Some(o) = self.objects.get_mut(c) {
+                    o.add_counters(kind, 1);
+                    self.bump();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `p` reveals from the top of their library until a nonland card with
+    /// mana value 3 or greater: every card revealed, and that one.
+    fn reveal_until_three(&mut self, p: PlayerId) -> (Vec<ObjId>, Option<ObjId>) {
+        let all = self.player(p).library.len();
+        let hit = self
+            .top_of(p, all)
+            .into_iter()
+            .position(|c| !self.card_chars(c).is_land() && self.mana_value(&self.objects[c]) >= 3);
+        let seen = self.reveal_top_of(p, hit.map_or(all, |i| i + 1));
+        let card = hit.and_then(|i| seen.get(i).copied());
+        (seen, card)
     }
 
     pub(super) fn is_in(&self, id: ObjId, zone: Zone) -> bool {

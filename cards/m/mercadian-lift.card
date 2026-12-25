@@ -1,0 +1,7 @@
+card "Mercadian Lift" {
+  oracle_id 88c3bb73-c765-4e1c-b4b9-97eaab02182f
+  cost {2}
+  type Artifact
+  activated {1}, {T}: put 1 winch counter on this
+  activated {T}, remove X winch counters from this: you may put creature card with mana value X from hand onto battlefield
+}

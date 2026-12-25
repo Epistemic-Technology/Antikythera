@@ -1,0 +1,8 @@
+card "Charging Cinderhorn" {
+  oracle_id 397e0d30-a3bf-4b33-98b6-b880f8de5cbb
+  cost {3}{R}
+  type Creature — Elemental Ox
+  pt 4/2
+  keywords haste
+  triggered at beginning of each player's end step if no creatures attacked this turn: put 1 fury counter on this; then this creature deals damage equal fury counters on it to that player
+}

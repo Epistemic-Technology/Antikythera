@@ -1,0 +1,8 @@
+card "Tidus, Yuna's Guardian" {
+  oracle_id e8fbcafd-3617-4cd7-b55d-457fb7b60162
+  cost {G}{W}{U}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  triggered at beginning of your combat: you may move 1 counter from target creature you control onto target creature you control
+  label "Cheer" triggered do once each turn whenever one or more creature with counter you control deal combat damage to a player: you may draw 1 card and proliferate
+}

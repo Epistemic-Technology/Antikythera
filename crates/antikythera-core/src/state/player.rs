@@ -95,6 +95,8 @@ pub struct PlayerState {
     pub drew_from_empty_library: bool,
     /// Poison counters (CR 122.1f); ten or more lose the game (704.5c).
     pub poison: u32,
+    /// Rad counters (CR 122.1i, 728).
+    pub rad: u32,
     /// Energy counters (CR 122.1, 107.14).
     pub energy: u32,
     pub lost: Option<LossReason>,

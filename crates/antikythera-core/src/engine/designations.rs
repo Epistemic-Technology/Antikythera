@@ -25,6 +25,7 @@ enum Inherent {
     Monarch,
     Initiative,
     Speed,
+    Radiation,
 }
 
 impl GameState {
@@ -59,6 +60,7 @@ impl GameState {
             Inherent::Monarch => (0, d.monarch),
             Inherent::Initiative => (1, d.initiative),
             Inherent::Speed => (2, d.speed),
+            Inherent::Radiation => (3, d.radiation),
         };
         if let Some(id) = self.desig.inherent[slot]
             && self.objects.contains_key(id)
@@ -135,6 +137,15 @@ impl GameState {
                 let p = self.active_player;
                 let src = self.inherent_source(Inherent::Initiative, p);
                 self.queue(p, d.initiative_upkeep, src, None, Some(p));
+            }
+            // CR 728.1: "At the beginning of each player's precombat main
+            // phase, if that player has one or more rad counters, ...".
+            Event::StepBegin {
+                step: crate::turn::Step::PrecombatMain,
+            } if self.player(self.active_player).rad > 0 => {
+                let p = self.active_player;
+                let src = self.inherent_source(Inherent::Radiation, p);
+                self.queue(p, d.radiate, src, None, Some(p));
             }
             Event::StepBegin {
                 step: crate::turn::Step::End,

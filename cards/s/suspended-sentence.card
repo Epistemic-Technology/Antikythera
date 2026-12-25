@@ -1,0 +1,7 @@
+card "Suspended Sentence" {
+  oracle_id 98641070-93bd-4088-90cb-956c2b21979e
+  cost {3}{B}
+  type Instant
+  spell: destroy target creature an opponent controls; that player loses 3 life; exile this suspended 3
+  suspend 3 {1}{B}
+}

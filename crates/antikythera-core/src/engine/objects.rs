@@ -15,6 +15,25 @@ use crate::state::{
     Affected, AltCast, CastInfo, Chosen, GameObject, GameState, LastKnown, ObjKind, Target, Zone,
 };
 
+/// The kinds of counters a player can have here (CR 122.1).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub(in crate::engine) enum PlayerCounter {
+    Poison,
+    Energy,
+    Rad,
+}
+
+impl PlayerCounter {
+    /// "poison counter", as a label for choosing it.
+    pub const fn label(self) -> &'static str {
+        match self {
+            PlayerCounter::Poison => "poison counter",
+            PlayerCounter::Energy => "energy counter",
+            PlayerCounter::Rad => "rad counter",
+        }
+    }
+}
+
 impl GameState {
     // ----- the event pipeline ------------------------------------------------------
 
@@ -3296,14 +3315,77 @@ impl GameState {
     /// `by` is the player putting them (doubled by their "If you would put
     /// one or more counters on a permanent or player", Innkeeper's Talent).
     pub(super) fn add_poison_by(&mut self, p: PlayerId, n: u32, by: Option<PlayerId>) {
+        self.add_player_counters(p, PlayerCounter::Poison, n, by);
+    }
+
+    /// The kinds of counters `p` has, with how many (CR 122.1).
+    pub(super) fn player_counters(&self, p: PlayerId) -> SmallVec<[(PlayerCounter, u32); 3]> {
+        let ps = self.player(p);
+        [
+            (PlayerCounter::Poison, ps.poison),
+            (PlayerCounter::Energy, ps.energy),
+            (PlayerCounter::Rad, ps.rad),
+        ]
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .collect()
+    }
+
+    /// Take counters from `p`, as many as there are.
+    pub(super) fn remove_player_counters(&mut self, p: PlayerId, kind: PlayerCounter, n: u32) {
+        match kind {
+            PlayerCounter::Energy => self.spend_energy(p, n),
+            PlayerCounter::Poison => {
+                let ps = self.player_mut(p);
+                ps.poison = ps.poison.saturating_sub(n);
+                self.cbump();
+            }
+            PlayerCounter::Rad => {
+                let ps = self.player_mut(p);
+                ps.rad = ps.rad.saturating_sub(n);
+                self.cbump();
+            }
+        }
+        self.bump();
+    }
+
+    /// Give a player `n` counters of `kind`, `by` whom (CR 122.1), as
+    /// replaced ("If you would get one or more counters, ...").
+    pub(super) fn add_player_counters(
+        &mut self,
+        p: PlayerId,
+        kind: PlayerCounter,
+        n: u32,
+        by: Option<PlayerId>,
+    ) {
+        if kind == PlayerCounter::Energy {
+            let n = if n == 0 || self.player_cant_get_counters(p) {
+                0
+            } else {
+                self.counters_to_player(by, p, n, true)
+            };
+            self.player_mut(p).energy += n;
+            self.bump();
+            // "Whenever you get one or more {E}".
+            if n > 0 {
+                self.emit(Event::Acted {
+                    player: p,
+                    obj: None,
+                    action: crate::card::KeywordAction::GetEnergy,
+                    n,
+                });
+            }
+            return;
+        }
         if n == 0 {
             return;
         }
+        let kind_is_poison = kind == PlayerCounter::Poison;
         // "You can't get poison counters." (Melira, Sylvok Outcast).
         if self.player_static_sources > 0
-            && self.player_statics().any(|(who, kind)| {
-                (who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
-                    || kind == crate::card::PlayerStaticKind::PlayersCantGetCounters
+            && self.player_statics().any(|(who, what)| {
+                (who == p && kind_is_poison && what == crate::card::PlayerStaticKind::CantGetPoison)
+                    || what == crate::card::PlayerStaticKind::PlayersCantGetCounters
             })
         {
             return;
@@ -3317,7 +3399,13 @@ impl GameState {
         if n == 0 {
             return;
         }
-        self.player_mut(p).poison += n;
+        if kind_is_poison {
+            self.player_mut(p).poison += n;
+        } else {
+            self.player_mut(p).rad += n;
+            // CR 728.1: their inherent ability may trigger from now on.
+            self.desig.live = true;
+        }
         self.cbump();
         self.sba_touch();
     }

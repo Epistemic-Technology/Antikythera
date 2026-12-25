@@ -270,6 +270,36 @@ procedures! {
     UnplayedToGraveyard: "unplayed card to graveyard" => "if you haven't played it, put it into its owner's graveyard";
     /// Chandra, Heart of Fire.
     DiscardHandExileThree: "discard hand exile three play" => "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way";
+    /// The inherent ability of rad counters (CR 728.1); on no card.
+    Radiation: "radiation" => "{who} mills a number of cards equal to the number of rad counters they have. For each nonland card milled this way, that player loses 1 life and removes one rad counter from themselves";
+    /// Bribe Taker.
+    KindsOntoThis: "each kind may choose onto this" => "for each kind of counter on permanents you control, you may put your choice of a +1/+1 counter or a counter of that kind on this creature";
+    /// Exotic Pets, after its tokens.
+    KindsOntoEither: "each kind onto either token" => "for each kind of counter among creatures you control, put a counter of that kind on either of those tokens";
+    /// Goldberry, River-Daughter.
+    MoveMissingKinds: "move each kind not on this from" => "move a counter of each kind not on {this} from {who} onto {this}";
+    /// Goldberry, River-Daughter.
+    MoveSomeOnto: "move one or more counters from this onto" => "move one or more counters from {this} onto {who}";
+    /// Contractual Safeguard.
+    ChosenKindOntoOthers: "chosen kind onto each other" => "choose a kind of counter on a creature you control. Put a counter of that kind on each other creature you control";
+    /// Clockspinning.
+    RemoveOrAddChosen: "remove or add chosen counter" => "choose a counter on {who}. Remove that counter from that permanent or card or put another of those counters on it";
+    /// The Caves of Androzani.
+    AnotherOnEachNonSaga: "another counter on each non-Saga" => "for each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent";
+    /// Spike Cannibal.
+    MoveAllPlusOnesHere: "move all plus counters here" => "move all +1/+1 counters from all creatures onto it";
+    /// Forgotten Ancient, after `you may`.
+    ShareOutPlusOnes: "move any plus counters onto others" => "move any number of +1/+1 counters from this creature onto other creatures";
+    /// Etrata, the Silencer.
+    EtrataHit: "exile with hit counter and shuffle away" => "exile {who} and put a hit counter on that card. That player loses the game if they own three or more exiled cards with hit counters on them. {this}'s owner shuffles {this} into their library";
+    /// Descent into Madness.
+    ExilePerDespair: "each exiles per despair counter" => "each player exiles X permanents they control and/or cards from their hand, where X is the number of despair counters on this enchantment";
+    /// Wheel of Potential, after `you may pay any energy`.
+    WheelOfPotential: "each may exile hand and draw energy paid" => "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn";
+    /// Kang Prime.
+    ExileUntilNonlandSuspend: "exile until nonland suspended" => "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend";
+    /// Sibylline Soothsayer.
+    RevealUntilThreeSuspend: "reveal until three suspended" => "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order";
     /// Bound.
     ExileThisCard: "exile this card" => "exile this card";
     /// Auratouched Mage.

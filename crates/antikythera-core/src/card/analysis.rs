@@ -1527,6 +1527,7 @@ impl CardPool {
                     | StaticCondition::SourceBlocked
                     | StaticCondition::SourceBeingBlocked
                     | StaticCondition::DefenderControls { .. }
+                    | StaticCondition::DefenderRad
                     | StaticCondition::AttachedInCombatWith(_)
             ))
             // "As long as enchanted creature is attacking alone" (Security

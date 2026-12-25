@@ -1,0 +1,7 @@
+card "Boon of the Spirit Realm" {
+  oracle_id 7731217e-cdbb-4c38-a9c1-083c96f51931
+  cost {3}{W}{W}
+  type Enchantment
+  label "Constellation" triggered whenever this or enchantment you control enters: put 1 blessing counter on this
+  static creature you control: +1/+1 count each blessing counters on this
+}
