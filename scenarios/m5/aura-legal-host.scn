@@ -107,3 +107,23 @@ scenario "Magnetic Theft can't move an Equipment to a creature with protection f
   assert graveyard A contains "Magnetic Theft"
   assert attached "Bonesplitter" to "Hill Giant"
 }
+
+# Codsworth's ability targets the creature, so it resolves and does nothing.
+scenario "Codsworth can't attach a blue Aura to a creature with protection from blue" {
+  battlefield A: "Codsworth, Handy Helper", "Bloated Toad"
+  battlefield A: "Agoraphobia" on "Codsworth, Handy Helper"
+  turn 1 A: activate "Codsworth, Handy Helper" targeting "Agoraphobia", "Bloated Toad"
+  run_to turn 1 postcombat_main
+  assert tapped "Codsworth, Handy Helper"
+  assert attached "Agoraphobia" to "Codsworth, Handy Helper"
+}
+
+scenario "Codsworth can't attach an Aura to a creature its enchant ability forbids" {
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield B: "Pia Nalaar"
+  battlefield A: "Captured by the Consulate" on "Pia Nalaar"
+  turn 1 A: activate "Codsworth, Handy Helper" targeting "Captured by the Consulate", "Codsworth, Handy Helper"
+  run_to turn 1 postcombat_main
+  assert tapped "Codsworth, Handy Helper"
+  assert attached "Captured by the Consulate" to "Pia Nalaar"
+}

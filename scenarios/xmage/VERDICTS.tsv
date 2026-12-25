@@ -172,3 +172,5 @@ DiscardTest.testCabalTherapyAfterMathCard	engine	A split card's halves aren't co
 ReplicateTest.testMultipleInstancesReplicate	engine	Only one instance of replicate can be paid
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+AttachmentTest.testProtectionPreventsAttachment	engine	Which lands pay a cost is chosen for the player
+AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	engine	Which lands pay a cost is chosen for the player
