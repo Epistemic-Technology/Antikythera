@@ -10745,6 +10745,7 @@ impl GameState {
                 .recipients(ctx, other)
                 .into_iter()
                 .filter_map(|t| match t {
+        gains: bool,
                     Target::Object(id) => Some(id),
                     Target::Player(_) => None,
                 })
@@ -10759,6 +10760,8 @@ impl GameState {
             let n = if times == crate::card::Num::X {
                 self.x_chosen(spell).unwrap_or(ctx.x)
             } else {
+        // "The copy gains haste": not part of what it copies (CR 707.2).
+        let (x, gained) = if gains { (None, x) } else { (x, None) };
                 self.eval_num(times, ctx)
             };
             for _ in 0..n {
@@ -10775,6 +10778,9 @@ impl GameState {
         }
     }
 
+                if let Some(d) = gained {
+                    self.copy_gains(ctx, copy, d);
+                }
     /// `Effect::CopyForEachTarget`: a copy of the triggering spell for each
     /// object of `among` its single target could become (CR 707.10, 115.7).
     #[cold]
@@ -10783,6 +10789,30 @@ impl GameState {
         let Some(spell) = ctx.trigger_obj else {
             return;
         };
+    /// "If the copy is a permanent spell, it gains haste and ...": what
+    /// `from`'s `copy_except` lists, for the token the copy `copy` becomes,
+    /// for as long as it is on the battlefield (`apply_spell_grants`). A
+    /// copy of an instant or sorcery becomes nothing.
+    fn copy_gains(&mut self, ctx: &EffectCtx, copy: ObjId, from: crate::card::CardRef) {
+        let def = self.pool.get(from);
+        let keywords = def
+            .copy_except
+            .as_ref()
+            .map_or(KeywordSet::NONE, |x| x.keywords);
+        let abilities: SmallVec<[crate::card::AbilityId; 2]> =
+            def.except_ability_ids.iter().copied().collect();
+        let mut grant = |keywords, ability| {
+            self.spell_grants
+                .push((copy, keywords, ctx.source, ctx.controller, true, ability));
+        };
+        if !keywords.is_empty() {
+            grant(keywords, None);
+        }
+        for a in abilities {
+            grant(KeywordSet::NONE, Some(a));
+        }
+    }
+
         let legal = self.other_targets_of(spell);
         let mut each: Vec<Target> = self
             .recipients(ctx, among)
@@ -15431,7 +15461,8 @@ impl GameState {
                 times,
                 new_targets,
                 except,
-            } => self.copy_spells(ctx, *what, *times, *new_targets, *except),
+                gains,
+            } => self.copy_spells(ctx, *what, *times, *new_targets, *except, *gains),
             Effect::CopyForEachTarget { among, one } => {
                 self.copy_for_each_target(ctx, *among, *one);
             }

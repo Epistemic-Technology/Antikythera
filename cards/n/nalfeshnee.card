@@ -5,7 +5,7 @@ card "Nalfeshnee" {
   pt 4/6
   wording the copy of a permanent spell
   keywords flying
-  triggered whenever you cast spell from exile: copy it new targets with exceptions
+  triggered whenever you cast spell from exile: copy it new targets gaining exceptions
   except {
     keywords haste
     triggered at beginning of the end step: sacrifice this

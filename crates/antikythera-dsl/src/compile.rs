@@ -8041,12 +8041,14 @@ impl Compiler<'_> {
                     until: *until,
                 });
             }
+                gains,
             Effect::Counter { to, dest } => out.push(CoreEffect::Counter {
                 to: r(*to),
                 dest: *dest,
             }),
             Effect::ChangeTarget { what } => out.push(CoreEffect::ChangeTarget { what: r(*what) }),
             Effect::TypeChange {
+                gains: *gains,
                 to,
                 add,
                 types,
@@ -12859,11 +12861,11 @@ impl Compiler<'_> {
                 min,
                 another,
             } => TriggerSpec::AttacksWithOthers {
-                filter: self.filter(filter),
-                min: *min,
             Trigger::OpponentDealtCombatDamageBy(f) => {
                 TriggerSpec::OpponentDealtCombatDamageBy(self.filter(f))
             }
+                filter: self.filter(filter),
+                min: *min,
                 another: *another,
             },
             Trigger::AttacksWithFilter {

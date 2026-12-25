@@ -22484,6 +22484,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             times,
             except,
+            gains,
             targets_at,
             ..
         } => {
@@ -22538,7 +22539,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // (Spider-Verse).
             if *targets_at == crate::ast::NewTargetsAt::IfYouDo {
                 text.push_str(". If you do, you may choose new targets for the copy");
-                if *except && let Some(rest) = x.strip_prefix("it has ") {
+                if *gains && let Some(rest) = x.strip_prefix("it has ") {
                     let _ = write!(text, ". If the copy is a permanent spell, it gains {rest}");
                 }
                 return Clause::imperative(text);
@@ -22546,7 +22547,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Copy target creature spell you control. The copy gains
             // haste and \"At the beginning of the end step, sacrifice this
             // token.\"" (Choreographed Sparks): what it only has more.
-            if *except && let Some(rest) = x.strip_prefix("it has ") {
+            if *gains && let Some(rest) = x.strip_prefix("it has ") {
                 let _ = write!(text, ". The copy gains {rest}");
                 return Clause::imperative(text);
             }
@@ -35067,11 +35068,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             controller_first(f, filter_phrase(f, ctx.card, true)),
             if f.status.power_over_base { "s" } else { "" }
         ),
-        Trigger::CreaturesDealDamage(f) => format!(
         Trigger::OpponentDealtCombatDamageBy(f) => format!(
             "whenever an opponent is dealt combat damage by one or more {}",
             controller_first(f, filter_phrase(f, ctx.card, true))
         ),
+        Trigger::CreaturesDealDamage(f) => format!(
             "whenever one or more {} deal damage to a player",
             controller_first(f, filter_phrase(f, ctx.card, true))
         ),
@@ -37262,7 +37263,6 @@ fn bare_spell_source(f: &Filter) -> bool {
         }) == Filter::default()
 }
 
-/// A replacement as a sentence (capitalized, terminated). `this_turn`
 /// `replace damage to target 1: prevent and { ... }`: "If damage would be
 /// dealt to that creature ..., prevent that damage and ...". It follows
 /// damage that can't be prevented too (CR 615.12), unlike "for each 1 damage
@@ -37281,6 +37281,7 @@ fn prevents_and(r: &Replacement) -> bool {
         && r.outcome == Outcome::Prevent
 }
 
+/// A replacement as a sentence (capitalized, terminated). `this_turn`
 /// renders the until-end-of-turn form a spell creates.
 #[allow(clippy::many_single_char_names, clippy::too_many_lines)]
 fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {

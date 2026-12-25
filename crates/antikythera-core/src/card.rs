@@ -9539,11 +9539,17 @@ pub enum Effect {
     /// definition's `copy_except` applies to the copy ("except the copy
     /// isn't legendary", CR 707.9b). A copy of a permanent spell becomes a
     /// token as it resolves (CR 608.3f).
+    ///
+    /// With `gains`, the exceptions are what the copy gains instead ("If
+    /// it's a permanent spell, the copy gains haste"): the token has them,
+    /// but they aren't copiable (CR 707.2).
     CopySpells {
         what: Recipient,
         times: Num,
         new_targets: bool,
         except: bool,
+        #[serde(default)]
+        gains: bool,
     },
     /// "copy that spell for each other creature you control that the
     /// spell could target. Each copy targets a different one of those
@@ -14110,16 +14116,16 @@ pub enum TriggerSpec {
     /// creatures in one combat damage step; that player is the triggering
     /// player.
     CreaturesDealCombatDamage(ObjFilter),
+    /// "Whenever an opponent is dealt combat damage by one or more
+    /// creatures you control" (Lolth, Spider Queen's emblem): the same,
+    /// for opponents only.
+    OpponentDealtCombatDamageBy(ObjFilter),
     /// "Whenever one or more Heroes you control deal damage to a player"
     /// (CR 603.2c): any damage, once for each player dealt damage by
     /// matching creatures at once; that player is the triggering player.
     CreaturesDealDamage(ObjFilter),
     /// "Whenever a source you control deals noncombat damage to a creature
     /// equal to that creature's toughness" (Taii Wakeen, Perfect Shot):
-    /// "Whenever an opponent is dealt combat damage by one or more
-    /// creatures you control" (Lolth, Spider Queen's emblem): the same,
-    /// for opponents only.
-    OpponentDealtCombatDamageBy(ObjFilter),
     /// one damage event of exactly the creature's toughness as it is
     /// dealt; the creature is the triggering object.
     NoncombatDamageEqualToughness,
@@ -15537,13 +15543,13 @@ impl TriggerSpec {
             | TriggerSpec::DealsCombatDamageToPlayerOrBattle(_)
             | TriggerSpec::DealsCombatDamageToPlayerOrPlaneswalker(_)
             | TriggerSpec::DealtDamage(_)
+            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::DealtDamageAtLeast(..)
             | TriggerSpec::DealsDamageAtLeast(..)
             | TriggerSpec::OpponentDealtAtLeast { .. }
             | TriggerSpec::DealtCombatDamage(_)
             | TriggerSpec::DealsDamage { .. }
             | TriggerSpec::DealsDamageTo { .. }
-            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::SourceDealsDamage { .. }
             | TriggerSpec::PlayerDealtDamage { .. } => WATCH_DAMAGE,
             TriggerSpec::BecomesTapped(_)

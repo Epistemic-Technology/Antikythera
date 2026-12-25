@@ -3,7 +3,7 @@ card "Spider-Verse" {
   cost {3}{R}{R}
   type Enchantment
   legend rule doesn't apply to Spider you control
-  triggered do once each turn whenever you cast a spell from anywhere other than your hand: you may copy it new targets if you do with exceptions
+  triggered do once each turn whenever you cast a spell from anywhere other than your hand: you may copy it new targets if you do gaining exceptions
   except {
     keywords haste
   }

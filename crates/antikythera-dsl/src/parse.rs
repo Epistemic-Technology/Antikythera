@@ -27703,12 +27703,14 @@ impl P {
                 } else {
                     crate::ast::NewTargetsAt::Copy
                 };
-                let except = self.except_clause();
+                let gains = self.eat_words(&["gaining", "exceptions"]);
+                let except = gains || self.except_clause();
                 Ok(Effect::CopySpells {
                     what,
                     times,
                     new_targets,
                     except,
+                    gains,
                     and_may,
                     targets_at,
                 })
@@ -36276,7 +36278,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 }
                 // `... you control with exceptions`: the copy's, not the
                 // filter's.
-                "with" if self.word_at(1).as_deref() == Some("exceptions") => break,
+                "with" | "gaining" if self.word_at(1).as_deref() == Some("exceptions") => break,
                 // `any number of target nonland permanent with total mana
                 // value 6 or less`: the group's bound, not the filter's.
                 "with" if self.word_at(1).as_deref() == Some("total") => break,
@@ -38340,8 +38342,6 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 batch: false,
             });
         }
-        // "Whenever an opponent is dealt damage by a red instant or sorcery
-        // spell you control or by a red planeswalker you control"
         // "Whenever an opponent is dealt combat damage by one or more
         // creatures you control" (Lolth, Spider Queen's emblem).
         if self.eat_words(&[
@@ -38349,6 +38349,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         ]) {
             return Ok(Trigger::OpponentDealtCombatDamageBy(self.filter()?));
         }
+        // "Whenever an opponent is dealt damage by a red instant or sorcery
+        // spell you control or by a red planeswalker you control"
         // (Chandra's Phoenix): `deals damage to opponent` worded the other
         // way round.
         if self.eat_words(&["an", "opponent", "is", "dealt", "damage", "by"]) {
@@ -43099,9 +43101,9 @@ fn no_trigger_amount(t: &Trigger) -> bool {
                 && !matches!(
                     t,
                     Trigger::CreaturesDealCombatDamage(_)
+                        | Trigger::OpponentDealtCombatDamageBy(_)
                         | Trigger::CreaturesDealDamage(_)
                         | Trigger::LosesLife { .. }
-                        | Trigger::OpponentDealtCombatDamageBy(_)
                         // "Whenever you're dealt damage, put that many
                         // charge counters on this artifact."
                         | Trigger::PlayerDealtDamage { .. }
@@ -43196,9 +43198,9 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::Searches { .. }
         | Trigger::PlayerDealtDamage { .. }
         | Trigger::CreaturesDealCombatDamage(_)
+        | Trigger::OpponentDealtCombatDamageBy(_)
         | Trigger::CreaturesDealDamage(_)
         | Trigger::CommitsCrime { .. } => true,
-        | Trigger::OpponentDealtCombatDamageBy(_)
         _ => false,
     }
 }

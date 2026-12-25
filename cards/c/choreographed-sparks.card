@@ -5,7 +5,7 @@ card "Choreographed Sparks" {
   this spell can't be copied
   choose one or both {
     mode: copy target instant or sorcery spell you control new targets
-    mode: copy target creature spell you control with exceptions
+    mode: copy target creature spell you control gaining exceptions
   }
   except {
     keywords haste

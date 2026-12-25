@@ -8199,6 +8199,9 @@ pub enum Effect {
         times: Num,
         new_targets: bool,
         except: bool,
+        /// `gaining exceptions` in place of `with exceptions`: "The copy
+        /// gains haste and ...", which isn't copiable (CR 707.2).
+        gains: bool,
         /// `copy it and new targets`: "copy it and you may choose new
         /// targets for the copy" (one sentence). Wording only.
         and_may: bool,

@@ -5043,7 +5043,7 @@ controls it); `create token copy of each creature target player controls`
 "For each creature target player controls, create a token that's a copy
 of that creature"; `those copies gain haste` then prints "Those tokens gain
 haste until end of turn." where `those tokens` prints "They"), `copy <what> [times
-<num>] [new targets] [with exceptions]` (CR 707.10: `copy target instant
+<num>] [new targets] [with exceptions | gaining exceptions]` (CR 707.10: `copy target instant
 or sorcery spell you control new targets` prints "Copy target instant or
 sorcery spell you control. You may choose new targets for the copy.";
 `copy target spell you control new targets`, any spell of yours, a
@@ -5057,13 +5057,14 @@ ability's controller's, is not cast, keeps the spell's mode, X, and
 targets, and with `new targets` its controller may change them (CR
 707.10c; `choose "Hill Giant"` in scenarios); `with exceptions` applies
 the card's `except` block to the copy, "except the copy isn't
-legendary"; a block of keywords and abilities alone prints "Copy target
-creature spell you control. The copy gains haste and \"At the beginning
-of the end step, sacrifice this token.\"" (Choreographed Sparks: the token
-it becomes has them). After `new targets`, `if you do` prints "you may copy
+legendary"; `gaining exceptions` prints a block of keywords and abilities
+as what the copy gains instead, "Copy target creature spell you control.
+The copy gains haste and \"At the beginning of the end step, sacrifice
+this token.\"" (Choreographed Sparks: the token it becomes has them, but a
+copy of that token doesn't, CR 707.2). After `new targets`, `if you do` prints "you may copy
 it. If you do, you may choose new targets for the copy." and such a block
-"If the copy is a permanent spell, it gains haste." (Spider-Verse: the
-copy has the keywords; on an instant or sorcery they do nothing), and
+"If the copy is a permanent spell, it gains haste." (Spider-Verse,
+`gaining exceptions`: the token has the keywords; on an instant or sorcery they do nothing), and
 `later` prints the new-targets sentence after the next one (`you may copy
 it new targets later; if you do, those spells gain wither`: "you may copy
 it. If you do, those spells gain wither. You may choose new targets for
