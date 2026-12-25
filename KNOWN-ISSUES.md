@@ -32,7 +32,7 @@ it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 151 |
+| 6. Card-language traps | 155 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -986,6 +986,12 @@ the feature they also need.
 
 ### Targets
 
+- **`exile 2 target ...; delayed target 1: return those cards` returns only the
+  first.** It prints "Return them ..."; write `delayed exiled them: return the
+  exiled cards ...` (Temporal Tribulation).
+- **`choose target creature you control; each other creature you control ...`
+  in a permanent's ability leaves out the source, not the target.** Write
+  `each creature you control except target 1` (Loki, Lord of Misrule).
 - **`all Aura attached to target 1` after a variable target group takes
   only the group's first target's Auras.** `AttachedTo::Target` names one
   target; write `attached to them` (`AttachedTo::Targets`), as Silence the
@@ -1072,6 +1078,9 @@ the feature they also need.
 
 ### Triggered abilities
 
+- **`triggered when this dies if enchanted` never triggers**, though it prints
+  "if it's enchanted": the condition looks at the permanent once it is gone.
+  Gunner Conscript waits for a form that looks back (CR 603.10a).
 - **`exile that card and create ...` in a card-to-graveyard trigger exiles
   nothing.** In "Whenever a creature card is put into an opponent's graveyard
   from their library, exile that card and create a 2/2 black Zombie creature
@@ -1284,6 +1293,9 @@ the feature they also need.
 
 ### Zones and hidden information
 
+- **`for each <permanent> destroyed this way its controller: deal 1 damage to
+  that player ...` does nothing**, and prints "its controller stenchs of Evil
+  deals ...". The block works with `create` and the like (Stench of Evil).
 - **"Exile a creature you control" as an activation cost links nothing.** The
   exiled card is not linked to the permanent whose cost exiled it, so "the
   exiled card" after such a cost would find nothing. The Soul Stone and the
