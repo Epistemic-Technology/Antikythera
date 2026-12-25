@@ -392,11 +392,19 @@ fn plain_payment_plan(
 }
 
 impl GameState {
+    /// The creatures `p` could blight (CR 701.68a): those they control that
+    /// can have -1/-1 counters put on them (not Melira, Sylvok Outcast or
+    /// her other creatures).
+    pub(crate) fn blight_candidates(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
+        self.creatures_of(p)
+            .filter(|id| !self.counters_denied(*id, CounterKind::MinusOneMinusOne))
+    }
+
     /// The creature a blight cost puts its counters on (CR 701.68a): the
     /// payer's choice of a creature they control; unanswered, the
     /// toughest.
     fn choose_blight(&mut self, p: PlayerId) -> Option<ObjId> {
-        let mut cands: Vec<ObjId> = self.creatures_of(p).collect();
+        let mut cands: Vec<ObjId> = self.blight_candidates(p).collect();
         // The toughest first (the first of them, as `max_by_key` took the
         // last).
         cands.reverse();

@@ -7121,11 +7121,8 @@ impl GameState {
         // creatures you control." (Soul Immolation).
         let max_x = if add.blight_x && ability.is_none() {
             let t = self
-                .battlefield
-                .iter()
-                .filter(|&&c| self.objects[c].controller == caster)
-                .filter_map(|&c| self.characteristics(c))
-                .filter(crate::state::Characteristics::is_creature)
+                .blight_candidates(caster)
+                .filter_map(|c| self.characteristics(c))
                 .map(|c| c.toughness.max(0))
                 .max()
                 .unwrap_or(0);

@@ -8546,7 +8546,7 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.creatures_of(p).next().is_none())
+        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {
