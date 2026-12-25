@@ -1,0 +1,35 @@
+# Converted from XMage's AI/basic/TargetControllerChangeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TargetControllerChangeTest.test_OpponentMakeChooseInsteadPlayer_User" {
+  # Not asked here: a cost that can't be paid isn't asked about
+  # from AI/basic/TargetControllerChangeTest.java
+  hand A: "Evangelize"
+  battlefield A: 5 "Plains"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Spectral Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Evangelize" any_cost targeting auto
+  # XMage asks: target A: player B
+  # XMage asks: answer A: no
+  target B: "Balduvian Bears"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Evangelize"
+  assert battlefield A contains 1 "Balduvian Bears"
+}
+
+scenario "TargetControllerChangeTest.test_OpponentMakeChooseInsteadPlayer_AI" {
+  # from AI/basic/TargetControllerChangeTest.java
+  hand A: "Evangelize"
+  battlefield A: 5 "Plains"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Spectral Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Evangelize" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Evangelize"
+  assert battlefield A contains 1 "Balduvian Bears"
+}

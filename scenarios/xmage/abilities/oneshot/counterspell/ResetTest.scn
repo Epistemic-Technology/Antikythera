@@ -1,0 +1,27 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/ResetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ResetTest.testResetShouldWork" {
+  # from cards/abilities/oneshot/counterspell/ResetTest.java
+  battlefield B: 2 "Island" tapped
+  battlefield B: 2 "Island"
+  hand B: "Reset"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Reset" any_cost targeting auto
+  run_through turn 1 end
+  assert untapped_count "Island" 4
+  assert graveyard B contains 1 "Reset"
+}
+
+scenario "ResetTest.testResetShouldNotWork" {
+  # from cards/abilities/oneshot/counterspell/ResetTest.java
+  battlefield A: 2 "Island" tapped
+  battlefield A: 2 "Island"
+  hand A: "Reset"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Reset"
+  run_through turn 1 begin_combat
+}

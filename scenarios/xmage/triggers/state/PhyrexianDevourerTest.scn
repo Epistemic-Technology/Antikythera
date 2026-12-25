@@ -1,0 +1,19 @@
+# Converted from XMage's cards/triggers/state/PhyrexianDevourerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PhyrexianDevourerTest.testBoostChecked" {
+  # from cards/triggers/state/PhyrexianDevourerTest.java
+  lenient combat
+  battlefield A: "Phyrexian Devourer"
+  battlefield B: "Silvercoat Lion"
+  library A: "Phyrexian Devourer", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Phyrexian Devourer"
+  turn 2 declare_blockers A: activate "Phyrexian Devourer" targeting auto
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Phyrexian Devourer"
+  assert exile A contains 1 "Phyrexian Devourer"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}

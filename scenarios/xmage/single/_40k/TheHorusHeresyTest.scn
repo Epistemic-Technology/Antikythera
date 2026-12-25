@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/_40k/TheHorusHeresyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheHorusHeresyTest.test_SimplePlay" {
+  # from cards/single/_40k/TheHorusHeresyTest.java
+  hand A: "The Horus Heresy"
+  battlefield A: 3 "Volcanic Island"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Memnite"
+  battlefield B: "Ornithopter"
+  battlefield B: "Goblin Piker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Horus Heresy" any_cost targeting auto
+  target A: "Goblin Piker"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Goblin Piker"
+  turn 5 upkeep A: check battlefield A contains 1 "Goblin Piker"
+  answer A: "Ornithopter"
+  answer B: "Memnite"
+  run_through turn 5 postcombat_main
+  assert battlefield B contains 1 "Goblin Piker"
+  assert graveyard B contains 1 "Ornithopter"
+  assert graveyard A contains 1 "Memnite"
+  assert hand A count 3
+}

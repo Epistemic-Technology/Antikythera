@@ -1,0 +1,27 @@
+# Converted from XMage's cards/continuous/GoblinGoliathTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GoblinGoliathTest.test_DoubleDamage" {
+  # from cards/continuous/GoblinGoliathTest.java
+  battlefield A: 20 "Mountain"
+  battlefield A: "Goblin Goliath"
+  hand A: 4 "Lightning Bolt"
+  battlefield B: "Barktooth Warbeard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: check life B 17
+  turn 1 precombat_main A: activate "Goblin Goliath" targeting auto
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 end_combat B: check life B 11
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting any "Barktooth Warbeard"
+  turn 1 end_combat B: check battlefield B contains 1 "Barktooth Warbeard"
+  turn 1 begin_combat A: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 end_combat A: check life A 17
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 4 "Lightning Bolt"
+  assert life A 17
+  assert life B 11
+  assert graveyard B lacks "Barktooth Warbeard"
+}

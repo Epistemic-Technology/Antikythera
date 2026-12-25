@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/tle/FangRokusCompanionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FangRokusCompanionTest.test_NoReturnIfExiledInResponse" {
+  # from cards/single/tle/FangRokusCompanionTest.java
+  battlefield A: "Fang, Roku's Companion"
+  hand A: "Murder"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Tormod's Crypt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Fang, Roku's Companion"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: activate "Tormod's Crypt" targeting player A
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Fang, Roku's Companion"
+  assert exile A contains 1 "Fang, Roku's Companion"
+}

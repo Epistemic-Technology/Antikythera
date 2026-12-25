@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/mh3/ThiefOfExistenceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThiefOfExistenceTest.test_NoTarget_NoAddedTrigger" {
+  # from cards/single/mh3/ThiefOfExistenceTest.java
+  hand A: "Thief of Existence"
+  battlefield A: 2 "Forest"
+  battlefield A: "Wastes"
+  battlefield A: "Goblin Bombardment"
+  battlefield B: "Sylvan Library"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thief of Existence" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: none
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting player B
+  answer A: "Thief of Existence"
+  run_through turn 1 begin_combat
+  assert life B 19
+  assert hand B count 0
+  assert graveyard A contains 1 "Thief of Existence"
+  assert battlefield B count 1
+}
+
+scenario "ThiefOfExistenceTest.test_Target_AddedTrigger" {
+  # from cards/single/mh3/ThiefOfExistenceTest.java
+  hand A: "Thief of Existence"
+  battlefield A: 2 "Forest"
+  battlefield A: "Wastes"
+  battlefield A: "Goblin Bombardment"
+  battlefield B: "Sylvan Library"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thief of Existence" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Sylvan Library"
+  turn 1 precombat_main A: activate "Goblin Bombardment" targeting player B
+  answer A: "Thief of Existence"
+  target A: player B
+  run_through turn 1 begin_combat
+  assert life B 19
+  assert hand B count 1
+  assert graveyard A contains 1 "Thief of Existence"
+  assert battlefield B count 0
+  assert exile B count 1
+}

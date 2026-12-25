@@ -1,0 +1,38 @@
+# Converted from XMage's cards/watchers/UnscytheKillerOfKingsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnscytheKillerOfKingsTest.testDamagedCreatureDies" {
+  # from cards/watchers/UnscytheKillerOfKingsTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: "Unscythe, Killer of Kings"
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unscythe, Killer of Kings" targeting any "Prodigal Pyromancer"
+  turn 1 postcombat_main A: activate "Prodigal Pyromancer" targeting any "Sejiri Merfolk"
+  run_through turn 1 end
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert battlefield A contains 1 "Zombie"
+  assert exile B contains 1 "Sejiri Merfolk"
+}
+
+scenario "UnscytheKillerOfKingsTest.testTradeAndTrigger" {
+  # from cards/watchers/UnscytheKillerOfKingsTest.java
+  lenient combat
+  battlefield A: 3 "Mountain"
+  battlefield A: "Unscythe, Killer of Kings"
+  battlefield A: "Fugitive Wizard"
+  battlefield B: "Minotaur Aggressor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unscythe, Killer of Kings" targeting any "Fugitive Wizard"
+  turn 1 A: attack "Fugitive Wizard" at player B
+  turn 1 B: block "Fugitive Wizard" with "Minotaur Aggressor"
+  answer A: yes
+  run_through turn 1 end
+  assert graveyard A contains 1 "Fugitive Wizard"
+  assert battlefield A contains 1 "Zombie"
+  assert exile B contains 1 "Minotaur Aggressor"
+}

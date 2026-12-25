@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/eld/OnceUponATimeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OnceUponATimeTest.test_castRegularly" {
+  # from cards/single/eld/OnceUponATimeTest.java
+  hand A: "Once Upon a Time"
+  battlefield A: "Forest"
+  hand A: "Forest"
+  library A: "Plains", "Plains", "Plains", "Plains", "Silvercoat Lion", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Forest"
+  turn 1 postcombat_main A: cast "Once Upon a Time" targeting auto
+  answer A: yes
+  target A: "Silvercoat Lion"
+  run_through turn 2 end
+  assert graveyard A contains 1 "Once Upon a Time"
+  assert tapped_count "Forest" 2
+  assert hand A contains 1 "Silvercoat Lion"
+}
+
+scenario "OnceUponATimeTest.test_castForFree" {
+  # from cards/single/eld/OnceUponATimeTest.java
+  hand A: "Once Upon a Time"
+  hand B: "Once Upon a Time"
+  library A: "Plains", "Plains", "Plains", "Plains", "Silvercoat Lion", 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  turn 1 postcombat_main A: cast "Once Upon a Time" alternative targeting auto
+  answer A: yes
+  target A: "Silvercoat Lion"
+  turn 2 postcombat_main B: cast "Once Upon a Time" alternative targeting auto
+  answer B: yes
+  target B: "Silvercoat Lion"
+  run_through turn 2 end
+  assert graveyard A contains 1 "Once Upon a Time"
+  assert graveyard B contains 1 "Once Upon a Time"
+  assert hand A contains 1 "Silvercoat Lion"
+  assert hand B contains 2 "Silvercoat Lion"
+}
