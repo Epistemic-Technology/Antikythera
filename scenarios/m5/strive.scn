@@ -27,7 +27,8 @@ scenario "strive: two targets cost {2}{R} more" {
 scenario "strive: no second target without the mana for it" {
   battlefield A: 3 "Mountain", "Grizzly Bears", "Hill Giant"
   hand A: "Rouse the Mob"
-  turn 1 A: cast "Rouse the Mob" targeting "Grizzly Bears", "Hill Giant"
+  illegal turn 1 A: cast "Rouse the Mob" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Rouse the Mob" targeting "Grizzly Bears"
   run_to turn 1 postcombat_main
   assert power "Grizzly Bears" 4
   assert power "Hill Giant" 3

@@ -9166,18 +9166,22 @@ impl GameState {
     }
 
     /// The total mana value of the permanents `spell` targets ("collect
-    /// evidence X, where X is ...", Urgent Necropsy), with `extra` too.
+    /// evidence X, where X is ...", Urgent Necropsy), with `extra` too. One
+    /// targeted twice (an artifact creature) counts once.
     pub fn targets_mana_value(&self, spell: ObjId, extra: Option<ObjId>) -> u32 {
         let Some(o) = self.objects.get(spell) else {
             return 0;
         };
-        o.targets
-            .iter()
-            .filter_map(|t| match t {
-                Target::Object(id) if !t.is_none() => Some(*id),
-                _ => None,
-            })
-            .chain(extra)
+        let mut ids: SmallVec<[ObjId; 8]> = SmallVec::new();
+        for t in o.targets.iter().copied().chain(extra.map(Target::Object)) {
+            if let Target::Object(id) = t
+                && !t.is_none()
+                && !ids.contains(&id)
+            {
+                ids.push(id);
+            }
+        }
+        ids.into_iter()
             .filter(|id| {
                 self.objects
                     .get(*id)
