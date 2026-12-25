@@ -3,5 +3,5 @@ card "Typhoon" {
   cost {2}{G}
   type Sorcery
   wording Islands
-  spell: this deals count equal their land Island damage to each opponent
+  spell: this deals count equal their Island land damage to each opponent
 }

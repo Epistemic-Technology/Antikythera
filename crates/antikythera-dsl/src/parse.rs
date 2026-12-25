@@ -29804,9 +29804,15 @@ impl P {
         // `their nonbasic land`: "the number of nonbasic lands that player
         // controls" (the acting player's).
         if self.at_word("their")
-            && self
+            && (self
                 .word_at(1)
                 .is_some_and(|w| card_type(&w).is_some() || w.starts_with("non"))
+                // `their Island land`, as the formatter writes it.
+                || (self.word_at(2).as_deref() == Some("land")
+                    && self.word_at(1).is_some_and(|w| {
+                        ["plains", "island", "swamp", "mountain", "forest"]
+                            .contains(&w.to_lowercase().as_str())
+                    })))
         {
             self.pos += 1;
             return Ok(CountExpr::TheirPermanents(self.filter()?));

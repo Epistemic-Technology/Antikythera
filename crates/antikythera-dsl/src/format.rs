@@ -7875,7 +7875,11 @@ impl Fmt {
                     Outcome::PreventNext(n),
                     // "the next 3 damage that a source of your choice would
                     // deal" (Refraction Trap) is written as a replacement.
-                ) if !(*wording == DamageWording::WouldDeal && from.is_some()) => {
+                    // So is the next damage from a source to anything:
+                    // `damage to any` reads as "any target" (Barbed Wire).
+                ) if !(from.is_some()
+                    && (*wording == DamageWording::WouldDeal || matches!(to, Affects::Any))) =>
+                {
                     let mut s = format!("prevent next {} ", num(*n));
                     match combat {
                         Some(true) => s.push_str("combat "),
