@@ -421,13 +421,11 @@ impl GameState {
         }
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
-        if self.pool.cost_floors && !changers.is_empty() {
-            let floor = self.cost_floor(b.p, def, b.id, changers);
-            let total = req.total();
-            if total < floor {
-                req.generic += floor - total;
-            }
-        }
+        let floor = if self.pool.cost_floors && !changers.is_empty() {
+            self.cost_floor(b.p, def, b.id, changers)
+        } else {
+            0
+        };
         // CR 609.4b: the total cost is paid with mana spent as though it
         // were of any color or type (after the cost is determined).
         let spend = if self.pool.spend_grants && !changers.is_empty() {
@@ -436,6 +434,9 @@ impl GameState {
             b.rider.spend
         };
         spend.apply(&mut req);
+        if floor > 0 {
+            req.at_least(floor);
+        }
         req
     }
 

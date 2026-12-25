@@ -598,6 +598,21 @@ impl GameState {
             req.colored[i] -= u32::from(n8);
             req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
         }
+        // "For each {B} in a cost, you may pay 2 life rather than pay that
+        // mana." applies as the cost is paid: a {B/P} announced as {B} too.
+        if all {
+            let has = |i: usize| {
+                let (a, b) = crate::mana::HYBRID_PAIRS[i];
+                colors.contains(a) || colors.contains(b)
+            };
+            let hybrid = (0..10).filter(|i| has(*i)).map(|i| req.hybrid_phyrexian[i]);
+            let n = colors
+                .iter()
+                .map(|c| req.phyrexian[c as usize])
+                .chain(hybrid)
+                .fold(0, u8::saturating_add);
+            req.life_as_mana = req.life_as_mana.max(n);
+        }
     }
 
     /// "For each {B} in a cost, you may pay 2 life rather than pay that

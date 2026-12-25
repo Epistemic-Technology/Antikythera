@@ -8611,7 +8611,13 @@ impl GameState {
                 // Nothing payable (a cost that changed since the offer):
                 // payment as before.
                 Some(u8::MAX) => {}
-                Some(k) => req.life_symbols = Some(k),
+                Some(k) => {
+                    req.life_symbols = Some(k);
+                    // The mana part is known now (Trinisphere).
+                    if req.floor > 0 {
+                        req.at_least(u32::from(req.floor));
+                    }
+                }
                 None => {
                     self.flow = crate::state::Flow::ChoosingPhyrexian {
                         spell,
