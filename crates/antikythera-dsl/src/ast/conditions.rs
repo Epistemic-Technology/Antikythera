@@ -1062,6 +1062,9 @@ pub enum StaticCond {
     /// dealt 10 or more damage to that player this turn" (Vessel of the
     /// All-Consuming).
     SourceDamagedThatPlayer(u32),
+    /// `this dealt 3 or more damage this turn`: "Chandra has dealt 3 or
+    /// more damage this turn", to anything.
+    SourceDamagedThisTurn(u32),
     /// `not being declared attacker`: "it isn't being declared as an
     /// attacker" (Verity Circle).
     NotBeingDeclaredAttacker,

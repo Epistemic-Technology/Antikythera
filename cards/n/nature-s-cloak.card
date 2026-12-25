@@ -2,5 +2,5 @@ card "Nature's Cloak" {
   oracle_id bb493c95-5f6d-405b-aac6-c56fe6b6f42f
   cost {2}{G}
   type Sorcery
-  spell: each Green creature you control gains forestwalk
+  spell: each green creature you control gains forestwalk
 }

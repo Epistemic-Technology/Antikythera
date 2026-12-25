@@ -599,6 +599,21 @@ impl GameState {
             req.colored[i] -= u32::from(n8);
             req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
         }
+        // "For each {B} in a cost, you may pay 2 life rather than pay that
+        // mana." applies as the cost is paid: a {B/P} announced as {B} too.
+        if all {
+            let has = |i: usize| {
+                let (a, b) = crate::mana::HYBRID_PAIRS[i];
+                colors.contains(a) || colors.contains(b)
+            };
+            let hybrid = (0..10).filter(|i| has(*i)).map(|i| req.hybrid_phyrexian[i]);
+            let n = colors
+                .iter()
+                .map(|c| req.phyrexian[c as usize])
+                .chain(hybrid)
+                .fold(0, u8::saturating_add);
+            req.life_as_mana = req.life_as_mana.max(n);
+        }
     }
 
     /// "For each {B} in a cost, you may pay 2 life rather than pay that
@@ -904,6 +919,24 @@ impl GameState {
             .fold(0u8, u8::saturating_add)
     }
 
+    /// The card's own flashback cost, if `spell` was cast for it: not for
+    /// one given to the card (`AltCast::Flashback`, or `Free` for {0}).
+    pub(in crate::engine) fn own_flashback_cost(&self, spell: ObjId) -> Option<&Cost> {
+        let o = &self.objects[spell];
+        self.pool
+            .get(o.def)
+            .flashback
+            .as_deref()
+            .filter(|_| o.cast.flashback() && !matches!(o.alt, AltCast::Flashback | AltCast::Free))
+    }
+
+    /// Whether spell `o` is exiled as it leaves the stack for having been
+    /// cast with flashback (CR 702.34a). A card with retrace of its own
+    /// isn't (CR 702.81a), cast for that.
+    pub(in crate::engine) fn flashback_exiles(&self, o: &crate::state::GameObject) -> bool {
+        o.cast.flashback() && (!self.pool.get(o.def).retrace || o.alt != AltCast::None)
+    }
+
     /// The additional cost a spell being cast pays: the second of two if
     /// that was chosen (CR 601.2b).
     pub(in crate::engine) fn additional_of(&self, spell: ObjId) -> &Cost {
@@ -916,9 +949,8 @@ impl GameState {
         // "Flashback—Sacrifice three creatures.": the flashback cost's
         // chosen permanents are settled like an additional cost's (CR
         // 702.34a, 601.2h); such a card has no additional cost of its own.
-        if let Some(fb) = def.flashback.as_deref()
+        if let Some(fb) = self.own_flashback_cost(spell)
             && (fb.sacrifice.is_some() || fb.discard > 0 || fb.discard_x)
-            && o.cast.flashback()
         {
             return fb;
         }

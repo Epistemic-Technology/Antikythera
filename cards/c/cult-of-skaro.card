@@ -1,0 +1,12 @@
+card "Cult of Skaro" {
+  oracle_id 1cf40a30-5b42-4dce-ae4f-699bc879e180
+  cost {1}{U}{B}{R}
+  type Legendary Artifact Creature — Dalek
+  pt 4/4
+  triggered whenever this attacks: choose one at random {
+    mode "Thay": put 1 +1/+1 counter on each artifact creature you control
+    mode "Caan": draw 2 cards
+    mode "Sec": create 1 "3/3 black Dalek artifact creature with menace"
+    mode "Jast": each opponent loses 4 life
+  }
+}

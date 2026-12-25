@@ -1,0 +1,8 @@
+card "Feather, the Redeemed" {
+  oracle_id aa219936-661b-4ccb-8741-78b70cff2b1a
+  cost {R}{W}{W}
+  type Legendary Creature — Angel
+  pt 3/4
+  keywords flying
+  triggered whenever you cast instant or sorcery spell that targets a creature you control: exile that card as it resolves then { delayed triggering it: return that card to hand at beginning of the next end step }
+}

@@ -1,0 +1,6 @@
+card "Sphere of Truth" {
+  oracle_id e6325604-cdce-4872-af03-e436631004de
+  cost {3}{W}
+  type Enchantment
+  replace damage from source white to you: prevent next 2
+}

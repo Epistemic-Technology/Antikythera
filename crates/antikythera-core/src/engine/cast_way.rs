@@ -50,6 +50,7 @@ impl GameState {
     /// The way a priority action casts its card, or `None` if it isn't
     /// one cast from where the card is (a land played as a face, CR
     /// 712.12; a prepared permanent's copy, cast by `cast_prepared`).
+    #[allow(clippy::too_many_lines)] // one arm per way
     pub(super) fn way_of(&self, player: PlayerId, choice: &Choice) -> Option<CastWay> {
         let def_of = |card: ObjId| self.pool.get(self.objects[card].def);
         Some(match *choice {
@@ -64,6 +65,18 @@ impl GameState {
             Choice::CastWarp(card) => CastWay::new(card, AltCast::Warp),
             // CR 601.3: by the permission, for its mana cost; not exiled.
             Choice::CastPermitted(card) => CastWay::new(card, AltCast::None),
+            // CR 702.34a: for a flashback cost given to it, not its own.
+            Choice::CastFlashback(card) => {
+                let alt = if self.granted_flashback_free.contains(&card) {
+                    AltCast::Free
+                } else {
+                    AltCast::Flashback
+                };
+                CastWay {
+                    flashback: true,
+                    ..CastWay::new(card, alt)
+                }
+            }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
@@ -102,7 +115,9 @@ impl GameState {
                 // CR 118.9, 601.3: the top card of the library by a
                 // permission paying life (Bolas's Citadel), chosen over
                 // one for its mana cost (`Choice::Cast`).
-                if self.objects[card].zone == Zone::Library {
+                if self.objects[card].zone == Zone::Library
+                    && self.top_permissions(player, card).iter().any(|t| t.life)
+                {
                     return Some(CastWay::new(card, AltCast::PayLife));
                 }
                 let def = def_of(card);
@@ -382,8 +397,16 @@ impl GameState {
             return;
         };
         let mut top_counter = false;
-        if let Choice::Cast(id) = *choice {
-            self.use_one_of(player, id);
+        self.use_one_of(player, way.card);
+        let from = self.objects[way.card].zone;
+        // "Once each turn, you may cast a spell ... from among cards exiled
+        // with Maralen this turn": that permission is used.
+        if from == Zone::Exile
+            && !self.linked_exiles.is_empty()
+            && !matches!(choice, Choice::CastFace { .. })
+            && let Some(used) = self.linked_once_use(player, way.card)
+        {
+            self.activated_once.push(used);
         }
         match *choice {
             // "You may cast spells from your hand without paying their
@@ -396,24 +419,8 @@ impl GameState {
                 }
             }
             // "Once each turn, you may cast ... from the top of your
-            // library": that permission is used unless another lets the
-            // card be cast.
-            Choice::Cast(id) if self.objects[id].zone == Zone::Library => {
-                let perms = self.top_permissions(player, id);
-                if !perms.iter().any(|t| !t.once)
-                    && let Some((src, a)) = perms.first().and_then(|t| t.src)
-                {
-                    self.activated_once.push((src, a));
-                }
-                // "If you cast a creature spell this way, that creature
-                // enters with an additional +1/+1 counter on it."
-                top_counter = perms.iter().any(|t| t.counter)
-                    && self
-                        .card_types(&self.objects[id])
-                        .contains(crate::card::CardType::Creature);
-            }
-            // The same for a card cast face down, judged as the spell it
-            // is (CR 708.4).
+            // library": a card cast face down, judged as the spell it is
+            // (CR 708.4).
             Choice::CastFaceDown(id) if self.objects[id].zone == Zone::Library => {
                 let perms = self.top_permissions_as(player, id, Some(self.pool.face_down(false)));
                 if !perms.iter().any(|t| !t.once)
@@ -437,14 +444,27 @@ impl GameState {
                     self.activated_once.push((src, a));
                 }
             }
-            // "Once each turn, you may cast a spell ... from among cards
-            // exiled with Maralen this turn": that permission is used.
-            Choice::Cast(id)
-                if self.objects[id].zone == Zone::Exile && !self.linked_exiles.is_empty() =>
-            {
-                if let Some(used) = self.linked_once_use(player, id) {
-                    self.activated_once.push(used);
+            // "Once each turn, you may cast ... from the top of your
+            // library": that permission is used unless another lets the
+            // card be cast.
+            _ if from == Zone::Library => {
+                let id = way.card;
+                let mut perms = self.top_permissions(player, id);
+                // Of those that ask life and those that don't, the kind the
+                // cast uses.
+                let life = way.alt == AltCast::PayLife;
+                perms.retain(|t| t.life == life);
+                if !perms.iter().any(|t| !t.once)
+                    && let Some((src, a)) = perms.first().and_then(|t| t.src)
+                {
+                    self.activated_once.push((src, a));
                 }
+                // "If you cast a creature spell this way, that creature
+                // enters with an additional +1/+1 counter on it."
+                top_counter = perms.iter().any(|t| t.counter)
+                    && self
+                        .card_types(&self.objects[id])
+                        .contains(crate::card::CardType::Creature);
             }
             // CR 400.11a: a card cast from outside the game leaves the
             // sideboard, its permission used (The Holodeck).
@@ -510,15 +530,13 @@ impl GameState {
         if rider.as_ref().is_some_and(|r| r.each_type) {
             self.use_grave_type(player, way.card);
         }
-        let remove = match *choice {
-            Choice::Cast(id)
-                if self.objects[id].zone == Zone::Exile
-                    && !self.linked_exiles.is_empty()
-                    && self.linked_exiles.iter().any(|l| l.card == id) =>
-            {
-                self.linked_permission(player, id).remove
-            }
-            _ => 0,
+        let remove = if from == Zone::Exile
+            && !matches!(choice, Choice::CastFace { .. })
+            && self.linked_exiles.iter().any(|l| l.card == way.card)
+        {
+            self.linked_permission(player, way.card).remove
+        } else {
+            0
         };
         let spell = self.begin_way(player, way);
         if top_counter {

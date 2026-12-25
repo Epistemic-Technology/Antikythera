@@ -1,0 +1,33 @@
+# CR 614.12: whether a land enters tapped "unless you control a Mountain" is
+# judged before it is on the battlefield, so without what enters with it.
+
+scenario "Arena of Glory entering together with a Mountain enters tapped" {
+  battlefield A: 5 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Mountain", "Arena of Glory", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 2 upkeep
+  assert tapped "Arena of Glory"
+  assert untapped "Mountain"
+}
+
+scenario "Glacial Fortress entering together with an Island enters tapped" {
+  battlefield A: 5 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Island", "Glacial Fortress", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 2 upkeep
+  assert tapped "Glacial Fortress"
+}
+
+scenario "Glacial Fortress entering with others beside an Island there already is untapped" {
+  battlefield A: 5 "Forest", "Island"
+  hand A: "Genesis Wave"
+  library A: "Mountain", "Glacial Fortress", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 2 upkeep
+  assert untapped "Glacial Fortress"
+}

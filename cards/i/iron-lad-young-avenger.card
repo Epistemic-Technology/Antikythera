@@ -4,5 +4,5 @@ card "Iron Lad, Young Avenger" {
   type Legendary Artifact Creature — Human Hero
   pt 2/2
   keywords flying
-  spells Noncreature you cast cost {1} less
+  spells noncreature you cast cost {1} less
 }

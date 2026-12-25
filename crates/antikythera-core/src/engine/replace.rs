@@ -355,6 +355,18 @@ impl GameState {
 
     #[inline(never)]
     fn propose_replaceable(&mut self, ev: Proposed) -> Option<ObjId> {
+        // "Creature cards in graveyards can't enter the battlefield.": no
+        // choice is made for how such a card enters, a copy's included.
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            ..
+        } = ev
+            && self.player_static_sources > 0
+            && self.enter_banned(obj)
+        {
+            return None;
+        }
         let mut applied = Applied::new();
         self.propose_with(ev, &mut applied)
     }
@@ -554,7 +566,13 @@ impl GameState {
 
 /// A token-creation replacement found: (source definition, replacement,
 /// creature tokens only, artifact tokens only, the source object).
-type FoundTokenReplacement = (CardRef, Replacement, bool, (bool, bool), ObjId);
+type FoundTokenReplacement = (
+    CardRef,
+    Replacement,
+    bool,
+    (bool, Option<crate::card::TokenKind>),
+    ObjId,
+);
 
 impl GameState {
     /// The tokens to create when `n` tokens of `def` would be created under
@@ -600,7 +618,7 @@ impl GameState {
     /// Whether extra turns are skipped instead of begun ("If a player
     /// would begin an extra turn, that player skips that turn instead.",
     /// Ugin's Nexus).
-    pub(super) fn extra_turns_skipped(&self) -> bool {
+    pub(super) fn extra_turns_skipped(&self, p: PlayerId) -> bool {
         if self.replacement_sources == 0 {
             return false;
         }
@@ -613,9 +631,9 @@ impl GameState {
                         matches!(
                             self.pool.ability(*a),
                             AbilityDef::Replacement(ReplacementAbility {
-                                replaces: Replaces::BeginExtraTurn,
+                                replaces: Replaces::BeginExtraTurn { whose },
                                 ..
-                            })
+                            }) if who_ok(*whose, o.controller, p)
                         )
                     })
                 })
@@ -759,7 +777,7 @@ impl GameState {
         if self.replacement_sources > 0 {
             for id in &self.battlefield {
                 let o = &self.objects[*id];
-                if o.controller != p || (!granted && !self.flags_of(o).has_replacements()) {
+                if !granted && !self.flags_of(o).has_replacements() {
                     continue;
                 }
                 let Some(c) = self.characteristics(*id) else {
@@ -771,14 +789,16 @@ impl GameState {
                             Replaces::CreateTokens {
                                 creature,
                                 artifact,
-                                treasure,
+                                kind,
+                                any,
                                 ..
                             },
                         replacement,
                         ..
                     }) = self.pool.ability(ability)
+                        && (*any || o.controller == p)
                     {
-                        found.push((o.def, *replacement, *creature, (*artifact, *treasure), *id));
+                        found.push((o.def, *replacement, *creature, (*artifact, *kind), *id));
                     }
                 }
             }
@@ -794,7 +814,7 @@ impl GameState {
             if let Replaces::CreateTokens {
                 creature,
                 artifact,
-                treasure,
+                kind,
                 ..
             } = e.ability.replaces
                 && !matches!(e.ability.replacement, Replacement::CopiesOfAttached { .. })
@@ -804,7 +824,7 @@ impl GameState {
                     e.def,
                     e.ability.replacement,
                     creature,
-                    (artifact, treasure),
+                    (artifact, kind),
                     source,
                 ));
             }
@@ -812,12 +832,15 @@ impl GameState {
         if found.is_empty() {
             return out;
         }
-        let covers = |state: &GameState, d: CardRef, creature: bool, kind: (bool, bool)| {
-            let (artifact, treasure) = kind;
+        let covers = |state: &GameState,
+                      d: CardRef,
+                      creature: bool,
+                      kind: (bool, Option<crate::card::TokenKind>)| {
+            let (artifact, kind) = kind;
             let def = state.pool.get(d);
             (!creature || def.types.contains(crate::card::CardType::Creature))
                 && (!artifact || def.types.contains(crate::card::CardType::Artifact))
-                && (!treasure || def.subtypes.iter().any(|s| &**s == "Treasure"))
+                && kind.is_none_or(|k| def.subtypes.iter().any(|s| &**s == k.name()))
         };
         if !found
             .iter()
@@ -830,7 +853,9 @@ impl GameState {
         // The first option (the default): tokens instead of others first,
         // then added tokens, then doubling.
         found.sort_by_key(|(_, r, _, _, _)| match r {
-            Replacement::TokensInstead { .. } | Replacement::CopiesOfAttached { .. } => 0,
+            Replacement::TokensInstead { .. }
+            | Replacement::TokensInsteadChoice { .. }
+            | Replacement::CopiesOfAttached { .. } => 0,
             Replacement::Double | Replacement::Triple => 2,
             _ => 1,
         });
@@ -887,6 +912,27 @@ impl GameState {
                             *d = token;
                         }
                     }
+                }
+                // "you may instead create that many 2/2 ... tokens ... or
+                // that many 3/1 ... tokens" (Jinnie Fay): all of them become
+                // the kind chosen, that many altogether (CR 614.1a).
+                Replacement::TokensInsteadChoice { tokens } => {
+                    if self.choose_mid(
+                        p,
+                        DecisionKind::YouMay { def: by },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) != 0
+                    {
+                        continue;
+                    }
+                    let k = self.choose_mid(
+                        p,
+                        DecisionKind::ChooseOption { def: by },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                    );
+                    let token = tokens.get(k).copied().unwrap_or(tokens[0]);
+                    out.retain(|(d, _)| !covers(self, *d, creature, artifact));
+                    out.push((token, total));
                 }
                 // "If you would create a Clue, Food, or Treasure token,
                 // instead create one of each." (Academy Manufactor): that
@@ -1233,7 +1279,7 @@ impl GameState {
                     // (Myriad Construct): the condition, judged for the
                     // entering object.
                     if let Some(k) = r.condition
-                        && !self.condition_now(self.pool.condition(k), *controller, *obj)
+                        && !self.enter_condition(k, *controller, *obj)
                     {
                         continue;
                     }
@@ -1297,11 +1343,17 @@ impl GameState {
                 e.ability.replacement,
                 Replacement::PreventNext(_)
                     | Replacement::PreventNextTime
+                    | Replacement::PreventHalfDownNextTime
                     | Replacement::DestroyNextTime
                     | Replacement::Regenerate
                     | Replacement::Redirect { next: Some(_), .. }
             ) && e.remaining == 0
             {
+                continue;
+            }
+            // "The next time you would draw a card this turn" (Words of
+            // Wilding): one draw only.
+            if matches!(e.ability.replaces, Replaces::Draw { next: true, .. }) && e.remaining == 0 {
                 continue;
             }
             // "The next time ... enter": used by an earlier event (CR
@@ -1495,6 +1547,7 @@ impl GameState {
                     library_empty,
                     except_first,
                     target,
+                    next: _,
                 },
                 Proposed::Draw { player },
             ) => {
@@ -2248,6 +2301,11 @@ impl GameState {
             Proposed::Damage { target, .. } => Some(*target),
             _ => None,
         };
+        // "If a player would draw a card, that player ...".
+        let ev_drawer = match &ev {
+            Proposed::Draw { player } => Some(*player),
+            _ => None,
+        };
         let ev_source = match &ev {
             Proposed::Damage { source, .. } => Some(*source),
             _ => None,
@@ -2663,7 +2721,7 @@ impl GameState {
             // Goldnight): what is left is the smaller half (CR 615.12:
             // nothing of damage that can't be prevented).
             (
-                Replacement::PreventHalfUp,
+                r @ (Replacement::PreventHalfUp | Replacement::PreventHalfDownNextTime),
                 Proposed::Damage {
                     source,
                     target,
@@ -2671,7 +2729,12 @@ impl GameState {
                     combat,
                 },
             ) => {
-                if unpreventable || amount == 0 {
+                let down = r == Replacement::PreventHalfDownNextTime;
+                if down && let Key::Stored(i) = c.key {
+                    self.replacements[i].remaining = 0;
+                }
+                let prevented = if down { amount / 2 } else { amount.div_ceil(2) };
+                if unpreventable || prevented == 0 {
                     Outcome::Event(Proposed::Damage {
                         source,
                         target,
@@ -2679,7 +2742,6 @@ impl GameState {
                         combat,
                     })
                 } else {
-                    let prevented = amount.div_ceil(2);
                     self.emit(Event::Prevented {
                         source,
                         target,
@@ -3177,7 +3239,7 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let enter = if self.condition_now(self.pool.condition(cond), controller, obj) {
+                let enter = if self.enter_condition(cond, controller, obj) {
                     enter.add_counters(kind, n)
                 } else {
                     enter
@@ -3200,7 +3262,7 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let taps = !self.condition_now(self.pool.condition(cond), controller, obj);
+                let taps = !self.enter_condition(cond, controller, obj);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3320,9 +3382,7 @@ impl GameState {
                 // "unless you revealed a Dragon card this way or you
                 // control a Dragon".
                 let untapped = revealed
-                    || or.is_some_and(|c| {
-                        self.condition_now(self.pool.condition(c), controller, obj)
-                    });
+                    || or.is_some_and(|c| self.enter_condition(c, controller, obj));
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3519,7 +3579,7 @@ impl GameState {
                 },
             ) => {
                 let applies = cond
-                    .is_none_or(|c| self.condition_now(self.pool.condition(c), controller, obj));
+                    .is_none_or(|c| self.enter_condition(c, controller, obj));
                 let enter = if applies {
                     let def = self.objects[obj].def;
                     let labels = kinds
@@ -4095,7 +4155,7 @@ impl GameState {
                 // Lord of Secrets): the damaged player.
                 trigger_player: match &ev_target {
                     Some(Target::Player(p)) => Some(*p),
-                    _ => None,
+                    _ => ev_drawer,
                 },
                 // The damage's source: "that source's controller"
                 // (`Recipient::DamageSourceController`).
@@ -4113,6 +4173,11 @@ impl GameState {
             };
             if let Some(k) = draw_key {
                 self.replacing_draw.push(k);
+            }
+            if let (Key::Stored(i), Replaces::Draw { next: true, .. }) =
+                (c.key, &c.ability.replaces)
+            {
+                self.replacements[i].remaining = 0;
             }
             for effect in &c.ability.then {
                 // "... remove that many +1/+1 counters from it. When one or
@@ -4537,6 +4602,29 @@ impl GameState {
                 self.apply_effect(&mut ctx, effect);
             }
         }
+    }
+
+    /// Whether condition `k` of how `obj` enters under `controller` holds
+    /// ("unless you control a Mountain"): judged before it is on the
+    /// battlefield, so without what enters at the same time (CR 614.12).
+    fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
+        let cond = self.pool.condition(k);
+        if !self.entering_together() {
+            return self.condition_now(cond, controller, obj);
+        }
+        let mut before = self.clone();
+        let there: Vec<ObjId> = before
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| !self.entered_together(*id))
+            .collect();
+        if there.len() == before.battlefield.len() {
+            return self.condition_now(cond, controller, obj);
+        }
+        before.battlefield = there;
+        before.cbump();
+        before.condition_now(cond, controller, obj)
     }
 
     /// The source of "Lands you control enter untapped." (Spelunking)

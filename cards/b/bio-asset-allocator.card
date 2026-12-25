@@ -3,5 +3,5 @@ card "Bio-Asset Allocator" {
   cost {3}{B}{B}
   type Artifact Creature — Borg
   pt 3/4
-  static Artifact creature you control: has ability { triggered whenever this attacks: each opponent loses 1 life and you gains 1 life }
+  static artifact creature you control: has ability { triggered whenever this attacks: each opponent loses 1 life and you gains 1 life }
 }

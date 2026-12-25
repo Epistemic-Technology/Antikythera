@@ -1,0 +1,6 @@
+card "Animal Magnetism" {
+  oracle_id a1bdf7f1-e3f7-4a13-9cf0-a2394df6cc74
+  cost {4}{G}
+  type Sorcery
+  spell: whole reveal five; pick creature card from revealed by opponent; picked onto battlefield rest graveyard
+}

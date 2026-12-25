@@ -1,0 +1,7 @@
+card "Bilbo, Fellow Conspirator" {
+  oracle_id d273f87d-1271-49d2-a628-2d1bd888f56c
+  cost {2}{G}
+  type Legendary Creature — Halfling Citizen
+  pt 2/3
+  replace a Food token you create: plus that many "Treasure"
+}

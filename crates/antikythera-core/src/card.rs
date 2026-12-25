@@ -194,6 +194,21 @@ impl SupertypeSet {
         SupertypeSet(self.0 & !(1 << (t as u8)))
     }
 
+    /// Not a supertype: an effect removed all of the object's abilities,
+    /// the mana abilities its basic land types give it (CR 305.6, listed
+    /// nowhere else) included. Kept in a spare bit here, as
+    /// `Characteristics` has no room for another field.
+    const LAND_MANA_LOST: u8 = 1 << 7;
+
+    #[must_use]
+    pub const fn lose_land_mana(self) -> Self {
+        SupertypeSet(self.0 | Self::LAND_MANA_LOST)
+    }
+
+    pub const fn land_mana_lost(self) -> bool {
+        self.0 & Self::LAND_MANA_LOST != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -2114,6 +2129,9 @@ pub enum DemandAim {
     You,
     /// The source, a planeswalker ("attack Gideon Jura").
     Source,
+    /// The player chosen as the ability resolves ("choose an opponent at
+    /// random. Ruhan attacks that player this combat if able.").
+    Chosen,
 }
 
 /// When an `Effect::AttackDemand` applies.
@@ -2121,6 +2139,9 @@ pub enum DemandAim {
 pub enum DemandSpan {
     /// "this turn".
     ThisTurn,
+    /// "this combat": the combat phase under way as it is made (CR 506.1),
+    /// not a later one of the same turn.
+    ThisCombat,
     /// "during target opponent's next turn", "during its controller's
     /// next turn": the next turn of the player whose creatures it binds
     /// (for one creature, of whoever controls it as that turn begins),
@@ -7466,8 +7487,14 @@ pub enum Effect {
     /// then the row of the results table whose range holds the result
     /// happens (CR 706.3a), if any. The roll draws on the game's random
     /// number generator like a shuffle, so a game replays from its seed.
+    /// With no rows, the result is the resolution's X, for "equal to the
+    /// result" and "where X is the result" (CR 706.2).
     RollDie {
         sides: u8,
+        /// "and subtract the number of cards in your hand", "and add that
+        /// spell's mana value" (CR 706.2b).
+        #[serde(default)]
+        modifier: Option<DieModifier>,
         rows: Vec<DieRow>,
     },
     /// "You may roll again." in a row of an `Effect::RollDie` table
@@ -10158,6 +10185,23 @@ pub enum Effect {
     PlotOnResolve {
         what: Recipient,
     },
+    /// "exile that card instead of putting it into your graveyard as it
+    /// resolves. If you do, return it to your hand at the beginning of
+    /// the next end step." (Feather, the Redeemed; CR 608.2n): the
+    /// recipient spell is exiled as it resolves
+    /// (`GameState::exile_then_on_resolve`), and `then` becomes a delayed
+    /// trigger about the exiled card.
+    ExileOnResolve {
+        what: Recipient,
+        then: AbilityId,
+    },
+    /// "they reveal it instead. Then any other player may pay 2 life. If a
+    /// player does, put that card into its owner's graveyard. Otherwise,
+    /// that player draws a card." (Zur's Weirding), in place of the
+    /// triggering player's draw.
+    RevealDrawOrPay {
+        life: u32,
+    },
     /// "exile it from their graveyard with a stash counter on it"
     /// (Tinybones, Bauble Burglar): the recipient card, from a graveyard,
     /// is exiled face up and a counter of `kind` is put on it there. With
@@ -10409,6 +10453,25 @@ pub enum Effect {
     /// (knowing the choices before theirs), then everything not kept
     /// sacrificed or discarded at once.
     Balance(Vec<BalanceKind>),
+    /// A player chooses cards of one zone or group as the effect resolves
+    /// (CR 608.2d, not targeted): those chosen are `ThisWayLog::chosen` and
+    /// the last of them the resolution's card, and every other card they
+    /// were chosen among, matching the filter or not,
+    /// `ThisWayLog::unchosen`, for the `Effect::MovePicked`s after it.
+    PickCards(Box<PickCards>),
+    /// An instruction with a handler of its own (`effects/whole.rs`), of
+    /// the player or creature `who`, or of an opponent with none.
+    Whole {
+        act: WholeAct,
+        who: Option<Recipient>,
+    },
+    /// "Put that card into your hand and the rest into your graveyard.":
+    /// the cards the last `Effect::PickCards` chose, or with `others` those
+    /// it left, moved at once; the last is the resolution's card after.
+    MovePicked {
+        others: bool,
+        to: PickTo,
+    },
     /// "Separate all permanents target player controls into two piles.
     /// That player sacrifices all permanents in the pile of their choice."
     /// (Liliana of the Veil): the controller separates every permanent
@@ -10788,6 +10851,144 @@ pub enum Effect {
     /// Saddle's effect (CR 702.171a): the source becomes saddled until end
     /// of turn.
     BecomeSaddled,
+}
+
+/// The instructions of `Effect::Whole`, each printed by one or two cards.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum WholeAct {
+    /// "Each player chooses a creature type. Each player returns all
+    /// creature cards of a type chosen this way from their graveyard to
+    /// the battlefield." (Patriarch's Bidding); without `battlefield`,
+    /// "... and returns any number of cards of that type from their
+    /// graveyard to their hand" (Grave Sifter).
+    TypesReturn { battlefield: bool },
+    /// "Each player chooses up to seven cards in their hand, then shuffles
+    /// the rest into their library." (Worldpurge).
+    KeepSeven,
+    /// "Each player loses all unspent mana." (CR 106.4).
+    LoseMana,
+    /// Master of the Wild Hunt's Wolves and the target dealing damage to
+    /// each other.
+    PackDamage,
+    /// "Target opponent exiles the top card of their library, a card at
+    /// random from their graveyard, and a card at random from their hand."
+    /// (Crabomination).
+    ExileThreeZones,
+    /// The cards the last `Effect::PickCards` chose are no longer among
+    /// those exiled this way ("from among the other cards exiled this
+    /// way", Plargg and Nassari).
+    SetPickedAside,
+    /// Stronghold Gambit.
+    HandGambit,
+    /// Wheel of Misfortune.
+    NumbersWheel,
+    /// Menacing Ogre; "if you do" after it asks whether the controller is
+    /// one of the players with the highest number.
+    NumbersOgre,
+    /// Pain's Reward.
+    BidLife,
+    /// The player guesses whether the top card of the controller's library
+    /// is of the chosen kind, and it is revealed (Gollum, Scheming Guide):
+    /// "if you do" after it asks whether they guessed right.
+    GuessTop,
+    /// The player guesses whether a card with the chosen name is in the
+    /// controller's hand, which they may reveal (Liar's Pendulum): "if you
+    /// do" asks whether they did and the guess was wrong.
+    GuessName,
+    /// The player guesses whether the resolution's card has mana value
+    /// greater than 4 (Master of Predicaments): "if you do" asks whether
+    /// the guess was wrong.
+    GuessManaValue,
+    /// "Choose a card in your hand.": the resolution's card.
+    ChooseInHand,
+    /// "Choose a creature at random.": the resolution's object.
+    RandomCreature,
+    /// "Discard any number of cards at random."
+    DiscardAnyRandom,
+    /// "Reveal the top five cards of your library.": the cards revealed
+    /// this way, left where they are.
+    RevealTop { count: u8 },
+    /// "Its owner loses the game." (The Deck of Many Things): the owner of
+    /// the creature the ability triggered on.
+    TriggeringOwnerLoses,
+    /// "Destroy the creature with the least power. It can't be regenerated.
+    /// If two or more creatures are tied for least power, you choose one of
+    /// them." (Porphyry Nodes): not targeted.
+    LeastPowerDestroyed,
+    /// "Look at the top ten cards of your library, exile up to two
+    /// creature cards from among them, then shuffle." (Dubious Challenge).
+    ExileTwoOfTen,
+    /// "Put a creature card from any graveyard onto the battlefield under
+    /// your control." (The Deck of Many Things): not targeted.
+    AnyGraveyardCreature,
+    /// Selective Obliteration.
+    ColorSpared,
+    /// "Target opponent may choose to put those cards into your hand. If
+    /// they don't, put those cards into your graveyard and draw five
+    /// cards." (Covenant of Minds), of the cards revealed.
+    GiveRevealed,
+    /// "That opponent may cast the exiled card without paying its mana
+    /// cost." (Allure of the Unknown): the resolution's card.
+    OpponentCasts,
+}
+
+/// "An opponent chooses one of those cards.", "Defending player chooses a
+/// nonlegendary creature card in your graveyard." (`Effect::PickCards`).
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct PickCards {
+    /// The chooser; `None`, an opponent (the next in turn order).
+    pub who: Option<Recipient>,
+    pub from: PickFrom,
+    pub count: u8,
+    /// "may choose", "chooses up to".
+    pub up_to: bool,
+    pub filter: ObjFilter,
+}
+
+/// The cards an `Effect::PickCards` chooses among.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PickFrom {
+    /// The controller's graveyard.
+    YourGraveyard,
+    /// The chooser's graveyard.
+    TheirGraveyard,
+    /// "For each player, choose ... in that player's graveyard": so many
+    /// of each graveyard.
+    EachGraveyard,
+    /// The controller's hand.
+    YourHand,
+    /// The cards this resolution exiled, still in exile.
+    Exiled,
+    /// The cards this resolution revealed, still in the library.
+    Revealed,
+    /// The spell's or ability's targets, those still legal.
+    Targets,
+}
+
+/// Where an `Effect::MovePicked` puts the cards.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PickTo {
+    Hand,
+    Graveyard,
+    Exile,
+    /// Into the owner's library, then shuffled.
+    Library,
+    /// Discarded by the card's owner.
+    Discard,
+    /// Under the controller's control, with this many +1/+1 counters.
+    Battlefield {
+        counters: u8,
+    },
+    /// Under the control of the player who chose it.
+    BattlefieldChooser,
+}
+
+/// What a roll adds to or subtracts from the number the die shows (CR
+/// 706.2b); the result is never read as less than 0.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DieModifier {
+    Plus(Num),
+    Minus(Num),
 }
 
 /// One row of a die roll's results table (CR 706.3a): "1—9 | ...",
@@ -11283,6 +11484,9 @@ pub enum ChoiceKind {
     /// "As Haktos enters, choose 2, 3, or 4 at random.": a number from
     /// `min` to `max` picked by the game, `Chosen::Number`.
     RandomNumber { min: u8, max: u8 },
+    /// "choose an opponent at random" (Ruhan of the Fomori): the game's
+    /// pick, `Chosen::Player`.
+    RandomOpponent,
     /// "choose a card type other than creature" (CR 205.2a): `Chosen::
     /// CardType`, for "spells of the chosen type"; with `look`, "look at
     /// an opponent's hand, then choose ..." (Arachne, Psionic Weaver).
@@ -12636,9 +12840,15 @@ pub enum Replaces {
         except_first: bool,
         /// "Until end of turn, if target player would draw a card, ..."
         /// (Plagiarize): only the spell's `n`th target (a stored effect,
-        /// locked to it as it is created, CR 611.2c).
+        /// locked to it as it is created, CR 611.2c). `DRAW_THAT_PLAYER`:
+        /// "that player", the creating trigger's (Urabrask, Heretic
+        /// Praetor).
         #[serde(default)]
         target: Option<u8>,
+        /// "The next time you would draw a card this turn" (Words of
+        /// Wilding): a stored effect one draw uses up.
+        #[serde(default)]
+        next: bool,
     },
     /// A player would draw one or more cards: one event for each
     /// instruction to draw (CR 121.2), "you draw that many cards plus one
@@ -12715,7 +12925,10 @@ pub enum Replaces {
     /// A player would begin an extra turn (CR 500.7): "If a player would
     /// begin an extra turn, that player skips that turn instead." (Ugin's
     /// Nexus; `Replacement::SkipDraw`, the turn skipped).
-    BeginExtraTurn,
+    /// `whose`: "an opponent" (Stranglehold).
+    BeginExtraTurn {
+        whose: Who,
+    },
     /// +1/+1 counters would be put on a permanent matching `on`, including
     /// as it enters (CR 122.6).
     PlusCounters {
@@ -12779,10 +12992,15 @@ pub enum Replaces {
         effect: bool,
         artifact: bool,
         you: bool,
-        /// "If you would create one or more Treasure tokens" (Xorn): only
-        /// Treasure tokens are covered.
+        /// "If you would create one or more Treasure tokens" (Xorn), "If
+        /// you would create a Food token" (Bilbo): only tokens with this
+        /// subtype are covered.
         #[serde(default)]
-        treasure: bool,
+        kind: Option<TokenKind>,
+        /// "If one or more tokens would be created" (Primal Vigor): under
+        /// any player's control, not only the controller's.
+        #[serde(default)]
+        any: bool,
     },
     /// A permanent matching `what` would produce mana as it is tapped for
     /// mana by a mana ability with {T} in its cost (CR 106.12, 605.1a):
@@ -12799,6 +13017,32 @@ pub enum Replaces {
         #[serde(default)]
         two_or_more: bool,
     },
+}
+
+/// `Replaces::Draw::target` for the triggering player.
+pub const DRAW_THAT_PLAYER: u8 = u8::MAX;
+
+/// The subtype of the tokens a `Replaces::CreateTokens` covers.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum TokenKind {
+    Treasure,
+    Food,
+    Fish,
+    Shark,
+}
+
+impl TokenKind {
+    pub const ALL: [Self; 4] = [Self::Treasure, Self::Food, Self::Fish, Self::Shark];
+
+    /// The subtype as printed.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Treasure => "Treasure",
+            Self::Food => "Food",
+            Self::Fish => "Fish",
+            Self::Shark => "Shark",
+        }
+    }
 }
 
 /// Whose putting counters a counter replacement applies to
@@ -12929,6 +13173,14 @@ pub enum Replacement {
     /// Goldnight; CR 615.1): a prevention of the larger half of each
     /// damage event, nothing of damage that can't be prevented.
     PreventHalfUp,
+    /// "The next time a source of your choice would deal damage to you
+    /// this turn, prevent half that damage, rounded down." (Dark Sphere;
+    /// CR 615.7): used up by one damage event.
+    PreventHalfDownNextTime,
+    /// "you may instead create that many <a> tokens or that many <b>
+    /// tokens" (Jinnie Fay): the creating player may have the tokens the
+    /// event covers be as many of one of these.
+    TokensInsteadChoice { tokens: [CardRef; 2] },
     /// "prevent all but 1 of that damage" (Temple Altisaur, CR 615.1):
     /// a damage event of more than `n` becomes `n`.
     PreventAllBut(u32),
@@ -13231,6 +13483,7 @@ impl ReplacementAbility {
                 | Replacement::PreventNextTime
                 | Replacement::PreventAllBut(_)
                 | Replacement::PreventHalfUp
+                | Replacement::PreventHalfDownNextTime
         ) && matches!(
             self.replaces,
             Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }
@@ -14302,6 +14555,9 @@ pub enum DamageVictim {
     /// No recipient named ("Whenever a noncreature source you control
     /// deals damage", Tamanoa): any player or permanent.
     Any,
+    /// "to one or more permanents and/or players" (The Red Terror): the
+    /// same.
+    OneOrMore,
 }
 
 /// What a `TriggerSpec::Acts` trigger watches.
@@ -15014,7 +15270,8 @@ pub struct ManaRestriction {
     #[serde(default)]
     pub plural: SpendPlural,
     /// "abilities of Elementals", "an ability of a creature": the source
-    /// named without "source". Wording only.
+    /// named without "source", so a permanent (CR 109.2), not a card in a
+    /// hand or graveyard.
     #[serde(default)]
     pub bare: bool,
     /// The other things it may be spent on (power-up and equip abilities,
@@ -15083,6 +15340,10 @@ impl SpendWays {
     /// The spell is cast from its caster's hand ("This mana can't be spent
     /// to cast spells from your hand.", with `SpendWording::CantCast`).
     pub const FROM_HAND: u32 = 1 << 17;
+    /// The ability's source isn't on the battlefield (cycling, unearth): no
+    /// "ability of a creature" (`ManaRestriction::bare`). Only of a payment,
+    /// never in a restriction.
+    pub const OFF_BATTLEFIELD: u32 = 1 << 18;
 
     /// The spell properties: each must hold of a spell for `spells` to
     /// allow it.
@@ -15188,9 +15449,14 @@ impl ManaRestriction {
 
     /// Whether the mana may be spent to activate an ability of a source
     /// with these characteristics (`None`: a source not known, which
-    /// passes only a restriction that names none).
-    pub fn allows_abilities(&self, source: Option<&crate::state::Characteristics>) -> bool {
+    /// passes only a restriction that names none), activated as `how` says.
+    pub fn allows_abilities(
+        &self,
+        source: Option<&crate::state::Characteristics>,
+        how: SpendWays,
+    ) -> bool {
         (self.abilities || self.wording == SpendWording::CantCast)
+            && !(self.bare && self.ability_source.is_some() && how.has(SpendWays::OFF_BATTLEFIELD))
             && match (&self.ability_source, source) {
                 (None, _) => true,
                 (Some(f), Some(c)) => f.matches_characteristics(c),

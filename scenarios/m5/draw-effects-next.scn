@@ -1,0 +1,98 @@
+// Draws replaced by effects: once ("the next time you would draw a card
+// this turn", CR 614.1a), an opponent's, another player's to pay for.
+
+scenario "Words of Worship: the next draw is 5 life instead, the one after is a draw" {
+  battlefield A: "Words of Worship", 2 "Island"
+  hand A: "Divination"
+  battlefield A: 2 "Plains"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert life A 25
+  assert hand A count 1
+}
+
+scenario "Words of Wilding: two activations replace two draws" {
+  battlefield A: "Words of Wilding", 5 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Wilding"
+  turn 1 A: activate "Words of Wilding"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bear"
+  assert hand A count 0
+}
+
+scenario "Words of War: the ability's target takes the damage as the draw would happen" {
+  battlefield A: "Words of War", 4 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of War" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Words of Worship: unused, it ends with the turn" {
+  battlefield A: "Words of Worship", "Plains"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Worship"
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "Urabrask, Heretic Praetor: the opponent's draw is an exiled card they may play" {
+  battlefield A: "Urabrask, Heretic Praetor"
+  library B: "Mountain", "Mountain", "Mountain"
+  start turn 2 B upkeep
+  turn 2 precombat_main B: play "Mountain"
+  run_to turn 2 end
+  assert hand B count 0
+  assert battlefield B contains 1 "Mountain"
+}
+
+scenario "Hullbreacher: a second draw makes its controller a Treasure" {
+  battlefield A: "Hullbreacher"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  library B: "Forest", "Swamp", "Forest", "Swamp"
+  start turn 2 B upkeep
+  turn 2 precombat_main B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 1
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Zur's Weirding: another player pays 2 life and the card goes to the graveyard" {
+  battlefield A: "Zur's Weirding"
+  library B: "Forest", "Swamp"
+  start turn 2 B upkeep
+  answer A: yes
+  run_to turn 2 precombat_main
+  assert life A 18
+  assert life B 20
+  assert hand B count 0
+  assert graveyard B count 1
+}
+
+scenario "Zur's Weirding: nobody pays, the card is drawn" {
+  battlefield A: "Zur's Weirding"
+  library B: "Forest", "Swamp"
+  start turn 2 B upkeep
+  answer A: no
+  run_to turn 2 precombat_main
+  assert life A 20
+  assert hand B count 1
+  assert graveyard B count 0
+}

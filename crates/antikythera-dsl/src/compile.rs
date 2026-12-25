@@ -3814,6 +3814,12 @@ impl Compiler<'_> {
             // CR 700.2: "choose one at random" is the game's pick as the
             // ability is put on the stack; the other is "choose one that
             // hasn't been chosen this turn".
+            ModeHead::Random => {
+                for m in &mut singles {
+                    m.random = true;
+                }
+                return Ok(singles);
+            }
             ModeHead::Characteristics { random } => {
                 for m in &mut singles {
                     if random {
@@ -4931,6 +4937,7 @@ impl Compiler<'_> {
             StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
             StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
             StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::SourceDamagedThisTurn(n) => StaticCondition::SourceDamagedThisTurn(*n),
             StaticCond::HostCombatDamagedCreature { not: false } => {
                 StaticCondition::HostCombatDamagedCreature
             }
@@ -5494,7 +5501,7 @@ impl Compiler<'_> {
             A::DungeonsCompletedNames => C::DungeonsCompletedNames,
             A::TheirGraveyard(f) => C::TheirGraveyard(self.filter(f)),
             A::CoinsHeads | A::FlipsWon | A::FlipsYouWon | A::CoinHeads => C::CoinsHeads,
-            A::X | A::RemovedThisWay(_) | A::Removed(_) => C::X,
+            A::X | A::DieResult | A::RemovedThisWay(_) | A::Removed(_) => C::X,
         }
     }
 
@@ -6356,7 +6363,22 @@ impl Compiler<'_> {
                     base = rest;
                 }
                 let cond = self.instead_cond(cond);
-                out.push(CoreEffect::Instead { cond, base, alt });
+                // "you may pay {G/W}. If you do, put a +1/+1 counter on it.
+                // If it's a Unicorn, put two +1/+1 counters on it instead."
+                // (Emiel the Blessed; CR 608.2c): what is replaced happens
+                // only "if you do", and so does what replaces it.
+                if let [CoreEffect::IfYouDo(inner)] = base.as_mut_slice()
+                    && !matches!(alt.first(), Some(CoreEffect::IfYouDo(_)))
+                {
+                    let base = std::mem::take(inner);
+                    out.push(CoreEffect::IfYouDo(vec![CoreEffect::Instead {
+                        cond,
+                        base,
+                        alt,
+                    }]));
+                } else {
+                    out.push(CoreEffect::Instead { cond, base, alt });
+                }
                 continue;
             }
             // "Until the end of your next turn, whenever ...": a delayed
@@ -6611,6 +6633,7 @@ impl Compiler<'_> {
                 look: *look,
                 only: antikythera_core::card::TypeSet::of(only.iter().copied()),
             },
+            ChoiceKind::RandomOpponent => CoreChoiceKind::RandomOpponent,
             ChoiceKind::Player { opponent } => CoreChoiceKind::Player {
                 opponent: *opponent,
             },
@@ -8287,7 +8310,43 @@ impl Compiler<'_> {
                 count: *count,
                 who: r(who.unwrap_or(Recipient::You)),
             }),
-            Effect::RollDie { sides, rows } => {
+            Effect::PickCards {
+                who,
+                from,
+                count,
+                may,
+                filter,
+            } => {
+                let filter = match filter {
+                    Some(f) => self.filter(f),
+                    None => antikythera_core::card::ObjFilter::default(),
+                };
+                out.push(CoreEffect::PickCards(Box::new(
+                    antikythera_core::card::PickCards {
+                        who: who.map(r),
+                        from: *from,
+                        count: *count,
+                        up_to: *may,
+                        filter,
+                    },
+                )));
+            }
+            Effect::Whole { row, who } => {
+                out.extend((crate::whole::ROWS[usize::from(*row)].effects)(who.map(r)));
+            }
+            Effect::MovePicked(i) => {
+                for (others, to) in crate::ast::PICK_ACTS[usize::from(*i)].2 {
+                    out.push(CoreEffect::MovePicked {
+                        others: *others,
+                        to: *to,
+                    });
+                }
+            }
+            Effect::RollDie {
+                sides,
+                modifier,
+                rows,
+            } => {
                 let Ok(sides) = u8::try_from(*sides) else {
                     return self.err("a die has at most 255 sides");
                 };
@@ -8302,6 +8361,7 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::RollDie {
                     sides,
+                    modifier: *modifier,
                     rows: core_rows,
                 });
             }
@@ -10509,6 +10569,10 @@ impl Compiler<'_> {
                     }
                     out.push(CoreEffect::CreateReplacement(compiled));
                     out.push(CoreEffect::CreateReplacement(players));
+                } else if matches!(rep.event, crate::ast::Replaces::Draw { next: true, .. })
+                    && rep.then.is_empty()
+                {
+                    return self.err("`replace next ... draw` takes `effects { ... }`");
                 } else {
                     out.push(CoreEffect::CreateReplacement(compiled));
                 }
@@ -10930,6 +10994,21 @@ impl Compiler<'_> {
                     own: *own,
                     lock: *lock,
                 });
+            }
+            Effect::RevealDrawOrPay { life } => {
+                out.push(CoreEffect::RevealDrawOrPay { life: *life });
+            }
+            Effect::ExileOnResolve { what, then } => {
+                let what = r(*what);
+                match self.sentences(then)?.as_slice() {
+                    [CoreEffect::Delayed { ability, .. }] => {
+                        out.push(CoreEffect::ExileOnResolve {
+                            what,
+                            then: *ability,
+                        });
+                    }
+                    _ => return self.err("`as it resolves then` takes one `delayed` effect"),
+                }
             }
             Effect::PlotOnResolve { what } => {
                 out.push(CoreEffect::PlotOnResolve { what: r(*what) });
@@ -12849,7 +12928,9 @@ impl Compiler<'_> {
                 library_empty,
                 except_first,
                 target,
+                next,
             } => CoreReplaces::Draw {
+                next: *next,
                 whose: *whose,
                 library_empty: *library_empty,
                 except_first: *except_first,
@@ -12881,7 +12962,7 @@ impl Compiler<'_> {
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FlipCoins => CoreReplaces::FlipCoins,
             Replaces::Proliferate => CoreReplaces::Proliferate,
-            Replaces::BeginExtraTurn => CoreReplaces::BeginExtraTurn,
+            Replaces::BeginExtraTurn { whose } => CoreReplaces::BeginExtraTurn { whose: *whose },
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
                 objects: false,
@@ -12895,13 +12976,16 @@ impl Compiler<'_> {
                 effect,
                 artifact,
                 you,
-                treasure,
+                kind,
+                one: _,
+                any,
             } => CoreReplaces::CreateTokens {
                 creature: *creature,
                 effect: *effect,
                 artifact: *artifact,
                 you: *you,
-                treasure: *treasure,
+                kind: *kind,
+                any: *any,
             },
             Replaces::PlusCounters {
                 on, you, modular, ..
@@ -12937,7 +13021,10 @@ impl Compiler<'_> {
         {
             use antikythera_core::card::Replacement as O;
             let ok = match replacement {
-                O::TripleToThat | O::PreventAllBut(_) | O::PreventHalfUp => {
+                O::TripleToThat
+                | O::PreventAllBut(_)
+                | O::PreventHalfUp
+                | O::PreventHalfDownNextTime => {
                     matches!(replaces, CoreReplaces::Damage { .. })
                 }
                 // "they put half that many of each of those kinds of
@@ -13018,6 +13105,21 @@ impl Compiler<'_> {
                 *t = found;
             }
         }
+        // `may that many "A" or that many "B"` (Jinnie Fay).
+        if let antikythera_core::card::Replacement::TokensInsteadChoice { tokens } =
+            &mut replacement
+        {
+            let names = r.token.as_deref().unwrap_or_default().split('\n');
+            for (t, name) in tokens.iter_mut().zip(names) {
+                let Some(found) = self.pool.lookup(name) else {
+                    return self.err(format!("unknown token \"{name}\""));
+                };
+                *t = found;
+            }
+            if !r.may {
+                return self.err("`that many ... or that many ...` is an optional replacement: write `may` before it");
+            }
+        }
         // `with count equal power +1/+1 counters and as Mutant` (Master
         // Biomancer): the subtype's name.
         if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
@@ -13041,6 +13143,7 @@ impl Compiler<'_> {
                 replacement,
                 antikythera_core::card::Replacement::PreventNext(_)
                     | antikythera_core::card::Replacement::DrawEffects { late: false }
+                    | antikythera_core::card::Replacement::TokensInsteadChoice { .. }
                     | antikythera_core::card::Replacement::IntoLibrary { top: true }
             )
         {

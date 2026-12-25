@@ -4,6 +4,6 @@ card "Tatyova, Steward of Tides" {
   type Legendary Creature — Merfolk Druid
   pt 3/3
   short_name "Tatyova"
-  static Land creature you control: has flying
+  static land creature you control: has flying
   triggered whenever land you control enters if you control 7 land: up to 1 target land you control becomes 3/3 Elemental creature with haste indefinitely
 }

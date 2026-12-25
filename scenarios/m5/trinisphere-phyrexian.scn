@@ -1,0 +1,60 @@
+# CR 601.2b, 601.2f: how Phyrexian symbols are paid is announced before the
+# total cost is set, so Trinisphere counts only the ones paid with mana (its
+# ruling: "the mana component of the total cost").
+
+scenario "Dismember under Trinisphere: 4 life and {1} becomes 4 life and {3}" {
+  battlefield A: 3 "Wastes"
+  battlefield B: "Trinisphere", "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert life A 16
+  assert tapped_count "Wastes" 3
+}
+
+scenario "Dismember under Trinisphere: 4 life and two mana isn't enough" {
+  battlefield A: 2 "Wastes"
+  battlefield B: "Trinisphere", "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dismember" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "Dismember under Trinisphere: with no life paid it costs its own three mana" {
+  battlefield A: "Wastes", 2 "Swamp"
+  battlefield B: "Trinisphere", "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 0 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+  assert tapped_count "Swamp" 2
+}
+
+scenario "Gut Shot under Trinisphere costs {3} and 2 life" {
+  battlefield A: 3 "Wastes"
+  battlefield B: "Trinisphere"
+  hand A: "Gut Shot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gut Shot" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 19
+  assert tapped_count "Wastes" 3
+}
+
+scenario "Gut Shot under Trinisphere: two mana isn't enough" {
+  battlefield A: 2 "Wastes"
+  battlefield B: "Trinisphere"
+  hand A: "Gut Shot"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Gut Shot"
+  run_to turn 1 begin_combat
+  assert life B 20
+}

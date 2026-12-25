@@ -1,0 +1,6 @@
+card "Covenant of Minds" {
+  oracle_id 3edac7df-2a88-4718-865e-703dff9c972e
+  cost {4}{U}
+  type Sorcery
+  spell: whole reveal three; whole give revealed by target opponent
+}

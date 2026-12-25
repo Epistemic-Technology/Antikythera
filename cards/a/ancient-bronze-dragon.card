@@ -1,0 +1,8 @@
+card "Ancient Bronze Dragon" {
+  oracle_id 8ce74097-97b1-493d-9585-bd1336f95927
+  cost {5}{G}{G}
+  type Creature — Elder Dragon
+  pt 7/7
+  keywords flying
+  triggered whenever this deals combat damage to a player: roll d20; when you do, put count where die result +1/+1 counters on up to 2 target creature
+}

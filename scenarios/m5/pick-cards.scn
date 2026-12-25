@@ -1,0 +1,164 @@
+# `pick by <player> ... from <cards>` and `picked <where>`: a player chooses
+# cards as the effect resolves (CR 608.2d), and those chosen and those left
+# each go somewhere.
+
+# The defending player chooses, among the attacker's graveyard, and only a
+# nonlegendary creature card.
+scenario "pick: the defending player chooses what Drana returns" {
+  battlefield A: "Drana, the Last Bloodchief"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Isamaru, Hound of Konda", "Shock"
+  start turn 3 A
+  turn 3 A: attack "Drana, the Last Bloodchief"
+  turn 3 declare_attackers B: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert is "Grizzly Bears" vampire
+  assert is "Grizzly Bears" bear
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Isamaru, Hound of Konda"
+}
+
+scenario "pick: with no nonlegendary creature card Drana returns nothing" {
+  battlefield A: "Drana, the Last Bloodchief"
+  graveyard A: "Isamaru, Hound of Konda", "Shock"
+  start turn 3 A
+  turn 3 A: attack "Drana, the Last Bloodchief"
+  run_to turn 3 postcombat_main
+  assert graveyard A count 2
+}
+
+# The opponent chooses from their own graveyard; the card enters under the
+# caster's control.
+scenario "pick: Scrounge takes the artifact card its owner chose" {
+  battlefield A: 3 "Swamp"
+  hand A: "Scrounge"
+  graveyard B: "Rod of Ruin", "Ornithopter", "Hill Giant"
+  turn 1 A: cast "Scrounge" targeting player B
+  turn 1 B: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Hill Giant"
+}
+
+# One target to hand, the other onto the battlefield with haste, exiled at the
+# next end step.
+scenario "pick: Wake to Slaughter splits its targets" {
+  battlefield A: 6 "Mountain", 4 "Swamp"
+  hand A: "Wake to Slaughter"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Wake to Slaughter" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: choose "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 18
+  run_to turn 2 upkeep
+  assert exile A contains "Grizzly Bears"
+}
+
+# Ruling: with one target, it goes to hand.
+scenario "pick: Wake to Slaughter with one target returns it to hand" {
+  battlefield A: 6 "Mountain", 4 "Swamp"
+  hand A: "Wake to Slaughter"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Wake to Slaughter" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "pick: Deliver Unto Evil leaves the two an opponent chose" {
+  battlefield A: 3 "Swamp"
+  hand A: "Deliver Unto Evil"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock", "Forest"
+  turn 1 A: cast "Deliver Unto Evil" targeting "Hill Giant", "Grizzly Bears", "Shock", "Forest"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert hand A count 2
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert exile A contains "Deliver Unto Evil"
+}
+
+scenario "pick: Deliver Unto Evil with a Bolas returns them all" {
+  battlefield A: 3 "Swamp", "Nicol Bolas, Planeswalker"
+  hand A: "Deliver Unto Evil"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  turn 1 A: cast "Deliver Unto Evil" targeting "Hill Giant", "Grizzly Bears", "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+# "For each player": one from each graveyard, all under the caster's control.
+scenario "pick: Breach the Multiverse takes one from each graveyard" {
+  battlefield A: 7 "Swamp", "Elvish Mystic"
+  hand A: "Breach the Multiverse"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  graveyard B: "Serra Angel", "Shock", "Air Elemental"
+  turn 1 A: cast "Breach the Multiverse"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Air Elemental"
+  assert is "Serra Angel" phyrexian
+  assert is "Elvish Mystic" phyrexian
+  assert graveyard B count 12
+}
+
+scenario "pick: Animal Magnetism's rest go to the graveyard" {
+  battlefield A: 5 "Forest"
+  hand A: "Animal Magnetism"
+  library A: "Hill Giant", "Shock", "Grizzly Bears", "Forest", "Island", "Swamp"
+  turn 1 A: cast "Animal Magnetism"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert graveyard A count 5
+}
+
+scenario "pick: Dubious Challenge, the opponent takes one of two" {
+  battlefield A: 4 "Forest"
+  hand A: "Dubious Challenge"
+  library A: "Hill Giant", "Shock", "Serra Angel", "Forest", "Island", "Swamp", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Dubious Challenge" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "pick: Dubious Challenge, the opponent may take neither" {
+  battlefield A: 4 "Forest"
+  hand A: "Dubious Challenge"
+  library A: "Hill Giant", "Shock", "Serra Angel", "Forest", "Island", "Swamp", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Dubious Challenge" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "pick: the defending player chooses what O-Kagachi returns, and it grows by that card" {
+  battlefield A: "The Kami War // O-Kagachi Made Manifest" with 2 lore
+  graveyard A: "Hill Giant", "Shock", "Forest"
+  start turn 3 A
+  turn 5 A: attack "O-Kagachi Made Manifest"
+  turn 5 declare_attackers B: choose "Hill Giant"
+  run_to turn 5 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert life B 10
+}

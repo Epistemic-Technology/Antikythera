@@ -1774,7 +1774,7 @@ impl GameState {
     // ----- shared steps -----------------------------------------------------
 
     /// The players in the game, from the active player (CR 101.4).
-    fn in_turn_order(&self) -> Vec<PlayerId> {
+    pub(super) fn in_turn_order(&self) -> Vec<PlayerId> {
         let n = self.num_players();
         let active = self.active_player.index();
         let mut ps: Vec<PlayerId> = self.players_in_game().collect();

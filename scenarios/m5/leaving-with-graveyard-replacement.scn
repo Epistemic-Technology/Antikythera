@@ -1,0 +1,70 @@
+# Permanents that leave the battlefield at once leave as one event, so "if a
+# card would be put into a graveyard, exile it instead" of one of them applies
+# to the others whichever is moved first (CR 603.10a, 616.1, 704.3).
+
+scenario "Sanctifier en-Vec dying in a wrath with a red and a green creature: the red one is exiled" {
+  battlefield A: 4 "Plains", "Sanctifier en-Vec"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sanctifier en-Vec"
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Sanctifier en-Vec sacrificed to All Is Dust with a red creature: the red one is exiled" {
+  battlefield A: 7 "Wastes", "Sanctifier en-Vec", "Hill Giant"
+  hand A: "All Is Dust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Sanctifier en-Vec and Goblin Piker at 0 toughness together: the Piker is exiled" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Sanctifier en-Vec", "Goblin Piker"
+  hand A: "Infest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Goblin Piker"
+}
+
+scenario "Dauthi Voidwalker: an opponent's creature is exiled with a void counter and doesn't die; its controller's goes to the graveyard" {
+  # Ruling: "nontoken creatures your opponents control won't die. They'll be exiled
+  # instead. Abilities that would trigger when those creatures die won't trigger."
+  battlefield A: "Dauthi Voidwalker", "Memnite", 4 "Swamp"
+  battlefield B: "Kitchen Finks", "Young Wolf"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 begin_combat
+  assert exile B contains "Kitchen Finks"
+  assert exile B contains "Young Wolf"
+  assert counters "Young Wolf" void 1
+  assert graveyard A contains "Memnite"
+  assert graveyard A contains "Dauthi Voidwalker"
+}
+
+scenario "Anafenza destroyed with the opponent's creatures still exiles them" {
+  battlefield A: 4 "Swamp", "Anafenza, the Foremost"
+  battlefield B: "Young Wolf"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 begin_combat
+  assert exile B contains "Young Wolf"
+}
+
+scenario "Voidwalker dying to state-based actions with an opponent's creature still exiles it" {
+  battlefield A: 9 "Mountain", "Dauthi Voidwalker"
+  battlefield B: "Young Wolf"
+  hand A: "Blasphemous Act"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blasphemous Act"
+  run_to turn 1 begin_combat
+  assert exile B contains "Young Wolf"
+}
