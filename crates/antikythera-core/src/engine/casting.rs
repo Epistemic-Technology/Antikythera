@@ -8220,8 +8220,8 @@ impl GameState {
         if !ab.is_mana_ability() && !self.objects.contains_key(sa.source) {
             // Entries of abilities countered before resolving go here.
             let objects = &self.objects;
-            self.cost_moved_source.retain(|o| objects.contains_key(*o));
-            self.cost_moved_source.push(obj);
+            self.moved_source_known.retain(|o| objects.contains_key(*o));
+            self.moved_source_known.push(obj);
         }
         self.emit(Event::Activated {
             obj,
@@ -10373,6 +10373,9 @@ impl GameState {
         }
         if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
             self.trigger_others.push((copy, other));
+        }
+        if self.moved_source_known.contains(&of) {
+            self.moved_source_known.push(copy);
         }
         self.cbump();
         if new_targets {

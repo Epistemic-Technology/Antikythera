@@ -4841,6 +4841,20 @@ pub struct DigField {
     pub haste: bool,
 }
 
+/// `Effect::Dig::reveal`: which of the cards every player is shown (CR
+/// 701.20a).
+#[derive(Copy, Clone, Default, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DigReveal {
+    /// "Look at the top four cards ... Put one of them into your hand".
+    #[default]
+    None,
+    /// "You may reveal a creature card from among them and put it into
+    /// your hand": those taken.
+    Taken,
+    /// "Reveal the top four cards of your library."
+    All,
+}
+
 /// `Effect::Dig::per`: the take is at most one card for each card type or
 /// color, the player saying which one a card of several stands for.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -8467,8 +8481,9 @@ pub enum Effect {
     /// "Any player may pay 5 life", "any opponent may sacrifice a creature
     /// of their choice" (CR 608.2d): starting with the active player and in
     /// turn order (CR 101.4), each player (each opponent, with
-    /// `opponents`) may do these as their own, until one does; "If a
-    /// player does" / "If no one does" then see whether one did.
+    /// `opponents`) may do these as their own, whether or not one before
+    /// them did (with `have_you`, until one does); "If a player does" /
+    /// "If no one does" then see whether one did.
     AnyPlayerMay {
         opponents: bool,
         effects: Vec<Effect>,
@@ -9295,6 +9310,9 @@ pub enum Effect {
         /// place for all the cards taken (its ruling).
         #[serde(default)]
         onto_or_hand: bool,
+        /// Which cards every player is shown.
+        #[serde(default)]
+        reveal: DigReveal,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of

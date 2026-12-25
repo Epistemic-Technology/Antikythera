@@ -2,8 +2,8 @@
 //! shuffle, and looking at, revealing or digging through cards from the top.
 
 use crate::card::{
-    CounterKind, Effect, ExileFace, Keyword, KeywordSet, LibraryPlace, Modification, Num,
-    ObjFilter, Recipient, SearchTo, TargetSpec,
+    CounterKind, DigReveal, Effect, ExileFace, Keyword, KeywordSet, LibraryPlace, Modification,
+    Num, ObjFilter, Recipient, SearchTo, TargetSpec,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCtx, dig_any_x, dig_fill_mv_x};
@@ -897,6 +897,7 @@ impl GameState {
             per,
             sac_first,
             onto_or_hand,
+            reveal,
         } = effect
         else {
             unreachable!("not `Effect::Dig`")
@@ -999,7 +1000,13 @@ impl GameState {
             }
             top
         } else {
-            lib.iter().rev().take(n).copied().collect()
+            let top: Vec<ObjId> = lib.iter().rev().take(n).copied().collect();
+            if *reveal == DigReveal::All {
+                for id in &top {
+                    self.reveal_in_library(*id);
+                }
+            }
+            top
         };
         let mut taken: Vec<ObjId> = Vec::new();
         if sac_x == Some(None) {
@@ -1105,6 +1112,15 @@ impl GameState {
                 }
             }
         }
+        // "You may reveal a creature card from among them" (CR 701.20a).
+        if *reveal == DigReveal::Taken {
+            for id in &taken {
+                self.reveal_in_library(*id);
+            }
+        }
+        // Every player knows a card that was revealed on its way to the
+        // hand.
+        let shown = *until || *reveal != DigReveal::None;
         // "Put all land cards revealed this way onto the battlefield
         // tapped and put all creature cards revealed this way into
         // your hand." (Zimone's Experiment): the lands first.
@@ -1125,7 +1141,7 @@ impl GameState {
                 ctx.created = Some(new);
             }
             for id in hand {
-                self.move_object(id, Zone::Hand, false);
+                self.dig_to_hand(id, shown);
             }
         } else if let Some(tapped) = *onto
             // "put the chosen cards onto the battlefield or into
@@ -1173,7 +1189,7 @@ impl GameState {
                     let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
                     if let Choice::Target(Target::Object(id)) = options[k] {
                         taken.push(id);
-                        self.move_object(id, Zone::Hand, false);
+                        self.dig_to_hand(id, shown);
                     }
                 }
             }
@@ -1258,12 +1274,12 @@ impl GameState {
                         );
                     }
                 } else {
-                    self.move_object(*id, Zone::Hand, false);
+                    self.dig_to_hand(*id, shown);
                 }
             }
         } else if !*back_on_top {
             for id in &taken {
-                self.move_object(*id, Zone::Hand, false);
+                self.dig_to_hand(*id, shown);
             }
         }
         // "Then put any number of land cards from among them onto the
@@ -1327,7 +1343,7 @@ impl GameState {
             if *rest_graveyard {
                 self.move_object(id, Zone::Graveyard, false);
             } else if *rest_hand {
-                self.move_object(id, Zone::Hand, false);
+                self.dig_to_hand(id, *until || *reveal == DigReveal::All);
             } else if *rest_exile {
                 self.move_object(id, Zone::Exile, false);
             } else {
@@ -1480,6 +1496,18 @@ impl GameState {
             surveil: graveyard,
         });
         self.bump();
+    }
+
+    /// Puts a card of a dig into its owner's hand; with `shown`, a card
+    /// every player saw revealed, and so knows there.
+    fn dig_to_hand(&mut self, id: ObjId, shown: bool) {
+        let new = self.move_object(id, Zone::Hand, false);
+        if shown
+            && let Some(o) = self.objects.get_mut(new)
+            && o.zone == Zone::Hand
+        {
+            o.revealed = u8::MAX;
+        }
     }
 
     /// `Effect::Dig::sac_first` (Birthing Ritual): "Then you may sacrifice

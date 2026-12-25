@@ -1,0 +1,42 @@
+# "Any player may ...": each player in turn order from the active player gets
+# the option, whether or not one before them took it (CR 101.4, 608.2d;
+# Argothian Wurm's ruling: "all remaining players still get the option").
+scenario "Argothian Wurm: both players may sacrifice a land" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Argothian Wurm"
+  turn 1 A: cast "Argothian Wurm"
+  turn 1 A: accept "Argothian Wurm"
+  turn 1 B: accept "Argothian Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Forest"
+  assert battlefield B contains 1 "Mountain"
+  assert library A contains 1 "Argothian Wurm"
+}
+
+scenario "Shivan Wumpus: both players may sacrifice a land" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Forest", "Forest"
+  hand A: "Shivan Wumpus"
+  turn 1 A: cast "Shivan Wumpus"
+  turn 1 A: accept "Shivan Wumpus"
+  turn 1 B: accept "Shivan Wumpus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Mountain"
+  assert battlefield B contains 1 "Forest"
+  assert library A contains 1 "Shivan Wumpus"
+}
+
+# What follows "if a player does" / "if no one does" happens once.
+scenario "Browbeat: both players may take the damage, and no one draws" {
+  battlefield A: 3 "Mountain"
+  library A: 4 "Island"
+  hand A: "Browbeat"
+  turn 1 A: cast "Browbeat" targeting player A
+  turn 1 A: accept "Browbeat"
+  turn 1 B: accept "Browbeat"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert life B 15
+  assert hand A count 0
+}

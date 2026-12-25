@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use antikythera_core::card::{
     AbilityDef, ActivatedAbility, Affects as CoreAffects, Builder, CardPool, CardRef,
-    ChoiceKind as CoreChoiceKind, CopyExcept, Cost as CoreCost, Effect as CoreEffect, EffectCond,
-    Keyword, KeywordSet, Mode as CoreMode, Modification, Num, ObjFilter,
+    ChoiceKind as CoreChoiceKind, CopyExcept, Cost as CoreCost, DigReveal, Effect as CoreEffect,
+    EffectCond, Keyword, KeywordSet, Mode as CoreMode, Modification, Num, ObjFilter,
     Recipient as CoreRecipient, Relation, ReplacementAbility, Replaces as CoreReplaces,
     SacCost as CoreSacCost, Same, SameOf, SameWhat, StaticAbility, StaticCondition, SubtypeSet,
     SupertypeSet, TargetSpec, TriggerObj as CoreTriggerObj, TriggerSpec, TriggeredAbility,
@@ -11171,6 +11171,8 @@ impl Compiler<'_> {
                 sac_first,
                 attacking,
                 gains,
+                reveal_top,
+                revealing,
                 ..
             } => {
                 // "... onto the battlefield tapped and attacking. It gains
@@ -11232,6 +11234,13 @@ impl Compiler<'_> {
                     at_random: *at_random,
                     split: split.as_deref().map(|(f, _)| self.filter(f)),
                     until: *until,
+                    reveal: if *reveal_top {
+                        DigReveal::All
+                    } else if *revealing {
+                        DigReveal::Taken
+                    } else {
+                        DigReveal::None
+                    },
                 };
                 // CR 608.2c: "If this spell was kicked, put two of those
                 // cards into your hand instead.": the same dig, changed.

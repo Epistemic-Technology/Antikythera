@@ -71,3 +71,32 @@ scenario "an ability a creature has twice triggers twice, each for the total" {
   run_to turn 1 postcombat_main
   assert life B 16
 }
+
+# Its ruling: "You only sacrifice one permanent, no matter how many things it deals damage to."
+scenario "Drinker of Sorrow: damages two blockers, one sacrifice" {
+  battlefield A: "Drinker of Sorrow", 3 "Forest"
+  battlefield B: "Wall of Stone", "Wall of Wood"
+  turn 1 A: attack "Drinker of Sorrow"
+  turn 1 B: block "Drinker of Sorrow" with "Wall of Stone"
+  turn 1 B: block "Drinker of Sorrow" with "Wall of Wood"
+  turn 1 A: assign "Drinker of Sorrow" to "Wall of Stone" 2, "Wall of Wood" 3
+  turn 1 combat_damage A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+  assert battlefield A contains 2 "Forest"
+  assert battlefield A contains "Drinker of Sorrow"
+}
+
+# Damage to two creatures at once is one event of dealing damage (CR 603.2c, 510.2), so one trigger and one
+# life gain. Ajani's Pridemate counts the life-gaining events.
+scenario "Zebra Unicorn: two blockers damaged, one life-gaining event" {
+  battlefield A: "Zebra Unicorn", "Ajani's Pridemate"
+  battlefield B: "Wall of Stone", "Wall of Wood"
+  turn 1 A: attack "Zebra Unicorn"
+  turn 1 B: block "Zebra Unicorn" with "Wall of Stone"
+  turn 1 B: block "Zebra Unicorn" with "Wall of Wood"
+  turn 1 A: assign "Zebra Unicorn" to "Wall of Stone" 1, "Wall of Wood" 1
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters "Ajani's Pridemate" +1/+1 1
+}

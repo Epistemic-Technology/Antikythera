@@ -65,10 +65,11 @@ pub(in crate::engine) struct EffectCtx {
     /// source's: an ability another card granted it (Galuf's Final Act's
     /// "equal to its power"), or a spliced card.
     pub counts: Option<crate::card::CardRef>,
-    /// An activated ability's source left its zone before the ability
-    /// began to resolve (in response, or by its own cost): "this" is a
-    /// new object the ability can't find (CR 400.7), so
-    /// `Recipient::Source` doesn't follow it (w28-rules-15).
+    /// The ability's source left its zone before the ability began to
+    /// resolve, other than by a move the ability can follow
+    /// (`GameState::moved_source_known`): "this" is a new object the
+    /// ability can't find (CR 400.7), so `Recipient::Source` doesn't
+    /// follow it (w28-rules-15).
     pub source_left: bool,
     /// "You may pay {0} rather than pay the echo cost for permanents you
     /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
