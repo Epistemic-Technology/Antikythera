@@ -475,9 +475,6 @@ impl GameState {
             // whether it can be paid is the offer's test alone.
             || !self.additional_payable(p, &def.additional, id)
             || !self.timing_ok(p, def, id, sorcery_timing)
-            || def
-                .cast_only
-                .is_some_and(|c| !self.condition_now(self.pool.condition(c), p, id))
             || self.undone_cast == Some((id, self.version))
             || self.choice_prohibited(p, &Choice::Cast(id))
     }
@@ -1335,7 +1332,8 @@ impl GameState {
     /// card `id`: any time they have priority for an instant or a spell
     /// with flash (`has_flash`), otherwise only when `sorcery_timing` holds
     /// (`sorcery_time`, or a permission's own "as though it had flash").
-    /// Every way of casting asks this.
+    /// Every way of casting asks this, and with it the card's own "Cast
+    /// this spell only ..." (`cast_only_ok`).
     #[inline]
     pub(in crate::engine) fn timing_ok(
         &self,
@@ -1344,7 +1342,23 @@ impl GameState {
         id: ObjId,
         sorcery_timing: bool,
     ) -> bool {
-        sorcery_timing || def.is_instant() || self.has_flash(p, def, id)
+        (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            && self.cast_only_ok(p, def, id)
+    }
+
+    /// "Cast this spell only during combat" (CR 101.2, 601.3): whether
+    /// `def`'s restriction on when it may be cast, if any, lets `p` cast
+    /// the card `id` now. It holds for a cast an effect allows too, which
+    /// ignores only the timing its card type sets.
+    #[inline]
+    pub(in crate::engine) fn cast_only_ok(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        def.cast_only
+            .is_none_or(|c| self.condition_now(self.pool.condition(c), p, id))
     }
 
     /// `timing_ok` for a way of casting that only permanent cards have
@@ -1358,7 +1372,7 @@ impl GameState {
         id: ObjId,
         sorcery_timing: bool,
     ) -> bool {
-        sorcery_timing || self.has_flash(p, def, id)
+        (sorcery_timing || self.has_flash(p, def, id)) && self.cast_only_ok(p, def, id)
     }
 
     /// Whether `p` may cast `def`'s card `id` as though it had flash: the
@@ -1827,6 +1841,7 @@ impl GameState {
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
             || self.spell_banned(p, card, face)
+            || !self.cast_only_ok(p, def, card)
         {
             return false;
         }

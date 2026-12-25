@@ -23,3 +23,35 @@ scenario "Chandra, Torch of Defiance: Ancestral Vision isn't free with no lands"
   assert hand A count 0
   assert life B 18
 }
+
+scenario "Chandra, Torch of Defiance: Savage Beating can't be cast outside combat, so 2 damage" {
+  battlefield A: "Chandra, Torch of Defiance", 5 "Mountain"
+  library A: "Savage Beating", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Savage Beating"
+}
+
+scenario "Maelstrom Colossus: cascade can't cast Savage Beating in the main phase" {
+  battlefield A: 8 "Mountain", "Grizzly Bears"
+  library A: "Savage Beating", "Plains"
+  hand A: "Maelstrom Colossus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maelstrom Colossus"
+  run_to turn 1 postcombat_main
+  assert library A contains "Savage Beating"
+}
+
+scenario "Light Up the Stage: Savage Beating from exile waits for combat" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  hand A: "Light Up the Stage"
+  library A: "Savage Beating", "Plains", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 3 A: check cannot_cast "Savage Beating"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers A: check can_cast "Savage Beating"
+  run_to turn 3 end
+}

@@ -119,9 +119,7 @@ impl GameState {
                 continue;
             }
             // "Cast this spell only during combat" (CR 601.3).
-            if let Some(c) = def.cast_only
-                && !self.condition_now(self.pool.condition(c), p, *id)
-            {
+            if !self.cast_only_ok(p, def, *id) {
                 continue;
             }
             // CR 715.3, 709.3: an adventurer's spell or a split card's
