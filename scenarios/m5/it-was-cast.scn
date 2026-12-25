@@ -1,0 +1,14 @@
+# "if it was cast": by any player, not only by the ability's controller.
+scenario "Mirror of Life Trapping returns the opponent's card to them" {
+  battlefield A: "Mirror of Life Trapping", 3 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Goblin Piker"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 3 A: check exile B contains "Grizzly Bears"
+  turn 3 A: cast "Goblin Piker"
+  run_to turn 3 begin_combat
+  assert exile A contains "Goblin Piker"
+  assert battlefield B contains "Grizzly Bears"
+}

@@ -2542,12 +2542,16 @@ impl GameState {
                 total: true,
                 ..
             } => {
+                // A negative power counts as it is; only the total can't be
+                // below 0 (CR 107.1b; Reign of the Pit's ruling).
                 return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved
+                    let total: i64 = log
+                        .moved
                         .iter()
                         .filter(|m| m.is(*verb))
-                        .map(|m| self.stat_value(m.old, *stat))
-                        .sum()
+                        .map(|m| self.signed_stat(m.old, *stat))
+                        .sum();
+                    u32::try_from(total.max(0)).unwrap_or(u32::MAX)
                 });
             }
             CountExpr::MovedStat {
@@ -2972,15 +2976,19 @@ impl GameState {
     /// An object's power, toughness, or mana value, as it last existed if
     /// it has left its zone (CR 608.2h); a negative value counts as 0.
     fn stat_value(&self, id: ObjId, stat: crate::card::Stat) -> u32 {
+        u32::try_from(self.signed_stat(id, stat).max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// `stat_value`, a negative power or toughness as it is.
+    fn signed_stat(&self, id: ObjId, stat: crate::card::Stat) -> i64 {
         use crate::card::Stat;
         match stat {
             Stat::Power | Stat::Toughness => self.characteristics_or_lki(id).map_or(0, |c| {
-                let v = if stat == Stat::Power {
+                i64::from(if stat == Stat::Power {
                     c.power()
                 } else {
                     c.toughness()
-                };
-                u32::try_from(v.max(0)).unwrap_or(0)
+                })
             }),
             Stat::ManaValue => {
                 let obj = self
@@ -2995,7 +3003,7 @@ impl GameState {
                         .iter()
                         .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
                         .count();
-                    self.mana_value(o) + self.x_of(id) * u32::try_from(xs).unwrap_or(0)
+                    i64::from(self.mana_value(o) + self.x_of(id) * u32::try_from(xs).unwrap_or(0))
                 })
             }
         }
@@ -4113,6 +4121,7 @@ impl GameState {
     /// controls, chosen; with none, nothing (CR 701.36b).
     fn populate(&mut self, ctx: &mut EffectCtx) {
         let p = ctx.controller;
+        ctx.earlier_tokens.append(&mut ctx.created_tokens);
         let tokens: SmallVec<[ObjId; 4]> = self
             .permanents_of(p)
             .filter(|id| {
@@ -4142,6 +4151,7 @@ impl GameState {
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
+                    ctx.created_tokens.push(new);
                 }
             }
         }
@@ -10778,6 +10788,7 @@ impl GameState {
         times: crate::card::Num,
         new_targets: bool,
         except: bool,
+        gains: bool,
     ) {
         let spells: SmallVec<[ObjId; 2]> = match what {
             Recipient::Source => smallvec::smallvec![ctx.source],
@@ -10792,6 +10803,8 @@ impl GameState {
                 .collect(),
         };
         let x = except.then(|| self.resolving_def(ctx));
+        // "The copy gains haste": not part of what it copies (CR 707.2).
+        let (x, gained) = if gains { (None, x) } else { (x, None) };
         // "If you do, those spells gain wither." (Spinerock Tyrant): the
         // spells copied and their copies (`Recipient::ThoseSpells`).
         let mut those: Vec<ObjId> = spells.to_vec();
@@ -10808,11 +10821,38 @@ impl GameState {
                     ctx.did = false;
                     break;
                 };
+                if let Some(d) = gained {
+                    self.copy_gains(ctx, copy, d);
+                }
                 those.push(copy);
             }
         }
         if let Some(log) = &mut self.this_way {
             log.group = those;
+        }
+    }
+
+    /// "If the copy is a permanent spell, it gains haste and ...": what
+    /// `from`'s `copy_except` lists, for the token the copy `copy` becomes,
+    /// for as long as it is on the battlefield (`apply_spell_grants`). A
+    /// copy of an instant or sorcery becomes nothing.
+    fn copy_gains(&mut self, ctx: &EffectCtx, copy: ObjId, from: crate::card::CardRef) {
+        let def = self.pool.get(from);
+        let keywords = def
+            .copy_except
+            .as_ref()
+            .map_or(KeywordSet::NONE, |x| x.keywords);
+        let abilities: SmallVec<[crate::card::AbilityId; 2]> =
+            def.except_ability_ids.iter().copied().collect();
+        let mut grant = |keywords, ability| {
+            self.spell_grants
+                .push((copy, keywords, ctx.source, ctx.controller, true, ability));
+        };
+        if !keywords.is_empty() {
+            grant(keywords, None);
+        }
+        for a in abilities {
+            grant(KeywordSet::NONE, Some(a));
         }
     }
 
@@ -12238,11 +12278,15 @@ impl GameState {
                 // CR 400.7: a card that has since left the graveyard or
                 // exile, but not by what this resolution did, is a new
                 // object (Narcomoeba exiled in response).
+                // One that entered and has left the battlefield since is
+                // another object too (Lightning Bolt in response to
+                // "whenever a creature enters, exile it").
                 if let Some(o) = ctx.trigger_obj
                     && let Some(id) = self.current_object(o)
                     && (id == o
                         || self.moved_this_way(id)
-                        || !(self.left_graveyard_since(o)
+                        || !(ctx.entered_left
+                            || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
                             })))
@@ -12292,6 +12336,7 @@ impl GameState {
                 if let Some(id) = ctx
                     .trigger_obj
                     .and_then(|o| self.lki.get(&o)?.moved_to)
+                    .map(|id| self.madness_uncast(id).unwrap_or(id))
                     .filter(|id| self.objects.contains_key(*id))
                 {
                     out.push(Target::Object(id));
@@ -15490,7 +15535,8 @@ impl GameState {
                 times,
                 new_targets,
                 except,
-            } => self.copy_spells(ctx, *what, *times, *new_targets, *except),
+                gains,
+            } => self.copy_spells(ctx, *what, *times, *new_targets, *except, *gains),
             Effect::CopyForEachTarget { among, one } => {
                 self.copy_for_each_target(ctx, *among, *one);
             }
@@ -16609,8 +16655,13 @@ impl GameState {
             let Some(obj) = obj else {
                 return false;
             };
-            // CR 202.3e: a spell's X counts as chosen.
-            let mv = self.mana_value(obj) + self.stack_x_mana(id);
+            // CR 202.3e: a spell's X counts as chosen, also once the spell
+            // has left the stack (CR 608.2h).
+            let mut mv = self.mana_value(obj);
+            let cost = &self.pool.get(obj.def).mana_cost;
+            if obj.zone == Zone::Stack && obj.ability.is_none() && cost.has_x() {
+                mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
+            }
             if !cmp.holds(mv, u32::from(k)) {
                 return false;
             }
@@ -16837,6 +16888,21 @@ impl GameState {
             self.end_simultaneous_damage(began);
             self.damage_run = false;
         }
+    }
+
+    /// CR 400.7k: where `exiled`, a card discarded into exile with madness,
+    /// went as its madness trigger resolved and it wasn't cast. `None` for
+    /// any other object.
+    fn madness_uncast(&self, exiled: ObjId) -> Option<ObjId> {
+        let l = self
+            .lki
+            .get(&exiled)
+            .filter(|l| l.object.zone == Zone::Exile && l.object.alt == AltCast::Madness)?;
+        l.moved_to.filter(|id| {
+            self.objects
+                .get(*id)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+        })
     }
 
     /// Whether the resolving spell or ability itself moved an object to

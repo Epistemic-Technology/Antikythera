@@ -1,0 +1,14 @@
+# The creature that entered died in response: the card in the graveyard is a new
+# object "it" doesn't name (CR 400.7). The other exiled cards still return.
+scenario "Mirror of Life Trapping returns the others though the creature left" {
+  battlefield A: "Mirror of Life Trapping", 7 "Mountain"
+  hand A: "Hill Giant", "Goblin Piker", "Lightning Bolt"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 3 A: cast "Goblin Piker"
+  turn 3 A: cast "Lightning Bolt" targeting "Goblin Piker" in response to trigger "Mirror of Life Trapping"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Goblin Piker"
+  assert battlefield A contains "Hill Giant"
+  assert exile A count 0
+}

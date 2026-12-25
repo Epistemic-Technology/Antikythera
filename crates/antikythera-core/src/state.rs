@@ -9639,6 +9639,7 @@ impl GameState {
             && matches!(
                 cond,
                 crate::card::StaticCondition::WasCast
+                    | crate::card::StaticCondition::ItWasCast
                     | crate::card::StaticCondition::CastFrom(_)
                     | crate::card::StaticCondition::CameFrom { .. }
                     | crate::card::StaticCondition::NoManaSpent
@@ -10700,7 +10701,7 @@ impl GameState {
                 Some(s) => s == source,
                 None => self.objects.get(source).is_some_and(|o| !o.is_copy()),
             },
-            C::WasCast => self
+            C::WasCast | C::ItWasCast => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
@@ -11849,10 +11850,10 @@ impl GameState {
         let (Some(trig), Target::Object(id)) = (trigger_obj, t) else {
             return true;
         };
+        // Neither the triggering object nor the card it became.
+        let not_it = |id| id != trig && self.lki.get(&trig).and_then(|l| l.moved_to) != Some(id);
         match what {
-            crate::card::SameWhat::NotIt => {
-                id != trig && self.lki.get(&trig).and_then(|l| l.moved_to) != Some(id)
-            }
+            crate::card::SameWhat::NotIt => not_it(id),
             // "target permanent another player controls that shares a card
             // type with it" (Confusion in the Ranks), against the
             // triggering object as it is or last existed.
@@ -11871,7 +11872,9 @@ impl GameState {
                 };
                 controller(id) != controller(trig) && a.types.intersects(b.types)
             }
-            crate::card::SameWhat::LesserManaValue => {
+            crate::card::SameWhat::OtherLesserManaValue if !not_it(id) => false,
+            crate::card::SameWhat::LesserManaValue
+            | crate::card::SameWhat::OtherLesserManaValue => {
                 match (self.mana_value_or_lki(id), self.mana_value_or_lki(trig)) {
                     (Some(a), Some(b)) => a < b,
                     _ => false,

@@ -4573,6 +4573,7 @@ impl Fmt {
                 times,
                 new_targets,
                 except,
+                gains,
                 and_may,
                 targets_at,
             } => {
@@ -4601,7 +4602,9 @@ impl Fmt {
                         crate::ast::NewTargetsAt::Later => " later",
                     });
                 }
-                if *except {
+                if *gains {
+                    s.push_str(" gaining exceptions");
+                } else if *except {
                     s.push_str(" with exceptions");
                 }
                 s
@@ -12775,6 +12778,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::CreaturesDealCombatDamage(f) => format!(
             "whenever one or more {} deal combat damage to a player",
+            filter(f)
+        ),
+        Trigger::OpponentDealtCombatDamageBy(f) => format!(
+            "whenever an opponent is dealt combat damage by one or more {}",
             filter(f)
         ),
         Trigger::CreaturesDealDamage(f) => {

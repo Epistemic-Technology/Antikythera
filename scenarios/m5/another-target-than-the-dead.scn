@@ -1,0 +1,65 @@
+# "Whenever a creature you control ... dies, ... another target permanent card":
+# other than the creature that died.
+scenario "Puca's Covenant can't return the dead creature itself" {
+  battlefield A: "Puca's Covenant", "Grizzly Bears" with 2 +1/+1, 2 "Mountain"
+  graveyard A: "Goblin Piker"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 1 A: trigger "Puca's Covenant" targeting "Grizzly Bears"
+  turn 1 A: trigger "Puca's Covenant" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert hand A contains "Goblin Piker"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "another" is other than that creature, not than the enchantment.
+scenario "Puca's Covenant can return itself, dead with the creature" {
+  battlefield A: "Puca's Covenant", "Grizzly Bears" with 3 +1/+1, 4 "Mountain", 2 "Plains"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  turn 1 A: trigger "Puca's Covenant" targeting "Puca's Covenant"
+  run_to turn 1 begin_combat
+  assert hand A contains "Puca's Covenant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Illicit Masquerade can't return the dead creature itself" {
+  battlefield A: "Illicit Masquerade", "Grizzly Bears" with 1 impostor, 1 "Mountain"
+  graveyard A: "Goblin Piker"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  illegal turn 1 A: trigger "Illicit Masquerade" targeting "Grizzly Bears"
+  turn 1 A: trigger "Illicit Masquerade" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Piker"
+  assert exile A contains "Grizzly Bears"
+}
+
+# The trigger for the Elemental's death can target the Savior, dead with it.
+scenario "Jackdaw Savior returns itself for a creature that died with it" {
+  battlefield A: "Jackdaw Savior", "Air Elemental", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  turn 1 A: trigger "Jackdaw Savior" targeting "Jackdaw Savior"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Jackdaw Savior"
+  assert graveyard A contains "Air Elemental"
+}
+
+# "another": not the card of a Clone that died as a dearer creature.
+scenario "Jackdaw Savior can't return the Clone that died" {
+  battlefield A: "Jackdaw Savior", 4 "Island", 3 "Swamp"
+  battlefield B: "Air Elemental"
+  graveyard A: "Grizzly Bears"
+  hand A: "Clone", "Murder"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Air Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Air Elemental"
+  illegal turn 1 A: trigger "Jackdaw Savior" targeting "Clone"
+  turn 1 A: trigger "Jackdaw Savior" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Clone"
+}

@@ -1,0 +1,53 @@
+# "The copy gains haste and ..." is not part of what is copied ("copy it, except
+# ..."), so a copy of the token has neither (CR 707.2).
+scenario "a Clone of Nalfeshnee's token gets neither haste nor the sacrifice" {
+  battlefield A: "Nalfeshnee", 8 "Island"
+  exile A: "Misthollow Griffin"
+  hand A: "Clone"
+  turn 1 A: cast "Misthollow Griffin"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy oldest "Misthollow Griffin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Misthollow Griffin"
+  assert has not newest A "Misthollow Griffin" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Misthollow Griffin"
+}
+
+scenario "a Clone of Choreographed Sparks' token has no haste and stays" {
+  battlefield A: 4 "Mountain", 4 "Forest", 4 "Island"
+  hand A: "Grizzly Bears", "Choreographed Sparks", "Clone"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check has newest A "Grizzly Bears" haste
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy oldest "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Grizzly Bears"
+  assert has not newest A "Grizzly Bears" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "a Clone of Spider-Verse's token has no haste" {
+  battlefield A: "Spider-Verse", 8 "Island"
+  exile A: "Misthollow Griffin"
+  hand A: "Clone"
+  turn 1 A: cast "Misthollow Griffin"
+  turn 1 A: accept "Spider-Verse"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check has newest A "Misthollow Griffin" haste
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy oldest "Misthollow Griffin"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Misthollow Griffin"
+  assert has not newest A "Misthollow Griffin" haste
+}

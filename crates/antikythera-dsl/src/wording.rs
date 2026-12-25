@@ -130,11 +130,6 @@ pub const ROWS: &[Row] = &[
         "and has vigilance for as long as",
     ),
     row(
-        "if damage would be dealt",
-        "Prevent all damage that would be dealt to it this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature.",
-        "If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it.",
-    ),
-    row(
         "amount of life you gained",
         "the number of 1 life you gained",
         "the amount of life you gained",
@@ -171,7 +166,7 @@ pub const ROWS: &[Row] = &[
     ),
     row(
         "the first creature",
-        "If you do, enchanted creature assigns no combat damage",
+        "If you do, that creature assigns no combat damage",
         "If you do, the first creature assigns no combat damage",
     ),
     row(
@@ -392,7 +387,7 @@ pub const ROWS: &[Row] = &[
     ),
     row(
         "lost less than that",
-        "Whenever a creature you control deals combat damage to an opponent, if the life that player lost this turn is less than eight, that player loses life equal to the difference",
+        "Whenever an opponent is dealt combat damage by one or more creatures you control, if the life that player lost this turn is less than eight, that player loses life equal to the difference",
         "Whenever an opponent is dealt combat damage by one or more creatures you control, if that player lost less than 8 life this turn, they lose life equal to the difference",
     ),
 ];

@@ -22518,6 +22518,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             times,
             except,
+            gains,
             targets_at,
             ..
         } => {
@@ -22572,7 +22573,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // (Spider-Verse).
             if *targets_at == crate::ast::NewTargetsAt::IfYouDo {
                 text.push_str(". If you do, you may choose new targets for the copy");
-                if *except && let Some(rest) = x.strip_prefix("it has ") {
+                if *gains && let Some(rest) = x.strip_prefix("it has ") {
                     let _ = write!(text, ". If the copy is a permanent spell, it gains {rest}");
                 }
                 return Clause::imperative(text);
@@ -22580,7 +22581,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Copy target creature spell you control. The copy gains
             // haste and \"At the beginning of the end step, sacrifice this
             // token.\"" (Choreographed Sparks): what it only has more.
-            if *except && let Some(rest) = x.strip_prefix("it has ") {
+            if *gains && let Some(rest) = x.strip_prefix("it has ") {
                 let _ = write!(text, ". The copy gains {rest}");
                 return Clause::imperative(text);
             }
@@ -35151,6 +35152,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             controller_first(f, filter_phrase(f, ctx.card, true)),
             if f.status.power_over_base { "s" } else { "" }
         ),
+        Trigger::OpponentDealtCombatDamageBy(f) => format!(
+            "whenever an opponent is dealt combat damage by one or more {}",
+            controller_first(f, filter_phrase(f, ctx.card, true))
+        ),
         Trigger::CreaturesDealDamage(f) => format!(
             "whenever one or more {} deal damage to a player",
             controller_first(f, filter_phrase(f, ctx.card, true))
@@ -37355,6 +37360,24 @@ fn bare_spell_source(f: &Filter) -> bool {
         }) == Filter::default()
 }
 
+/// `replace damage to target 1: prevent and { ... }`: "If damage would be
+/// dealt to that creature ..., prevent that damage and ...". It follows
+/// damage that can't be prevented too (CR 615.12), unlike "for each 1 damage
+/// prevented this way".
+fn prevents_and(r: &Replacement) -> bool {
+    r.wording == crate::ast::ThenWording::Joined
+        && !r.then.is_empty()
+        && matches!(
+            r.event,
+            Replaces::Damage {
+                from: None,
+                to: Affects::Target(_) | Affects::ThatTarget(_),
+                ..
+            }
+        )
+        && r.outcome == Outcome::Prevent
+}
+
 /// A replacement as a sentence (capitalized, terminated). `this_turn`
 /// renders the until-end-of-turn form a spell creates.
 #[allow(clippy::many_single_char_names, clippy::too_many_lines)]
@@ -37399,7 +37422,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // nothing more to do (Phantom Tiger's has: "If damage would be
         // dealt to ~, prevent that damage. Remove ...").
         (Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }, Outcome::Prevent)
-            if this_turn || r.then.is_empty() =>
+            if (this_turn && !prevents_and(r)) || r.then.is_empty() =>
         {
             let text = prevent_all_text(&r.event, ctx, this_turn);
             // "As long as this creature has an ice counter on it, prevent
@@ -38125,9 +38148,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 from, to, combat, ..
             },
             outcome @ (Outcome::Prevent | Outcome::DamageInstead),
-        ) if !this_turn
+        ) if (!this_turn
             && (r.wording == crate::ast::ThenWording::Joined
-                || *outcome == Outcome::DamageInstead) =>
+                || *outcome == Outcome::DamageInstead))
+            || prevents_and(r) =>
         {
             let to_event = to;
             let kind = match combat {
@@ -38137,7 +38161,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             };
             let to = match to {
                 Affects::Objects(f) => filter_a(f, ctx.card),
-                other => affects_to(other, ctx),
+                // "Choose target creature you control. If damage would be
+                // dealt to that creature this turn, prevent that damage and
+                // put that many +1/+1 counters on it." (Gatta and Luzzu).
+                other => match affects_to(other, ctx) {
+                    it if this_turn && it == "it" => "that creature this turn".to_string(),
+                    to if this_turn => format!("{to} this turn"),
+                    to => to,
+                },
             };
             let head = match from {
                 // "If a source would deal damage to you, prevent that

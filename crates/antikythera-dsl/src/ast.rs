@@ -6359,6 +6359,9 @@ pub enum Trigger {
     /// player`, `... one or more Ally you control ...` (once per player,
     /// CR 603.2c).
     CreaturesDealCombatDamage(Filter),
+    /// `whenever an opponent is dealt combat damage by one or more creature
+    /// you control` (once per opponent, CR 603.2c; Lolth's emblem).
+    OpponentDealtCombatDamageBy(Filter),
     /// `whenever one or more Hero you control deal damage to a player`.
     CreaturesDealDamage(Filter),
     /// `whenever a source you control deals noncombat damage to a creature
@@ -8228,6 +8231,9 @@ pub enum Effect {
         times: Num,
         new_targets: bool,
         except: bool,
+        /// `gaining exceptions` in place of `with exceptions`: "The copy
+        /// gains haste and ...", which isn't copiable (CR 707.2).
+        gains: bool,
         /// `copy it and new targets`: "copy it and you may choose new
         /// targets for the copy" (one sentence). Wording only.
         and_may: bool,

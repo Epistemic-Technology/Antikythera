@@ -3311,6 +3311,10 @@ pub enum SameWhat {
     /// Worrywort; Jackdaw Savior; than the sacrificed creature, Kethek,
     /// Crucible Goliath).
     LesserManaValue,
+    /// `LesserManaValue` and `NotIt` ("another target creature card with
+    /// lesser mana value", Jackdaw Savior): not the card of a Clone that
+    /// died as a creature with a greater mana value. Only a target's.
+    OtherLesserManaValue,
     /// Has a greater mana value ("reveal cards ... until you reveal a
     /// creature card with greater mana value", than the exiled target:
     /// Lukka, Coppercoat Outcast). Filled in by `GameState::with_same_of`.
@@ -3593,6 +3597,7 @@ impl ObjFilter {
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
+            | SameWhat::OtherLesserManaValue
             | SameWhat::GreaterManaValue
             | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
@@ -9579,11 +9584,17 @@ pub enum Effect {
     /// definition's `copy_except` applies to the copy ("except the copy
     /// isn't legendary", CR 707.9b). A copy of a permanent spell becomes a
     /// token as it resolves (CR 608.3f).
+    ///
+    /// With `gains`, the exceptions are what the copy gains instead ("If
+    /// it's a permanent spell, the copy gains haste"): the token has them,
+    /// but they aren't copiable (CR 707.2).
     CopySpells {
         what: Recipient,
         times: Num,
         new_targets: bool,
         except: bool,
+        #[serde(default)]
+        gains: bool,
     },
     /// "copy that spell for each other creature you control that the
     /// spell could target. Each copy targets a different one of those
@@ -14154,6 +14165,10 @@ pub enum TriggerSpec {
     /// creatures in one combat damage step; that player is the triggering
     /// player.
     CreaturesDealCombatDamage(ObjFilter),
+    /// "Whenever an opponent is dealt combat damage by one or more
+    /// creatures you control" (Lolth, Spider Queen's emblem): the same,
+    /// for opponents only.
+    OpponentDealtCombatDamageBy(ObjFilter),
     /// "Whenever one or more Heroes you control deal damage to a player"
     /// (CR 603.2c): any damage, once for each player dealt damage by
     /// matching creatures at once; that player is the triggering player.
@@ -15464,6 +15479,17 @@ impl TriggerSpec {
         }
     }
 
+    /// "Whenever a creature enters": its triggering object is a permanent
+    /// that has just entered.
+    pub fn on_entering(&self) -> bool {
+        matches!(
+            self,
+            TriggerSpec::Enters(_)
+                | TriggerSpec::EntersFrom { .. }
+                | TriggerSpec::EntersFromGraveyard(_)
+        )
+    }
+
     /// "When you cycle this card", alone or as one of two events.
     pub fn cycles_this(&self) -> bool {
         match self {
@@ -15579,6 +15605,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksPlayerUnblocked(_) => WATCH_BLOCK,
             TriggerSpec::DealsCombatDamageToPlayer(_)
             | TriggerSpec::CreaturesDealCombatDamage(_)
+            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::CreaturesDealDamage(_)
             | TriggerSpec::DealtExcess { .. }
             | TriggerSpec::NoncombatDamageToOpponent { .. }

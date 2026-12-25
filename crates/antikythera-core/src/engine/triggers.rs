@@ -254,6 +254,7 @@ impl GameState {
                 let player_batch = matches!(
                     t.trigger,
                     TriggerSpec::CreaturesDealCombatDamage(_)
+                        | TriggerSpec::OpponentDealtCombatDamageBy(_)
                         | TriggerSpec::CreaturesDealDamage(_)
                         | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
                         // Life lost at once is lost once: damage from
@@ -2449,7 +2450,7 @@ impl GameState {
                     .attackers
                     .iter()
                     .filter_map(|a| self.characteristics(a.id))
-                    .map(|ch| i32::from(ch.power.max(0)))
+                    .map(|ch| i32::from(ch.power))
                     .sum();
                 (total >= i32::from(*n)).then_some((None, Some(w.controller)))
             }
@@ -2601,6 +2602,18 @@ impl GameState {
                     ..
                 },
             ) => {
+                filter_on_battlefield(f, *source)?;
+                Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::OpponentDealtCombatDamageBy(f),
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) if *p != w.controller => {
                 filter_on_battlefield(f, *source)?;
                 Some((None, Some(*p)))
             }
@@ -5379,6 +5392,11 @@ impl GameState {
                     }
                     None => true,
                 },
+            entered_left: sa
+                .trigger_obj
+                .is_some_and(|o| !self.objects.contains_key(o))
+                && matches!(self.pool.ability(sa.ability),
+                    AbilityDef::Triggered(t) if t.trigger.on_entering()),
             ..EffectCtx::new(sa.source, obj.controller)
         };
         let outer = self.begin_this_way(id);
