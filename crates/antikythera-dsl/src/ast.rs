@@ -11388,7 +11388,7 @@ pub enum Effect {
     /// `put it from graveyard onto battlefield tapped`, after `if you
     /// discard land card this way`: "put it from your graveyard onto the
     /// battlefield tapped" (Silvan Reveler): the card discarded this way,
-    /// still in the graveyard (`ChooseAct::DiscardedToBattlefield`).
+    /// still in the graveyard (`ChooseAct::DiscardedItToBattlefield`).
     PutDiscardedIt,
     /// `exile it from graveyard`, after `if the discarded card was ...`:
     /// "exile it from your graveyard" (Leonardo da Vinci): the card

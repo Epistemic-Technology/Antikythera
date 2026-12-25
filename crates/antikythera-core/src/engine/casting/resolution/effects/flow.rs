@@ -1238,7 +1238,7 @@ impl GameState {
                     ctx.created = Some(self.move_object(id, Zone::Hand, false));
                 }
                 // CR 110.2a: "under your control".
-                ChooseAct::DiscardedToBattlefield => {
+                ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedItToBattlefield => {
                     ctx.created = Some(self.put_onto_battlefield_with(
                         id,
                         ctx.controller,

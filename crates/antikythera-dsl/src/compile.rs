@@ -12374,7 +12374,7 @@ impl Compiler<'_> {
                 up_to: false,
             }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
-                act: antikythera_core::card::ChooseAct::DiscardedToBattlefield,
+                act: antikythera_core::card::ChooseAct::DiscardedItToBattlefield,
                 filter: antikythera_core::card::ObjFilter::default(),
                 count: antikythera_core::card::Num::N(1),
                 up_to: false,

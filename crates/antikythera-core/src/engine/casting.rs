@@ -3566,10 +3566,13 @@ impl GameState {
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
             | ChooseAct::DiscardedToBattlefield
+            | ChooseAct::DiscardedItToBattlefield
             | ChooseAct::DiscardedToExile => {
                 let kind = if matches!(
                     act,
-                    ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedToExile
+                    ChooseAct::DiscardedToBattlefield
+                        | ChooseAct::DiscardedItToBattlefield
+                        | ChooseAct::DiscardedToExile
                 ) {
                     crate::card::ThisWay::Discarded
                 } else {
@@ -3589,6 +3592,12 @@ impl GameState {
                 } else {
                     kind
                 };
+                // "put it from your graveyard onto the battlefield", "exile
+                // it from your graveyard": not one that was exiled instead.
+                let graveyard_only = matches!(
+                    act,
+                    ChooseAct::DiscardedItToBattlefield | ChooseAct::DiscardedToExile
+                );
                 self.this_way.as_ref().map_or_else(Vec::new, |log| {
                     log.moved
                         .iter()
@@ -3596,7 +3605,8 @@ impl GameState {
                         .map(|m| m.new)
                         .filter(|id| {
                             self.objects.get(*id).is_some_and(|o| {
-                                o.zone == Zone::Exile || !exiled && o.zone == Zone::Graveyard
+                                o.zone == Zone::Exile && !graveyard_only
+                                    || !exiled && o.zone == Zone::Graveyard
                             }) && card_ok(*id)
                         })
                         .collect()

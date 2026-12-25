@@ -11788,10 +11788,13 @@ pub enum ChooseAct {
     /// graveyard, onto the top of their owner's library.
     MilledToTop,
     /// "Put up to one land card discarded this way onto the battlefield
-    /// tapped under your control.": cards this resolution discarded, still
-    /// in a graveyard, onto the battlefield tapped under the controller's
+    /// tapped under your control.": cards this resolution discarded, in a
+    /// graveyard or, under Rest in Peace, exile (CR 400.7j), onto the battlefield tapped under the controller's
     /// control (CR 110.2a).
     DiscardedToBattlefield,
+    /// "put it from your graveyard onto the battlefield tapped" (Silvan
+    /// Reveler): the same, only while it is in the graveyard.
+    DiscardedItToBattlefield,
     /// "If the discarded card was an artifact card, exile it from your
     /// graveyard." (Leonardo da Vinci): the card this resolution
     /// discarded, still in a graveyard, into exile (the new object is the

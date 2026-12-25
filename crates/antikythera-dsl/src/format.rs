@@ -7309,6 +7309,10 @@ impl Fmt {
                     ChooseAct::DiscardedToBattlefield => format!(
                         "put {n} {f} {cs} discarded this way onto battlefield tapped chosen"
                     ),
+                    // `Effect::PutDiscardedIt`'s own wording.
+                    ChooseAct::DiscardedItToBattlefield => {
+                        "put it from graveyard onto battlefield tapped".to_string()
+                    }
                     // `Effect::ExileDiscardedIt`'s own wording.
                     ChooseAct::DiscardedToExile => "exile it from graveyard".to_string(),
                     ChooseAct::AnyGraveyardToBattlefield => format!(
