@@ -1083,13 +1083,7 @@ impl GameState {
                 }) {
                     continue;
                 }
-                let targets_ok = match def.modes() {
-                    Some(modes) => modes
-                        .iter()
-                        .any(|m| self.targets_available(p, &m.targets, Some(*id))),
-                    None => self.spell_targets_available(p, def, *id),
-                };
-                if targets_ok {
+                if self.way_targets_available(&b) {
                     options.push(Choice::Cast(*id));
                 }
             }

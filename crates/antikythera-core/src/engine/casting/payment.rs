@@ -8,7 +8,7 @@
 //! (`mana_sources`, `restricted_sources`). Payments that activate mana
 //! abilities with costs of their own are in `engine/ability_mana.rs`.
 
-use super::{EffectCtx, adjust_generic, ways};
+use super::{CostBasis, EffectCtx, adjust_generic, ways};
 use crate::card::{
     AbilityDef, ActivatedAbility, Cost, CounterKind, Effect, Keyword, KeywordSet, SacCost,
     TargetSpec,
@@ -1397,8 +1397,14 @@ impl GameState {
     }
 
     pub(in crate::engine) fn kicker_payable(&self, spell: ObjId) -> bool {
-        let o = &self.objects[spell];
-        let def = self.pool.get(o.def);
+        let cast = self.objects[spell].cast;
+        self.kicker_payable_as(&self.spell_basis(spell, 0, cast.other_cost(), cast.mode()))
+    }
+
+    /// Whether the kicker could be paid on top of what the spell costs cast
+    /// `b`'s way, which may still be only on offer.
+    pub(in crate::engine) fn kicker_payable_as(&self, b: &CostBasis) -> bool {
+        let (p, def, spell) = (b.p, b.def, b.id);
         if def.kicker.is_none() {
             return false;
         }
@@ -1410,12 +1416,12 @@ impl GameState {
         // and the life to pay (CR 119.4).
         if let Some(c) = def.kicker_cost.as_deref() {
             if let Some(SacCost::Filter(f)) = &c.sacrifice
-                && self.sacrifice_candidates(o.controller, f, spell).len() < c.chosen_count()
+                && self.sacrifice_candidates(p, f, spell).len() < c.chosen_count()
             {
                 return false;
             }
-            if i64::from(c.life) > i64::from(self.player(o.controller).life)
-                || !self.other_costs_payable(o.controller, c, spell)
+            if i64::from(c.life) > i64::from(self.player(p).life)
+                || !self.other_costs_payable(p, c, spell)
             {
                 return false;
             }
@@ -1424,9 +1430,13 @@ impl GameState {
         // nothing for a spell cast without paying its mana cost, CR
         // 118.9), not its mana cost.
         // "Kicker {X}. X can't be 0." (Thieving Skydiver): X of 1 at least.
-        let x = u32::from(def.kicker_x_nonzero);
-        let req = self.requirements_with(spell, x, |c| c.set_kicked(true));
-        self.kicker_req_payable(o.controller, spell, req)
+        let mut kicked = CostBasis {
+            x: b.x.max(u32::from(def.kicker_x_nonzero)),
+            ..*b
+        };
+        kicked.cast.set_kicked(true);
+        let req = self.cost_of(&kicked, &self.cost_changers());
+        self.kicker_req_payable(p, spell, req)
     }
 
     /// `spell_requirements` for `spell` (being cast) with one more optional
@@ -1437,11 +1447,10 @@ impl GameState {
     fn requirements_with(
         &self,
         spell: ObjId,
-        x: u32,
         choose: impl FnOnce(&mut crate::state::CastInfo),
     ) -> ManaRequirement {
         let cast = self.objects[spell].cast;
-        let mut basis = self.spell_basis(spell, x, cast.other_cost(), cast.mode());
+        let mut basis = self.spell_basis(spell, 0, cast.other_cost(), cast.mode());
         choose(&mut basis.cast);
         self.cost_of(&basis, &self.cost_changers())
     }
@@ -1495,7 +1504,7 @@ impl GameState {
         {
             return false;
         }
-        let req = self.requirements_with(spell, 0, |c| c.set_bought_back(true));
+        let req = self.requirements_with(spell, |c| c.set_bought_back(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1507,7 +1516,7 @@ impl GameState {
         if def.offspring.is_none() {
             return false;
         }
-        let req = self.requirements_with(spell, 0, |c| c.set_offspring(true));
+        let req = self.requirements_with(spell, |c| c.set_offspring(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1523,7 +1532,7 @@ impl GameState {
         }
         let mut out = vec![0];
         for mask in 1..=3u32 {
-            let req = self.requirements_with(spell, 0, |c| c.set_kicks(mask));
+            let req = self.requirements_with(spell, |c| c.set_kicks(mask));
             if self.kicker_req_payable(o.controller, spell, req) {
                 out.push(mask);
             }
@@ -1541,7 +1550,7 @@ impl GameState {
         }
         let mut n = 0;
         while n < 15 {
-            let req = self.requirements_with(spell, 0, |c| c.set_kicks(n + 1));
+            let req = self.requirements_with(spell, |c| c.set_kicks(n + 1));
             if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
             }
@@ -1565,7 +1574,7 @@ impl GameState {
             e => (self.player(o.controller).energy / u32::from(e)).min(15),
         };
         while n < cap {
-            let req = self.requirements_with(spell, 0, |c| c.set_replicated(n + 1));
+            let req = self.requirements_with(spell, |c| c.set_replicated(n + 1));
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
             }

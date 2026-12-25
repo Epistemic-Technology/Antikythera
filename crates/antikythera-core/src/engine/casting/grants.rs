@@ -1331,7 +1331,7 @@ impl GameState {
         self.timing_ok(p, def, id, sorcery_timing)
             && self.basis_payable(b, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
-                || self.way_targets_available(p, def, id))
+                || self.way_targets_available(b))
     }
 
     /// The options to activate `ab` (ability `a`) of the card `id` in
@@ -1649,12 +1649,7 @@ impl GameState {
         if !other || !self.alt_payable(p, id, def, AltCast::Granted, sources, changers) {
             return false;
         }
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
-            None => self.spell_targets_available(p, def, id),
-        }
+        self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Granted))
     }
 
     /// `granted_alt_castable` for the other faces of the card `id` that are

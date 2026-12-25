@@ -839,7 +839,7 @@ impl GameState {
         if (!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some() {
             return true;
         }
-        self.way_targets_available(p, def, id)
+        self.way_targets_available(&b)
     }
 
     /// "You may cast this card from your graveyard, but not from anywhere
@@ -872,7 +872,7 @@ impl GameState {
             flashback: true,
             ..self.offer_basis(p, id, def, AltCast::Free)
         };
-        self.basis_payable(&b, sources, changers) && self.way_targets_available(p, def, id)
+        self.basis_payable(&b, sources, changers) && self.way_targets_available(&b)
     }
 
     #[cold]
@@ -1176,7 +1176,7 @@ impl GameState {
             && self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
-                || self.way_targets_available(p, def, top))
+                || self.way_targets_available(&self.offer_basis(p, top, def, AltCast::PayLife)))
     }
 
     /// Whether any permanent gives `p` a static permission to cast spells
@@ -1828,12 +1828,7 @@ impl GameState {
         }
         // CR 702.148a: cleaved, the spell's targets are its cleave face's.
         let def = def.cleave_face.map_or(def, |f| self.pool.get(f));
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
-            None => self.spell_targets_available(p, def, id),
-        }
+        self.way_targets_available(&self.offer_basis(p, id, def, AltCast::AltCost))
     }
 
     /// CR 702.188a: whether `p` may cast `id` for its web-slinging cost
@@ -1901,12 +1896,7 @@ impl GameState {
         if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &self.cost_changers()) {
             return false;
         }
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
-            None => self.spell_targets_available(p, def, id),
-        }
+        self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Sneak))
     }
 
     /// Mayhem: a card its owner discarded this turn, in their graveyard,
@@ -1936,12 +1926,7 @@ impl GameState {
         ) {
             return false;
         }
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(card))),
-            None => self.spell_targets_available(p, def, card),
-        }
+        self.way_targets_available(&self.offer_basis(p, card, def, AltCast::Mayhem))
     }
 
     /// CR 702.138a: a card with escape in the graveyard, castable for its
@@ -1978,12 +1963,7 @@ impl GameState {
         ) {
             return false;
         }
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(card))),
-            None => self.spell_targets_available(p, def, card),
-        }
+        self.way_targets_available(&self.offer_basis(p, card, def, AltCast::Escape))
     }
 
     /// Whether `card` (exiled) could be cast `alt`'s way now: a nonland
@@ -2083,7 +2063,7 @@ impl GameState {
             Some(modes) => modes
                 .iter()
                 .any(|m| self.mode_targets_available(p, m, Some(card))),
-            None => self.spell_targets_available(p, def, card),
+            None => self.spell_targets_available(&self.offer_basis(p, card, def, alt)),
         };
         if !targets_ok {
             return false;

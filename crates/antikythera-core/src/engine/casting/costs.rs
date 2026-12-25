@@ -985,11 +985,11 @@ impl GameState {
         // "The first kicked spell you cast each turn costs {1} less"
         // (Vine Gecko; CR 702.33d, 601.2f): a spell on the stack with its
         // kicker (or multikicker) paid, the kicker chosen before the total
-        // cost is (CR 601.2b); never a card not yet cast.
+        // cost is (CR 601.2b); a card not yet cast only while its kicker is
+        // being weighed (`kicker_payable_as`).
         let kicked_ok = !cc.spells.status.kicked
             || self.objects.get(id).is_some_and(|s| {
-                s.zone == Zone::Stack
-                    && (kicking || s.cast.kicked())
+                (kicking || s.zone == Zone::Stack && s.cast.kicked())
                     && (def.kicker.is_some()
                         || def.kicker_cost.is_some()
                         || def.multikicker.is_some())
