@@ -4926,7 +4926,8 @@ takes 2 extra turns`: "... two extra turns after this one", CR 500.7: the
 most recently created extra turn comes first), `after this phase,
 additional combat phase` ("After this phase, there is an additional
 combat phase.", CR 500.8: added directly after the current phase, before
-phases added earlier; `after this main phase, additional combat phase
+phases added earlier; `after this main phase` adds nothing if it
+resolves in any other phase; `after this main phase, additional combat phase
 then main phase` adds "... followed by an additional main phase", `after
 this main phase, 2 additional combat phases` "there are two additional
 combat phases"; after an `if`, the trailing order `if your main phase,

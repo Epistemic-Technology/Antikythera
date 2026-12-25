@@ -11091,7 +11091,8 @@ pub enum Effect {
         /// "After this phase, there is ..." rather than "there is ...
         /// after this phase".
         leading: bool,
-        /// "this main phase" rather than "this phase" (wording only).
+        /// "this main phase" rather than "this phase": nothing is added
+        /// if it isn't one.
         main_phase: bool,
     },
     /// `additional end step after this step` ("There is an additional

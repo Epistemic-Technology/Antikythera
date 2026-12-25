@@ -11176,10 +11176,14 @@ pub enum Effect {
     /// additional main phase", "there are two additional combat phases"
     /// (CR 500.8): `combats` combat phases, then a main phase if `main`,
     /// added directly after the current phase, before phases added
-    /// earlier.
+    /// earlier. With `main_phase` ("After this main phase") nothing is
+    /// added unless it resolves in a main phase, whoever's turn it is
+    /// (Waves of Aggression's ruling).
     AdditionalPhases {
         combats: u8,
         main: bool,
+        #[serde(default)]
+        main_phase: bool,
     },
     /// "There is an additional end step after this step." (CR 500.10),
     /// "you get that many additional upkeep steps after this phase",

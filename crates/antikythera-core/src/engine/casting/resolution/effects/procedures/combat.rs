@@ -161,7 +161,7 @@ impl GameState {
                     );
                 }
             }
-            P::CombatAfterThisCombat => self.additional_phases_effect(1, false),
+            P::CombatAfterThisCombat => self.additional_phases_effect(1, false, false),
             P::PlusCounterOnIt => {
                 if let Some(id) = self.source_permanent(ctx) {
                     self.add_counters(id, CounterKind::PlusOnePlusOne, 1);

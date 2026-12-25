@@ -15337,8 +15337,12 @@ impl GameState {
                 no_powerup,
                 unpreventable,
             } => self.extra_turns_effect(ctx, *who, *n, *no_powerup, *unpreventable),
-            Effect::AdditionalPhases { combats, main } => {
-                self.additional_phases_effect(*combats, *main);
+            Effect::AdditionalPhases {
+                combats,
+                main,
+                main_phase,
+            } => {
+                self.additional_phases_effect(*combats, *main, *main_phase);
             }
             // The restriction is on the combat phase this resolution
             // added (at the front of the queue): kept with how many

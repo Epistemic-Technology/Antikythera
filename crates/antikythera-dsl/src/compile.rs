@@ -12178,10 +12178,16 @@ impl Compiler<'_> {
                 no_powerup: *no_powerup,
                 unpreventable: *unpreventable,
             }),
-            Effect::AdditionalPhases { combats, main, .. } => {
+            Effect::AdditionalPhases {
+                combats,
+                main,
+                main_phase,
+                ..
+            } => {
                 out.push(CoreEffect::AdditionalPhases {
                     combats: *combats,
                     main: *main,
+                    main_phase: *main_phase,
                 });
             }
             Effect::AddedCombatAttackers(f) => {
