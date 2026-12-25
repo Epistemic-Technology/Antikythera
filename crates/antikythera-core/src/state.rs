@@ -3801,6 +3801,20 @@ impl GameState {
     }
 
     fn emit_now(&mut self, event: Event) {
+        // CR 702.131b, 702.195a: the tenth permanent gives the city's
+        // blessing as it enters, before what that triggers is judged
+        // (Bifur, Melodic Rider's rulings).
+        if self.mark_sources > 0
+            && matches!(
+                event,
+                Event::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            self.count_designations();
+        }
         // Cheap test first: nothing on the battlefield (or just leaving it)
         // can have a triggered ability on most boards.
         let may_trigger = event.watch_bit() != 0

@@ -14431,9 +14431,9 @@ impl GameState {
         self.effect_controller = outer;
         // CR 702.131b: a permanent's ascend gives the city's blessing any
         // time its controller has ten permanents, so the next instruction
-        // sees it (Ocelot Pride).
-        if self.battlefield.len() >= 10 {
-            self.ascend_permanents();
+        // sees it (Ocelot Pride); storied likewise.
+        if self.mark_sources > 0 {
+            self.count_designations();
         }
     }
 
