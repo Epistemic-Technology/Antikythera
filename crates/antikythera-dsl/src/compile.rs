@@ -13493,6 +13493,14 @@ impl Compiler<'_> {
             Mod::GraveyardOnly => Modification::GraveyardOnly,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
             Mod::NoLandTypes => Modification::NoLandTypes,
+            // CR 205.1b: "is an artifact creature" keeps the object's
+            // other card types.
+            Mod::SetTypes(t)
+                if t.contains(&antikythera_core::card::CardType::Artifact)
+                    && t.contains(&antikythera_core::card::CardType::Creature) =>
+            {
+                Modification::BecomeTypes(TypeSet::of(t.iter().copied()))
+            }
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::NotLegendary => {

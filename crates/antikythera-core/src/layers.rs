@@ -996,6 +996,17 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                 let set = work.affected_by(&live[i]);
                 live[i].affected = Some(set);
             }
+            // Likewise its ability's condition: "As long as enchanted
+            // artifact isn't a creature", and by now it is.
+            if !live[i].started
+                && layer == Layer::L4Type
+                && waited.contains(&i)
+                && let Some((source, cond)) = type_condition(work, &live[i])
+                && !static_condition_holds(work, cond, source)
+            {
+                live[i].dead = true;
+                continue;
+            }
             if !live[i].started {
                 // A static ability's effect exists only if the ability still
                 // does once the effects it depends on have applied.
@@ -2422,18 +2433,23 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
             return true;
         }
     }
+    // Existence: the condition a's ability has ("As long as enchanted
+    // artifact isn't a creature", Animate Artifact) holds before b is
+    // applied and not after (a Vehicle's crew ability).
+    if layer == Layer::L4Type
+        && !a.started
+        && let Some((source, cond)) = type_condition(work, a)
+        && !static_condition_holds(&with_applied(work, &b_targets, &b_parts), cond, source)
+    {
+        return true;
+    }
     // Applies-to: a's filter evaluates differently once b is applied. Only
     // parts that change something a filter can test need checking.
     let Some(filter) = &a.filter else {
         return false;
     };
     let relevant = match layer {
-        Layer::L4Type => {
-            filter.types != crate::card::TypeSet::default()
-                || filter.not_types != crate::card::TypeSet::default()
-                || !filter.not_subtypes.is_empty()
-                || !filter.subtypes.is_empty()
-        }
+        Layer::L4Type => filter_tests_types(filter),
         Layer::L5Color => filter.colors.is_some(),
         Layer::L6Ability => filter.no_abilities,
         _ => false,
@@ -2442,15 +2458,59 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
         return false;
     }
     let before = work.matching(filter, a.source, a.controller);
+    let after = with_applied(work, &b_targets, &b_parts).matching(filter, a.source, a.controller);
+    before != after
+}
+
+/// Whether a filter tests card types or subtypes, which layer 4 changes.
+fn filter_tests_types(f: &ObjFilter) -> bool {
+    f.types != crate::card::TypeSet::default()
+        || f.not_types != crate::card::TypeSet::default()
+        || !f.not_subtypes.is_empty()
+        || !f.subtypes.is_empty()
+}
+
+/// The condition of the static ability `l` comes from, with its source, if
+/// it tests the types of permanents.
+fn type_condition<'a>(work: &Work<'a>, l: &Live) -> Option<(ObjId, &'a StaticCondition)> {
+    fn tests(cond: &StaticCondition) -> bool {
+        match cond {
+            StaticCondition::SourceIs(f)
+            | StaticCondition::AttachedIs(f)
+            | StaticCondition::YouControlNone(f)
+            | StaticCondition::YouControl { filter: f, .. }
+            | StaticCondition::OpponentControls { filter: f, .. }
+            | StaticCondition::OnBattlefield { filter: f, .. }
+            | StaticCondition::YouControlAtMost { filter: f, .. } => filter_tests_types(f),
+            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => tests(a) || tests(b),
+            StaticCondition::Not(a) => tests(a),
+            _ => false,
+        }
+    }
+    let Origin::Static { source, ability } = l.origin else {
+        return None;
+    };
+    let state: &'a GameState = work.state;
+    let AbilityDef::Static(sa) = state.pool.ability(ability) else {
+        return None;
+    };
+    // One that reads power or toughness is judged once, on the finished
+    // characteristics (`gather_statics`).
+    let cond = sa.condition.as_ref()?;
+    (tests(cond) && !condition_reads_pt(cond)).then_some((source, cond))
+}
+
+/// `work` as it would be with `parts` applied to `targets`.
+fn with_applied<'a>(work: &Work<'a>, targets: &[ObjId], parts: &[&Modification]) -> Work<'a> {
     let mut scratch_chars = work.chars.clone();
-    for t in &b_targets {
+    for t in targets {
         if let Some(&wi) = work.index.get(t) {
-            for part in &b_parts {
+            for part in parts {
                 apply_to(&mut scratch_chars[wi], part, work.state, work.ids[wi]);
             }
         }
     }
-    let scratch = Work {
+    Work {
         state: work.state,
         ids: work.ids.clone(),
         index: work.index.clone(),
@@ -2462,9 +2522,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
         abilities_changed: false,
-    };
-    let after = scratch.matching(filter, a.source, a.controller);
-    before != after
+    }
 }
 
 fn apply(work: &mut Work<'_>, wi: usize, part: &Modification) {
