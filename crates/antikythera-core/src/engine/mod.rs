@@ -4887,9 +4887,9 @@ impl GameState {
                 o.controller != active
                     && o.tapped
                     && self.characteristics(*id).is_some_and(|c| {
-                        c.has(Keyword::UntapsDuringOthers)
-                            && !c.has(Keyword::DoesntUntap)
-                            && !(no_creatures && c.is_creature())
+                        // "Doesn't untap during its controller's untap
+                        // step" (Meekstone) isn't about this one.
+                        c.has(Keyword::UntapsDuringOthers) && !(no_creatures && c.is_creature())
                     })
             })
             .collect();
