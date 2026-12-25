@@ -950,6 +950,8 @@ impl GameState {
         let chosen = if to == Zone::Battlefield && !choice_lost {
             match early {
                 Some(c) => c,
+                // CR 702.174b: the opponent promised its gift.
+                None if old.zone == Zone::Stack && old.chosen != Chosen::None => old.chosen,
                 None => self
                     .pool
                     .get(def)

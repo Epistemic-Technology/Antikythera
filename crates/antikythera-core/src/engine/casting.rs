@@ -10595,6 +10595,9 @@ impl GameState {
             o.except = except.or(orig.except);
             o.controller = controller;
             o.cast = orig.cast.copied();
+            // "the gift was also promised to the same opponent for the
+            // copy" (Into the Flood Maw).
+            o.chosen = orig.chosen;
             // CR 707.10: the copy keeps the choices made as the spell was
             // cast, an alternative cost among them (overload; blitz and
             // prowl, cast for the card's alternative cost; dash).

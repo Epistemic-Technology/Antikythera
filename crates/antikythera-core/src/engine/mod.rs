@@ -3563,6 +3563,13 @@ impl GameState {
             }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
+                // CR 702.174a: to the opponent chosen (there is one), kept
+                // by a copy of the spell and by the permanent it becomes.
+                let by = self.objects[spell].controller;
+                let to = self.players_in_game().find(|q| *q != by);
+                if let Some(to) = to {
+                    self.objects[spell].chosen = crate::state::Chosen::Player(to);
+                }
                 self.objects[spell].cast.set_kicked(true);
                 self.flow = self.after_gift(spell);
             }
