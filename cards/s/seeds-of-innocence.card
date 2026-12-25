@@ -1,0 +1,6 @@
+card "Seeds of Innocence" {
+  oracle_id f5ebad5c-9675-4a37-b76c-760416083939
+  cost {1}{G}{G}
+  type Sorcery
+  spell: procedure artifacts for life
+}

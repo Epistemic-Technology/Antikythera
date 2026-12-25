@@ -1,0 +1,6 @@
+card "Spatial Binding" {
+  oracle_id 52fc8217-5a14-40b5-a8fc-b6fc45af5f33
+  cost {U}{B}
+  type Enchantment
+  activated pay 1 life: target permanent procedure can't phase out until your next upkeep
+}

@@ -1,0 +1,9 @@
+card "Warping Wurm" {
+  oracle_id c54c1517-cf7c-4afb-92f8-70c9d1591b45
+  cost {2}{G}{U}
+  type Creature — Wurm
+  pt 1/1
+  keywords phasing
+  triggered at beginning of your upkeep: this phases out unless you pay {2}{G}{U}
+  triggered whenever this phases in: put 1 +1/+1 counter on this
+}

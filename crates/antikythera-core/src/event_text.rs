@@ -200,6 +200,26 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 A::Mutates | A::MutatesThis => {
                     format!("{} mutates.", obj.map_or("", |o| state.name_of_or_lki(o)))
                 }
+                A::Cycle => format!("{} cycles a card.", who(*player, viewer)),
+                A::Crime => format!("{} commits a crime.", who(*player, viewer)),
+                A::SpellCountered => {
+                    format!("A spell {} cast is countered.", who(*player, viewer))
+                }
+                A::Connive => {
+                    format!("{} connives.", obj.map_or("", |o| state.name_of_or_lki(o)))
+                }
+                A::PhaseOut => format!(
+                    "{} phases out.",
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
+                A::FinalChapterTriggers => format!(
+                    "{}'s final chapter ability triggers.",
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
+                A::FinalChapterResolves => format!(
+                    "{}'s final chapter ability resolves.",
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
                 A::PaysCumulativeUpkeep => format!(
                     "{} pays the cumulative upkeep of {}.",
                     who(*player, viewer),

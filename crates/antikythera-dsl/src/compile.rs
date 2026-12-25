@@ -4813,6 +4813,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
@@ -15013,15 +15014,24 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     condition,
                 }
             }
-            Ability::UntapLimit { players, n, filter } => {
+            Ability::UntapLimit {
+                players,
+                n,
+                filter,
+                cond,
+            } => {
                 let f = self.filter(filter);
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
                 AbilityDef::PlayerStatic {
                     kind: antikythera_core::card::PlayerStaticKind::UntapLimit {
                         players: *players,
                         n: *n,
                         filter: self.pool.intern_filter(f),
                     },
-                    condition: None,
+                    condition,
                 }
             }
             Ability::ActivateRule {

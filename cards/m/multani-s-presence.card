@@ -1,0 +1,6 @@
+card "Multani's Presence" {
+  oracle_id adad1be7-8d3d-4857-a3b0-be33db4c5746
+  cost {G}
+  type Enchantment
+  triggered whenever a spell you've cast is countered: draw 1 card
+}

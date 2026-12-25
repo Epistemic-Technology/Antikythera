@@ -1,0 +1,7 @@
+card "Tsabo's Assassin" {
+  oracle_id 4d00c44b-8953-4b18-af73-2944321b6cd1
+  cost {2}{B}{B}
+  type Creature — Phyrexian Zombie Assassin
+  pt 1/1
+  activated {T}: target creature procedure destroyed if common color
+}

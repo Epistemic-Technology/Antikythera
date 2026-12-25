@@ -7792,6 +7792,7 @@ impl GameState {
         }) {
             self.log_event(crate::card::TurnEvent::Crime, who, 1);
             self.emit(Event::CommittedCrime { player: who });
+            self.note_act(who, None, crate::card::KeywordAction::Crime);
         }
     }
 
@@ -8551,6 +8552,7 @@ impl GameState {
                 def,
                 x,
             });
+            self.note_act(controller, Some(card), crate::card::KeywordAction::Cycle);
         }
         // CR 605.3b: a mana ability doesn't use the stack.
         if ab.is_mana_ability() {

@@ -116,6 +116,9 @@ pub struct PlayerState {
     /// Combat phases this player skips this turn only ("... skips their
     /// next combat phase this turn"); cleared as the turn ends.
     pub skip_combat_this_turn: u8,
+    /// "Target player skips all combat phases of their next turn." (False
+    /// Peace): the turns of theirs to come it applies to, one each.
+    pub skip_combats_turns: u8,
     /// What this player skips each instance of this turn (Fatespinner):
     /// `FATE_SKIP_DRAW`, `FATE_SKIP_MAIN`, `FATE_SKIP_COMBAT`; cleared as
     /// the turn ends.

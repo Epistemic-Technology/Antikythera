@@ -1,0 +1,6 @@
+card "Lightning Rift" {
+  oracle_id ac3fb7ef-709c-40be-a75b-1b438708388d
+  cost {1}{R}
+  type Enchantment
+  triggered whenever a player cycles a card: you may pay {1}; if you do, deal 2 damage to any target
+}

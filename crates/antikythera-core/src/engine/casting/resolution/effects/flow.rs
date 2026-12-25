@@ -731,6 +731,16 @@ impl GameState {
         // Glory): waits for the extra turn this resolution created
         // last to begin.
         let turn = match self.pool.ability(ability) {
+            // "At the beginning of that combat" (World at War): waits for
+            // the combat phase this resolution added.
+            AbilityDef::Triggered(t)
+                if t.trigger
+                    == crate::card::TriggerSpec::ThatExtraTurnStep(
+                        crate::turn::Step::BeginningOfCombat,
+                    ) =>
+            {
+                crate::state::late_combat_anchor(self.late_combat_count)
+            }
             AbilityDef::Triggered(t)
                 if matches!(t.trigger, crate::card::TriggerSpec::ThatExtraTurnStep(_)) =>
             {

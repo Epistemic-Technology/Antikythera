@@ -1,0 +1,6 @@
+card "Opal Avenger" {
+  oracle_id 13a85c9f-f653-4d90-bea6-94022ee82527
+  cost {2}{W}
+  type Enchantment
+  triggered when your life 10 or less if this is enchantment: this becomes 3/5 Soldier creature indefinitely
+}

@@ -1,0 +1,59 @@
+# "The most common color among all permanents or a color tied for most
+# common": each permanent counts once for each of its colors (CR 105.2).
+
+scenario "Sulam Djinn: green most common, or tied" {
+  battlefield A: "Sulam Djinn"
+  battlefield B: "Hill Giant", "Goblin Piker", 2 "Mountain"
+  hand B: "Shock"
+  run_to turn 1 precombat_main
+  assert power "Sulam Djinn" 6
+  turn 1 postcombat_main B: cast "Shock" targeting "Goblin Piker"
+  run_to turn 1 end
+  assert power "Sulam Djinn" 4
+}
+
+scenario "Barrin's Unmaking: returns only a permanent of the most common color" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Goblin Piker", "Grizzly Bears"
+  hand A: "Barrin's Unmaking", "Barrin's Unmaking"
+  turn 1 precombat_main A: cast "Barrin's Unmaking" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Barrin's Unmaking" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Tsabo's Assassin: a tie for most common is enough" {
+  battlefield A: "Tsabo's Assassin"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Tsabo's Assassin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Tsabo's Assassin: another color isn't destroyed" {
+  battlefield A: "Tsabo's Assassin"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Llanowar Elves"
+  turn 1 A: activate "Tsabo's Assassin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Goham, Halam, Ruham and Zanam Djinn: each shrinks with its own color" {
+  battlefield A: "Goham Djinn", "Halam Djinn", "Ruham Djinn", "Zanam Djinn"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  # Red is on two permanents, the other colors on one.
+  assert power "Goham Djinn" 5
+  assert power "Halam Djinn" 4
+  assert power "Ruham Djinn" 5
+  assert power "Zanam Djinn" 5
+}
+
+scenario "Goham, Ruham and Zanam Djinn: tied for most common" {
+  battlefield A: "Goham Djinn", "Ruham Djinn", "Zanam Djinn"
+  run_to turn 1 precombat_main
+  assert power "Goham Djinn" 3
+  assert power "Ruham Djinn" 3
+  assert power "Zanam Djinn" 3
+}

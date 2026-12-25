@@ -1,0 +1,8 @@
+card "Tom Bombadil" {
+  oracle_id 89a2d5bc-df06-47e8-8b4a-6d1f0a63c78d
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — God Bard
+  pt 4/4
+  static as long as count 4 lore counters on Saga you control, this: has hexproof, indestructible
+  triggered once each turn whenever the final chapter ability of a saga you control resolves: reveal until Saga card; put that card onto battlefield and the rest on bottom of library random
+}
