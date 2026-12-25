@@ -1,0 +1,64 @@
+# Tokens created instead of others, or beside them (CR 614.1a), are created as
+# the effect says: "Anything else specified in the effect creating the tokens
+# (such as tapped, attacking, ...) still applies." (Jinnie Fay, Jetmir's
+# Second's, Chatterfang, Squirrel General's, and Holo-Engineer's rulings).
+
+scenario "Jinnie Fay: tokens created tapped and attacking are Dogs tapped and attacking" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Hero of Bladehold"
+  start turn 1 A precombat_main
+  answer A: yes
+  answer A: "2"
+  turn 1 A: attack "Hero of Bladehold"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dog"
+  assert battlefield A lacks "Soldier"
+  # Battle cry: 3, and two Dogs of 3 (+1 each if battle cry resolves last).
+  assert tapped all "Dog"
+}
+
+scenario "Chatterfang: Squirrels made with tapped and attacking tokens are tapped" {
+  battlefield A: "Chatterfang, Squirrel General", "Hero of Bladehold"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hero of Bladehold"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Squirrel"
+  assert tapped all "Squirrel"
+}
+
+scenario "Holo-Engineer: Illusions instead of tapped and attacking Soldiers are tapped" {
+  battlefield A: "Holo-Engineer", "Hero of Bladehold"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hero of Bladehold"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Illusion"
+  assert tapped all "Illusion"
+}
+
+# Generous Plunderer: "target opponent creates a tapped Treasure token".
+scenario "Academy Manufactor: one of each instead of a tapped Treasure, all tapped" {
+  battlefield A: "Generous Plunderer"
+  battlefield B: "Academy Manufactor"
+  start turn 1 A upkeep
+  answer A: yes
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Treasure"
+  assert untapped A "Treasure"
+  assert tapped B "Treasure"
+  assert battlefield B count 4
+  assert tapped "Clue"
+  assert tapped "Food"
+}
+
+# Sandstorm Crasher: "create a tapped and attacking token that's a copy of
+# target creature you control".
+scenario "Jinnie Fay: a Dog instead of a tapped and attacking copy is tapped" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Sandstorm Crasher", "Bear Cub"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sandstorm Crasher"
+  turn 1 A: trigger "Sandstorm Crasher" targeting "Bear Cub"
+  answer A: yes
+  answer A: "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dog"
+  assert tapped "Dog"
+}
