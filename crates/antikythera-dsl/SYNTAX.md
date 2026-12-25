@@ -732,8 +732,8 @@ battlefield.", Urban Retreat) is activated from the hand; the card is put
 onto the battlefield if it is still there.
 `mill 1 card`, `mill 4 cards` ("Mill a card", "Mill four cards", CR
 701.17a): the payer mills that many, payable only with that many cards in
-their library; a mana ability with it ("{T}, Mill a card: Add {C}.",
-Millikin) is planned with the others. `sacrifice green creature plus white
+their library; an ability with it is never a mana ability ("{T}, Mill a
+card: Add {C}.", Millikin; CR 605.1a), so paying doesn't activate it. `sacrifice green creature plus white
 creature plus blue creature` ("Sacrifice a green creature, a white
 creature, and a blue creature", Dragon's Herald), `sacrifice Swamp plus
 Forest` ("Sacrifice a Swamp and a Forest"), `sacrifice this plus creature

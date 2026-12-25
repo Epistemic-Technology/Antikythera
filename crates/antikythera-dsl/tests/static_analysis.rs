@@ -130,10 +130,25 @@ fn what_the_pool_stored_can_be_worked_out_again() {
 /// record it here.
 const MANA_DEEPER: &[&str] = &[];
 
+/// Those that add mana where `Effect::adds_mana` does look, but whose
+/// cost or effect moves a card to or from a library (CR 605.1a;
+/// `Cost::moves_library_card`, `Effect::moves_library_card`).
+const MANA_WITH_LIBRARY: &[&str] = &[
+    "Chromatic Sphere",
+    "Darkwater Egg",
+    "Deranged Assistant",
+    "Millikin",
+    "Mossfire Egg",
+    "Shadowblood Egg",
+    "Skycloud Egg",
+    "Sungrass Egg",
+];
+
 #[test]
 fn mana_deeper_inside_an_ability_is_as_recorded() {
     let pool = antikythera_dsl::builtin_pool();
     let mut found = BTreeSet::new();
+    let mut library = BTreeSet::new();
     for (name, a) in printed_on(&pool) {
         let AbilityDef::Activated(ab) = a else {
             continue;
@@ -143,9 +158,18 @@ fn mana_deeper_inside_an_ability_is_as_recorded() {
         // CR 605.1a: one with a target or a loyalty cost is never a mana
         // ability.
         if deep && ab.targets.is_empty() && !ab.is_loyalty() && !ab.is_mana_ability() {
-            found.insert(name);
+            if ab.effects.iter().any(Effect::adds_mana) {
+                library.insert(name);
+            } else {
+                found.insert(name);
+            }
         }
     }
+    assert_eq!(
+        library,
+        MANA_WITH_LIBRARY.iter().map(ToString::to_string).collect(),
+        "cards whose activated ability adds mana and moves a library card"
+    );
     let recorded: BTreeSet<String> = MANA_DEEPER.iter().map(ToString::to_string).collect();
     assert_eq!(
         found, recorded,

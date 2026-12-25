@@ -724,6 +724,8 @@ scenario "B106 Shadowblood Egg pays for a spell and draws" {
   hand A: "Terminate"
   battlefield A: "Shadowblood Egg", 2 "Forest"
   battlefield B: "Hill Giant"
+  turn 1 A: activate "Shadowblood Egg"
+  turn 1 A: wait
   turn 1 A: cast "Terminate" targeting "Hill Giant"
   run_to turn 1 begin_combat
   assert graveyard B contains "Hill Giant"

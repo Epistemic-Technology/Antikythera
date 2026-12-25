@@ -4378,10 +4378,6 @@ impl GameState {
             {
                 self.move_object(act.id, Zone::Exile, false);
             }
-            // "{T}, Mill a card: Add {C}." (CR 701.17a).
-            if act.mill > 0 {
-                self.mill(p, act.mill);
-            }
             if let Some((k, n)) = act.remove {
                 self.remove_counters(act.id, k, n);
             }

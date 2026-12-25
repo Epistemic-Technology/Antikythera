@@ -99,13 +99,12 @@ struct Made {
 
 /// Whether payment may apply `e`, an effect of a mana ability besides its
 /// mana, right after the mana: one that asks nothing and needs no target
-/// ("draw a card", "This land deals 1 damage to you", "If there are no
+/// ("you gain 1 life", "This land deals 1 damage to you", "If there are no
 /// depletion counters on this land, sacrifice it", a delayed trigger).
 fn rest_ok(e: &Effect) -> bool {
     match e {
         Effect::IfCondition(_, inner) => inner.iter().all(rest_ok),
-        Effect::DrawCards { .. }
-        | Effect::GainLife { .. }
+        Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::Delayed { .. }
         | Effect::DealDamage { .. }
@@ -195,8 +194,6 @@ pub(super) struct AbilityMana {
     /// Exile a card from your graveyard: Add one mana of any color."):
     /// the oldest that match, as when it is activated by hand.
     exile: bool,
-    /// "{T}, Mill a card: Add {C}." (Millikin): cards milled as a cost.
-    mill: u32,
     /// How many times it may be activated now.
     times: u8,
     /// The kinds each mana it adds may be.
@@ -232,7 +229,6 @@ pub(super) struct Activation {
     pub put: Option<(CounterKind, u32)>,
     pub rest: bool,
     pub exile: bool,
-    pub mill: u32,
     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
     /// abilities' included when `boosted`.
     pub mana: SmallVec<[Mana; 4]>,
@@ -423,7 +419,6 @@ impl GameState {
                 put: None,
                 rest: false,
                 exile: false,
-                mill: 0,
                 times: 1,
                 out: made,
                 tie,
@@ -1112,12 +1107,8 @@ impl GameState {
             // CR 701.61a: foraging exiles cards or sacrifices a Food, which
             // paying for a spell doesn't do on the way.
             || cost.forage
-            // "Mill a card" (CR 118.3): enough cards to mill. Sacrificing
-            // several permanents isn't planned.
-            || self.player(p).library.len() < cost.mill as usize
+            // Sacrificing several permanents isn't planned.
             || cost.sac_also.is_some()
-            || cost.exile_top > 0
-            || cost.bottom_this
             || cost.return_this
             || cost.energy_x
             // Likewise blighting, collecting evidence, beholding, and
@@ -1176,7 +1167,7 @@ impl GameState {
         };
         let sac = cost.sacrifice.is_some();
         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
-        let times = if cost.tap || sac || ab.once_ever || counters || once || cost.mill > 0 {
+        let times = if cost.tap || sac || ab.once_ever || counters || once {
             1
         } else {
             used.min(MAX_TIMES)
@@ -1218,7 +1209,7 @@ impl GameState {
             + 3 * req.total()
             + 2 * cost.life
             + u32::from(!cost.tap && !sac && req.total() == 0)
-            + 2 * u32::from(rest || counters || cost.exile_cards.is_some() || cost.mill > 0);
+            + 2 * u32::from(rest || counters || cost.exile_cards.is_some());
         Some(AbilityMana {
             id,
             ability: a,
@@ -1232,7 +1223,6 @@ impl GameState {
             put: cost.put_counters,
             rest,
             exile: cost.exile_cards.is_some(),
-            mill: cost.mill,
             times,
             out,
             tie,
@@ -1940,7 +1930,6 @@ fn matching(
             put: a.put,
             rest: a.rest,
             exile: a.exile,
-            mill: a.mill,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
             boosted: a.boosted,
             ask_from: a.ask_from,

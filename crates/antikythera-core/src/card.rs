@@ -15595,11 +15595,17 @@ impl ActivatedAbility {
         self.effects.contains(&Effect::BecomeSaddled)
     }
 
-    /// CR 605.1a: no targets, not a loyalty ability, and it could add
-    /// mana; it may do other things too ("Add {G}{G}. If there are no
-    /// depletion counters on this land, sacrifice it.").
+    /// CR 605.1a: no targets, not a loyalty ability, it could add mana,
+    /// and neither its cost (Millikin) nor its effect (Chromatic Sphere)
+    /// moves a card to or from a library; it may do other things too ("Add
+    /// {G}{G}. If there are no depletion counters on this land, sacrifice
+    /// it.").
     pub fn is_mana_ability(&self) -> bool {
-        self.targets.is_empty() && !self.is_loyalty() && self.effects.iter().any(Effect::adds_mana)
+        self.targets.is_empty()
+            && !self.is_loyalty()
+            && self.effects.iter().any(Effect::adds_mana)
+            && !self.cost.moves_library_card()
+            && !self.effects.iter().any(Effect::moves_library_card)
     }
 
     /// "{T}: Add {C}." written as an activated ability: a cost of {T}
