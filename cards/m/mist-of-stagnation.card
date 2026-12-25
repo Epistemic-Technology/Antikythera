@@ -1,0 +1,7 @@
+card "Mist of Stagnation" {
+  oracle_id e78673c4-a969-443f-b1a4-0eb37b8111af
+  cost {3}{U}{U}
+  type Enchantment
+  static permanent: has doesn't untap
+  triggered at beginning of each player's upkeep: that player procedure untaps per card in graveyard
+}

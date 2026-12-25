@@ -1,0 +1,13 @@
+card "Invasion of Arcavios // Invocation of the Founders" {
+  oracle_id 9794e31f-e73d-4aa0-a421-dc496080c987
+  layout transform
+  cost {3}{U}{U}
+  type Battle — Siege
+  defense 7
+  triggered when this enters: procedure search three zones
+  face "Invocation of the Founders" {
+    type Enchantment
+    color blue
+    triggered whenever you cast instant or sorcery spell from your hand: you may copy that spell new targets
+  }
+}

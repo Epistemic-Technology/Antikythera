@@ -1,0 +1,6 @@
+card "Evolving Door" {
+  oracle_id 30e4849e-c58c-4b65-9fb3-7aa40c944904
+  cost {2}{G}
+  type Artifact
+  activated {1}, {T}, sacrifice creature, sorcery: procedure search one more color
+}

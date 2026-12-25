@@ -228,6 +228,11 @@ pub const ROWS: &[Row] = &[
         effects: |_| vec![act(WholeAct::AnyGraveyardCreature, None)],
     },
     Row {
+        words: "creature from a graveyard",
+        text: "you put a creature card from a graveyard onto the battlefield under your control",
+        effects: |_| vec![act(WholeAct::AnyGraveyardCreature, None)],
+    },
+    Row {
         words: "color spared",
         text: "each player chooses a color. Then exile each permanent unless it's colorless or it's only the color its controller chose",
         effects: |_| vec![act(WholeAct::ColorSpared, None)],

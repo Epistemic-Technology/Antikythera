@@ -1,0 +1,6 @@
+card "Gruesome Menagerie" {
+  oracle_id f95fda8c-0737-447f-9212-1c459062b9e7
+  cost {3}{B}{B}
+  type Sorcery
+  spell: procedure return one two three
+}

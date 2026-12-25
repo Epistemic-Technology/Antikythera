@@ -1,0 +1,7 @@
+card "Bone Dancer" {
+  oracle_id 13b5c9ef-d0e3-453d-ae5e-8de4f310cc38
+  cost {1}{B}{B}
+  type Creature — Zombie
+  pt 2/2
+  triggered whenever this attacks and isn't blocked: you may procedure take their top creature card; if you do, this creature assigns no combat damage this turn
+}

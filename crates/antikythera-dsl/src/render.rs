@@ -36585,6 +36585,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             if *from == antikythera_core::card::SpellFrom::NotHand && *whose != Who::You {
                 return format!("{base} from anywhere other than their hand");
             }
+            // "Whenever a player casts a spell from their hand".
+            if *from == antikythera_core::card::SpellFrom::Hand && *whose != Who::You {
+                return format!("{base} from their hand");
+            }
             format!("{base}{}", spell_from_text(*from))
         }
         // "Whenever you cast a creature spell that doesn't share a creature
@@ -43296,6 +43300,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YourLibraryAtLeast(n) => {
             format!("you have {} or more cards in your library", number_word(*n))
         }
+        StaticCond::CreatureCardsAbove(0) => {
+            "this card is in your graveyard with a creature card directly above it".to_string()
+        }
+        StaticCond::CreatureCardsAbove(n) => format!(
+            "this card is in your graveyard with {} or more creature cards above it",
+            number_word(*n)
+        ),
         StaticCond::AnyGraveyardAtLeast { n, single: false } => {
             format!("a graveyard has {} or more cards in it", number_word(*n))
         }
@@ -45449,6 +45460,12 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
             "{cost}: Roll a d20. Activate only if this card is in your graveyard.\n{}",
             rows.sub(" this card from your graveyard ", " this card ")
         );
+    }
+    // "..., if this card is in your graveyard with a creature card directly
+    // above it, ... return this card to your hand." (Death Spark): where
+    // the card is has been said.
+    if text.has("if this card is in your graveyard with ") {
+        text = text.sub(" this card from your graveyard ", " this card ");
     }
     // "{2}{R}{G}, Discard this card: ... Shuffle this card into your
     // library from your graveyard, then draw a card." (Kogla and Yidaro):

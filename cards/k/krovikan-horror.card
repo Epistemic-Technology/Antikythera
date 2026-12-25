@@ -1,0 +1,8 @@
+card "Krovikan Horror" {
+  oracle_id a4c15223-784f-43a7-8626-30f96ccfdcaf
+  cost {3}{B}
+  type Creature — Horror Spirit
+  pt 2/2
+  triggered from graveyard at beginning of the end step if creature card directly above this: you may return this to hand
+  activated {1}, sacrifice creature: this deals 1 damage to any target
+}

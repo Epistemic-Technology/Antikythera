@@ -1,0 +1,7 @@
+card "Realmbreaker, the Invasion Tree" {
+  oracle_id 77398866-eebb-4091-b566-7726f8194a59
+  cost {3}
+  type Legendary Artifact
+  activated {2}, {T}: target opponent mills 3 cards; procedure take land from their graveyard
+  activated {10}, {T}, sacrifice this: search any number Praetor card to battlefield
+}
