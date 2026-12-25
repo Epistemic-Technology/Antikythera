@@ -254,6 +254,16 @@ pub(in crate::engine) struct Barred<'a> {
     pub leaving: &'a [ObjId],
 }
 
+/// The mana a source making `made` pays generic mana with. "One mana of any
+/// color" has a color whatever it pays (CR 106.1b): the first, as nothing
+/// that asks which was spent got to choose it (`pay_recorded`).
+pub(in crate::engine) const fn generic_mana(made: Mana) -> Mana {
+    match made {
+        Mana::Any => Mana::Colored(Color::White),
+        m => m,
+    }
+}
+
 #[allow(clippy::too_many_lines)] // one matching, kept in one place
 fn plain_payment_plan(
     sources: &[(ObjId, Mana)],
@@ -395,14 +405,7 @@ fn plain_payment_plan(
         }
         let (id, mana) = rest[0];
         rest.retain(|(s, _)| *s != id);
-        tapped.push((
-            id,
-            if mana == Mana::Any {
-                Mana::Colorless
-            } else {
-                mana
-            },
-        ));
+        tapped.push((id, generic_mana(mana)));
         generic -= 1;
     }
     Some(tapped)
@@ -3495,12 +3498,7 @@ impl GameState {
             let Some(&(_, made)) = sources.iter().find(|(s, _)| *s == c) else {
                 break;
             };
-            let mana = if made == Mana::Any {
-                Mana::Colorless
-            } else {
-                made
-            };
-            let one_tap: Sources = smallvec::smallvec![(c, mana)];
+            let one_tap: Sources = smallvec::smallvec![(c, generic_mana(made))];
             self.tap_for_plan(p, &one_tap);
         }
         self.pay(p, &req_of(generic));
@@ -3811,14 +3809,7 @@ impl GameState {
                     .characteristics(id)
                     .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow));
             if is_snow {
-                snow.push((
-                    id,
-                    if mana == Mana::Any {
-                        Mana::Colorless
-                    } else {
-                        mana
-                    },
-                ));
+                snow.push((id, generic_mana(mana)));
             }
         }
         if snow.len() < k {

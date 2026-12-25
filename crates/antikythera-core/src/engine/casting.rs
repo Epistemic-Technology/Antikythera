@@ -12,7 +12,7 @@ mod resolution;
 mod targets;
 mod ways;
 use costs::adjust_generic;
-pub(super) use payment::{Barred, Sources, leaves_as_cost, pool_unit_index};
+pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
 use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
 pub(super) use permissions::FreeUse;
 pub(super) use resolution::{EffectCtx, Idle};

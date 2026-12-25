@@ -1924,8 +1924,7 @@ fn matching(
                 some_mana(if k & n != 0 { k & n } else { n })
             }
             None => match u.from {
-                From::Plain(i) if plain[i].first == Mana::Any => Mana::Colorless,
-                From::Plain(i) => plain[i].first,
+                From::Plain(i) => super::casting::generic_mana(plain[i].first),
                 _ => some_mana(u.kinds),
             },
         }
