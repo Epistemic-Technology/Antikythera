@@ -60,10 +60,10 @@ what to build next.
 8. Keywords granted to spells as they are cast or to the next spell (15; keyword mechanics)
 9. Random choices (15; choices and randomness)
 10. Another player making the choice an effect needs (15; choices and randomness)
-11. Draws replaced by an effect (14; replacement and prevention)
+11. Draws replaced by an effect (7; replacement and prevention)
 12. Counters of any kind moved, chosen, copied or counted by kind (14; counters and tokens)
 13. Cost changes by a count, a target or a property the cost modifier can't take (13; casting and costs)
-14. Damage triggers with a filter on the source, the recipient or the batch (13; triggered abilities)
+14. Damage triggers with a filter on the source, the recipient or the batch (11; triggered abilities)
 15. One-off trigger events and conditions (13; triggered abilities)
 16. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
 17. Counts of this turn's tallies (13; counts, conditions and one-off effects)
@@ -504,19 +504,18 @@ what to build next.
   Avatar Roku, Firebender; Cunning Rhetoric; Combat
   Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [13] (`whenever this deals combat damage to one or more blocking creature`
+  [11] (`whenever this deals combat damage to one or more blocking creature`
   exists now: a batch to creatures matching a filter; so does `deals damage
   to opponent or battle`, noncombat only in use.) Noncombat damage; damage by a spell as the source, or by one of two
-  listed kinds; a source of a chosen color; a red source, batched; the first
+  listed kinds; the first
   time each turn; damage "to one or more creatures" as one event; to blocking
   creatures, to "a player or planeswalker", to a battle; a creature dealt
   damage by equipped creature dies; "those creatures" after combat damage.
-  Cards: Smaug the Impenetrable; Tephraderm; Raphael, Tag Team Tough; The Red
-  Terror; Unscythe, Killer of Kings; Heroes in a Half Shell; Spiritualize;
+  Cards: Smaug the Impenetrable; Tephraderm; Raphael, Tag Team Tough;
+  Unscythe, Killer of Kings; Heroes in a Half Shell; Spiritualize;
   Rampaging Raptor (combat damage to an opponent,
   with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
-  damage to a player or battle"); Circle of Affliction ("a source of the
-  chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
+  damage to a player or battle"); Vengeful Pharaoh ("combat damage is
   dealt to you or a planeswalker you control", from the graveyard); Flame Channeler // Embodiment
   of Flame (a spell as the source).
 - **One-off trigger events and conditions.** [13] Each card needs its own
@@ -680,28 +679,22 @@ what to build next.
 
 ## Replacement and prevention
 
-- **Draws replaced by an effect.** [14] "If you would draw a card, instead
-  ..." with an arbitrary effect (a reveal-until, a search, an exile), and draw
-  replacements beyond the controller's plain draw: an opponent's, any
-  player's, a target or triggering player's draw, and optional or conditional
-  ones. Cards: Ormos, Archive Keeper; Words of Wilding; Words of Worship;
-  Forbidden Crypt; Hullbreacher (an opponent's draw); Alms Collector (an
-  opponent's draw); Reed Richards, Smartest Man; River Song; Unpredictable
-  Cyclone; Abundance (a reveal-until, optional); Zur's Weirding (any player);
-  Urabrask, Heretic Praetor; Uba Mask; Shared Fate. For another player's
-  draw, `Replacement::DrawEffects` runs its effects with the replacement's
-  controller as `ctx.controller` and doesn't set the drawing player as
-  `trigger_player`, so "that player exiles" has no player to read; Uba Mask
-  also needs a per-turn play permission for the cards it exiled.
-- **Prevention with a variable amount or a branch on the source.** [10] An
+- **Draws replaced by an effect.** [7] Another player's and any player's
+  draws, a one-shot "the next time" and "that player" (the one who would draw)
+  are in. Left: a permission for each player to play the cards they exiled
+  (Uba Mask, Shared Fate); a draw caused by a cycling ability as an event
+  (Unpredictable Cyclone); "the first time you would draw each turn" beside the
+  draw-step exception (Reed Richards); a cost of cards with different names
+  (Ormos). Cards: Ormos, Archive Keeper; Alms Collector; Reed Richards,
+  Smartest Man; River Song; Unpredictable Cyclone; Uba Mask; Shared Fate.
+- **Prevention with a variable amount or a branch on the source.** [8] An
   amount of damage prevented that comes from a count (age counters), "prevent
   half" or "all but 1" of the damage, a branch on what the source is, and
   damage redirected to the source's controller. Cards: Comeuppance;
   Shadowbane; Silhouette; Scars of the Veteran;
   Captain's Maneuver; Harsh Judgment (redirected to the source's controller);
   Reverberation (redirected to the source's controller); Cover of Winter (age
-  counters); Hyperion, Supreme Hero (half or all but 1); Dark Sphere (half or
-  all but 1).
+  counters).
 - **Replacements on events the engine does not replace yet.** [4] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
@@ -723,21 +716,19 @@ what to build next.
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
-- **Damage sources named as Oracle names them.** [6] *(wording)* "A white
+- **Damage sources named as Oracle names them.** [3] *(wording)* "A white
   source" is printed "a white permanent"; spell sources and "creature sources"
-  of damage do not print as Oracle has them. Cards: Sphere of Reason (colored
-  source); Sphere of Truth (colored source); Sphere of Duty (colored source);
+  of damage do not print as Oracle has them. Cards:
   Martyrs of Korlis (colored source); Energy Storm (spell sources); Absorbing
   Man and Titania ("creature sources").
-- **Token-creation replacements.** [5] Replacing or adding to the tokens an
-  effect would create: by token name, for any player, with an optional choice
-  of what is created instead, or changing who controls the token. Cards:
-  Bilbo, Fellow Conspirator (a named token); Fisher's Talent (a named token);
-  Primal Vigor (any player's tokens); Jinnie Fay, Jetmir's Second (optional,
-  one of two other kinds); Crafty Cutpurse ("is created under your control
-  instead": a controller change on `Proposed` token creation, which must
-  come before the other token replacements the new controller's effects
-  then apply, CR 616.1; today's fixed order would get that wrong).
+- **Token-creation replacements.** [2] By subtype, for any player's tokens and
+  with an optional choice of two are in. Left: changing who controls the token.
+  Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
+  may reveal it if it's a land card" and what follows); Crafty Cutpurse ("is
+  created under your control instead": a controller change on `Proposed` token
+  creation, which must come before the other token replacements the new
+  controller's effects then apply, CR 616.1; today's fixed order would get that
+  wrong).
 - **A count of what was paid or sacrificed as the permanent entered.** [5] "As
   this enters, sacrifice any number of" creatures or lands, or pay life as it
   enters, with the count used by the card. Cards: Wood Elemental; Dracoplasm;
@@ -756,12 +747,9 @@ what to build next.
   your own graveyard is in: `as this enters exile instant or sorcery card
   from your graveyard`; left: from any graveyard, and becoming a copy of the
   card). Cards: Dermotaxi.
-- **Optional replacements on a static or a group.** [2] A "you may ...
-  instead" on a static replacement or one that covers a group, including the
-  choice between two tokens. Cards: Abundance; Jinnie Fay, Jetmir's Second.
-- **A replacement on where a spell goes after it is cast or resolves.** [2]
+- **A replacement on where a spell goes after it is cast or resolves.** [1]
   A permission's `bottom instead` is in (Quintorius, Loremaster). Cards:
-  Feather, the Redeemed (exile a spell as it resolves); Soulfire Grand Master
+  Soulfire Grand Master
   (the next time, the spell goes to hand).
 - **Damage replacements from a source filter that can't be named.** [1] "That
   much damage plus N" from "a red or artifact source" or "a Lizard, Mouse,
@@ -1366,10 +1354,6 @@ what to build next.
   own `it` works. Cards: The Aesir Escape Valhalla.
 - **Transform as a lose-the-game replacement.** [1] Losing the game replaced
   by transforming the permanent. Cards: Enduring Angel // Angelic Enforcer.
-- **Its own damage this turn.** [1] A count of the damage the permanent itself
-  has dealt this turn (the state keeps only whether an object dealt damage,
-  `dealt_damage_this_turn`, not how much). Cards: Chandra, Fire of Kaladesh //
-  Chandra, Roaring Flame.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
 - **A granted cast ability.** [1] Cards: Monk Class.
@@ -1381,8 +1365,7 @@ what to build next.
   "that turn's end step" of the extra turn ("At the beginning of that turn's
   end step, you lose the game."), and "during that turn" effects carried by
   the extra turn. Cards: Warrior's Oath; Final Fortune; Last Chance.
-- **"Skip your draw step".** [2] Cards: Damia, Sage of Stone; Island
-  Sanctuary.
+- **"Skip your draw step".** [1] Cards: Island Sanctuary.
 - **A payment window before a future step.** [3] A player may pay before a
   later step to avoid a delayed effect. Cards: Quenchable Fire; Nafs Asp;
   Sabertooth Cobra.

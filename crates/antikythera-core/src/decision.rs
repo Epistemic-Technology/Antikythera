@@ -277,6 +277,10 @@ pub enum Choice {
     /// flashback; `Choice::Cast`): the player chooses which (CR 601.2b,
     /// 601.3).
     CastPermitted(ObjId),
+    /// Cast a card from a graveyard for a flashback cost given to it
+    /// (Snapcaster Mage) when it has flashback of its own (`Choice::Cast`):
+    /// the player chooses any of its flashback costs (CR 702.34a).
+    CastFlashback(ObjId),
     /// Cast a card from hand without paying its mana cost, by a static
     /// permission (`AbilityDef::CastFree`: Omniscience).
     CastFree(ObjId),
@@ -358,6 +362,7 @@ impl Choice {
             | Choice::CastDash(id)
             | Choice::CastWarp(id)
             | Choice::CastPermitted(id)
+            | Choice::CastFlashback(id)
             | Choice::CastFree(id)
             | Choice::CastSneak(id)
             | Choice::CastImpending(id)
@@ -492,6 +497,9 @@ impl Choice {
             Choice::CastDash(id) => format!("cast {} for its dash cost", name(id)),
             Choice::CastWarp(id) => format!("cast {} for its warp cost", name(id)),
             Choice::CastPermitted(id) => format!("cast {} by a permission", name(id)),
+            Choice::CastFlashback(id) => {
+                format!("cast {} for the flashback cost given to it", name(id))
+            }
             Choice::CastFree(id) => format!("cast {} without paying its mana cost", name(id)),
             Choice::CastSneak(id) => format!("cast {} for its sneak cost", name(id)),
             Choice::CastImpending(id) => format!("cast {} for its impending cost", name(id)),

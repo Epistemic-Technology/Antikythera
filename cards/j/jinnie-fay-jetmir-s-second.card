@@ -1,0 +1,7 @@
+card "Jinnie Fay, Jetmir's Second" {
+  oracle_id 61fbaaf2-4286-4e9a-b9cb-aa31262b596a
+  cost {R/G}{G}{G/W}
+  type Legendary Creature — Elf Druid
+  pt 3/3
+  replace tokens you create: may that many "2/2 green Cat creature with haste" or that many "3/1 green Dog creature with vigilance"
+}

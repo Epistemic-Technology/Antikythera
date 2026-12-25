@@ -439,6 +439,13 @@ impl GameState {
             // "Until end of turn, if target player would draw a card"
             // (Plagiarize).
             Replaces::Draw {
+                target: Some(crate::card::DRAW_THAT_PLAYER),
+                ..
+            } => match ctx.trigger_player {
+                Some(p) => Some(Target::Player(p)),
+                None => return,
+            },
+            Replaces::Draw {
                 target: Some(i), ..
             } => {
                 let i = usize::from(*i);
@@ -503,7 +510,10 @@ impl GameState {
                 ..
             } => ctx.x,
             Replacement::Redirect { next: Some(n), .. } => n,
-            Replacement::PreventNextTime | Replacement::DestroyNextTime => 1,
+            Replacement::PreventNextTime
+            | Replacement::PreventHalfDownNextTime
+            | Replacement::DestroyNextTime => 1,
+            _ if matches!(r.replaces, Replaces::Draw { next: true, .. }) => 1,
             _ => 0,
         };
         let remaining = share.unwrap_or(remaining);

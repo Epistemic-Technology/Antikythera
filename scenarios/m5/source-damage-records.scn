@@ -1,0 +1,147 @@
+// Damage by a source of a colour, and the damage a source dealt this turn.
+
+scenario "Sphere of Duty: a green source deals 2 less, a red one all of it" {
+  battlefield A: "Sphere of Duty"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "Dark Sphere: half of 3, rounded down, is prevented" {
+  battlefield A: "Dark Sphere"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: activate "Dark Sphere"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "The Red Terror: one counter for one source's damage to several" {
+  battlefield A: "The Red Terror", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Pyroclasm"
+  turn 1 precombat_main A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert counters "The Red Terror" +1/+1 1
+}
+
+scenario "Feather: the spell comes back at the next end step" {
+  battlefield A: "Feather, the Redeemed", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile A contains "Giant Growth"
+  run_to turn 2 upkeep
+  assert hand A contains "Giant Growth"
+}
+
+scenario "Feather: a spell that targets another player's creature goes to the graveyard" {
+  battlefield A: "Feather, the Redeemed", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Giant Growth"
+}
+
+scenario "Chandra, Fire of Kaladesh: three damage in a turn transforms her" {
+  battlefield A: "Chandra, Fire of Kaladesh", 3 "Mountain"
+  hand A: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Chandra, Fire of Kaladesh" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Chandra, Fire of Kaladesh" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Chandra, Fire of Kaladesh" targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert battlefield A contains "Chandra, Roaring Flame"
+}
+
+scenario "Chandra, Fire of Kaladesh: two damage doesn't transform her" {
+  battlefield A: "Chandra, Fire of Kaladesh", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Chandra, Fire of Kaladesh" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Chandra, Fire of Kaladesh" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert battlefield A contains "Chandra, Fire of Kaladesh"
+}
+
+scenario "Stranglehold: an opponent's search finds nothing" {
+  battlefield A: "Stranglehold", "Forest"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  library B: "Forest", "Forest", "Forest"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Rampant Growth"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Forest"
+}
+
+scenario "Feather: an opponent's card goes to its owner's graveyard" {
+  battlefield A: "Feather, the Redeemed", "Nightveil Specter", "Forest"
+  library B: "Giant Growth"
+  turn 1 A: attack "Nightveil Specter"
+  turn 1 postcombat_main A: cast "Giant Growth" targeting "Nightveil Specter"
+  run_to turn 1 end
+  assert power "Nightveil Specter" 5
+  assert graveyard B contains "Giant Growth"
+  assert exile B lacks "Giant Growth"
+}
+
+scenario "Feather: gone before the end step, the spell still comes back" {
+  battlefield A: "Feather, the Redeemed", "Grizzly Bears", "Forest", 3 "Swamp"
+  hand A: "Giant Growth", "Murder"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Murder" targeting "Feather, the Redeemed"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Feather, the Redeemed"
+  assert exile A lacks "Giant Growth"
+  assert hand A contains "Giant Growth"
+}
+
+scenario "Stranglehold: your own search finds a land" {
+  battlefield A: "Stranglehold", 2 "Forest"
+  hand A: "Rampant Growth"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 precombat_main A: cast "Rampant Growth"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Forest"
+}
+
+scenario "Stranglehold: an opponent's extra turn is skipped" {
+  battlefield A: "Stranglehold"
+  battlefield B: 5 "Island"
+  hand B: "Time Warp"
+  library A: "Forest", "Forest"
+  library B: "Swamp", "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Time Warp" targeting player B
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "Stranglehold: your own extra turn is taken" {
+  battlefield A: "Stranglehold", 5 "Island"
+  hand A: "Time Warp"
+  library A: "Forest", "Forest"
+  library B: "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Time Warp" targeting player A
+  run_to turn 2 precombat_main
+  assert hand A count 1
+  assert hand B count 0
+}

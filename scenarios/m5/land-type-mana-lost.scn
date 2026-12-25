@@ -1,0 +1,39 @@
+# CR 305.6, 613.1f: a basic land type's "{T}: Add {G}" is an ability, so an
+# effect that removes all abilities removes it; the land type stays.
+
+scenario "Dryad Arbor under Dress Down has no mana ability; it stays a Forest" {
+  battlefield A: "Dryad Arbor"
+  battlefield B: "Dress Down"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Dryad Arbor" forest
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Dryad Arbor under Humility has no mana ability" {
+  battlefield A: "Dryad Arbor"
+  battlefield B: "Humility"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+}
+
+scenario "A Forest that is no creature taps for {G} under Humility" {
+  battlefield B: "Forest", "Humility"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 end
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Dryad Arbor taps for {G}" {
+  battlefield A: "Dryad Arbor"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}

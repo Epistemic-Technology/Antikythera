@@ -1,0 +1,6 @@
+card "Words of Worship" {
+  oracle_id f1fad5ab-d087-4912-b1b9-42733fa34707
+  cost {2}{W}
+  type Enchantment
+  activated {1}: this turn, replace next you draw: effects late { you gain 5 life }
+}

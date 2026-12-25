@@ -1,0 +1,6 @@
+card "Sphere of Duty" {
+  oracle_id c1612eef-5059-46fd-a5fd-c8ebf6779a6e
+  cost {3}{W}
+  type Enchantment
+  replace damage from source green to you: prevent next 2
+}

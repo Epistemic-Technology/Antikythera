@@ -597,7 +597,9 @@ impl GameState {
             return None;
         }
         let def = b.def;
-        if b.flashback && def.flashback.is_none() && b.alt == AltCast::None {
+        if b.flashback
+            && (def.flashback.is_none() && b.alt == AltCast::None || b.alt == AltCast::Flashback)
+        {
             return self.granted_flashback(b.id).and_then(GrantCost::fixed);
         }
         match b.alt {
@@ -703,6 +705,25 @@ impl GameState {
                 && self.sneak_castable(p, def, id, sources)
             {
                 options.push(Choice::CastSneak(id));
+            }
+            // CR 702.34a: a card with flashback of its own, for the granted
+            // cost instead; its own is listed by `priority_options`.
+            if def.flashback.is_some()
+                && !options.contains(&Choice::CastFlashback(id))
+                && let Some(cost) = self.granted_flashback(id)
+                && (cost.fixed().is_some() || !def.no_mana_cost)
+                && self.granted_castable(
+                    p,
+                    &CostBasis {
+                        flashback: true,
+                        ..self.offer_basis(p, id, def, AltCast::Flashback)
+                    },
+                    sorcery_timing,
+                    sources,
+                    changers,
+                )
+            {
+                options.push(Choice::CastFlashback(id));
             }
             // CR 702.34a: cast with flashback, for the granted cost.
             if def.flashback.is_none()
@@ -1025,10 +1046,7 @@ impl GameState {
                     p,
                     sources,
                     &self.activation_mana(id, ab, p),
-                    Spend::Ability(
-                        self.characteristics(id).as_ref(),
-                        crate::card::SpendWays::of_ability(ab),
-                    ),
+                    Spend::Ability(self.characteristics(id).as_ref(), self.ability_ways(id, ab)),
                 )
                 && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
             {
@@ -1176,7 +1194,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
@@ -1243,7 +1261,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)

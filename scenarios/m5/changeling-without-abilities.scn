@@ -1,0 +1,51 @@
+# Changeling's types apply in layer 4, the loss of all abilities in layer 6
+# (CR 613.1d, 613.1f): the permanent stays every creature type (its cards'
+# rulings), though it no longer has changeling.
+
+scenario "Chomping Changeling: a Goblin in the library, and on the battlefield even without abilities" {
+  # Rulings: "It functions in all zones"; "If an effect causes a creature with
+  # changeling to lose all abilities, it will remain all creature types."
+  battlefield A: 6 "Mountain", "Goblin King"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Matron"
+  hand B: "Merfolk Trickster"
+  library A: "Hill Giant", "Chomping Changeling", "Forest"
+  battlefield A: "Chomping Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: choose "Chomping Changeling"
+  turn 1 A: wait
+  turn 1 A: check pt "Chomping Changeling" 2 3
+  turn 1 begin_combat B: cast "Merfolk Trickster"
+  turn 1 B: trigger "Merfolk Trickster" targeting "Chomping Changeling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chomping Changeling"
+  assert has not "Chomping Changeling" changeling
+  assert is "Chomping Changeling" Goblin
+  assert is "Chomping Changeling" Merfolk
+  assert pt "Chomping Changeling" 2 3
+}
+
+scenario "changeling type kept when all abilities are lost" {
+  battlefield A: "Mothdust Changeling", "Goblin King"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  start turn 1 A precombat_main
+  turn 1 B: wait
+  turn 1 begin_combat B: cast "Merfolk Trickster"
+  turn 1 B: trigger "Merfolk Trickster" targeting "Mothdust Changeling"
+  run_to turn 1 postcombat_main
+  assert is "Mothdust Changeling" Goblin
+}
+
+# "loses all abilities and is a green Elk creature" sets the type in layer 4,
+# after changeling's (CR 205.1b, 613.7).
+scenario "Kenrith's Transformation on Mothdust Changeling: only an Elk" {
+  battlefield A: "Mothdust Changeling", 2 "Forest"
+  hand A: "Kenrith's Transformation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kenrith's Transformation" targeting "Mothdust Changeling"
+  run_to turn 1 postcombat_main
+  assert is "Mothdust Changeling" Elk
+  assert is not "Mothdust Changeling" Goblin
+}

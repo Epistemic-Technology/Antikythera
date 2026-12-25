@@ -4937,6 +4937,7 @@ impl Compiler<'_> {
             StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
             StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
             StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::SourceDamagedThisTurn(n) => StaticCondition::SourceDamagedThisTurn(*n),
             StaticCond::HostCombatDamagedCreature { not: false } => {
                 StaticCondition::HostCombatDamagedCreature
             }
@@ -6362,7 +6363,22 @@ impl Compiler<'_> {
                     base = rest;
                 }
                 let cond = self.instead_cond(cond);
-                out.push(CoreEffect::Instead { cond, base, alt });
+                // "you may pay {G/W}. If you do, put a +1/+1 counter on it.
+                // If it's a Unicorn, put two +1/+1 counters on it instead."
+                // (Emiel the Blessed; CR 608.2c): what is replaced happens
+                // only "if you do", and so does what replaces it.
+                if let [CoreEffect::IfYouDo(inner)] = base.as_mut_slice()
+                    && !matches!(alt.first(), Some(CoreEffect::IfYouDo(_)))
+                {
+                    let base = std::mem::take(inner);
+                    out.push(CoreEffect::IfYouDo(vec![CoreEffect::Instead {
+                        cond,
+                        base,
+                        alt,
+                    }]));
+                } else {
+                    out.push(CoreEffect::Instead { cond, base, alt });
+                }
                 continue;
             }
             // "Until the end of your next turn, whenever ...": a delayed
@@ -10553,6 +10569,10 @@ impl Compiler<'_> {
                     }
                     out.push(CoreEffect::CreateReplacement(compiled));
                     out.push(CoreEffect::CreateReplacement(players));
+                } else if matches!(rep.event, crate::ast::Replaces::Draw { next: true, .. })
+                    && rep.then.is_empty()
+                {
+                    return self.err("`replace next ... draw` takes `effects { ... }`");
                 } else {
                     out.push(CoreEffect::CreateReplacement(compiled));
                 }
@@ -10974,6 +10994,21 @@ impl Compiler<'_> {
                     own: *own,
                     lock: *lock,
                 });
+            }
+            Effect::RevealDrawOrPay { life } => {
+                out.push(CoreEffect::RevealDrawOrPay { life: *life });
+            }
+            Effect::ExileOnResolve { what, then } => {
+                let what = r(*what);
+                match self.sentences(then)?.as_slice() {
+                    [CoreEffect::Delayed { ability, .. }] => {
+                        out.push(CoreEffect::ExileOnResolve {
+                            what,
+                            then: *ability,
+                        });
+                    }
+                    _ => return self.err("`as it resolves then` takes one `delayed` effect"),
+                }
             }
             Effect::PlotOnResolve { what } => {
                 out.push(CoreEffect::PlotOnResolve { what: r(*what) });
@@ -12893,7 +12928,9 @@ impl Compiler<'_> {
                 library_empty,
                 except_first,
                 target,
+                next,
             } => CoreReplaces::Draw {
+                next: *next,
                 whose: *whose,
                 library_empty: *library_empty,
                 except_first: *except_first,
@@ -12925,7 +12962,7 @@ impl Compiler<'_> {
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FlipCoins => CoreReplaces::FlipCoins,
             Replaces::Proliferate => CoreReplaces::Proliferate,
-            Replaces::BeginExtraTurn => CoreReplaces::BeginExtraTurn,
+            Replaces::BeginExtraTurn { whose } => CoreReplaces::BeginExtraTurn { whose: *whose },
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
                 objects: false,
@@ -12939,13 +12976,16 @@ impl Compiler<'_> {
                 effect,
                 artifact,
                 you,
-                treasure,
+                kind,
+                one: _,
+                any,
             } => CoreReplaces::CreateTokens {
                 creature: *creature,
                 effect: *effect,
                 artifact: *artifact,
                 you: *you,
-                treasure: *treasure,
+                kind: *kind,
+                any: *any,
             },
             Replaces::PlusCounters {
                 on, you, modular, ..
@@ -12981,7 +13021,10 @@ impl Compiler<'_> {
         {
             use antikythera_core::card::Replacement as O;
             let ok = match replacement {
-                O::TripleToThat | O::PreventAllBut(_) | O::PreventHalfUp => {
+                O::TripleToThat
+                | O::PreventAllBut(_)
+                | O::PreventHalfUp
+                | O::PreventHalfDownNextTime => {
                     matches!(replaces, CoreReplaces::Damage { .. })
                 }
                 // "they put half that many of each of those kinds of
@@ -13062,6 +13105,21 @@ impl Compiler<'_> {
                 *t = found;
             }
         }
+        // `may that many "A" or that many "B"` (Jinnie Fay).
+        if let antikythera_core::card::Replacement::TokensInsteadChoice { tokens } =
+            &mut replacement
+        {
+            let names = r.token.as_deref().unwrap_or_default().split('\n');
+            for (t, name) in tokens.iter_mut().zip(names) {
+                let Some(found) = self.pool.lookup(name) else {
+                    return self.err(format!("unknown token \"{name}\""));
+                };
+                *t = found;
+            }
+            if !r.may {
+                return self.err("`that many ... or that many ...` is an optional replacement: write `may` before it");
+            }
+        }
         // `with count equal power +1/+1 counters and as Mutant` (Master
         // Biomancer): the subtype's name.
         if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
@@ -13085,6 +13143,7 @@ impl Compiler<'_> {
                 replacement,
                 antikythera_core::card::Replacement::PreventNext(_)
                     | antikythera_core::card::Replacement::DrawEffects { late: false }
+                    | antikythera_core::card::Replacement::TokensInsteadChoice { .. }
                     | antikythera_core::card::Replacement::IntoLibrary { top: true }
             )
         {

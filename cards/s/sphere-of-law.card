@@ -1,0 +1,6 @@
+card "Sphere of Law" {
+  oracle_id a8da7c57-c60f-42b1-b611-64a0a43295f2
+  cost {3}{W}
+  type Enchantment
+  replace damage from source red permanent to you: prevent next 2
+}

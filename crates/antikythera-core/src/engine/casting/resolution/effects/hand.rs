@@ -722,7 +722,7 @@ impl GameState {
                 .iter()
                 .filter(|id| {
                     filter.as_ref().is_none_or(|f| {
-                        let c = self.base_characteristics(&self.objects[**id]);
+                        let c = self.zone_characteristics(**id, &self.objects[**id]);
                         f.matches(**id, p, &c, None, None) && self.status_ok(f, **id)
                     })
                 })
@@ -741,7 +741,7 @@ impl GameState {
                     .iter()
                     .filter(|id| !chosen.contains(id))
                     .filter(|id| {
-                        let c = st.base_characteristics(&st.objects[**id]);
+                        let c = st.zone_characteristics(**id, &st.objects[**id]);
                         f.matches(**id, p, &c, None, None) && st.status_ok(f, **id)
                     })
                     .map(|id| Choice::Discard {
@@ -1054,7 +1054,7 @@ impl GameState {
                 .iter()
                 .filter(|id| {
                     filter.is_none_or(|f| {
-                        let c = self.base_characteristics(&self.objects[**id]);
+                        let c = self.zone_characteristics(**id, &self.objects[**id]);
                         f.matches(**id, p, &c, None, None)
                     })
                 })
