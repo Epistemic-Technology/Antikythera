@@ -482,7 +482,7 @@ impl GameState {
                 .iter()
                 .filter_map(|t| match t {
                     Target::Object(id) => Some(*id),
-                    _ => None,
+                    Target::Player(_) => None,
                 })
                 .filter(|id| {
                     // A token isn't kept in a library (CR 111.7).

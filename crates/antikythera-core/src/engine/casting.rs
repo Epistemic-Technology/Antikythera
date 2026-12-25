@@ -6732,14 +6732,14 @@ impl GameState {
                         // cost can't also be sacrificed for its mana.
                         if ab.cost.gives_up_chosen()
                             && req.total() > 0
-                            && c.iter().any(|x| self.leaves_for_mana(*x))
+                            && c.iter().any(|cand| self.leaves_for_mana(*cand))
                         {
                             let own = without(sources, &[id]);
                             let srcs = if ab.cost.tap { &own } else { sources };
                             let all = c.clone();
-                            c.retain(|x| {
-                                let n = ab.cost.chosen_count();
-                                self.cost_reserve(&all, n, Some(*x), |keep| {
+                            c.retain(|cand| {
+                                let count = ab.cost.chosen_count();
+                                self.cost_reserve(&all, count, Some(*cand), |keep| {
                                     let srcs = self.without_leaving(srcs, keep);
                                     let barred = Barred {
                                         source: Some(id),
