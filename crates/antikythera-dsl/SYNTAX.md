@@ -3256,8 +3256,8 @@ planeswalker.
 
 ### Filters
 
-A subtype is capitalized and singular (`Elf`, `Plains`; a plural in "s"
-is read as its singular). A word that is no subtype of CR 205.3 (`Elves`,
+A subtype is capitalized and singular (`Elf`, `Plains`, `Time Lord`; a
+plural in "s" is read as its singular). A word that is no subtype of CR 205.3 (`Elves`,
 `Plain`) is refused with the nearest one: `src/subtypes.rs` lists them,
 and a new set's are added there.
 
