@@ -260,6 +260,7 @@ const READS: &[(&str, &[(&str, &str)])] = &[
             ("StaticCondition", "ExiledWith"),
             ("StaticCondition", "EverExiledWith"),
             ("StaticCondition", "TypesExiledWith"),
+            ("StaticCondition", "ManaValuesExiledWith"),
             ("StaticCondition", "ExiledWithShareType"),
             ("Modification", "ExiledKeywords"),
             ("Modification", "ExiledCreatureKeywords"),

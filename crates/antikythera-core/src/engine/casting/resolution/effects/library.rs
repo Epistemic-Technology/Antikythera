@@ -2144,6 +2144,7 @@ impl GameState {
                 // "Shuffle the chosen cards into your library": a card from
                 // the graveyard is put there; the shuffle follows.
                 SearchTo::Library => {
+                    ctx.created = Some(id);
                     if self
                         .objects
                         .get(id)

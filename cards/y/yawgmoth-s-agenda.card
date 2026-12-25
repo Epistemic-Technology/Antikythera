@@ -1,0 +1,8 @@
+card "Yawgmoth's Agenda" {
+  oracle_id 72177c93-ed1f-47bd-99a6-ad229a292d46
+  cost {3}{B}{B}
+  type Enchantment
+  you can't cast more than one spell each turn
+  static card in your graveyard: has play split
+  replace card put into your graveyard: exile
+}

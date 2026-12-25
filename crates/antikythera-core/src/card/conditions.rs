@@ -534,6 +534,9 @@ pub enum StaticCondition {
     /// "there are four or more card types among cards exiled with this
     /// creature".
     TypesExiledWith(u32),
+    /// "Cards with five or more different mana values are exiled with
+    /// Azor's Gateway." (CR 202.3, 607.2a).
+    ManaValuesExiledWith(u32),
     /// "all cards exiled with this Saga share a card type" (All Good
     /// Things...): one card type common to every card exiled with the
     /// source; true with one card, and with none (vacuously, per the
@@ -927,6 +930,7 @@ impl StaticCondition {
                         | StaticCondition::ExiledWith(_)
                         | StaticCondition::EverExiledWith(_)
                         | StaticCondition::TypesExiledWith(_)
+                        | StaticCondition::ManaValuesExiledWith(_)
                         | StaticCondition::ExiledWithShareType
                 )
             },

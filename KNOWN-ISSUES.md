@@ -490,12 +490,6 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
-- **A multi-card return from a graveyard to the battlefield moves the cards
-  one at a time.** An Aura chosen later in the same effect could attach to a
-  creature returned earlier in it, which CR 303.4f forbids (they enter
-  together). No card with a file reaches this; Eerie Ultimatum waits on
-  it. Backlog: "Graveyard returns of new shapes" in [Zones, digs and
-  searches](docs/coverage-backlog.md#zones-digs-and-searches).
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so

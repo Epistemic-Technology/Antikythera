@@ -2252,6 +2252,10 @@ impl Fmt {
                     s.push_str(" by discarding");
                 } else if *cost == AmongCost::Energy {
                     s.push_str(" by paying energy");
+                } else if *cost == AmongCost::Life {
+                    s.push_str(" by paying life");
+                } else if *cost == AmongCost::One {
+                    s.push_str(" by paying one");
                 }
                 s
             }
@@ -2587,6 +2591,10 @@ impl Fmt {
                     }
                     CardWords::NotCastThisWay if *to == CardDest::Graveyard => {
                         return "put exiled cards not cast this way into graveyard".to_string();
+                    }
+                    CardWords::NotCastThisWay if *that_player && *their => {
+                        return "that player puts exiled cards not cast this way on bottom of library random"
+                            .to_string();
                     }
                     CardWords::NotCastThisWay if *that_player => {
                         return "put exiled cards not cast this way on bottom of that library random"
@@ -3804,9 +3812,16 @@ impl Fmt {
                 tapped,
                 all_graveyards: true,
                 ..
-            } if f.who == Some(Who::Opponents) => {
+            } if f.who == Some(Who::Opponents) || f.status.put_there_this_turn => {
+                let whose = if f.who == Some(Who::Opponents) {
+                    "opponents"
+                } else {
+                    "all"
+                };
                 let mut g = f.clone();
-                g.who = None;
+                if whose == "opponents" {
+                    g.who = None;
+                }
                 g.status.put_there_this_turn = false;
                 g.status.from_battlefield = false;
                 g.put_there_anywhere = false;
@@ -3827,7 +3842,7 @@ impl Fmt {
                     format!("{} card", filter(&g))
                 };
                 format!(
-                    "put all {what} from opponents graveyards{put} onto battlefield{} under your control",
+                    "put all {what} from {whose} graveyards{put} onto battlefield{} under your control",
                     if *tapped { " tapped" } else { "" }
                 )
             }
@@ -4883,7 +4898,9 @@ impl Fmt {
                     if more.copy {
                         s.push_str("copy of ");
                     }
-                    if more.up_to > 0 {
+                    if more.up_to == u8::MAX {
+                        s.push_str("any number ");
+                    } else if more.up_to > 0 {
                         let _ = write!(s, "up to {} ", more.up_to);
                     }
                     if let Some(f) = f {
@@ -4892,6 +4909,15 @@ impl Fmt {
                     }
                     s.push_str(match more.from {
                         antikythera_core::card::CastFreeFrom::Exile => "spell from exile",
+                        antikythera_core::card::CastFreeFrom::HandGraveyardExile => {
+                            "spell from hand or graveyard or owned exile"
+                        }
+                        antikythera_core::card::CastFreeFrom::OpponentsExile => {
+                            "spell from opponents face-up exile"
+                        }
+                        antikythera_core::card::CastFreeFrom::Outside => {
+                            "spell from outside the game"
+                        }
                         antikythera_core::card::CastFreeFrom::Hand => "spell from hand",
                         antikythera_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
                         antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
@@ -5025,6 +5051,7 @@ impl Fmt {
             Effect::IfLostFlip(inner) => {
                 format!("if you lose the flip, {}", self.line(inner, t))
             }
+            Effect::EachPlayerReturns(e) => format!("each player: {}", self.effect(e, t)),
             Effect::WhenExiledReturns(reflexive) => {
                 let body = self.effect(reflexive, t);
                 let body = body.strip_prefix("when you do").unwrap_or(&body);
@@ -5981,6 +6008,9 @@ impl Fmt {
                     "choose exiled card an opponent owns with {} counter",
                     k.name()
                 )
+            }
+            Effect::NoMaxHandSizeWhileControlled => {
+                "you have no maximum hand size for as long as you control this".to_string()
             }
             Effect::NoMaxHandSize {
                 who,
@@ -7066,6 +7096,9 @@ impl Fmt {
                     }
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
+                    }
+                    ChooseAct::TopGraveyardToBattlefield => {
+                        format!("return {n} top {f} card from your graveyard to battlefield chosen")
                     }
                     ChooseAct::RandomGraveyardToBattlefield => {
                         format!("return {n} {f} {cs} from your graveyard to battlefield at random")
@@ -9697,6 +9730,9 @@ fn filter_one(f: &Filter) -> String {
         words.push("each".to_string());
     }
     // Before the card types: `with different mana values creature card`.
+    if f.status.different_names {
+        words.push("with different names".to_string());
+    }
     if f.status.different_mana_values {
         words.push("with different mana values".to_string());
     }
@@ -14461,6 +14497,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EverExiledWith(n) => format!("{n} cards have been exiled with this"),
         StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
+        StaticCond::ManaValuesExiledWith(n) => format!("{n} mana values exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),
         StaticCond::DelveExiledSameKeyword => "delve exiled creature has same".to_string(),
         StaticCond::GraveyardCreatureSameKeyword => "graveyard creature has same".to_string(),
@@ -16544,6 +16581,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if r.lands { "play" } else { "cast" },
                     grave_rider(r)
                 ),
+                crate::ast::Granted::CastGains(r, a) => format!(
+                    "{}{} gains ability {{ {} }}",
+                    if r.lands { "play" } else { "cast" },
+                    grave_rider(r),
+                    nested(a, groups)
+                ),
                 crate::ast::Granted::JumpStart => "jump start".to_string(),
                 crate::ast::Granted::BeamMeUp => "beam me up".to_string(),
                 crate::ast::Granted::Ability(a) => {
@@ -17905,6 +17948,11 @@ fn grave_rider(r: &antikythera_core::card::GraveRider) -> String {
         s.push_str(" by forage");
     } else if r.life > 0 {
         let _ = write!(s, " by pay {} life", r.life);
+    } else if r.exile_others > 0 {
+        let _ = write!(s, " by exile {} other cards", r.exile_others);
+    }
+    if r.split {
+        s.push_str(" split");
     }
     if r.brief {
         s.push_str(" brief");
@@ -17924,6 +17972,14 @@ fn grave_rider(r: &antikythera_core::card::GraveRider) -> String {
     if r.each_type {
         s.push_str(" each type");
     }
+    s.push_str(match r.arrived {
+        None => "",
+        Some(antikythera_core::card::GraveArrival::Library) => " from library this turn",
+        Some(antikythera_core::card::GraveArrival::Milled) => " milled this turn",
+        Some(antikythera_core::card::GraveArrival::NotBattlefield) => {
+            " not from battlefield this turn"
+        }
+    });
     s
 }
 

@@ -1,0 +1,180 @@
+# Spells cast while an ability resolves, from sources and at costs other
+# than the usual (CR 608.2g, 118.9, 400.11a, 406.3).
+
+scenario "Gríma: the instant is cast, and the cards passed over go to the bottom" {
+  battlefield A: "Gríma, Saruman's Footman"
+  library A: 5 "Swamp"
+  library B: "Hill Giant", "Divination", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gríma, Saruman's Footman"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile B count 0
+  assert library B count 4
+  assert graveyard B contains "Divination"
+}
+
+scenario "Jadzi: the revealed nonland card is cast for {1}" {
+  battlefield A: "Jadzi, Oracle of Arcavios", "Mountain", "Island"
+  hand A: "Shock"
+  library A: "Hill Giant", 4 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Island"
+}
+
+scenario "Jadzi: a revealed land is put onto the battlefield" {
+  battlefield A: "Jadzi, Oracle of Arcavios", "Mountain"
+  hand A: "Shock"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+}
+
+scenario "Bismuth Mindrender: life equal to the spell's mana value is paid" {
+  battlefield A: "Bismuth Mindrender"
+  library A: 5 "Swamp"
+  library B: "Island", "Hill Giant", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bismuth Mindrender"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Knowledge Exploitation: a sorcery found in the opponent's library is cast from there" {
+  battlefield A: 7 "Island"
+  hand A: "Knowledge Exploitation"
+  library A: 5 "Swamp"
+  library B: "Hill Giant", "Divination", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Knowledge Exploitation" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library B count 4
+  assert graveyard B contains "Divination"
+}
+
+scenario "The Great Synthesis: any number of spells from hand, then it returns front face up" {
+  battlefield A: "Jin-Gitaxias", 4 "Island"
+  hand A: "Hill Giant", "Grizzly Bears", 5 "Mountain"
+  library A: 30 "Swamp"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jin-Gitaxias"
+  run_to turn 1 end
+  assert battlefield A contains "The Great Synthesis"
+  assert hand A count 14
+  run_to turn 2 upkeep
+  assert hand A count 14
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Jin-Gitaxias"
+}
+
+scenario "Ashiok: spells cast from the opponent's face-up exile" {
+  battlefield A: "Ashiok, Nightmare Muse" with 7 loyalty
+  exile B: "Hill Giant", "Grizzly Bears"
+  exile A: "Raging Goblin"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Nightmare Muse" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Raging Goblin"
+}
+
+scenario "Spawnsire: Eldrazi spells from outside the game, no others" {
+  battlefield A: "Spawnsire of Ulamog", 20 "Wastes"
+  sideboard A: "Emrakul, the Aeons Torn", "Hill Giant"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spawnsire of Ulamog" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Emrakul, the Aeons Torn"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Kaya: a creature with the ghostform ability returns to hand as it is exiled" {
+  battlefield A: "Kaya the Inexorable", "Plains", "Hill Giant"
+  hand A: "Swords to Plowshares"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya the Inexorable" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile A count 0
+  assert life A 23
+  assert battlefield A contains "Spirit"
+}
+
+scenario "Kaya's emblem: Kaya in the graveyard could be cast too, but a legendary spell from among cards owned in exile" {
+  battlefield A: "Kaya the Inexorable" with 7 loyalty
+  exile A: "Isamaru, Hound of Konda", "Hill Giant"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya the Inexorable" ability 3
+  turn 3 upkeep A: choose "Isamaru, Hound of Konda"
+  run_to turn 3 draw
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Bismuth Mindrender: more life than the player has can't be paid" {
+  battlefield A: "Bismuth Mindrender"
+  life A 2
+  library A: 5 "Swamp"
+  library B: "Island", "Hill Giant", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bismuth Mindrender"
+  run_to turn 1 postcombat_main
+  assert life A 2
+  assert battlefield A lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Bismuth Mindrender: exactly the life the player has can be paid" {
+  battlefield A: "Bismuth Mindrender"
+  life A 5
+  library A: 5 "Swamp"
+  library B: "Island", "Hill Giant", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bismuth Mindrender"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "The Great Synthesis: losing control ends the hand size effect for good" {
+  battlefield A: "Jin-Gitaxias", 4 "Island"
+  battlefield B: 7 "Mountain"
+  hand A: 7 "Mountain"
+  hand B: "Zealous Conscripts"
+  library A: 30 "Swamp"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jin-Gitaxias"
+  run_to turn 2 upkeep
+  assert hand A count 14
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "The Great Synthesis"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "The Great Synthesis"
+  assert hand A count 15
+  run_to turn 4 upkeep
+  assert hand A count 7
+}
