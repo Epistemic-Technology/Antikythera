@@ -1,0 +1,17 @@
+# Damage dealt at once by several wither or infect sources puts its -1/-1
+# counters as one event. Ruling (Vizier of Remedies): "If multiple creatures
+# with wither and/or infect deal damage to a creature at once, Vizier of
+# Remedies causes only one counter fewer to be put on that creature."
+
+scenario "Vizier of Remedies: two wither blockers at once, still one counter fewer" {
+  battlefield A: "Vizier of Remedies", "Primeval Titan"
+  library A: 5 "Swamp"
+  battlefield B: 2 "Boggart Ram-Gang"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Primeval Titan"
+  turn 1 B: block "Primeval Titan" with "Boggart Ram-Gang"
+  turn 1 B: block "Primeval Titan" with "Boggart Ram-Gang"
+  run_to turn 1 postcombat_main
+  assert counters "Primeval Titan" -1/-1 5
+  assert pt "Primeval Titan" 1 1
+}

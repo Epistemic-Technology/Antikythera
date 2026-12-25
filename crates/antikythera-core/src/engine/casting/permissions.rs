@@ -1048,7 +1048,7 @@ impl GameState {
         let land = def.is_land();
         let chars = match face {
             Some(f) => self.printed(f),
-            None => self.base_characteristics(o),
+            None => self.zone_characteristics(card, o),
         };
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
@@ -1237,7 +1237,7 @@ impl GameState {
         }
         let (chars, mv) = match face {
             Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
-            None => (self.base_characteristics(o), self.mana_value(o)),
+            None => (self.zone_characteristics(card, o), self.mana_value(o)),
         };
         for (who, f, _) in &self.next_spell_free {
             if *who == p

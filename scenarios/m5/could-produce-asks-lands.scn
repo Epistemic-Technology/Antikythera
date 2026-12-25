@@ -1,0 +1,12 @@
+# CR 106.7: a land that could produce any type its controller's lands could
+# produce could produce {C} beside a Wastes.
+
+scenario "Break the Ice: Reflecting Pool beside a Wastes" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Reflecting Pool", "Wastes"
+  hand A: "Break the Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Break the Ice" targeting "Reflecting Pool"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Reflecting Pool"
+}

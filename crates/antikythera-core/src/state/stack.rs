@@ -608,7 +608,9 @@ impl CastInfo {
     #[must_use]
     pub const fn copied(self) -> CastInfo {
         // (Also marks a copy of a card cast from exile, cipher's.)
-        CastInfo((self.0 & !(Self::CAST_MASK | Self::CONSPIRED)) | Self::COPY)
+        // It wasn't cast, so what was so "as you cast this spell" is not
+        // so of it (CR 707.10).
+        CastInfo((self.0 & !(Self::CAST_MASK | Self::CONSPIRED | Self::AS_CAST)) | Self::COPY)
     }
 
     pub const fn evoked(self) -> bool {

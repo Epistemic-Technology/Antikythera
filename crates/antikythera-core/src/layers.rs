@@ -3221,6 +3221,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::RemoveSubtype(s) => c.subtypes.retain(|x| x != s),
         Modification::BecomeTypes(t) => {
             use crate::card::{CardType, TypeSet};
+            // CR 205.1b: an object that "becomes an artifact creature"
+            // retains all its prior card types.
+            if t.contains(CardType::Artifact) && t.contains(CardType::Creature) {
+                c.types = c.types.union(*t);
+                return;
+            }
             let land = c.types.contains(CardType::Land);
             c.types = *t;
             if land {
@@ -3275,6 +3281,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // changeling's every-type (CR 702.73a, applied earlier in layer 4)
         // goes too.
         Modification::SetCreatureType(s) => {
+            // CR 205.1a: a new artifact type replaces the old ones likewise
+            // ("is a Treasure artifact": an Equipment no longer is one).
+            if s.card_type() == Some(crate::card::CardType::Artifact) {
+                c.subtypes
+                    .retain(|x| x.card_type() != Some(crate::card::CardType::Artifact));
+            }
             c.subtypes.retain(|x| !x.is_creature_type());
             c.subtypes.push(*s);
             c.keywords = c.keywords.difference(crate::card::KeywordSet::of([

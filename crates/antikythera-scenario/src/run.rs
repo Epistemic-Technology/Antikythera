@@ -210,6 +210,9 @@ struct Runner {
     pending_kicked: bool,
     /// `paying_life N` on the cast being made (CR 601.2b).
     pending_life: Option<u32>,
+    /// While `pending_life` waits to be asked for: who pays it, and their
+    /// life total before the cast or activation.
+    life_before: Option<(PlayerId, i32)>,
     /// `conspired` on the cast being made (CR 702.78a).
     pending_conspired: bool,
     /// `other_cost` on the cast being made.
@@ -401,6 +404,7 @@ impl Runner {
             pending_discard: None,
             pending_kicked: false,
             pending_life: None,
+            life_before: None,
             pending_conspired: false,
             pending_other_cost: false,
             pending_splice: Vec::new(),
@@ -1958,6 +1962,32 @@ impl Runner {
         })
     }
 
+    /// Remember the life total a scripted `paying_life N` comes off.
+    fn note_life_before(&mut self, p: PlayerId) {
+        self.life_before = self.pending_life.map(|_| (p, self.state().player(p).life));
+    }
+
+    /// `paying_life N` that the engine never asked about: nothing to say
+    /// when paying N symbols with life was the only way to pay (the life
+    /// is gone), else the cast went ahead without it.
+    fn check_life_paid(&mut self) -> Res<()> {
+        let (Some((p, before)), Some(n)) = (self.life_before.take(), self.pending_life) else {
+            return Ok(());
+        };
+        self.pending_life = None;
+        let paid = before - self.state().player(p).life;
+        if n == 0 || i64::from(paid) >= 2 * i64::from(n) {
+            return Ok(());
+        }
+        fail(
+            self.current_cast_line().max(self.current_ability_line()),
+            format!(
+                "`paying_life {n}` was never asked for: {} life was paid",
+                paid.max(0)
+            ),
+        )
+    }
+
     /// X for the spell being cast: the scripted `x N`, else 0.
     fn choose_x(&mut self, d: &Decision) -> Res<ChoiceId> {
         let Some(x) = self.pending_x.take() else {
@@ -2806,6 +2836,7 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        self.check_life_paid()?;
         self.pending_targets = None;
         // CR 723.5: a controlled player's cards are cast by the player
         // controlling them, whose line this is.
@@ -3068,6 +3099,7 @@ impl Runner {
                 )? {
                     Some(idx) => {
                         self.pending_life = *life;
+                        self.note_life_before(d.player);
                         return Ok(idx);
                     }
                     None => continue,
@@ -3658,6 +3690,7 @@ impl Runner {
                             Action::Cast { life, .. } => *life,
                             _ => None,
                         };
+                        self.note_life_before(d.player);
                         self.pending_kicks = match &a.action {
                             Action::Cast { kicks, .. } => *kicks,
                             _ => None,
@@ -6392,6 +6425,29 @@ mod tests {
             None
         );
         let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
+        assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `paying_life N` that nothing asked about: fine where life was the
+    /// only way to pay, a failure where the mana paid it all.
+    #[test]
+    fn paying_life_never_asked_for_fails() {
+        let run = |setup: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  {setup}
+  hand A: "Gut Shot"
+  turn 1 A: cast "Gut Shot" paying_life 1 targeting player B
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(run(r#"battlefield A: "Mountain""#), None);
+        assert_eq!(run("life A 20"), None);
+        // 1 life: only {R} can pay (CR 119.4), and nothing is asked.
+        let m = run("life A 1\n  battlefield A: \"Mountain\"").expect("ignored");
         assert!(m.contains("never asked"), "{m}");
     }
 
