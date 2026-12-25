@@ -75,16 +75,15 @@ what to build next.
 
 - **One-off cost parts, each needing a cost form of its own.** [10] Cost
   components the language lacks; the variant is given after the card where the
-  backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off
-  parts). Cards: Heart of Kiran (crew paid with loyalty counters); Hipparion (a
-  block tax by power); Seasoned Tactician (exile the top N cards); Captain
-  America, First Avenger (unattach an Equipment); Hidden Retreat (a hand card
-  put on top); Caller of the Hunt (choose a creature type);
-  Scrap Welder (the X-setting sacrifice works, as Sidisi, Regent of the
-  Mire's; missing is "with mana value less than X": `Cmp` has no strict "less
-  than", and the six places that fill X into a filter's mana value only add to
-  it); Bloodthirsty Adversary (a repeated payment); The Book of Vile Darkness;
-  Back from the Brink.
+  backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off parts).
+  Cards: Heart of Kiran (crew paid with loyalty counters); Seasoned Tactician
+  (exile the top N cards); Captain America, First Avenger (unattach an
+  Equipment); Hidden Retreat (a hand card put on top); Caller of the Hunt
+  (choose a creature type); Scrap Welder (the X-setting sacrifice works, as
+  Sidisi, Regent of the Mire's; missing is "with mana value less than X": `Cmp`
+  has no strict "less than", and the six places that fill X into a filter's
+  mana value only add to it); Bloodthirsty Adversary (a repeated payment); The
+  Book of Vile Darkness; Back from the Brink.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [9] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -397,11 +396,11 @@ what to build next.
 - **Triggers on keyword actions and events that have no trigger.** [10] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
-  Ollenbock (a creature trains); Grudge Keeper (players finish voting); Neyith
-  of the Dire Hunt (a creature fights); Marvo, Deep Operative (clash);
-  Rohirrim Chargers (exerting a creature); Aegis of the Legion (mentor); Lo
-  and Li, Royal Advisors (milling); Kalamax, the Stormsire (copying an
-  instant); Shah of Naar Isle ("this creature's echo cost is paid").
+  Ollenbock (a creature trains); Grudge Keeper (players finish voting); Marvo,
+  Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of the
+  Legion (mentor); Lo and Li, Royal Advisors (milling); Kalamax, the Stormsire
+  (copying an instant); Shah of Naar Isle ("this creature's echo cost is
+  paid").
 - **Zone-move triggers with zones or filters the trigger can't name.** [8] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
@@ -418,24 +417,19 @@ what to build next.
   than you". Cards: Lulu, Stern Guardian; Mirkwood Trapper; Suppressor
   Skyguard; Genestealer Locus; Calculating Lich; Skyboon Evangelist; Mazzy,
   Truesword Paladin; Curse of Chaos; Curse of Verbosity; Archnemesis; Namor,
-  Atlantean King; Guild Artisan; Agent of the Shadow Thieves; Coveted Jewel;
-  Avatar Roku, Firebender; Cunning Rhetoric; Combat
-  Calligrapher; Shredder, Shadow Master.
+  Atlantean King; Guild Artisan; Agent of the Shadow Thieves; Avatar Roku,
+  Firebender; Cunning Rhetoric; Combat Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
   [9] (`whenever this deals combat damage to one or more blocking creature`
-  exists now: a batch to creatures matching a filter; so does `deals damage
-  to opponent or battle`, noncombat only in use.) Noncombat damage; damage by a spell as the source, or by one of two
-  listed kinds; the first
-  time each turn; damage "to one or more creatures" as one event; to blocking
-  creatures, to "a player or planeswalker", to a battle; a creature dealt
-  damage by equipped creature dies; "those creatures" after combat damage.
-  Cards: Smaug the Impenetrable; Tephraderm; Raphael, Tag Team Tough;
-  Heroes in a Half Shell; Spiritualize;
-  Rampaging Raptor (combat damage to an opponent,
-  with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
-  damage to a player or battle"); Vengeful Pharaoh ("combat damage is
-  dealt to you or a planeswalker you control", from the graveyard); Flame Channeler // Embodiment
-  of Flame (a spell as the source).
+  exists now: a batch to creatures matching a filter; so does `deals damage to
+  opponent or battle`, noncombat only in use.) Noncombat damage; damage by a
+  spell as the source, or by one of two listed kinds; the first time each turn;
+  damage "to one or more creatures" as one event; to blocking creatures, to "a
+  player or planeswalker", to a battle; a creature dealt damage by equipped
+  creature dies; "those creatures" after combat damage. Cards: Tephraderm;
+  Heroes in a Half Shell; Spiritualize; Rampaging Raptor (combat damage to an
+  opponent, with a battle filter); Flame Channeler // Embodiment of Flame (a
+  spell as the source).
 - **One-off trigger events and conditions.** [11] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Orvar, the All-Form ("if it targets one or more other permanents you
@@ -532,8 +526,6 @@ what to build next.
   reveal. Cards: God-Eternal Kefnet.
 - **Paying "before that step".** [2] A delayed effect a player can stop by
   paying before the named step. Cards: Quenchable Fire; Glass Asp.
-- **Other effects after a damage-source trigger.** [1] Variants named: double
-  damage, "to another player". Cards: Witch-king of Angmar.
 - **"For the first time each turn" on a trigger.** [2] *(wording)* Cards: Tale
   of Katara and Toph; Danny Pink.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
@@ -712,9 +704,6 @@ what to build next.
   this Equipment remains attached to it", "for as long as this remains
   tapped", "for as long as you control this Saga". Cards: Giant Oyster
   (remains tapped).
-- **"This combat" durations and one duration per clause.** [1] An effect that
-  lasts for this combat, and a sentence whose clauses each carry their own
-  duration. Cards: Sizzling Soloist.
 - **Conditional or new-count characteristic-defining power and toughness.**
   [1] New counts ("as long as attacking" switching the count exists; `base
   <kind> counters` sets base power and toughness from the affected
@@ -974,24 +963,21 @@ what to build next.
   an opponent"; blocked or was blocked; alone; during combat; fought; "isn't
   attacking or blocking"; and "attacked or blocked since your last upkeep", a
   record that lasts from one upkeep to the next. Cards: Taigam, Ojutai Master;
-  Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
-  Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
+  Aggression; Wolverine, Best There Is; Thijarian Witness; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
 - **Forced attacks aimed at a player or planeswalker, or for a set time.** [4]
-  Requirements a resolving ability leaves are in (`demand ... attack you|this|any
-  this turn|next turn|until your next turn`, `GameState::attack_demands`), and
-  the statics `requirement all creatures attack enchanted controller` and
-  `requirement each opponent attacks you with at least one creature`
-  (`AbilityDef::AttackRequirement`); what is left are one-combat spans and
-  choices. Cards: Sizzling Soloist (during the next
-  combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
-  Devourer of Worlds.
+  Requirements a resolving ability leaves are in (`demand ... attack
+  you|this|any this turn|next turn|until your next turn`,
+  `GameState::attack_demands`), and the statics `requirement all creatures
+  attack enchanted controller` and `requirement each opponent attacks you with
+  at least one creature` (`AbilityDef::AttackRequirement`); what is left are
+  one-combat spans and choices. Cards: The Brothers' War; Galactus, Devourer of
+  Worlds.
 - **Attack taxes for a turn or with a filter.** [6] An attack tax until your
   next turn is in (`creatures can't attack you or planeswalkers unless pays 2
   each until your next turn`, `GameState::attack_you_taxes`), and one on every
-  attacker or blocker this turn (`whole attack tax this turn`); with a
-  filter, not. Cards: Nils, Discipline Enforcer; Elephant Grass;
-  Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
+  attacker or blocker this turn (`whole attack tax this turn`); with a filter,
+  not. Cards: Nils, Discipline Enforcer.
 - **The creatures a creature blocked or was blocked by.** [2] The relation
   itself is in (`it blocked this turn`, `that was blocked by that target 1
   this combat`, `ObjFilter::blocked_with`; a death limited to combat is
@@ -1006,22 +992,15 @@ what to build next.
   Cutthroat Raider; Militant Angel; Custodi Soulcaller; Martok, Hero of the
   Empire; Apothecary White.
 - **Changing what a creature attacks.** [4] Cards: Portal Manipulator;
-  Windshaper Planetar; Capricopian; Portal Mage.
+  Capricopian.
 - **A bare "Whenever you attack a player".** [4] *(wording)* Cards: Horizon
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
-- **A cap on the number of attackers.** [2] No more than one or two
-  attackers. Cards: Crawlspace; Caverns of Despair.
 - **Battalion-style attack triggers with a filter.** [1] "Whenever this and at
   least two other creatures attack" where the other attackers carry a filter.
   (`this and 2 others attacked this combat` is in, an intervening-if.) Creepy
   Puppeteer's "exactly one other creature" also needs a reference to that
   creature ("that creature has base power and toughness ..."). Cards: Creepy
   Puppeteer.
-- **Non-mana attack costs.** [1] A cost to attack that is not mana. One done
-  by the attacker's controller is in (`can't attack unless you sacrifice 2
-  Island chosen`, `AbilityDef::AttackCost`); missing is Phyrexian mana in an
-  attack tax on other players' creatures (`CombatTax::generic` is generic
-  mana only). Cards: Norn's Annex.
 - **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
   (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
   Ungoliant); noncombat damage dealt to a permanent this turn is in
@@ -1029,9 +1008,6 @@ what to build next.
   Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
-- **A requirement of at least one attacker.** [1] Trove of Temptation's
-  (`requirement each opponent attacks you with at least one creature`) is in.
-  Cards: Seeker of Slaanesh.
 - **"The amount of excess damage".** [2] *(wording)* Cards: Overwhelming
   Victory; Windswift Slice.
 - **"If no opponent has more life than that player" on an attack.** [2]
@@ -1046,9 +1022,6 @@ what to build next.
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
 - **Attacking two or more opponents.** [1] Cards: Nemesis Phoenix.
-- **A conditional attack requirement on a whole declaration.** [1] A
-  requirement that applies to the declaration of attackers as a whole, under a
-  condition. Cards: War's Toll.
 - **A joint subject "this and target Frog".** [1] One sentence whose subject
   is the source together with a target. Cards: Tatsunari, Toad Rider.
 - **An emblem's wording.** [1] *(wording)* The emblem's text does not render
@@ -1453,9 +1426,8 @@ what to build next.
   combat damage; landfall-style counts. Cards: Gnoll War Band; Estinien
   Varlineau; Delightful Discovery; Asmira, Holy Avenger; Reaper's Scythe; Call
   Forth the Tempest; Rootha, Mastering the Moment; Thought Sponge; Blaster
-  Hulk; Indulge // Excess; Moraug, Fury of Akoum; You've Been Caught Stealing
-  ("for each opponent who was dealt damage"; also needs "each creature blocks
-  this turn if able").
+  Hulk; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each opponent
+  who was dealt damage"; also needs "each creature blocks this turn if able").
 - **Condition wordings.** [1] *(wording)* One condition each that the renderer
   does not print as Oracle does. Cards: Obscura Ascendancy ("if its mana value
   is equal to").

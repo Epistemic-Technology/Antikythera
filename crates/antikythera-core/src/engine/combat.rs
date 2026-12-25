@@ -1053,18 +1053,12 @@ impl GameState {
     /// at least one creature each combat if able." (Trove of Temptation,
     /// CR 508.1d): the defending player has such a permanent.
     pub(super) fn at_least_one_attacker(&self) -> bool {
+        use crate::card::AttackRequirement as R;
+        let defender = self.opponent(self.active_player);
+        // "... with at least one creature" (Seeker of Slaanesh).
         self.attack_rule_sources > 0
-            && self.attack_requirement_on(
-                crate::card::AttackRequirement::AtLeastOneYou,
-                self.opponent(self.active_player),
-            )
-            // "Each opponent must attack with at least one creature"
-            // (Seeker of Slaanesh).
-            || self.attack_rule_sources > 0
-                && self.attack_requirement_on(
-                    crate::card::AttackRequirement::AtLeastOne,
-                    self.opponent(self.active_player),
-                )
+            && (self.attack_requirement_on(R::AtLeastOneYou, defender)
+                || self.attack_requirement_on(R::AtLeastOne, defender))
     }
 
     /// "This creature can only attack alone." (CR 506.5).
@@ -1281,13 +1275,22 @@ impl GameState {
         }
         // CR 506.5: a blocker that can't block alone needs another to join
         // it, with as many more as that one's attacker asks for.
+        let limit = self.combatant_limit(true);
+        let blocking = all_blockers.len() - free.len();
+        // CR 509.1b: "no more than two creatures can block each combat"
+        // leaves no room for the blockers a menace attacker still needs.
+        if !used.is_empty() && blocking + used.len() > limit {
+            return false;
+        }
         if used.is_empty() && self.blocks_alone_illegally(blocks) {
-            return !self.one_combatant_limit(true)
+            return limit > blocking
                 && self.combat.iter().flat_map(|c| &c.attackers).any(|a| {
                     let n = blocks.iter().filter(|(_, x)| *x == a.id).count();
                     let total = self.min_blockers(a.id).max(n + 1);
                     let able = free.iter().filter(|i| can_block[**i].contains(&a.id));
-                    able.count() >= total - n && (total == 1 || !self.at_most_one_blocker(a.id))
+                    able.count() >= total - n
+                        && blocking + (total - n) <= limit
+                        && (total == 1 || !self.at_most_one_blocker(a.id))
                 });
         }
         true

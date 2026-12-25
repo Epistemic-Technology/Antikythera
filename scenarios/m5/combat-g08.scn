@@ -168,6 +168,19 @@ scenario "Caverns of Despair: a third creature can't block" {
   assert life B 20
 }
 
+# CR 509.1b: with two blockers at most, one of them elsewhere, the menace
+# attacker (CR 702.110b) can't get the two it needs.
+scenario "Caverns of Despair: no room for a menace attacker's second blocker" {
+  battlefield A: "Boggart Brute", "Hill Giant", "Caverns of Despair"
+  battlefield B: 3 "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Boggart Brute", "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Wall of Stone"
+  illegal turn 2 B: block "Boggart Brute" with "Wall of Stone"
+  run_to turn 2 end
+  assert life B 17
+}
+
 # Requirements (CR 508.1d) -------------------------------------------------
 
 scenario "Seeker of Slaanesh: the opponent attacks with at least one creature" {

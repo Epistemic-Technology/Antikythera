@@ -1864,6 +1864,7 @@ impl GameState {
 
     /// `TriggerSpec::Combat`: the object and the player of the event if
     /// `what` triggers on it.
+    #[allow(clippy::too_many_lines)] // one arm per event
     fn combat_trigger(
         &self,
         what: crate::card::CombatTrigger,
