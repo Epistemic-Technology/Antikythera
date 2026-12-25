@@ -55,3 +55,41 @@ scenario "Light Up the Stage: Savage Beating from exile waits for combat" {
   turn 3 declare_attackers A: check can_cast "Savage Beating"
   run_to turn 3 end
 }
+
+scenario "Chandra, Torch of Defiance: the exiled adventurer card is cast as its Adventure" {
+  battlefield A: "Chandra, Torch of Defiance", 2 "Mountain"
+  library A: "Bonecrusher Giant", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 2
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Chandra, Torch of Defiance: one half of the exiled Fire // Ice is cast" {
+  battlefield A: "Chandra, Torch of Defiance", 2 "Mountain"
+  library A: "Fire // Ice", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  answer A: yes
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fire // Ice"
+  assert life B 18
+}
+
+scenario "Amped Raptor: the exiled adventurer card is cast as its Adventure for its mana value in energy" {
+  # Stomp's mana value is 2, Bonecrusher Giant's 3: two energy pays only for Stomp.
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Bonecrusher Giant", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Amped Raptor"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert energy A 0
+  assert exile A contains "Bonecrusher Giant"
+}

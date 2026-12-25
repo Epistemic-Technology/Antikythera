@@ -1567,22 +1567,33 @@ impl GameState {
                 .into_iter()
                 .collect()
         };
-        let fits = |st: &Self, id: ObjId| -> bool {
+        // Each card is judged as each spell it could be cast as: itself,
+        // its Adventure or Omen, a split card's half (CR 715.3a, 709.3a).
+        let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
             let o = &st.objects[id];
+            let own = face == o.def && st.pool.get(face).layout != Layout::Split;
             if !matches!(
                 o.zone,
                 Zone::Exile | Zone::Library | Zone::Hand | Zone::Graveyard
             ) {
                 return false;
             }
-            let mv = st.mana_value(o);
+            let mv = if own {
+                st.mana_value(o)
+            } else {
+                st.pool.get(face).mana_cost.mana_value()
+            };
             if cap.is_some_and(|c| if below { mv >= c } else { mv > c }) {
                 return false;
             }
             if let Some(f) = filter {
-                let chars = st.card_characteristics(o);
+                let chars = if own {
+                    st.card_characteristics(o)
+                } else {
+                    st.printed(face)
+                };
                 if !(mv_fits(f, mv)
-                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(face).mana_cost)
                     && f.matches(id, p, &chars, Some(source), Some(p)))
                 {
                     return false;
@@ -1592,11 +1603,15 @@ impl GameState {
             if cost == AmongCost::Discard && st.discard_candidates(p, None, id).is_empty() {
                 return false;
             }
-            st.exile_castable(p, id, alt)
+            st.exile_castable_as(p, id, alt, face)
         };
         let castable: Vec<(ObjId, ObjId)> = cards
             .into_iter()
-            .filter(|(id, _)| fits(self, *id))
+            .filter(|(id, _)| {
+                self.effect_cast_faces(*id)
+                    .iter()
+                    .any(|f| fits(self, *id, *f))
+            })
             .collect();
         // Each card in turn, until as many as allowed are chosen ("up to
         // two"; one for "that card").
@@ -1616,6 +1631,9 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             );
             if k == 0 {
+                let mut faces = self.effect_cast_faces(card);
+                faces.retain(|f| fits(self, card, *f));
+                self.choose_cast_face(p, card, &faces);
                 chosen.push((card, s));
             }
         }
