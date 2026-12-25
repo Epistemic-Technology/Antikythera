@@ -357,7 +357,7 @@ scenario "Locke, Treasure Hunter: a spell from the opponent's graveyard, and onl
   library B: "Lightning Bolt", "Opt"
   graveyard B: "Lava Axe"
   turn 1 A: attack "Locke, Treasure Hunter"
-  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: cast "Lightning Bolt" from graveyard targeting player B
   illegal turn 1 postcombat_main A: cast "Shock" from graveyard
   run_to turn 1 end
   assert graveyard A contains "Shock"
@@ -406,4 +406,32 @@ scenario "The Promise of Kahless: the Warrior sacrificed to it doesn't come back
   assert graveyard A contains "Bramblewood Paragon"
   assert battlefield A contains "Mardu Hordechief"
   assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Realmbreaker: any number of Praetor cards, and nothing else" {
+  battlefield A: "Realmbreaker, the Invasion Tree", 10 "Mountain"
+  library A: "Opt", "Elesh Norn, Grand Cenobite", "Vorinclex, Voice of Hunger", "Hill Giant", "Opt"
+  turn 1 A: activate "Realmbreaker, the Invasion Tree" ability 2
+  turn 1 A: choose "Elesh Norn, Grand Cenobite"
+  turn 1 A: choose "Vorinclex, Voice of Hunger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elesh Norn, Grand Cenobite"
+  assert battlefield A contains "Vorinclex, Voice of Hunger"
+  assert library A count 3
+  assert graveyard A contains "Realmbreaker, the Invasion Tree"
+}
+
+scenario "Spellshift: declined, the card is shuffled in with the rest" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Spellshift"
+  hand B: "Shock"
+  library B: "Forest", "Lava Axe", "Opt", "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Spellshift" targeting "Shock"
+  turn 2 B: decline "Lava Axe"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert library B count 4
 }

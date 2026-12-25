@@ -374,12 +374,15 @@ impl GameState {
                 }
             }
             P::CastOneMilled => {
-                let cards: Vec<ObjId> = ctx
-                    .milled
-                    .iter()
-                    .copied()
-                    .filter(|c| self.is_in(*c, Zone::Graveyard) || self.is_in(*c, Zone::Exile))
-                    .collect();
+                // Every player's (`ctx.milled` holds the last mill's).
+                let mut cards: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(ThisWay::Milled))
+                        .map(|m| m.new)
+                        .collect()
+                });
+                cards.retain(|c| self.is_in(*c, Zone::Graveyard) || self.is_in(*c, Zone::Exile));
                 for c in cards {
                     self.may_cast_until_end_of_turn(ctx, c, true, CastRider::default());
                 }
