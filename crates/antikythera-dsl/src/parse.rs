@@ -43126,6 +43126,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 let what = self.word()?;
                 match what.as_str() {
                     "type" | "types" => {
+                        let only = set && self.eat_word("only");
                         let mut types = Vec::new();
                         while let Some(x) = self.word_at(0) {
                             let Some(t) = card_type(&x) else { break };
@@ -43135,7 +43136,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         if types.is_empty() {
                             return self.fail("expected `add type <types>`");
                         }
-                        Ok(if set {
+                        Ok(if only {
+                            Mod::SetTypesOnly(types)
+                        } else if set {
                             Mod::SetTypes(types)
                         } else {
                             Mod::AddTypes(types)

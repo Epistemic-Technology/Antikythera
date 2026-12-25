@@ -91,11 +91,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those",
     ),
     (
-        "Darksteel Mutation",
-        "is an Insect artifact creature with base power and toughness 0/1. It has indestructible and loses all other abilities.",
-        "is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.",
-    ),
-    (
         "Disciple of Perdition",
         "If you have exactly 13 life, choose both instead.\n• You draw a card and lose 1 life.",
         "If you have exactly 13 life, you may choose both instead.\n• You draw a card and you lose 1 life.",

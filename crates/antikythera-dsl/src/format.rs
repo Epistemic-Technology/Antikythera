@@ -13594,6 +13594,13 @@ fn modification(m: &Mod) -> String {
                 .collect::<Vec<_>>()
                 .join(" ")
         ),
+        Mod::SetTypesOnly(ts) => format!(
+            "set type only {}",
+            ts.iter()
+                .map(|t| format!("{t:?}").to_lowercase())
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
         Mod::SetTypes(ts) => format!(
             "set type {}",
             ts.iter()

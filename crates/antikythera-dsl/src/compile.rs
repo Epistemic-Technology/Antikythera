@@ -13580,7 +13580,9 @@ impl Compiler<'_> {
             {
                 Modification::BecomeTypes(TypeSet::of(t.iter().copied()))
             }
-            Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
+            Mod::SetTypes(t) | Mod::SetTypesOnly(t) => {
+                Modification::SetTypes(TypeSet::of(t.iter().copied()))
+            }
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::NotLegendary => {
                 Modification::RemoveSupertype(antikythera_core::card::Supertype::Legendary)

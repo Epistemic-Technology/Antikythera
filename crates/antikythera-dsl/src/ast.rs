@@ -6728,6 +6728,10 @@ pub enum Mod {
     /// `set type creature`: "is a creature" (its other card types go,
     /// layer 4).
     SetTypes(Vec<CardType>),
+    /// `set type only artifact creature`: "is an artifact creature ... and
+    /// loses all other ... card types" (Darksteel Mutation), where `set
+    /// type artifact creature` alone keeps them (CR 205.1b).
+    SetTypesOnly(Vec<CardType>),
     AddLandType(Color),
     SetLandType(Color),
     /// `set land Mountain Forest Plains`: "is a Mountain, Forest, and

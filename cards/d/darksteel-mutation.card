@@ -3,5 +3,5 @@ card "Darksteel Mutation" {
   cost {1}{W}
   type Enchantment — Aura
   enchant creature
-  static enchanted: set subtype Insect, set type artifact creature, base 0/1, has indestructible, loses all abilities
+  static enchanted: set subtype Insect, set type only artifact creature, base 0/1, has indestructible, loses all abilities
 }
