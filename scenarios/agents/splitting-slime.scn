@@ -1,0 +1,6 @@
+scenario "monstrosity copies it" {
+  battlefield A: "Splitting Slime", 6 "Forest"
+  turn 1 A: activate "Splitting Slime"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Splitting Slime"
+}

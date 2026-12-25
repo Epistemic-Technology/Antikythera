@@ -1,0 +1,14 @@
+scenario "deals hand size minus four to the opponent in their upkeep" {
+  battlefield A: "Viseling"
+  hand B: 7 "Island"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert life B 17
+}
+scenario "four or fewer cards deals nothing" {
+  battlefield A: "Viseling"
+  hand B: 3 "Island"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert life B 20
+}

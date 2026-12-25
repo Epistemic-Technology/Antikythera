@@ -1,0 +1,9 @@
+scenario "Private Research draws per page counter when the creature dies" {
+  battlefield A: "Grizzly Bears", "Private Research" on "Grizzly Bears" with 2 page, "Mountain"
+  hand A: "Shock"
+  turn 1 upkeep A: accept "Private Research"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 3
+}

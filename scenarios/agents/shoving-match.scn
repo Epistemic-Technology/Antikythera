@@ -1,0 +1,11 @@
+scenario "Shoving Match grants tapping to all creatures" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Shoving Match"
+  turn 1 A: cast "Shoving Match"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}

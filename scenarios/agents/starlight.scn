@@ -1,0 +1,8 @@
+scenario "Starlight gains 3 life per black creature of the opponent" {
+  battlefield A: 2 "Plains", "Typhoid Rats"
+  battlefield B: "Typhoid Rats", "Hypnotic Specter", "Grizzly Bears"
+  hand A: "Starlight"
+  turn 1 A: cast "Starlight" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 26
+}

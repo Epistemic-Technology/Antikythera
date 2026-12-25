@@ -1,0 +1,12 @@
+scenario "rupture deals the sacrificed power to nonfliers and players" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Rupture"
+  turn 1 A: cast "Rupture"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Serra Angel" 0
+}

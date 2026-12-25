@@ -1,0 +1,24 @@
+scenario "path vs treason" {
+  battlefield A: "Homeward Path", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Homeward Path"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "path vs control magic" {
+  battlefield A: "Homeward Path", 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 A: activate "Homeward Path"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}

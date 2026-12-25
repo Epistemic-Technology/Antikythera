@@ -1,0 +1,8 @@
+scenario "gargoyle lands" {
+  battlefield A: "Leering Gargoyle"
+  turn 1 A: activate "Leering Gargoyle"
+  run_to turn 1 postcombat_main
+  assert pt "Leering Gargoyle" 0 4
+  assert has not "Leering Gargoyle" flying
+  assert tapped "Leering Gargoyle"
+}

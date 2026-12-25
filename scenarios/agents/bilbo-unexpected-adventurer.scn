@@ -1,0 +1,12 @@
+scenario "power 3 can't block; combat damage returns a cheap card under its owner's control" {
+  battlefield A: "Bilbo, Unexpected Adventurer"
+  battlefield B: "Hill Giant"
+  graveyard B: "Grizzly Bears", "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Bilbo, Unexpected Adventurer"
+  illegal turn 3 B: block "Bilbo, Unexpected Adventurer" with "Hill Giant"
+  target A: "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}

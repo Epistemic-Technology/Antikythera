@@ -1,0 +1,11 @@
+scenario "Chaos Shrine's Black Crystal exiles dying creatures and brings one back with finality" {
+  battlefield A: "Chaos Shrine's Black Crystal", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert exile A lacks "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+}

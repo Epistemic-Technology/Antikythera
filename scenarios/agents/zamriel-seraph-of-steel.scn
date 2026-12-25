@@ -1,0 +1,8 @@
+scenario "equipped creatures are indestructible on your turn only" {
+  battlefield A: "Zamriel, Seraph of Steel", "Grizzly Bears", "Bonesplitter", "Mountain"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" indestructible
+  run_to turn 2 precombat_main
+  assert has not "Grizzly Bears" indestructible
+}

@@ -1,0 +1,20 @@
+scenario "Ayesha Tanaka puts cheap artifacts onto the battlefield tapped" {
+  battlefield A: "Ayesha Tanaka, Armorer"
+  library A: "Sol Ring", "Solemn Simulacrum", "Ornithopter", "Plains"
+  turn 1 A: attack "Ayesha Tanaka, Armorer"
+  answer A: "Sol Ring"
+  answer A: "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A lacks "Solemn Simulacrum"
+  assert tapped "Sol Ring"
+}
+scenario "Ayesha Tanaka can't be blocked while the defender has three artifacts" {
+  battlefield A: "Ayesha Tanaka, Armorer"
+  battlefield B: 3 "Ornithopter"
+  turn 1 A: attack "Ayesha Tanaka, Armorer"
+  illegal turn 1 B: block "Ayesha Tanaka, Armorer" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

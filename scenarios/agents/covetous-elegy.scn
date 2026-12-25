@@ -1,0 +1,17 @@
+scenario "Covetous Elegy keeps two each and makes Treasures" {
+  hand A: "Covetous Elegy"
+  battlefield A: 3 "Plains", 3 "Swamp", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Wind Drake"
+  turn 1 A: cast "Covetous Elegy"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: choose "Wind Drake"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 2 "Treasure"
+  assert tapped all "Treasure"
+}

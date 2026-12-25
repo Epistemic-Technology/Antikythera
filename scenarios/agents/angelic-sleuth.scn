@@ -1,0 +1,16 @@
+scenario "permanent with counters leaving investigates" {
+  battlefield A: "Angelic Sleuth", "Raging Goblin" with 1 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Raging Goblin"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Raging Goblin"
+  assert battlefield A contains "Clue"
+}
+scenario "permanent without counters leaving does nothing" {
+  battlefield A: "Angelic Sleuth", "Raging Goblin", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Raging Goblin"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Raging Goblin"
+  assert battlefield A lacks "Clue"
+}

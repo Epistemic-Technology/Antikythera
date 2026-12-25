@@ -1,0 +1,15 @@
+scenario "Prismatic Geoscope makes mana for each basic land type" {
+  battlefield A: "Prismatic Geoscope", "Mountain", "Forest"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Prismatic Geoscope"
+}
+scenario "Prismatic Geoscope enters tapped" {
+  hand A: "Prismatic Geoscope"
+  battlefield A: 5 "Forest"
+  turn 1 A: cast "Prismatic Geoscope"
+  run_to turn 1 end
+  assert tapped "Prismatic Geoscope"
+}

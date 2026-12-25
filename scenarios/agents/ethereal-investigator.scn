@@ -1,0 +1,10 @@
+scenario "investigates once against one opponent, and a second draw makes a Spirit" {
+  battlefield A: 7 "Island"
+  hand A: "Ethereal Investigator", "Divination"
+  turn 1 A: cast "Ethereal Investigator"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Spirit"
+}

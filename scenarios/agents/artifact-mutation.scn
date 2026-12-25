@@ -1,0 +1,9 @@
+scenario "five saprolings for a five-drop artifact" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Monkey Cage"
+  hand A: "Artifact Mutation"
+  turn 1 A: cast "Artifact Mutation" targeting "Monkey Cage"
+  run_to turn 1 end
+  assert graveyard B contains "Monkey Cage"
+  assert battlefield A contains 5 "Saproling"
+}

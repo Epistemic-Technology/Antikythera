@@ -1,0 +1,19 @@
+scenario "turns face up by discarding a Zombie card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Putrid Raptor", "Walking Corpse"
+  turn 1 A: cast "Putrid Raptor" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Putrid Raptor"
+  run_to turn 1 end
+  assert pt "Putrid Raptor" 4 4
+  assert graveyard A contains "Walking Corpse"
+}
+scenario "cannot turn face up without a Zombie card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Putrid Raptor", "Grizzly Bears"
+  turn 1 A: cast "Putrid Raptor" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Putrid Raptor"
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+}

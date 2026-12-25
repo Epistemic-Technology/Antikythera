@@ -1,0 +1,10 @@
+scenario "untapped guardian gives noncreature artifacts shroud" {
+  battlefield A: "Spectral Guardian", "Mind Stone", "Ornithopter"
+  assert has "Mind Stone" shroud
+  assert has not "Ornithopter" shroud
+}
+scenario "tapped guardian gives nothing" {
+  battlefield A: "Spectral Guardian" tapped, "Mind Stone"
+  start turn 1 A precombat_main
+  assert has not "Mind Stone" shroud
+}

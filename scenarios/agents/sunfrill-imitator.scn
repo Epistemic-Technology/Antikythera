@@ -1,0 +1,9 @@
+scenario "attacking it becomes a copy of another Dinosaur but keeps its name" {
+  battlefield A: "Sunfrill Imitator", "Colossal Dreadmaw"
+  start turn 3 A
+  turn 3 A: attack "Sunfrill Imitator"
+  target A: "Colossal Dreadmaw"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert pt "Sunfrill Imitator" 6 6
+}

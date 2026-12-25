@@ -1,0 +1,14 @@
+scenario "Righteous Confluence may gain life three times" {
+  battlefield A: 5 "Plains"
+  hand A: "Righteous Confluence"
+  turn 1 A: cast "Righteous Confluence" mode 10
+  run_to turn 1 end
+  assert life A 35
+}
+scenario "Righteous Confluence may make three Knights" {
+  battlefield A: 5 "Plains"
+  hand A: "Righteous Confluence"
+  turn 1 A: cast "Righteous Confluence" mode 1
+  run_to turn 1 end
+  assert battlefield A contains 3 "Knight"
+}

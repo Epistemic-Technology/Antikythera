@@ -1,0 +1,8 @@
+scenario "Copy Catchers copies itself when its controller surveils and pays" {
+  battlefield A: "Copy Catchers", 2 "Island", "Watery Grave"
+  hand A: "Consider"
+  turn 1 A: cast "Consider"
+  turn 1 A: accept "Copy Catchers"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Copy Catchers"
+}

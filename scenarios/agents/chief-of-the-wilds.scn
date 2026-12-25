@@ -1,0 +1,8 @@
+scenario "Chief of the Wilds doubles another Wolf's trigger" {
+  battlefield A: "Chief of the Wilds", 4 "Forest"
+  hand A: "Sarulf's Packmate"
+  turn 1 A: cast "Sarulf's Packmate"
+  run_to turn 1 end
+  assert counters "Chief of the Wilds" +1/+1 2
+  assert hand A count 2
+}

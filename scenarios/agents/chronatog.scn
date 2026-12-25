@@ -1,0 +1,11 @@
+scenario "pumps once a turn and skips the next turn" {
+  battlefield A: "Chronatog"
+  turn 1 A: activate "Chronatog"
+  turn 1 A: wait
+  turn 1 A: check pt "Chronatog" 4 5
+  illegal turn 1 A: activate "Chronatog"
+  run_to turn 2 precombat_main
+  run_to turn 4 precombat_main
+  assert hand A count 1
+  assert hand B count 2
+}

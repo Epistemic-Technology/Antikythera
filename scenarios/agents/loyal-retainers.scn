@@ -1,0 +1,16 @@
+scenario "Loyal Retainers returns a legend before attackers" {
+  battlefield A: "Loyal Retainers"
+  graveyard A: "Isamaru, Hound of Konda", "Grizzly Bears"
+  illegal turn 1 A: activate "Loyal Retainers" targeting "Grizzly Bears"
+  turn 1 precombat_main A: activate "Loyal Retainers" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert graveyard A contains "Loyal Retainers"
+}
+scenario "Loyal Retainers not after attackers" {
+  battlefield A: "Loyal Retainers"
+  graveyard A: "Isamaru, Hound of Konda"
+  illegal turn 1 postcombat_main A: activate "Loyal Retainers" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Loyal Retainers"
+}

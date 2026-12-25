@@ -1,0 +1,20 @@
+scenario "tapping the artifact gains life" {
+  battlefield A: 3 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Relic Bind"
+  turn 1 A: cast "Relic Bind" targeting "Ornithopter"
+  turn 2 B: attack "Ornithopter"
+  turn 2 declare_attackers A: trigger "Relic Bind" mode 2 targeting player A
+  run_to turn 2 end
+  assert life A 21
+}
+scenario "or deals damage" {
+  battlefield A: 3 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Relic Bind"
+  turn 1 A: cast "Relic Bind" targeting "Ornithopter"
+  turn 2 B: attack "Ornithopter"
+  turn 2 declare_attackers A: trigger "Relic Bind" mode 1 targeting player B
+  run_to turn 2 end
+  assert life B 19
+}

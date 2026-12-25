@@ -1,0 +1,13 @@
+scenario "Mister Gutsy counts counters into Junk" {
+  battlefield A: "Mister Gutsy", 1 "Plains", 3 "Mountain"
+  hand A: "Holy Strength", "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: cast "Holy Strength" targeting "Mister Gutsy"
+  run_to turn 1 begin_combat
+  assert counters "Mister Gutsy" +1/+1 1
+  assert pt "Mister Gutsy" 3 4
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Mister Gutsy"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Mister Gutsy"
+  run_to turn 1 end
+  assert graveyard A contains "Mister Gutsy"
+  assert battlefield A contains 1 "Junk"
+}

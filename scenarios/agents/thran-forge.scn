@@ -1,0 +1,11 @@
+scenario "Thran Forge pumps and makes an artifact until end of turn" {
+  battlefield A: "Thran Forge", "Grizzly Bears", 2 "Forest"
+  turn 1 A: activate "Thran Forge" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 2
+  turn 1 A: check is "Grizzly Bears" artifact
+  turn 1 A: check is "Grizzly Bears" creature
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert is not "Grizzly Bears" artifact
+}

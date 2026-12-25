@@ -1,0 +1,9 @@
+scenario "Great Goblin amasses 3 and the Army has trample" {
+  battlefield A: 3 "Swamp", 2 "Mountain"
+  hand A: "Great Goblin, Foul-Hearted"
+  turn 1 A: cast "Great Goblin, Foul-Hearted"
+  run_to turn 1 end
+  assert power "Goblin Army" 3
+  assert has "Goblin Army" trample
+  assert is "Goblin Army" goblin
+}

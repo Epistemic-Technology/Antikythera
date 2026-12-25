@@ -1,0 +1,11 @@
+scenario "returns a creature of the chosen type with a finality counter" {
+  battlefield A: 6 "Plains"
+  hand A: "From the Rubble"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "From the Rubble"
+  turn 1 A: choose "Bear"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+  assert graveyard A contains "Hill Giant"
+}

@@ -1,0 +1,21 @@
+scenario "spiked-corridor-torture-pit 1" {
+  battlefield A: 4 "Mountain"
+  hand A: "Spiked Corridor // Torture Pit"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Spiked Corridor"
+  run_to turn 2 end
+  assert battlefield A contains 3 "Devil"
+}
+
+scenario "spiked-corridor-torture-pit 2" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spiked Corridor // Torture Pit", "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Torture Pit"
+  turn 2 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 16
+  assert life A 20
+}
+

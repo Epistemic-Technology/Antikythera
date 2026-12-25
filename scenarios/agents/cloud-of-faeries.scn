@@ -1,0 +1,18 @@
+scenario "Cloud of Faeries untaps two lands on entering" {
+  battlefield A: 2 "Island"
+  hand A: "Cloud of Faeries"
+  turn 1 A: cast "Cloud of Faeries"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Cloud of Faeries"
+  assert untapped_count "Island" 2
+}
+scenario "Cloud of Faeries cycles" {
+  battlefield A: 2 "Island"
+  hand A: "Cloud of Faeries"
+  turn 1 A: activate "Cloud of Faeries"
+  run_to turn 1 end
+  assert graveyard A contains "Cloud of Faeries"
+  assert hand A count 1
+}

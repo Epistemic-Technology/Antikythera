@@ -1,0 +1,22 @@
+scenario "enters with three counters and upkeep removes one" {
+  hand A: "Junk Golem"
+  battlefield A: "Wastes", "Wastes", "Wastes", "Wastes"
+  turn 1 A: cast "Junk Golem"
+  run_to turn 3 precombat_main
+  assert counters "Junk Golem" +1/+1 2
+  assert power "Junk Golem" 2
+}
+scenario "discard to add a counter" {
+  battlefield A: "Junk Golem" with 2 +1/+1, "Wastes"
+  hand A: "Forest"
+  turn 1 precombat_main A: activate "Junk Golem" discarding "Forest"
+  run_through turn 1 precombat_main
+  assert counters "Junk Golem" +1/+1 2
+  assert graveyard A contains "Forest"
+}
+scenario "declining the removal sacrifices it" {
+  battlefield A: "Junk Golem" with 1 +1/+1
+  turn 1 upkeep A: decline "Junk Golem"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Junk Golem"
+}

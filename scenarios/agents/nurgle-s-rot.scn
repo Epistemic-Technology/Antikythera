@@ -1,0 +1,11 @@
+scenario "returns and makes a Plaguebearer" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Nurgle's Rot", "Shock"
+  turn 1 A: cast "Nurgle's Rot" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Nurgle's Rot"
+  assert battlefield A contains 1 "Plaguebearer of Nurgle"
+}

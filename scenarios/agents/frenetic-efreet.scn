@@ -1,0 +1,15 @@
+scenario "Frenetic Efreet phases out on a won flip" {
+  seed 1
+  battlefield A: "Frenetic Efreet"
+  turn 1 A: activate "Frenetic Efreet"
+  run_to turn 1 end
+  assert battlefield A lacks "Frenetic Efreet"
+  assert graveyard A lacks "Frenetic Efreet"
+}
+scenario "Frenetic Efreet is sacrificed on a lost flip" {
+  seed 2
+  battlefield A: "Frenetic Efreet"
+  turn 1 A: activate "Frenetic Efreet"
+  run_to turn 1 end
+  assert graveyard A contains "Frenetic Efreet"
+}

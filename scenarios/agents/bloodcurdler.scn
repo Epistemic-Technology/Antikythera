@@ -1,0 +1,15 @@
+scenario "Bloodcurdler with threshold grows and exiles two cards at the end step" {
+  battlefield A: "Bloodcurdler"
+  graveyard A: 8 "Swamp"
+  run_to turn 1 precombat_main
+  assert pt "Bloodcurdler" 2 2
+  run_to turn 2 untap
+  assert exile A contains 2 "Swamp"
+}
+scenario "Bloodcurdler mills in upkeep and is 1/1 without threshold" {
+  battlefield A: "Bloodcurdler"
+  library A: "Swamp", "Island"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Swamp"
+  assert pt "Bloodcurdler" 1 1
+}

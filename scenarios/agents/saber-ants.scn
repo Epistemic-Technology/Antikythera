@@ -1,0 +1,17 @@
+scenario "Saber Ants makes that many Insects when dealt damage" {
+  battlefield A: "Saber Ants"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Saber Ants"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Insect"
+}
+scenario "Saber Ants tokens may be declined" {
+  battlefield A: "Saber Ants"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Saber Ants"
+  turn 1 A: decline "Saber Ants"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Insect"
+}

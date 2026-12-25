@@ -1,0 +1,1641 @@
+# Audit B104: plain cards of the template author.
+
+scenario "Dwarven Demolition Team destroys a Wall and nothing else" {
+  battlefield A: "Dwarven Demolition Team"
+  battlefield B: "Wall of Air", "Hill Giant"
+  illegal turn 1 A: activate "Dwarven Demolition Team" targeting "Hill Giant"
+  turn 1 A: activate "Dwarven Demolition Team" targeting "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Air"
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Dwarven Demolition Team"
+}
+
+scenario "Smashing Spree on an attacker tramples over a blocker, until end of turn" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  hand A: "Smashing Spree"
+  battlefield B: "Savannah Lions"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  turn 1 declare_blockers A: cast "Smashing Spree" targeting "Grizzly Bears"
+  turn 1 A: assign "Grizzly Bears" to "Savannah Lions" 1, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert pt "Grizzly Bears" 5 5
+  assert has "Grizzly Bears" trample
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" trample
+}
+
+scenario "Smashing Spree can't target a creature that isn't attacking" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  hand A: "Smashing Spree"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_attackers A: cast "Smashing Spree" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Frilled Sandwalla pumps once each turn, any player's turn" {
+  battlefield A: "Frilled Sandwalla", 4 "Forest"
+  turn 1 A: activate "Frilled Sandwalla"
+  turn 1 A: wait
+  turn 1 A: check pt "Frilled Sandwalla" 3 3
+  turn 1 A: check cannot_activate "Frilled Sandwalla"
+  turn 2 upkeep A: activate "Frilled Sandwalla"
+  run_to turn 2 precombat_main
+  assert pt "Frilled Sandwalla" 3 3
+  run_to turn 3 upkeep
+  assert pt "Frilled Sandwalla" 1 1
+}
+
+scenario "Charge Through gives trample and draws" {
+  battlefield A: "Craw Wurm", "Forest"
+  hand A: "Charge Through"
+  library A: "Island", "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Charge Through" targeting "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 A: assign "Craw Wurm" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert life B 16
+  run_to turn 2 upkeep
+  assert has not "Craw Wurm" trample
+}
+
+# CR 608.2b: with its only target gone the spell doesn't resolve, so no card.
+scenario "Charge Through whose target is gone draws nothing" {
+  battlefield A: "Grizzly Bears", "Forest"
+  hand A: "Charge Through"
+  library A: "Island", "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Charge Through" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Charge Through"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Charge Through"
+}
+
+scenario "Boa Constrictor taps for +3/+3 until end of turn" {
+  battlefield A: "Boa Constrictor"
+  turn 1 A: activate "Boa Constrictor"
+  run_to turn 1 postcombat_main
+  assert pt "Boa Constrictor" 6 6
+  assert tapped "Boa Constrictor"
+  run_to turn 2 upkeep
+  assert pt "Boa Constrictor" 3 3
+}
+
+scenario "Tidal Kraken can't be blocked" {
+  battlefield A: "Tidal Kraken"
+  battlefield B: "Air Elemental"
+  turn 1 A: attack "Tidal Kraken"
+  illegal turn 1 B: block "Tidal Kraken" with "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# CR 702.100a: greater power or toughness, checked as the creature enters
+# and again on resolution, creatures you control only.
+scenario "Gluttonous Slug evolves until nothing about the newcomer is greater" {
+  battlefield A: "Gluttonous Slug", 6 "Forest"
+  hand A: 3 "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Gluttonous Slug" 1 4
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Gluttonous Slug" 2 5
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Gluttonous Slug" +1/+1 2
+}
+
+scenario "Gluttonous Slug ignores an opponent's creature" {
+  battlefield A: "Gluttonous Slug"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Gluttonous Slug" +1/+1 0
+}
+
+scenario "Gluttonous Slug has menace" {
+  battlefield A: "Gluttonous Slug" with 1 +1/+1
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Gluttonous Slug"
+  illegal turn 1 B: block "Gluttonous Slug" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Reave Soul destroys power 3 but not power 4" {
+  battlefield A: 2 "Swamp"
+  hand A: "Reave Soul"
+  battlefield B: "Hill Giant", "Air Elemental"
+  illegal turn 1 A: cast "Reave Soul" targeting "Air Elemental"
+  turn 1 A: cast "Reave Soul" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 702.30a: once, on the first upkeep after it came under your control.
+scenario "Flamecore Elemental: echo paid once, not asked again" {
+  battlefield A: 4 "Mountain"
+  hand A: "Flamecore Elemental"
+  turn 1 A: cast "Flamecore Elemental"
+  turn 3 A: accept "Flamecore Elemental"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Flamecore Elemental"
+  assert tapped_count "Mountain" 4
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Flamecore Elemental"
+  assert tapped_count "Mountain" 0
+}
+
+scenario "Flamecore Elemental: echo not paid" {
+  battlefield A: 4 "Mountain"
+  hand A: "Flamecore Elemental"
+  turn 1 A: cast "Flamecore Elemental"
+  turn 3 upkeep A: decline "Flamecore Elemental"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Flamecore Elemental"
+  assert tapped_count "Mountain" 0
+}
+
+scenario "Fade from Memory exiles a card of any type from any graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Fade from Memory"
+  graveyard B: "Island", "Shock"
+  turn 1 A: cast "Fade from Memory" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Island"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Fade from Memory cycles" {
+  battlefield A: "Swamp"
+  hand A: "Fade from Memory"
+  library A: "Island", "Forest"
+  turn 1 A: activate "Fade from Memory"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fade from Memory"
+  assert hand A contains "Island"
+}
+
+scenario "Sliptide Serpent returns to its owner's hand" {
+  battlefield A: "Sliptide Serpent", 4 "Island"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Sliptide Serpent"
+  turn 1 A: activate "Sliptide Serpent" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sliptide Serpent"
+  assert tapped_count "Island" 4
+}
+
+scenario "Blitzball Shot: any creature, +3/+3 and trample until end of turn" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Blitzball Shot"
+  turn 1 A: cast "Blitzball Shot" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert has "Grizzly Bears" trample
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" trample
+}
+
+# CR 118.7a: a generic reduction doesn't touch coloured mana.
+scenario "Jet Medallion doesn't pay for {B}" {
+  battlefield A: "Jet Medallion"
+  hand A: "Carnophage"
+  turn 1 A: check cannot_cast "Carnophage"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Jet Medallion: black spells of yours cost {1} less" {
+  battlefield A: "Jet Medallion", 2 "Swamp"
+  hand A: "Moriok Reaver", "Omega Myr", "Rusted Sentinel"
+  turn 1 A: check can_cast "Moriok Reaver"
+  turn 1 A: check cannot_cast "Rusted Sentinel"
+  turn 1 A: cast "Moriok Reaver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Moriok Reaver"
+  assert untapped_count "Swamp" 0
+}
+
+scenario "Jet Medallion doesn't help an opponent or a colorless spell" {
+  battlefield A: "Jet Medallion", "Swamp"
+  hand A: "Omega Myr", "Carnophage"
+  battlefield B: 2 "Swamp"
+  hand B: "Moriok Reaver"
+  library B: 5 "Shock"
+  turn 1 A: check cannot_cast "Omega Myr"
+  turn 1 A: check can_cast "Carnophage"
+  turn 2 B: check cannot_cast "Moriok Reaver"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Invisible Stalker: hexproof and unblockable" {
+  battlefield A: "Invisible Stalker", "Forest"
+  hand A: "Giant Growth"
+  battlefield B: "Mountain", "Air Elemental"
+  hand B: "Shock"
+  illegal turn 1 upkeep B: cast "Shock" targeting "Invisible Stalker"
+  turn 1 A: cast "Giant Growth" targeting "Invisible Stalker"
+  turn 1 A: attack "Invisible Stalker"
+  illegal turn 1 B: block "Invisible Stalker" with "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 702.39a: untaps the target, which must block if able.
+scenario "Brontotherium provokes a tapped creature" {
+  battlefield A: "Brontotherium"
+  battlefield B: "Hill Giant" tapped, "Wall of Air"
+  turn 1 A: attack "Brontotherium"
+  turn 1 declare_attackers A: trigger "Brontotherium" targeting "Hill Giant"
+  turn 1 A: assign "Brontotherium" to "Hill Giant" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Brontotherium"
+}
+
+scenario "Brontotherium's provoke is optional" {
+  battlefield A: "Brontotherium"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: attack "Brontotherium"
+  turn 1 declare_attackers A: decline "Brontotherium"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert tapped "Hill Giant"
+}
+
+scenario "Precise Strike wins a fight by first strike" {
+  battlefield A: "Grizzly Bears", "Mountain"
+  hand A: "Precise Strike"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Precise Strike" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Grizzly Bears" 3 2
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" first_strike
+}
+
+scenario "Carrion Crow enters tapped and flies" {
+  battlefield A: 3 "Swamp"
+  hand A: "Carrion Crow"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Carrion Crow"
+  turn 1 A: wait
+  turn 1 A: check tapped "Carrion Crow"
+  turn 3 A: attack "Carrion Crow"
+  illegal turn 3 B: block "Carrion Crow" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Defy Gravity from hand, then with flashback, then exiled" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Island"
+  hand A: "Defy Gravity"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Defy Gravity" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Defy Gravity" from graveyard targeting "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A contains "Defy Gravity"
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Shattered Sanctum with two other lands enters untapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Shattered Sanctum", "Savannah Lions"
+  turn 1 A: play "Shattered Sanctum"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert tapped "Shattered Sanctum"
+}
+
+scenario "Shattered Sanctum with one other land enters tapped" {
+  battlefield A: "Forest"
+  battlefield B: 3 "Forest"
+  hand A: "Shattered Sanctum", "Carnophage"
+  turn 1 A: play "Shattered Sanctum"
+  turn 1 A: check tapped "Shattered Sanctum"
+  turn 3 A: cast "Carnophage"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Vengeance destroys a tapped creature only" {
+  battlefield A: 4 "Plains"
+  hand A: "Vengeance"
+  battlefield B: "Hill Giant" tapped, "Air Elemental"
+  illegal turn 1 A: cast "Vengeance" targeting "Air Elemental"
+  turn 1 A: cast "Vengeance" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Needlethorn Drake: flying and deathtouch" {
+  battlefield A: "Needlethorn Drake"
+  battlefield B: "Air Elemental", "Craw Wurm"
+  turn 1 A: attack "Needlethorn Drake"
+  turn 1 B: block "Needlethorn Drake" with "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Air Elemental"
+  assert graveyard A contains "Needlethorn Drake"
+}
+
+scenario "Needlethorn Drake can't be blocked from the ground" {
+  battlefield A: "Needlethorn Drake"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Needlethorn Drake"
+  illegal turn 1 B: block "Needlethorn Drake" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Power Boost: your creatures only, power only" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  hand A: "Power Boost"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Power Boost"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Pegasus Charger kills a flyer first" {
+  battlefield A: "Pegasus Charger"
+  battlefield B: "Wild Griffin", "Hill Giant"
+  turn 1 A: attack "Pegasus Charger"
+  turn 1 B: block "Pegasus Charger" with "Wild Griffin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wild Griffin"
+  assert battlefield A contains "Pegasus Charger"
+}
+
+scenario "Pegasus Charger flies" {
+  battlefield A: "Pegasus Charger"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Pegasus Charger"
+  illegal turn 1 B: block "Pegasus Charger" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Rootrider Faun: {1}, tap for any color" {
+  battlefield A: "Rootrider Faun", "Forest"
+  hand A: "Carnophage"
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnophage"
+  assert tapped "Rootrider Faun"
+  assert tapped "Forest"
+}
+
+scenario "Rootrider Faun alone makes only green" {
+  battlefield A: "Rootrider Faun"
+  hand A: "Carnophage", "Llanowar Elves"
+  turn 1 A: check cannot_cast "Carnophage"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Lakeside Shack: an opponent at 13 life is enough" {
+  life B 13
+  hand A: "Lakeside Shack", "Flying Men"
+  turn 1 A: play "Lakeside Shack"
+  turn 1 A: cast "Flying Men"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flying Men"
+}
+
+scenario "Lakeside Shack: your own 13 life is enough" {
+  life A 13
+  hand A: "Lakeside Shack", "Llanowar Elves"
+  turn 1 A: play "Lakeside Shack"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Lakeside Shack: 14 life is too much" {
+  life A 14
+  life B 14
+  hand A: "Lakeside Shack", "Flying Men"
+  turn 1 A: play "Lakeside Shack"
+  turn 1 A: check tapped "Lakeside Shack"
+  turn 1 A: check cannot_cast "Flying Men"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Flame Rift hits both players and no creature" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Flame Rift"
+  turn 1 A: cast "Flame Rift"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 16
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Shape the Sands lets a ground creature block a flyer and live" {
+  battlefield A: "Grizzly Bears", "Forest"
+  hand A: "Shape the Sands"
+  battlefield B: "Air Elemental"
+  turn 2 B: attack "Air Elemental"
+  turn 2 declare_attackers A: cast "Shape the Sands" targeting "Grizzly Bears"
+  turn 2 A: block "Air Elemental" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert pt "Grizzly Bears" 2 7
+  assert damage "Grizzly Bears" 4
+  run_to turn 3 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" reach
+}
+
+# CR 702.98a
+scenario "Gore-House Chainwalker unleashed can't block" {
+  battlefield A: 2 "Mountain"
+  hand A: "Gore-House Chainwalker"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Gore-House Chainwalker"
+  turn 1 A: accept "Gore-House Chainwalker"
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Gore-House Chainwalker"
+  run_to turn 2 postcombat_main
+  assert pt "Gore-House Chainwalker" 3 2
+  assert life A 18
+}
+
+scenario "Gore-House Chainwalker not unleashed blocks" {
+  battlefield A: 2 "Mountain"
+  hand A: "Gore-House Chainwalker"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Gore-House Chainwalker"
+  turn 1 A: decline "Gore-House Chainwalker"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Gore-House Chainwalker"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Gore-House Chainwalker"
+}
+
+scenario "Hoar Shade grows with each {B}" {
+  battlefield A: "Hoar Shade", 2 "Swamp"
+  turn 1 A: activate "Hoar Shade"
+  turn 1 A: activate "Hoar Shade"
+  run_to turn 1 postcombat_main
+  assert pt "Hoar Shade" 3 4
+  run_to turn 2 upkeep
+  assert pt "Hoar Shade" 1 2
+}
+
+scenario "Urborg Elf taps for blue" {
+  battlefield A: "Urborg Elf"
+  hand A: "Flying Men", "Savannah Lions"
+  turn 1 A: check cannot_cast "Savannah Lions"
+  turn 1 A: cast "Flying Men"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flying Men"
+}
+
+scenario "Urborg Elf taps for black, or green" {
+  battlefield A: "Urborg Elf"
+  hand A: "Carnophage", "Llanowar Elves"
+  turn 1 A: check can_cast "Llanowar Elves"
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Thriving Bluff: red or the chosen color" {
+  hand A: "Thriving Bluff", "Flying Men", "Mons's Goblin Raiders", "Carnophage"
+  turn 1 A: play "Thriving Bluff"
+  turn 1 A: choose blue
+  turn 1 A: check tapped "Thriving Bluff"
+  turn 3 A: check can_cast "Mons's Goblin Raiders"
+  turn 3 A: check cannot_cast "Carnophage"
+  turn 3 A: cast "Flying Men"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Flying Men"
+}
+
+scenario "Thriving Bluff: red may not be chosen" {
+  hand A: "Thriving Bluff"
+  illegal turn 1 A: choose red
+  turn 1 A: play "Thriving Bluff"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thriving Bluff"
+}
+
+scenario "Hive Stirrings makes two colorless Slivers" {
+  battlefield A: 3 "Plains", "Heart Sliver"
+  hand A: "Hive Stirrings"
+  turn 1 A: cast "Hive Stirrings"
+  turn 1 A: attack "Sliver", "Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sliver"
+  assert pt all "Sliver" 1 1
+  assert is not oldest A "Sliver" white
+  assert life B 18
+}
+
+scenario "Heart Sliver: every Sliver has haste, the opponent's too" {
+  battlefield A: 2 "Mountain"
+  hand A: "Heart Sliver"
+  battlefield B: "Muscle Sliver", "Grizzly Bears"
+  turn 1 A: cast "Heart Sliver"
+  turn 1 A: attack "Heart Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert has "Muscle Sliver" haste
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Wretched Doll surveils a card into the graveyard" {
+  battlefield A: "Wretched Doll", "Swamp"
+  library A: "Hill Giant", "Shock"
+  turn 1 A: activate "Wretched Doll"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert tapped "Wretched Doll"
+  assert library A count 1
+}
+
+scenario "Opaline Unicorn taps for any color" {
+  battlefield A: "Opaline Unicorn"
+  hand A: "Flying Men", "Carnophage", "Savannah Lions", "Llanowar Elves", "Mons's Goblin Raiders"
+  turn 1 A: check can_cast "Flying Men"
+  turn 1 A: check can_cast "Carnophage"
+  turn 1 A: check can_cast "Savannah Lions"
+  turn 1 A: check can_cast "Llanowar Elves"
+  turn 1 A: cast "Mons's Goblin Raiders"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mons's Goblin Raiders"
+  assert tapped "Opaline Unicorn"
+}
+
+# CR 702.16b, f
+scenario "Voice of Grace: protection from black, flying" {
+  battlefield A: "Voice of Grace"
+  battlefield B: 2 "Swamp", "Air Elemental"
+  hand B: "Reave Soul"
+  turn 2 B: attack "Air Elemental"
+  illegal turn 2 precombat_main B: cast "Reave Soul" targeting "Voice of Grace"
+  turn 2 A: block "Air Elemental" with "Voice of Grace"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Voice of Grace"
+}
+
+scenario "Voice of Grace can't be blocked by a black creature" {
+  battlefield A: "Voice of Grace"
+  battlefield B: "Carrion Crow"
+  turn 1 A: attack "Voice of Grace"
+  illegal turn 1 B: block "Voice of Grace" with "Carrion Crow"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Bedhead Beastie finds a nonbasic Mountain" {
+  battlefield A: 2 "Forest"
+  hand A: "Bedhead Beastie"
+  library A: "Forest", "Highland Forest", "Shock"
+  turn 1 A: activate "Bedhead Beastie"
+  turn 1 A: choose "Highland Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Highland Forest"
+  assert graveyard A contains "Bedhead Beastie"
+  assert library A count 2
+}
+
+scenario "Bedhead Beastie has menace" {
+  battlefield A: "Bedhead Beastie"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Bedhead Beastie"
+  illegal turn 1 B: block "Bedhead Beastie" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Haunted Guardian can't attack and strikes first as a blocker" {
+  battlefield A: "Haunted Guardian"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 A: attack "Haunted Guardian"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Haunted Guardian"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Haunted Guardian"
+}
+
+scenario "Study investigates, and the Clue draws" {
+  battlefield A: "Study", 6 "Forest"
+  library A: "Shock", "Hill Giant"
+  turn 1 A: activate "Study"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Clue"
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Clue"
+  assert hand A contains "Shock"
+  assert tapped "Study"
+}
+
+scenario "Study enters tapped and makes white or blue" {
+  hand A: "Study", "Flying Men", "Savannah Lions", "Carnophage"
+  turn 1 A: play "Study"
+  turn 1 A: check tapped "Study"
+  turn 3 A: check can_cast "Savannah Lions"
+  turn 3 A: check cannot_cast "Carnophage"
+  turn 3 A: cast "Flying Men"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Flying Men"
+}
+
+scenario "Songs of the Damned counts creature cards in your graveyard only" {
+  battlefield A: "Swamp"
+  hand A: "Songs of the Damned", "Moriok Reaver", "Carrion Crow", "Hoar Shade"
+  graveyard A: "Grizzly Bears", "Shock", "Ornithopter", "Hill Giant"
+  graveyard B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Songs of the Damned"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hoar Shade"
+  turn 1 A: cast "Moriok Reaver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Moriok Reaver"
+}
+
+scenario "A.I.M. Labs: tapped, 1 life, blue or black" {
+  hand A: "A.I.M. Labs", "Flying Men", "Carnophage", "Savannah Lions"
+  turn 1 A: play "A.I.M. Labs"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: check tapped "A.I.M. Labs"
+  turn 3 A: check can_cast "Carnophage"
+  turn 3 A: check cannot_cast "Savannah Lions"
+  turn 3 A: cast "Flying Men"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Flying Men"
+}
+
+# CR 702.88a
+scenario "Void Squall rebounds once, then goes to the graveyard" {
+  battlefield A: 5 "Island"
+  hand A: "Void Squall"
+  battlefield B: "Hill Giant", "Craw Wurm", "Forest"
+  illegal turn 1 A: cast "Void Squall" targeting "Forest"
+  turn 1 A: cast "Void Squall" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Void Squall"
+  turn 3 upkeep A: cast "Void Squall" targeting "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert hand B contains "Craw Wurm"
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Void Squall"
+  assert tapped_count "Island" 0
+}
+
+scenario "Prophet of the Peak scries 2" {
+  battlefield A: 6 "Forest"
+  hand A: "Prophet of the Peak"
+  library A: "Hill Giant", "Shock", "Island", "Swamp"
+  turn 1 A: cast "Prophet of the Peak"
+  turn 1 A: scry "Hill Giant", "Shock"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert library A contains "Hill Giant"
+  assert pt "Prophet of the Peak" 5 5
+}
+
+scenario "Rusted Sentinel enters tapped" {
+  battlefield A: 4 "Forest"
+  hand A: "Rusted Sentinel"
+  turn 1 A: cast "Rusted Sentinel"
+  run_to turn 1 postcombat_main
+  assert tapped "Rusted Sentinel"
+  assert pt "Rusted Sentinel" 3 4
+  run_to turn 3 precombat_main
+  assert untapped "Rusted Sentinel"
+}
+
+scenario "Gorn Captain tramples" {
+  battlefield A: "Gorn Captain"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Gorn Captain"
+  turn 1 B: block "Gorn Captain" with "Grizzly Bears"
+  turn 1 A: assign "Gorn Captain" to "Grizzly Bears" 2, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Delete: X damage to nonartifact creatures and both players" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Delete"
+  battlefield B: "Omega Myr", "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Delete" x 3
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 17
+  assert battlefield B contains "Omega Myr"
+  assert damage "Omega Myr" 0
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Hill Giant"
+  assert damage "Craw Wurm" 3
+}
+
+scenario "Daggerdrome Imp: flying and lifelink" {
+  battlefield A: "Daggerdrome Imp"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Daggerdrome Imp"
+  illegal turn 1 B: block "Daggerdrome Imp" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 19
+}
+
+scenario "Ticked Off gives double strike until end of turn" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Ticked Off"
+  turn 1 A: cast "Ticked Off" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" double_strike
+}
+
+scenario "Storm Shaman gains power only" {
+  battlefield A: "Storm Shaman", 3 "Mountain"
+  turn 1 A: activate "Storm Shaman"
+  turn 1 A: activate "Storm Shaman"
+  turn 1 A: activate "Storm Shaman"
+  turn 1 A: attack "Storm Shaman"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Storm Shaman" 3 4
+  run_to turn 2 upkeep
+  assert pt "Storm Shaman" 0 4
+}
+
+scenario "Squirming Mass: a nonblack nonartifact creature can't block it" {
+  battlefield A: "Squirming Mass"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Squirming Mass"
+  illegal turn 1 B: block "Squirming Mass" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Squirming Mass: a black creature and an artifact creature can block it" {
+  battlefield A: "Squirming Mass"
+  battlefield B: "Moriok Reaver", "Omega Myr"
+  turn 1 A: attack "Squirming Mass"
+  turn 1 B: block "Squirming Mass" with "Moriok Reaver"
+  turn 1 B: block "Squirming Mass" with "Omega Myr"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Squirming Mass"
+}
+
+# CR 702.41a: enchantments you control, generic mana only.
+scenario "Brine Giant costs {1} less for each of your enchantments" {
+  battlefield A: 4 "Island", 3 "Glorious Anthem"
+  hand A: "Brine Giant"
+  turn 1 A: cast "Brine Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brine Giant"
+  assert untapped_count "Island" 0
+}
+
+scenario "Brine Giant doesn't count an opponent's enchantment" {
+  battlefield A: 3 "Island", 3 "Glorious Anthem"
+  hand A: "Brine Giant"
+  battlefield B: 2 "Glorious Anthem"
+  turn 1 A: check cannot_cast "Brine Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Citywide Bust reads toughness, on both sides" {
+  battlefield A: 3 "Plains", "Yotian Medic", "Golden Bear"
+  hand A: "Citywide Bust"
+  battlefield B: "Air Elemental", "Hill Giant"
+  turn 1 A: cast "Citywide Bust"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Yotian Medic"
+  assert battlefield A contains "Golden Bear"
+  assert graveyard B contains "Air Elemental"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Ghor-Clan Savage after the opponent was dealt damage" {
+  battlefield A: 5 "Forest", "Mountain"
+  hand A: "Ghor-Clan Savage", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Ghor-Clan Savage"
+  run_to turn 1 postcombat_main
+  assert counters "Ghor-Clan Savage" +1/+1 3
+  assert pt "Ghor-Clan Savage" 5 6
+}
+
+scenario "Ghor-Clan Savage: damage to yourself doesn't count" {
+  battlefield A: 5 "Forest", "Mountain"
+  hand A: "Ghor-Clan Savage", "Shock"
+  turn 1 A: cast "Shock" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Ghor-Clan Savage"
+  run_to turn 1 postcombat_main
+  assert pt "Ghor-Clan Savage" 2 3
+}
+
+scenario "Darkwater Catacombs turns {1} into {U}{B}" {
+  battlefield A: "Darkwater Catacombs", "Forest"
+  hand A: "Baleful Strix"
+  turn 1 A: cast "Baleful Strix"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Baleful Strix"
+}
+
+scenario "Darkwater Catacombs alone makes nothing" {
+  battlefield A: "Darkwater Catacombs"
+  hand A: "Flying Men"
+  turn 1 A: check cannot_cast "Flying Men"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Furycalm Snarl: revealing a nonbasic Mountain card" {
+  hand A: "Furycalm Snarl", "Highland Forest", "Savannah Lions"
+  turn 1 A: play "Furycalm Snarl"
+  turn 1 A: accept "Furycalm Snarl"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert hand A contains "Highland Forest"
+}
+
+scenario "Furycalm Snarl: declining to reveal" {
+  hand A: "Furycalm Snarl", "Plains", "Savannah Lions"
+  turn 1 A: play "Furycalm Snarl"
+  turn 1 A: decline "Furycalm Snarl"
+  turn 1 A: check tapped "Furycalm Snarl"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Furycalm Snarl: nothing to reveal" {
+  hand A: "Furycalm Snarl", "Forest", "Mons's Goblin Raiders"
+  turn 1 A: play "Furycalm Snarl"
+  turn 1 A: check tapped "Furycalm Snarl"
+  turn 3 A: cast "Mons's Goblin Raiders"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mons's Goblin Raiders"
+}
+
+# CR 702.26a, 502.1: phasing comes before untapping, so it is out on turn 3
+# and in, then untapped, on turn 5.
+scenario "Teferi's Isle phases out, then in and untaps for {U}{U}" {
+  hand A: "Teferi's Isle", "Coral Merfolk"
+  turn 1 A: play "Teferi's Isle"
+  turn 1 A: check tapped "Teferi's Isle"
+  turn 3 A: check battlefield A lacks "Teferi's Isle"
+  turn 3 A: check cannot_cast "Coral Merfolk"
+  turn 5 A: cast "Coral Merfolk"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Coral Merfolk"
+  assert tapped "Teferi's Isle"
+}
+
+scenario "Boneyard Wurm counts creature cards in your graveyard" {
+  battlefield A: "Boneyard Wurm", 2 "Mountain"
+  hand A: "Shock"
+  graveyard A: "Grizzly Bears", "Omega Myr", "Forest"
+  graveyard B: "Hill Giant"
+  battlefield A: "Savannah Lions"
+  turn 1 A: check pt "Boneyard Wurm" 2 2
+  turn 1 A: cast "Shock" targeting "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert pt "Boneyard Wurm" 3 3
+}
+
+# CR 704.5f
+scenario "Boneyard Wurm with an empty graveyard dies" {
+  battlefield A: 2 "Forest"
+  hand A: "Boneyard Wurm"
+  turn 1 A: cast "Boneyard Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boneyard Wurm"
+}
+
+scenario "Tangle Spider ambushes a flyer" {
+  battlefield A: 6 "Forest"
+  hand A: "Tangle Spider"
+  battlefield B: "Air Elemental"
+  turn 2 B: attack "Air Elemental"
+  turn 2 declare_attackers A: cast "Tangle Spider"
+  turn 2 A: block "Air Elemental" with "Tangle Spider"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Tangle Spider"
+  assert damage "Air Elemental" 3
+}
+
+scenario "Exotic Orchard follows the opponent's lands, tapped or not" {
+  battlefield A: "Exotic Orchard"
+  hand A: "Carnophage", "Mons's Goblin Raiders", "Flying Men"
+  battlefield B: "Swamp" tapped, "Study"
+  turn 1 A: check cannot_cast "Mons's Goblin Raiders"
+  turn 1 A: check can_cast "Flying Men"
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Exotic Orchard: no opposing land, or your own, no mana" {
+  battlefield A: "Exotic Orchard", "Swamp" tapped
+  hand A: "Carnophage", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Carnophage"
+  run_to turn 1 postcombat_main
+}
+
+# Its rulings: a colour, never colorless.
+scenario "Exotic Orchard opposite a colorless land makes no mana" {
+  battlefield A: "Exotic Orchard", "Forest"
+  hand A: "Omega Myr"
+  battlefield B: "Darksteel Citadel"
+  turn 1 A: check cannot_cast "Omega Myr"
+  run_to turn 1 postcombat_main
+}
+
+# Its rulings: costs of the opponent's mana abilities don't matter.
+scenario "Exotic Orchard opposite School of the Unseen makes any color" {
+  battlefield A: "Exotic Orchard", "Forest"
+  hand A: "Omega Myr"
+  battlefield B: "School of the Unseen"
+  turn 1 A: cast "Omega Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Omega Myr"
+  assert tapped "Exotic Orchard"
+}
+
+scenario "Thraben Valiant attacks without tapping" {
+  battlefield A: "Thraben Valiant"
+  turn 1 A: attack "Thraben Valiant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Thraben Valiant"
+}
+
+scenario "Soothing Balm on either player" {
+  battlefield A: 4 "Plains"
+  hand A: 2 "Soothing Balm"
+  turn 1 A: cast "Soothing Balm" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Soothing Balm" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert life B 25
+}
+
+scenario "School of the Unseen: {2} and a tap for any color" {
+  battlefield A: "School of the Unseen", 2 "Forest"
+  hand A: "Carnophage"
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnophage"
+  assert tapped_count "Forest" 2
+  assert tapped "School of the Unseen"
+}
+
+scenario "School of the Unseen with one other land makes only {C}" {
+  battlefield A: "School of the Unseen", "Forest"
+  hand A: "Carnophage", "Omega Myr"
+  turn 1 A: check cannot_cast "Carnophage"
+  turn 1 A: cast "Omega Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Omega Myr"
+}
+
+scenario "Zodiac Tiger: unblockable while the defender controls a Forest" {
+  battlefield A: "Zodiac Tiger"
+  battlefield B: "Hill Giant", "Highland Forest"
+  turn 1 A: attack "Zodiac Tiger"
+  illegal turn 1 B: block "Zodiac Tiger" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Zodiac Tiger: your own Forest doesn't matter" {
+  battlefield A: "Zodiac Tiger", "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  turn 1 A: attack "Zodiac Tiger"
+  turn 1 B: block "Zodiac Tiger" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Bog Initiate filters {1} into {B} without tapping" {
+  battlefield A: "Bog Initiate", 2 "Forest"
+  hand A: 2 "Carnophage"
+  turn 1 A: cast "Carnophage"
+  turn 1 A: wait
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Carnophage"
+  assert untapped "Bog Initiate"
+}
+
+scenario "Yotian Medic: lifelink as a blocker" {
+  battlefield A: "Yotian Medic"
+  battlefield B: "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Yotian Medic"
+  run_to turn 2 postcombat_main
+  assert life A 21
+}
+
+scenario "Blade Banish exiles power 4, not power 3" {
+  battlefield A: 4 "Plains"
+  hand A: "Blade Banish"
+  battlefield B: "Hill Giant", "Air Elemental"
+  illegal turn 1 A: cast "Blade Banish" targeting "Hill Giant"
+  turn 1 A: cast "Blade Banish" targeting "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Air Elemental"
+}
+
+scenario "Ironhoof Ox can't be double-blocked" {
+  battlefield A: "Ironhoof Ox"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Ironhoof Ox"
+  turn 1 B: block "Ironhoof Ox" with "Grizzly Bears"
+  illegal turn 1 B: block "Ironhoof Ox" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Ironhoof Ox" 2
+}
+
+# CR 702.165a
+scenario "Sigiled Sentinel backs up another creature" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Sigiled Sentinel"
+  turn 1 A: cast "Sigiled Sentinel"
+  turn 1 A: trigger "Sigiled Sentinel" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Grizzly Bears"
+  assert pt "Sigiled Sentinel" 2 2
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" vigilance
+  assert pt "Grizzly Bears" 3 3
+  assert has "Sigiled Sentinel" vigilance
+}
+
+scenario "Sigiled Sentinel backs up itself" {
+  battlefield A: 3 "Plains"
+  hand A: "Sigiled Sentinel"
+  turn 1 A: cast "Sigiled Sentinel"
+  turn 1 A: trigger "Sigiled Sentinel" targeting "Sigiled Sentinel"
+  turn 3 A: attack "Sigiled Sentinel"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert untapped "Sigiled Sentinel"
+}
+
+scenario "Deadly Visit destroys, then surveils 2" {
+  battlefield A: 5 "Swamp"
+  hand A: "Deadly Visit"
+  library A: "Hill Giant", "Shock", "Island"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Deadly Visit" targeting "Craw Wurm"
+  turn 1 A: surveil "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Shock"
+  assert library A count 2
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Pursue Glory: every attacker, whoever controls it, and no one else" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  hand A: "Pursue Glory"
+  battlefield B: 2 "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Pursue Glory"
+  run_to turn 2 postcombat_main
+  assert life A 12
+  assert pt "Hill Giant" 3 3
+  assert pt all "Grizzly Bears" 4 2
+  run_to turn 3 upkeep
+  assert pt all "Grizzly Bears" 2 2
+}
+
+scenario "Pursue Glory cycles" {
+  battlefield A: 2 "Mountain"
+  hand A: "Pursue Glory"
+  library A: "Shock", "Island"
+  turn 1 A: activate "Pursue Glory"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A contains "Pursue Glory"
+}
+
+scenario "Fresh Volunteers: cast for its cost, the printed size and types" {
+  battlefield A: 2 "Plains"
+  hand A: "Fresh Volunteers"
+  turn 1 A: cast "Fresh Volunteers"
+  run_to turn 1 postcombat_main
+  assert pt "Fresh Volunteers" 2 2
+  assert is "Fresh Volunteers" Human
+  assert is "Fresh Volunteers" Rebel
+  assert is "Fresh Volunteers" white
+  assert no_abilities "Fresh Volunteers"
+}
+
+scenario "Sir Shandlar of Eberyn: cast for its cost, the printed size and types" {
+  battlefield A: 3 "Forest", 3 "Plains"
+  hand A: "Sir Shandlar of Eberyn"
+  turn 1 A: cast "Sir Shandlar of Eberyn"
+  run_to turn 1 postcombat_main
+  assert pt "Sir Shandlar of Eberyn" 4 7
+  assert is "Sir Shandlar of Eberyn" legendary
+  assert is "Sir Shandlar of Eberyn" Human
+  assert is "Sir Shandlar of Eberyn" Knight
+  assert is "Sir Shandlar of Eberyn" green
+  assert is "Sir Shandlar of Eberyn" white
+  assert no_abilities "Sir Shandlar of Eberyn"
+}
+
+scenario "Golden Bear: cast for its cost, the printed size and types" {
+  battlefield A: 4 "Forest"
+  hand A: "Golden Bear"
+  turn 1 A: cast "Golden Bear"
+  run_to turn 1 postcombat_main
+  assert pt "Golden Bear" 4 3
+  assert is "Golden Bear" Bear
+  assert is "Golden Bear" green
+  assert no_abilities "Golden Bear"
+}
+
+scenario "Omega Myr: cast for its cost, the printed size and types" {
+  battlefield A: 2 "Forest"
+  hand A: "Omega Myr"
+  turn 1 A: cast "Omega Myr"
+  run_to turn 1 postcombat_main
+  assert pt "Omega Myr" 1 2
+  assert is "Omega Myr" artifact
+  assert is "Omega Myr" Myr
+  assert no_abilities "Omega Myr"
+}
+
+scenario "Moriok Reaver: cast for its cost, the printed size and types" {
+  battlefield A: 3 "Swamp"
+  hand A: "Moriok Reaver"
+  turn 1 A: cast "Moriok Reaver"
+  run_to turn 1 postcombat_main
+  assert pt "Moriok Reaver" 3 2
+  assert is "Moriok Reaver" Human
+  assert is "Moriok Reaver" Warrior
+  assert is "Moriok Reaver" black
+  assert no_abilities "Moriok Reaver"
+}
+
+scenario "Sunspire Griffin flies over a ground creature (CR 702.9b)" {
+  battlefield A: "Sunspire Griffin"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Sunspire Griffin"
+  illegal turn 1 B: block "Sunspire Griffin" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Sunspire Griffin"
+}
+
+scenario "Sunspire Griffin can block a flyer" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Sunspire Griffin"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Sunspire Griffin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Sunspire Griffin"
+}
+
+scenario "Royal Falcon flies over a ground creature (CR 702.9b)" {
+  battlefield A: "Royal Falcon"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Royal Falcon"
+  illegal turn 1 B: block "Royal Falcon" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Royal Falcon"
+}
+
+scenario "Royal Falcon can block a flyer" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Royal Falcon"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Royal Falcon"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Royal Falcon"
+}
+
+scenario "Makindi Aeronaut flies over a ground creature (CR 702.9b)" {
+  battlefield A: "Makindi Aeronaut"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Makindi Aeronaut"
+  illegal turn 1 B: block "Makindi Aeronaut" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Makindi Aeronaut"
+}
+
+scenario "Makindi Aeronaut can block a flyer" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Makindi Aeronaut"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Makindi Aeronaut"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Makindi Aeronaut"
+}
+
+scenario "Wild Griffin flies over a ground creature (CR 702.9b)" {
+  battlefield A: "Wild Griffin"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Wild Griffin"
+  illegal turn 1 B: block "Wild Griffin" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Wild Griffin"
+}
+
+scenario "Wild Griffin can block a flyer" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Wild Griffin"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Wild Griffin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Wild Griffin"
+}
+
+scenario "Goliath Spider with reach blocks a flyer (CR 702.17b)" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Goliath Spider"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Goliath Spider"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Goliath Spider" 7 6
+}
+
+scenario "Tree Monkey with reach blocks a flyer (CR 702.17b)" {
+  battlefield A: "Air Elemental"
+  battlefield B: "Tree Monkey"
+  turn 1 A: attack "Air Elemental"
+  turn 1 B: block "Air Elemental" with "Tree Monkey"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Air Elemental" 1
+  assert graveyard B contains "Tree Monkey"
+}
+
+scenario "Temple of Malady: enters tapped, scry 1 to the bottom" {
+  hand A: "Temple of Malady", "Llanowar Elves"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: play "Temple of Malady"
+  turn 1 A: scry "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check tapped "Temple of Malady"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shock"
+  assert library A contains "Hill Giant"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Temple of Mystery: enters tapped, scry 1 to the bottom" {
+  hand A: "Temple of Mystery", "Llanowar Elves"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: play "Temple of Mystery"
+  turn 1 A: scry "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check tapped "Temple of Mystery"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shock"
+  assert library A contains "Hill Giant"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "New Benalia: enters tapped, scry 1 to the bottom" {
+  hand A: "New Benalia", "Savannah Lions"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: play "New Benalia"
+  turn 1 A: scry "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check tapped "New Benalia"
+  turn 1 A: check cannot_cast "Savannah Lions"
+  turn 3 A: cast "Savannah Lions"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shock"
+  assert library A contains "Hill Giant"
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "Temple of Malady: the scried card kept, and its other colour" {
+  hand A: "Temple of Malady", "Carnophage"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: play "Temple of Malady"
+  turn 1 A: scry none
+  turn 3 A: cast "Carnophage"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Temple of Mystery: the scried card kept, and its other colour" {
+  hand A: "Temple of Mystery", "Flying Men"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: play "Temple of Mystery"
+  turn 1 A: scry none
+  turn 3 A: cast "Flying Men"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Flying Men"
+}
+
+scenario "Theorix Annex enters untapped with a planeswalker you control" {
+  battlefield A: "Jace Beleren"
+  hand A: "Theorix Annex", "Flying Men"
+  turn 1 A: play "Theorix Annex"
+  turn 1 A: check untapped "Theorix Annex"
+  turn 1 A: cast "Flying Men"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flying Men"
+  assert tapped "Theorix Annex"
+}
+
+scenario "Theorix Annex: an opponent's planeswalker does not count" {
+  battlefield B: "Jace Beleren"
+  hand A: "Theorix Annex", "Carnophage"
+  turn 1 A: play "Theorix Annex"
+  turn 1 A: check tapped "Theorix Annex"
+  turn 1 A: check cannot_cast "Carnophage"
+  turn 3 A: cast "Carnophage"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Meticulous Commons enters untapped with a planeswalker you control" {
+  battlefield A: "Jace Beleren"
+  hand A: "Meticulous Commons", "Savannah Lions"
+  turn 1 A: play "Meticulous Commons"
+  turn 1 A: check untapped "Meticulous Commons"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert tapped "Meticulous Commons"
+}
+
+scenario "Meticulous Commons: an opponent's planeswalker does not count" {
+  battlefield B: "Jace Beleren"
+  hand A: "Meticulous Commons", "Carnophage"
+  turn 1 A: play "Meticulous Commons"
+  turn 1 A: check tapped "Meticulous Commons"
+  turn 1 A: check cannot_cast "Carnophage"
+  turn 3 A: cast "Carnophage"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Carnophage"
+}
+
+scenario "Highland Forest enters tapped and taps for the colour of Mons's Goblin Raiders" {
+  hand A: "Highland Forest", "Mons's Goblin Raiders"
+  turn 1 A: play "Highland Forest"
+  turn 1 A: check tapped "Highland Forest"
+  turn 1 A: check cannot_cast "Mons's Goblin Raiders"
+  turn 3 A: cast "Mons's Goblin Raiders"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mons's Goblin Raiders"
+  assert is "Highland Forest" snow
+  assert is "Highland Forest" Mountain
+  assert is "Highland Forest" Forest
+  assert is not "Highland Forest" basic
+}
+
+scenario "Highland Forest enters tapped and taps for the colour of Llanowar Elves" {
+  hand A: "Highland Forest", "Llanowar Elves"
+  turn 1 A: play "Highland Forest"
+  turn 1 A: check tapped "Highland Forest"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert is "Highland Forest" snow
+  assert is "Highland Forest" Mountain
+  assert is "Highland Forest" Forest
+  assert is not "Highland Forest" basic
+}
+
+scenario "Snowfield Sinkhole enters tapped and taps for the colour of Savannah Lions" {
+  hand A: "Snowfield Sinkhole", "Savannah Lions"
+  turn 1 A: play "Snowfield Sinkhole"
+  turn 1 A: check tapped "Snowfield Sinkhole"
+  turn 1 A: check cannot_cast "Savannah Lions"
+  turn 3 A: cast "Savannah Lions"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert is "Snowfield Sinkhole" snow
+  assert is "Snowfield Sinkhole" Plains
+  assert is "Snowfield Sinkhole" Swamp
+  assert is not "Snowfield Sinkhole" basic
+}
+
+scenario "Snowfield Sinkhole enters tapped and taps for the colour of Carnophage" {
+  hand A: "Snowfield Sinkhole", "Carnophage"
+  turn 1 A: play "Snowfield Sinkhole"
+  turn 1 A: check tapped "Snowfield Sinkhole"
+  turn 1 A: check cannot_cast "Carnophage"
+  turn 3 A: cast "Carnophage"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Carnophage"
+  assert is "Snowfield Sinkhole" snow
+  assert is "Snowfield Sinkhole" Plains
+  assert is "Snowfield Sinkhole" Swamp
+  assert is not "Snowfield Sinkhole" basic
+}
+
+scenario "Timberland Ruins: enters tapped, own colour without a sacrifice" {
+  hand A: "Timberland Ruins", "Llanowar Elves"
+  turn 1 A: play "Timberland Ruins"
+  turn 1 A: check tapped "Timberland Ruins"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Timberland Ruins"
+  assert tapped "Timberland Ruins"
+}
+
+scenario "Timberland Ruins: sacrificed for another colour" {
+  battlefield A: "Timberland Ruins"
+  hand A: "Carnophage"
+  turn 1 A: cast "Carnophage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnophage"
+  assert graveyard A contains "Timberland Ruins"
+}
+
+scenario "Seafloor Debris: enters tapped, own colour without a sacrifice" {
+  hand A: "Seafloor Debris", "Flying Men"
+  turn 1 A: play "Seafloor Debris"
+  turn 1 A: check tapped "Seafloor Debris"
+  turn 3 A: cast "Flying Men"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Flying Men"
+  assert battlefield A contains "Seafloor Debris"
+  assert tapped "Seafloor Debris"
+}
+
+scenario "Seafloor Debris: sacrificed for another colour" {
+  battlefield A: "Seafloor Debris"
+  hand A: "Mons's Goblin Raiders"
+  turn 1 A: cast "Mons's Goblin Raiders"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mons's Goblin Raiders"
+  assert graveyard A contains "Seafloor Debris"
+}
+
+scenario "Scornful Egotist: cast face down for {3}, turned up for its morph cost (CR 702.37)" {
+  battlefield A: 4 "Island"
+  hand A: "Scornful Egotist"
+  turn 1 A: cast "Scornful Egotist" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 begin_combat A: unmorph "Scornful Egotist"
+  run_to turn 1 postcombat_main
+  assert pt "Scornful Egotist" 1 1
+  assert untapped_count "Island" 0
+}
+
+scenario "Spitting Gourna: cast face down for {3}, turned up for its morph cost (CR 702.37)" {
+  battlefield A: 8 "Forest"
+  hand A: "Spitting Gourna"
+  turn 1 A: cast "Spitting Gourna" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 begin_combat A: unmorph "Spitting Gourna"
+  run_to turn 1 postcombat_main
+  assert pt "Spitting Gourna" 3 4
+  assert untapped_count "Forest" 0
+}
+
+scenario "Woolly Loxodon: cast face down for {3}, turned up for its morph cost (CR 702.37)" {
+  battlefield A: 9 "Forest"
+  hand A: "Woolly Loxodon"
+  turn 1 A: cast "Woolly Loxodon" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 begin_combat A: unmorph "Woolly Loxodon"
+  run_to turn 1 postcombat_main
+  assert pt "Woolly Loxodon" 6 7
+  assert untapped_count "Forest" 0
+}
+
+scenario "Scornful Egotist is not turned face up without {U}" {
+  battlefield A: 3 "Island"
+  hand A: "Scornful Egotist"
+  turn 1 A: cast "Scornful Egotist" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Scornful Egotist"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+}
+
+scenario "Spitting Gourna face down has no reach; face up it blocks a flyer" {
+  battlefield A: 8 "Forest"
+  hand A: "Spitting Gourna"
+  battlefield B: "Air Elemental"
+  turn 1 A: cast "Spitting Gourna" face_down
+  turn 2 B: attack "Air Elemental"
+  turn 2 declare_attackers A: unmorph "Spitting Gourna"
+  turn 2 A: block "Air Elemental" with "Spitting Gourna"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Spitting Gourna"
+}
+
+scenario "Spitting Gourna left face down can't block a flyer" {
+  battlefield A: 8 "Forest"
+  hand A: "Spitting Gourna"
+  battlefield B: "Air Elemental"
+  turn 1 A: cast "Spitting Gourna" face_down
+  turn 2 B: attack "Air Elemental"
+  illegal turn 2 A: block "Air Elemental" with "face-down creature"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "Iron-Barb Hellion can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Iron-Barb Hellion"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Iron-Barb Hellion"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Craven Giant can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Craven Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Craven Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Craven Giant can attack" {
+  battlefield A: "Craven Giant"
+  turn 1 A: attack "Craven Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Iron-Barb Hellion attacks the turn it is cast" {
+  battlefield A: 6 "Mountain"
+  hand A: "Iron-Barb Hellion"
+  turn 1 A: cast "Iron-Barb Hellion"
+  turn 1 A: attack "Iron-Barb Hellion"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

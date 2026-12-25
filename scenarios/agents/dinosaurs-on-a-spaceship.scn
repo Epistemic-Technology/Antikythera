@@ -1,0 +1,10 @@
+scenario "Dinosaurs on a Spaceship suspended makes a Dinosaur each time counter" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  hand A: "Dinosaurs on a Spaceship"
+  turn 1 A: suspend "Dinosaurs on a Spaceship"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Dinosaur"
+  assert pt "Dinosaur" 2 2
+  assert has "Dinosaur" flying
+  assert has "Dinosaur" haste
+}

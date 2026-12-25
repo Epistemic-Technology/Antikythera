@@ -1,0 +1,10 @@
+scenario "Instigator forces the target player's creatures to attack" {
+  battlefield A: "Instigator", 3 "Swamp"
+  battlefield B: "Walking Corpse"
+  hand A: "Swamp"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Instigator" targeting player B
+  run_to turn 2 end
+  assert life A 18
+  assert graveyard A contains "Swamp"
+}

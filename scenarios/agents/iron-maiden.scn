@@ -1,0 +1,13 @@
+scenario "deals hand size minus four at the opponent's upkeep" {
+  battlefield A: "Iron Maiden"
+  hand B: 7 "Forest"
+  run_to turn 2 precombat_main
+  assert life B 17
+  assert life A 20
+}
+scenario "nothing with four or fewer cards" {
+  battlefield A: "Iron Maiden"
+  hand B: 3 "Forest"
+  run_to turn 2 precombat_main
+  assert life B 20
+}

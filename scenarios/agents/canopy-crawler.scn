@@ -1,0 +1,12 @@
+scenario "Canopy Crawler amplifies and pumps by its counters" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Canopy Crawler", "Leatherback Baloth", "Canopy Crawler"
+  turn 1 A: cast "Canopy Crawler"
+  turn 1 A: choose "Canopy Crawler"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Canopy Crawler" +1/+1 1
+  turn 3 A: activate "Canopy Crawler" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}

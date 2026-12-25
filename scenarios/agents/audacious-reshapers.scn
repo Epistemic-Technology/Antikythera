@@ -1,0 +1,10 @@
+scenario "Audacious Reshapers: reveals to an artifact and damages you per card" {
+  battlefield A: "Audacious Reshapers", "Ornithopter"
+  library A: "Forest", "Forest", "Sol Ring", "Plains"
+  turn 1 A: activate "Audacious Reshapers" sacrificing "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Ornithopter"
+  assert life A 17
+  assert life B 20
+}

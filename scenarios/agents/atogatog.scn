@@ -1,0 +1,9 @@
+scenario "sacrificing an Atog gives +X/+X by its power" {
+  battlefield A: "Atogatog", "Auratog", "Grizzly Bears"
+  turn 1 A: activate "Atogatog"
+  answer A: "Auratog"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Auratog"
+  assert pt "Atogatog" 6 6
+  assert battlefield A contains "Grizzly Bears"
+}

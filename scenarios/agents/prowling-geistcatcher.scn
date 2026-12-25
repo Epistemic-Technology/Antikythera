@@ -1,0 +1,13 @@
+scenario "sacrificed creatures are exiled and come back under your control" {
+  battlefield A: "Prowling Geistcatcher", "Grizzly Bears", "Viscera Seer", 3 "Swamp"
+  hand A: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert counters "Prowling Geistcatcher" +1/+1 0
+  turn 3 postcombat_main A: cast "Murder" targeting "Prowling Geistcatcher"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+}

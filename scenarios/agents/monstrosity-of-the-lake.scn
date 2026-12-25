@@ -1,0 +1,18 @@
+scenario "paying taps and stuns their creatures" {
+  battlefield A: 10 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Monstrosity of the Lake"
+  turn 1 A: cast "Monstrosity of the Lake"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert counters "Grizzly Bears" stun 0
+}
+scenario "islandcycling" {
+  battlefield A: 2 "Forest"
+  hand A: "Monstrosity of the Lake"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Monstrosity of the Lake"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}

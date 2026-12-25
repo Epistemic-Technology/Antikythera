@@ -1,0 +1,20 @@
+scenario "Epicenter without threshold takes one land" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Epicenter"
+  turn 1 A: cast "Epicenter" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Forest"
+  assert battlefield B contains 2 "Forest"
+  assert battlefield A contains 5 "Mountain"
+}
+scenario "Epicenter with threshold takes every land" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 3 "Forest"
+  graveyard A: 7 "Swamp"
+  hand A: "Epicenter"
+  turn 1 A: cast "Epicenter" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains 5 "Mountain"
+  assert graveyard B contains 3 "Forest"
+}

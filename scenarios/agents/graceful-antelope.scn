@@ -1,0 +1,23 @@
+scenario "Graceful Antelope turns a land into a Plains until it leaves" {
+  battlefield A: "Graceful Antelope", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Murder"
+  turn 1 A: attack "Graceful Antelope"
+  turn 1 A: trigger "Graceful Antelope" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert is "Forest" plains
+  assert is not "Forest" forest
+}
+scenario "Graceful Antelope: the Plains ends when it leaves" {
+  battlefield A: "Graceful Antelope", 3 "Swamp"
+  battlefield B: "Forest"
+  hand A: "Murder"
+  turn 1 A: attack "Graceful Antelope"
+  turn 1 A: trigger "Graceful Antelope" targeting "Forest"
+  turn 1 postcombat_main A: cast "Murder" targeting "Graceful Antelope"
+  run_to turn 1 end
+  assert graveyard A contains "Graceful Antelope"
+  assert is "Forest" forest
+  assert is not "Forest" plains
+}

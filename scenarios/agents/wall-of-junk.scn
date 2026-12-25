@@ -1,0 +1,11 @@
+scenario "Wall of Junk returns at end of combat after blocking" {
+  battlefield A: "Wall of Junk"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Wall of Junk"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert life A 20
+  assert battlefield A lacks "Wall of Junk"
+}

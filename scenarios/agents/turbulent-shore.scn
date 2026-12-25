@@ -1,0 +1,14 @@
+scenario "Turbulent Shore enters tapped under eight lands" {
+  battlefield B: 7 "Forest"
+  hand A: "Turbulent Shore"
+  turn 1 A: play "Turbulent Shore"
+  run_to turn 1 postcombat_main
+  assert tapped "Turbulent Shore"
+}
+scenario "Turbulent Shore enters untapped with eight opposing lands" {
+  battlefield B: 8 "Forest"
+  hand A: "Turbulent Shore"
+  turn 1 A: play "Turbulent Shore"
+  run_to turn 1 postcombat_main
+  assert untapped "Turbulent Shore"
+}
