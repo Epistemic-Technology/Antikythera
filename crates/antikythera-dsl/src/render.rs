@@ -10692,6 +10692,19 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ExiledCardStat(stat) => {
             return format!("the {} of the exiled card", stat_word(*stat));
         }
+        CountExpr::NotedEntering { forests, it } => {
+            let what = if *forests {
+                "the number of Forests sacrificed"
+            } else {
+                "the life paid"
+            };
+            let this = if *it {
+                "it".to_string()
+            } else {
+                this_ref(card)
+            };
+            return format!("{what} as {this} entered");
+        }
         CountExpr::CardYouExiledStat(stat) => {
             return format!("the {} of the card you exiled", stat_word(*stat));
         }
@@ -11867,6 +11880,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::TheirPermanentsOpponent(f) => (
             format!("{} that opponent controls", filter_phrase(f, card, false)),
             format!("{} that opponent controls", filter_phrase(f, card, true)),
+        ),
+        // "the number of lands they control" (Acidic Soil).
+        CountExpr::TheirPermanentsThey(f) => (
+            format!("{} they control", filter_phrase(f, card, false)),
+            format!("{} they control", filter_phrase(f, card, true)),
         ),
         CountExpr::TheirPermanents(f) => (
             format!("{} that player controls", filter_phrase(f, card, false)),
@@ -13482,6 +13500,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     } else if let Effect::Counter { dest, .. } | Effect::CounterUnlessPays { dest, .. } = e {
         c.tail.push_str(match dest {
             crate::ast::CounteredTo::Graveyard => "",
+            crate::ast::CounteredTo::BattlefieldIfArtifactOrCreature => {
+                unreachable!("a procedure's, never in the syntax tree")
+            }
             crate::ast::CounteredTo::Exile => {
                 ". If that spell is countered this way, exile it instead of putting it into its owner's graveyard"
             }
@@ -19060,6 +19081,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*what);
             // "up to that many other target artifacts ... phase out".
             let verb = ctx.verb(*what, "phases", "phase");
+            // "All permanents you control phase out" (Teferi's Protection).
+            let s = if s == "permanents you control" {
+                format!("all {s}")
+            } else {
+                s
+            };
             Clause::with_subject(*what, s, format!("{verb} out"))
         }
         Effect::Endure { what, count } => {
@@ -19341,7 +19368,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // number of targets."
         Effect::DealDamageEvenly { amount, to } => {
             let s = ctx.source_subj();
+            // "among all creatures target opponent controls" (Dwarven
+            // Catapult).
             let objs = ctx.obj(*to);
+            let objs = match objs.strip_prefix("each creature ") {
+                Some(rest) => format!("all creatures {rest}"),
+                None => objs,
+            };
             Clause::with_subject(
                 Recipient::Source,
                 s,
@@ -31373,6 +31406,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::LifeCantChange,
             ..
         } => Clause::imperative("until end of turn, your life total can't change".to_string()),
+        // Teferi's Protection, Perch Protection: with what follows.
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn,
+            ..
+        } => Clause::imperative(
+            "until your next turn, your life total can't change".to_string(),
+        ),
         // "Spells you control can't be countered this turn." (Veil of
         // Summer).
         Effect::PlayerRule {
@@ -33875,6 +33915,13 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
         .and_then(|r| r.strip_suffix(" until end of turn."))
     {
         return format!("Until end of turn, your life total can't change, and {body}.");
+    }
+    // "Until your next turn, your life total can't change and you gain
+    // protection from everything." (Teferi's Protection).
+    if let Some(r) = out.strip_prefix("Until your next turn, your life total can't change and ")
+        && let Some((body, rest)) = r.split_once(" until your next turn.")
+    {
+        return format!("Until your next turn, your life total can't change and {body}.{rest}");
     }
     if let Some(t) = target_in_life_amount(&out) {
         return t;
@@ -37306,6 +37353,8 @@ fn damage_source(a: &Affects, ctx: &mut Ctx) -> String {
                     format!("{pre}sources{post}")
                 }
                 None if p.is_empty() => "sources".to_string(),
+                // Energy Storm: only a spell deals damage as one.
+                None if p == "instant or sorcery" => "instant and sorcery spells".to_string(),
                 None => format!("{p} sources"),
             }
         }
@@ -37719,6 +37768,35 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 "The next time damage would be dealt to {to}{turn}, destroy that creature instead."
             )
         }
+        // Harsh Judgment, Reverberation.
+        (
+            Replaces::Damage { from, to, .. },
+            Outcome::Redirect {
+                to: antikythera_core::card::RedirectTo::SourceController,
+                ..
+            },
+        ) => match from {
+            Some(Affects::Objects(f)) if !this_turn => {
+                let p = filter_phrase(f, ctx.card, false);
+                let by = with_article(&p.replacen(
+                    "instant or sorcery",
+                    "instant or sorcery spell",
+                    1,
+                ));
+                let to = affects_to(to, ctx);
+                format!(
+                    "If {by} would deal damage to {to}, it deals that damage to its controller instead."
+                )
+            }
+            _ => {
+                let by = from
+                    .as_ref()
+                    .map_or_else(|| "a source".to_string(), |f| damage_source(f, ctx));
+                format!(
+                    "All damage that would be dealt this turn by {by} is dealt to that spell's controller instead."
+                )
+            }
+        },
         // CR 614.9: "The next 1 damage that would be dealt to this creature
         // this turn is dealt to target creature you control instead."
         (
@@ -37812,6 +37890,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 }
                 antikythera_core::card::RedirectTo::Target(i) => ctx.obj(Recipient::Target(*i)),
                 antikythera_core::card::RedirectTo::You => "you".to_string(),
+                antikythera_core::card::RedirectTo::SourceController => {
+                    unreachable!("rendered above")
+                }
                 antikythera_core::card::RedirectTo::ChosenCreatureOrPlaneswalker => {
                     "the chosen permanent".to_string()
                 }
@@ -44739,6 +44820,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "it's blocking or blocked by {}",
             with_article(&filter_phrase(f, card, false))
         ),
+        StaticCond::SourceDamagedOtherCreature => format!(
+            "{} dealt damage to another creature this turn",
+            this_ref(card)
+        ),
         StaticCond::SourceDamagedThisTurn(n) => {
             format!("{} has dealt {n} or more damage this turn", this_ref(card))
         }
@@ -47260,6 +47345,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     let attacked = cond == format!("{} attacked this turn", this_ref(card));
                     ctx.source_mentioned = named
                         || attacked
+                        // "put a +1/+1 counter on him" (Wolverine).
+                        || *c == StaticCond::SourceDamagedOtherCreature
                         || names_source
                         || (has_keyword && matches!(c, StaticCond::Is(_)))
                         // "if this creature is renowned, this creature
@@ -49587,6 +49674,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         // "As this creature enters, if it was kicked, mill four cards."
         // (CR 614.1c).
+        // "If this land would enter, sacrifice a Plains instead. ..."
+        Ability::AsEntersDo {
+            cond: None,
+            effects,
+        } if matches!(effects[..], [ref s]
+            if matches!(s.effects[..], [Effect::Procedure { what, .. }]
+                if what.instead().is_some())) =>
+        {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            sentences(effects, &mut ctx)
+        }
         Ability::AsEntersDo { cond, effects } => {
             let this = this_ref(card);
             let mut ctx = Ctx::new(card, lookup, &[]);

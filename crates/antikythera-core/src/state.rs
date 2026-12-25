@@ -5567,12 +5567,27 @@ impl GameState {
         rule.max(stat)
     }
 
+    /// The number `id` noted as it entered (`CountExpr::NotedNumber`), as it
+    /// is or last was.
+    pub fn noted_number(&self, id: ObjId) -> u32 {
+        let o = self
+            .objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object));
+        match o.map(|o| o.chosen) {
+            Some(Chosen::NotedLife(b)) => u32::try_from(i16::from_le_bytes(b)).unwrap_or(0),
+            _ => 0,
+        }
+    }
+
     /// Whether `p`'s life total can't change ("Your life total can't
     /// change.", CR 119.7-119.8): no life gained or lost, none paid but 0.
     pub fn life_cant_change(&self, p: PlayerId) -> bool {
         self.player_static_sources > 0
             && self.has_player_static(p, crate::card::PlayerStaticKind::LifeCantChange)
-            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::LifeCantChange)
+            || !self.player_rules.is_empty()
+                && (self.player_rule(p, PlayerRuleKind::LifeCantChange)
+                    || self.player_rule(p, PlayerRuleKind::LifeCantChangeUntilYourTurn))
     }
 
     /// Whether a static ability says "Players can't pay life to cast
@@ -9920,6 +9935,13 @@ impl GameState {
                 .damage_by_source_this_turn
                 .iter()
                 .any(|(s, a)| *s == source && a >= n),
+            C::SourceDamagedOtherCreature => self.damaged_by_this_turn.iter().any(|(s, hurt)| {
+                *s == source
+                    && *hurt != source
+                    && self
+                        .characteristics_or_lki(*hurt)
+                        .is_some_and(|c| c.is_creature())
+            }),
             C::SourceDamagedThatPlayer(n) => that.is_some_and(|p| {
                 self.damage_to_players_this_turn
                     .iter()
@@ -10337,6 +10359,7 @@ impl GameState {
             | C::ItEnteredUnderYourControl
             | C::SourceDamagedThatPlayer(_)
             | C::SourceDamagedThisTurn(_)
+            | C::SourceDamagedOtherCreature
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {

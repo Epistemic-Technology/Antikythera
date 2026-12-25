@@ -1,0 +1,11 @@
+card "Wolverine, Best There Is" {
+  oracle_id 6e53a43e-5a23-4057-9bb5-281508da57af
+  cost {1}{R}{G}
+  type Legendary Creature — Mutant Berserker Hero
+  pt 2/2
+  short_name "Wolverine"
+  pronoun he
+  label "Unrivaled Lethality" replace damage this would deal: double
+  triggered at beginning of every end step if this dealt damage to another creature this turn: put 1 +1/+1 counter on this
+  activated {1}{G}: regenerate this
+}

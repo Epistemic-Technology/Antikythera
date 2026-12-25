@@ -1,0 +1,6 @@
+card "Spiteful Repossession" {
+  oracle_id 63fd77e2-348a-4f6c-88b4-465fbe339d29
+  cost {4}{R}
+  type Sorcery
+  spell: procedure damage for more lands; then create count equal damage dealt this way "Treasure"
+}

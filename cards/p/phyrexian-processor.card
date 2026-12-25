@@ -1,0 +1,7 @@
+card "Phyrexian Processor" {
+  oracle_id 36c800cb-b1ca-4432-ad3c-4d8b90337f4c
+  cost {4}
+  type Artifact
+  as this enters: procedure pay any life
+  activated {4}, {T}: create 1 "0/0 black Phyrexian Minion creature" sized count where life paid as this entered
+}

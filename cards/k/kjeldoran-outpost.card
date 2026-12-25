@@ -1,0 +1,7 @@
+card "Kjeldoran Outpost" {
+  oracle_id 8b370db5-dfb9-4ea0-9017-bae3e767b041
+  type Land
+  as this enters: procedure enters for a Plains
+  activated {T}: add {W}
+  activated {1}{W}, {T}: create 1 "1/1 white Soldier creature"
+}

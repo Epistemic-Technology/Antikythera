@@ -12,7 +12,7 @@ use crate::mana::{Color, ColorSet, Mana, ManaSymbol};
 use crate::state::{AltCast, GameState, Target, Zone};
 
 /// A cost of one player's, asked for as an effect resolves.
-fn one(cost: Cost, text: &str) -> [UnlessCost; 1] {
+pub(super) fn one(cost: Cost, text: &str) -> [UnlessCost; 1] {
     [UnlessCost {
         cost,
         text: text.to_string(),
@@ -433,7 +433,7 @@ impl GameState {
 
     /// What this resolution or its costs moved and `ok` accepts, as the
     /// objects it became.
-    fn this_way_moved(&self, ok: impl Fn(&crate::state::Moved) -> bool) -> Vec<ObjId> {
+    pub(super) fn this_way_moved(&self, ok: impl Fn(&crate::state::Moved) -> bool) -> Vec<ObjId> {
         self.this_way
             .as_ref()
             .map(|l| l.moved.iter().filter(|m| ok(m)).map(|m| m.new).collect())

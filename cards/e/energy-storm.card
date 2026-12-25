@@ -1,0 +1,8 @@
+card "Energy Storm" {
+  oracle_id 567d3de7-8d56-4b6d-a59a-f8674172f595
+  cost {1}{W}
+  type Enchantment
+  cumulative upkeep {1}
+  replace damage from instant or sorcery to any: prevent
+  static plural creature with flying: has doesn't untap
+}

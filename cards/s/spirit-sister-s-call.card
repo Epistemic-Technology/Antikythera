@@ -1,0 +1,6 @@
+card "Spirit-Sister's Call" {
+  oracle_id 83914a83-4de2-4d64-9770-f68a12014167
+  cost {3}{W}{B}
+  type Enchantment
+  triggered at beginning of your end step: choose target permanent card from your graveyard; target 1 procedure sacrifice sharing a type to return
+}
