@@ -2953,6 +2953,10 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The permanents whose held enters events are happening now
+    /// (`release_enters`): they entered at once, so none was on the
+    /// battlefield as another of the cards left a graveyard (CR 603.10a).
+    pub entered_at_once: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
@@ -3681,9 +3685,19 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        if events.len() > 1 {
+            self.entered_at_once = events
+                .iter()
+                .filter_map(|e| match e {
+                    Event::ZoneChange { new, .. } => Some(*new),
+                    _ => None,
+                })
+                .collect();
+        }
         for e in events {
             self.emit_now(e);
         }
+        self.entered_at_once.clear();
     }
 
     fn emit_now(&mut self, event: Event) {

@@ -3687,7 +3687,12 @@ impl GameState {
                 self.add_zone_types_in(owner, &mut c, true);
                 // "leaves an opponent's graveyard" (`not_own`, Erebos's
                 // Titan): a card another player owns.
+                // CR 603.10a: it looks back to before the card left, when a
+                // source that came back with it, or is it, wasn't on the
+                // battlefield (Skeleton Crew's ruling).
                 ((owner == w.controller) != filter.status.not_own
+                    && w.source != *new
+                    && !self.entered_at_once.contains(&w.source)
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
             }
