@@ -2061,9 +2061,11 @@ impl GameState {
         // 101.2): an effect's permission doesn't override it.
         // An effect that lets a card be cast doesn't override a "can't"
         // (CR 101.2): a cast by cascade or discover is still a cast, from
-        // that zone, of that spell.
+        // that zone, of that spell. Nor is one made, as an ability
+        // resolves, with a split second spell on the stack (CR 702.61a).
         if def.is_land()
             || self.cast_forbidden(p)
+            || self.split_second_on_stack()
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
             || self.spell_banned(p, card, face)

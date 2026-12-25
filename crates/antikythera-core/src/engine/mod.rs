@@ -1288,9 +1288,12 @@ impl GameState {
                             // triggered ability still resolving when it was
                             // offered (Return the Favor off Chimil, the
                             // Inner Sun), gone by now (CR 601.2c).
-                            if (alt == crate::state::AltCast::None
-                                || self.pool.get(def).modes().is_some())
-                                && !self.exile_castable_as(p, card, alt, def)
+                            // Nor with a split second spell cast before
+                            // it on the stack (CR 702.61a).
+                            if self.split_second_on_stack()
+                                || (alt == crate::state::AltCast::None
+                                    || self.pool.get(def).modes().is_some())
+                                    && !self.exile_castable_as(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
