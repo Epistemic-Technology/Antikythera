@@ -1,0 +1,74 @@
+# CR 707.9d: a copy effect that gives a specific set of values for a
+# characteristic ("except it's a 1/1 black and green Insect") doesn't copy a
+# characteristic-defining ability (CR 604.3) that defines it.
+
+# Changeling defines the creature types the exception sets.
+scenario "Grist, the Plague Swarm: a copy of a changeling is only an Insect" {
+  battlefield A: "Grist, the Plague Swarm" with 7 loyalty, "Goblin King"
+  graveyard A: "Woodland Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Plague Swarm" ability 3
+  run_to turn 1 postcombat_main
+  assert is not "Woodland Changeling" Goblin
+  assert pt "Woodland Changeling" 1 1
+}
+
+# The same.
+scenario "The Scarab God: a copy of a changeling is only a Zombie" {
+  battlefield A: "The Scarab God", "Goblin King", 3 "Underground Sea", "Swamp"
+  graveyard A: "Woodland Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Scarab God" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert is "Woodland Changeling" Zombie
+  assert pt "Woodland Changeling" 4 4
+}
+
+# "~ is every creature type" in words.
+scenario "The Scarab God: a copy of Mistform Ultimus is only a Zombie" {
+  battlefield A: "The Scarab God", "Goblin King", 3 "Underground Sea", "Swamp"
+  graveyard A: "Mistform Ultimus"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Scarab God" targeting "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert is "Mistform Ultimus" Zombie
+  assert is not "Mistform Ultimus" Goblin
+  assert is not "Mistform Ultimus" Illusion
+  assert pt "Mistform Ultimus" 4 4
+}
+
+# "~ is also a Cleric, Rogue, Warrior, and Wizard."
+scenario "The Scarab God: a copy of Stonework Packbeast isn't a Cleric" {
+  battlefield A: "The Scarab God", 3 "Underground Sea", "Swamp"
+  graveyard A: "Stonework Packbeast"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Scarab God" targeting "Stonework Packbeast"
+  run_to turn 1 postcombat_main
+  assert is "Stonework Packbeast" Zombie
+  assert is not "Stonework Packbeast" Cleric
+  assert is not "Stonework Packbeast" Beast
+}
+
+# "~ is all colors" defines the color the exception sets to black.
+scenario "The Scarab God: a copy of Sphinx of the Guildpact is only black" {
+  battlefield A: "The Scarab God", 3 "Underground Sea", "Swamp"
+  graveyard A: "Sphinx of the Guildpact"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Scarab God" targeting "Sphinx of the Guildpact"
+  run_to turn 1 postcombat_main
+  assert is "Sphinx of the Guildpact" black
+  assert is not "Sphinx of the Guildpact" white
+  assert has "Sphinx of the Guildpact" flying
+}
+
+# A type added to the others takes nothing away (CR 707.9d): the token keeps
+# changeling.
+scenario "Saheeli, the Sun's Brilliance: a copy of a changeling is still every type" {
+  battlefield A: "Saheeli, the Sun's Brilliance", "Woodland Changeling", "Island", "Mountain", "Goblin King"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Saheeli, the Sun's Brilliance" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Woodland Changeling"
+  assert is newest "Woodland Changeling" Goblin
+  assert pt newest "Woodland Changeling" 3 3
+}

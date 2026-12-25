@@ -107,6 +107,10 @@ pub(crate) struct Enter {
     /// putting it into your graveyard" may still replace the move
     /// (Obstinate Baloth).
     pub discard_enters: bool,
+    /// Not yet entering either: a resolving spell whose buyback was paid,
+    /// going to its owner's hand instead of the graveyard (CR 702.27a)
+    /// unless another effect replaces the move first.
+    pub bought_back: bool,
 }
 
 impl Enter {
@@ -310,6 +314,8 @@ enum Key {
     Compleated,
     /// The discarded card's own (`Enter::discard_enters`).
     DiscardEnters,
+    /// The resolving spell's own buyback (`Enter::bought_back`).
+    Buyback,
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -378,6 +384,24 @@ impl GameState {
         self.propose_with(ev, &mut applied)
     }
 
+    /// The resolving `spell` whose buyback was paid goes to its owner's
+    /// hand (CR 702.27a). An effect that would send it elsewhere than the
+    /// graveyard (Magus of the Will, Rest in Peace) may be applied instead:
+    /// its controller chooses (CR 616.1).
+    pub(super) fn buy_back(&mut self, spell: ObjId) {
+        let controller = self.objects[spell].owner;
+        self.propose(Proposed::ZoneChange {
+            obj: spell,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller,
+            enter: Enter {
+                bought_back: true,
+                ..Enter::default()
+            },
+        });
+    }
+
     /// Cheap gate: could anything replace `ev`?
     #[inline]
     fn replaceable(&self, ev: &Proposed) -> bool {
@@ -420,6 +444,7 @@ impl GameState {
                 ..
             } => {
                 enter.discard_enters
+                    || enter.bought_back
                     || self
                         .objects
                         .get(*obj)
@@ -1471,6 +1496,35 @@ impl GameState {
                 },
             );
         }
+        // CR 702.27a, 616.1: the spell's buyback, the first option.
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            enter,
+            ..
+        } = ev
+            && enter.bought_back
+            && !applied.contains(&Key::Buyback)
+            && let Some(o) = self.objects.get(*obj)
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::Buyback,
+                    def: o.def,
+                    source: *obj,
+                    controller: o.controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Hand),
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // CR 122.1c: shield counters protect the permanent they're on.
         if let Some(obj) = Self::shield_object(ev)
             && !applied.contains(&Key::Shield(obj))
@@ -1845,6 +1899,11 @@ impl GameState {
                             let mut one = g.clone();
                             one.or = None;
                             if one.matches(*obj, *ctl, &c, Some(source), Some(controller))
+                                // "nontoken" (a status, not a
+                                // characteristic).
+                                && one.status.token.is_none_or(|t| {
+                                    (o.kind == crate::state::ObjKind::Token) == t
+                                })
                                 && one
                                     .mana_value
                                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
@@ -2599,7 +2658,11 @@ impl GameState {
                     ) => self.replacements[i].redirect,
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
-                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated | Key::DiscardEnters,
+                        Key::Ability { .. }
+                        | Key::Shield(_)
+                        | Key::Compleated
+                        | Key::DiscardEnters
+                        | Key::Buyback,
                     ) => None,
                 };
                 // CR 614.9: the effect does nothing if the new recipient has
@@ -3219,7 +3282,10 @@ impl GameState {
                     ..
                 },
             ) => {
-                self.emit(Event::Replaced { by: c.def });
+                // (A spell bought back says so by going to the hand.)
+                if c.key != Key::Buyback {
+                    self.emit(Event::Replaced { by: c.def });
+                }
                 enter.redirected |= self.linking.is_some_and(|l| l != c.source);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

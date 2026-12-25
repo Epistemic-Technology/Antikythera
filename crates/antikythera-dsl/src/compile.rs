@@ -4829,7 +4829,9 @@ impl Compiler<'_> {
                     | H::AttackedThisCombat
                     | H::DamagedOpponentThisTurn
                     | H::AttackedOrBlockedThisTurn
-                    | H::AttackedThisTurn => {}
+                    | H::AttackedThisTurn
+                    | H::WasBlockedThisTurn
+                    | H::BlockedWithColorThisTurn(_) => {}
                 }
                 let c = StaticCondition::SourceHistory(*what);
                 if *not {
@@ -12581,6 +12583,7 @@ impl Compiler<'_> {
             Trigger::Blocks(o) => TriggerSpec::Blocks(self.trigger_obj(o)),
             Trigger::BlocksMany(o, n) => TriggerSpec::BlocksMany(self.trigger_obj(o), *n),
             Trigger::CreaturesBlock => TriggerSpec::CreaturesBlock,
+            Trigger::Combat(c) => TriggerSpec::Combat(*c),
             Trigger::BlockPair {
                 obj,
                 other,

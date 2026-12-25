@@ -1,0 +1,6 @@
+card "Crawlspace" {
+  oracle_id 2296370c-fe34-4df6-92a5-260f1634bede
+  cost {3}
+  type Artifact
+  no more than 2 creatures can attack you each combat
+}

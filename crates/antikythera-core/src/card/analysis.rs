@@ -201,6 +201,7 @@ impl Effect {
                         what,
                         crate::card::Procedure::ExileOneDiscardedCast
                             | crate::card::Procedure::MayReturnOneOfThem
+                            | crate::card::Procedure::MayReturnOneOfThoseDragons
                     ))
             }
             // A question in some forms only. "look at the top nine cards

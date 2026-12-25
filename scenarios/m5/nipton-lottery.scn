@@ -1,0 +1,30 @@
+# The Nipton Lottery: the creature chosen at random is untapped and gains
+# haste, not the sorcery.
+
+# Its ruling: the creature isn't targeted, so hexproof doesn't matter.
+scenario "The Nipton Lottery: a lone hexproof creature is taken for the turn" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Slippery Bogle" tapped
+  hand A: "The Nipton Lottery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Nipton Lottery"
+  turn 1 A: attack "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Slippery Bogle"
+  assert life B 19
+  run_to turn 2 upkeep
+  assert battlefield B contains "Slippery Bogle"
+  assert has not "Slippery Bogle" haste
+}
+
+# "destroy all other creatures": your own too.
+scenario "The Nipton Lottery: of your two, one dies and the other has haste" {
+  battlefield A: 4 "Swamp", "Mountain", 2 "Hill Giant"
+  hand A: "The Nipton Lottery"
+  battlefield B: "Island"
+  turn 1 A: cast "The Nipton Lottery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert graveyard A contains 1 "Hill Giant"
+  assert has "Hill Giant" haste
+}

@@ -1,0 +1,6 @@
+card "Reclamation" {
+  oracle_id ff942899-a70d-4fca-b125-9712aa635fff
+  cost {2}{G}{W}
+  type Enchantment
+  tax black attacking a land
+}

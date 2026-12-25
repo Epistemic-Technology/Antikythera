@@ -1,0 +1,8 @@
+card "Coveted Jewel" {
+  oracle_id 98492d7d-3b9e-4ae1-ac45-1b508d6d2670
+  cost {6}
+  type Artifact
+  triggered when this enters: draw 3 cards
+  activated {T}: add any 3
+  triggered whenever one or more creatures an opponent controls attack you and aren't blocked: that player procedure draw three and take this
+}

@@ -1,0 +1,74 @@
+# A card given flashback has flashback (CR 702.34a, 613.1f) for "cards with
+# flashback" and "cast spells with flashback from a graveyard".
+
+scenario "Tombfire: a card given flashback, in the targeted player's graveyard only" {
+  # Snapcaster Mage gives Shock flashback until end of turn (CR 702.34a).
+  battlefield A: 3 "Island", "Swamp"
+  hand A: "Snapcaster Mage", "Tombfire"
+  graveyard A: "Shock", "Opt", "Think Twice"
+  graveyard B: "Firebolt"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Tombfire" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A count 2
+  assert exile A contains "Shock"
+  assert exile A contains "Think Twice"
+  assert graveyard A contains "Opt"
+  assert graveyard A contains "Tombfire"
+  assert graveyard B contains "Firebolt"
+}
+
+# Lier, Disciple of the Drowned: "Each instant and sorcery card in your
+# graveyard has flashback."
+scenario "Tombfire: the cards Lier gives flashback" {
+  battlefield A: "Swamp", "Lier, Disciple of the Drowned"
+  hand A: "Tombfire"
+  graveyard A: "Shock", "Opt", "Grizzly Bears"
+  turn 1 A: cast "Tombfire" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Tombfire"
+}
+
+scenario "Altar of the Lost pays for a flashback another card gave" {
+  battlefield A: 2 "Island", "Altar of the Lost"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Altar of the Lost pays for a flashback Lier gives" {
+  battlefield A: "Lier, Disciple of the Drowned", "Altar of the Lost"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Altar of the Lost doesn't pay for a spell cast from the hand" {
+  battlefield A: "Lier, Disciple of the Drowned", "Altar of the Lost"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

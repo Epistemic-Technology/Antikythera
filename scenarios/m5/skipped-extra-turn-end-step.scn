@@ -1,0 +1,22 @@
+# "At the beginning of that turn's end step, you lose the game.": an extra turn
+# that is skipped never happens (CR 614.10), so its end step never comes.
+
+scenario "Stranglehold: Warrior's Oath's extra turn is skipped, so the game isn't lost" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Stranglehold"
+  hand A: "Warrior's Oath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warrior's Oath"
+  run_to turn 5 upkeep
+  assert not game_over
+  assert hand B count 2
+}
+
+scenario "Ugin's Nexus: Final Fortune's extra turn is skipped, so the game isn't lost" {
+  battlefield A: 2 "Mountain", "Ugin's Nexus"
+  hand A: "Final Fortune"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Final Fortune"
+  run_to turn 5 upkeep
+  assert not game_over
+}

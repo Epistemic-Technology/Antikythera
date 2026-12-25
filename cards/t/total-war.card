@@ -1,0 +1,6 @@
+card "Total War" {
+  oracle_id 8266dd1c-e262-4467-a893-6b3b5eedb427
+  cost {3}{R}
+  type Enchantment
+  triggered whenever a player attacks with 1 or more creatures: that player procedure destroy those not attacking
+}

@@ -505,4 +505,39 @@ procedures! {
     ExileTwoPlayNextTurn: "exile two play them until next turn ends" => "exile the top two cards of your library. You may play them until the end of your next turn";
     /// Grist, the Plague Swarm: the token its ability just created.
     DeathtouchCounterOnToken: "deathtouch counter on the token" => "put a deathtouch counter on the token if a black card was milled this way";
+    /// Angel's Trumpet.
+    TapIdle: "tap idle and damage" => "tap all untapped creatures {who} controls that didn't attack this turn. {This} deals damage to the player equal to the number of creatures tapped this way";
+    /// Siren's Call.
+    ActivePlayerAttacks: "active player's creatures attack" => "creatures the active player controls attack this turn if able";
+    /// Siren's Call, at the end step.
+    DestroyIdle: "destroy idle creatures" => "destroy all non-Wall creatures that player controls that didn't attack this turn. Ignore this effect for each creature the player didn't control continuously since the beginning of the turn";
+    /// Maddening Imp.
+    NonWallsAttack: "active player's non-walls attack" => "non-Wall creatures the active player controls attack this turn if able";
+    /// Maddening Imp, at the end step.
+    DestroyIdleOfThose: "destroy those idle" => "destroy each of those creatures that didn't attack this turn";
+    /// Total War.
+    DestroyUnattacking: "destroy those not attacking" => "destroy all untapped non-Wall creatures {who} controls that didn't attack, except for creatures the player hasn't controlled continuously since the beginning of the turn";
+    /// Heat Stroke.
+    DestroyBlockersAndBlocked: "destroy blockers and blocked" => "destroy each creature that blocked or was blocked this turn";
+    /// Joven's Ferrets.
+    TapItsBlockers: "tap and freeze its blockers" => "tap all creatures that blocked {this} this turn. They don't untap during their controller's next untap step";
+    /// Erg Raiders.
+    DamageUnlessNew: "damage two unless new" => "it deals 2 damage to you unless it came under your control this turn";
+    /// Portal Mage (its rulings: no restriction, requirement or cost of
+    /// attacking applies, and nothing "attacks").
+    MayReselectAttacked: "may reselect attacked" => "you may reselect which player or permanent {who} is attacking";
+    /// Windshaper Planetar.
+    MayReselectEach: "may reselect attacked for each" => "for each attacking creature, you may reselect which player or permanent that creature is attacking";
+    /// Witch-king of Angmar.
+    SacrificeDamager: "sacrifice damager" => "each opponent sacrifices a creature of their choice that dealt combat damage to you this turn";
+    /// Zurgo and Ojutai: one of the creatures that dealt the damage.
+    MayReturnOneOfThoseDragons: "may return one of those dragons" => "you may return one of those Dragons to its owner's hand";
+    /// Neyith of the Dire Hunt.
+    MustBeBlockedThisCombat: "must be blocked this combat" => "that creature must be blocked this combat if able";
+    /// Raphael, Tag Team Tough.
+    CombatAfterThisCombat: "another combat after this combat" => "after this combat phase, there is an additional combat phase";
+    /// Air Nomad Student.
+    PlusCounterOnIt: "plus counter on it" => "put a +1/+1 counter on it";
+    /// Coveted Jewel.
+    DrawThreeAndTakeThis: "draw three and take this" => "{who} draws three cards and gains control of {this}. Untap it";
 }

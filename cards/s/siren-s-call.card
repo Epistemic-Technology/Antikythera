@@ -1,0 +1,10 @@
+card "Siren's Call" {
+  oracle_id 269fc857-a052-4f0a-9759-467ccf42bebb
+  cost {U}
+  type Instant
+  cast only during opponent turn before attackers
+  spell {
+    procedure active player's creatures attack
+    delayed this: at beginning of the next end step, procedure destroy idle creatures
+  }
+}

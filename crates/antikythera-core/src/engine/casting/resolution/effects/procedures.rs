@@ -1,13 +1,14 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod combat;
 mod payments;
 mod permanents;
 mod seats;
 
 use crate::card::{
-    CardType, ChoiceKind, CounterKind, Modification, ObjFilter, Procedure, PtValue, Recipient,
-    Subtype, Supertype, ThisWay, TypeSet,
+    CardType, ChoiceKind, CounterKind, Modification, Procedure, PtValue, Recipient, Subtype,
+    Supertype, ThisWay, TypeSet,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
@@ -76,6 +77,23 @@ impl GameState {
             | P::AttackerBoosted
             | P::CopiesAtOthers
             | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
+            // Attack and block history (`procedures/combat.rs`).
+            P::TapIdle
+            | P::ActivePlayerAttacks
+            | P::DestroyIdle
+            | P::NonWallsAttack
+            | P::DestroyIdleOfThose
+            | P::DestroyUnattacking
+            | P::DestroyBlockersAndBlocked
+            | P::TapItsBlockers
+            | P::DamageUnlessNew
+            | P::MayReselectAttacked
+            | P::MayReselectEach
+            | P::SacrificeDamager
+            | P::MustBeBlockedThisCombat
+            | P::CombatAfterThisCombat
+            | P::PlusCounterOnIt
+            | P::DrawThreeAndTakeThis => self.combat_procedure(ctx, what, it, them),
             // Auras and Equipment (`attachments.rs`).
             P::SearchAuraOntoIt
             | P::GatherAuras
@@ -177,7 +195,8 @@ impl GameState {
             | P::ReturnIfCommonColor
             | P::DestroyIfCommonColor
             | P::LoyaltyTwiceThis
-            | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
+            | P::MayReturnOneOfThem
+            | P::MayReturnOneOfThoseDragons => self.board_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),
@@ -407,17 +426,29 @@ impl GameState {
                         .player(p)
                         .exile
                         .iter()
-                        .filter(|c| self.objects[**c].counters(CounterKind::Hit) > 0)
+                        // An exiled token, there until state-based actions
+                        // are checked, is no card (its ruling).
+                        .filter(|c| {
+                            let o = &self.objects[**c];
+                            o.kind == ObjKind::Card && o.counters(CounterKind::Hit) > 0
+                        })
                         .count();
                     if marked >= 3 {
                         self.lose_by_effect(p);
                     }
                 }
                 // Once she has left the battlefield she stays where she
-                // went (CR 400.7).
+                // went (CR 400.7), but her owner shuffles all the same (her
+                // ruling, CR 701.24c).
+                let owner = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.owner);
                 if self.is_in(ctx.source, Zone::Battlefield) {
-                    let owner = self.objects[ctx.source].owner;
                     self.move_object(ctx.source, Zone::Library, false);
+                }
+                if let Some(owner) = owner {
                     self.shuffle_library(owner);
                 }
             }
@@ -789,7 +820,7 @@ impl GameState {
                     };
                     let left: Vec<ObjId> =
                         top.iter().copied().filter(|c| !taken.contains(c)).collect();
-                    taken.extend(self.pick_one(me, &left, true, |c| c.subtypes.contains(&s)));
+                    taken.extend(self.pick_one(me, &left, true, |c| c.has_subtype(s)));
                 }
                 self.reveal_into_hand(taken);
                 self.bottom_at_random(&top);
@@ -799,9 +830,7 @@ impl GameState {
                 let land = self.pick_one(me, &top, true, Characteristics::is_land);
                 let elf = self.pool.subtype_lookup("Elf");
                 let left: Vec<ObjId> = top.iter().copied().filter(|c| Some(*c) != land).collect();
-                let elf = self.pick_one(me, &left, true, |c| {
-                    elf.is_some_and(|e| c.subtypes.contains(&e))
-                });
+                let elf = self.pick_one(me, &left, true, |c| elf.is_some_and(|e| c.has_subtype(e)));
                 self.enter_all(land.into_iter().map(|c| (c, me)).collect(), true);
                 if let Some(c) = elf {
                     self.put_in_hand(c);
@@ -1237,35 +1266,43 @@ impl GameState {
             }
             P::MillUntilCreatureOrX => {
                 let Some(p) = them else { return };
-                let mut creature = None;
+                let mut creatures = Vec::new();
                 let mut put = 0;
                 // A card that shuffles itself back in (Progenius) doesn't
                 // stop it; one that always does would go on for ever.
                 let mut back = 0;
-                while put < ctx.x && back < 1000 {
-                    let Some(top) = self.player(p).library.last().copied() else {
+                while put < ctx.x && creatures.is_empty() && back < 1000 {
+                    let before = self.player(p).library.clone();
+                    if before.is_empty() {
                         break;
-                    };
+                    }
                     self.mill(p, 1);
-                    let Some(new) = self.current_object(top) else {
-                        break;
-                    };
-                    if self.is_in(new, Zone::Library) {
+                    // Every card this one time milled: more than one with
+                    // Bruvac the Grandiloquent (CR 614.1a).
+                    let milled: Vec<ObjId> = before
+                        .iter()
+                        .rev()
+                        .filter(|c| !self.objects.contains_key(**c))
+                        .filter_map(|c| self.current_object(*c))
+                        .collect();
+                    if milled.iter().all(|c| self.is_in(*c, Zone::Library)) {
                         back += 1;
                         // An answer not given yet: the rest waits for it.
                         if self.mid.pending.is_some() {
                             break;
                         }
                     }
-                    if self.is_in(new, Zone::Graveyard) {
-                        put += 1;
-                        if self.card_chars(new).is_creature() {
-                            creature = Some(new);
-                            break;
+                    for c in milled {
+                        if self.is_in(c, Zone::Graveyard) {
+                            put += 1;
+                            if self.card_chars(c).is_creature() {
+                                creatures.push(c);
+                            }
                         }
                     }
                 }
-                if let Some(c) = creature {
+                // "put one of them onto the battlefield".
+                if let Some(c) = self.pick_from(me, &creatures) {
                     if self.is_in(ctx.source, Zone::Battlefield)
                         && self.objects[ctx.source].controller == me
                     {
@@ -1278,13 +1315,14 @@ impl GameState {
             }
             P::ExileFlashbackCards => {
                 let Some(p) = them else { return };
-                let mut f = ObjFilter::default();
-                f.status.has_flashback = true;
-                for c in self.player(p).graveyard.clone() {
-                    if self.status_ok(&f, c) {
-                        self.move_object(c, Zone::Exile, false);
-                    }
-                }
+                let cards = self
+                    .player(p)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|c| self.has_flashback_now(*c))
+                    .collect();
+                self.move_all(cards, Zone::Exile);
             }
             P::TopGraveyardCreatureToLibrary => {
                 if let Some(c) = them.and_then(|p| self.player(p).graveyard.last().copied())
@@ -1312,7 +1350,7 @@ impl GameState {
             }
             P::ReturnAllZombieCards => {
                 if let Some(z) = self.pool.subtype_lookup("Zombie") {
-                    let cards = self.graveyard_cards(|c| c.subtypes.contains(&z));
+                    let cards = self.graveyard_cards(|c| c.has_subtype(z));
                     self.move_all(cards, Zone::Hand);
                 }
             }
@@ -2073,7 +2111,7 @@ impl GameState {
         let bison = self
             .pool
             .subtype_lookup("Bison")
-            .is_some_and(|s| k.subtypes.contains(&s));
+            .is_some_and(|s| k.has_subtype(s));
         if bison && self.asks_may(me, ctx) {
             self.put_onto_battlefield(c, me);
         }
@@ -2205,12 +2243,7 @@ impl GameState {
     /// value, X as chosen for it (CR 202.3e).
     fn exile_until_lesser_spell(&mut self, ctx: &EffectCtx) {
         let me = ctx.controller;
-        let Some(cap) = ctx.trigger_obj.and_then(|id| {
-            self.objects
-                .get(id)
-                .or_else(|| self.lki.get(&id).map(|l| &l.object))
-                .map(|o| self.mana_value(o))
-        }) else {
+        let Some(cap) = ctx.trigger_obj.and_then(|id| self.mana_value_or_lki(id)) else {
             return;
         };
         let mut others = Vec::new();

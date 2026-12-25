@@ -1,0 +1,7 @@
+card "Mongrel Pack" {
+  oracle_id e1208d39-86e7-4eae-8dd6-b5bfb29def84
+  cost {3}{G}
+  type Creature — Dog
+  pt 4/1
+  triggered when this dies during combat: create 4 "1/1 green Dog creature"
+}

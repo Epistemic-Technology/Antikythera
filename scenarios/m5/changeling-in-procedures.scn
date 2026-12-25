@@ -1,0 +1,77 @@
+# A card with changeling is every creature type in every zone (CR 702.73a), so
+# a procedure that looks for a Zombie, Elf, Wizard or Bison card finds it.
+
+# It triggers on turning up, not on being cast face up.
+scenario "Infernal Caretaker: a changeling card returns" {
+  battlefield A: 7 "Swamp"
+  graveyard A: "Universal Automaton", "Grizzly Bears"
+  graveyard B: "Scathe Zombies", "Hill Giant"
+  hand A: "Infernal Caretaker"
+  turn 1 A: cast "Infernal Caretaker" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Infernal Caretaker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Universal Automaton"
+  assert hand B contains "Scathe Zombies"
+  assert graveyard A count 1
+  assert graveyard B count 1
+}
+
+# CR 702.73a.
+scenario "Bounty of Skemfar: a changeling card is an Elf card" {
+  battlefield A: 3 "Forest"
+  hand A: "Bounty of Skemfar"
+  library A: "Mothdust Changeling", 8 "Shock"
+  turn 1 A: cast "Bounty of Skemfar"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mothdust Changeling"
+}
+
+# CR 702.73a.
+scenario "Harper Recruiter: a changeling card is a Wizard card" {
+  battlefield A: "Harper Recruiter"
+  library A: "Mothdust Changeling", 8 "Shock"
+  turn 1 A: attack "Harper Recruiter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mothdust Changeling"
+}
+
+# Put onto the battlefield as a Bison card, not only taken as a creature card.
+scenario "Bison Whistle: a changeling card is a Bison card" {
+  battlefield A: "Bison Whistle", "Forest"
+  library A: "Mothdust Changeling", 3 "Shock"
+  turn 1 A: activate "Bison Whistle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mothdust Changeling"
+}
+
+scenario "Bison Whistle: another creature card only goes to the hand" {
+  battlefield A: "Bison Whistle", "Forest"
+  library A: "Hill Giant", 3 "Shock"
+  turn 1 A: activate "Bison Whistle"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert hand A contains "Hill Giant"
+}
+
+# "the first Otter spell other than Alania you've cast this turn".
+scenario "Alania, Divergent Storm: a changeling spell is an Otter spell" {
+  battlefield A: "Alania, Divergent Storm", 6 "Island"
+  hand A: "Mothdust Changeling"
+  library B: 5 "Forest"
+  turn 1 A: cast "Mothdust Changeling"
+  turn 1 A: accept "Alania, Divergent Storm"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert battlefield A contains 2 "Mothdust Changeling"
+}
+
+# The same for a land of every nonbasic land type (CR 205.3i): Planar Nexus is
+# a Gate, and could produce {R}.
+scenario "Plaza of Harmony: Planar Nexus is a Gate" {
+  battlefield A: "Plaza of Harmony", "Planar Nexus" tapped
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

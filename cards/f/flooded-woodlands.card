@@ -1,0 +1,6 @@
+card "Flooded Woodlands" {
+  oracle_id 413172aa-b508-4e67-b68e-6a749d2e8130
+  cost {2}{U}{B}
+  type Enchantment
+  tax green attacking a land
+}
