@@ -9964,6 +9964,9 @@ impl GameState {
                 self.exile_then_on_resolve.retain(|e| e.spell != spell);
                 let new = self.move_object(spell, Zone::Exile, true);
                 if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                    // The link lets the delayed trigger take the card from
+                    // exile (`return_to_hand_effect`).
+                    self.link_exile(e.source, new, false);
                     let ctx = EffectCtx {
                         created: Some(new),
                         trigger_obj: Some(new),

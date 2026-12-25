@@ -5401,7 +5401,9 @@ pub enum Replaces {
     Proliferate,
     /// `a player begins extra turn: skip`: "If a player would begin an
     /// extra turn, that player skips that turn instead." (Ugin's Nexus).
-    BeginExtraTurn,
+    BeginExtraTurn {
+        whose: Who,
+    },
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
     /// `tapped for two or more mana land`: "If a land is tapped for two or

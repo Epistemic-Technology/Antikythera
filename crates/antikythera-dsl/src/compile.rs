@@ -12625,7 +12625,7 @@ impl Compiler<'_> {
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FlipCoins => CoreReplaces::FlipCoins,
             Replaces::Proliferate => CoreReplaces::Proliferate,
-            Replaces::BeginExtraTurn => CoreReplaces::BeginExtraTurn,
+            Replaces::BeginExtraTurn { whose } => CoreReplaces::BeginExtraTurn { whose: *whose },
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
                 objects: false,

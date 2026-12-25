@@ -600,7 +600,7 @@ impl GameState {
     /// Whether extra turns are skipped instead of begun ("If a player
     /// would begin an extra turn, that player skips that turn instead.",
     /// Ugin's Nexus).
-    pub(super) fn extra_turns_skipped(&self) -> bool {
+    pub(super) fn extra_turns_skipped(&self, p: PlayerId) -> bool {
         if self.replacement_sources == 0 {
             return false;
         }
@@ -613,9 +613,9 @@ impl GameState {
                         matches!(
                             self.pool.ability(*a),
                             AbilityDef::Replacement(ReplacementAbility {
-                                replaces: Replaces::BeginExtraTurn,
+                                replaces: Replaces::BeginExtraTurn { whose },
                                 ..
-                            })
+                            }) if who_ok(*whose, o.controller, p)
                         )
                     })
                 })

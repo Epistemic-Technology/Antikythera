@@ -14893,10 +14893,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "they reveal it. Then any other player may pay {life} life. If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card"
         )),
         Effect::ExileOnResolve { what, then } => {
-            let s = if *what == Recipient::TriggeringObject {
-                "that card".to_string()
-            } else {
-                ctx.obj(*what)
+            let s = match ctx.obj(*what).as_str() {
+                "it" | "that spell" => "that card".to_string(),
+                s => s.to_string(),
             };
             // The exiled card is the spell's controller's: "your hand".
             let then = sentences(then, ctx)
@@ -26130,7 +26129,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::CreateEmblem { emblem, who } => {
             let text = ctx.lookup.get(emblem).map(|e| oracle_text(e, ctx.lookup));
             let subject = who.unwrap_or(Recipient::You);
-            let s = ctx.subj(subject);
+            let s = if subject == Recipient::PlayersDamagedThisWay {
+                // Chandra, Roaring Flame.
+                "each player dealt damage this way".to_string()
+            } else {
+                ctx.subj(subject)
+            };
             let get = if who.is_some() && s != "you" && s != "they" {
                 "gets"
             } else {
@@ -36782,6 +36786,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 );
             }
             let by = match from {
+                // `from source green`: "If a green source would deal damage
+                // to you, ..." (Sphere of Duty), a spell too.
+                Some(Affects::Objects(f)) if *wording == DamageWording::FromSource => {
+                    filter_a(f, ctx.card).sub_n(" permanent", " source", 1)
+                }
                 // "If a source an opponent controls would deal damage to
                 // you" (Protection of the Hekma): a filter of no type is
                 // any source, a spell too.
@@ -36793,11 +36802,6 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         && !f.enchanted =>
                 {
                     filter_a(f, ctx.card).sub_n("a permanent", "a source", 1)
-                }
-                // `from source green`: "If a green source would deal damage
-                // to you, ..." (Sphere of Duty), a spell too.
-                Some(Affects::Objects(f)) if *wording == DamageWording::FromSource => {
-                    filter_a(f, ctx.card).sub_n(" permanent", " source", 1)
                 }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
@@ -37685,18 +37689,19 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // their library. They may play it this turn." (Urabrask,
             // Heretic Praetor).
             if let (true, Outcome::DrawEffects { late }) = (*next, outcome) {
-                let they = *target == Some(antikythera_core::card::DRAW_THAT_PLAYER);
+                let that_player = *target == Some(antikythera_core::card::DRAW_THAT_PLAYER);
                 let then = sentences(&r.then, ctx);
-                let then = if they {
+                let then = if that_player {
                     then.sub("That player exiles", "They exile")
                         .sub("that player may", "they may")
                         .sub("That player may", "They may")
+                        .sub("that player's library", "their library")
                 } else {
                     then
                 };
                 let head = format!(
                     "The next time {} would draw a card this turn",
-                    if they { "they" } else { "you" }
+                    if that_player { "they" } else { "you" }
                 );
                 if !*late {
                     return format!("{head}, instead {}", lowercase_first(&then));
@@ -38831,10 +38836,19 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             format!("If {who} would die{when}, {instead} instead.")
         }
         // CR 705, 614.1a (Edgar, King of Figaro).
-        (Replaces::BeginExtraTurn, Outcome::SkipDraw) => {
-            "If a player would begin an extra turn, that player skips that turn instead."
-                .to_string()
-        }
+        (Replaces::BeginExtraTurn { whose }, Outcome::SkipDraw) => format!(
+            "If {} would begin an extra turn, {} instead.",
+            match whose {
+                Who::You => "you",
+                Who::Opponents => "an opponent",
+                Who::Any => "a player",
+            },
+            if *whose == Who::You {
+                "skip that turn"
+            } else {
+                "that player skips that turn"
+            }
+        ),
         (Replaces::Proliferate, Outcome::Double) => {
             "If you would proliferate, proliferate twice instead.".to_string()
         }
@@ -49991,6 +50005,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "If an opponent would search a library, that player
                 // searches the top four cards of that library instead."
                 // (Aven Mindcensor).
+                // "Your opponents can't search libraries." (Stranglehold).
+                K::SearchTop {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    n: 0,
+                } => "your opponents can't search libraries".to_string(),
                 K::SearchTop { players, n } => format!(
                     "if {} would search a library, that player searches the top {} cards of that library instead",
                     match players {

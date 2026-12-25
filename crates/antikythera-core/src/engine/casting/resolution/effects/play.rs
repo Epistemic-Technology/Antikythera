@@ -663,10 +663,12 @@ impl GameState {
         for t in self.recipients(ctx, what) {
             // A spell still on the stack, not a copy (CR 707.10a).
             if let Target::Object(spell) = t
-                && self
-                    .objects
-                    .get(spell)
-                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none() && !o.cast.copy())
+                && self.objects.get(spell).is_some_and(|o| {
+                    o.zone == Zone::Stack && o.ability.is_none() && !o.cast.copy()
+ // "instead of putting it into your graveyard": a card
+ // another player owns goes to theirs.
+ && o.owner == ctx.controller
+                })
             {
                 let objects = &self.objects;
                 self.exile_then_on_resolve

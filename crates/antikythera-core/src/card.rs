@@ -12444,7 +12444,10 @@ pub enum Replaces {
     /// A player would begin an extra turn (CR 500.7): "If a player would
     /// begin an extra turn, that player skips that turn instead." (Ugin's
     /// Nexus; `Replacement::SkipDraw`, the turn skipped).
-    BeginExtraTurn,
+    /// `whose`: "an opponent" (Stranglehold).
+    BeginExtraTurn {
+        whose: Who,
+    },
     /// +1/+1 counters would be put on a permanent matching `on`, including
     /// as it enters (CR 122.6).
     PlusCounters {

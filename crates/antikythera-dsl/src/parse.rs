@@ -4712,6 +4712,15 @@ impl P {
             // "If an opponent would search a library, that player searches
             // the top four cards of that library instead." (Aven
             // Mindcensor).
+            // "Your opponents can't search libraries." (Stranglehold): a
+            // search finds nothing.
+            "opponents" if self.at_words(&["opponents", "can't", "search", "libraries"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::SearchTop {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    n: 0,
+                })
+            }
             "you" | "opponents" | "players"
                 if self.word_at(1).as_deref() == Some("search")
                     && self.word_at(2).as_deref() == Some("top") =>
@@ -22734,7 +22743,8 @@ impl P {
             // `exile that card as it resolves then { delayed ... }`
             // (Feather, the Redeemed).
             "exile" if self.at_words(&["that", "card", "as", "it", "resolves", "then"]) => {
-                let what = self.recipient()?;
+                self.pos += 2;
+                let what = Recipient::TriggeringObject;
                 self.expect_words(&["as", "it", "resolves", "then"])?;
                 self.expect(&Tok::LBrace)?;
                 let then = self.sentences_inline()?;
@@ -38581,10 +38591,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             return Ok(V::AnotherPlayer);
         }
         if self.eat_words(&["one", "or", "more", "permanents"]) {
-            // `and/or players`.
-            while !matches!(self.peek(), Some(Tok::Colon) | None) && !self.at_word("if") {
-                self.pos += 1;
-            }
+            // `and or players`: "and/or players".
+            self.expect_words(&["and", "or", "players"])?;
             return Ok(V::OneOrMore);
         }
         self.unexpected("`you`, `this`, `an opponent`, `enchanted player`, or `another player`")
@@ -40711,7 +40719,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         }
         // `a player begins extra turn` (CR 500.7; Ugin's Nexus).
         if self.eat_words(&["a", "player", "begins", "extra", "turn"]) {
-            return Ok(Replaces::BeginExtraTurn);
+            return Ok(Replaces::BeginExtraTurn { whose: Who::Any });
+        }
+        // Stranglehold.
+        if self.eat_words(&["an", "opponent", "begins", "extra", "turn"]) {
+            return Ok(Replaces::BeginExtraTurn {
+                whose: Who::Opponents,
+            });
         }
         // `this put into a graveyard` (CR 113.6b: from anywhere).
         if self.eat_words(&["this", "put", "into", "a", "graveyard"]) {

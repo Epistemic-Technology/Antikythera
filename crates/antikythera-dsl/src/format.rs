@@ -1315,7 +1315,12 @@ impl Fmt {
             Replaces::ThisToGraveyard => "this put into a graveyard".to_string(),
             Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::Proliferate => "you proliferate".to_string(),
-            Replaces::BeginExtraTurn => "a player begins extra turn".to_string(),
+            Replaces::BeginExtraTurn { whose } => match whose {
+                Who::You => "you begin extra turn",
+                Who::Opponents => "an opponent begins extra turn",
+                Who::Any => "a player begins extra turn",
+            }
+            .to_string(),
             Replaces::TappedForMana { what, two_or_more } => format!(
                 "tapped for {}mana {}",
                 if *two_or_more { "two or more " } else { "" },
@@ -1909,13 +1914,9 @@ impl Fmt {
             Effect::RevealDrawOrPay { life } => {
                 format!("reveal the draw unless any other player pays {life} life")
             }
-            Effect::ExileOnResolve { what, then } => format!(
+            Effect::ExileOnResolve { then, .. } => format!(
                 "exile {} as it resolves then {{ {} }}",
-                if *what == Recipient::TriggeringObject {
-                    "that card".to_string()
-                } else {
-                    self.recipient(*what, t)
-                },
+                "that card",
                 self.line(then, t)
             ),
             Effect::PlotOnResolve { what } => {
@@ -12601,7 +12602,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let to = if *one_of {
                 "one of your opponents".to_string()
             } else {
-                damage_victim_words(*to, "this")
+                damage_victim_words(*to, "this").replace("and/or", "and or")
             };
             format!(
                 "whenever {subject} deals {}damage{}{to}",
@@ -17292,6 +17293,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("{} cast only from hand", cant_players_word(*players))
                 }
                 K::Hexproof => "you have hexproof".to_string(),
+                K::SearchTop {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    n: 0,
+                } => "opponents can't search libraries".to_string(),
                 K::SearchTop { players, n } => {
                     format!("{} search top {n} instead", cant_players_word(*players))
                 }
