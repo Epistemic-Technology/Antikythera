@@ -1,0 +1,8 @@
+card "Primeval Protector" {
+  oracle_id a9581345-87dc-4fbd-acc1-bb629f2cf40f
+  cost {10}{G}
+  type Creature — Avatar
+  pt 10/10
+  this spell costs {1} less count each creature your opponents control
+  triggered when this enters: put 1 +1/+1 counters on each other creature you control
+}

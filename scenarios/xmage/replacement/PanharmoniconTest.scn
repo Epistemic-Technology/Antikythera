@@ -45,6 +45,20 @@ scenario "PanharmoniconTest.testDoesntAddLandsTriggers" {
   assert life A 22
 }
 
+scenario "PanharmoniconTest.testDoesntAddNonPermanentsTriggers" {
+  # from cards/replacement/PanharmoniconTest.java
+  battlefield A: "Panharmonicon"
+  graveyard A: "Bladewing's Thrall"
+  hand A: "Scion of Ugin"
+  battlefield A: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Scion of Ugin" any_cost targeting auto
+  answer A: no
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Bladewing's Thrall"
+}
+
 scenario "PanharmoniconTest.test_OneOrMoreTokensEnter_TriggersAdditionalTime" {
   # from cards/replacement/PanharmoniconTest.java
   battlefield A: "Panharmonicon"

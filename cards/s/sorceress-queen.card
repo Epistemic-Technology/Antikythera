@@ -1,0 +1,7 @@
+card "Sorceress Queen" {
+  oracle_id 3e4cb1b2-e2cc-4925-a226-6c6f1501d9c1
+  cost {1}{B}{B}
+  type Creature — Human Wizard Sorcerer
+  pt 1/1
+  activated {T}: target creature other than this has base power and toughness 0/2
+}

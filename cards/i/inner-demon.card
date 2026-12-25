@@ -1,0 +1,8 @@
+card "Inner Demon" {
+  oracle_id 2cee861f-d28c-47e6-baee-2da9b7fa89d8
+  cost {2}{B}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2, has flying, add subtype Demon
+  triggered when this enters: every non-Demon creature gets -2/-2
+}

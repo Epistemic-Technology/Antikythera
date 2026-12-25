@@ -1,0 +1,11 @@
+scenario "dies: exiled, opponent gets an Angel" {
+  battlefield A: "Haunted Angel", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Haunted Angel"
+  run_to turn 1 begin_combat
+  assert exile A contains "Haunted Angel"
+  assert graveyard A lacks "Haunted Angel"
+  assert battlefield B contains 1 "Angel"
+  assert battlefield A lacks "Angel"
+  assert pt B "Angel" 3 3
+}

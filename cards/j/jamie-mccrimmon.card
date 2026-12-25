@@ -1,0 +1,9 @@
+card "Jamie McCrimmon" {
+  oracle_id c9f074cb-6dcb-4c25-8332-9b15e4881d33
+  cost {2}{G}
+  type Legendary Creature — Human Warrior
+  pt 2/2
+  keywords trample
+  triggered whenever you cast historic spell: this gets +1/+1 count where mana value of that spell
+  keywords doctor's companion
+}

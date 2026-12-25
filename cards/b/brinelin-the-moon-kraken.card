@@ -1,0 +1,9 @@
+card "Brinelin, the Moon Kraken" {
+  oracle_id 1f00edd6-4321-48a1-9053-77c77b922aeb
+  cost {6}{U}{U}
+  type Legendary Creature — Kraken
+  pt 6/8
+  short_name "Brinelin"
+  triggered when this enters and whenever you cast with mana value 6 or greater spell: you may return target nonland permanent to owner's hand
+  keywords partner
+}

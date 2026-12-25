@@ -1,0 +1,9 @@
+scenario "saprolings equal to the enchantment's mana value" {
+  battlefield A: "Plains", "Forest"
+  battlefield B: "Awakening"
+  hand A: "Aura Mutation"
+  turn 1 A: cast "Aura Mutation" targeting "Awakening"
+  run_to turn 1 end
+  assert graveyard B contains "Awakening"
+  assert battlefield A contains 4 "Saproling"
+}

@@ -1,0 +1,6 @@
+card "Blessed Wind" {
+  oracle_id 93da4a35-d2d8-476c-ad03-318101c0118b
+  cost {7}{W}{W}
+  type Sorcery
+  spell: target player life total becomes 20
+}

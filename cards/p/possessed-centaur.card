@@ -1,0 +1,8 @@
+card "Possessed Centaur" {
+  oracle_id 2fd1707b-917c-4842-a5c6-dfffbedcf918
+  cost {2}{G}{G}
+  type Creature — Centaur Horror
+  pt 3/3
+  keyword trample
+  label "Threshold" static as long as threshold, this: +1/+1, set color black, has ability { activated {2}{B}, {T}: destroy target green creature }
+}

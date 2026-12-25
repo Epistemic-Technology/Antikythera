@@ -1,0 +1,8 @@
+card "Demolisher Spawn" {
+  oracle_id 17bdd827-2e89-4559-939a-fc5c153189ed
+  cost {5}{G}{G}
+  type Enchantment Creature — Horror
+  pt 7/7
+  keywords trample, haste
+  label "Delirium" triggered whenever this attacks if 4 card types in your graveyard: each other attacking creature gets +4/+4
+}

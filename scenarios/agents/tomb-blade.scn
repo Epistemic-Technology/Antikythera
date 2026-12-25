@@ -1,0 +1,17 @@
+scenario "the damaged player loses life per creature unless they sacrifice one" {
+  battlefield A: "Tomb Blade"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Tomb Blade"
+  turn 1 B: decline "Tomb Blade"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "sacrificing a creature avoids the loss" {
+  battlefield A: "Tomb Blade"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Tomb Blade"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard B count 1
+}

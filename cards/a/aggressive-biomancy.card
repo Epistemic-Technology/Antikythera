@@ -1,0 +1,9 @@
+card "Aggressive Biomancy" {
+  oracle_id 9080a7bb-2b8b-42af-9f5b-a9f374ecb801
+  cost {X}{X}{G}{U}
+  type Sorcery
+  spell: create x token copies of target creature you control with exceptions
+  except {
+    triggered when this enters: this fights up to one target creature you don't control
+  }
+}

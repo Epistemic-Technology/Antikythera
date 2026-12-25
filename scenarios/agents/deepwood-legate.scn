@@ -1,0 +1,19 @@
+scenario "free with their Forest and your Swamp, and pumps" {
+  battlefield A: "Swamp"
+  battlefield B: "Forest"
+  hand A: "Deepwood Legate"
+  turn 1 A: cast "Deepwood Legate" alternative
+  turn 1 A: wait
+  turn 1 A: activate "Deepwood Legate"
+  run_to turn 1 postcombat_main
+  assert pt "Deepwood Legate" 2 2
+  assert tapped "Swamp"
+}
+scenario "not free without a Forest" {
+  battlefield A: "Swamp"
+  battlefield B: "Island"
+  hand A: "Deepwood Legate"
+  illegal turn 1 A: cast "Deepwood Legate" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Deepwood Legate"
+}

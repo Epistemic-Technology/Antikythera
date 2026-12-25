@@ -1,0 +1,8 @@
+card "Shivan Wurm" {
+  oracle_id fc988ce3-0cad-41a5-8f13-656caca732df
+  cost {3}{R}{G}
+  type Creature — Wurm
+  pt 7/7
+  keywords trample
+  triggered when this enters: return 1 red or green creature you control chosen
+}

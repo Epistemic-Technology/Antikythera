@@ -1,0 +1,8 @@
+card "Deekah, Fractal Theorist" {
+  oracle_id 6b071146-2f83-4fda-a55a-46fcb74e6f28
+  cost {4}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: create 1 "0/0 green and blue Fractal creature"; put count where mana value of that spell +1/+1 counters on it
+  activated {3}{U}: target creature token can't be blocked this turn
+}

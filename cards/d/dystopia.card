@@ -1,0 +1,7 @@
+card "Dystopia" {
+  oracle_id d0e6203b-cef2-470f-8c79-7b139290e2d5
+  cost {1}{B}{B}
+  type Enchantment
+  cumulative upkeep pay 1 life
+  triggered at beginning of each player's upkeep: that player sacrifices 1 green or white permanent
+}

@@ -1,0 +1,8 @@
+card "Dalek Drone" {
+  oracle_id 95d018f4-7f97-4b2c-abb4-cef69031caa1
+  cost {3}{B}{B}
+  type Artifact Creature — Dalek
+  pt 3/3
+  keywords flying, menace
+  label "Exterminate!" triggered when this enters: destroy target creature an opponent controls; that player loses 3 life
+}

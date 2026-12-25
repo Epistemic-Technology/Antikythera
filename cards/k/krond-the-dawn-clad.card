@@ -1,0 +1,9 @@
+card "Krond the Dawn-Clad" {
+  oracle_id 62ca69ed-ebd3-4e84-b17a-4bcc9488f8b3
+  cost {G}{G}{G}{W}{W}{W}
+  type Legendary Creature — Archon
+  pt 6/6
+  short_name "Krond"
+  keywords flying, vigilance
+  triggered whenever this attacks if enchanted: exile target permanent
+}

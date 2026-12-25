@@ -1,0 +1,8 @@
+card "Company Commander" {
+  oracle_id 53643dd7-183b-4062-b7a3-e7723d23bdb0
+  cost {2}{W}{B}
+  type Creature — Human Soldier
+  pt 2/4
+  label "Command Section" triggered whenever this enters: create count equal opponents you have "1/1 white Soldier creature"
+  label "Bring it Down!" triggered whenever this attacks: each creature you control gains deathtouch
+}

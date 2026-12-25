@@ -1,0 +1,7 @@
+token "1/1 colorless Robot Hero artifact creature with flying" {
+  name "Robot Hero"
+  type Artifact Creature — Robot Hero
+  pt 1/1
+  color
+  keywords flying
+}

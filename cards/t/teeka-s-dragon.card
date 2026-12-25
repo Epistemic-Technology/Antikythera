@@ -1,0 +1,8 @@
+card "Teeka's Dragon" {
+  oracle_id 6fb6e37e-d774-4a50-8ea3-b955535c2065
+  cost {9}
+  type Artifact Creature — Dragon
+  pt 5/5
+  keywords flying, trample
+  rampage 4
+}

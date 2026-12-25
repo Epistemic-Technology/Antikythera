@@ -1,0 +1,5 @@
+card "Turbulent Fen" {
+  oracle_id 114dd40d-5ad8-4913-a08f-572b9521eb5b
+  type Land — Swamp Forest
+  enters tapped unless your opponents control 8 land
+}

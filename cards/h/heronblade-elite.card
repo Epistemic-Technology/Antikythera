@@ -1,0 +1,9 @@
+card "Heronblade Elite" {
+  oracle_id e3e255e0-ab04-4488-bdc1-bb1542f51e16
+  cost {2}{G}
+  type Creature — Human Warrior
+  pt 1/1
+  keywords vigilance
+  triggered whenever other Human you control enters: put 1 +1/+1 counters on this
+  activated {T}: add any count where power
+}

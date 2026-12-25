@@ -1,0 +1,7 @@
+card "King's Assassin" {
+  oracle_id 4e3f89e2-2be6-4b96-b81c-007b6840af82
+  cost {1}{B}{B}
+  type Creature — Human Assassin
+  pt 1/1
+  activated {T}, during your turn before attackers: destroy target tapped creature
+}

@@ -1,0 +1,7 @@
+card "Huang Zhong, Shu General" {
+  oracle_id 7d6c4290-d46d-4b98-805c-3f537462c4c8
+  cost {2}{W}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/3
+  can't be blocked by more than one creature
+}

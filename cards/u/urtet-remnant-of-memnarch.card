@@ -1,0 +1,9 @@
+card "Urtet, Remnant of Memnarch" {
+  oracle_id 6222fccf-fc08-4190-8d40-a56d6d1423df
+  cost {3}
+  type Legendary Artifact Creature — Myr
+  pt 2/2
+  triggered whenever you cast Myr spell: create 1 "1/1 colorless Myr artifact creature"
+  triggered at beginning of your combat: untap each single Myr you control
+  activated {W}{U}{B}{R}{G}, {T}, during your turn: put 3 +1/+1 counters on each Myr you control
+}

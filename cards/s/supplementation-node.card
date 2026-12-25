@@ -1,0 +1,7 @@
+card "Supplementation Node" {
+  oracle_id 24296042-2963-405b-88d7-28808280ac00
+  cost {2}{W}
+  type Artifact Creature — Borg
+  pt 2/2
+  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: put 1 +1/+1 counters on this }
+}

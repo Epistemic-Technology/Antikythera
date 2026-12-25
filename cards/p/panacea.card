@@ -1,0 +1,6 @@
+card "Panacea" {
+  oracle_id 08ee7879-3c9d-43c6-a44e-f81180f938fd
+  cost {4}
+  type Artifact
+  activated {X}{X}, {T}: prevent next X damage to any target this turn
+}

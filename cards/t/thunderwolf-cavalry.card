@@ -1,0 +1,8 @@
+card "Thunderwolf Cavalry" {
+  oracle_id 3b36df26-6a41-4714-95a8-fd02e2fc845f
+  cost {4}{W}
+  type Creature — Astartes Warrior
+  pt 4/4
+  keywords first strike
+  label "Crushing Teeth" triggered whenever this deals combat damage to a player: put 1 +1/+1 counters on each other creature you control
+}

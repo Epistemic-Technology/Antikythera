@@ -1,0 +1,7 @@
+card "War Dance" {
+  oracle_id ecfc81df-1271-47ca-9184-49bf5798e195
+  cost {G}
+  type Enchantment
+  triggered at beginning of your upkeep: you may put 1 verse counters on this
+  activated sacrifice this: target creature gets +1/+1 count where verse counters on this
+}

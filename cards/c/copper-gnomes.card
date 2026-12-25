@@ -1,0 +1,7 @@
+card "Copper Gnomes" {
+  oracle_id 4fd6d9af-4d53-4e10-bc23-672454803099
+  cost {2}
+  type Artifact Creature — Gnome
+  pt 1/1
+  activated {4}, sacrifice this: you may put artifact card from hand onto battlefield
+}

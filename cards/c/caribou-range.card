@@ -1,0 +1,8 @@
+card "Caribou Range" {
+  oracle_id 39229fbc-1296-4ac7-9f79-65c6f0d09991
+  cost {2}{W}{W}
+  type Enchantment — Aura
+  enchant land you control
+  static enchanted: has ability { activated {W}{W}, {T}: create 1 "0/1 white Caribou creature" }
+  activated sacrifice a Caribou token: you gain 1 life
+}

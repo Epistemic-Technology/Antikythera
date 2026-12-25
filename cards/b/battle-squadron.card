@@ -1,0 +1,7 @@
+card "Battle Squadron" {
+  oracle_id 5783e71e-2497-4241-9d1a-8bced4745b1d
+  cost {3}{R}{R}
+  type Creature — Goblin
+  keywords flying
+  static this: cda pt count creature you control
+}

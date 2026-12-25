@@ -1,0 +1,6 @@
+card "Reanimate" {
+  oracle_id a044474a-cd72-4e9d-bd8d-a08f2de9cdc0
+  cost {B}
+  type Sorcery
+  spell: return target creature card from a graveyard to battlefield under your control; you lose count equal mana value of that card life
+}

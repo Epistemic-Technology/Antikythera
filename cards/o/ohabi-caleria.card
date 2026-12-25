@@ -1,0 +1,9 @@
+card "Ohabi Caleria" {
+  oracle_id e403fadb-537c-41ac-924a-450f0eabe2c4
+  cost {1}{G}{W}
+  type Legendary Creature — Elf Archer
+  pt 1/3
+  keywords reach
+  static Archer you control: has untaps during each other player's untap step
+  triggered whenever Archer you control deals damage to creature: you may pay {2}; if you do, draw 1 card
+}

@@ -1,0 +1,6 @@
+card "Test of Endurance" {
+  oracle_id ffdad8fb-69ee-40d3-b2eb-b0aee0a5becc
+  cost {2}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep if your life 50 or more: you win game
+}

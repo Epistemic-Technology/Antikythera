@@ -1,0 +1,7 @@
+card "Loafing Giant" {
+  oracle_id 038dce4c-f754-45ef-98a4-4e16f931a65c
+  cost {4}{R}
+  type Creature — Giant
+  pt 4/6
+  triggered whenever this attacks or blocks: mill 1 cards; if a land card was milled this way, prevent all combat damage this would deal this turn
+}

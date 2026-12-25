@@ -1,0 +1,8 @@
+card "Xavier Sal, Infested Captain" {
+  oracle_id 50a9c647-47ba-4732-852a-f0ab2b4549c9
+  cost {B}{G}{U}
+  type Legendary Creature — Human Fungus Pirate
+  pt 3/3
+  activated {T}, remove 1 counter from a other permanent you control, sorcery: populate
+  activated {T}, sacrifice another creature, sorcery: proliferate
+}

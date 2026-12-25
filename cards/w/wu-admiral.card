@@ -1,0 +1,7 @@
+card "Wu Admiral" {
+  oracle_id 578c5b92-9f7e-4645-9624-f2c1a16b6aaf
+  cost {4}{U}
+  type Creature — Human Soldier
+  pt 3/3
+  static this: +1/+1 as long as opponent controls Island
+}

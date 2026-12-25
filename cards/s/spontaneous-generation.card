@@ -1,0 +1,6 @@
+card "Spontaneous Generation" {
+  oracle_id d5b021e3-a0c1-471b-9088-a76816806354
+  cost {3}{G}
+  type Sorcery
+  spell: create count each hand "1/1 green Saproling creature"
+}

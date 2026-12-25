@@ -1,0 +1,8 @@
+scenario "no spell, two damage; a spell, none" {
+  battlefield A: "Impatience", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 upkeep
+  assert life A 20
+  assert life B 15
+}

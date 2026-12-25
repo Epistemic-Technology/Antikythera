@@ -1,0 +1,8 @@
+card "Fleet Captain Christopher Pike" {
+  oracle_id e0a9a7a2-c996-4e3e-817d-9283be690c39
+  cost {2}{U}
+  type Legendary Creature — Human Officer
+  pt 0/6
+  label "Yes" activated {1}, {T}: untap 2 another target creature
+  label "No" activated {2}, {T}: tap 2 another target creature
+}

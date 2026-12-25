@@ -1,0 +1,8 @@
+card "Alistair, the Brigadier" {
+  oracle_id 2fe8d739-dee5-4220-8102-6fbae7d4fc19
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered whenever you cast historic spell: create 1 "1/1 white Soldier creature"
+  triggered whenever this attacks: you may pay {8}; if you do, each creature you control gets +1/+1 count where historic permanent you control
+}

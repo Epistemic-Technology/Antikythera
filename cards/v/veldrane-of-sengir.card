@@ -1,0 +1,8 @@
+card "Veldrane of Sengir" {
+  oracle_id 39322103-c40e-4d05-8e87-a92d1cbc7b68
+  cost {5}{B}{B}
+  type Legendary Creature — Human Rogue
+  pt 5/5
+  short_name "Veldrane"
+  activated {1}{B}{B}: this gets -3/-0 and gains forestwalk
+}

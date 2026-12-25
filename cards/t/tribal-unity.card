@@ -1,0 +1,6 @@
+card "Tribal Unity" {
+  oracle_id 6b4ee935-4474-4757-9fab-978a2e1e72a0
+  cost {X}{2}{G}
+  type Instant
+  spell: each creature of creature type of choice gets +1/+1 X
+}

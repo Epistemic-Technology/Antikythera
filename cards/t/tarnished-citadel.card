@@ -1,0 +1,6 @@
+card "Tarnished Citadel" {
+  oracle_id 66ae2562-68e9-4c77-ba0a-57f8ff37f656
+  type Land
+  mana {C}
+  activated {T}: add any; deal 3 damage to you
+}

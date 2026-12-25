@@ -1,0 +1,7 @@
+card "Wizards' School" {
+  oracle_id 51635f96-af1d-4b33-9118-432495aaf07f
+  type Land
+  mana {C}
+  activated {1}, {T}: add {U}
+  activated {2}, {T}: add {W} or {B}
+}

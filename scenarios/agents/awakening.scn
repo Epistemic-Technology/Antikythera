@@ -1,0 +1,9 @@
+scenario "untaps everything in each upkeep" {
+  battlefield A: "Awakening", "Forest" tapped, "Grizzly Bears" tapped
+  battlefield B: "Forest" tapped, "Hill Giant" tapped
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert untapped "Grizzly Bears"
+  assert untapped_count "Forest" 2
+  assert untapped "Hill Giant"
+}

@@ -1,0 +1,6 @@
+card "Land's Edge" {
+  oracle_id 82d58f2d-66a4-4154-9826-01ca8e8d32d0
+  cost {1}{R}{R}
+  type World Enchantment
+  activated discard 1 card, any player: if the discarded card was land card, this deals 2 damage to target player or planeswalker
+}

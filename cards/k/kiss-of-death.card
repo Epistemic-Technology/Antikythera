@@ -1,0 +1,6 @@
+card "Kiss of Death" {
+  oracle_id c2c25406-e84a-47b0-8a46-fe60f9b0cffa
+  cost {4}{B}{B}
+  type Sorcery
+  spell: deal 4 damage to target opponent or planeswalker; you gains 4 life
+}

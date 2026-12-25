@@ -1,0 +1,19 @@
+scenario "Possessed Barbarian gets threshold bonus and can destroy a red creature" {
+  battlefield A: "Possessed Barbarian", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 7 "Forest"
+  turn 1 A: check pt "Possessed Barbarian" 4 4
+  turn 1 A: check is "Possessed Barbarian" black
+  turn 1 A: activate "Possessed Barbarian" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Possessed Barbarian without threshold" {
+  battlefield A: "Possessed Barbarian", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 6 "Forest"
+  illegal turn 1 A: activate "Possessed Barbarian" targeting "Hill Giant"
+  run_to turn 1 end
+  assert pt "Possessed Barbarian" 3 3
+  assert is not "Possessed Barbarian" black
+}

@@ -1,0 +1,7 @@
+token "0/1 green Wall creature with defender named Wood" {
+  name "Wood"
+  type Creature — Wall
+  pt 0/1
+  color green
+  keywords defender
+}

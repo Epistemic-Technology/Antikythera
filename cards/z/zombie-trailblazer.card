@@ -1,0 +1,8 @@
+card "Zombie Trailblazer" {
+  oracle_id 5cd96cf2-c1c6-4982-8cf8-70c16704e387
+  cost {B}{B}{B}
+  type Creature — Zombie Scout
+  pt 2/2
+  activated tap untapped Zombie you control: target land becomes Swamp
+  activated tap untapped Zombie you control: target creature gains swampwalk
+}

@@ -1,0 +1,8 @@
+card "Mister Gutsy" {
+  oracle_id 09763d9a-056f-49db-a72b-1c7325075789
+  cost {2}
+  type Artifact Creature — Robot Soldier
+  pt 1/1
+  triggered whenever you cast an Aura or Equipment spell: put 1 +1/+1 counter on this
+  triggered when this dies: create count where +1/+1 counters on it "Junk"
+}

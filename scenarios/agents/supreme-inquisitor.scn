@@ -1,0 +1,18 @@
+scenario "tap five Wizards to exile five cards from a library" {
+  battlefield A: "Supreme Inquisitor", 4 "Supreme Inquisitor"
+  library B: 6 "Grizzly Bears", "Plains"
+  turn 1 A: activate "Supreme Inquisitor" targeting player B
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains 5 "Grizzly Bears"
+  assert tapped_count "Supreme Inquisitor" 5
+}
+scenario "four Wizards are not enough" {
+  battlefield A: 4 "Supreme Inquisitor"
+  illegal turn 1 A: activate "Supreme Inquisitor" targeting player B
+  run_to turn 1 end
+}

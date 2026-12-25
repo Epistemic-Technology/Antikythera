@@ -1,0 +1,7 @@
+card "Criminal Enterprise" {
+  oracle_id 8a98f48d-a5e6-497f-ba9a-92af7b489871
+  cost {2}{B}
+  type Enchantment
+  triggered when this enters: create 1 "2/1 black Villain creature with menace"
+  triggered whenever a Villain you control dies: deal 1 damage to each opponent and you gains 1 life
+}

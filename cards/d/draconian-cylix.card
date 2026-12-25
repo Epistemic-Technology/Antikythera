@@ -1,0 +1,6 @@
+card "Draconian Cylix" {
+  oracle_id 0880b36a-6141-4955-b532-cf88daca0869
+  cost {3}
+  type Artifact
+  activated {2}, {T}, discard 1 card at random: regenerate target creature
+}

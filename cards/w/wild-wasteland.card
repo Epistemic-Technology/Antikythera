@@ -1,0 +1,7 @@
+card "Wild Wasteland" {
+  oracle_id 4297ab35-9f16-4d9e-af77-010469ec4f59
+  cost {2}{R}
+  type Enchantment
+  skip your draw step
+  triggered at beginning of your upkeep: impulse 2 this turn
+}

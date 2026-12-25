@@ -1,0 +1,10 @@
+card "Joel, Resolute Survivor" {
+  oracle_id 64611260-c9f7-4375-b67a-f88fee6d3bff
+  cost {3}{B}{G}
+  type Legendary Creature — Human Survivor
+  pt 4/4
+  short_name "Joel"
+  keywords menace
+  triggered once each turn whenever a creature token dies: put 1 +1/+1 counter on this creature and draw 1 card
+  partner "Survivors"
+}

@@ -1,0 +1,7 @@
+card "Definitely Not a Turtle" {
+  oracle_id 3d8dfd57-7d26-4a3b-a9c3-33077c85b3db
+  cost {3}
+  type Creature — Mutant Ninja Turtle
+  pt 3/2
+  triggered when this dies: dig 6 take land or legendary Turtle card may revealing rest bottom random
+}

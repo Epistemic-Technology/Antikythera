@@ -1,0 +1,7 @@
+card "True Identity" {
+  oracle_id 901d3027-4394-481e-9a0e-dec4513d9f88
+  cost {1}{W}
+  type Enchantment
+  triggered once each turn whenever this or permanent you control is turned face up: scry 1, then draw 1 card
+  disguise {W}
+}

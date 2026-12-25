@@ -1,0 +1,6 @@
+card "Land Tax" {
+  oracle_id d2d9ecea-7925-420e-98b9-2f87f41f387c
+  cost {W}
+  type Enchantment
+  triggered at beginning of your upkeep if opponent controls more lands: you may search up to 3 basic land card reveal to hand
+}

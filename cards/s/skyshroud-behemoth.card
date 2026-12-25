@@ -1,0 +1,8 @@
+card "Skyshroud Behemoth" {
+  oracle_id 77bee041-6f96-44e3-a18c-b52e508b9bdf
+  cost {5}{G}{G}
+  type Creature — Beast
+  pt 10/10
+  fading 2
+  enters tapped
+}

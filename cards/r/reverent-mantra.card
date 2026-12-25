@@ -1,0 +1,7 @@
+card "Reverent Mantra" {
+  oracle_id b4f7b1eb-6cd4-40f9-b259-3c39291edf27
+  cost {3}{W}
+  type Instant
+  alternative cost exile white card from hand
+  spell: choose color; all creatures gains protection from chosen color
+}

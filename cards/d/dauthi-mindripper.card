@@ -1,0 +1,8 @@
+card "Dauthi Mindripper" {
+  oracle_id ecae5eba-8407-4c71-aeae-ab10fb1e5226
+  cost {3}{B}
+  type Creature — Dauthi Minion
+  pt 2/1
+  keywords shadow
+  triggered whenever this attacks and isn't blocked: you may sacrifice this; if you do, defending player discards 3 cards
+}

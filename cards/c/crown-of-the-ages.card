@@ -1,0 +1,6 @@
+card "Crown of the Ages" {
+  oracle_id 0b772ef2-b760-400b-8e5b-f4b98e6c935d
+  cost {2}
+  type Artifact
+  activated {4}, {T}: attach target Aura attached to creature to another creature
+}

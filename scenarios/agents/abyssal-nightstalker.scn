@@ -1,0 +1,8 @@
+scenario "Abyssal Nightstalker unblocked makes the defender discard" {
+  battlefield A: "Abyssal Nightstalker"
+  hand B: "Grizzly Bears"
+  turn 1 A: attack "Abyssal Nightstalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}

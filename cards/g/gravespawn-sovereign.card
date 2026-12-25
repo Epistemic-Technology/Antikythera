@@ -1,0 +1,7 @@
+card "Gravespawn Sovereign" {
+  oracle_id 4235c99b-50de-4190-8938-3ce5ec5c5248
+  cost {4}{B}{B}
+  type Creature — Zombie
+  pt 3/3
+  activated tap 5 untapped Zombie you control: put target creature card from a graveyard onto battlefield under your control
+}

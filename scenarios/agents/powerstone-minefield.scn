@@ -1,0 +1,11 @@
+scenario "attacking and blocking creatures are dealt 2 damage" {
+  battlefield A: "Powerstone Minefield", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+  assert damage "Serra Angel" 0
+  assert life B 20
+}

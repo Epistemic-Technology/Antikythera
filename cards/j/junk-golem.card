@@ -1,0 +1,9 @@
+card "Junk Golem" {
+  oracle_id 044be66d-9334-4d4b-b420-b97a18698e95
+  cost {4}
+  type Artifact Creature — Golem
+  pt 0/0
+  enters with 3 +1/+1 counters
+  triggered at beginning of your upkeep: sacrifice this unless you remove 1 +1/+1 counter from this
+  activated {1}, discard 1 card: put 1 +1/+1 counter on this
+}

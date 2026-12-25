@@ -1,0 +1,8 @@
+card "Blaring Captain" {
+  oracle_id 1675476c-25b1-46c2-81ce-fef9a2360bcc
+  cost {3}{B}
+  type Creature — Azra Warrior
+  pt 2/2
+  partner with "Blaring Recruiter"
+  triggered whenever this attacks: each attacking Warrior gets +1/+1
+}

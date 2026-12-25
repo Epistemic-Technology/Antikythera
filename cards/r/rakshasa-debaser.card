@@ -1,0 +1,8 @@
+card "Rakshasa Debaser" {
+  oracle_id db286eef-f0df-4f7c-8e06-957447166950
+  cost {4}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  triggered whenever this attacks: put target creature card from defending player's graveyard onto battlefield under your control
+  encore {6}{B}{B}
+}

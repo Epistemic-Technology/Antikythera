@@ -1,0 +1,7 @@
+card "Krosan Groundshaker" {
+  oracle_id 1300dc30-a089-41f5-b1a7-e4779ebb73ef
+  cost {4}{G}{G}{G}
+  type Creature — Beast
+  pt 6/6
+  activated {G}: target Beast creature gains trample
+}

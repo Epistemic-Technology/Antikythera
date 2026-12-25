@@ -1,0 +1,9 @@
+card "Falcon, Joaquin Torres" {
+  oracle_id 46399b09-1b5c-4c28-9134-cc2ed573b6aa
+  cost {2}{W}
+  type Legendary Creature — Bird Human Hero
+  pt 2/2
+  pronoun he
+  keywords flying, lifelink
+  label "Battalion" triggered whenever this and at least 2 other creatures attack: put 1 +1/+1 counters on this and scry 1
+}

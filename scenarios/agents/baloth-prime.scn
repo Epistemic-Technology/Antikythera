@@ -1,0 +1,12 @@
+scenario "Baloth Prime: enters tapped and stunned; sacrificing a land makes a tapped Beast, untaps it and gains life" {
+  battlefield A: 9 "Forest"
+  hand A: "Baloth Prime"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baloth Prime"
+  turn 1 A: activate "Baloth Prime"
+  run_to turn 1 end
+  assert life A 22
+  assert tapped "Baloth Prime"
+  assert counters "Baloth Prime" stun 5
+  assert battlefield A contains 1 "Beast"
+}

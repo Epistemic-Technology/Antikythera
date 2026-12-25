@@ -1,0 +1,9 @@
+card "The Destined White Mage" {
+  oracle_id c8110200-209e-423a-96b7-81a3ac32447c
+  cost {2}{W}
+  type Legendary Creature — Human Cleric
+  pt 2/3
+  keywords lifelink
+  activated {W}, {T}: another target creature you control gains lifelink until end of turn
+  triggered whenever you gain life: put 1 +1/+1 counter on target creature you control; if full party, put 3 +1/+1 counters on that creature instead
+}

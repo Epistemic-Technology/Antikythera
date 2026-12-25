@@ -1,0 +1,7 @@
+card "Nylea's Colossus" {
+  oracle_id 3d73dfd6-fd74-453f-b323-6505825caf4c
+  cost {6}{G}
+  type Enchantment Creature — Giant
+  pt 6/6
+  label "Constellation" triggered whenever this or enchantment you control enters: double target creature power and toughness
+}

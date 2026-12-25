@@ -1,0 +1,7 @@
+card "Irini Sengir" {
+  oracle_id 2727a7ec-1cf7-4cd7-b5d4-955db940ddd9
+  cost {2}{B}{B}
+  type Legendary Creature — Vampire Dwarf
+  pt 2/2
+  spells green enchantment or white enchantment cost {2} more
+}

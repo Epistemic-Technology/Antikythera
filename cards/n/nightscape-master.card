@@ -1,0 +1,8 @@
+card "Nightscape Master" {
+  oracle_id e5f9bd6b-0aa6-4f61-b101-ec194af6d632
+  cost {2}{B}{B}
+  type Creature — Zombie Wizard
+  pt 2/2
+  activated {U}{U}, {T}: return target creature to hand
+  activated {R}{R}, {T}: deal 2 damage to target creature
+}

@@ -1,0 +1,6 @@
+card "Soul Net" {
+  oracle_id 6021c2d6-d098-4de2-9c7e-4c571f9238f6
+  cost {1}
+  type Artifact
+  triggered whenever a creature dies: you may pay {1}; if you do, you gains 1 life
+}

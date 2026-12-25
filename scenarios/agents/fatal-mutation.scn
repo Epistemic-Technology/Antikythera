@@ -1,0 +1,12 @@
+scenario "turning the enchanted creature face up destroys it" {
+  battlefield A: 3 "Forest", "Swamp", 6 "Island"
+  hand A: "Willbender", "Fatal Mutation"
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Mutation" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 postcombat_main A: unmorph "Willbender"
+  run_to turn 1 end
+  assert graveyard A contains "Willbender"
+  assert graveyard A contains "Fatal Mutation"
+}

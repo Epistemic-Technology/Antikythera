@@ -1,0 +1,6 @@
+card "Mogg Hollows" {
+  oracle_id 1745fd57-467c-45f9-a46e-b9a2af87ec87
+  type Land
+  mana {C}
+  activated {T}: add {R} or {G}; this land doesn't untap next untap step
+}

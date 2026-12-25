@@ -1,0 +1,7 @@
+card "Tor Wauki" {
+  oracle_id 9439dfa0-daf8-4dac-af32-755fc2984126
+  cost {2}{B}{B}{R}
+  type Legendary Creature — Human Archer
+  pt 3/3
+  activated {T}: deal 2 damage to target attacking or blocking creature
+}

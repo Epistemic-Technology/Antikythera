@@ -1,0 +1,10 @@
+scenario "Corrupt Official blocked: defending player discards at random" {
+  battlefield A: "Corrupt Official"
+  battlefield B: "Grizzly Bears"
+  hand B: "Island"
+  turn 1 A: attack "Corrupt Official"
+  turn 1 declare_blockers B: block "Corrupt Official" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+  assert hand B count 0
+}

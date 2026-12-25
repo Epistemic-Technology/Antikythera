@@ -1,0 +1,7 @@
+card "Mahadi, Emporium Master" {
+  oracle_id 1b3e841e-0f8f-467d-9983-f9b8d081a67f
+  cost {1}{B}{R}
+  type Legendary Creature — Devil
+  pt 3/3
+  triggered at beginning of your end step: create count each creature died this turn "Treasure"
+}

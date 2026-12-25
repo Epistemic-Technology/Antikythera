@@ -1,0 +1,9 @@
+card "Flailing Manticore" {
+  oracle_id 044a169e-32ae-464a-a642-8d3409e82d9f
+  cost {3}{R}
+  type Creature — Manticore
+  pt 3/3
+  keywords flying, first strike
+  activated {1}, any player: this gets +1/+1
+  activated {1}, any player: this gets -1/-1
+}

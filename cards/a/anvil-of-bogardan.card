@@ -1,0 +1,7 @@
+card "Anvil of Bogardan" {
+  oracle_id 9deb2a0b-f40c-4d13-8321-41dc41448d24
+  cost {2}
+  type Artifact
+  hand size players none
+  triggered at beginning of each player's draw step: that player draws 1 card, then discards 1 card
+}

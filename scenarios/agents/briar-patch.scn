@@ -1,0 +1,13 @@
+scenario "an attacker gets -1/-0" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Briar Patch"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 19
+}
+scenario "the controller's own attackers are not shrunk" {
+  battlefield A: "Grizzly Bears", "Briar Patch"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+}

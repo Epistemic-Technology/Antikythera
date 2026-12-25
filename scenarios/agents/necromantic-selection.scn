@@ -1,0 +1,12 @@
+scenario "destroy all, take one back as a black Zombie" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Necromantic Selection"
+  turn 1 A: cast "Necromantic Selection"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" black
+  assert is "Grizzly Bears" green
+  assert is "Grizzly Bears" zombie
+  assert exile A contains "Necromantic Selection"
+}

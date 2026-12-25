@@ -1,0 +1,7 @@
+card "Yavimaya Kavu" {
+  oracle_id 285c9f49-4aeb-468c-bb41-f5ccb5257e2b
+  cost {2}{R}{G}
+  type Creature — Kavu
+  static this: cda power count red creature on battlefield
+  static this: cda toughness count green creature on battlefield
+}

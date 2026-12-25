@@ -1,0 +1,6 @@
+card "Serene Sunset" {
+  oracle_id e2ef027d-0ef7-4c8b-a594-3918290b02d9
+  cost {X}{G}
+  type Instant
+  spell: prevent all combat damage X target creatures would deal this turn
+}

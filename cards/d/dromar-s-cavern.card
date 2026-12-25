@@ -1,0 +1,6 @@
+card "Dromar's Cavern" {
+  oracle_id d8b57707-796d-4488-8f91-65bb75bc6281
+  type Land — Lair
+  triggered whenever this enters: sacrifice this unless you return 1 non-Lair land you control to hand chosen
+  mana {W} or {U} or {B}
+}

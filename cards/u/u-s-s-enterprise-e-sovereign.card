@@ -1,0 +1,9 @@
+card "U.S.S. Enterprise-E, Sovereign" {
+  oracle_id fa667031-25cf-45c4-97ff-19a73cb30018
+  cost {3}{W}{W}
+  type Legendary Artifact — Spacecraft
+  pt 7/7
+  triggered when this enters: destroy each tapped creature
+  station
+  station 8: flying, vigilance
+}

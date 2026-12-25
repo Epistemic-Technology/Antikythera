@@ -1,0 +1,6 @@
+card "Fungal Bloom" {
+  oracle_id fa76ee16-ff48-418b-819a-69f1139b36f3
+  cost {G}{G}
+  type Enchantment
+  activated {G}{G}: put 1 spore counters on target Fungus
+}

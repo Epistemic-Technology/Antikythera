@@ -1,0 +1,8 @@
+card "Feral Throwback" {
+  oracle_id edb2d86f-d2c6-4230-a37d-b01210a99a32
+  cost {4}{G}{G}
+  type Creature — Beast
+  pt 3/3
+  amplify 2
+  provoke
+}

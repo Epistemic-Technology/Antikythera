@@ -1,0 +1,6 @@
+card "Daxos's Torment" {
+  oracle_id 93ef3098-d1c0-4b05-9d28-1afa133bfc4f
+  cost {3}{B}
+  type Enchantment
+  label "Constellation" triggered whenever this or enchantment you control enters: this becomes 5/5 Demon creature with flying, haste in addition until end of turn
+}

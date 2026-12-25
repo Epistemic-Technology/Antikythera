@@ -1,0 +1,6 @@
+card "Gate to Phyrexia" {
+  oracle_id bbb005de-bbba-458e-87c1-912a004e80da
+  cost {B}{B}
+  type Enchantment
+  activated sacrifice creature, during your upkeep, once: destroy target artifact
+}

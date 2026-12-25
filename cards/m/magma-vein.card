@@ -1,0 +1,6 @@
+card "Magma Vein" {
+  oracle_id 9ae2bf71-c443-4814-b7c3-b3b82d595983
+  cost {2}{R}
+  type Enchantment
+  activated {R}, sacrifice land: deal 1 damage to each creature without flying
+}

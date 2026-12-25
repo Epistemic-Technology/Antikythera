@@ -1,0 +1,9 @@
+card "Skorpekh Lord" {
+  oracle_id c40e8d52-d4cc-4502-8b51-a5612dbe1ada
+  cost {2}{B}
+  type Artifact Creature — Necron Noble
+  pt 3/2
+  keywords menace
+  label "Command Protocols" static other artifact creature you control: +1/+0, has menace
+  unearth {2}{B}
+}

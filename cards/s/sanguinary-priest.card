@@ -1,0 +1,8 @@
+card "Sanguinary Priest" {
+  oracle_id 22f5f39d-0898-4c47-8fa8-7d97102d3229
+  cost {3}{B}
+  type Creature — Astartes Cleric
+  pt 2/4
+  keywords lifelink
+  label "Blood Chalice" triggered whenever other creature you control dies: deal 1 damage to any target
+}

@@ -1,0 +1,6 @@
+card "Haunted Library" {
+  oracle_id e787ec12-ba0f-4a85-af6b-422423c90155
+  cost {1}{W}
+  type Enchantment
+  triggered whenever a creature an opponent controls dies: you may pay {1}; if you do, create 1 "1/1 white Spirit creature with flying"
+}

@@ -1,0 +1,9 @@
+card "Carmen, Cruel Skymarcher" {
+  oracle_id 84c24e62-26bd-4ca4-b6b9-d31e2065f13b
+  cost {3}{W}{B}
+  type Legendary Creature — Vampire Soldier
+  pt 2/2
+  keywords flying
+  triggered whenever a player sacrifices permanent: put 1 +1/+1 counter on this and you gain 1 life
+  triggered whenever this attacks: return up to 1 target permanent card with mana value at most count equal power from your graveyard to battlefield
+}

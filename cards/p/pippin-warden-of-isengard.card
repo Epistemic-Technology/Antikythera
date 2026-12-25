@@ -1,0 +1,9 @@
+card "Pippin, Warden of Isengard" {
+  oracle_id 421ec8a8-2b20-4296-b8f7-010acc3f8097
+  cost {B}{G}
+  type Legendary Creature — Halfling Advisor
+  pt 2/2
+  partner with "Merry, Warden of Isengard"
+  activated {1}, {T}: create 1 "Food"
+  activated {T}, sacrifice 4 Food, sorcery: each other creature you control gets +3/+3 and gains haste
+}

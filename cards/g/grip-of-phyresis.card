@@ -1,0 +1,6 @@
+card "Grip of Phyresis" {
+  oracle_id 4c95b2fe-d107-44f9-b877-8bd4799f5a65
+  cost {2}{U}
+  type Instant
+  spell: gain control of target Equipment indefinitely, then create 1 "0/0 black Phyrexian Germ creature" and attach that target 1 to that token
+}

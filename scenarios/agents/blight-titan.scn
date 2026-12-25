@@ -1,0 +1,10 @@
+scenario "entering mills two and incubates the creature cards in the graveyard" {
+  battlefield A: 6 "Swamp"
+  hand A: "Blight Titan"
+  graveyard A: "Grizzly Bears"
+  library A: "Hill Giant", "Swamp", "Swamp"
+  turn 1 A: cast "Blight Titan"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert counters "Incubator" +1/+1 2
+}

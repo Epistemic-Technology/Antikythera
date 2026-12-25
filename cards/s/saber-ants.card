@@ -1,0 +1,7 @@
+card "Saber Ants" {
+  oracle_id 9c3c9a22-e092-4845-b661-047590746498
+  cost {3}{G}
+  type Creature — Insect
+  pt 2/3
+  triggered whenever this is dealt damage: you may create that much "1/1 green Insect creature"
+}

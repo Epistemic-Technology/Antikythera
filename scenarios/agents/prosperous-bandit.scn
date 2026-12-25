@@ -1,0 +1,8 @@
+scenario "combat damage makes tapped Treasures" {
+  battlefield A: "Prosperous Bandit"
+  turn 1 A: attack "Prosperous Bandit"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains 2 "Treasure"
+  assert tapped all "Treasure"
+}

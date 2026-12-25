@@ -1,0 +1,8 @@
+card "Kemba's Banner" {
+  oracle_id bd31c248-8b3f-4fa5-a639-19b0e37b15c3
+  cost {3}{W}
+  type Artifact — Equipment
+  for mirrodin
+  static enchanted: +1/+1 count each creature you control
+  equip {2}{W}
+}

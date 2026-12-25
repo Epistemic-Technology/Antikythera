@@ -1,0 +1,8 @@
+card "Blue Scarab" {
+  oracle_id 47c12d2f-b458-4848-9a01-0fc37ef3d942
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { can't be blocked by blue creature }
+  static enchanted: +2/+2 as long as opponent controls blue permanent
+}

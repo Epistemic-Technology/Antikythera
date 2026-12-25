@@ -1,0 +1,6 @@
+card "Celestial Sword" {
+  oracle_id 8f64c3d4-8ed6-43be-9583-33de4b7761fa
+  cost {6}
+  type Artifact
+  activated {3}, {T}: target creature you control gets +3/+3 until end of turn; delayed target 1: its controller sacrifices it at beginning of the next end step
+}

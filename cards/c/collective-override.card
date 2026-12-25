@@ -1,0 +1,9 @@
+card "Collective Override" {
+  oracle_id 75af4154-d873-45d0-9ff2-c977169012a3
+  cost {2}{W}{U}
+  type Instant
+  choose one or both if may you control commander {
+    mode: create count each attacking creature "1/1 colorless Borg artifact creature"
+    mode: draw count each attacking creature cards
+  }
+}

@@ -1,0 +1,18 @@
+scenario "cost reduced with two creatures sharing a type" {
+  battlefield A: "Grizzly Bears", "Runeclaw Bear", 3 "Island"
+  battlefield B: "Hill Giant"
+  library B: "Plains", "Island"
+  hand A: "Synchronized Eviction"
+  turn 1 A: cast "Synchronized Eviction" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert library B count 3
+}
+scenario "full price otherwise" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Synchronized Eviction"
+  illegal turn 1 A: cast "Synchronized Eviction" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Synchronized Eviction"
+}

@@ -1,0 +1,9 @@
+card "Cyan, Vengeful Samurai" {
+  oracle_id 5a2fa420-c27f-4c14-b285-e0bb2828e053
+  cost {6}{W}
+  type Legendary Creature — Human Samurai
+  pt 3/3
+  this spell costs {1} less count each graveyard creature
+  keyword double strike
+  triggered whenever one or more creature cards leave your graveyard: put 1 +1/+1 counters on this
+}

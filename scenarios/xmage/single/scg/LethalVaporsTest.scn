@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/scg/LethalVaporsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LethalVaporsTest.testPlayerADestroys" {
+  # from cards/single/scg/LethalVaporsTest.java
+  battlefield A: "Lethal Vapors"
+  battlefield A: "Ajani's Mantra"
+  battlefield B: "Ajani's Mantra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  answer B: yes
+  answer A: yes
+  turn 3 precombat_main A: activate "Lethal Vapors" targeting auto
+  answer B: yes
+  answer B: yes
+  run_through turn 5 precombat_main
+  assert life A 22
+  assert life B 23
+}

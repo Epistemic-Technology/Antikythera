@@ -1,0 +1,10 @@
+scenario "Promise of Tomorrow returns the exiled creatures once you control none" {
+  battlefield A: "Promise of Tomorrow", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Promise of Tomorrow"
+  assert battlefield A contains "Grizzly Bears"
+}

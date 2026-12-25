@@ -1,0 +1,8 @@
+card "Commander Greven il-Vec" {
+  oracle_id 08fa1bee-cedf-4a29-9b02-cbdcc0926f8f
+  cost {3}{B}{B}{B}
+  type Legendary Creature — Phyrexian Human Warrior
+  pt 7/5
+  keywords fear
+  triggered when this enters: sacrifice 1 creature chosen
+}

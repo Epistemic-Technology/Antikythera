@@ -1,0 +1,8 @@
+card "Junk Jet" {
+  oracle_id 0347b8b7-0553-4a1f-9677-ad730470c345
+  cost {1}{R}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "Junk"
+  activated {3}, sacrifice other artifact: double equipped creature power
+  equip {1}
+}

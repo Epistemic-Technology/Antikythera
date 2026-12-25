@@ -1,0 +1,7 @@
+card "Acolyte Hybrid" {
+  oracle_id 998daf11-c0ed-4801-b013-d8b3136f16d1
+  cost {2}{R}
+  type Creature — Tyranid Human
+  pt 2/2
+  label "Heavy Rock Cutter" triggered whenever this attacks: destroy up to 1 target artifact; if artifact is destroyed this way, its controller draws 1 card
+}

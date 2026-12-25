@@ -1,0 +1,7 @@
+card "Akroma's Vengeance" {
+  oracle_id ae19dce5-c9fc-4fbe-99b5-dc6a12124a68
+  cost {4}{W}{W}
+  type Sorcery
+  spell: destroy all andlist artifact or creature or enchantment
+  cycling {3}
+}

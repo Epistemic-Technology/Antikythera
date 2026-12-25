@@ -1,0 +1,12 @@
+scenario "returns what died this turn, not older cards" {
+  battlefield A: "Gerrard, Weatherlight Hero", "Grizzly Bears", 6 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: 2 "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Gerrard, Weatherlight Hero"
+  run_to turn 1 end
+  assert exile A contains "Gerrard, Weatherlight Hero"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}

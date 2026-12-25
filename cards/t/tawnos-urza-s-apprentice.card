@@ -1,0 +1,8 @@
+card "Tawnos, Urza's Apprentice" {
+  oracle_id e835da40-f484-4d8b-98de-595cd23b51bc
+  cost {U}{R}
+  type Legendary Creature — Human Artificer
+  pt 1/3
+  keywords haste
+  activated {U}{R}, {T}: copy target activated or triggered ability you control from an artifact source new targets
+}

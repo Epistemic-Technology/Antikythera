@@ -21,6 +21,25 @@ scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_Lithofo
   assert life B 16
 }
 
+scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_AdricMathematicalGenius" {
+  # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
+  battlefield A: "Adric, Mathematical Genius"
+  battlefield A: 3 "Island"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: check cannot_activate "Adric, Mathematical Genius"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: check can_activate "Adric, Mathematical Genius"
+  run_through turn 1 postcombat_main
+  assert life B 16
+}
+
 scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_VantressVisions" {
   # from cards/targets/TargetActivatedOrTriggeredAbilityTest.java
   hand A: "Virtue of Knowledge"

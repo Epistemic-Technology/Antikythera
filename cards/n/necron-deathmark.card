@@ -1,0 +1,8 @@
+card "Necron Deathmark" {
+  oracle_id 45866598-4ee4-46b6-ade2-ffcdbe98e58f
+  cost {3}{B}{B}
+  type Artifact Creature — Necron
+  pt 5/3
+  keywords flash
+  label "Synaptic Disintegrator" triggered when this enters: destroy up to 1 target creature and target player mills three card
+}

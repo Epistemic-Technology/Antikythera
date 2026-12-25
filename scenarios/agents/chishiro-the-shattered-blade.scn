@@ -1,0 +1,9 @@
+scenario "aura makes a spirit, end step counters modified creatures" {
+  battlefield A: "Chishiro, the Shattered Blade", "Grizzly Bears", "Hill Giant", "Plains"
+  hand A: "Blue Ward"
+  turn 1 A: cast "Blue Ward" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Spirit"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}

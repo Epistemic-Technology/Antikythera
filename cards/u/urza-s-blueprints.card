@@ -1,0 +1,7 @@
+card "Urza's Blueprints" {
+  oracle_id ad75efdb-3e36-4253-be47-1df5a3cf8204
+  cost {6}
+  type Artifact
+  echo {6}
+  activated {T}: draw 1 cards
+}

@@ -1,0 +1,8 @@
+card "Sun Ce, Young Conquerer" {
+  oracle_id 93b0185c-b86f-4137-bc6d-96212eee1708
+  cost {3}{U}{U}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  keywords horsemanship
+  triggered when this enters: you may return target creature to hand
+}

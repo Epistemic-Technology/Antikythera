@@ -1,0 +1,6 @@
+card "Penance" {
+  oracle_id 7818d6e0-74d8-46ae-94f6-d2a349c9507b
+  cost {2}{W}
+  type Enchantment
+  activated put 1 card from hand on top of library: this turn, replace damage from chosen black or red source: prevent next time
+}

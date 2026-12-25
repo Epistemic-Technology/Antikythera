@@ -1,0 +1,9 @@
+scenario "Curator Beastie manifests a colorless 2/2 with two counters" {
+  battlefield A: 6 "Forest"
+  hand A: "Curator Beastie"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Curator Beastie"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 4 4
+  assert counters "face-down creature" +1/+1 2
+}

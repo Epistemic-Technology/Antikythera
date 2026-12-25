@@ -1,0 +1,6 @@
+card "Ghost Town" {
+  oracle_id f2c861d3-b302-4e84-b647-099551007269
+  type Land
+  mana {C}
+  activated {0}, if not your turn: return this to hand
+}

@@ -1,0 +1,10 @@
+card "Quantum Misalignment" {
+  oracle_id 197582b9-4c86-41a3-ad0c-789a0db8e087
+  cost {4}{U}
+  type Sorcery
+  keywords rebound
+  spell: create token copy of target creature you control with exceptions
+  except {
+    not legendary
+  }
+}

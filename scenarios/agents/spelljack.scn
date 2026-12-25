@@ -1,0 +1,14 @@
+scenario "Spelljack exiles the countered spell and you may cast it free" {
+  battlefield A: 6 "Island"
+  hand A: "Spelljack"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Spelljack" targeting "Lightning Bolt"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+}

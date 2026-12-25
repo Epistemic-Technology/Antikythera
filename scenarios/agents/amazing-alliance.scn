@@ -1,0 +1,25 @@
+scenario "anthem, and attacking with legendary creatures gains that much life" {
+  battlefield A: "Amazing Alliance", "Isamaru, Hound of Konda", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Isamaru, Hound of Konda", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert life A 21
+  assert life B 14
+}
+
+scenario "no legendary attacker, no life" {
+  battlefield A: "Amazing Alliance", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 20
+}
+
+scenario "two legendary attackers gain 2" {
+  battlefield A: "Amazing Alliance", "Isamaru, Hound of Konda", "Kozilek, the Great Distortion", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Isamaru, Hound of Konda", "Kozilek, the Great Distortion", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 22
+}

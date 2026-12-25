@@ -1,0 +1,6 @@
+card "Daru Encampment" {
+  oracle_id 29f27482-724d-4c15-b177-13337246d007
+  type Land
+  mana {C}
+  activated {W}, {T}: target Soldier creature gets +1/+1
+}

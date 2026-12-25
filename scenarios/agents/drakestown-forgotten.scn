@@ -1,0 +1,14 @@
+scenario "Drakestown Forgotten enters with a counter per creature card in graveyards" {
+  battlefield A: 8 "Swamp"
+  hand A: "Drakestown Forgotten"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Shock"
+  battlefield B: "Wind Drake"
+  turn 1 A: cast "Drakestown Forgotten"
+  turn 1 A: wait
+  turn 1 A: activate "Drakestown Forgotten" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert counters "Drakestown Forgotten" +1/+1 1
+  assert power "Wind Drake" 1
+  assert toughness "Wind Drake" 1
+}

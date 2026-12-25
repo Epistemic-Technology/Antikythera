@@ -1,0 +1,24 @@
+scenario "green ability gives trample and the opponent a Hippo" {
+  battlefield A: "Phelddagrif", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phelddagrif" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Hippo"
+  assert has "Phelddagrif" trample
+}
+scenario "white ability gives flying and the opponent 2 life" {
+  battlefield A: "Phelddagrif", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phelddagrif" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 22
+  assert has "Phelddagrif" flying
+}
+scenario "blue ability returns it and the opponent may draw" {
+  battlefield A: "Phelddagrif", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phelddagrif" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A contains "Phelddagrif"
+  assert hand B contains 1 "Plains"
+}

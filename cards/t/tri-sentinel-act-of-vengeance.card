@@ -1,0 +1,9 @@
+card "Tri-Sentinel, Act of Vengeance" {
+  oracle_id d9cc9fc9-522e-4598-9a09-c95824d77acd
+  cost {7}
+  type Legendary Artifact Creature — Robot Villain
+  pt 7/7
+  keywords flying, menace, trample
+  triggered when this enters: for each opponent, this creature deals 3 damage to up to 1 target creature that opponent controls
+  unearth {7}
+}

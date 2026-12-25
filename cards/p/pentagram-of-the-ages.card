@@ -1,0 +1,6 @@
+card "Pentagram of the Ages" {
+  oracle_id 265204a9-0ce2-4a0a-a9ea-8537cd94b079
+  cost {4}
+  type Artifact
+  activated {4}, {T}: this turn, replace damage from chosen source to you: prevent next time
+}

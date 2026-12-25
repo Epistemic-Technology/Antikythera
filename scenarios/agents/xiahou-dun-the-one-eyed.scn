@@ -1,0 +1,14 @@
+scenario "sacrifice to return a black card" {
+  battlefield A: "Xiahou Dun, the One-Eyed"
+  graveyard A: "Murder", "Shock"
+  turn 1 A: activate "Xiahou Dun, the One-Eyed" targeting "Murder"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Murder"
+  assert graveyard A contains "Xiahou Dun, the One-Eyed"
+}
+scenario "not after attackers are declared" {
+  battlefield A: "Xiahou Dun, the One-Eyed"
+  graveyard A: "Murder"
+  illegal turn 1 postcombat_main A: activate "Xiahou Dun, the One-Eyed"
+  run_to turn 1 end
+}

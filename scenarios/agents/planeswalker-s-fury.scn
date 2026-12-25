@@ -1,0 +1,15 @@
+scenario "Planeswalker's Fury deals the revealed card's mana value" {
+  battlefield A: "Planeswalker's Fury", 4 "Mountain"
+  hand B: "Serra Angel"
+  turn 1 A: activate "Planeswalker's Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand B contains "Serra Angel"
+}
+scenario "Planeswalker's Fury is sorcery speed and does nothing to an empty hand" {
+  battlefield A: "Planeswalker's Fury", 4 "Mountain"
+  illegal turn 1 upkeep A: activate "Planeswalker's Fury"
+  turn 1 A: activate "Planeswalker's Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

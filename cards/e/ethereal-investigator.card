@@ -1,0 +1,9 @@
+card "Ethereal Investigator" {
+  oracle_id 24038629-7c12-45ef-8ec4-0d2bb3e2265c
+  cost {3}{U}
+  type Creature — Spirit
+  pt 2/3
+  keywords flying
+  triggered when this enters: investigate count where opponents you have
+  triggered whenever you draw your second card each turn: create 1 "1/1 white Spirit creature with flying"
+}

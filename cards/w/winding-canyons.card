@@ -1,0 +1,6 @@
+card "Winding Canyons" {
+  oracle_id 622e2561-48b1-4aca-9abb-9a3c284dcceb
+  type Land
+  activated {T}: add {C}
+  activated {2}, {T}: you gain ability { spells creature you cast have flash } until end of turn
+}

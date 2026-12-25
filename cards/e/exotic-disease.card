@@ -1,0 +1,6 @@
+card "Exotic Disease" {
+  oracle_id 9480e142-289a-439d-b6a5-2666fb0e5be3
+  cost {4}{B}
+  type Sorcery
+  label "Domain" spell: target player loses count where domain life and you gain count where domain life
+}

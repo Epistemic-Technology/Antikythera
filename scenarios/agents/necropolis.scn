@@ -1,0 +1,9 @@
+scenario "counters equal to the exiled card's mana value" {
+  battlefield A: "Necropolis"
+  graveyard A: "Serra Angel"
+  turn 1 A: activate "Necropolis"
+  run_to turn 1 begin_combat
+  assert counters "Necropolis" +0/+1 5
+  assert toughness "Necropolis" 6
+  assert exile A contains "Serra Angel"
+}

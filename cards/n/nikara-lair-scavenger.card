@@ -1,0 +1,9 @@
+card "Nikara, Lair Scavenger" {
+  oracle_id 2a2376b8-6962-4f9e-ba36-fd7de87dc77d
+  cost {2}{B}
+  type Legendary Creature — Human Cleric
+  pt 2/2
+  partner with "Yannik, Scavenging Sentinel"
+  keywords menace
+  triggered whenever other creature you control leaves the battlefield if it had one or more counters: you draw 1 card, and you lose 1 life
+}

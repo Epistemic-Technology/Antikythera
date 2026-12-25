@@ -1,0 +1,8 @@
+card "Canoptek Spyder" {
+  oracle_id bcad5b83-5513-4455-a9c9-716281505eaa
+  cost {5}
+  type Artifact Creature — Spider
+  pt 4/4
+  keywords flying
+  label "Fabricator Claw Array" triggered whenever other nontoken artifact creature or Vehicle you control enters: draw 1 cards
+}

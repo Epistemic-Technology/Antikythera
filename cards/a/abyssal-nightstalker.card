@@ -1,0 +1,7 @@
+card "Abyssal Nightstalker" {
+  oracle_id 10733767-1c97-4e2e-b02b-54bf346f6583
+  cost {3}{B}
+  type Creature — Nightstalker
+  pt 2/2
+  triggered whenever this attacks and isn't blocked: defending player discards 1 card
+}

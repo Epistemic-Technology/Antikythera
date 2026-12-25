@@ -1,0 +1,8 @@
+card "Spider-Man 2099, Miguel O'Hara" {
+  oracle_id c0280d66-699f-4139-828b-a0f79ae2d20d
+  cost {4}{U}
+  type Legendary Creature — Spider Human Hero
+  pt 4/4
+  triggered when this enters: return up to 1 target creature to hand
+  triggered whenever one or more creature you control deal combat damage to a player: draw 1 cards
+}

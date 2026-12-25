@@ -1,0 +1,8 @@
+card "Stalwart Pathlighter" {
+  oracle_id 88ba283d-2d03-4455-a4a3-a2a5622209bd
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 3/1
+  keywords vigilance
+  label "Coven" triggered at beginning of your combat if 3 different powers: creatures you control gain indestructible until end of turn
+}

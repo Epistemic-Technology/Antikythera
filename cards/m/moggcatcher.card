@@ -1,0 +1,7 @@
+card "Moggcatcher" {
+  oracle_id 4845dc21-7534-4896-b298-4d44cd7a3b27
+  cost {2}{R}{R}
+  type Creature — Human Mercenary
+  pt 2/2
+  activated {3}, {T}: search Goblin permanent card to battlefield
+}

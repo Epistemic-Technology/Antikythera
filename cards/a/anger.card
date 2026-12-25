@@ -1,0 +1,8 @@
+card "Anger" {
+  oracle_id eaabd151-2160-4bff-82c0-3fa88659be98
+  cost {3}{R}
+  type Creature — Incarnation
+  pt 2/2
+  keywords haste
+  static as long as this in graveyard and you control Mountain, creature you control: has haste
+}

@@ -1,0 +1,7 @@
+card "Famished Ghoul" {
+  oracle_id 22c74e4b-b1fe-4a35-acd8-fa4840af3c06
+  cost {3}{B}
+  type Creature — Zombie
+  pt 3/2
+  activated {1}{B}, sacrifice this: exile up to 2 target card from a graveyard
+}

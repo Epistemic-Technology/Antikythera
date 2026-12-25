@@ -1,0 +1,11 @@
+scenario "attacking makes the opponent sacrifice and artifacts leaving give counters" {
+  battlefield A: "Shard of the Void Dragon"
+  battlefield B: "Sol Ring", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Shard of the Void Dragon"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Forest"
+  assert counters "Shard of the Void Dragon" +1/+1 2
+  assert life B 11
+}

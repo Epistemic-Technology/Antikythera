@@ -1,0 +1,7 @@
+card "Constant Mists" {
+  oracle_id c850a29e-dc40-4ab6-89f1-d501a1a350d1
+  cost {1}{G}
+  type Instant
+  buyback sacrifice land
+  spell: prevent all combat damage this turn
+}

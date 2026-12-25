@@ -1,0 +1,8 @@
+card "Red Ward" {
+  oracle_id 73f84440-425f-4cf5-b01a-3ae89f1f6e37
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has protection from red
+  protection doesn't remove this
+}

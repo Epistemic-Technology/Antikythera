@@ -1,0 +1,14 @@
+scenario "treefolk sized by life gained" {
+  battlefield A: "Assemble the Entmoot", "Plains", "Grizzly Bears"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Assemble the Entmoot"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert battlefield A contains 3 "Treefolk"
+  assert pt all "Treefolk" 3 3
+  assert tapped all "Treefolk"
+  assert has newest A "Treefolk" reach
+  assert graveyard A contains "Assemble the Entmoot"
+}

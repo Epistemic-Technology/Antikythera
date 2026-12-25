@@ -1,0 +1,8 @@
+card "Zhang He, Wei General" {
+  oracle_id fe35b809-7439-4bdc-bce2-42262095064f
+  cost {3}{B}{B}
+  type Legendary Creature — Human Soldier
+  pt 4/2
+  keywords horsemanship
+  triggered whenever this attacks: each single other creature you control gets +1/+0
+}

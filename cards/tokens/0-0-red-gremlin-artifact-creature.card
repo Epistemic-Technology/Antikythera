@@ -1,0 +1,6 @@
+token "0/0 red Gremlin artifact creature" {
+  name "Gremlin"
+  type Artifact Creature — Gremlin
+  pt 0/0
+  color red
+}

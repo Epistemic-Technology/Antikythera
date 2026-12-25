@@ -1,0 +1,14 @@
+scenario "Glademuse draws for spells cast off-turn only" {
+  battlefield A: "Glademuse", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert hand A count 0
+  assert hand B count 1
+}

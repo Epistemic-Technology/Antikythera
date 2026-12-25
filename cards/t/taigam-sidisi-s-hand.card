@@ -1,0 +1,9 @@
+card "Taigam, Sidisi's Hand" {
+  oracle_id 677aa518-072b-46d2-b0da-da57c7bc2bba
+  cost {3}{U}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  skip your draw step
+  triggered at beginning of your upkeep: dig 3 take card rest graveyard
+  activated {B}, {T}, exile X cards from graveyard: target creature gets -1/-1 X
+}

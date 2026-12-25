@@ -1,0 +1,8 @@
+card "Juri, Master of the Revue" {
+  oracle_id 3364bad6-6d0a-4141-b410-86e3d9e1916e
+  cost {B}{R}
+  type Legendary Creature — Human Shaman
+  pt 1/1
+  triggered whenever you sacrifice permanent: put 1 +1/+1 counters on this
+  triggered when this dies: this bites any target
+}

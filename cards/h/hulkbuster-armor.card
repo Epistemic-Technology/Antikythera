@@ -1,0 +1,8 @@
+card "Hulkbuster Armor" {
+  oracle_id abc3f55e-5fc6-44b3-a2f5-b8f49d93249f
+  cost {4}
+  type Legendary Artifact — Equipment
+  static equipped: base 9/9, has flying
+  equip Hero {3}
+  equip {6}
+}

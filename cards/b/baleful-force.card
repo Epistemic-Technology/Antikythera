@@ -1,0 +1,7 @@
+card "Baleful Force" {
+  oracle_id f26fa9e4-f528-4e22-8f7c-329fc3b633e4
+  cost {5}{B}{B}{B}
+  type Creature — Elemental
+  pt 7/7
+  triggered at beginning of every upkeep: you draws 1 cards, and you loses 1 life
+}

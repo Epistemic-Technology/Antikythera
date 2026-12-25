@@ -1,0 +1,8 @@
+card "Exsanguinator Cavalry" {
+  oracle_id a867be6f-46ce-4a12-a827-9429bd94243f
+  cost {2}{B}
+  type Creature — Vampire Knight
+  pt 2/3
+  keywords menace, lifelink
+  triggered whenever Knight you control deals combat damage to a player: put 1 +1/+1 counter on that creature and create 1 "Blood"
+}

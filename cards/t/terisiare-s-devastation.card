@@ -1,0 +1,6 @@
+card "Terisiare's Devastation" {
+  oracle_id 03c1e376-1410-4321-90fe-a6997e8db85a
+  cost {X}{2}{B}{B}
+  type Sorcery
+  spell: you lose x life and create x tapped "Powerstone" tokens; then all creatures get -1/-1 count each artifact you control until end of turn
+}

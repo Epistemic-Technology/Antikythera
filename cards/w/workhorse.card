@@ -1,0 +1,8 @@
+card "Workhorse" {
+  oracle_id bb4ab425-3da7-455d-b217-3d585d476113
+  cost {6}
+  type Artifact Creature — Horse
+  pt 0/0
+  enters with 4 +1/+1 counters
+  activated remove 1 +1/+1 counters from this: add {C}
+}

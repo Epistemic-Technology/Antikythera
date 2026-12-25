@@ -1,0 +1,7 @@
+card "Capricious Sorcerer" {
+  oracle_id 09fe624f-c66a-46e4-a9af-7e3c3ca1a4e3
+  cost {2}{U}
+  type Creature — Human Wizard Sorcerer
+  pt 1/1
+  activated {T}, during your turn before attackers: deal 1 damage to any target
+}

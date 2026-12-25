@@ -390,8 +390,11 @@ impl GreedyAgent {
             DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => {
                 Self::best_by(d, |c| match c {
                     Choice::Sacrifice(id) => {
-                        let def = state.def_of(*id).expect("permanent");
-                        let mv = i64::from(def.mana_cost.mana_value());
+                        // A token the resolving effect has just made isn't
+                        // in the state shown (Lithobraking): worth nothing.
+                        let mv = state
+                            .def_of(*id)
+                            .map_or(0, |def| i64::from(def.mana_cost.mana_value()));
                         if hostile { mv } else { -mv }
                     }
                     _ => i64::MIN,

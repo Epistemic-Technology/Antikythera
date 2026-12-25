@@ -1,0 +1,7 @@
+card "Sima Yi, Wei Field Marshal" {
+  oracle_id eefa9a94-9915-4dcd-b5dc-7f8e9aa621a7
+  cost {5}{B}
+  type Legendary Creature — Human Soldier
+  pt */4
+  static this: cda power count Swamp you control
+}

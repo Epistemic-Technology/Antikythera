@@ -1,0 +1,9 @@
+card "Setzer, Wandering Gambler" {
+  oracle_id acdd5082-7b3c-4fd3-941b-d19dd72698ec
+  cost {1}{B}{R}
+  type Legendary Creature — Human Rogue Pilot
+  pt 2/2
+  triggered when this enters: create 1 "The Blackjack"
+  triggered whenever Vehicle you control deals combat damage to a player: flip coin
+  triggered whenever you win a coin flip: create 2 tapped "Treasure"
+}

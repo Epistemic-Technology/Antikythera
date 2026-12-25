@@ -1,0 +1,8 @@
+card "Grotesque Hybrid" {
+  oracle_id c37e69a7-5596-4dce-a3c9-41f899e05f24
+  cost {4}{B}
+  type Creature — Zombie
+  pt 3/3
+  triggered whenever this deals combat damage to creature: destroy that creature without regeneration
+  activated discard 1 card: this gains flying, protection from green, protection from white
+}

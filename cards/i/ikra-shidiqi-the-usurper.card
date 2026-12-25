@@ -1,0 +1,9 @@
+card "Ikra Shidiqi, the Usurper" {
+  oracle_id a1a1761c-88e5-40b4-ba4c-60735c054b09
+  cost {3}{B}{G}
+  type Legendary Creature — Snake Wizard
+  pt 3/7
+  keywords menace
+  triggered whenever creature you control deals combat damage to a player: you gain count equal toughness of that creature life
+  keywords partner
+}

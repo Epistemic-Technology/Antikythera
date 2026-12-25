@@ -1,0 +1,7 @@
+card "Goblin Lackey" {
+  oracle_id 213fbbdd-f1bc-4bba-9124-7b26e9a706c8
+  cost {R}
+  type Creature — Goblin
+  pt 1/1
+  triggered whenever this deals damage to player: you may put Goblin permanent card from hand onto battlefield
+}

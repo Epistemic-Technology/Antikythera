@@ -1,0 +1,7 @@
+card "Fumarole" {
+  oracle_id a9e33138-e1c0-4b69-b868-1ce8493c073d
+  cost {3}{B}{R}
+  type Sorcery
+  additional cost pay 3 life
+  spell: destroy target creature and target land
+}

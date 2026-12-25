@@ -1,0 +1,8 @@
+card "Leonardo, Worldly Warrior" {
+  oracle_id 94dcbcc0-6941-4e8c-8741-4b47ae231eba
+  cost {7}{W}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 5/5
+  affinity for creature
+  keyword double strike
+}

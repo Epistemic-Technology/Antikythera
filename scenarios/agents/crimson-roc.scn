@@ -1,0 +1,21 @@
+scenario "Crimson Roc blocking a ground creature grows and strikes first" {
+  battlefield A: "Crimson Roc"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Crimson Roc"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Crimson Roc"
+  assert power "Crimson Roc" 3
+}
+scenario "Crimson Roc blocking a flyer does not" {
+  battlefield A: "Crimson Roc"
+  battlefield B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: block "Serra Angel" with "Crimson Roc"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Crimson Roc"
+  assert battlefield B contains "Serra Angel"
+}

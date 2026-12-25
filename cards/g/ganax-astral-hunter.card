@@ -1,0 +1,9 @@
+card "Ganax, Astral Hunter" {
+  oracle_id a3112971-3af4-46e8-b2d6-a8759b39d0d1
+  cost {4}{R}
+  type Legendary Creature — Dragon
+  pt 3/4
+  keywords flying
+  triggered whenever this or Dragon you control enters: create 1 "Treasure"
+  keywords choose a background
+}

@@ -1,0 +1,7 @@
+card "Franklin Richards, Ascendant" {
+  oracle_id af20f452-5cb9-47cc-9a81-71f23204ddd0
+  cost {5}{R}
+  type Legendary Creature — Mutant Hero
+  pt 6/6
+  triggered at beginning of your combat if cast noncreature spell this turn: discover 6
+}

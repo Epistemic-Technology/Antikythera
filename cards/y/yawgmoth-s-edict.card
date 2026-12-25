@@ -1,0 +1,6 @@
+card "Yawgmoth's Edict" {
+  oracle_id 544eca0d-63cd-4cc5-9318-c2006cdec170
+  cost {1}{B}
+  type Enchantment
+  triggered whenever an opponent casts white spell: that player loses 1 life and you gains 1 life
+}

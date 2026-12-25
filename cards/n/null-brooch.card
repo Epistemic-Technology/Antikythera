@@ -1,0 +1,6 @@
+card "Null Brooch" {
+  oracle_id 6f885041-3e57-4a69-84f2-fd207ff9f31b
+  cost {4}
+  type Artifact
+  activated {2}, {T}, discard hand: counter target noncreature spell
+}

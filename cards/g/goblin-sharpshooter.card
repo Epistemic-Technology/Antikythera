@@ -1,0 +1,9 @@
+card "Goblin Sharpshooter" {
+  oracle_id d81285b7-a718-411a-8be3-ecc0cfe0bcb0
+  cost {2}{R}
+  type Creature — Goblin
+  pt 1/1
+  keywords doesn't untap
+  triggered whenever a creature dies: untap this
+  activated {T}: deal 1 damage to any target
+}

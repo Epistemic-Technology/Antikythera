@@ -1,0 +1,16 @@
+scenario "Inspiring Refrain draws two and suspends itself" {
+  battlefield A: 6 "Island"
+  hand A: "Inspiring Refrain"
+  turn 1 A: cast "Inspiring Refrain"
+  run_to turn 1 end
+  assert hand A count 2
+  assert exile A contains "Inspiring Refrain"
+}
+scenario "Suspended Inspiring Refrain is cast after three upkeeps" {
+  battlefield A: 3 "Island"
+  hand A: "Inspiring Refrain"
+  turn 1 A: suspend "Inspiring Refrain"
+  run_to turn 7 precombat_main
+  assert exile A contains "Inspiring Refrain"
+  assert hand A count 5
+}

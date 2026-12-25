@@ -1,0 +1,12 @@
+scenario "exiles creature cards from both graveyards and counts them" {
+  battlefield A: 2 "Plains"
+  hand A: "Honor the Fallen"
+  graveyard A: "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Honor the Fallen"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Serra Angel"
+  assert graveyard A contains "Shock"
+}

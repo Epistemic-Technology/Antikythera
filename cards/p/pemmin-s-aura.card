@@ -1,0 +1,10 @@
+card "Pemmin's Aura" {
+  oracle_id ada2f380-bca7-4d64-9587-bab11c776ba8
+  cost {1}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  activated {U}: untap enchanted creature
+  activated {U}: enchanted creature gains flying until end of turn
+  activated {U}: enchanted creature gains shroud until end of turn
+  activated {1}: enchanted creature gets +1/-1 until end of turn or enchanted creature gets -1/+1 until end of turn
+}

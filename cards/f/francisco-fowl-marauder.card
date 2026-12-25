@@ -1,0 +1,11 @@
+card "Francisco, Fowl Marauder" {
+  oracle_id 1dbe4eb4-8313-459a-89ce-982442cd0cd0
+  cost {1}{B}
+  type Legendary Creature — Bird Pirate
+  pt 0/1
+  short_name "Francisco"
+  keywords flying
+  keywords can't block
+  triggered whenever one or more Pirate you control deal damage to a player: this explores
+  keywords partner
+}

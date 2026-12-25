@@ -1,0 +1,6 @@
+card "Ring of Immortals" {
+  oracle_id 468a8c2e-0cc2-4108-809d-42ca1eb25ff2
+  cost {5}
+  type Artifact
+  activated {3}, {T}: counter target instant or Aura spell that targets a permanent you control
+}

@@ -1,0 +1,7 @@
+card "Act of Authority" {
+  oracle_id c12b8e31-5702-4d3c-80c9-56c87e50679d
+  cost {1}{W}{W}
+  type Enchantment
+  triggered when this enters: you may exile target artifact or enchantment
+  triggered at beginning of your upkeep: you may exile target artifact or enchantment; if you do, its controller gains control of this
+}

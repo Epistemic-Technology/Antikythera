@@ -1,0 +1,12 @@
+scenario "Savvy Trader exiles a permanent card, lets you cast it, one cheaper" {
+  battlefield A: 6 "Forest"
+  hand A: "Savvy Trader"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Savvy Trader"
+  turn 1 A: trigger "Savvy Trader" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Forest" 5
+}

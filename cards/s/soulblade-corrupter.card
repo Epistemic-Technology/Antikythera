@@ -1,0 +1,9 @@
+card "Soulblade Corrupter" {
+  oracle_id 8d708573-10b8-44fb-b61b-9ad65e3eb465
+  cost {4}{B}
+  type Creature — Human Warrior
+  pt 3/3
+  partner with "Soulblade Renewer"
+  keywords deathtouch
+  triggered whenever creature with +1/+1 counter attacks one of your opponents: that creature gains deathtouch
+}

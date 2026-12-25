@@ -1,0 +1,9 @@
+card "Iron Man, Tony Stark" {
+  oracle_id 188e1516-5766-406b-aacb-468f2d9a530a
+  cost {3}{R}{R}
+  type Legendary Artifact Creature — Human Hero
+  pt 3/3
+  keywords flying
+  static attacking creature you control: +1/+0
+  triggered whenever you cast red spell: create 1 "2/1 colorless Robot Hero artifact creature with flying"
+}

@@ -1,0 +1,18 @@
+scenario "nakaya-shade 1" {
+  battlefield A: "Nakaya Shade", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Nakaya Shade"
+  run_to turn 2 declare_attackers
+  assert power "Nakaya Shade" 2
+}
+
+scenario "nakaya-shade 2" {
+  battlefield A: "Nakaya Shade", "Swamp"
+  battlefield B: 2 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Nakaya Shade"
+  turn 2 B: accept "Nakaya Shade"
+  run_to turn 2 declare_attackers
+  assert power "Nakaya Shade" 1
+}
+

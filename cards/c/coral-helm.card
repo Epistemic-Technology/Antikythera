@@ -1,0 +1,6 @@
+card "Coral Helm" {
+  oracle_id aa2970c8-f2ea-4e06-8b8f-ec89af0012a0
+  cost {3}
+  type Artifact
+  activated {3}, discard 1 card at random: target creature gets +2/+2
+}

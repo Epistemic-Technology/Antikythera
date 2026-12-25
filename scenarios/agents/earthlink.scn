@@ -1,0 +1,17 @@
+scenario "a creature dying costs its controller a land" {
+  battlefield A: "Earthlink", "Mountain"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Forest"
+  assert battlefield A contains "Mountain"
+}
+scenario "upkeep: sacrificed unless two mana is paid" {
+  battlefield A: "Earthlink"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Earthlink"
+}

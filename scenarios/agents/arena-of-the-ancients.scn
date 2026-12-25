@@ -1,0 +1,9 @@
+scenario "Arena of the Ancients taps legends and keeps them tapped" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Isamaru, Hound of Konda", "Grizzly Bears"
+  hand A: "Arena of the Ancients"
+  turn 1 A: cast "Arena of the Ancients"
+  run_to turn 2 precombat_main
+  assert tapped "Isamaru, Hound of Konda"
+  assert untapped "Grizzly Bears"
+}

@@ -1,0 +1,9 @@
+card "Ebonblade Reaper" {
+  oracle_id 86fd4652-a629-429a-bf95-0b8724708a71
+  cost {2}{B}
+  type Creature — Human Cleric
+  pt 1/1
+  triggered whenever this attacks: you lose half life
+  triggered whenever this deals combat damage to a player: that player loses half life
+  morph {3}{B}{B}
+}

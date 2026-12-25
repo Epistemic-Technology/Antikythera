@@ -1,0 +1,17 @@
+scenario "Ghastly Remains: returns from the graveyard by paying BBB at upkeep" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Ghastly Remains"
+  start turn 1 A untap
+  turn 1 upkeep A: accept "Ghastly Remains"
+  run_to turn 1 precombat_main
+  assert hand A contains "Ghastly Remains"
+}
+scenario "Ghastly Remains: amplify counts a revealed Zombie" {
+  battlefield A: 3 "Swamp"
+  hand A: "Ghastly Remains", "Walking Corpse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ghastly Remains"
+  turn 1 precombat_main A: choose "Walking Corpse"
+  run_to turn 1 end
+  assert counters "Ghastly Remains" +1/+1 1
+}

@@ -1,0 +1,13 @@
+scenario "turned face up it becomes huge and its controller skips a turn" {
+  hand A: "Unstable Hulk"
+  battlefield A: 8 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unstable Hulk" face_down
+  turn 3 A: unmorph "Unstable Hulk"
+  run_to turn 3 begin_combat
+  assert pt "Unstable Hulk" 8 8
+  assert has "Unstable Hulk" trample
+  run_to turn 6 precombat_main
+  assert turn 6
+  assert hand B count 3
+}

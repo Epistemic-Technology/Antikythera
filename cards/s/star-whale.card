@@ -1,0 +1,9 @@
+card "Star Whale" {
+  oracle_id 3e84d719-bb76-43a4-b61a-fee30c3aac68
+  cost {6}{U}{U}
+  type Creature — Alien Whale
+  pt 8/8
+  keywords flying, vigilance
+  static other creature you control: has ward {2}
+  suspend 6 {1}{U}
+}

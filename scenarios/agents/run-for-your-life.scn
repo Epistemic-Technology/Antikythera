@@ -1,0 +1,13 @@
+scenario "haste and only hasty creatures can block" {
+  battlefield A: "Island", "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wind Drake"
+  hand A: "Run for Your Life"
+  turn 1 A: cast "Run for Your Life" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" haste
+  turn 1 A: check has "Hill Giant" haste
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

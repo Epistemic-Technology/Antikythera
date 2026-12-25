@@ -1,0 +1,16 @@
+scenario "liberty prime paid with energy stays" {
+  energy A: 2
+  battlefield A: "Liberty Prime, Recharged"
+  turn 1 declare_attackers A: attack "Liberty Prime, Recharged"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Liberty Prime, Recharged"
+  assert energy A 0
+}
+scenario "liberty prime without energy is sacrificed" {
+  battlefield A: "Liberty Prime, Recharged"
+  turn 1 declare_attackers A: attack "Liberty Prime, Recharged"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Liberty Prime, Recharged"
+  assert life B 20
+}

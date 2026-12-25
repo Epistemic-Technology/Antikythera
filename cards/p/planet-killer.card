@@ -1,0 +1,8 @@
+card "Planet Killer" {
+  oracle_id 4c2c8cc6-bb90-468a-867b-db56f4eb7e59
+  cost {8}
+  type Artifact Creature — Construct
+  pt 9/9
+  keywords flying, indestructible, attacks each combat if able
+  triggered whenever this deals combat damage to a player: put count each land that player controls +1/+1 counter on this
+}

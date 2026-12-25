@@ -1,0 +1,8 @@
+card "Wolverine Riders" {
+  oracle_id 09070db6-01f6-4a8a-b167-a7825e6959f4
+  cost {4}{G}{G}
+  type Creature — Elf Warrior
+  pt 4/4
+  triggered at beginning of every upkeep: create 1 "1/1 green Elf Warrior creature"
+  triggered whenever other Elf you control enters: you gain count equal toughness of it life
+}

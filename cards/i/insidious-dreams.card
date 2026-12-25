@@ -1,0 +1,7 @@
+card "Insidious Dreams" {
+  oracle_id 4badd4e0-e5d7-4516-b220-cea2b02c79aa
+  cost {3}{B}
+  type Instant
+  additional cost discard X cards
+  spell: search X card to top
+}

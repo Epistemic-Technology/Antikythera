@@ -1,0 +1,10 @@
+card "Jenny Flint" {
+  oracle_id d57adf99-972a-43fe-9ba2-2b01e673252f
+  cost {1}{U}{R}
+  type Legendary Creature — Human Detective
+  pt 2/2
+  partner with "Madame Vastra"
+  keywords first strike
+  training
+  triggered whenever you sacrifice Clue or Food: put 1 +1/+1 counter on another target creature you control
+}

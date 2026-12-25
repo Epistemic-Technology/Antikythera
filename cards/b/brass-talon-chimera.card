@@ -1,0 +1,8 @@
+card "Brass-Talon Chimera" {
+  oracle_id 2e114d15-4356-4cef-8f89-260ab4c8d4b9
+  cost {4}
+  type Artifact Creature — Chimera
+  pt 2/2
+  keywords first strike
+  activated sacrifice this: put 1 +2/+2 counters on target Chimera creature; target 1 gains first strike indefinitely
+}

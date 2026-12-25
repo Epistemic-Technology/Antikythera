@@ -1,0 +1,6 @@
+card "Backlash" {
+  oracle_id 3db9bf7b-da4e-428f-aa5d-a0cd1afeb16c
+  cost {1}{B}{R}
+  type Instant
+  spell: tap target untapped creature; that creature bites its controller
+}

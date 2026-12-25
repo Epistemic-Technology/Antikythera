@@ -1,0 +1,6 @@
+card "Frantic Confrontation" {
+  oracle_id a866cc05-69b0-45f2-8829-b6ef08193ed1
+  cost {X}{R}
+  type Instant
+  spell: target creature you control gets +1/+0 X and gains first strike, trample
+}

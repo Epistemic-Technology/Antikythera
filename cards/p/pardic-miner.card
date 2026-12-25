@@ -1,0 +1,7 @@
+card "Pardic Miner" {
+  oracle_id e1788b54-4cd9-459f-b2c9-06773e68e9e3
+  cost {1}{R}
+  type Creature — Dwarf
+  pt 1/1
+  activated sacrifice this: target player can't play lands this turn
+}

@@ -1,0 +1,9 @@
+card "Memnarch, the Warden" {
+  oracle_id f2630b02-fb48-4167-8a47-8284f7d4c484
+  cost {10}
+  type Legendary Artifact Creature — Wizard
+  pt 8/9
+  keywords indestructible
+  triggered when this enters: create 2 "1/1 colorless Myr artifact creature"
+  triggered whenever this attacks: draw count each artifact you control cards
+}

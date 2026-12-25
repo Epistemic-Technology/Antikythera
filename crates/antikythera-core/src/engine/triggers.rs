@@ -300,8 +300,15 @@ impl GameState {
                 {
                     continue;
                 }
-                if !self.count_trigger(limit, w.source, ability) {
-                    continue;
+                // "This ability triggers only once each turn." holds however
+                // many times something would have it trigger (CR 101.2).
+                if limit != crate::card::TurnLimit::None {
+                    copies = (0..copies)
+                        .filter(|_| self.count_trigger(limit, w.source, ability))
+                        .count();
+                    if copies == 0 {
+                        continue;
+                    }
                 }
                 let first = fired.len();
                 let pending = PendingTrigger {

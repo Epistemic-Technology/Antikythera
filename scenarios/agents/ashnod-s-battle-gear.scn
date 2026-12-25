@@ -1,0 +1,10 @@
+scenario "Ashnod's Battle Gear lasts while tapped" {
+  battlefield A: "Ashnod's Battle Gear", "Hill Giant", 2 "Plains"
+  turn 1 A: activate "Ashnod's Battle Gear" targeting "Hill Giant"
+  run_to turn 1 end
+  assert pt "Hill Giant" 5 1
+  turn 3 A: accept "Ashnod's Battle Gear"
+  run_to turn 3 precombat_main
+  assert tapped "Ashnod's Battle Gear"
+  assert pt "Hill Giant" 5 1
+}

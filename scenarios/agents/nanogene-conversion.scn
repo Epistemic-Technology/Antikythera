@@ -1,0 +1,13 @@
+scenario "other creatures become copies until end of turn" {
+  battlefield A: 4 "Island", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Nanogene Conversion"
+  turn 1 A: cast "Nanogene Conversion" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt all "Hill Giant" 3 3
+  assert battlefield B lacks "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}

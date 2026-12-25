@@ -1,0 +1,9 @@
+card "Phyrexian Marauder" {
+  oracle_id 405674c5-607a-43d3-8b46-8741d2339f80
+  cost {X}
+  type Artifact Creature — Phyrexian Construct
+  pt 0/0
+  enters with X +1/+1 counters
+  keywords can't block
+  tax this attack {X} count each +1/+1 counters on it
+}

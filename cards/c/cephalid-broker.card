@@ -1,0 +1,7 @@
+card "Cephalid Broker" {
+  oracle_id 18bb35a8-01ac-414f-9a45-e550060ff905
+  cost {3}{U}
+  type Creature — Octopus
+  pt 2/2
+  activated {T}: target player draws 2 cards then target 1 discards 2 cards
+}

@@ -1,0 +1,7 @@
+card "Rejuvenation Chamber" {
+  oracle_id c1ebe189-db71-47cd-a763-8cb8c305383a
+  cost {3}
+  type Artifact
+  fading 2
+  activated {T}: you gains 2 life
+}

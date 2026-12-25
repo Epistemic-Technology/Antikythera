@@ -1,0 +1,8 @@
+scenario "tapping a creature pumps, sacrificed after combat" {
+  battlefield A: "Keldon Battlewagon", "Hill Giant"
+  turn 1 A: attack "Keldon Battlewagon"
+  turn 1 declare_blockers A: activate "Keldon Battlewagon"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Keldon Battlewagon"
+}

@@ -1,0 +1,8 @@
+card "Lazotep Sliver" {
+  oracle_id 2017d355-403a-4408-9779-94d1125e373f
+  cost {3}{B}
+  type Creature — Zombie Sliver
+  pt 4/4
+  static Sliver creature you control: has afflict 2
+  triggered whenever a nontoken Sliver you control dies: amass Slivers 2
+}

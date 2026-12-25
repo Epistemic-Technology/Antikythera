@@ -1,0 +1,19 @@
+scenario "mammoth-harness 1" {
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Mammoth Harness"
+  turn 1 A: cast "Mammoth Harness" targeting "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Serra Angel"
+  run_through turn 1 declare_blockers
+  assert has not "Serra Angel" flying
+}
+scenario "mammoth-harness 2" {
+  battlefield A: "Craw Wurm", "Mammoth Harness" on "Craw Wurm"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_through turn 1 declare_blockers
+  assert has "Hill Giant" first_strike
+  assert has not "Craw Wurm" first_strike
+}

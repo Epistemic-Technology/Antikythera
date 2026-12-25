@@ -1,0 +1,6 @@
+card "Cateran Summons" {
+  oracle_id 910ff092-7c9d-49d3-a6df-497683e45bbd
+  cost {B}
+  type Sorcery
+  spell: search Mercenary card reveal to hand that card
+}

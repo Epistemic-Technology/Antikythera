@@ -1,0 +1,23 @@
+scenario "returns two cards from the opponent's graveyard and destroys an attacker" {
+  battlefield A: "Spurnmage Advocate"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Shock", "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Spurnmage Advocate" targeting "Shock", "Murder", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Shock"
+  assert hand B contains "Murder"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+scenario "needs two cards in the graveyard" {
+  battlefield A: "Spurnmage Advocate"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_attackers A: activate "Spurnmage Advocate"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

@@ -1,0 +1,13 @@
+scenario "metalcraft gives energy, which pumps on your turn" {
+  battlefield A: "Brotherhood Scribe", 3 "Ornithopter"
+  turn 1 A: activate "Brotherhood Scribe"
+  run_to turn 1 begin_combat
+  assert energy A 1
+  assert pt "Brotherhood Scribe" 2 4
+}
+scenario "two artifacts are not enough" {
+  battlefield A: "Brotherhood Scribe", 2 "Ornithopter"
+  illegal turn 1 A: activate "Brotherhood Scribe"
+  run_to turn 1 begin_combat
+  assert energy A 0
+}

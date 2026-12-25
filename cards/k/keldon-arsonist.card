@@ -1,0 +1,7 @@
+card "Keldon Arsonist" {
+  oracle_id d32f973e-38db-4f74-aec6-258d25c1fb7d
+  cost {2}{R}
+  type Creature — Human Soldier
+  pt 1/1
+  activated {1}, sacrifice 2 land: destroy target land
+}

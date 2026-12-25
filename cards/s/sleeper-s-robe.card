@@ -1,0 +1,8 @@
+card "Sleeper's Robe" {
+  oracle_id d82783d9-9bfe-4fcd-a7d2-6e2477f99edc
+  cost {U}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has fear
+  triggered whenever enchanted creature deals combat damage to an opponent: you may draw 1 card
+}

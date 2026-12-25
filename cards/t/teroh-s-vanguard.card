@@ -1,0 +1,8 @@
+card "Teroh's Vanguard" {
+  oracle_id 32b0fc43-b5ce-4869-a780-946289305e5a
+  cost {3}{W}
+  type Creature — Human Nomad
+  pt 2/3
+  keywords flash
+  label "Threshold" static as long as 7 cards in your graveyard, this: has ability { triggered when this enters: each creature you control gains protection from black until end of turn }
+}

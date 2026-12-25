@@ -1,0 +1,8 @@
+card "Mobile Fort" {
+  oracle_id 0547e426-e23e-4c60-ba6b-cfd4b5ff8485
+  cost {4}
+  type Artifact Creature — Wall
+  pt 0/6
+  keywords defender
+  activated {3}, once each turn: this gets +3/-1 and can attack as though it didn't have defender until end of turn
+}

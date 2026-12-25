@@ -1,0 +1,8 @@
+card "Daru Mender" {
+  oracle_id 6072c129-9525-4630-b31a-d5d61a944d02
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  morph {W}
+  triggered when this is turned face up: regenerate target creature
+}

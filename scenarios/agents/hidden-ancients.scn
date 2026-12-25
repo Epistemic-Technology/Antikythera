@@ -1,0 +1,18 @@
+scenario "an opponent's enchantment wakes it" {
+  battlefield A: "Hidden Ancients"
+  battlefield B: 3 "Plains"
+  hand B: "Glorious Anthem"
+  start turn 2 B
+  turn 2 B: cast "Glorious Anthem"
+  run_to turn 2 begin_combat
+  assert is "Hidden Ancients" creature
+  assert is not "Hidden Ancients" enchantment
+  assert pt "Hidden Ancients" 5 5
+}
+scenario "your own enchantment does not" {
+  battlefield A: "Hidden Ancients", 3 "Plains"
+  hand A: "Glorious Anthem"
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert is not "Hidden Ancients" creature
+}

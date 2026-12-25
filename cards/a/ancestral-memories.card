@@ -1,0 +1,6 @@
+card "Ancestral Memories" {
+  oracle_id 95a2802a-2621-40c3-84f8-51e8aad7b6f0
+  cost {2}{U}{U}{U}
+  type Sorcery
+  spell: dig 7 take 2 card rest graveyard reword
+}

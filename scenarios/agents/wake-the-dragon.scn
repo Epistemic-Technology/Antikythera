@@ -1,0 +1,12 @@
+scenario "the Dragon takes an artifact when it connects" {
+  hand A: "Wake the Dragon"
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  battlefield B: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Dragon"
+  turn 3 A: attack "Dragon"
+  turn 3 A: trigger "Dragon" targeting "Sol Ring"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Sol Ring"
+  assert life B 14
+}

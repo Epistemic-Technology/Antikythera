@@ -1,0 +1,7 @@
+card "Gang Up" {
+  oracle_id dea311c3-9be3-4059-a206-5fbbdca4d6c9
+  cost {X}{B}
+  type Instant
+  assist
+  spell: destroy target creature with power at most X
+}

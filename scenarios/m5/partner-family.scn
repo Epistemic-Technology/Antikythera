@@ -1,0 +1,262 @@
+# Cards with a partner ability (CR 702.124). The ability itself only changes
+# deck construction in Commander; these check the rest of each card, and
+# "partner with"'s trigger (CR 702.124j).
+
+scenario "partner with: the named card is searched for, by the target player" {
+  battlefield A: 5 "Swamp"
+  library A: "Island", "Blaring Recruiter", "Island"
+  library B: "Blaring Recruiter", "Plains"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  run_to turn 1 end
+  assert hand A contains "Blaring Recruiter"
+  assert library B contains "Blaring Recruiter"
+}
+
+scenario "Blaring Captain, Brallin: attack and discard triggers" {
+  battlefield A: "Blaring Captain", "Raging Goblin", "Hurloon Minotaur"
+  turn 1 A: attack "Blaring Captain", "Hurloon Minotaur"
+  run_to turn 1 combat_damage
+  assert pt "Blaring Captain" 3 3
+  assert pt "Hurloon Minotaur" 2 3
+}
+
+scenario "Brallin: a discard puts a counter and deals 1 to each opponent" {
+  battlefield A: "Brallin, Skyshark Rider", 2 "Mountain"
+  hand A: "Tormenting Voice", "Forest"
+  turn 1 A: cast "Tormenting Voice" discarding "Forest"
+  run_to turn 1 end
+  assert pt "Brallin, Skyshark Rider" 4 4
+  assert life B 19
+}
+
+scenario "Merry: once each turn, whatever number of artifacts" {
+  battlefield A: "Merry, Warden of Isengard", "Forest"
+  hand A: "Ornithopter", "Memnite"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+  assert has "Soldier" lifelink
+}
+
+scenario "Donatello: one Mutagen added to the tokens, however many" {
+  battlefield A: "Donatello, the Brains", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 1 "Mutagen"
+}
+
+scenario "Raphael: only creatures with counters deal double" {
+  battlefield A: "Raphael, the Muscle", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "Splinter: a nontoken creature leaving makes a Mutagen, a token doesn't" {
+  battlefield A: "Splinter, the Mentor", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Mutagen"
+}
+
+scenario "Leonardo: a counter on each creature, once each turn" {
+  battlefield A: "Leonardo, the Balance", "Grizzly Bears", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert counters "Leonardo, the Balance" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "April O'Neil and Michelangelo: a Turtle entering investigates; raid" {
+  battlefield A: "April O'Neil, Live on the Scene", "Hill Giant", 2 "Forest"
+  hand A: "Michelangelo, the Heart"
+  turn 1 A: cast "Michelangelo, the Heart"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: trigger "Michelangelo, the Heart" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "Michelangelo: no raid without an attack" {
+  battlefield A: "Michelangelo, the Heart"
+  run_to turn 1 end
+  assert battlefield A lacks "Food"
+}
+
+scenario "Sophina: investigates for nontoken attackers" {
+  battlefield A: "Sophina, Spearsage Deserter", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Sophina, Spearsage Deserter", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Clue"
+}
+
+scenario "Bjorna and Elmar: ping and goad; the second spell untaps and investigates" {
+  battlefield A: "Bjorna, Nightfall Alchemist", "Elmar, Ulvenwald Informant", "Ornithopter"
+  battlefield B: "Hill Giant"
+  hand A: "Memnite", 1 "Phyrexian Walker"
+  turn 1 A: cast "Memnite"
+  turn 1 A: cast "Phyrexian Walker"
+  turn 1 A: trigger "Elmar, Ulvenwald Informant" targeting "Elmar, Ulvenwald Informant"
+  turn 1 postcombat_main A: activate "Bjorna, Nightfall Alchemist" sacrificing "Ornithopter" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+  assert damage "Hill Giant" 1
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Hargilde: the mana casts artifacts only" {
+  battlefield A: "Hargilde, Kindly Runechanter"
+  hand A: "Sol Ring", "Howling Mine", "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Howling Mine"
+  run_to turn 1 end
+  assert battlefield A contains "Howling Mine"
+}
+
+scenario "Cecily: eleven cards in hand after the draw cast one free" {
+  battlefield A: "Cecily, Haunted Mage"
+  hand A: 9 "Plains", "Divination"
+  turn 1 A: attack "Cecily, Haunted Mage"
+  turn 1 declare_attackers A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert graveyard A contains "Divination"
+  assert hand A count 12
+}
+
+scenario "Cecily: ten cards after the draw don't" {
+  battlefield A: "Cecily, Haunted Mage"
+  hand A: 8 "Plains", "Lightning Bolt"
+  turn 1 A: attack "Cecily, Haunted Mage"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Joel, Ellie: a creature token dies" {
+  battlefield A: "Joel, Resolute Survivor", "Ellie, Vengeful Hunter", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 postcombat_main A: activate "Ellie, Vengeful Hunter" sacrificing "Soldier" targeting player B
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+  assert counters "Joel, Resolute Survivor" +1/+1 1
+  assert has "Ellie, Vengeful Hunter" indestructible
+  assert hand A count 1
+}
+
+scenario "Abby: tokens for the mana spent, and an opponent gets her" {
+  battlefield A: "Mountain", 2 "Forest"
+  hand A: "Abby, Merciless Soldier"
+  turn 1 A: cast "Abby, Merciless Soldier"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Cordyceps Infected"
+  assert battlefield B contains "Abby, Merciless Soldier"
+}
+
+scenario "Bebop: draw a card for each counter, and lose that much life" {
+  battlefield A: "Bebop, Skull & Crossbones" with 2 +1/+1
+  turn 1 A: attack "Bebop, Skull & Crossbones"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 2
+  assert life A 18
+}
+
+scenario "Nikara and Nadier: leaving with counters; a token leaving" {
+  battlefield A: "Nikara, Lair Scavenger", "Nadier, Agent of the Duskenel", "Grizzly Bears" with 1 +1/+1, "Hill Giant", 4 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life A 19
+  assert hand A count 1
+  assert counters "Nadier, Agent of the Duskenel" +1/+1 0
+}
+
+scenario "Nadier: tokens equal to its power as it left" {
+  battlefield A: "Nadier, Agent of the Duskenel" with 1 +1/+1
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Nadier, Agent of the Duskenel"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Elf Warrior"
+}
+
+scenario "Krav: X creatures, X cards, X life, X counters" {
+  battlefield A: "Krav, the Unredeemed", 2 "Grizzly Bears", "Swamp"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  turn 1 A: activate "Krav, the Unredeemed" x 2 targeting player A
+  run_to turn 1 end
+  assert life A 22
+  assert hand A count 2
+  assert pt "Krav, the Unredeemed" 5 5
+}
+
+scenario "Ukkima: damage and life equal to its last power" {
+  battlefield A: "Ukkima, Stalking Shadow" with 1 +1/+1
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Ukkima, Stalking Shadow"
+  turn 1 A: trigger "Ukkima, Stalking Shadow" targeting player B
+  run_to turn 1 end
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Frodo: tempts with 3 life gained, and draws once tempted twice" {
+  battlefield A: "Frodo, Adventurous Hobbit", "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: attack "Frodo, Adventurous Hobbit"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Jenny Flint and Madame Vastra: a sacrificed Clue; a creature Vastra damaged dies" {
+  battlefield A: "Jenny Flint", "Madame Vastra", "Clue", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Clue"
+  turn 1 A: trigger "Jenny Flint" targeting "Madame Vastra"
+  turn 1 A: attack "Madame Vastra"
+  turn 1 B: block "Madame Vastra" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Madame Vastra" +1/+1 1
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "Chakram Retriever: a spell during your turn untaps, one in theirs doesn't" {
+  battlefield A: "Chakram Retriever", "Hill Giant" tapped, 2 "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Chakram Retriever" targeting "Hill Giant"
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+  turn 2 A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 16
+}
+
+# CR 702.56a: the replicate cost is the Saga's own mana cost.
+scenario "Ian Chesterton: a Saga is replicated for its mana cost" {
+  battlefield A: "Ian Chesterton", 6 "Plains"
+  hand A: "History of Benalia"
+  turn 1 A: cast "History of Benalia" replicated 1
+  run_to turn 1 end
+  assert battlefield A contains 2 "Knight"
+}

@@ -1,0 +1,7 @@
+card "Ancestor's Prophet" {
+  oracle_id 274ce6b0-af29-4afc-873b-b4126a67bd81
+  cost {4}{W}
+  type Creature — Human Cleric
+  pt 1/5
+  activated tap 5 untapped Cleric you control: you gains 10 life
+}

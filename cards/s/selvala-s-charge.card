@@ -1,0 +1,6 @@
+card "Selvala's Charge" {
+  oracle_id 7e6478c1-e5b3-4641-baa7-7cdeab042569
+  cost {4}{G}
+  type Sorcery
+  label "Parley" spell: each player reveals top card; you create count foreach nonland card revealed this way "3/3 green Elephant creature"; then each player draws 1 card
+}

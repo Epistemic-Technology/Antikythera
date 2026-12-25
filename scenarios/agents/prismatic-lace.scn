@@ -1,0 +1,10 @@
+scenario "prismatic lace changes a permanent's color indefinitely" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Prismatic Lace"
+  turn 1 A: cast "Prismatic Lace" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: choose done
+  run_to turn 2 precombat_main
+  assert is "Grizzly Bears" red
+  assert is not "Grizzly Bears" green
+}

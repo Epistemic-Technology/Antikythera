@@ -1,0 +1,8 @@
+card "Daring Fiendbonder" {
+  oracle_id 0a746c49-cc44-467a-85b7-3c498559aea7
+  cost {3}{B}
+  type Creature — Human Warlock
+  pt 5/1
+  keywords haste, attacks each combat if able
+  activated {1}{B}, exile this from graveyard, sorcery: put 1 indestructible counters on target creature
+}

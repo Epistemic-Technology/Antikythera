@@ -1,0 +1,9 @@
+scenario "each creature is paid for with 1 life by its controller" {
+  battlefield A: "Vile Consumption"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert life A 20
+  assert battlefield B contains "Grizzly Bears"
+}

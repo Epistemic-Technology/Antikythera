@@ -1,0 +1,9 @@
+card "Regna, the Redeemer" {
+  oracle_id 0e14f59f-021a-4ad3-a26b-8f79e680c426
+  cost {5}{W}
+  type Legendary Creature — Angel
+  pt 4/4
+  partner with "Krav, the Unredeemed"
+  keywords flying
+  triggered at beginning of every end if your team gained life this turn: create 2 "1/1 white Warrior creature"
+}

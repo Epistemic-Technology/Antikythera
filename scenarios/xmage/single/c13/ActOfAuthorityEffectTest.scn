@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/c13/ActOfAuthorityEffectTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ActOfAuthorityEffectTest.testActOfAuthority" {
+  # from cards/single/c13/ActOfAuthorityEffectTest.java
+  battlefield A: "Act of Authority"
+  battlefield B: "Act of Authority"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  target A: B "Act of Authority"
+  run_through turn 1 end
+  assert battlefield B contains 1 "Act of Authority"
+}

@@ -1,0 +1,8 @@
+card "Korlessa, Scale Singer" {
+  oracle_id 2ceac1be-32ab-4a04-ade3-852926a5ca45
+  cost {G}{U}
+  type Legendary Creature — Dragon Bard
+  pt 1/4
+  may look top
+  play from top spells Dragon
+}

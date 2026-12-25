@@ -1,0 +1,6 @@
+card "Tainted Aether" {
+  oracle_id a61ceda1-5993-479e-945f-15753eeb7049
+  cost {2}{B}{B}
+  type Enchantment
+  triggered whenever creature enters: its controller sacrifices 1 creature or land
+}

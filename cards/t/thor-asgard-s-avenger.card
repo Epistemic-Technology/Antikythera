@@ -1,0 +1,8 @@
+card "Thor, Asgard's Avenger" {
+  oracle_id 44c2fefb-5de3-4406-955a-3fabc46357d0
+  cost {2}{R}{R}
+  type Legendary Creature — God Warrior Hero
+  pt 4/4
+  keywords flying
+  replace damage from other permanent you control to opponent and permanent an opponent controls: plus 1
+}

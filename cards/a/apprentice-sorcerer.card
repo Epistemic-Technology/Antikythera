@@ -1,0 +1,7 @@
+card "Apprentice Sorcerer" {
+  oracle_id e26bf39f-2d1a-4bc1-aed2-d6d4505f1018
+  cost {2}{U}
+  type Creature — Human Wizard Sorcerer
+  pt 1/1
+  activated {T}, during your turn before attackers: deal 1 damage to any target
+}

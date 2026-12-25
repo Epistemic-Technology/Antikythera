@@ -1,0 +1,8 @@
+card "Corsairs of Umbar" {
+  oracle_id edc74fb9-a368-4f73-8147-f318a32a3d06
+  cost {3}{U}
+  type Creature — Human Pirate
+  pt 3/3
+  activated {2}{U}: target Goblin, Orc, or Pirate can't be blocked
+  triggered whenever this deals combat damage to a player: amass Orcs 3
+}

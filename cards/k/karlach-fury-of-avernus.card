@@ -1,0 +1,8 @@
+card "Karlach, Fury of Avernus" {
+  oracle_id 037355be-71e7-4866-80a6-80352c304970
+  cost {4}{R}
+  type Legendary Creature — Tiefling Barbarian
+  pt 5/4
+  triggered whenever you attack if first combat phase: untap all attacking creature; they gain first strike; after this phase, additional combat phase
+  keywords choose a background
+}

@@ -1,0 +1,8 @@
+card "Tethered Skirge" {
+  oracle_id 42bbef66-967b-4922-8b2e-e57d1b8244bb
+  cost {2}{B}
+  type Creature — Phyrexian Imp
+  pt 2/2
+  keywords flying
+  triggered whenever this becomes targeted: you loses 1 life
+}

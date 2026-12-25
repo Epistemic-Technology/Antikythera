@@ -1,0 +1,8 @@
+card "Argothian Enchantress" {
+  oracle_id 11f17f85-ca97-4551-838f-7cb32f0e5f10
+  cost {1}{G}
+  type Creature — Human Druid
+  pt 0/1
+  keywords shroud
+  triggered whenever you cast enchantment spell: draw 1 cards
+}

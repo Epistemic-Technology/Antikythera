@@ -1,0 +1,7 @@
+card "Chill Haunting" {
+  oracle_id ebe61471-e236-4ff8-9416-151970b5efd6
+  cost {1}{B}
+  type Instant
+  additional cost exile X creature card from graveyard
+  spell: target creature gets -1/-1 X
+}

@@ -1,0 +1,7 @@
+card "Timber Wolves" {
+  oracle_id 35d07ac9-b184-4b5f-8192-34b1db042f69
+  cost {G}
+  type Creature — Wolf
+  pt 1/1
+  keywords banding
+}

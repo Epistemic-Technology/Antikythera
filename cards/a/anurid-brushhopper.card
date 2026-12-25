@@ -1,0 +1,7 @@
+card "Anurid Brushhopper" {
+  oracle_id bdecf59c-f8bd-4003-9058-685b70c08837
+  cost {1}{G}{W}
+  type Creature — Frog Beast
+  pt 3/4
+  activated discard 2 cards: exile this; delayed this: return it to battlefield at beginning of the next end step
+}

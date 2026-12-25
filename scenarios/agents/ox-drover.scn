@@ -1,0 +1,12 @@
+scenario "Ox Drover gives an Ox and draws" {
+  battlefield A: 4 "Plains"
+  hand A: "Ox Drover"
+  turn 1 A: cast "Ox Drover"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Ox"
+  assert hand A count 1
+  illegal turn 3 declare_blockers B: block "Ox Drover" with "Ox"
+  turn 3 declare_attackers A: attack "Ox Drover"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}

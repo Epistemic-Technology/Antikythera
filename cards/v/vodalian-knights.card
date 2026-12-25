@@ -1,0 +1,10 @@
+card "Vodalian Knights" {
+  oracle_id f6daa28f-e5ce-440c-8dc2-b36f59ae0d4f
+  cost {1}{U}{U}
+  type Creature — Merfolk Knight
+  pt 2/2
+  keywords first strike
+  can't attack unless defending player controls Island
+  triggered when you control no Island: sacrifice this
+  activated {U}: this gains flying
+}

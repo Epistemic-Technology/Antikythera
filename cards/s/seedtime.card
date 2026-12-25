@@ -1,0 +1,7 @@
+card "Seedtime" {
+  oracle_id 3ba50802-57d0-450e-9e2f-a46a09d2f6bb
+  cost {1}{G}
+  type Instant
+  cast only during your turn
+  spell: you take extra turn if opponent cast blue spell this turn
+}

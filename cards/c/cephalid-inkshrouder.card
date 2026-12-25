@@ -1,0 +1,7 @@
+card "Cephalid Inkshrouder" {
+  oracle_id a3add0d7-2610-4b4e-9d43-3f04a5cd8259
+  cost {2}{U}
+  type Creature — Octopus
+  pt 2/1
+  activated discard 1 card: this gains shroud until end of turn and this can't be blocked this turn
+}

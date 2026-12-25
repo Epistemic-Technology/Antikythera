@@ -1,0 +1,8 @@
+card "Mana Leech" {
+  oracle_id cad05528-917b-4296-9d23-ba9433612709
+  cost {2}{B}
+  type Creature — Leech
+  pt 1/1
+  keywords may choose not to untap
+  activated {T}: tap target land; target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

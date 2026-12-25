@@ -1,0 +1,13 @@
+scenario "pang tong before attackers" {
+  battlefield A: "Pang Tong, \"Young Phoenix\"", "Grizzly Bears"
+  turn 1 A: activate "Pang Tong, \"Young Phoenix\"" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 4
+}
+scenario "not after attackers or on opponent's turn" {
+  battlefield A: "Pang Tong, \"Young Phoenix\"", "Grizzly Bears"
+  turn 1 postcombat_main A: check cannot_activate "Pang Tong, \"Young Phoenix\""
+  turn 2 precombat_main A: check cannot_activate "Pang Tong, \"Young Phoenix\""
+  run_to turn 2 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}

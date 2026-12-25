@@ -1,0 +1,15 @@
+scenario "kilnmouth pings for its counters" {
+  battlefield A: "Kilnmouth Dragon" with 3 +1/+1
+  turn 1 A: activate "Kilnmouth Dragon" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Kilnmouth Dragon"
+}
+scenario "amplify counts revealed dragons" {
+  battlefield A: 7 "Mountain"
+  hand A: "Kilnmouth Dragon", "Shivan Dragon"
+  turn 1 A: cast "Kilnmouth Dragon"
+  turn 1 A: choose "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert counters "Kilnmouth Dragon" +1/+1 3
+}

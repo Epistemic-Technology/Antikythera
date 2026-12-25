@@ -1,0 +1,8 @@
+card "Copper-Leaf Angel" {
+  oracle_id efab5a30-74ee-4959-b7cd-2a5d25d18327
+  cost {5}
+  type Artifact Creature — Angel
+  pt 2/2
+  keywords flying
+  activated {T}, sacrifice X lands: put X +1/+1 counters on this
+}

@@ -1,0 +1,7 @@
+card "Fire Nation Occupation" {
+  oracle_id 2a99c0d6-3200-44ff-8d4c-f7a38cecb05f
+  cost {2}{B}
+  type Enchantment
+  triggered when this enters: create 1 "2/2 red Soldier creature with firebending 1"
+  triggered whenever you cast a spell during an opponent's turn: create 1 "2/2 red Soldier creature with firebending 1"
+}

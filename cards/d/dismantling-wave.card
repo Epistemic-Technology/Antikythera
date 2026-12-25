@@ -1,0 +1,8 @@
+card "Dismantling Wave" {
+  oracle_id 25012c1f-c069-43d7-b930-a3a5a7eb1389
+  cost {2}{W}
+  type Sorcery
+  spell: for each opponent, destroy up to 1 target artifact or enchantment that opponent controls
+  cycling {6}{W}{W}
+  triggered when you cycle this: destroy all artifact or enchantment
+}

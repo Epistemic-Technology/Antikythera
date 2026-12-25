@@ -1,0 +1,16 @@
+scenario "pumps and attacks once" {
+  battlefield A: "Walking Wall", 6 "Mountain"
+  turn 1 A: activate "Walking Wall"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Walking Wall"
+  turn 1 A: attack "Walking Wall"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Walking Wall" 3 5
+}
+scenario "cannot attack without the ability" {
+  battlefield A: "Walking Wall"
+  illegal turn 1 A: attack "Walking Wall"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

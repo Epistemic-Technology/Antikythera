@@ -1,0 +1,9 @@
+card "Infernal Sovereign" {
+  oracle_id b08cb220-34fe-4c54-b654-64a3c24dba44
+  cost {4}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying, trample
+  skip your draw step
+  triggered whenever you play a land or cast a spell: you draw 1 card, and you lose 1 life
+}

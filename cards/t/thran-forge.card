@@ -1,0 +1,6 @@
+card "Thran Forge" {
+  oracle_id cb4414a6-27d0-4922-938b-391283535f24
+  cost {3}
+  type Artifact
+  activated {2}: until end of turn, target nonartifact creature gets +1/+0 and becomes artifact in addition
+}

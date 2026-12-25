@@ -1,0 +1,7 @@
+card "Chamber of Manipulation" {
+  oracle_id 010e0d5c-e751-4f67-b305-8a598cc1f0de
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}, discard 1 card: gain control of target creature }
+}

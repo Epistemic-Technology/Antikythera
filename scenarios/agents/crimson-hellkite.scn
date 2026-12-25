@@ -1,0 +1,15 @@
+scenario "Crimson Hellkite deals X with red mana" {
+  battlefield A: "Crimson Hellkite", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Crimson Hellkite" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Crimson Hellkite"
+}
+scenario "Crimson Hellkite's X cannot be paid with white" {
+  battlefield A: "Crimson Hellkite", 3 "Plains"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Crimson Hellkite" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}

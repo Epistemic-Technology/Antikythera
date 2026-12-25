@@ -1,0 +1,6 @@
+token "1/1 colorless Construct artifact creature with defender" {
+  name "Construct"
+  type Artifact Creature — Construct
+  pt 1/1
+  keywords defender
+}

@@ -1,0 +1,8 @@
+card "Jeska, Warrior Adept" {
+  oracle_id 3186fddd-23fd-440c-ad61-b4130e00f765
+  cost {2}{R}{R}
+  type Legendary Creature — Human Barbarian Warrior
+  pt 3/1
+  keywords first strike, haste
+  activated {T}: deal 1 damage to any target
+}

@@ -1,0 +1,18 @@
+scenario "searches for a Rebel with mana value X or less" {
+  battlefield A: "Lin Sivvi, Defiant Hero", 3 "Plains"
+  library A: "Amrou Scout", "Plains"
+  turn 1 A: activate "Lin Sivvi, Defiant Hero" x 2
+  turn 1 A: choose "Amrou Scout"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Amrou Scout"
+  assert tapped "Lin Sivvi, Defiant Hero"
+}
+scenario "puts a Rebel card from the graveyard on the bottom" {
+  battlefield A: "Lin Sivvi, Defiant Hero", 3 "Plains"
+  graveyard A: "Amrou Scout"
+  library A: "Plains"
+  turn 1 A: activate "Lin Sivvi, Defiant Hero" ability 2 targeting "Amrou Scout"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Amrou Scout"
+  assert library A contains "Amrou Scout"
+}

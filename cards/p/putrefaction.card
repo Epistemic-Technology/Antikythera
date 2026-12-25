@@ -1,0 +1,6 @@
+card "Putrefaction" {
+  oracle_id 8c4545f8-10b6-4a62-9bce-8c9ffa8b8471
+  cost {4}{B}
+  type Enchantment
+  triggered whenever a player casts green or white spell: that player discards 1 cards
+}

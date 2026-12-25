@@ -1,0 +1,11 @@
+scenario "adds mana equal to the greatest toughness among other creatures" {
+  battlefield A: "Arbor Adherent", "Hill Giant"
+  hand A: "Trained Armodon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arbor Adherent"
+  turn 1 A: choose green
+  turn 1 A: cast "Trained Armodon"
+  run_to turn 1 begin_combat
+  assert tapped "Arbor Adherent"
+  assert battlefield A contains "Trained Armodon"
+}

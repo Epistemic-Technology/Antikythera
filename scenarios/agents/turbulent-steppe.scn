@@ -1,0 +1,14 @@
+scenario "Turbulent Steppe enters tapped against few lands" {
+  hand A: "Turbulent Steppe"
+  battlefield B: 7 "Forest"
+  turn 1 A: play "Turbulent Steppe"
+  run_to turn 1 postcombat_main
+  assert tapped "Turbulent Steppe"
+}
+scenario "Turbulent Steppe enters untapped against eight lands" {
+  hand A: "Turbulent Steppe"
+  battlefield B: 8 "Forest"
+  turn 1 A: play "Turbulent Steppe"
+  run_to turn 1 postcombat_main
+  assert untapped "Turbulent Steppe"
+}

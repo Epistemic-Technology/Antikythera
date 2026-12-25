@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/scg/AcceleratedMutationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AcceleratedMutationTest.test_simple" {
+  # from cards/single/scg/AcceleratedMutationTest.java
+  hand A: "Accelerated Mutation"
+  battlefield A: 5 "Forest"
+  battlefield A: "Centaur Courser"
+  battlefield A: "Ingenuity Engine"
+  battlefield B: "Arboretum Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Accelerated Mutation" any_cost targeting any "Centaur Courser"
+  turn 1 postcombat_main A: check power A "Centaur Courser" 10
+  turn 1 postcombat_main A: check toughness A "Centaur Courser" 10
+  run_through turn 2 precombat_main
+  assert pt any A "Centaur Courser" 3 3
+}

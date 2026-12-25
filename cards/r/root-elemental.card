@@ -1,0 +1,8 @@
+card "Root Elemental" {
+  oracle_id 182d38b4-48bb-4050-a19a-c0a6bb241bbd
+  cost {4}{G}{G}
+  type Creature — Elemental
+  pt 6/5
+  morph {5}{G}{G}
+  triggered when this is turned face up: you may put creature card from hand onto battlefield
+}

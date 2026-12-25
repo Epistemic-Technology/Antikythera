@@ -1,0 +1,7 @@
+card "Spiritual Asylum" {
+  oracle_id 91924536-7a2b-44ec-9835-2efa402c83f9
+  cost {2}{W}{W}
+  type Enchantment
+  static andlist creature or land you control: has shroud
+  triggered when creature you control attacks: sacrifice this
+}

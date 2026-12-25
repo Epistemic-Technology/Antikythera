@@ -1,0 +1,7 @@
+card "Saheeli's Directive" {
+  oracle_id 1aee3a93-d064-4d10-9fe6-879a1f342c1f
+  cost {X}{R}{R}{R}
+  type Sorcery
+  keywords improvise
+  spell: dig x reveal take any artifact with mana value X or less card may onto battlefield rest graveyard reword
+}

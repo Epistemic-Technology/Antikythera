@@ -1,0 +1,11 @@
+scenario "Geometric Nexus charges and makes a Fractal" {
+  battlefield A: "Geometric Nexus", 7 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: activate "Geometric Nexus"
+  run_to turn 1 end
+  assert counters "Geometric Nexus" charge 0
+  assert pt "Fractal" 1 1
+}

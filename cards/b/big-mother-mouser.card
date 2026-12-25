@@ -1,0 +1,9 @@
+card "Big Mother Mouser" {
+  oracle_id 94751968-e006-45d0-970b-0ed45d28e6cc
+  cost {4}
+  type Artifact Creature — Robot
+  pt 0/0
+  enters with 2 +1/+1 counters
+  triggered whenever this attacks: double the number of +1/+1 counters on this
+  triggered when this dies: create count equal +1/+1 counters on this "1/1 colorless Robot artifact creature"
+}

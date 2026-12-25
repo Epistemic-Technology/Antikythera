@@ -1,0 +1,7 @@
+card "Deathmark Prelate" {
+  oracle_id 3162e0b4-1348-4c86-8da7-ae23ff968c57
+  cost {3}{B}
+  type Creature — Human Cleric
+  pt 2/3
+  activated {2}{B}, {T}, sacrifice Zombie, sorcery: destroy target non-Zombie creature without regeneration
+}

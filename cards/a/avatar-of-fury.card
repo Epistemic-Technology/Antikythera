@@ -1,0 +1,9 @@
+card "Avatar of Fury" {
+  oracle_id 4854f836-2247-43c3-adbc-1d1ee5eaf120
+  cost {6}{R}{R}
+  type Creature — Avatar
+  pt 6/6
+  this spell costs {6} less first if opponent controls 7 land
+  keywords flying
+  activated {R}: this gets +1/+0 until end of turn
+}

@@ -1,0 +1,9 @@
+card "Liberty Prime, Recharged" {
+  oracle_id b31026fe-faad-49b3-93b0-1324e32bb816
+  cost {2}{U}{R}{W}
+  type Legendary Artifact Creature — Robot
+  pt 8/8
+  keywords vigilance, trample, haste
+  triggered whenever this attacks or blocks: sacrifice this unless you pay 2 energy
+  activated {2}, {T}, sacrifice 1 artifact: you get 2 energy and draw 1 card
+}

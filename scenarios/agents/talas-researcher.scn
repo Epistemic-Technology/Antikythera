@@ -1,0 +1,14 @@
+scenario "draws before attackers on your turn only" {
+  battlefield A: "Talas Researcher"
+  turn 1 precombat_main A: activate "Talas Researcher"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert tapped "Talas Researcher"
+}
+scenario "not after attackers or on another turn" {
+  battlefield A: "Talas Researcher"
+  illegal turn 1 postcombat_main A: activate "Talas Researcher"
+  illegal turn 2 upkeep A: activate "Talas Researcher"
+  run_to turn 2 precombat_main
+  assert untapped "Talas Researcher"
+}

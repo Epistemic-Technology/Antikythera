@@ -1,0 +1,9 @@
+card "Ureni of the Unwritten" {
+  oracle_id 99c2d3ef-e5b4-48cd-b3f5-de9b02c7c36a
+  cost {4}{G}{U}{R}
+  type Legendary Creature — Spirit Dragon
+  pt 7/7
+  short_name "Ureni"
+  keywords flying, trample
+  triggered whenever this enters or attacks: dig 8 take Dragon creature card may onto battlefield rest bottom random
+}

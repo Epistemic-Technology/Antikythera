@@ -1,0 +1,16 @@
+scenario "blue ward grants protection from blue and stays" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Blue Ward"
+  turn 1 A: cast "Blue Ward" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Blue Ward" to "Grizzly Bears"
+  assert battlefield A contains "Blue Ward"
+}
+scenario "a blue creature cannot block the warded one" {
+  battlefield A: "Grizzly Bears", "Blue Ward" on "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 1 end
+  assert life B 18
+}

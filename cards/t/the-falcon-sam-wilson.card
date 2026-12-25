@@ -1,0 +1,8 @@
+card "The Falcon, Sam Wilson" {
+  oracle_id 359332d6-c42a-4dfa-b148-3296d7e74661
+  cost {4}{W}
+  type Legendary Creature — Human Hero
+  pt 3/3
+  keywords flying
+  triggered when this enters: put 1 +1/+1 counters on each other creature you control
+}

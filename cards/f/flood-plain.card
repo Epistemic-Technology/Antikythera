@@ -1,0 +1,6 @@
+card "Flood Plain" {
+  oracle_id 9043d8d5-b38a-406f-a44c-49f579c644f0
+  type Land
+  enters tapped
+  activated {T}, sacrifice this: search Plains or Island card to battlefield
+}

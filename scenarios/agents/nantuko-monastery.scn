@@ -1,0 +1,18 @@
+scenario "monastery animates with threshold and reverts" {
+  battlefield A: "Nantuko Monastery", "Forest", "Plains"
+  graveyard A: 7 "Island"
+  turn 1 A: activate "Nantuko Monastery" ability 2
+  turn 1 A: attack "Nantuko Monastery"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert power "Nantuko Monastery" 4
+  run_to turn 2 upkeep
+  assert is not "Nantuko Monastery" creature
+}
+scenario "no activation below threshold" {
+  start turn 1 A precombat_main
+  battlefield A: "Nantuko Monastery" tapped, "Forest", "Plains"
+  graveyard A: 6 "Island"
+  illegal turn 1 A: activate "Nantuko Monastery"
+  run_to turn 1 end
+}

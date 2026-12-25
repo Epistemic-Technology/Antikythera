@@ -1,0 +1,8 @@
+card "Thorin, Company's Leader" {
+  oracle_id 7926b4c1-9a93-4193-ae6f-e75bbcd762ec
+  cost {4}{R}
+  type Legendary Creature — Dwarf Warrior
+  pt 4/5
+  triggered whenever Dwarf you control deals combat damage to a player or battle: create 2 "Treasure"
+  activated {10}: creatures you control gain double strike
+}

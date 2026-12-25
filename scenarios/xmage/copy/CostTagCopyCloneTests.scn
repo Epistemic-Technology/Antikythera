@@ -50,3 +50,41 @@ scenario "CostTagCopyCloneTests.XCountersCopyClone" {
   assert battlefield A contains 2 "Endless One"
   assert graveyard A contains 1 "Clone"
 }
+
+scenario "CostTagCopyCloneTests.ETBXClone" {
+  # from cards/copy/CostTagCopyCloneTests.java
+  battlefield A: 8 "Tundra"
+  hand A: "Defenders of Humanity"
+  hand A: "Clever Impersonator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Defenders of Humanity" any_cost targeting auto
+  answer A: x 1
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Clever Impersonator" any_cost targeting auto
+  answer A: yes
+  answer A: "Defenders of Humanity"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 begin_combat
+  assert battlefield A contains 2 "Defenders of Humanity"
+  assert battlefield A contains 1 "Astartes Warrior"
+}
+
+scenario "CostTagCopyCloneTests.ETBXCopy" {
+  # from cards/copy/CostTagCopyCloneTests.java
+  battlefield A: 5 "Tundra"
+  hand A: "Defenders of Humanity"
+  battlefield A: "Overloaded Mage-Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Defenders of Humanity" any_cost targeting auto
+  answer A: x 1
+  turn 1 precombat_main A: activate "Overloaded Mage-Ring" targeting any "Defenders of Humanity"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 begin_combat
+  assert battlefield A contains 2 "Defenders of Humanity"
+  assert battlefield A contains 2 "Astartes Warrior"
+}

@@ -1,0 +1,8 @@
+card "Necropolis" {
+  oracle_id c84adca4-19dd-432d-a363-e98d3b699af8
+  cost {5}
+  type Artifact Creature — Wall
+  pt 0/1
+  keywords defender
+  activated exile creature card from graveyard: put count where mana value of the exiled card +0/+1 counters on this
+}

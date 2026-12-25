@@ -1,0 +1,7 @@
+card "Balance of Terror" {
+  oracle_id 0b035f3c-ba21-4a73-b4df-11a7e8c19056
+  cost {2}{W}
+  type Enchantment — Saga
+  triggered chapter 1: destroy up to 1 another target artifact or enchantment
+  triggered chapter 2, 3: exile up to 1 another target permanent you control; delayed target 1: return that card to battlefield at beginning of the next end step
+}

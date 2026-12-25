@@ -1,0 +1,9 @@
+card "Akiri, Line-Slinger" {
+  oracle_id 3e0a0276-b640-41c7-95bd-ba3067f5c911
+  cost {R}{W}
+  type Legendary Creature — Kor Soldier Ally
+  pt 0/3
+  keywords first strike, vigilance
+  static this: +1/+0 count each artifact you control
+  keywords partner
+}

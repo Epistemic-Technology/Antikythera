@@ -1,0 +1,7 @@
+card "Springleaf Parade" {
+  oracle_id b1305916-53cc-4021-897e-bbefc65dce78
+  cost {X}{G}{G}
+  type Enchantment
+  triggered when this enters: create X "1/1 colorless Shapeshifter creature with changeling"
+  static creature token you control: has ability { mana any }
+}

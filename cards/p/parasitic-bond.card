@@ -1,0 +1,7 @@
+card "Parasitic Bond" {
+  oracle_id 9d973df5-b2e8-4af8-8379-0f8282e1e62a
+  cost {3}{B}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of enchanted controller's upkeep: deal 2 damage to that player
+}

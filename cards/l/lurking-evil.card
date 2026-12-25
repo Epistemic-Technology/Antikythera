@@ -1,0 +1,6 @@
+card "Lurking Evil" {
+  oracle_id 81d6b42e-9c41-4d1e-bd28-4662e1fde572
+  cost {B}{B}{B}
+  type Enchantment
+  activated pay half life: this becomes 4/4 Phyrexian Horror creature with flying indefinitely
+}

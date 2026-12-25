@@ -1,0 +1,25 @@
+scenario "Summer Bloom allows up to three extra lands" {
+  hand A: "Summer Bloom", 4 "Forest"
+  battlefield A: 2 "Forest"
+  turn 1 A: cast "Summer Bloom"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 6 "Forest"
+}
+scenario "Summer Bloom: not a fifth land" {
+  hand A: "Summer Bloom", 5 "Forest"
+  battlefield A: 2 "Forest"
+  turn 1 A: cast "Summer Bloom"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert hand A count 1
+}

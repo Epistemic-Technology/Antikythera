@@ -1,0 +1,6 @@
+card "Burning Sands" {
+  oracle_id 262dd956-d90d-4782-91b6-6d183ec08b6c
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever creature dies: controller of that creature sacrifices 1 land
+}

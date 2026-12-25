@@ -1,0 +1,7 @@
+card "Greel, Mind Raker" {
+  oracle_id 2b84a10e-4c5c-407f-8b5b-a23d402f0529
+  cost {3}{B}{B}
+  type Legendary Creature — Horror Spellshaper
+  pt 3/3
+  activated {X}{B}, {T}, discard 2 cards: target player discards X cards at random
+}

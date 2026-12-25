@@ -1,0 +1,7 @@
+card "Mold Demon" {
+  oracle_id 7ce9513e-50f3-4d36-889b-b180a8a16252
+  cost {5}{B}{B}
+  type Creature — Fungus Demon
+  pt 6/6
+  triggered whenever this enters: sacrifice this unless you sacrifice 2 Swamp chosen
+}

@@ -1,0 +1,8 @@
+card "Hell-Bent Raider" {
+  oracle_id ee8ab29b-0749-463a-abbd-eb0b9013aec8
+  cost {1}{R}{R}
+  type Creature — Human Barbarian
+  pt 2/2
+  keywords first strike, haste
+  activated discard 1 card at random: this gains protection from white
+}

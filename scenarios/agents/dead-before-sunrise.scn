@@ -1,0 +1,11 @@
+scenario "Dead Before Sunrise pumps outlaws and grants a ping" {
+  battlefield A: "Prickly Pair", "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Dead Before Sunrise"
+  turn 1 A: cast "Dead Before Sunrise"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: activate "Prickly Pair" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}

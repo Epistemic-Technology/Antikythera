@@ -1,0 +1,13 @@
+scenario "security-detail 1" {
+  battlefield A: "Security Detail", 4 "Plains"
+  turn 1 A: activate "Security Detail"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Security Detail"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Soldier"
+}
+scenario "security-detail 2" {
+  battlefield A: "Security Detail", "Grizzly Bears", 2 "Plains"
+  illegal turn 1 A: activate "Security Detail"
+  run_to turn 1 postcombat_main
+}

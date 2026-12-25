@@ -1,0 +1,9 @@
+card "Faerie Noble" {
+  oracle_id 6172e5b9-2a01-429c-a140-e9b22fbab56e
+  cost {2}{G}
+  type Creature — Faerie Noble
+  pt 1/2
+  keywords flying
+  static other Faerie creature you control: +0/+1
+  activated {T}: each other Faerie creature you control gets +1/+0
+}

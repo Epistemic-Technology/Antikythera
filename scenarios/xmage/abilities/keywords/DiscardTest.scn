@@ -18,6 +18,19 @@ scenario "DiscardTest.testRestInPeaceAndCycle" {
   assert hand A count 1
 }
 
+scenario "DiscardTest.AmnesiaTest" {
+  # from cards/abilities/keywords/DiscardTest.java
+  battlefield A: 20 "Island"
+  hand A: "Shock"
+  hand A: "Shock"
+  hand A: "Amnesia"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Amnesia" any_cost targeting player A
+  run_through turn 1 postcombat_main
+  assert hand A count 0
+}
+
 scenario "DiscardTest.testBazaarOfBaghdad" {
   # from cards/abilities/keywords/DiscardTest.java
   battlefield A: "Bazaar of Baghdad"
@@ -51,4 +64,18 @@ scenario "DiscardTest.testLilianasCaress" {
   assert hand B contains 1 "Island"
   assert life A 20
   assert life B 18
+}
+
+scenario "DiscardTest.testCabalTherapyAfterMathCard" {
+  skip "known issue: A split card's halves aren't compared as names by 'same name' effects (ran: B's Hand contains 'Driven // Despair' but should not)"
+  # from cards/abilities/keywords/DiscardTest.java
+  hand A: "Cabal Therapy"
+  battlefield A: 10 "Swamp"
+  hand B: "Driven // Despair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cabal Therapy" any_cost targeting player B
+  answer A: "Driven"
+  run_through turn 1 postcombat_main
+  assert hand B lacks "Driven // Despair"
 }

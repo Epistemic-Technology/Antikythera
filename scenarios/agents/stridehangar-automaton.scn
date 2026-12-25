@@ -1,0 +1,10 @@
+scenario "an artifact token brings a Thopter with it, which gets +1/+1" {
+  battlefield A: "Stridehangar Automaton", "Plains"
+  hand A: "Thraben Inspector"
+  turn 1 A: cast "Thraben Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Thopter"
+  assert pt "Thopter" 2 2
+  assert pt "Stridehangar Automaton" 1 4
+}

@@ -1,0 +1,8 @@
+card "Swooping Pteranodon" {
+  oracle_id 0b1f6e77-55db-4638-9030-3f4e4d37eb1b
+  cost {3}{R}{W}
+  type Creature — Dinosaur
+  pt 3/3
+  keywords flying, haste
+  triggered whenever this or Dinosaur with flying you control enters: gain control of target creature an opponent controls until end of turn; untap that target 1; it gains flying and haste until end of turn; delayed target 1: at beginning of the next end step, target land deals 3 damage to that creature
+}

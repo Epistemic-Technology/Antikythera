@@ -1,0 +1,8 @@
+card "Iron Lad, Young Avenger" {
+  oracle_id fedcc722-ac5f-464a-bac9-c5f1d4de28d0
+  cost {2}{U/R}
+  type Legendary Artifact Creature — Human Hero
+  pt 2/2
+  keywords flying
+  spells Noncreature you cast cost {1} less
+}

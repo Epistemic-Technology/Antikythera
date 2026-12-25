@@ -1,0 +1,17 @@
+scenario "entering makes an Elemental as big as your creature count" {
+  battlefield A: 5 "Forest", "Plains", "Grizzly Bears"
+  hand A: "Vernal Sovereign"
+  turn 1 A: cast "Vernal Sovereign"
+  run_to turn 1 end
+  assert battlefield A contains "Elemental"
+  assert pt "Elemental" 3 3
+}
+
+scenario "attacking makes another" {
+  battlefield A: "Vernal Sovereign", "Forest", "Plains"
+  start turn 3 A
+  turn 3 A: attack "Vernal Sovereign"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Elemental"
+  assert pt "Elemental" 2 2
+}

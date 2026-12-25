@@ -1,0 +1,10 @@
+scenario "draws that many when counters are put on it, once each turn" {
+  battlefield A: "Chekov and McCoy", 2 "Forest", 2 "Plains"
+  hand A: "Battlegrowth", "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Chekov and McCoy"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Chekov and McCoy"
+  run_to turn 1 postcombat_main
+  assert counters "Chekov and McCoy" +1/+1 2
+  assert hand A count 1
+}

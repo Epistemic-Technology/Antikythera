@@ -1,0 +1,9 @@
+card "U.S.S. Defiant, Tough Little Ship" {
+  oracle_id 87b8fef3-f40e-44a9-afd5-31d3917b1d59
+  cost {6}
+  type Legendary Artifact — Spacecraft
+  pt 7/4
+  triggered when this enters: destroy up to 1 target artifact or enchantment
+  station
+  station 5: flying, hexproof
+}

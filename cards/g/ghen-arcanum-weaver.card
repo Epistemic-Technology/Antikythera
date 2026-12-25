@@ -1,0 +1,7 @@
+card "Ghen, Arcanum Weaver" {
+  oracle_id 6ac59552-9562-492c-aea4-4d64bad58e3e
+  cost {R}{W}{B}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  activated {R}{W}{B}, {T}, sacrifice enchantment: return target enchantment card from your graveyard to battlefield
+}

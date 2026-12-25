@@ -1,0 +1,8 @@
+scenario "cumulative upkeep costs more life each turn" {
+  battlefield A: "Gallowbraid"
+  turn 3 upkeep A: accept "Gallowbraid"
+  turn 1 upkeep A: accept "Gallowbraid"
+  run_to turn 3 precombat_main
+  assert life A 17
+  assert battlefield A contains "Gallowbraid"
+}

@@ -1,0 +1,8 @@
+card "Gerrard, Weatherlight Hero" {
+  oracle_id 8a1e8435-16f2-475b-a8a9-7b9f0cf4594a
+  cost {2}{R}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  keywords first strike
+  triggered when this dies: exile it and return all andlist artifact or creature card from your graveyard put there from battlefield this turn to battlefield
+}

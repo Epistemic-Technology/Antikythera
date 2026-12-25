@@ -1,0 +1,7 @@
+card "Patron Wizard" {
+  oracle_id 2d70b4fe-7aaf-4ffd-920c-023b44707e1f
+  cost {U}{U}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  activated tap untapped Wizard you control: counter target spell unless its controller pays {1}
+}

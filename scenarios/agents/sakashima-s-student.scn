@@ -1,0 +1,10 @@
+scenario "enters as a copy that is also a Ninja" {
+  hand A: "Sakashima's Student"
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Sakashima's Student"
+  turn 1 A: copy "Hill Giant"
+  run_through turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert power A "Hill Giant" 3
+}

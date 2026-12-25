@@ -1,0 +1,13 @@
+scenario "second ability replaces the first and takes flying away" {
+  battlefield A: "Chimeric Sphere", 4 "Forest"
+  turn 1 A: activate "Chimeric Sphere" ability 1
+  turn 1 A: wait
+  turn 1 A: check pt "Chimeric Sphere" 2 1
+  turn 1 A: check has "Chimeric Sphere" flying
+  turn 1 A: activate "Chimeric Sphere" ability 2
+  turn 1 A: wait
+  turn 1 A: check pt "Chimeric Sphere" 3 2
+  turn 1 A: check has not "Chimeric Sphere" flying
+  run_to turn 2 precombat_main
+  assert is not "Chimeric Sphere" creature
+}

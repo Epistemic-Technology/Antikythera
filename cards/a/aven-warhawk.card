@@ -1,0 +1,8 @@
+card "Aven Warhawk" {
+  oracle_id 7d3e5d95-2658-4c1a-9ed3-df1f554d87ea
+  cost {4}{W}
+  type Creature — Bird Soldier
+  pt 2/2
+  amplify 1
+  keyword flying
+}

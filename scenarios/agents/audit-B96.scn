@@ -1,0 +1,1305 @@
+# Audit batch B96: cards written by the template author, checked against
+# their Oracle text and the rules.
+
+scenario "B96 Krumar Bond-Kin is cast face down and turned up for {4}{B}" {
+  battlefield A: 5 "Swamp"
+  hand A: "Krumar Bond-Kin"
+  turn 1 A: cast "Krumar Bond-Kin" face_down
+  illegal turn 1 postcombat_main A: unmorph "Krumar Bond-Kin"
+  turn 3 A: unmorph "Krumar Bond-Kin"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+  run_to turn 3 postcombat_main
+  assert pt "Krumar Bond-Kin" 5 3
+}
+
+scenario "B96 Bone to Ash counters a creature spell and draws" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Hill Giant"
+  hand B: "Bone to Ash"
+  turn 1 A: cast "Hill Giant"
+  turn 1 precombat_main B: cast "Bone to Ash" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Bone to Ash"
+  assert hand B count 1
+}
+
+scenario "B96 Bone to Ash can't target a noncreature spell" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Bone to Ash"
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 precombat_main B: cast "Bone to Ash" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "B96 Squeeze taxes sorceries of every player, not instants" {
+  battlefield A: "Squeeze", 3 "Mountain"
+  battlefield B: 4 "Mountain"
+  hand A: "Lava Spike", "Shock"
+  hand B: "Lava Spike"
+  turn 1 A: check cannot_cast "Lava Spike"
+  turn 1 A: check can_cast "Shock"
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Mountain" 4
+}
+
+scenario "B96 Memory Drain counters and scries 2" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Memory Drain"
+  library B: "Forest", "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Memory Drain" targeting "Shock" in response to "Shock"
+  turn 1 precombat_main B: scry "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Shock"
+  run_to turn 2 precombat_main
+  assert hand B contains "Swamp"
+}
+
+scenario "B96 Birthday Escape draws and tempts its caster" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Birthday Escape"
+  turn 1 A: cast "Birthday Escape"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert tempted A 1
+  assert tempted B 0
+  assert ring_bearer A "Grizzly Bears"
+  assert is "Grizzly Bears" legendary
+}
+
+scenario "B96 Kami of Empty Graves returns a Spirit of mana value 3" {
+  battlefield A: "Kami of Empty Graves", "Mountain"
+  graveyard A: "Gnarled Mass", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kami of Empty Graves"
+  turn 1 precombat_main A: trigger "Kami of Empty Graves" targeting "Gnarled Mass"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Gnarled Mass"
+  assert graveyard A contains "Kami of Empty Graves"
+}
+
+# Its own mana value is 4: with only itself (a Spirit) and a non-Spirit in
+# the graveyard the trigger has no target.
+scenario "B96 Kami of Empty Graves can't return itself" {
+  battlefield A: "Kami of Empty Graves", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kami of Empty Graves"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Kami of Empty Graves"
+}
+
+scenario "B96 Brightstone Ritual counts every Goblin on the battlefield" {
+  battlefield A: "Mountain", "Raging Goblin", "Chitinous Graspling"
+  battlefield B: "Raging Goblin", "Goblin Piker", "Grizzly Bears"
+  hand A: "Brightstone Ritual", "Hill Giant"
+  turn 1 A: check cannot_cast "Hill Giant"
+  turn 1 A: cast "Brightstone Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "B96 Brightstone Ritual adds no more than the Goblins" {
+  battlefield A: "Mountain", "Raging Goblin", "Grizzly Bears"
+  battlefield B: "Raging Goblin", "Goblin Piker"
+  hand A: "Brightstone Ritual", "Hill Giant", "Gray Ogre"
+  turn 1 A: cast "Brightstone Ritual"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hill Giant"
+  turn 1 A: check can_cast "Gray Ogre"
+  run_to turn 1 postcombat_main
+}
+
+scenario "B96 Submerged Boneyard enters tapped and taps for either color" {
+  battlefield A: "Submerged Boneyard"
+  hand A: "Submerged Boneyard", "Birthday Escape", "Vampire Cutthroat"
+  turn 1 A: play "Submerged Boneyard"
+  turn 3 A: cast "Birthday Escape"
+  turn 3 A: wait
+  turn 3 A: cast "Vampire Cutthroat"
+  run_to turn 1 begin_combat
+  assert tapped newest A "Submerged Boneyard"
+  assert untapped oldest A "Submerged Boneyard"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Vampire Cutthroat"
+  assert tempted A 1
+}
+
+# CR 702.23a: +1/+1 for each blocker beyond the first.
+scenario "B96 Hunding Gjornersen gets +2/+2 from three blockers" {
+  battlefield A: "Hunding Gjornersen"
+  battlefield B: 3 "Grizzly Bears"
+  turn 1 A: attack "Hunding Gjornersen"
+  turn 1 B: block "Hunding Gjornersen" with "Grizzly Bears"
+  turn 1 B: block "Hunding Gjornersen" with "Grizzly Bears"
+  turn 1 B: block "Hunding Gjornersen" with "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert pt "Hunding Gjornersen" 7 6
+  run_to turn 2 upkeep
+  assert pt "Hunding Gjornersen" 5 4
+}
+
+scenario "B96 Hunding Gjornersen gets nothing from one blocker" {
+  battlefield A: "Hunding Gjornersen"
+  battlefield B: "Wall of Earth"
+  turn 1 A: attack "Hunding Gjornersen"
+  turn 1 B: block "Hunding Gjornersen" with "Wall of Earth"
+  run_to turn 1 end_combat
+  assert pt "Hunding Gjornersen" 5 4
+  assert damage "Wall of Earth" 5
+}
+
+scenario "B96 Plague Myr deals poison and makes colorless mana" {
+  battlefield A: "Plague Myr", "Mountain"
+  hand A: "Relic Barrier"
+  turn 1 A: attack "Plague Myr"
+  turn 3 A: cast "Relic Barrier"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+  run_to turn 3 postcombat_main
+  assert tapped "Plague Myr"
+  assert battlefield A contains "Relic Barrier"
+}
+
+scenario "B96 Body of Jukai tramples, dies, and returns a Spirit of mana value 8 or less" {
+  battlefield A: "Body of Jukai"
+  battlefield B: 2 "Hill Giant"
+  graveyard A: "Kami of Lunacy", "Vulpine Goliath"
+  turn 1 A: attack "Body of Jukai"
+  turn 1 B: block "Body of Jukai" with "Hill Giant"
+  turn 1 B: block "Body of Jukai" with "Hill Giant"
+  turn 1 A: assign "Body of Jukai" to "Hill Giant" 3, "Hill Giant" 3, player B 2
+  turn 1 combat_damage A: trigger "Body of Jukai" targeting "Kami of Lunacy"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Body of Jukai"
+  assert hand A contains "Kami of Lunacy"
+}
+
+scenario "B96 Simplify has each player choose an enchantment" {
+  battlefield A: "Forest", "Hardened Scales", "Collective Blessing"
+  battlefield B: "Onslaught", "Hardened Scales", "Grizzly Bears"
+  hand A: "Simplify"
+  turn 1 precombat_main A: choose "Hardened Scales"
+  turn 1 precombat_main B: choose "Onslaught"
+  turn 1 A: cast "Simplify"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hardened Scales"
+  assert battlefield A contains "Collective Blessing"
+  assert graveyard B contains "Onslaught"
+  assert battlefield B contains "Hardened Scales"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "B96 Noxious Newt taps for green and kills by deathtouch" {
+  battlefield A: "Noxious Newt"
+  battlefield B: "Vulpine Goliath"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  turn 4 B: attack "Vulpine Goliath"
+  turn 4 A: block "Vulpine Goliath" with "Noxious Newt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Noxious Newt"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Vulpine Goliath"
+}
+
+scenario "B96 Sharlayan, Nation of Scholars and Rabanastre, Royal City enter tapped" {
+  battlefield A: "Sharlayan, Nation of Scholars"
+  hand A: "Sharlayan, Nation of Scholars", "Rabanastre, Royal City", "Ethercaste Knight", "Lightning Helix"
+  turn 1 A: play "Sharlayan, Nation of Scholars"
+  turn 1 A: check cannot_cast "Ethercaste Knight"
+  turn 3 A: play "Rabanastre, Royal City"
+  turn 3 A: cast "Ethercaste Knight"
+  turn 5 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 postcombat_main
+  assert tapped newest A "Sharlayan, Nation of Scholars"
+  run_to turn 3 postcombat_main
+  assert tapped "Rabanastre, Royal City"
+  assert battlefield A contains "Ethercaste Knight"
+  run_to turn 5 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "B96 Damnable Pact draws and drains the target player" {
+  battlefield A: 5 "Swamp"
+  hand A: "Damnable Pact"
+  turn 1 A: cast "Damnable Pact" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert life B 17
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "B96 Fate Forgotten exiles an enchantment, not a creature" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Onslaught", "Azorius Signet", "Grizzly Bears"
+  hand A: 2 "Fate Forgotten"
+  illegal turn 1 A: cast "Fate Forgotten" targeting "Grizzly Bears"
+  turn 1 A: cast "Fate Forgotten" targeting "Onslaught"
+  turn 1 A: wait
+  turn 1 A: cast "Fate Forgotten" targeting "Azorius Signet"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Onslaught"
+  assert exile B contains "Azorius Signet"
+}
+
+scenario "B96 Undersea Invader comes in tapped at instant speed" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Undersea Invader"
+  start turn 2 B
+  turn 2 begin_combat A: cast "Undersea Invader"
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Undersea Invader"
+  run_to turn 2 postcombat_main
+  assert tapped "Undersea Invader"
+  assert life A 18
+}
+
+scenario "B96 Spire Golem counts Islands its caster controls" {
+  battlefield A: 3 "Island"
+  battlefield B: 3 "Island"
+  hand A: "Spire Golem"
+  turn 1 A: cast "Spire Golem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spire Golem"
+  assert has "Spire Golem" flying
+}
+
+scenario "B96 Spire Golem doesn't count other lands or the opponent's Islands" {
+  battlefield A: 2 "Island", "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Spire Golem"
+  turn 1 A: check cannot_cast "Spire Golem"
+  run_to turn 1 postcombat_main
+}
+
+scenario "B96 Master's Call makes two artifact creatures" {
+  battlefield A: 3 "Plains"
+  hand A: "Master's Call"
+  turn 1 end A: cast "Master's Call"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Myr"
+  assert pt all "Myr" 1 1
+  assert is any "Myr" artifact
+}
+
+scenario "B96 Riptide Laboratory returns a stolen Wizard to its owner" {
+  battlefield A: "Riptide Laboratory", 2 "Island", "Control Magic" on "Prodigal Sorcerer"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 A: activate "Riptide Laboratory" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Prodigal Sorcerer"
+  assert hand A count 0
+  assert graveyard A contains "Control Magic"
+}
+
+scenario "B96 Riptide Laboratory needs a Wizard its controller controls" {
+  battlefield A: "Riptide Laboratory", 2 "Island", "Grizzly Bears", "Chitinous Graspling"
+  battlefield B: "Prodigal Sorcerer"
+  illegal turn 1 A: activate "Riptide Laboratory" targeting "Prodigal Sorcerer"
+  illegal turn 1 A: activate "Riptide Laboratory" targeting "Grizzly Bears"
+  turn 1 A: activate "Riptide Laboratory" targeting "Chitinous Graspling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chitinous Graspling"
+}
+
+scenario "B96 Stormchaser Mage grows on a noncreature spell only" {
+  battlefield A: 4 "Mountain", 2 "Island", "Stormchaser Mage"
+  hand A: "Gray Ogre", "Shock", "Stormchaser Mage"
+  turn 1 A: cast "Gray Ogre"
+  turn 1 A: wait
+  turn 1 A: check power "Stormchaser Mage" 1
+  turn 1 begin_combat A: cast "Shock" targeting player B
+  turn 1 A: attack "Stormchaser Mage"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert pt "Stormchaser Mage" 2 4
+  run_to turn 2 upkeep
+  assert pt "Stormchaser Mage" 1 3
+}
+
+scenario "B96 Stormchaser Mage has haste and flying" {
+  battlefield A: "Mountain", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Stormchaser Mage"
+  turn 1 A: cast "Stormchaser Mage"
+  turn 1 A: attack "Stormchaser Mage"
+  illegal turn 1 B: block "Stormchaser Mage" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "B96 Azorius Signet turns one mana into white and blue" {
+  battlefield A: "Azorius Signet", "Forest"
+  hand A: "Ethercaste Knight"
+  turn 1 A: cast "Ethercaste Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ethercaste Knight"
+  assert tapped "Azorius Signet"
+  assert tapped "Forest"
+}
+
+scenario "B96 Azorius Signet needs its {1}" {
+  battlefield A: "Azorius Signet"
+  hand A: "Ethercaste Knight"
+  turn 1 A: check cannot_cast "Ethercaste Knight"
+  run_to turn 1 postcombat_main
+}
+
+scenario "B96 Vulpine Goliath and Earthshaking Si trample" {
+  battlefield A: "Vulpine Goliath", "Earthshaking Si"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Vulpine Goliath", "Earthshaking Si"
+  turn 1 B: block "Vulpine Goliath" with "Grizzly Bears"
+  turn 1 B: block "Earthshaking Si" with "Hill Giant"
+  turn 1 A: assign "Vulpine Goliath" to "Grizzly Bears" 2, player B 4
+  turn 1 A: assign "Earthshaking Si" to "Hill Giant" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B count 2
+}
+
+scenario "B96 Raging Poltergeist trades with Knight of New Benalia" {
+  battlefield A: "Raging Poltergeist"
+  battlefield B: "Knight of New Benalia"
+  turn 1 A: attack "Raging Poltergeist"
+  turn 1 B: block "Raging Poltergeist" with "Knight of New Benalia"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Poltergeist"
+  assert graveyard B contains "Knight of New Benalia"
+}
+
+scenario "B96 Early Frost taps three lands" {
+  battlefield A: 2 "Island"
+  battlefield B: "Forest", "Swamp", "Mountain", "Plains"
+  hand A: "Early Frost"
+  start turn 2 B
+  turn 2 upkeep A: cast "Early Frost" targeting "Forest", "Swamp", "Mountain"
+  run_to turn 2 precombat_main
+  assert tapped "Forest"
+  assert tapped "Swamp"
+  assert tapped "Mountain"
+  assert untapped "Plains"
+}
+
+scenario "B96 Early Frost may take one land, and lands only" {
+  battlefield A: 2 "Island"
+  battlefield B: "Forest", "Swamp", "Grizzly Bears"
+  hand A: "Early Frost"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Early Frost" targeting "Grizzly Bears"
+  turn 2 upkeep A: cast "Early Frost" targeting "Forest"
+  run_to turn 2 precombat_main
+  assert tapped "Forest"
+  assert untapped "Swamp"
+}
+
+scenario "B96 Concentrated Fire deals 5 to a creature" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Wall of Earth"
+  hand A: "Concentrated Fire"
+  illegal turn 1 A: cast "Concentrated Fire" targeting player B
+  turn 1 A: cast "Concentrated Fire" targeting "Wall of Earth"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Earth" 5
+}
+
+scenario "B96 Soul of the Rapids is hexproof, not shrouded" {
+  battlefield A: "Soul of the Rapids", 2 "Forest"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Tread Upon"
+  hand B: "Shock"
+  turn 1 A: cast "Tread Upon" targeting "Soul of the Rapids"
+  turn 1 A: attack "Soul of the Rapids"
+  illegal turn 1 B: block "Soul of the Rapids" with "Grizzly Bears"
+  illegal turn 2 B: cast "Shock" targeting "Soul of the Rapids"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert has "Soul of the Rapids" trample
+  run_to turn 2 postcombat_main
+  assert pt "Soul of the Rapids" 3 2
+  assert has not "Soul of the Rapids" trample
+}
+
+scenario "B96 Collar the Culprit needs toughness 4" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Gnarled Mass", "Ghostly Sentinel", "Makindi Griffin"
+  hand A: "Collar the Culprit"
+  illegal turn 1 A: cast "Collar the Culprit" targeting "Gnarled Mass"
+  turn 1 A: cast "Collar the Culprit" targeting "Makindi Griffin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Makindi Griffin"
+}
+
+scenario "B96 Spotted Griffin, Skyswirl Harrier and Makindi Griffin fly" {
+  battlefield A: "Spotted Griffin", "Skyswirl Harrier", "Makindi Griffin"
+  battlefield B: "Grizzly Bears", "Canopy Spider"
+  turn 1 A: attack "Spotted Griffin", "Skyswirl Harrier", "Makindi Griffin"
+  illegal turn 1 B: block "Skyswirl Harrier" with "Grizzly Bears"
+  turn 1 B: block "Spotted Griffin" with "Canopy Spider"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert damage "Canopy Spider" 2
+  assert damage "Spotted Griffin" 1
+}
+
+# CR 702.78a: the copy may be given a new target.
+scenario "B96 Memory Sluice conspired mills each player" {
+  battlefield A: "Swamp", "Vampire Cutthroat", "Soul of the Rapids"
+  hand A: "Memory Sluice"
+  turn 1 A: cast "Memory Sluice" conspired targeting player B
+  turn 1 precombat_main A: choose "player A"
+  run_to turn 1 postcombat_main
+  assert tapped "Vampire Cutthroat"
+  assert tapped "Soul of the Rapids"
+  assert graveyard B count 4
+  assert graveyard A count 5
+}
+
+scenario "B96 Memory Sluice unconspired mills four" {
+  battlefield A: "Island", "Vampire Cutthroat", "Grizzly Bears"
+  hand A: "Memory Sluice"
+  turn 1 A: cast "Memory Sluice" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert untapped "Vampire Cutthroat"
+}
+
+scenario "B96 Swordwise Centaur, Barbary Apes, Rowan Treefolk and Prakhata Club Security fight" {
+  battlefield A: "Swordwise Centaur", "Rowan Treefolk"
+  battlefield B: "Barbary Apes", "Prakhata Club Security"
+  turn 1 A: attack "Swordwise Centaur", "Rowan Treefolk"
+  turn 1 B: block "Swordwise Centaur" with "Barbary Apes"
+  turn 1 B: block "Rowan Treefolk" with "Prakhata Club Security"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swordwise Centaur"
+  assert graveyard B contains "Barbary Apes"
+  assert damage "Rowan Treefolk" 3
+  assert damage "Prakhata Club Security" 3
+}
+
+# CR 701.19c: the regeneration shield doesn't apply.
+scenario "B96 Flesh to Dust destroys through a regeneration shield" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Flesh to Dust"
+  start turn 2 B
+  turn 2 B: activate "Drudge Skeletons"
+  turn 2 begin_combat A: cast "Flesh to Dust" targeting "Drudge Skeletons"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "B96 Choked Estuary enters untapped for a revealed Island" {
+  hand A: "Choked Estuary", "Molten Tributary"
+  turn 1 A: play "Choked Estuary"
+  turn 1 precombat_main A: accept "Choked Estuary"
+  run_to turn 1 postcombat_main
+  assert untapped "Choked Estuary"
+  assert hand A contains "Molten Tributary"
+}
+
+scenario "B96 Choked Estuary enters tapped when the reveal is declined" {
+  hand A: "Choked Estuary", "Swamp"
+  turn 1 A: play "Choked Estuary"
+  turn 1 precombat_main A: decline "Choked Estuary"
+  run_to turn 1 postcombat_main
+  assert tapped "Choked Estuary"
+}
+
+scenario "B96 Choked Estuary enters tapped with no Island or Swamp card" {
+  battlefield A: "Island"
+  hand A: "Choked Estuary", "Mountain", "Submerged Boneyard"
+  turn 1 A: play "Choked Estuary"
+  run_to turn 1 postcombat_main
+  assert tapped "Choked Estuary"
+}
+
+# Each exalted is its own trigger (CR 702.83a), and works from an untapped
+# or tapped permanent that isn't attacking.
+scenario "B96 Ethercaste Knight, Court Archers and Duskmantle Prowler exalt a lone attacker" {
+  battlefield A: "Ethercaste Knight", "Court Archers", "Duskmantle Prowler", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Grizzly Bears" 5 5
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "B96 exalted does nothing for two attackers" {
+  battlefield A: "Ethercaste Knight", "Court Archers", 4 "Swamp"
+  hand A: "Duskmantle Prowler"
+  turn 1 A: cast "Duskmantle Prowler"
+  turn 1 A: attack "Duskmantle Prowler", "Ethercaste Knight"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "B96 Court Archers block a flyer" {
+  battlefield A: "Spotted Griffin"
+  battlefield B: "Court Archers"
+  turn 1 A: attack "Spotted Griffin"
+  turn 1 B: block "Spotted Griffin" with "Court Archers"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Spotted Griffin" 1
+}
+
+scenario "B96 Collective Blessing helps its controller's creatures only" {
+  battlefield A: "Collective Blessing", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "B96 Strategic Planning takes one and mills the rest" {
+  battlefield A: 2 "Island"
+  hand A: "Strategic Planning"
+  library A: "Forest", "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Strategic Planning"
+  turn 1 precombat_main A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A count 1
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Mountain"
+  assert library A count 1
+}
+
+scenario "B96 Skyshroud Elf filters mana while summoning sick" {
+  battlefield A: 3 "Forest"
+  hand A: "Skyshroud Elf", "Shock"
+  turn 1 A: cast "Skyshroud Elf"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Skyshroud Elf"
+}
+
+scenario "B96 Skyshroud Elf's filter makes one mana for one mana" {
+  battlefield A: "Skyshroud Elf", "Forest"
+  hand A: "Lightning Helix", "Ethercaste Knight"
+  turn 1 A: check can_cast "Lightning Helix"
+  turn 1 A: check cannot_cast "Ethercaste Knight"
+  run_to turn 1 postcombat_main
+}
+
+scenario "B96 Secret Passage enters tapped and investigates" {
+  battlefield A: "Secret Passage", 6 "Swamp"
+  hand A: "Secret Passage"
+  turn 1 A: play "Secret Passage"
+  turn 1 A: activate "Secret Passage"
+  turn 1 A: wait
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert tapped all "Secret Passage"
+  assert battlefield A lacks "Clue"
+  assert hand A count 1
+}
+
+scenario "B96 Rotting Legion enters tapped" {
+  battlefield A: 5 "Swamp"
+  hand A: "Rotting Legion"
+  turn 1 A: cast "Rotting Legion"
+  run_to turn 1 postcombat_main
+  assert tapped "Rotting Legion"
+  assert pt "Rotting Legion" 4 5
+}
+
+scenario "B96 Inherited Envelope tempts and taps for any color" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Inherited Envelope", "Vampire Cutthroat"
+  turn 1 A: cast "Inherited Envelope"
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Cutthroat"
+  run_to turn 1 postcombat_main
+  assert tempted A 1
+  assert ring_bearer A "Grizzly Bears"
+  assert battlefield A contains "Vampire Cutthroat"
+  assert tapped "Inherited Envelope"
+}
+
+scenario "B96 Oasis prevents only the next 1 damage" {
+  battlefield A: "Oasis"
+  battlefield B: 2 "Mountain"
+  battlefield A: "Court Archers"
+  hand B: 2 "Shock"
+  start turn 2 B
+  turn 2 upkeep A: activate "Oasis" targeting "Court Archers"
+  turn 2 B: cast "Shock" targeting "Court Archers"
+  run_to turn 2 begin_combat
+  assert damage "Court Archers" 1
+  turn 2 postcombat_main B: cast "Shock" targeting "Court Archers"
+  run_to turn 2 end
+  assert graveyard A contains "Court Archers"
+}
+
+scenario "B96 Oasis's prevention ends with the turn" {
+  battlefield A: "Oasis", "Court Archers"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Oasis" targeting "Court Archers"
+  turn 2 B: cast "Shock" targeting "Court Archers"
+  run_to turn 2 postcombat_main
+  assert damage "Court Archers" 2
+}
+
+scenario "B96 Two-Headed Zombie can't be blocked by one creature" {
+  battlefield A: "Two-Headed Zombie"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Two-Headed Zombie"
+  illegal turn 1 B: block "Two-Headed Zombie" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "B96 Two-Headed Zombie can be blocked by two" {
+  battlefield A: "Two-Headed Zombie"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Two-Headed Zombie"
+  turn 1 B: block "Two-Headed Zombie" with "Grizzly Bears"
+  turn 1 B: block "Two-Headed Zombie" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Two-Headed Zombie"
+}
+
+scenario "B96 Seething Anger bought back returns to hand" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Seething Anger"
+  turn 1 A: cast "Seething Anger" kicked targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Seething Anger" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 8 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Seething Anger"
+  assert hand A count 0
+  assert untapped_count "Mountain" 0
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 608.2b: with its target gone the spell doesn't resolve, so buyback
+# doesn't return it.
+scenario "B96 Seething Anger without a legal target isn't returned" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Seething Anger"
+  hand B: "Shock"
+  turn 1 A: cast "Seething Anger" kicked targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears" in response to "Seething Anger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Seething Anger"
+  assert hand A count 0
+}
+
+scenario "B96 Molten Tributary enters tapped and has both land types' mana" {
+  battlefield A: 2 "Molten Tributary"
+  hand A: "Molten Tributary", "Stormchaser Mage"
+  turn 1 A: play "Molten Tributary"
+  turn 1 A: cast "Stormchaser Mage"
+  run_to turn 1 postcombat_main
+  assert tapped all "Molten Tributary"
+  assert battlefield A contains "Stormchaser Mage"
+  assert is any "Molten Tributary" island
+  assert is any "Molten Tributary" mountain
+}
+
+scenario "B96 Moment of Craving shrinks a creature and gains its caster 2" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Moment of Craving"
+  turn 1 A: cast "Moment of Craving" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 1 1
+  assert life A 22
+  assert life B 20
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "B96 King Cheetah ambushes an attacker" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Knight of New Benalia"
+  hand A: "King Cheetah"
+  start turn 2 B
+  turn 2 B: attack "Knight of New Benalia"
+  turn 2 declare_attackers A: cast "King Cheetah"
+  turn 2 A: block "Knight of New Benalia" with "King Cheetah"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "King Cheetah"
+  assert graveyard B contains "Knight of New Benalia"
+}
+
+scenario "B96 Fear stops creatures neither black nor artifact" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Fear"
+  turn 1 A: cast "Fear" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Fear" to "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "B96 Fear lets black and artifact creatures block" {
+  battlefield A: "Fear" on "Earthshaking Si", "Earthshaking Si"
+  battlefield B: "Ethercaste Knight", "Rotting Legion"
+  turn 1 A: attack "Earthshaking Si"
+  turn 1 B: block "Earthshaking Si" with "Ethercaste Knight"
+  turn 1 B: block "Earthshaking Si" with "Rotting Legion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Earthshaking Si"
+  assert graveyard A contains "Fear"
+}
+
+scenario "B96 Kraul Stinger and Ukud Cobra have deathtouch" {
+  battlefield A: "Vulpine Goliath", "Earthshaking Si"
+  battlefield B: "Kraul Stinger", "Ukud Cobra"
+  turn 1 A: attack "Vulpine Goliath", "Earthshaking Si"
+  turn 1 B: block "Vulpine Goliath" with "Kraul Stinger"
+  turn 1 B: block "Earthshaking Si" with "Ukud Cobra"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vulpine Goliath"
+  assert graveyard A contains "Earthshaking Si"
+}
+
+scenario "B96 Dragon-Style Twins strike twice with prowess" {
+  battlefield A: "Dragon-Style Twins", "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Dragon-Style Twins"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert pt "Dragon-Style Twins" 4 4
+}
+
+scenario "B96 Wall of Earth can't attack but can block" {
+  battlefield A: "Wall of Earth"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 A: attack "Wall of Earth"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Wall of Earth"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert life A 20
+  assert damage "Wall of Earth" 2
+}
+
+scenario "B96 Hardened-Scale Armor on an opponent's creature" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Hardened-Scale Armor"
+  turn 1 A: cast "Hardened-Scale Armor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 6 6
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "B96 Viridian Claw gives first strike to the equipped creature" {
+  battlefield A: "Viridian Claw", "Forest", "Grizzly Bears", "Barbary Apes"
+  battlefield B: "Gnarled Mass"
+  illegal turn 1 A: activate "Viridian Claw" targeting "Gnarled Mass"
+  turn 1 A: activate "Viridian Claw" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Gnarled Mass"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 2
+  assert has not "Barbary Apes" first_strike
+  assert graveyard B contains "Gnarled Mass"
+}
+
+scenario "B96 Quench counters when its {2} isn't paid" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Quench"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Quench" targeting "Shock" in response to "Shock"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Shock"
+  assert untapped_count "Mountain" 2
+}
+
+scenario "B96 Quench's {2} is paid by the spell's controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Quench"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Quench" targeting "Shock" in response to "Shock"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Mountain" 0
+  assert untapped_count "Island" 2
+}
+
+scenario "B96 Mindstatic can't be paid with five lands left" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Mindstatic"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Mindstatic" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped_count "Mountain" 5
+}
+
+scenario "B96 Mindstatic is paid for with six" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Mindstatic"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Mindstatic" targeting "Shock" in response to "Shock"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Mountain" 0
+}
+
+scenario "B96 Hamato Ninpō hits an attacker" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Rowan Treefolk", "Grizzly Bears"
+  hand A: "Hamato Ninpō"
+  start turn 2 B
+  illegal turn 2 begin_combat A: cast "Hamato Ninpō" targeting "Rowan Treefolk"
+  turn 2 B: attack "Rowan Treefolk"
+  illegal turn 2 declare_attackers A: cast "Hamato Ninpō" targeting "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Hamato Ninpō" targeting "Rowan Treefolk"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Rowan Treefolk"
+  assert life A 20
+}
+
+scenario "B96 Hamato Ninpō hits a blocker" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Rowan Treefolk"
+  hand A: "Hamato Ninpō"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Rowan Treefolk"
+  turn 1 declare_blockers A: cast "Hamato Ninpō" targeting "Rowan Treefolk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Rowan Treefolk"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 20
+}
+
+# Mana value 5 may be returned; the Kami itself (6) may not.
+scenario "B96 Kami of Lunacy returns a Spirit of mana value 5" {
+  battlefield A: "Kami of Lunacy", "Mountain"
+  graveyard A: "Raging Poltergeist", "Vigilant Baloth"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kami of Lunacy"
+  illegal turn 1 precombat_main A: trigger "Kami of Lunacy" targeting "Kami of Lunacy"
+  turn 1 precombat_main A: trigger "Kami of Lunacy" targeting "Raging Poltergeist"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Raging Poltergeist"
+  assert graveyard A contains "Kami of Lunacy"
+}
+
+scenario "B96 Kami of Lunacy's soulshift may be declined" {
+  battlefield A: "Kami of Lunacy", "Mountain"
+  graveyard A: "Raging Poltergeist"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kami of Lunacy"
+  turn 1 precombat_main A: decline "Kami of Lunacy"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Raging Poltergeist"
+}
+
+scenario "B96 Three Tragedies has the target choose three cards" {
+  battlefield A: 5 "Swamp"
+  hand A: "Three Tragedies", "Swamp"
+  hand B: "Forest", "Island", "Mountain", "Shock"
+  turn 1 A: cast "Three Tragedies" targeting player B
+  turn 1 precombat_main B: discard "Forest"
+  turn 1 precombat_main B: discard "Island"
+  turn 1 precombat_main B: discard "Mountain"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Shock"
+  assert hand B count 1
+  assert hand A count 1
+}
+
+scenario "B96 Three Tragedies takes a smaller hand whole" {
+  battlefield A: 5 "Swamp"
+  hand A: "Three Tragedies"
+  hand B: "Forest", "Island"
+  turn 1 A: cast "Three Tragedies" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert graveyard B count 2
+}
+
+scenario "B96 Worry Beads mills the player whose upkeep it is" {
+  battlefield A: "Worry Beads"
+  run_to turn 1 draw
+  assert graveyard A count 1
+  assert graveyard B count 0
+  run_to turn 2 precombat_main
+  assert graveyard A count 1
+  assert graveyard B count 1
+}
+
+scenario "B96 Wrap in Vigor shields its caster's creatures" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Barbary Apes"
+  battlefield B: 5 "Swamp", 5 "Mountain", "Knight of New Benalia"
+  hand A: "Wrap in Vigor"
+  hand B: "Earthquake"
+  start turn 2 B
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 precombat_main A: cast "Wrap in Vigor" in response to "Earthquake"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Barbary Apes"
+  assert tapped "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Knight of New Benalia"
+}
+
+scenario "B96 Tower of Fortunes draws four" {
+  battlefield A: "Tower of Fortunes", 8 "Forest"
+  turn 1 A: activate "Tower of Fortunes"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert hand B count 0
+  assert tapped "Tower of Fortunes"
+}
+
+scenario "B96 Adventurer's Inn gains 2 and enters untapped" {
+  battlefield A: "Forest"
+  hand A: "Adventurer's Inn", "Relic Barrier"
+  turn 1 A: play "Adventurer's Inn"
+  turn 1 A: wait
+  turn 1 A: cast "Relic Barrier"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains "Relic Barrier"
+  assert tapped "Adventurer's Inn"
+}
+
+scenario "B96 Needleshot Gourna blocks Ghostly Sentinel" {
+  battlefield A: "Ghostly Sentinel"
+  battlefield B: "Needleshot Gourna"
+  turn 1 A: attack "Ghostly Sentinel"
+  turn 1 B: block "Ghostly Sentinel" with "Needleshot Gourna"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ghostly Sentinel"
+  assert damage "Needleshot Gourna" 3
+}
+
+scenario "B96 Vigilant Baloth and Ghostly Sentinel attack untapped" {
+  battlefield A: "Vigilant Baloth", "Ghostly Sentinel"
+  turn 1 A: attack "Vigilant Baloth", "Ghostly Sentinel"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert untapped "Vigilant Baloth"
+  assert untapped "Ghostly Sentinel"
+}
+
+scenario "B96 Gust-Skimmer flies until end of turn" {
+  battlefield A: "Gust-Skimmer", "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Gust-Skimmer"
+  turn 1 A: attack "Gust-Skimmer"
+  illegal turn 1 B: block "Gust-Skimmer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert has "Gust-Skimmer" flying
+  run_to turn 2 upkeep
+  assert has not "Gust-Skimmer" flying
+}
+
+scenario "B96 Onslaught taps a creature as a creature spell is cast" {
+  battlefield A: "Onslaught", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Gray Ogre", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check untapped "Hill Giant"
+  turn 1 A: cast "Gray Ogre"
+  turn 1 precombat_main A: trigger "Onslaught" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Gray Ogre"
+}
+
+# The ability resolves before the spell that triggered it, and isn't optional:
+# with one creature on the battlefield, its controller's own is tapped. The
+# opponent's creature spells don't trigger it.
+scenario "B96 Onslaught must tap its controller's creature if it is the only one" {
+  battlefield A: "Onslaught", 3 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand A: "Gray Ogre"
+  hand B: "Barbary Apes"
+  turn 1 A: cast "Gray Ogre"
+  turn 2 B: cast "Barbary Apes"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Gray Ogre"
+  run_to turn 2 postcombat_main
+  assert untapped "Gray Ogre"
+  assert untapped "Barbary Apes"
+}
+
+scenario "B96 Qumulox counts artifacts its caster controls" {
+  battlefield A: 4 "Island", "Relic Barrier", "Worry Beads", "Gust-Skimmer", "Viridian Claw"
+  battlefield B: "Relic Barrier"
+  hand A: "Qumulox"
+  turn 1 A: cast "Qumulox"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Qumulox"
+  assert has "Qumulox" flying
+}
+
+# Affinity reduces generic mana only (CR 702.41a, 601.2f).
+scenario "B96 Qumulox's affinity doesn't reduce {U}{U}" {
+  battlefield A: "Island", 8 "Relic Barrier"
+  hand A: "Qumulox"
+  turn 1 A: check cannot_cast "Qumulox"
+  run_to turn 1 postcombat_main
+}
+
+scenario "B96 Golgari Longlegs is paid for with either color" {
+  battlefield A: 3 "Mountain", "Swamp", "Forest"
+  hand A: "Golgari Longlegs"
+  turn 1 A: cast "Golgari Longlegs"
+  run_to turn 1 postcombat_main
+  assert pt "Golgari Longlegs" 5 4
+  assert is "Golgari Longlegs" black
+  assert is "Golgari Longlegs" green
+}
+
+scenario "B96 Iron League Steed takes a counter and attacks" {
+  battlefield A: 4 "Forest"
+  hand A: "Iron League Steed"
+  turn 1 A: cast "Iron League Steed"
+  turn 1 precombat_main A: accept "Iron League Steed"
+  turn 1 A: attack "Iron League Steed"
+  run_to turn 1 postcombat_main
+  assert counters "Iron League Steed" +1/+1 1
+  assert battlefield A lacks "Servo"
+  assert life B 17
+}
+
+scenario "B96 Iron League Steed makes a Servo instead" {
+  battlefield A: 4 "Forest"
+  hand A: "Iron League Steed"
+  turn 1 A: cast "Iron League Steed"
+  turn 1 precombat_main A: decline "Iron League Steed"
+  run_to turn 1 postcombat_main
+  assert counters "Iron League Steed" +1/+1 0
+  assert battlefield A contains 1 "Servo"
+  assert pt "Servo" 1 1
+}
+
+scenario "B96 Relic Barrier taps an artifact only" {
+  battlefield A: "Relic Barrier"
+  battlefield B: "Azorius Signet", "Grizzly Bears"
+  illegal turn 1 A: activate "Relic Barrier" targeting "Grizzly Bears"
+  turn 1 A: activate "Relic Barrier" targeting "Azorius Signet"
+  run_to turn 1 postcombat_main
+  assert tapped "Azorius Signet"
+  assert tapped "Relic Barrier"
+}
+
+scenario "B96 Yellow Scarves Troops can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Yellow Scarves Troops"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Yellow Scarves Troops"
+  turn 2 B: attack "Yellow Scarves Troops"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 18
+}
+
+scenario "B96 Vulcan enters tapped and gains 1" {
+  battlefield A: "Vulcan"
+  hand A: "Vulcan", "Ethercaste Knight"
+  turn 1 A: play "Vulcan"
+  turn 1 A: check cannot_cast "Ethercaste Knight"
+  turn 3 A: cast "Ethercaste Knight"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert tapped newest A "Vulcan"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ethercaste Knight"
+}
+
+scenario "B96 Lavastep Raider pumps twice until end of turn" {
+  battlefield A: "Lavastep Raider", 6 "Mountain"
+  turn 1 A: activate "Lavastep Raider"
+  turn 1 A: wait
+  turn 1 A: activate "Lavastep Raider"
+  turn 1 A: attack "Lavastep Raider"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Lavastep Raider" 5 2
+  run_to turn 2 upkeep
+  assert pt "Lavastep Raider" 1 2
+}
+
+scenario "B96 Vampire Cutthroat skulks past greater power and links life" {
+  battlefield A: "Vampire Cutthroat"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Vampire Cutthroat"
+  illegal turn 1 B: block "Vampire Cutthroat" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "B96 Vampire Cutthroat can be blocked by equal power" {
+  battlefield A: "Vampire Cutthroat"
+  battlefield B: "Canopy Spider"
+  turn 1 A: attack "Vampire Cutthroat"
+  turn 1 B: block "Vampire Cutthroat" with "Canopy Spider"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 21
+  assert graveyard A contains "Vampire Cutthroat"
+}
+
+scenario "B96 Llanowar Envoy turns {1}{G} into any color, sick or not" {
+  battlefield A: 5 "Forest"
+  hand A: "Llanowar Envoy", "Shock"
+  turn 1 A: cast "Llanowar Envoy"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Llanowar Envoy"
+  assert untapped_count "Forest" 0
+}
+
+scenario "B96 Humble Budoka can't be targeted even by its controller" {
+  battlefield A: "Humble Budoka", "Grizzly Bears", 2 "Forest"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Tread Upon"
+  hand B: "Shock"
+  illegal turn 1 A: cast "Tread Upon" targeting "Humble Budoka"
+  illegal turn 2 B: cast "Shock" targeting "Humble Budoka"
+  run_to turn 2 postcombat_main
+  assert pt "Humble Budoka" 2 2
+}
+
+scenario "B96 Hussar Patrol flashes in and later attacks untapped" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Hussar Patrol"
+  start turn 2 B
+  turn 2 end A: cast "Hussar Patrol"
+  turn 3 A: attack "Hussar Patrol"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert untapped "Hussar Patrol"
+}
+
+scenario "B96 Chitinous Graspling is every creature type and blocks flyers" {
+  battlefield A: "Spotted Griffin"
+  battlefield B: "Chitinous Graspling"
+  turn 1 A: attack "Spotted Griffin"
+  turn 1 B: block "Spotted Griffin" with "Chitinous Graspling"
+  run_to turn 1 postcombat_main
+  assert is "Chitinous Graspling" goblin
+  assert is "Chitinous Graspling" spirit
+  assert graveyard A contains "Spotted Griffin"
+  assert damage "Chitinous Graspling" 2
+}
+
+# Changeling works in every zone (CR 702.73a): the card is a Spirit card.
+scenario "B96 Body of Jukai returns Chitinous Graspling" {
+  battlefield A: "Body of Jukai", 6 "Swamp"
+  graveyard A: "Chitinous Graspling"
+  hand A: "Flesh to Dust"
+  turn 1 A: cast "Flesh to Dust" targeting "Body of Jukai"
+  illegal turn 1 precombat_main A: trigger "Body of Jukai" targeting "Body of Jukai"
+  turn 1 precombat_main A: trigger "Body of Jukai" targeting "Chitinous Graspling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chitinous Graspling"
+  assert graveyard A contains "Body of Jukai"
+}
+
+scenario "B96 Ray of Dissolution destroys an enchantment and gains 3" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Collective Blessing", "Relic Barrier"
+  hand A: "Ray of Dissolution"
+  illegal turn 1 A: cast "Ray of Dissolution" targeting "Relic Barrier"
+  turn 1 A: cast "Ray of Dissolution" targeting "Collective Blessing"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Collective Blessing"
+  assert life A 23
+  assert life B 20
+}
+
+scenario "B96 Pouncing Jaguar's echo is paid once" {
+  battlefield A: "Forest"
+  hand A: "Pouncing Jaguar"
+  turn 1 A: cast "Pouncing Jaguar"
+  turn 3 upkeep A: accept "Pouncing Jaguar"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Pouncing Jaguar"
+  assert tapped "Forest"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Pouncing Jaguar"
+  assert untapped "Forest"
+}
+
+scenario "B96 Pouncing Jaguar is sacrificed when its echo isn't paid" {
+  battlefield A: "Forest"
+  hand A: "Pouncing Jaguar"
+  turn 1 A: cast "Pouncing Jaguar"
+  turn 3 upkeep A: decline "Pouncing Jaguar"
+  run_to turn 2 end
+  assert battlefield A contains "Pouncing Jaguar"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Pouncing Jaguar"
+  assert untapped "Forest"
+}
+
+scenario "B96 Charging Monstrosaur attacks at once and tramples over Gnarled Mass" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Gnarled Mass"
+  hand A: "Charging Monstrosaur"
+  turn 1 A: cast "Charging Monstrosaur"
+  turn 1 A: attack "Charging Monstrosaur"
+  turn 1 B: block "Charging Monstrosaur" with "Gnarled Mass"
+  turn 1 A: assign "Charging Monstrosaur" to "Gnarled Mass" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Gnarled Mass"
+  assert damage "Charging Monstrosaur" 3
+}

@@ -1,0 +1,8 @@
+scenario "discarding a creature pumps by its mana value" {
+  battlefield A: "Volrath the Fallen", 2 "Swamp"
+  hand A: "Serra Angel"
+  turn 1 A: activate "Volrath the Fallen"
+  run_to turn 1 begin_combat
+  assert pt "Volrath the Fallen" 11 9
+  assert graveyard A contains "Serra Angel"
+}

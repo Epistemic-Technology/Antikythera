@@ -1,0 +1,7 @@
+card "Veldt" {
+  oracle_id 10b9bfb3-c478-45c6-b227-9c66b63bc79b
+  type Land
+  static this: has doesn't untap during its controller's untap step if this has 1 or more depletion counters
+  triggered at beginning of your upkeep: remove 1 depletion counters from this
+  activated {T}: add {G} or {W}; put 1 depletion counters on this
+}

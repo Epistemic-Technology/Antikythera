@@ -1,0 +1,8 @@
+card "Ferocious Colonist" {
+  oracle_id fd549938-8919-45ac-bf52-92492d9d1d49
+  cost {1}{R}
+  type Creature — Klingon Citizen
+  pt 0/1
+  keywords double strike
+  melee
+}

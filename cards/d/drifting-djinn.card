@@ -1,0 +1,9 @@
+card "Drifting Djinn" {
+  oracle_id fdea1945-0bb6-4a83-8cb1-5ba6a4dc39bd
+  cost {4}{U}{U}
+  type Creature — Djinn
+  pt 5/5
+  keywords flying
+  triggered at beginning of your upkeep: sacrifice this unless you pay {1}{U}
+  cycling {2}
+}

@@ -1,0 +1,8 @@
+card "Firebird, Blazing Ranger" {
+  oracle_id 3d917331-9f49-4d0c-bb2d-4853e3ff6ca1
+  cost {2}{R}
+  type Legendary Creature — Human Ranger Hero
+  pt 1/3
+  keywords flying
+  triggered whenever this attacks: each other attacking creature gets +1/+0 count where power
+}

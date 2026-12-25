@@ -1,0 +1,8 @@
+card "Owen Grady, Raptor Trainer" {
+  oracle_id 4eda40a2-39e5-4b0e-ba6d-8a6f89d6f55f
+  cost {1}{R}{G}
+  type Legendary Creature — Human Soldier Scientist
+  pt 3/2
+  partner with "Blue, Loyal Raptor"
+  activated {T}, sorcery: put choice short reach, menace, trample, haste counter on target Dinosaur
+}

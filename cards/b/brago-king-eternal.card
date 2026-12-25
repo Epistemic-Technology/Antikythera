@@ -1,0 +1,8 @@
+card "Brago, King Eternal" {
+  oracle_id fcb0c7db-bd07-4c25-b7f8-b6c207e4f6be
+  cost {2}{W}{U}
+  type Legendary Creature — Spirit Noble
+  pt 2/4
+  keywords flying
+  triggered whenever this deals combat damage to a player: exile any number of target nonland permanent you control then return those cards to battlefield
+}

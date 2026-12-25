@@ -1,0 +1,9 @@
+card "Purraj of Urborg" {
+  oracle_id ae86965c-3330-48bf-abf7-3142c61099ea
+  cost {3}{B}{B}
+  type Legendary Creature — Cat Warrior
+  pt 2/3
+  short_name "Purraj"
+  static this: has first strike as long as attacking
+  triggered whenever a player casts black spell: you may pay {B}; if you do, put 1 +1/+1 counters on this
+}

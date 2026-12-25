@@ -1,0 +1,7 @@
+card "Atogatog" {
+  oracle_id b9fdb740-e5d7-4464-b378-2e0514ca28d8
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Atog
+  pt 5/5
+  activated sacrifice Atog creature: this gets +1/+1 count where power of the sacrificed creature until end of turn
+}

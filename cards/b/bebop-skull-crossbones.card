@@ -1,0 +1,10 @@
+card "Bebop, Skull & Crossbones" {
+  oracle_id 59a405d7-2f28-41b8-a5bb-011f45a5fdf2
+  cost {1}{B}
+  type Legendary Creature — Boar Mutant
+  pt 2/1
+  short_name "Bebop"
+  partner with "Rocksteady, Mutant Marauder"
+  keywords deathtouch
+  triggered whenever this deals combat damage to a player: you may draw count where counters on this cards; if you do, you lose count where counters on this life
+}

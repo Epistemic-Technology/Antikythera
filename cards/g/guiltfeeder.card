@@ -1,0 +1,8 @@
+card "Guiltfeeder" {
+  oracle_id 0285bd20-f49e-48f7-8c8c-960f9fbe4d34
+  cost {3}{B}{B}
+  type Creature — Horror
+  pt 0/4
+  keywords fear
+  triggered whenever this attacks and isn't blocked: defending player loses count each their graveyard life
+}

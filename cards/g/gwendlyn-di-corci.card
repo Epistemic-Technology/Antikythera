@@ -1,0 +1,7 @@
+card "Gwendlyn Di Corci" {
+  oracle_id de44e7c8-01f9-44f9-9716-9e8a5b82b1ff
+  cost {U}{B}{B}{R}
+  type Legendary Creature — Human Rogue
+  pt 3/5
+  activated {T}, during your turn: target player discards 1 cards at random
+}

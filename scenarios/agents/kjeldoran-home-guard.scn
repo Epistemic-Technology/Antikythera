@@ -1,0 +1,14 @@
+scenario "Kjeldoran Home Guard: after attacking, shrinks and makes a Deserter" {
+  battlefield A: "Kjeldoran Home Guard"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert pt "Kjeldoran Home Guard" 1 5
+  assert battlefield A contains "Deserter"
+}
+scenario "Kjeldoran Home Guard: nothing without attacking or blocking" {
+  battlefield A: "Kjeldoran Home Guard"
+  run_to turn 1 postcombat_main
+  assert pt "Kjeldoran Home Guard" 1 6
+  assert battlefield A lacks "Deserter"
+}

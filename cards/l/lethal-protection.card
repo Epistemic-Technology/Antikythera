@@ -1,0 +1,6 @@
+card "Lethal Protection" {
+  oracle_id 49a7c053-81e9-47b7-af5c-c62cd0389ed4
+  cost {3}{B}
+  type Sorcery
+  spell: destroy target creature; return up to 1 target creature card from your graveyard to hand
+}

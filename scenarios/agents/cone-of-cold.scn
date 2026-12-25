@@ -1,0 +1,9 @@
+scenario "low roll only taps" {
+  seed 1
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Cone of Cold"
+  turn 1 A: cast "Cone of Cold"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}

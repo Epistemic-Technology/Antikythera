@@ -1,0 +1,7 @@
+card "Hunding Gjornersen" {
+  oracle_id dd4f3a78-3167-42d0-8334-5ac36750a253
+  cost {3}{W}{U}{U}
+  type Legendary Creature — Human Warrior
+  pt 5/4
+  rampage 1
+}

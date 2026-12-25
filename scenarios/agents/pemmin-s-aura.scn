@@ -1,0 +1,9 @@
+scenario "grants flying and shifts power and toughness" {
+  battlefield A: "Grizzly Bears", "Pemmin's Aura" on "Grizzly Bears", "Island", "Island"
+  turn 1 A: activate "Pemmin's Aura" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Pemmin's Aura" ability 4
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert pt "Grizzly Bears" 3 1
+}

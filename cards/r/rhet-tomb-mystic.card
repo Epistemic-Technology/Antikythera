@@ -1,0 +1,8 @@
+card "Rhet-Tomb Mystic" {
+  oracle_id e445825a-e70e-4796-99be-4a7c4080b8cc
+  cost {1}{U}
+  type Creature — Zombie Bird Wizard
+  pt 2/1
+  keywords flying
+  static each creature card in your hand: has cycling {1}{U}
+}

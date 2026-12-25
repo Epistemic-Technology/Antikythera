@@ -1,0 +1,7 @@
+card "Zebra Unicorn" {
+  oracle_id 2f91818f-a6fe-4472-b52b-ab574f790905
+  cost {2}{G}{W}
+  type Creature — Unicorn
+  pt 2/2
+  triggered whenever this deals damage: you gain that much life
+}

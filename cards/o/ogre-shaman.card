@@ -1,0 +1,7 @@
+card "Ogre Shaman" {
+  oracle_id 04c7bb20-6e40-4e79-a0ec-ced920d3491e
+  cost {3}{R}{R}
+  type Creature — Ogre Shaman
+  pt 3/3
+  activated {2}, discard 1 card at random: deal 2 damage to any target
+}

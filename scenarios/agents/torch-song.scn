@@ -1,0 +1,16 @@
+scenario "verse counters set the damage" {
+  battlefield A: "Torch Song" with 3 verse, 3 "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Torch Song" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Torch Song"
+}
+
+scenario "upkeep adds a verse counter" {
+  battlefield A: "Torch Song"
+  start turn 3 A
+  turn 3 upkeep A: accept "Torch Song"
+  run_to turn 3 precombat_main
+  assert counters "Torch Song" verse 1
+}

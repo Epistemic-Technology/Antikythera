@@ -1,0 +1,8 @@
+card "Jareth, Leonine Titan" {
+  oracle_id 019aa6a6-7be8-4c3d-8f3e-4ccce2b9c3d3
+  cost {3}{W}{W}{W}
+  type Legendary Creature — Cat Giant
+  pt 4/7
+  triggered whenever this blocks: this gets +7/+7
+  activated {W}: this gains protection from color of choice
+}

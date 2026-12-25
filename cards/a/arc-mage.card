@@ -1,0 +1,7 @@
+card "Arc Mage" {
+  oracle_id 011bb6cc-f1a1-4790-befc-373acabf63b8
+  cost {2}{R}
+  type Creature — Human Spellshaper
+  pt 2/2
+  activated {2}{R}, {T}, discard 1 card: deal 2 damage divided among 1 to 2 targets
+}

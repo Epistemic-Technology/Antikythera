@@ -1,0 +1,8 @@
+card "Mystic Crusader" {
+  oracle_id 937d663d-c9a7-4312-a4cc-fcb54faa92bc
+  cost {1}{W}{W}
+  type Creature — Human Nomad Mystic
+  pt 2/1
+  keywords protection from black, protection from red
+  label "Threshold" static as long as 7 cards in your graveyard, this: +1/+1, has flying
+}

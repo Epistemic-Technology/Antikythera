@@ -1,0 +1,8 @@
+card "Cateran Overlord" {
+  oracle_id c2223cdf-419d-4153-9551-705557461664
+  cost {4}{B}{B}{B}
+  type Creature — Horror Mercenary
+  pt 7/5
+  activated sacrifice creature: regenerate this
+  activated {6}, {T}: search Mercenary permanent card with mana value 6 or less to battlefield
+}

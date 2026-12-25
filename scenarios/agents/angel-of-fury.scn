@@ -1,0 +1,11 @@
+scenario "Angel of Fury shuffles itself back when it dies" {
+  battlefield A: "Angel of Fury", 3 "Swamp"
+  hand A: "Murder"
+  library A: "Plains"
+  turn 1 A: cast "Murder" targeting "Angel of Fury"
+  turn 1 A: accept "Angel of Fury"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Angel of Fury"
+  assert battlefield A lacks "Angel of Fury"
+  assert hand A count 0
+}

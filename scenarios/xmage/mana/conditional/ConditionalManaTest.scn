@@ -84,6 +84,21 @@ scenario "ConditionalManaTest.CultivatorDroneColorlessCost" {
   assert life B 18
 }
 
+scenario "ConditionalManaTest.EmpoweredAutogeneratorAddsDoubleCountersWithDoubleSeason_AutoPay" {
+  # from cards/mana/conditional/ConditionalManaTest.java
+  lenient targets
+  battlefield A: "Empowered Autogenerator" tapped
+  hand A: "Lightning Bolt"
+  battlefield A: "Doubling Season"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Red"
+  turn 3 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 3 postcombat_main
+  assert counters any A "Empowered Autogenerator" charge 2
+  assert life B 17
+}
+
 scenario "ConditionalManaTest.DictateOfKarametra_AutoPay" {
   # from cards/mana/conditional/ConditionalManaTest.java
   battlefield A: "Dictate of Karametra"

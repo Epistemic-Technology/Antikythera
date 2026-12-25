@@ -1,0 +1,6 @@
+card "Planeswalker's Fury" {
+  oracle_id 2e482522-2eef-4f6c-887a-fcc51be61dc2
+  cost {2}{R}
+  type Enchantment
+  activated {3}{R}, sorcery: target opponent reveals 1 card at random from hand; this deals damage equal mana value of that card to that player
+}

@@ -1,0 +1,9 @@
+card "Silver Shroud Costume" {
+  oracle_id b40138c3-48bc-4825-ae48-5fea95304088
+  cost {2}
+  type Artifact — Equipment
+  keywords flash
+  triggered when this enters: attach it to target creature you control; that creature gains shroud
+  static enchanted: has can't be blocked
+  equip {3}
+}

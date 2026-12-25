@@ -1,0 +1,7 @@
+card "Hammer Mage" {
+  oracle_id f642a43c-f8cc-44ee-ac6a-5d4b3fbc49af
+  cost {1}{R}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {X}{R}, {T}, discard 1 card: destroy each artifact with mana value X or less
+}

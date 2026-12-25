@@ -1,0 +1,7 @@
+card "Ivy Seer" {
+  oracle_id f61591d5-0f2a-48cd-a091-863d2e93e019
+  cost {3}{G}
+  type Creature — Elf Wizard
+  pt 1/1
+  activated {2}{G}, {T}: reveal any number green card in hand chosen; target creature gets +1/+1 count where revealed this way
+}
