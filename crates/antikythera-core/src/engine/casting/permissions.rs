@@ -495,6 +495,128 @@ impl GameState {
             || self.choice_prohibited(p, &Choice::Cast(id))
     }
 
+    /// Offers the ways of its own to cast `p`'s playable card `id` besides
+    /// its mana cost: evoke, "rather than pay this spell's mana cost", dash
+    /// and the like. They go with any permission to cast the card that
+    /// doesn't say how it is paid for (CR 118.9a, 601.2b), from exile or the
+    /// top of a library as from the hand; warp and sneak only `from_hand`.
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(super) fn own_way_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        from_hand: bool,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !def.other_casts || (!from_hand && def.is_land()) {
+            return;
+        }
+        // Listed already, by another permission.
+        if !from_hand
+            && options.iter().any(|c| match c {
+                Choice::CastAlt(x) => *x == id && def.alt_cost.is_some(),
+                Choice::CastEvoke(x)
+                | Choice::CastDash(x)
+                | Choice::CastWebSlinging(x)
+                | Choice::CastImpending(x)
+                | Choice::CastBestow(x)
+                | Choice::CastMutate(x)
+                | Choice::CastOverload(x)
+                | Choice::CastAwaken(x) => *x == id,
+                _ => false,
+            })
+        {
+            return;
+        }
+        // CR 702.74a: cast for the evoke cost instead, with the card's
+        // usual timing (flash: Briarhorn).
+        if def.evoke.is_some()
+            && self.permanent_timing_ok(p, def, id, sorcery_timing)
+            && self.basis_payable(
+                &CostBasis {
+                    evoked: true,
+                    ..self.offer_basis(p, id, def, AltCast::None)
+                },
+                sources,
+                changers,
+            )
+            && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+        {
+            options.push(Choice::CastEvoke(id));
+        }
+        // CR 118.9: an alternative cost of the card's own.
+        if def.alt_cost.is_some()
+            && self.alt_castable(p, def, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastAlt(id));
+        }
+        // CR 702.109a: cast for the dash cost instead.
+        if def.dash.is_some()
+            && self.permanent_timing_ok(p, def, id, sorcery_timing)
+            && self.alt_payable(p, id, def, AltCast::Dash, sources, changers)
+            && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+        {
+            options.push(Choice::CastDash(id));
+        }
+        // CR 702.185a: cast for the warp cost instead.
+        if from_hand
+            && def.warp.is_some()
+            && self.warp_castable(p, def, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastWarp(id));
+        }
+        // CR 702.190a: cast for the sneak cost during its controller's
+        // declare blockers step, an unblocked attacker to return.
+        if from_hand && def.sneak.is_some() && self.sneak_castable(p, def, id, sources) {
+            options.push(Choice::CastSneak(id));
+        }
+        // CR 702.188a: cast for the web-slinging cost, a tapped
+        // creature to return.
+        if def.web_slinging.is_some()
+            && self.web_slinging_castable(p, def, id, sorcery_timing, sources)
+        {
+            options.push(Choice::CastWebSlinging(id));
+        }
+        // CR 702.176a: cast for the impending cost.
+        if def.impending.is_some()
+            && self.permanent_timing_ok(p, def, id, sorcery_timing)
+            && self.alt_payable(p, id, def, AltCast::Impending, sources, changers)
+            && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+        {
+            options.push(Choice::CastImpending(id));
+        }
+        // CR 702.103a: cast for the bestow cost, as an Aura spell.
+        if let Some(face) = def.bestow_face
+            && self.bestow_castable(p, def, face, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastBestow(id));
+        }
+        // CR 702.140a: cast for the mutate cost, as a mutating
+        // creature spell.
+        if let Some(face) = def.mutate_face
+            && self.mutate_castable(p, def, face, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastMutate(id));
+        }
+        // CR 702.96a: cast for the overload cost, without targets.
+        if let Some(face) = def.overload_face
+            && self.overload_castable(p, def, face, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastOverload(id));
+        }
+        // CR 702.113a: cast for the awaken cost.
+        if let Some(face) = def.awaken_face
+            && self.awaken_castable(p, def, face, id, sorcery_timing, sources, changers)
+        {
+            options.push(Choice::CastAwaken(id));
+        }
+    }
+
     /// CR 702.103a: whether `p` could cast the card `id` for its bestow
     /// cost, as the Aura `face` targeting a creature.
     #[cold]

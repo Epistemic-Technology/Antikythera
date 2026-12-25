@@ -1,0 +1,35 @@
+# CR 601.2f: the March cards' reduction for each card exiled counts in
+# whether the spell can be cast, a tax included.
+
+scenario "March of Otherworldly Light under Thalia: an exiled card pays the tax" {
+  battlefield A: "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Soldier"
+  hand A: "March of Otherworldly Light", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Otherworldly Light" x 0 targeting "Soldier"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert exile A contains "Savannah Lions"
+}
+
+scenario "March of Otherworldly Light under Thalia with one land and no card to exile can't be cast" {
+  battlefield A: "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Soldier"
+  hand A: "March of Otherworldly Light", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "March of Otherworldly Light"
+  run_to turn 1 end
+}
+
+scenario "March of Swirling Mist under Thalia: an exiled card pays the tax" {
+  battlefield A: "Island"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "March of Swirling Mist", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Swirling Mist" x 0
+  turn 1 A: choose "Opt"
+  run_to turn 1 end
+  assert exile A contains "Opt"
+  assert graveyard A contains "March of Swirling Mist"
+}

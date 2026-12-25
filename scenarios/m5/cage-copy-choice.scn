@@ -1,0 +1,32 @@
+# "Creature cards in graveyards can't enter the battlefield" judges the card
+# as it is there, not what it would enter as a copy of (rulings of
+# Grafdigger's Cage and Kunoros; CR 614.12a).
+
+scenario "Grafdigger's Cage: Open the Vaults returns Sculpting Steel, not Phyrexian Metamorph" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grafdigger's Cage", "Memnite"
+  graveyard A: "Sculpting Steel", "Phyrexian Metamorph", "Ornithopter", "Glorious Anthem"
+  hand A: "Open the Vaults"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Open the Vaults"
+  turn 1 A: copy "Memnite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Glorious Anthem"
+  assert graveyard A contains "Phyrexian Metamorph"
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A count 8
+}
+
+scenario "Kunoros, Hound of Athreos: Sculpting Steel returns as a copy of a creature, Phyrexian Metamorph stays" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Kunoros, Hound of Athreos", "Memnite"
+  graveyard A: "Sculpting Steel", "Phyrexian Metamorph"
+  hand A: "Open the Vaults"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Open the Vaults"
+  turn 1 A: copy "Memnite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Memnite"
+  assert graveyard A contains "Phyrexian Metamorph"
+}
