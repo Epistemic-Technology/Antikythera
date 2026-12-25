@@ -1,0 +1,8 @@
+card "Necrotic Plague" {
+  oracle_id 9d637892-26d7-46f1-bd7d-89bda523f649
+  cost {2}{B}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered at beginning of your upkeep: sacrifice this }
+  triggered when enchanted creature dies: target creature of its controller foe choice procedure its controller chooses return attached
+}

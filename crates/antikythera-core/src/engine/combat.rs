@@ -27,6 +27,7 @@ impl GameState {
                 // Our Time) too.
                 && ((self.player_static_sources == 0
                     && self.attack_bans.is_empty()
+                    && self.attack_bans_until.is_empty()
                     && self.attack_you_bans.is_empty())
                     || self.may_attack_something(*id, p))
                 // "Only land creatures can attack during that combat
@@ -611,7 +612,11 @@ impl GameState {
         targets.push(Target::Player(d));
         targets.extend(self.planeswalkers_of(d).map(Target::Object));
         targets.extend(self.attackable_battles(d).map(Target::Object));
-        if targets.len() > 1 && (self.player_static_sources > 0 || !self.attack_bans.is_empty()) {
+        if targets.len() > 1
+            && (self.player_static_sources > 0
+                || !self.attack_bans.is_empty()
+                || !self.attack_bans_until.is_empty())
+        {
             targets.retain(|t| !self.attack_banned(id, *t));
         }
         self.least_attack_tax(id, &targets) == 0

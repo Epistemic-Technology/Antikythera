@@ -873,6 +873,7 @@ impl GameState {
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
+            attack_bans_until: Vec::new(),
             attack_you_taxes: Vec::new(),
             turn_combat_taxes: Vec::new(),
             turn_mana_shifts: Vec::new(),
@@ -2592,7 +2593,14 @@ impl GameState {
                                 .ability
                                 .and_then(|a| a.trigger_player)
                                 .unwrap_or(caster),
-                            crate::card::TargetChooser::TriggeringController => self.objects[spell]
+                            crate::card::TargetChooser::You => caster,
+                            crate::card::TargetChooser::DefendingPlayer => {
+                                let source = self.objects[spell].ability.map(|a| a.source);
+                                self.defending_player(None, source)
+                            }
+                            crate::card::TargetChooser::TriggeringController
+                            | crate::card::TargetChooser::TriggeringControllersFoe => self.objects
+                                [spell]
                                 .ability
                                 .and_then(|a| a.trigger_obj)
                                 .and_then(|t| {
@@ -2603,6 +2611,20 @@ impl GameState {
                                 })
                                 .unwrap_or(caster),
                         };
+                        // "... one of their opponents controls".
+                        if by == crate::card::TargetChooser::TriggeringControllersFoe {
+                            options.retain(|c| match c {
+                                Choice::Target(Target::Object(id)) => self
+                                    .objects
+                                    .get(*id)
+                                    .is_some_and(|o| o.controller != chooser),
+                                _ => true,
+                            });
+                            if options.is_empty() {
+                                self.undo_cast(spell, is_ability);
+                                continue;
+                            }
+                        }
                         // "... they control": that opponent's (CR 601.2c).
                         if by == crate::card::TargetChooser::Opponent
                             && self.pool.filter(f).who == Some(crate::card::Who::Opponents)
@@ -2824,7 +2846,8 @@ impl GameState {
                     // "Creatures with flying can't attack you" (CR 508.1c).
                     // (A goaded creature left nothing to attack keeps
                     // the player, the requirement it can't escape.)
-                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty())
+                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty()
+                        || !self.attack_bans_until.is_empty())
                         && options.iter().any(|c| {
                             matches!(c, Choice::AttackTarget(t) if !self.attack_banned(attacker, *t))
                         })
@@ -6640,6 +6663,10 @@ impl GameState {
             if !self.attack_you_bans.is_empty() {
                 let p = self.active_player;
                 self.attack_you_bans.retain(|q| *q != p);
+            }
+            if !self.attack_bans_until.is_empty() {
+                let p = self.active_player;
+                self.attack_bans_until.retain(|(_, q)| *q != p);
             }
             if !self.attack_you_taxes.is_empty() {
                 let p = self.active_player;

@@ -1,0 +1,7 @@
+card "Orzhov Advokist" {
+  oracle_id d5e9942e-096f-433f-8668-4b594f3c1b02
+  cost {2}{W}
+  type Creature — Human Advisor
+  pt 1/4
+  triggered at beginning of your upkeep: procedure each may counter then not attack you
+}

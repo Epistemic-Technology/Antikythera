@@ -348,6 +348,33 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
 /// comma token.
 pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["opponent", "or", "battle"], TargetSpec::OpponentOrBattle),
+    // Chef's Kiss.
+    (
+        &[
+            "spell",
+            "that",
+            "targets",
+            "only",
+            "a",
+            "single",
+            "permanent",
+            "or",
+            "player",
+        ],
+        TargetSpec::OnStack {
+            spells: true,
+            activated: false,
+            triggered: false,
+            source: None,
+            yours: false,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_ONE_TARGET,
+            targeting: None,
+        },
+    ),
     // Radiate, Radiant Performer.
     (
         &[
@@ -5810,6 +5837,13 @@ impl P {
                 self.pos += 5;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::RecoverHalfLife))
+            }
+            // "Emerge from artifact {5}{B}{B}" (Crabomination, CR 702.119).
+            "emerge" if self.at_words(&["emerge", "from", "artifact"]) => {
+                self.pos += 3;
+                let c = self.mana_cost()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::EmergeFromArtifact(c)))
             }
             // CR 702.59a: recover; CR 702.120a: escalate.
             "recover" | "escalate" | "prowl" | "miracle" | "emerge"
@@ -23647,11 +23681,17 @@ impl P {
                         && self.word_at(k + 1).as_deref() == Some("exiled")
                         && self.word_at(k + 2).as_deref() == Some("this")
                         && self.word_at(k + 3).as_deref() == Some("way")
+                        || (0..6).all(|i| {
+                            self.word_at(k + i).as_deref()
+                                == Some(["card", "from", "among", "exiled", "this", "way"][i])
+                        })
                 }) && !self.at_words(&["per", "opponent"]) =>
             {
                 let filter = self.filter()?;
-                self.expect_words(&["card", "exiled", "this", "way"])?;
-                Ok(Effect::ChooseExiledThisWay(filter))
+                self.expect_word("card")?;
+                let among = self.eat_words(&["from", "among"]);
+                self.expect_words(&["exiled", "this", "way"])?;
+                Ok(Effect::ChooseExiledThisWay(filter, among))
             }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
@@ -28789,7 +28829,11 @@ impl P {
     fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
         for p in antikythera_core::card::Procedure::ALL {
             let ws: Vec<&str> = p.words().split(' ').collect();
-            let ends = !matches!(self.peek_at(ws.len()), Some(Tok::Word(_)));
+            // `delayed ...: ... at beginning of the next end step`.
+            let ends = !matches!(self.peek_at(ws.len()), Some(Tok::Word(_)))
+                || self.word_at(ws.len()).as_deref() == Some("then")
+                || self.word_at(ws.len()).as_deref() == Some("at")
+                    && self.word_at(ws.len() + 1).as_deref() == Some("beginning");
             if ends && self.eat_words(&ws) {
                 return Ok(*p);
             }
@@ -33628,7 +33672,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
 (Some("blocked" | "controlled"), Some("by")) |
 (Some("blocking"), Some("this" | "it" | "or")) |
 (Some("crewed" | "saddled"), Some("it")) |
-(Some("of"), Some("chosen" | "that" | "opponent" | "its")) |
+(
+                                Some("of"),
+                                Some(
+                                    "chosen" | "that" | "opponent" | "its" | "your" | "defending"
+                                )
+                            ) |
 (Some("another"), Some("player"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
@@ -34271,11 +34320,28 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     && consumed > 0
                     && (self.at_words(&["of", "opponent", "choice"])
                         || self.at_words(&["of", "its", "controller", "choice"])
+                        || self.at_words(&["of", "its", "controller", "foe", "choice"])
+                        || self.at_words(&["of", "defending", "player", "choice"])
+                        || self.at_words(&["of", "your", "choice"])
                         // "... that player controls of their choice"; an
                         // edict's "of their choice" is the sacrifice's.
                         || (f.that_player.is_some()
                             && self.at_words(&["of", "their", "choice"]))) =>
                 {
+                    use antikythera_core::card::TargetChooser;
+                    let foe = self.word_at(3).as_deref() == Some("foe");
+                    let own = match self.word_at(1).as_deref() {
+                        Some("your") => Some((TargetChooser::You, 3)),
+                        Some("defending") => Some((TargetChooser::DefendingPlayer, 4)),
+                        Some("its") if foe => Some((TargetChooser::TriggeringControllersFoe, 5)),
+                        _ => None,
+                    };
+                    if let Some((chooser, words)) = own {
+                        f.chooser = Some(chooser);
+                        self.pos += words;
+                        consumed += 1;
+                        continue;
+                    }
                     let its = self.word_at(1).as_deref() == Some("its");
                     f.chooser = Some(if self.word_at(1).as_deref() == Some("opponent") {
                         antikythera_core::card::TargetChooser::Opponent

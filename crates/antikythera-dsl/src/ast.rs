@@ -4108,6 +4108,9 @@ pub enum Mechanic {
     /// CR 702.119: `emerge {6}{B}`: an alternative cost, sacrificing a
     /// creature, reduced by its mana value.
     Emerge(ManaCost),
+    /// `emerge from artifact {5}{B}{B}` (Crabomination): an artifact is
+    /// sacrificed instead of a creature.
+    EmergeFromArtifact(ManaCost),
     /// CR 702.94: `miracle {R}`: as it's drawn, the first card drawn this
     /// turn, it may be cast for this cost.
     Miracle(ManaCost),
@@ -9148,7 +9151,10 @@ pub enum Effect {
     /// `choose instant or sorcery card exiled this way`: "Choose an
     /// instant or sorcery card exiled this way" (Chandra, Pyromaster),
     /// then `that created it`.
-    ChooseExiledThisWay(Filter),
+    ///
+    /// With `true`, `... from among exiled this way`: "from among them"
+    /// (Capricious Hellraiser).
+    ChooseExiledThisWay(Filter, bool),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,

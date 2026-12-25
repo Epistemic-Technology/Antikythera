@@ -1,6 +1,7 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod choices;
 mod combat;
 mod payments;
 mod permanents;
@@ -213,6 +214,27 @@ impl GameState {
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),
             P::RevealPerNonland => self.reveal_per_nonland(),
+            P::EachDoomCounter
+            | P::DiscardsOfOthersChoice
+            | P::SearchThenTheyName
+            | P::EachDestroysFourLands
+            | P::LandsControllerMovesAura
+            | P::ExileUnchosenCreatures
+            | P::RevealRandomDiscardNamed
+            | P::RandomDiscardUnlessLife
+            | P::PlainsForDifference
+            | P::TapAndLoseLandUnlessPaid
+            | P::RandomHost
+            | P::DrawUnlessAttacked
+            | P::ReturnAttachedToFoes
+            | P::CurseMovesOn
+            | P::TwoPilesOpponentChooses
+            | P::FlipChosenNumber
+            | P::CopyThenReselectAtRandom
+            | P::OpponentMayTakeCreature
+            | P::PlainsSparedByTapping
+            | P::EachMayCounterThenPeace
+            | P::TakesThisCard => self.choice_procedure(ctx, what, &named, it, them),
             P::NameThenReveal => self.name_then_reveal(ctx),
             P::ExtraTurnContest => self.extra_turn_contest(),
             P::EachDigsLandAndSpell => {

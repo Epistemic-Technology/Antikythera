@@ -1,0 +1,7 @@
+card "Maddening Hex" {
+  oracle_id 5d96170f-14dd-496e-a485-bd3b9eedfe02
+  cost {1}{R}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever enchanted player casts noncreature spell: roll d6; this deals count equal die result damage to that player; then procedure attach to another opponent at random
+}

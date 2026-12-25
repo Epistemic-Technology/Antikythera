@@ -3044,6 +3044,13 @@ impl<'a> Ctx<'a> {
             // "its controller chooses target ..." heads the sentence
             // (Confusion in the Ranks; `Effect::ExchangeControl`).
             Some(antikythera_core::card::TargetChooser::TriggeringController) => p,
+            Some(antikythera_core::card::TargetChooser::TriggeringControllersFoe) => {
+                format!("{p} one of their opponents controls")
+            }
+            Some(antikythera_core::card::TargetChooser::You) => format!("{p} of your choice"),
+            Some(antikythera_core::card::TargetChooser::DefendingPlayer) => {
+                format!("{p} of defending player's choice")
+            }
         }
     }
 
@@ -26340,9 +26347,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "choose an exiled card an opponent owns with {} on it",
             counters(Num::N(1), *k)
         )),
-        Effect::ChooseExiledThisWay(f) => Clause::imperative(format!(
-            "choose {} exiled this way",
-            card_filter_a(f, ctx.card)
+        Effect::ChooseExiledThisWay(f, among) => Clause::imperative(format!(
+            "choose {} {}",
+            card_filter_a(f, ctx.card),
+            if *among {
+                "from among them"
+            } else {
+                "exiled this way"
+            }
         )),
         Effect::ChooseExiledPlay(f) => Clause::imperative(format!(
             "for each opponent, choose {} that player owns exiled this way. You may play the \
@@ -48834,6 +48846,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if *as_long_as { "as long as" } else { "if" },
             match cond {
                 StaticCond::Bargained => "it's bargained".to_string(),
+                // Capricious Hellraiser.
+                StaticCond::CardsInGraveyard(n) => {
+                    format!(
+                        "you have {} or more cards in your graveyard",
+                        count_words(Num::N(*n), "one")
+                    )
+                }
                 // "if one or more cards left your graveyard this turn"
                 // (Wilt in the Heat).
                 StaticCond::LeftGraveyardThisTurn => {
@@ -49000,6 +49019,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Prowl(c) => format!("Prowl {c}"),
             crate::ast::Mechanic::Miracle(c) => format!("Miracle {c}"),
             crate::ast::Mechanic::Emerge(c) => format!("Emerge {c}"),
+            crate::ast::Mechanic::EmergeFromArtifact(c) => format!("Emerge from artifact {c}"),
             // CR 702.152a: "Blitz {3}{G}"; with a cost other than mana,
             // "Blitz—{2}{B}{B}, Pay 2 life."
             crate::ast::Mechanic::Blitz(c) => {

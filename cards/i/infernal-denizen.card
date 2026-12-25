@@ -1,0 +1,8 @@
+card "Infernal Denizen" {
+  oracle_id 2f33aced-c737-4b3c-ba25-aff7b340c2d7
+  cost {7}{B}
+  type Creature — Demon
+  pt 5/7
+  triggered at beginning of your upkeep: you sacrifice 2 Swamp; if you can't, procedure tap and opponent may take creature
+  activated {T}: gain control of target creature for as long as this remains
+}

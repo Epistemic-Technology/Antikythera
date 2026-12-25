@@ -1058,11 +1058,6 @@ the feature they also need.
   (`that much` after a sacrifice count seems to be 0). Unchecked report; card
   not written. Backlog: "'Up to X targets' in a reflexive trigger" in [Targets
   and filters](docs/coverage-backlog.md#targets-and-filters).
-- **`its controller chooses target creature one of their opponents controls`
-  gates as a target the Aura's controller chooses.** The dying creature's
-  controller should choose. Necrotic Plague, not written. Backlog: "A target
-  or card 'of an opponent's choice'" in [Targets and
-  filters](docs/coverage-backlog.md#targets-and-filters).
 - **`enchanted by aura you control` matches nothing outside a static ability's
   affected set and an attack ban.** `StatusQuals::aura_yours` (Archon of the
   Wild Rose and Eriette of the Charmed Apple use it where it works). A target

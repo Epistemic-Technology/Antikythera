@@ -1,0 +1,8 @@
+card "Crabomination" {
+  oracle_id 5c26c30b-bc4a-4d20-8406-ef9022256e0d
+  cost {4}{B}{B}
+  type Creature — Crab Demon
+  pt 5/5
+  emerge from artifact {5}{B}{B}
+  triggered when this enters: whole three zones by target opponent; whole cast one exiled
+}
