@@ -276,7 +276,7 @@ impl GameState {
             }
             P::HandFaceDownArtifacts => {
                 let hand = self.player(me).hand.clone();
-                let chosen = self.pick_any(me, hand.to_vec(), usize::MAX);
+                let chosen = self.pick_any(me, hand.clone(), usize::MAX);
                 for c in &chosen {
                     // Face down before it moves (CR 708.3).
                     self.objects[*c].def = self.pool.face_down_artifact;

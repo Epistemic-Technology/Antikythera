@@ -9745,11 +9745,11 @@ impl P {
     /// [this turn] {` at the current position: the head and how many
     /// words it takes, up to the brace.
     fn peek_mode_head(&self) -> Option<(ModeHead, usize)> {
+        use crate::ast::DifferentPlayers;
         let w = |i: usize, s: &str| matches!(self.peek_at(i), Some(Tok::Word(x)) if x == s);
         if !w(0, "choose") {
             return None;
         }
-        use crate::ast::DifferentPlayers;
         let different = |i: usize| w(i, "different") && w(i + 1, "players");
         let (head, n) = if w(1, "one") && w(2, "or") && w(3, "more") && different(4) {
             (ModeHead::DifferentPlayers(DifferentPlayers::OneOrMore), 6)

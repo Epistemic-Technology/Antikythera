@@ -3800,6 +3800,7 @@ impl Compiler<'_> {
     /// modes in the same order, then no mode at all. "Choose one that
     /// hasn't been chosen": the printed modes, each chosen at most once
     /// (`Mode::once`).
+    #[allow(clippy::too_many_lines)] // one arm per head
     fn head_modes(
         &mut self,
         head: crate::ast::ModeHead,
@@ -4200,10 +4201,12 @@ impl Compiler<'_> {
             StaticCond::TargetMoreHand { .. } => {
                 StaticCondition::PlayerMoreHand(antikythera_core::card::HandPlayer::That)
             }
-            StaticCond::TargetLife { life, cmp, .. } => StaticCondition::ThatLife {
-                n: *life,
-                cmp: *cmp,
-            },
+            StaticCond::TargetLife { life, cmp, .. } | StaticCond::ThatPlayerLife { life, cmp } => {
+                StaticCondition::ThatLife {
+                    n: *life,
+                    cmp: *cmp,
+                }
+            }
             StaticCond::AttackerIs { filter, you } => StaticCondition::Attacking {
                 filter: self.filter(filter),
                 you: *you,
@@ -4699,10 +4702,6 @@ impl Compiler<'_> {
             StaticCond::OpponentHasMore(w) | StaticCond::YouHaveLess(w) => {
                 StaticCondition::OpponentHasMore(*w)
             }
-            StaticCond::ThatPlayerLife { life, cmp } => StaticCondition::ThatLife {
-                n: *life,
-                cmp: *cmp,
-            },
             StaticCond::PlayerHand { who, n, at_most } => StaticCondition::PlayerHand {
                 who: *who,
                 n: *n,

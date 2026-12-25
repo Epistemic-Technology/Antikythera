@@ -9623,6 +9623,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::OtherPlayerSharesType
                 // `target creature with lesser power card from ...`.
                 | crate::ast::SameRef::LesserPower
+                | crate::ast::SameRef::ManaValueAtMostTriggering
         )
     );
     let named = match f.same {

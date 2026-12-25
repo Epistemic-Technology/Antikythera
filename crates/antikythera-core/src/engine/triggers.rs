@@ -65,12 +65,12 @@ impl GameState {
             Event::Damage { amount, .. } => *amount,
             Event::CountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
+            | Event::Milled { n, .. }
             | Event::Acted { n, .. } => *n,
             // "you gain that much life" after a player loses or gains life.
             Event::LifeChange { delta, .. } => delta.unsigned_abs(),
             // "discover again for the same value".
             Event::Discovered { value, .. } => *value,
-            Event::Milled { n, .. } => *n,
             // "for each card looked at while scrying this way" (CR
             // 701.22a).
             Event::Scried { looked, .. } => *looked,
@@ -702,6 +702,7 @@ impl GameState {
     /// only once and is removed as it does.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one check per kind of delayed trigger
     fn delayed_turn_triggers(
         &mut self,
         event: &Event,

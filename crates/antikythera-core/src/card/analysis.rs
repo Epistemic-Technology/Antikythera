@@ -156,7 +156,7 @@ impl Effect {
                     | F::ASKS.when(matches!(kind, CounterKind::Any | CounterKind::Time))
             }
             Effect::ReturnToHand { what } | Effect::Sacrifice { what } => {
-                F::NAMES_GRANTER.when(*what == g)
+                F::NAMES_GRANTER.when(*what == g) | F::NAMES_BATCH.when(*what == b)
             }
             Effect::SacrificeBy { who, what } => {
                 F::NAMES_GRANTER.when(*what == g && matches!(who, Recipient::GranterController))
