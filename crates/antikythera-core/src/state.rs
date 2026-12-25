@@ -1234,7 +1234,17 @@ impl Characteristics {
             .is_empty()
             && self.abilities.is_empty()
             // CR 305.6: a basic land type's mana ability is one.
-            && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
+            && self.land_mana().next().is_none()
+    }
+
+    /// The colors of mana its basic land types let it tap for (CR 305.6),
+    /// one for each such type, unless it has lost all abilities.
+    pub fn land_mana(&self) -> impl Iterator<Item = crate::mana::Color> + '_ {
+        let has = self.is_land() && !self.supertypes.land_mana_lost();
+        self.subtypes
+            .iter()
+            .filter(move |_| has)
+            .filter_map(|s| s.basic_color())
     }
 
     /// No keyword or other ability besides a basic land type's mana
@@ -2896,8 +2906,16 @@ pub struct GameState {
     /// follows it for these (`EffectCtx::source_left` is for a source gone
     /// in response).
     pub moved_source_known: Vec<ObjId>,
+    /// When the keyword counters of a kind on a permanent were last added to
+    /// (CR 613.7c: each of the kind then has that timestamp). One that
+    /// entered with them isn't listed: they have its own timestamp.
+    pub counter_stamps: Vec<(ObjId, crate::card::CounterKind, Timestamp)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
+    /// While paying for a spell that convoke, improvise, delve or waterbend
+    /// may help pay for: what they have paid so far. It passes through the
+    /// mana pool but is no mana spent (CR 702.51a, 702.126a, 702.66a).
+    pub helped: Option<crate::mana::ManaPool>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
     /// nonzero, every cast records what was spent.
@@ -5567,13 +5585,20 @@ impl GameState {
 
     /// Whether card `id` can't enter the battlefield from its zone:
     /// "Creature cards in graveyards and libraries can't enter the
-    /// battlefield." (`PlayerStaticKind::CantEnterFrom`).
+    /// battlefield." (`PlayerStaticKind::CantEnterFrom`). Judged by the card
+    /// as it is there: what it would enter as (a copy) doesn't matter.
     pub fn enter_banned(&self, id: ObjId) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
         let zone = o.zone;
-        let def = o.def;
+        // `def` is already the copy's when it enters as one. A card that
+        // enters face down does so as a creature (CR 701.40a).
+        let def = if self.pool.is_face_down(o.def) {
+            o.def
+        } else {
+            o.card
+        };
         matches!(zone, Zone::Graveyard | Zone::Library)
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
@@ -7718,7 +7743,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            c.land_mana().next().is_some()
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => ab.cost.tap,
                     AbilityDef::TapForMana(_)
@@ -7742,7 +7767,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (mana && c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            (mana && c.land_mana().next().is_some())
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => {
                         if ab.is_mana_ability() {

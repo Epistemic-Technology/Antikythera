@@ -194,6 +194,21 @@ impl SupertypeSet {
         SupertypeSet(self.0 & !(1 << (t as u8)))
     }
 
+    /// Not a supertype: an effect removed all of the object's abilities,
+    /// the mana abilities its basic land types give it (CR 305.6, listed
+    /// nowhere else) included. Kept in a spare bit here, as
+    /// `Characteristics` has no room for another field.
+    const LAND_MANA_LOST: u8 = 1 << 7;
+
+    #[must_use]
+    pub const fn lose_land_mana(self) -> Self {
+        SupertypeSet(self.0 | Self::LAND_MANA_LOST)
+    }
+
+    pub const fn land_mana_lost(self) -> bool {
+        self.0 & Self::LAND_MANA_LOST != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -15255,7 +15270,8 @@ pub struct ManaRestriction {
     #[serde(default)]
     pub plural: SpendPlural,
     /// "abilities of Elementals", "an ability of a creature": the source
-    /// named without "source". Wording only.
+    /// named without "source", so a permanent (CR 109.2), not a card in a
+    /// hand or graveyard.
     #[serde(default)]
     pub bare: bool,
     /// The other things it may be spent on (power-up and equip abilities,
@@ -15324,6 +15340,10 @@ impl SpendWays {
     /// The spell is cast from its caster's hand ("This mana can't be spent
     /// to cast spells from your hand.", with `SpendWording::CantCast`).
     pub const FROM_HAND: u32 = 1 << 17;
+    /// The ability's source isn't on the battlefield (cycling, unearth): no
+    /// "ability of a creature" (`ManaRestriction::bare`). Only of a payment,
+    /// never in a restriction.
+    pub const OFF_BATTLEFIELD: u32 = 1 << 18;
 
     /// The spell properties: each must hold of a spell for `spells` to
     /// allow it.
@@ -15429,9 +15449,14 @@ impl ManaRestriction {
 
     /// Whether the mana may be spent to activate an ability of a source
     /// with these characteristics (`None`: a source not known, which
-    /// passes only a restriction that names none).
-    pub fn allows_abilities(&self, source: Option<&crate::state::Characteristics>) -> bool {
+    /// passes only a restriction that names none), activated as `how` says.
+    pub fn allows_abilities(
+        &self,
+        source: Option<&crate::state::Characteristics>,
+        how: SpendWays,
+    ) -> bool {
         (self.abilities || self.wording == SpendWording::CantCast)
+            && !(self.bare && self.ability_source.is_some() && how.has(SpendWays::OFF_BATTLEFIELD))
             && match (&self.ability_source, source) {
                 (None, _) => true,
                 (Some(f), Some(c)) => f.matches_characteristics(c),

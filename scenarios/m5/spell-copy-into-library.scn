@@ -1,0 +1,43 @@
+# CR 704.5e, 707.10a: a copy of a spell put into a library ceases to exist; it
+# never becomes a card there.
+
+scenario "Green Sun's Zenith copied by Twincast: two creatures, one card into the library" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Green Sun's Zenith", "Twincast"
+  library A: "Llanowar Elves", "Elvish Mystic", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Sun's Zenith" x 1
+  turn 1 A: cast "Twincast" targeting "Green Sun's Zenith" in response to "Green Sun's Zenith"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Elvish Mystic"
+  assert library A count 2
+}
+
+scenario "Subtlety on a copy of a creature spell: the copy is gone, not a card in the library" {
+  battlefield A: 3 "Forest", "Island"
+  battlefield B: 4 "Island"
+  hand A: "Grizzly Bears", "Double Major"
+  hand B: "Subtlety"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Double Major" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: cast "Subtlety"
+  turn 1 B: trigger "Subtlety" targeting newest A "Grizzly Bears"
+  run_to turn 1 end
+  assert library A count 40
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Beacon of Destruction copied by Twincast: only the card is shuffled in" {
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Beacon of Destruction", "Twincast"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beacon of Destruction" targeting player B
+  turn 1 A: cast "Twincast" targeting "Beacon of Destruction" in response to "Beacon of Destruction"
+  run_to turn 1 end
+  assert life B 10
+  assert library A count 4
+}
