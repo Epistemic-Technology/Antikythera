@@ -1,0 +1,6 @@
+card "Dead Before Sunrise" {
+  oracle_id 949a02ad-7530-4b2b-a1e3-0c70324e23d6
+  cost {3}{R}
+  type Instant
+  spell: until end of turn, each outlaw creature you control gets +1/+0 and gains ability { activated {T}: this deals damage equal power to target creature }
+}

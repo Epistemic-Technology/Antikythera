@@ -1,0 +1,7 @@
+card "Chaosphere" {
+  oracle_id ed01d5d7-8f34-47b3-9ca8-d82c242d38b4
+  cost {2}{R}
+  type World Enchantment
+  static creature with flying: has ability { can block only creature with flying }
+  static creature without flying: has reach
+}

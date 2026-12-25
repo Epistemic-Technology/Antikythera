@@ -1,0 +1,7 @@
+card "Flawless Forgery" {
+  oracle_id 0e3cb267-5704-4708-94c8-e2fbce4978af
+  cost {3}{U}{U}
+  type Sorcery
+  casualty 3
+  spell: exile target instant or sorcery card from an opponent's graveyard; copy that card may cast free
+}

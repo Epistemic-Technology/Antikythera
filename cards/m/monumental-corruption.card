@@ -1,0 +1,6 @@
+card "Monumental Corruption" {
+  oracle_id 0b49924b-cf83-46d9-b665-9c718a40e16c
+  cost {3}{B}{B}
+  type Sorcery
+  spell: target player draws count where artifact you control cards and loses count where artifact you control life
+}

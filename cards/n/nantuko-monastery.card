@@ -1,0 +1,6 @@
+card "Nantuko Monastery" {
+  oracle_id c6de0ee9-785d-4cd8-8a7f-5bb715763131
+  type Land
+  activated {T}: add {C}
+  label "Threshold" activated {G}{W}, if 7 cards in your graveyard: this becomes 4/4 green white Insect Monk creature with first strike
+}

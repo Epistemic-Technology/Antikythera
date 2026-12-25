@@ -1,0 +1,7 @@
+card "Aether Storm" {
+  oracle_id ff4297d3-3d96-4bd6-a606-1bdc20a6df2b
+  cost {3}{U}
+  type Enchantment
+  ban casting creature
+  activated pay 4 life, any player: destroy this without regeneration
+}

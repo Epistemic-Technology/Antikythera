@@ -1,0 +1,6 @@
+card "Last Stand" {
+  oracle_id 4d2a465e-9ebd-4002-b6cd-e0eab08bad54
+  cost {W}{U}{B}{R}{G}
+  type Sorcery
+  spell: target opponent loses count each 2 Swamp you control life; deal count equal Mountain you control damage to target creature; create count each Forest you control "1/1 green Saproling creature"; you gain count each 2 Plains you control life; draw count each Island you control cards then discard that much cards
+}

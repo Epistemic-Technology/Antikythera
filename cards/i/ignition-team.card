@@ -1,0 +1,8 @@
+card "Ignition Team" {
+  oracle_id 9edaadc9-6bbd-4727-9884-1c6b13c778bb
+  cost {5}{R}{R}
+  type Creature — Goblin Warrior
+  pt 0/0
+  enters with count where tapped land on battlefield +1/+1 counters
+  activated {2}{R}, remove 1 +1/+1 counter from this: target land becomes 4/4 red Elemental creature until end of turn
+}

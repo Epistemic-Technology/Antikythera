@@ -1,0 +1,7 @@
+card "Maraxus of Keld" {
+  oracle_id af4b67c5-53dc-4e4d-9ec4-fa51cc3cd49a
+  cost {4}{R}{R}
+  type Legendary Creature — Human Warrior
+  short_name "Maraxus"
+  static this: cda pt count andlist untapped artifact, creature, or land you control
+}

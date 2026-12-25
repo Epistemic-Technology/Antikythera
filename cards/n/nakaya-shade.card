@@ -1,0 +1,7 @@
+card "Nakaya Shade" {
+  oracle_id ce969713-fdaa-4c31-b164-76a9b0b9ff81
+  cost {1}{B}
+  type Creature — Shade
+  pt 1/1
+  activated {B}: this gets +1/+1 until end of turn unless any player pays {2}
+}

@@ -1,0 +1,9 @@
+card "Vish Kal, Blood Arbiter" {
+  oracle_id ba3bfe0c-2bd6-469c-802c-440b7caf7fb5
+  cost {4}{W}{B}{B}
+  type Legendary Creature — Vampire
+  pt 5/5
+  keywords flying, lifelink
+  activated sacrifice a creature: put count where power of the sacrificed creature +1/+1 counters on this
+  activated remove all +1/+1 counters from this: target creature gets -1/-1 count each +1/+1 counters removed this way until end of turn
+}

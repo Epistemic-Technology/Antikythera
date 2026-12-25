@@ -3,5 +3,5 @@ card "Consuming Vapors" {
   cost {3}{B}
   type Sorcery
   keywords rebound
-  spell: target player sacrifices 1 creature; you gain count equal toughness of that target 1 life
+  spell: target player sacrifices 1 creature; you gain count equal toughness of that sacrificed creature life
 }

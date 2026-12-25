@@ -1,0 +1,6 @@
+card "Armistice" {
+  oracle_id da103316-2a85-4de9-8531-ac2cd2859d6f
+  cost {2}{W}
+  type Enchantment
+  activated {3}{W}{W}: you draw 1 card and target opponent gains 3 life
+}

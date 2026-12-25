@@ -1,0 +1,10 @@
+card "Lieutenant Hikaru Sulu" {
+  oracle_id 565cfa73-8c6b-4296-bcb8-388de8c960ff
+  cost {2}{G}
+  type Legendary Creature — Human Pilot
+  pt 3/3
+  short_name "Lieutenant Sulu"
+  pronoun he
+  triggered whenever this becomes tapped: this explores
+  activated {2}{U}: target creature can't be blocked this turn
+}

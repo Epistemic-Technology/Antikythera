@@ -1,0 +1,8 @@
+card "Varina, Lich Queen" {
+  oracle_id 9859fbca-60c3-4a57-a377-51b56f03894f
+  cost {1}{W}{U}{B}
+  type Legendary Creature — Zombie Wizard
+  pt 4/4
+  triggered whenever you attack with one or more Zombie: draw that much cards, then discard that much cards; you gain that much life
+  activated {2}, exile 2 cards from graveyard: create 1 tapped "2/2 black Zombie creature"
+}

@@ -1,0 +1,7 @@
+card "Exploding Barrel" {
+  oracle_id 82800275-1edf-4aa0-af9e-59dea82d7c6a
+  cost {3}
+  type Artifact
+  activated {T}: add any; put 1 pressure counter on this
+  activated {8}, {T}, sacrifice this, reduced {1} each pressure counter on this, sorcery: it deals 20 damage to target creature
+}

@@ -1,0 +1,14 @@
+card "Spiked Corridor // Torture Pit" {
+  oracle_id e49b902f-a556-4dab-8928-93caf0a3f609
+  layout split
+  face "Spiked Corridor" {
+    cost {3}{R}
+    type Enchantment — Room
+    triggered when you unlock this door: create 3 "1/1 red Devil creature that pings"
+  }
+  face "Torture Pit" {
+    cost {3}{R}
+    type Enchantment — Room
+    replace noncombat damage from permanent you control to each opponent: plus 2
+  }
+}

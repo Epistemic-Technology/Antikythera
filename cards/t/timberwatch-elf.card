@@ -3,5 +3,5 @@ card "Timberwatch Elf" {
   cost {2}{G}
   type Creature — Elf
   pt 1/2
-  activated {T}: target creature gets +1/+1 count where Elves on battlefield
+  activated {T}: target creature gets +1/+1 count where Elf on battlefield
 }

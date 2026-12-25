@@ -1,0 +1,7 @@
+card "Sister Hospitaller" {
+  oracle_id 06c39c1c-0e34-4ef0-bd06-23245cb9cc59
+  cost {4}{W}{B}
+  type Creature — Human Cleric
+  pt 3/2
+  label "Medicus Ministorum" triggered when this enters: return target creature card from your graveyard to battlefield; you gain count equal mana value of it life
+}

@@ -1,0 +1,7 @@
+card "Viseling" {
+  oracle_id 05b9dccb-2364-4bca-a12e-8cb54a3f3a0b
+  cost {4}
+  type Artifact Creature — Phyrexian Construct
+  pt 2/2
+  triggered at beginning of each opponent's upkeep: this deals count where their hand minus 4 damage to that player
+}

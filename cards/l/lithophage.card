@@ -1,0 +1,7 @@
+card "Lithophage" {
+  oracle_id b4eb3d7e-a234-4ed5-8611-fcb818686fcf
+  cost {3}{R}{R}
+  type Creature — Insect
+  pt 7/7
+  triggered at beginning of your upkeep: sacrifice this unless you sacrifice 1 Mountain chosen
+}

@@ -1,0 +1,9 @@
+card "Bloodroot Apothecary" {
+  oracle_id 09ecb8df-2a17-4e5a-814c-474bce54794d
+  cost {2}{G}
+  type Creature — Squirrel Druid
+  pt 3/3
+  toxic 2
+  triggered when this enters: you and target opponent each create a "Treasure"
+  triggered whenever an opponent sacrifices a noncreature token: that player gets 2 poison counters
+}

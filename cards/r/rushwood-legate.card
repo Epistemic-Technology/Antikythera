@@ -1,0 +1,7 @@
+card "Rushwood Legate" {
+  oracle_id f3623759-bf3a-4846-9ef7-1b732ad4355f
+  cost {2}{G}
+  type Creature — Dryad
+  pt 2/1
+  alternative cost if opponent controls Island and you control Forest
+}

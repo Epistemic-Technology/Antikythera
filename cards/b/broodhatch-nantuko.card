@@ -1,0 +1,8 @@
+card "Broodhatch Nantuko" {
+  oracle_id b0a54050-3493-4ff6-8eca-e43b92c1f3d3
+  cost {1}{G}
+  type Creature — Insect Druid
+  pt 1/1
+  triggered whenever this is dealt damage: you may create that much "1/1 green Insect creature"
+  morph {2}{G}
+}

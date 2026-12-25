@@ -1,0 +1,7 @@
+card "Phyrexian Delver" {
+  oracle_id a13cbac0-4c76-4970-b61e-5f4e020ee95c
+  cost {3}{B}{B}
+  type Creature — Phyrexian Zombie
+  pt 3/2
+  triggered when this enters: return target creature card from your graveyard to battlefield; you lose count equal mana value of that card life
+}

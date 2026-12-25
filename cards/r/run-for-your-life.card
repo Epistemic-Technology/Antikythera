@@ -1,0 +1,7 @@
+card "Run for Your Life" {
+  oracle_id c95bedcc-911f-4c0f-a148-1cf5787e82bd
+  cost {U}{R}
+  type Instant
+  spell: 1 to 2 target creature each gains haste; they gain ability { can't be blocked except by creature with haste } until end of turn
+  escape {2}{U}{R} exile 4
+}

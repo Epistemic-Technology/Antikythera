@@ -1,0 +1,7 @@
+card "Crag Saurian" {
+  oracle_id 7779e3be-5c3d-454f-88c1-9c0a97ebff09
+  cost {R}{R}{R}
+  type Creature — Lizard
+  pt 4/4
+  triggered whenever source deals damage to this: controller of that source gains control of this
+}

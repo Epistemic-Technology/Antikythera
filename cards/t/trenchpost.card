@@ -1,0 +1,6 @@
+card "Trenchpost" {
+  oracle_id 42f1ccb8-eda0-4828-ac07-82d4e950d7e1
+  type Land — Locus
+  activated {T}: add {C}
+  activated {3}, {T}: target player mills count each Locus you control cards
+}

@@ -1,0 +1,9 @@
+card "Brilliant Wings" {
+  oracle_id ed06b85a-e85f-47c4-ba90-1664e69a338f
+  cost {1}{W}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature you control
+  static enchanted creature: has flying, hexproof
+  triggered whenever creature you control enters: you may pay {1}; if you do, attach this to that creature
+}

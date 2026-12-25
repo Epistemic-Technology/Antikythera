@@ -1,0 +1,10 @@
+card "Baloth Prime" {
+  oracle_id dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16
+  cost {3}{G}
+  type Creature — Beast
+  pt 10/10
+  enters tapped
+  enters with 6 stun counters
+  triggered whenever you sacrifice a land: create 1 tapped "4/4 green Beast creature" and untap this
+  activated {4}, sacrifice a land: you gain 2 life
+}

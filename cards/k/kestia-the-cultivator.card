@@ -5,5 +5,5 @@ card "Kestia, the Cultivator" {
   pt 4/4
   bestow {3}{G}{W}{U}
   static enchanted: +4/+4
-  triggered whenever enchanted creature or enchantment creature you control attacks: draw 1 cards
+  triggered whenever creature you control with aura or enchantment creature you control attacks: draw 1 cards
 }

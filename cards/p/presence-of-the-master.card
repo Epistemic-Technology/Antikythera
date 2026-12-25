@@ -1,0 +1,6 @@
+card "Presence of the Master" {
+  oracle_id e1aad679-93ec-420e-881b-35ebc99763a2
+  cost {3}{W}
+  type Enchantment
+  triggered whenever a player casts enchantment spell: counter it
+}

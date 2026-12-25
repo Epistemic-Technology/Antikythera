@@ -1,0 +1,10 @@
+card "Hexavus" {
+  oracle_id ba48a1a6-a53f-4e7e-881a-472637a3a007
+  cost {6}
+  type Artifact Creature — Construct
+  pt 0/0
+  keywords flying
+  enters with 6 +1/+1 counters
+  activated {1}, remove 1 +1/+1 counter from this: put 1 flying counter on another target creature
+  activated {1}, remove 1 counter from a other creature you control: put 1 +1/+1 counter on this
+}

@@ -1,0 +1,7 @@
+card "Stone Idol Generator" {
+  oracle_id 411c3636-a5b3-42fa-8020-ceacf581a4f3
+  cost {5}
+  type Artifact
+  triggered whenever a creature you control attacks: you get 1 energy
+  activated {T}, pay 6 energy, sorcery: create 1 "6/12 colorless Construct artifact creature with trample"
+}

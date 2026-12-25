@@ -1,0 +1,6 @@
+card "Sandals of Abdallah" {
+  oracle_id ff77074f-48ef-4c01-8ede-4e9be3e483f4
+  cost {4}
+  type Artifact
+  activated {2}, {T}: target creature gains islandwalk until end of turn; delayed target 1: { when that creature dies this turn, destroy this }
+}

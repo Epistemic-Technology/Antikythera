@@ -1,0 +1,7 @@
+card "Chronatog" {
+  oracle_id bb300e38-32d7-4152-9a82-88d43af99f19
+  cost {1}{U}
+  type Creature — Atog
+  pt 1/2
+  activated {0}, once each turn: this gets +3/+3 until end of turn; you skip next turn
+}

@@ -1,0 +1,7 @@
+card "Chaos Shrine's Black Crystal" {
+  oracle_id b1ffba56-1c1b-44a5-ad8c-097c417ab276
+  cost {3}{B}
+  type Legendary Artifact
+  triggered whenever nontoken creature you control dies: exile it
+  triggered at beginning of your upkeep step: you may put 1 creature card exiled with this onto battlefield under your control with 1 finality counter
+}

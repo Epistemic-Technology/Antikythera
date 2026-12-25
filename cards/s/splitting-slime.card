@@ -1,0 +1,8 @@
+card "Splitting Slime" {
+  oracle_id c2153f2b-4a9f-40b6-8862-0e4143686c8c
+  cost {3}{G}{G}
+  type Creature — Ooze
+  pt 3/3
+  activated {4}{G}{G}: monstrosity 3
+  triggered when this becomes monstrous: create token copy of this creature
+}

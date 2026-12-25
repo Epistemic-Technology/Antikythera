@@ -1,0 +1,7 @@
+card "Barishi" {
+  oracle_id ffa93a79-7a10-4331-91de-eabbc4fee17e
+  cost {2}{G}{G}
+  type Creature — Elemental
+  pt 4/3
+  triggered when this dies: exile it then shuffle all creature card from graveyard into library
+}

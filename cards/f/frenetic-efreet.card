@@ -1,0 +1,8 @@
+card "Frenetic Efreet" {
+  oracle_id c21d3360-8be0-477e-a592-7e64a76570d3
+  cost {1}{U}{R}
+  type Creature — Efreet
+  pt 2/1
+  keywords flying
+  activated {0}: flip coin; if you win the flip, this phases out; if you lose the flip, sacrifice this creature
+}

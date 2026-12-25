@@ -1,0 +1,6 @@
+card "Darkest Hour" {
+  oracle_id 5667376e-e59c-4b17-b096-5d92cdfe3db1
+  cost {B}
+  type Enchantment
+  static creature: set color black
+}

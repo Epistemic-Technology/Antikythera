@@ -1,0 +1,5 @@
+card "Turbulent Springs" {
+  oracle_id 9aef7510-9f06-4939-8cae-f71330d1105e
+  type Land — Island Mountain
+  enters tapped unless your opponents control 8 land
+}

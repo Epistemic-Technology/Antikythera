@@ -4,5 +4,5 @@ card "Somnophore" {
   type Creature — Illusion
   pt 2/2
   keywords flying
-  triggered whenever this deals damage to player: tap target creature that player controls; that creature gains doesn't untap for as long as this remains
+  triggered whenever this deals damage to player: tap target creature that player controls; that target 1 gains doesn't untap for as long as this remains
 }

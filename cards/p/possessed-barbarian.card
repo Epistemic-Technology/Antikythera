@@ -1,0 +1,8 @@
+card "Possessed Barbarian" {
+  oracle_id ee51365b-9f36-44a7-8706-ae5b2f86bd29
+  cost {2}{R}{R}
+  type Creature — Human Barbarian Horror
+  pt 3/3
+  keywords first strike
+  label "Threshold" static as long as 7 cards in your graveyard, this: +1/+1, set color black, has ability { activated {2}{B}, {T}: destroy target red creature }
+}

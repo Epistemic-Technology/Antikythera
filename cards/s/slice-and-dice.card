@@ -1,0 +1,8 @@
+card "Slice and Dice" {
+  oracle_id 463fc961-d34e-4f40-b383-5b78a0fcb5c8
+  cost {4}{R}{R}
+  type Sorcery
+  spell: deal 4 damage to each creature
+  cycling {2}{R}
+  triggered when you cycle this: you may deal 1 damage to each creature
+}

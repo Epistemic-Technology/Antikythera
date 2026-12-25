@@ -1,0 +1,7 @@
+card "Earthlink" {
+  oracle_id c6e4a5c6-3c9b-49d5-8288-1be46be657dc
+  cost {3}{B}{R}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: sacrifice this unless you pay {2}
+  triggered whenever creature dies: controller of that creature sacrifices 1 land
+}

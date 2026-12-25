@@ -1,0 +1,8 @@
+card "Kurbis, Harvest Celebrant" {
+  oracle_id 991fab9c-8554-4e64-a933-6cc2ffa4edb1
+  cost {X}{G}{G}
+  type Legendary Creature — Treefolk
+  pt 0/0
+  enters with count equal mana spent +1/+1 counters
+  activated remove a +1/+1 counter from this: prevent all damage this turn to another target creature with +1/+1 counter
+}

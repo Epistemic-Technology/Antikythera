@@ -1,0 +1,6 @@
+card "Covetous Elegy" {
+  oracle_id dd69ef80-d30c-4b15-aec8-4154dc20cb25
+  cost {4}{W}{B}
+  type Sorcery
+  spell: each player chooses up to 2 creature they control, then sacrifices the rest; then you create count each creature your opponents control tapped "Treasure"
+}

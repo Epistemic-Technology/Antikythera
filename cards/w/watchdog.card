@@ -1,0 +1,8 @@
+card "Watchdog" {
+  oracle_id 6a951d2d-fc5a-4f41-bd77-3e301b76cf47
+  cost {3}
+  type Artifact Creature — Dog
+  pt 1/2
+  keywords blocks each combat if able
+  static as long as this is untapped, all creature that's attacking you: -1/-0
+}

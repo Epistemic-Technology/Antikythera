@@ -1,0 +1,9 @@
+card "Phelddagrif" {
+  oracle_id d0e99535-0ea0-4aa5-99f5-6c5255b27c38
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Phelddagrif
+  pt 4/4
+  activated {G}: this gains trample until end of turn; target opponent creates 1 "1/1 green Hippo creature"
+  activated {W}: this gains flying until end of turn; target opponent gains 2 life
+  activated {U}: return this to owner's hand; target opponent may draw 1 card
+}

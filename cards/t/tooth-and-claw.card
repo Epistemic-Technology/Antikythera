@@ -1,0 +1,6 @@
+card "Tooth and Claw" {
+  oracle_id 587368eb-068c-44a3-ba8c-5ad0f59f880f
+  cost {3}{R}
+  type Enchantment
+  activated sacrifice 2 creature: create 1 "3/1 red Beast creature named Carnivore"
+}

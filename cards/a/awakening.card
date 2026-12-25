@@ -1,0 +1,6 @@
+card "Awakening" {
+  oracle_id 5563427d-ffdc-4bea-ad7d-1605894b8a6c
+  cost {2}{G}{G}
+  type Enchantment
+  triggered at beginning of every upkeep: untap all andlist creature or land
+}

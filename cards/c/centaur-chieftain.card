@@ -1,0 +1,8 @@
+card "Centaur Chieftain" {
+  oracle_id 3010ff0c-8ee6-4df3-96c1-a58096586469
+  cost {3}{G}
+  type Creature — Centaur
+  pt 3/3
+  keywords haste
+  label "Threshold" static as long as 7 cards in your graveyard, this: has ability { triggered when this enters: each creature you control gets +1/+1 and gains trample until end of turn }
+}

@@ -1,0 +1,6 @@
+card "Raised by Giants" {
+  oracle_id 1682cf24-17a3-49ad-8b6f-9b7f13ebf53c
+  cost {5}{G}
+  type Legendary Enchantment — Background
+  static plural commander creature you own: base 10/10, add subtype Giant
+}

@@ -1,0 +1,6 @@
+card "Compost" {
+  oracle_id 4681bcc2-8a46-44cd-8b04-6ab140904dea
+  cost {1}{G}
+  type Enchantment
+  triggered whenever a black card is put into an opponent's graveyard from anywhere: you may draw 1 card
+}

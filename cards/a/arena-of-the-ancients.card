@@ -1,0 +1,7 @@
+card "Arena of the Ancients" {
+  oracle_id 12584f75-77c1-4b6b-ae9d-1882792b6b94
+  cost {3}
+  type Artifact
+  static legendary creature: has doesn't untap during its controller's untap step
+  triggered when this enters: tap all legendary creature
+}

@@ -1,0 +1,8 @@
+card "Ant-Man, Elusive Avenger" {
+  oracle_id f334087a-deda-4e9e-ab58-68f7e226d7ce
+  cost {1}{U}{R}
+  type Legendary Creature — Human Rogue Hero
+  pt 1/2
+  can't be blocked by creature with greater power
+  triggered whenever this deals combat damage to a player: create that much "Treasure"
+}

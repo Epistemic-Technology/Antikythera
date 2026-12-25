@@ -1,0 +1,6 @@
+card "Death Wish" {
+  oracle_id ff0ca1a4-da67-407c-a5c0-998a35eb7d8d
+  cost {1}{B}{B}
+  type Sorcery
+  spell: you may wish; you lose half life; exile this
+}

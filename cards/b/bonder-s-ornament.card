@@ -3,5 +3,5 @@ card "Bonder's Ornament" {
   cost {3}
   type Artifact
   mana any
-  activated {4}, {T}: each player who controls a permanent named this draws 1 cards
+  activated {4}, {T}: each player who controls a permanent named "Bonder's Ornament" draws 1 card
 }

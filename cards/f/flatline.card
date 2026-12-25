@@ -1,0 +1,6 @@
+card "Flatline" {
+  oracle_id d9c4a3ca-b966-4fd0-b189-ffbcbfb412b1
+  cost {2}{U}
+  type Instant
+  spell: each creature your opponents control has base power and toughness 0/1 until end of turn
+}

@@ -1,0 +1,9 @@
+card "Benevolent Hydra" {
+  oracle_id 01dbf1bc-ca62-4fb6-959c-ef7c0dc03bb0
+  cost {X}{G}{G}
+  type Creature — Hydra
+  pt 1/1
+  enters with X +1/+1 counters
+  replace +1/+1 counters put on other creature you control: plus one
+  activated {T}, remove 1 +1/+1 counter from this: put 1 +1/+1 counter on another target creature you control
+}

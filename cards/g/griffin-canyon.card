@@ -1,0 +1,6 @@
+card "Griffin Canyon" {
+  oracle_id ba642c8b-9ade-4501-8393-672fd53d4955
+  type Land
+  activated {T}: add {C}
+  activated {T}: untap target Griffin; if target 1 is creature, it gets +1/+1 until end of turn
+}

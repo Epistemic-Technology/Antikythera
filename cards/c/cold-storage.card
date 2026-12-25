@@ -1,0 +1,7 @@
+card "Cold Storage" {
+  oracle_id e23bf6bd-bc97-425d-902a-c6b606e82b65
+  cost {4}
+  type Artifact
+  activated {3}: exile target creature you control
+  activated sacrifice this: return each creature card exiled with this to battlefield under your control
+}

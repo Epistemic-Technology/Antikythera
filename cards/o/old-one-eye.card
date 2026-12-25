@@ -6,5 +6,5 @@ card "Old One Eye" {
   keywords trample
   static other creature you control: has trample
   triggered when this enters: create 1 "5/5 green Tyranid creature"
-  label "Fast Healing" triggered from graveyard at beginning of your first main: you may discard 2 cards; if you do, return this to hand
+  label "Fast Healing" triggered from graveyard at beginning of your first main: you may discard 2 cards chosen; if you do, return this to hand
 }

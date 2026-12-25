@@ -1,0 +1,6 @@
+card "Family's Favor" {
+  oracle_id 7f5bebfd-faf3-485f-b906-aa96d621d499
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you attack: put 1 shield counter on target attacking creature; until end of turn, it gains ability { triggered whenever this deals combat damage to a player: remove 1 shield counter from this; if you do, draw 1 card }
+}

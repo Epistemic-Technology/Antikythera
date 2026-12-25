@@ -1,0 +1,7 @@
+card "Kongming's Contraptions" {
+  oracle_id c3327ffe-f47f-4f5b-b929-a7706ef4932d
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 2/4
+  activated {T}, during declare attackers if attacked: deal 2 damage to target attacking creature
+}

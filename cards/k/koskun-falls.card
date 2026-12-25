@@ -1,0 +1,7 @@
+card "Koskun Falls" {
+  oracle_id a9b9e798-debc-4f2c-9770-e16f670082f7
+  cost {2}{B}{B}
+  type World Enchantment
+  triggered at beginning of your upkeep: sacrifice this unless you tap 1 untapped creature you control chosen
+  tax attacking you {2}
+}
