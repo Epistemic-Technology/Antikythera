@@ -1443,12 +1443,47 @@ impl GameState {
         // "If you don't, ..." (Kellan, the Kid) sees whether one will be
         // cast.
         ctx.did = !chosen.is_empty();
+        if exile && more.exile_instants {
+            self.exile_instants_cast(p, &chosen);
+        }
         if riding && let Some(e) = self.exile_casts.as_mut() {
             // Only the cards that will be cast keep theirs.
             let pending = &e.pending;
             e.effect_riders
                 .retain(|r| pending.iter().any(|q| q.0 == r.0 && q.1 == r.1));
         }
+    }
+
+    /// "If an instant or sorcery spell cast this way would be put into a
+    /// graveyard, exile it instead": each of the `cards` `p` is about to
+    /// cast is judged as the spell it is cast as, an adventurer card's
+    /// Adventure being an instant or sorcery (CR 715.3b).
+    #[cold]
+    fn exile_instants_cast(&mut self, p: PlayerId, cards: &[ObjId]) {
+        let Some(mut e) = self.exile_casts.take() else {
+            return;
+        };
+        for card in cards {
+            let face = e
+                .transformed
+                .iter()
+                .find(|(c, _)| c == card)
+                .map_or(self.objects[*card].def, |(_, f)| *f);
+            let t = self.pool.get(face).types;
+            let instant = t.contains(crate::card::CardType::Instant)
+                || t.contains(crate::card::CardType::Sorcery);
+            for r in &mut e.effect_riders {
+                if r.0 == p && r.1 == *card {
+                    r.2.exile = instant;
+                }
+            }
+            for q in &mut e.pending {
+                if q.1 == *card && q.2 == AltCast::FreeExile && !instant {
+                    q.2 = AltCast::Free;
+                }
+            }
+        }
+        self.exile_casts = Some(e);
     }
 
     /// `Effect::CastAmong` (CR 608.2g): the cards it may cast are offered
