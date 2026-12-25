@@ -201,6 +201,11 @@ impl GameState {
                     self.create_token(d, p);
                 }
             }
+            // The Army has entered, a 0/0, before the counters are put on
+            // it (Mentor of the Meek sees its power; CR 701.47a).
+            if !self.held_keep {
+                self.release_enters();
+            }
             found = armies(self);
         }
         // CR 701.47a: "Choose an Army creature you control."
@@ -267,6 +272,11 @@ impl GameState {
                         target = Some(new);
                     }
                 }
+            }
+            // It has entered before the counters are put on it (CR
+            // 701.71a).
+            if !self.held_keep {
+                self.release_enters();
             }
         }
         if let Some(id) = target {
