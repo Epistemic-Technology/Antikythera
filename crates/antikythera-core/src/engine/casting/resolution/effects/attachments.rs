@@ -170,13 +170,17 @@ impl GameState {
                     .battlefield
                     .iter()
                     .copied()
-                    .filter(|h| *h != was && self.is_creature_on_battlefield(*h))
+                    .filter(|h| {
+                        // One creature they can all be attached to; with
+                        // none, they all stay unattached (its rulings).
+                        *h != was
+                            && self.is_creature_on_battlefield(*h)
+                            && things.iter().all(|a| self.could_attach(*a, *h))
+                    })
                     .collect();
                 if let Some(h) = self.pick_from(me, &hosts) {
                     for a in things {
-                        if self.could_attach(a, h) {
-                            self.attach(a, h);
-                        }
+                        self.attach(a, h);
                     }
                 }
             }
@@ -416,7 +420,7 @@ impl GameState {
     }
 
     /// Whether the Aura or Equipment `a` could be attached to `host` (CR
-    /// 701.3b); `attach` itself asks an Equipment's other questions.
+    /// 701.3b).
     fn could_attach(&self, a: ObjId, host: ObjId) -> bool {
         let aura = self
             .characteristics(a)
@@ -424,7 +428,7 @@ impl GameState {
         if aura {
             self.aura_could_enchant(a, host, self.objects[a].controller)
         } else {
-            !self.protected_attachment(a, host)
+            a != host && self.equipment_could_attach(a, host)
         }
     }
 
