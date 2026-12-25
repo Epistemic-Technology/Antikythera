@@ -1007,10 +1007,11 @@ impl GameState {
     /// comes back.
     fn permission_over(&self, ctx: &EffectCtx, until: crate::card::PlayUntil) -> bool {
         until == crate::card::PlayUntil::WhileYouControlSource
-            && !self
-                .objects
-                .get(ctx.source)
-                .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == ctx.controller)
+            && (self.source_broke_since(ctx, |how| how == crate::state::SourceBroke::Lost)
+                || !self
+                    .objects
+                    .get(ctx.source)
+                    .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == ctx.controller))
     }
 
     /// The game as it will be once `resolving`'s ability has left the stack

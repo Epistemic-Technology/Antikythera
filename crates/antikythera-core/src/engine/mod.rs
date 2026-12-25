@@ -757,6 +757,8 @@ impl GameState {
             splices: Vec::new(),
             goads: Vec::new(),
             drawn_this_turn: smallvec::SmallVec::new(),
+            source_broke: Vec::new(),
+            control_changes: Vec::new(),
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
@@ -2769,7 +2771,10 @@ impl GameState {
                             self.set_legal(set, false) && !self.attacks_alone_illegally(set)
                         })
                         .filter(|set| self.attack_set_affordable(set))
-                        .filter(|set| self.linked_attackers(set, &eligible).is_empty())
+                        .filter(|set| {
+                            self.linked_attackers(set, &eligible).is_empty()
+                                && !self.linked_attacker_displaced(set, &eligible)
+                        })
                         .map(Choice::Attackers)
                         .collect();
                     // The creatures that must attack can't all (no legal
@@ -4111,7 +4116,8 @@ impl GameState {
 
     /// The players who goaded `creature` (CR 701.15a): by an effect, or
     /// by the static ability of a permanent attached to it ("enchanted
-    /// creature is goaded").
+    /// creature is goaded"), and those an effect says it doesn't attack if
+    /// able without goading it.
     fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
@@ -4119,6 +4125,13 @@ impl GameState {
             .filter(|(g, _)| *g == creature)
             .map(|(_, by)| *by)
             .collect();
+        // "attacks a player other than you if able" (Maximum Carnage).
+        out.extend(
+            self.attack_demands
+                .iter()
+                .filter(|d| d.creature.is_none() && d.group == crate::state::DemandGroup::Everyones)
+                .map(|d| d.by),
+        );
         for id in &self.battlefield {
             let o = &self.objects[*id];
             if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
@@ -6468,6 +6481,7 @@ impl GameState {
             self.saddled.clear();
             self.crewed.clear();
             self.drawn_this_turn.clear();
+            self.control_changes.clear();
             self.turn_started_at = self.next_timestamp;
             self.record_turn_start_hands();
             self.turn_number += 1;

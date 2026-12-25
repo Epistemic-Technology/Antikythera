@@ -12489,6 +12489,7 @@ impl GameState {
                     && (id == o
                         || self.moved_this_way(id)
                         || !(ctx.entered_left
+                            || ctx.cast_left
                             || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
@@ -14764,6 +14765,20 @@ impl GameState {
                 .get(ctx.source)
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         };
+        // CR 611.2b: over before the effect began, even if the source is
+        // tapped or controlled again by now (Rubinia Soulsinger's ruling).
+        {
+            use crate::card::Lasting as L;
+            use crate::state::SourceBroke as B;
+            if self.source_broke_since(ctx, |how| match lasting {
+                L::SourceTapped => how == B::Untapped,
+                L::YouControlSource => how == B::Lost,
+                L::SourceTappedControlled => true,
+                _ => false,
+            }) {
+                return;
+            }
+        }
         match lasting {
             crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves
                 if !source_ok() =>

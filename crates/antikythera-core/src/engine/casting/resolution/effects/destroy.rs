@@ -13,13 +13,7 @@ impl GameState {
     /// `Effect::Destroy`.
     pub(in crate::engine::casting) fn destroy_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         let ts = self.recipients(ctx, to);
-        let together = self.begin_together(ts.len());
-        for t in ts {
-            if let Some(id) = on_battlefield(self, t) {
-                self.destroy(id);
-            }
-        }
-        self.end_together(together);
+        self.destroy_together(ts.iter().filter_map(Target::object), true);
     }
 
     /// `Effect::Regenerate`.
@@ -38,13 +32,7 @@ impl GameState {
         to: Recipient,
     ) {
         let ts = self.recipients(ctx, to);
-        let together = self.begin_together(ts.len());
-        for t in ts {
-            if let Some(id) = on_battlefield(self, t) {
-                self.destroy_with(id, false);
-            }
-        }
-        self.end_together(together);
+        self.destroy_together(ts.iter().filter_map(Target::object), false);
     }
 
     /// `Effect::CantBeRegenerated`.
@@ -237,7 +225,8 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
     ) {
-        let ts = self.sacrificed_by(ctx, what);
+        let mut ts = self.sacrificed_by(ctx, what);
+        ts.retain(|t| t.object().is_some_and(|id| self.can_be_sacrificed(id)));
         let together = self.begin_together(ts.len());
         let mut any = false;
         for t in ts {
@@ -336,7 +325,8 @@ impl GameState {
             DecisionKind::ChooseOption { def },
             vec![Choice::Mode(0), Choice::Mode(1)],
         );
-        let chosen = if k == 0 { first } else { second };
+        let mut chosen = if k == 0 { first } else { second };
+        chosen.retain(|id| self.can_be_sacrificed(*id));
         let together = self.begin_together(chosen.len());
         for id in chosen {
             if self
@@ -375,6 +365,7 @@ impl GameState {
             }
             kept += 1;
         }
+        rest.retain(|id| self.can_be_sacrificed(*id));
         let together = self.begin_together(rest.len());
         for id in rest {
             if self

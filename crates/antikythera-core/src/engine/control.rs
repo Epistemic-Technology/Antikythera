@@ -134,6 +134,8 @@ impl GameState {
             }
             let from = o.controller;
             o.controller = to;
+            self.control_changes
+                .push((id, from, o.controlled_since_turn_start, to));
             // CR 302.6: not controlled continuously since the new
             // controller's turn began.
             o.controlled_since_turn_start = false;
@@ -143,6 +145,9 @@ impl GameState {
             // the permanent it becomes".
             if o.alt == crate::state::AltCast::Suspend {
                 o.alt = crate::state::AltCast::None;
+            }
+            if !self.stack.is_empty() {
+                self.note_source_broke(id, crate::state::SourceBroke::Lost, Some(from));
             }
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);

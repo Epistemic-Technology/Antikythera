@@ -2436,7 +2436,7 @@ impl GameState {
         (seen, card)
     }
 
-    pub(super) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
+    pub(in crate::engine) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
         self.objects.get(id).is_some_and(|o| o.zone == zone)
     }
 

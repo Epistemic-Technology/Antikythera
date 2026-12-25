@@ -1153,6 +1153,56 @@ impl GameState {
     /// you control attack if able", Viashino Bey) and that `set` leaves
     /// out: none if they can't join it, or must pay to attack.
     pub(super) fn linked_attackers(&self, set: &[ObjId], eligible: &[ObjId]) -> Vec<ObjId> {
+        let mut also = self.called_along(set, eligible);
+        also.retain(|id| !set.contains(id) && self.attacks_free(*id, None));
+        // A creature a restriction keeps out isn't able to attack with the
+        // others.
+        also.retain(|id| {
+            let mut with = set.to_vec();
+            with.push(*id);
+            self.set_legal(&with, false) && !self.attacks_alone_illegally(&with)
+        });
+        also
+    }
+
+    /// Whether a creature that should attack along with `set` (CR 508.1d)
+    /// is kept out only by one nothing requires to attack: with "no more
+    /// than two creatures can attack each combat", Ekundu Cyclops has one of
+    /// the two places. A declaration with the one in the other's place obeys
+    /// a requirement more, so `set` isn't legal.
+    pub(super) fn linked_attacker_displaced(&self, set: &[ObjId], eligible: &[ObjId]) -> bool {
+        let also = self.called_along(set, eligible);
+        if also.iter().all(|id| set.contains(id)) {
+            return false;
+        }
+        let required = |id: ObjId| {
+            also.contains(&id)
+                || self.attack_demand(id).is_some()
+                || self
+                    .characteristics(id)
+                    .is_some_and(|c| c.has(Keyword::MustAttack))
+        };
+        also.iter()
+            .filter(|id| !set.contains(id) && self.attacks_free(**id, None))
+            .any(|out| {
+                (0..set.len()).filter(|i| !required(set[*i])).any(|i| {
+                    let mut with = set.to_vec();
+                    with[i] = *out;
+                    let still = self.called_along(&with, eligible);
+                    // The same requirements still bind, and are obeyed.
+                    also.iter()
+                        .filter(|id| *id == out || set.contains(id))
+                        .all(|id| still.contains(id))
+                        && self.set_legal(&with, false)
+                        && !self.attacks_alone_illegally(&with)
+                })
+            })
+    }
+
+    /// The creatures of `eligible` a "... also attacks if able" or "all
+    /// creatures you control attack if able" asks to attack because `set`
+    /// does, those already in `set` too.
+    fn called_along(&self, set: &[ObjId], eligible: &[ObjId]) -> Vec<ObjId> {
         use crate::card::AttackRequirement as R;
         if self.attack_rule_sources == 0 || set.is_empty() {
             return Vec::new();
@@ -1177,14 +1227,6 @@ impl GameState {
         }
         also.sort_unstable();
         also.dedup();
-        also.retain(|id| !set.contains(id) && self.attacks_free(*id, None));
-        // A creature a restriction keeps out isn't able to attack with the
-        // others.
-        also.retain(|id| {
-            let mut with = set.to_vec();
-            with.push(*id);
-            self.set_legal(&with, false) && !self.attacks_alone_illegally(&with)
-        });
         also
     }
 
