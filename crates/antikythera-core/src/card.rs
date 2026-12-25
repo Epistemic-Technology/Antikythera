@@ -1570,7 +1570,185 @@ impl<'a, T: Copy + Default, const N: usize> IntoIterator for &'a FixedVec<T, N> 
     }
 }
 
-pub type SubtypeSet = FixedVec<Subtype, 6>;
+/// The subtypes held in order in a `SubtypeSet`.
+const SUBTYPE_INLINE: usize = 6;
+
+/// The basic land types, for `SubtypeSet`'s overflow bits.
+static BASIC_LAND_TYPES: [Subtype; 5] =
+    [Subtype(0), Subtype(1), Subtype(2), Subtype(3), Subtype(4)];
+
+/// An object's subtypes, or a filter's: up to six in the order given, and
+/// with those full any of the five basic land types besides, one bit each
+/// in what would be padding ("Lands you control are every basic land type
+/// in addition to their other types", Leyline of the Guildpact, makes
+/// Urza's Tower a land of seven subtypes). So a basic land type always
+/// fits, and six other subtypes do. A seventh other one is dropped (with a
+/// debug assertion): ask `has_room` where an effect could add it.
+#[derive(Copy, Clone, Default, Eq, PartialEq, Hash)]
+pub struct SubtypeSet {
+    len: u8,
+    /// Bit `i`: `Subtype(i)`, a basic land type, that `items` had no room
+    /// for. Zero while `items` has room.
+    more: u8,
+    items: [Subtype; SUBTYPE_INLINE],
+}
+
+impl SubtypeSet {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn from_slice(items: &[Subtype]) -> Self {
+        items.iter().copied().collect()
+    }
+
+    #[inline]
+    fn inline(&self) -> &[Subtype] {
+        &self.items[..usize::from(self.len)]
+    }
+
+    pub fn push(&mut self, item: Subtype) {
+        let i = usize::from(self.len);
+        if i < SUBTYPE_INLINE {
+            self.items[i] = item;
+            self.len += 1;
+        } else {
+            self.push_full(item);
+        }
+    }
+
+    /// `push` with the six places taken: a basic land type, the new one or
+    /// one held already, goes to the overflow bits.
+    #[cold]
+    #[inline(never)]
+    fn push_full(&mut self, item: Subtype) {
+        if item.basic_color().is_some() {
+            self.more |= 1 << item.0;
+        } else if let Some(i) = self.items.iter().position(|s| s.basic_color().is_some()) {
+            self.more |= 1 << self.items[i].0;
+            self.items.copy_within(i + 1.., i);
+            self.items[SUBTYPE_INLINE - 1] = item;
+        } else {
+            debug_assert!(false, "SubtypeSet: a seventh subtype not a basic land type");
+        }
+    }
+
+    /// Whether `push(item)` would keep it.
+    pub fn has_room(&self, item: Subtype) -> bool {
+        usize::from(self.len) < SUBTYPE_INLINE
+            || item.basic_color().is_some()
+            || self.items.iter().any(|s| s.basic_color().is_some())
+    }
+
+    #[inline]
+    pub fn iter(&self) -> SubtypeIter<'_> {
+        SubtypeIter {
+            items: self.inline().iter(),
+            more: self.more,
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        usize::from(self.len) + self.more.count_ones() as usize
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    #[inline]
+    pub fn contains(&self, item: &Subtype) -> bool {
+        self.inline().contains(item)
+            || (self.more != 0 && item.0 < 5 && self.more & (1 << item.0) != 0)
+    }
+
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    pub fn retain(&mut self, mut keep: impl FnMut(&Subtype) -> bool) {
+        *self = self.iter().filter(|s| keep(s)).copied().collect();
+    }
+}
+
+/// A `SubtypeSet`'s subtypes: the ones held in order, then the overflow.
+#[derive(Clone)]
+pub struct SubtypeIter<'a> {
+    items: std::slice::Iter<'a, Subtype>,
+    more: u8,
+}
+
+impl<'a> Iterator for SubtypeIter<'a> {
+    type Item = &'a Subtype;
+
+    #[inline]
+    fn next(&mut self) -> Option<&'a Subtype> {
+        if let Some(s) = self.items.next() {
+            return Some(s);
+        }
+        if self.more == 0 {
+            return None;
+        }
+        let i = self.more.trailing_zeros() as usize;
+        self.more &= self.more - 1;
+        Some(&BASIC_LAND_TYPES[i])
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let n = self.items.len() + self.more.count_ones() as usize;
+        (n, Some(n))
+    }
+}
+
+impl ExactSizeIterator for SubtypeIter<'_> {}
+
+impl<'a> IntoIterator for &'a SubtypeSet {
+    type Item = &'a Subtype;
+    type IntoIter = SubtypeIter<'a>;
+    #[inline]
+    fn into_iter(self) -> SubtypeIter<'a> {
+        self.iter()
+    }
+}
+
+impl FromIterator<Subtype> for SubtypeSet {
+    fn from_iter<I: IntoIterator<Item = Subtype>>(iter: I) -> Self {
+        let mut v = Self::new();
+        for i in iter {
+            v.push(i);
+        }
+        v
+    }
+}
+
+impl fmt::Debug for SubtypeSet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list().entries(self).finish()
+    }
+}
+
+impl Serialize for SubtypeSet {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for SubtypeSet {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let items: Vec<Subtype> = Vec::deserialize(deserializer)?;
+        let mut v = Self::new();
+        for i in &items {
+            if !v.has_room(*i) {
+                return Err(serde::de::Error::custom(format!(
+                    "{} subtypes are more than a set holds",
+                    items.len()
+                )));
+            }
+            v.push(*i);
+        }
+        Ok(v)
+    }
+}
 
 /// Inline capacity of an `AbilitySet`.
 const ABILITY_INLINE: usize = 8;
@@ -21266,6 +21444,43 @@ pub(crate) fn test_pool() -> CardPool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Six subtypes in order, and the basic land types besides: a set of
+    /// seven or more keeps each of them, whichever came last.
+    #[test]
+    fn subtype_sets_hold_every_basic_land_type_besides_six() {
+        let others: Vec<Subtype> = (100..106).map(Subtype).collect();
+        let basics = Color::ALL.map(Subtype::basic);
+        let all = |v: &[Subtype]| {
+            let set = SubtypeSet::from_slice(v);
+            assert_eq!(set.len(), v.len());
+            assert_eq!(set.iter().count(), v.len());
+            assert!(v.iter().all(|s| set.contains(s)), "{set:?}");
+            set
+        };
+        let urza = all(&[&others[..2], &basics[..]].concat());
+        assert_eq!(
+            urza.iter().copied().collect::<Vec<_>>()[..3],
+            [others[0], others[1], basics[0]]
+        );
+        for set in [
+            all(&[&others[..], &basics[..]].concat()),
+            all(&[&basics[..], &others[..]].concat()),
+        ] {
+            assert!(!set.has_room(Subtype(106)));
+            let mut few = set;
+            few.retain(|s| !s.is_land_type());
+            assert_eq!(few.iter().copied().collect::<Vec<_>>(), others);
+            few = set;
+            few.retain(|s| s.is_land_type());
+            assert_eq!(
+                few,
+                SubtypeSet::from_slice(&few.iter().copied().collect::<Vec<_>>())
+            );
+            assert_eq!(few.len(), 5);
+            assert!(few.has_room(Subtype(106)));
+        }
+    }
 
     /// The names a player may choose come in name order, definitions that
     /// share a name under one rank in the order added, and a card added

@@ -1431,6 +1431,9 @@ impl GameState {
         }
         if old.kind == ObjKind::Token && to != Zone::Battlefield {
             self.stray_tokens.push(new);
+            // It ceases to exist at the next check, also when it never was
+            // on the battlefield (Hallowed Moonlight exiles it instead).
+            self.sba_touch();
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).graveyard_active() {
             if old.zone == Zone::Graveyard {
