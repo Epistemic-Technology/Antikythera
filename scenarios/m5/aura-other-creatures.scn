@@ -1,0 +1,43 @@
+# "each other creature you control" on an Aura: other than the enchanted
+# creature.
+
+scenario "Conclave's Blessing counts your other creatures, convoked" {
+  battlefield A: "Plains", "Grizzly Bears", 2 "Memnite", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Conclave's Blessing"
+  turn 1 A: cast "Conclave's Blessing" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 8
+}
+
+scenario "Bravado doesn't count the enchanted creature" {
+  battlefield A: "Bravado" on "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+# An opponent's creature isn't among yours: all of yours count.
+scenario "Bravado on an opponent's creature counts each of yours" {
+  battlefield A: "Mountain", "Mountain", "Hill Giant", "Memnite"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bravado"
+  turn 1 A: cast "Bravado" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Gleam of Authority counts the counters on your other creatures" {
+  battlefield A: "Gleam of Authority" on "Grizzly Bears", "Grizzly Bears" with 3 +1/+1, "Hill Giant" with 1 +1/+1
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 6 6
+}
+
+scenario "Vampirism: the others get -1/-1, the enchanted creature doesn't" {
+  battlefield A: "Vampirism" on "Grizzly Bears", "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  battlefield B: "Serra Angel"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 2 2
+  assert pt "Craw Wurm" 5 3
+  assert pt "Serra Angel" 4 4
+}
