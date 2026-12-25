@@ -24,9 +24,9 @@
 use super::{
     AbilityDef, CardDef, CardDest, CardPool, ChooseAct, Condition, CountExpr, CounterKind,
     CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
-    LibraryPlace, MOVE_ANY_NUMBER, Modification, NameSearch, PlayerStaticKind, PlayerTest,
-    Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
-    SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
+    LibraryPlace, MOVE_ANY_NUMBER, Modification, PlayerStaticKind, PlayerTest, Recipient,
+    Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind, SpentUse,
+    StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
 };
 
 /// What one effect is, by itself: not what the effects inside it are.
@@ -209,12 +209,15 @@ impl Effect {
             Effect::MoveCounters { kind, count, .. } => F::ASKS.when(
                 matches!(count, Some(MOVE_ANY_NUMBER)) || (kind.is_none() && count.is_some()),
             ),
-            // "any number of" / "up to four" cards with a name: which the
-            // searcher finds (CR 701.19b).
-            Effect::ExileSameName { any, .. } => F::ASKS.when(*any),
-            Effect::ExileChosenName { limit, .. } => {
-                F::ASKS.when(matches!(limit, NameSearch::AnyNumber | NameSearch::UpTo(_)))
-            }
+            // Cards with a name in a hidden zone: which the searcher finds
+            // (CR 701.23b). A revealed hand isn't searched.
+            Effect::ExileSameName {
+                any,
+                hand,
+                hand_graveyard,
+                ..
+            } => F::ASKS.when(*any || !(*hand || *hand_graveyard)),
+            Effect::ExileChosenName { .. } => F::ASKS,
             Effect::Counter { dest, .. } => {
                 F::ASKS.when(matches!(dest, CounteredTo::LibraryTopOrBottom))
             }
