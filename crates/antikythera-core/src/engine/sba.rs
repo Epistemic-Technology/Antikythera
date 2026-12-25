@@ -246,6 +246,10 @@ impl GameState {
         let mut any = false;
         let mut passes = 0u32;
         loop {
+            // What a cost or the pass before put there at once.
+            if !self.bottomed.is_empty() {
+                self.order_bottomed();
+            }
             // CR 704.3: each pass's actions happen at once, one event.
             self.batch_from = self.next_timestamp;
             self.batch_kind = 0;

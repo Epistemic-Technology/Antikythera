@@ -1,0 +1,73 @@
+# "If a spell or ability an opponent controls causes you to discard this
+# card, put it onto the battlefield instead of putting it into your
+# graveyard." is one of the effects that may replace the move; with another
+# (Leyline of the Void) the affected player chooses which applies (CR
+# 616.1; Obstinate Baloth's ruling).
+
+scenario "discard enters: with Leyline of the Void, its owner may choose the battlefield" {
+  battlefield B: "Leyline of the Void", 3 "Swamp"
+  hand B: "Mind Rot"
+  hand A: "Obstinate Baloth", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 A: apply "Obstinate Baloth"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Obstinate Baloth"
+  assert exile A contains "Shock"
+  assert life A 24
+}
+
+scenario "discard enters: with Leyline of the Void, its owner may choose exile" {
+  battlefield B: "Leyline of the Void", 3 "Swamp"
+  hand B: "Mind Rot"
+  hand A: "Obstinate Baloth", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 A: apply "Leyline of the Void"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Obstinate Baloth"
+  assert life A 20
+}
+
+scenario "discard enters: Wilt-Leaf Liege under Leyline of the Void, the Liege applied" {
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Wilt-Leaf Liege"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 A: apply "Wilt-Leaf Liege"
+  run_to turn 2 end
+  assert battlefield A contains "Wilt-Leaf Liege"
+}
+
+scenario "discard enters: Wilt-Leaf Liege under Leyline of the Void, the Leyline applied" {
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Wilt-Leaf Liege"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 A: apply "Leyline of the Void"
+  run_to turn 2 end
+  assert exile A contains "Wilt-Leaf Liege"
+  assert battlefield A lacks "Wilt-Leaf Liege"
+}
+
+scenario "discard enters: Dodecapod with its counters, chosen over Rest in Peace" {
+  battlefield B: 3 "Swamp", "Rest in Peace"
+  hand A: "Dodecapod"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 A: apply "Dodecapod"
+  run_to turn 2 end
+  assert pt "Dodecapod" 5 5
+}
+
+scenario "discard enters: a discard to its owner's own spell is only the Leyline's" {
+  battlefield B: "Leyline of the Void"
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot", "Obstinate Baloth"
+  turn 1 A: cast "Mind Rot" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Obstinate Baloth"
+}

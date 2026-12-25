@@ -1,0 +1,10 @@
+card "Kaito, Dancing Shadow" {
+  oracle_id 17fd42f6-f388-4ffc-8fec-ca9ada2506ee
+  cost {2}{U}{B}
+  type Legendary Planeswalker — Kaito
+  loyalty 3
+  triggered whenever one or more creature you control deal combat damage to a player: procedure may return one of them; if you do, procedure loyalty twice this turn
+  loyalty +1: up to 1 target creature can't attack or block until your next turn
+  loyalty 0: draw 1 card
+  loyalty -2: create 1 "2/2 colorless Drone artifact creature with deathtouch and \"When this token leaves the battlefield, each opponent loses 2 life and you gain 2 life.\""
+}

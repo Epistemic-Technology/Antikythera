@@ -199,6 +199,7 @@ impl Effect {
                     | F::NAMES_BATCH.when(matches!(
                         what,
                         crate::card::Procedure::ExileOneDiscardedCast
+                            | crate::card::Procedure::MayReturnOneOfThem
                     ))
             }
             // A question in some forms only. "look at the top nine cards
@@ -1951,7 +1952,17 @@ impl CardPool {
             )
         });
         let may_replacements = def.abilities.iter().any(|a| match a {
-            AbilityDef::Replacement(r) => r.may,
+            // Wheel of Sun and Moon asks for the order of several cards.
+            AbilityDef::Replacement(r) => {
+                r.may
+                    || matches!(
+                        r.replaces,
+                        Replaces::ToGraveyard {
+                            enchanted: true,
+                            ..
+                        }
+                    )
+            }
             // "Each Sliver has 'If this permanent would be put into a
             // graveyard, you may put it on top of its owner's library
             // instead.'" (Pulmonic Sliver): a granted one asks too.

@@ -1,0 +1,58 @@
+# Prototype isn't an alternative cost (CR 702.160, 718.3): a spell cast
+# without paying its mana cost may be cast prototyped too (`free
+# prototyped`), and "use only its prototype characteristics to determine
+# whether it's legal to cast it" (rulings of Phyrexian Fleshgorger).
+
+scenario "free prototyped: Omnipresence with three creatures allows mana value 3" {
+  battlefield A: "Omnipresence", 3 "Ornithopter"
+  hand A: "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Fleshgorger" free prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Fleshgorger" 3 3
+  assert is "Phyrexian Fleshgorger" black
+}
+
+scenario "free prototyped: three creatures don't allow the mana value 7 card" {
+  battlefield A: "Omnipresence", 3 "Ornithopter"
+  hand A: "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Phyrexian Fleshgorger" free
+  run_to turn 1 postcombat_main
+  assert hand A contains "Phyrexian Fleshgorger"
+}
+
+scenario "free prototyped: two creatures don't allow mana value 3" {
+  battlefield A: "Omnipresence", 2 "Ornithopter"
+  hand A: "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Phyrexian Fleshgorger" free prototyped
+  run_to turn 1 postcombat_main
+  assert hand A contains "Phyrexian Fleshgorger"
+}
+
+scenario "free prototyped: Omniscience, Blitz Automaton either way" {
+  battlefield A: "Omniscience"
+  hand A: "Blitz Automaton", "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blitz Automaton" free prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Phyrexian Fleshgorger" free
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert is "Blitz Automaton" red
+  assert pt "Phyrexian Fleshgorger" 7 5
+}
+
+# "Once during each of your turns": the permission is used up.
+scenario "free prototyped: One with the Multiverse, from the library, once" {
+  battlefield A: "One with the Multiverse"
+  library A: "Blitz Automaton", "Island"
+  hand A: "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blitz Automaton" free prototyped
+  turn 1 A: wait
+  illegal turn 1 A: cast "Phyrexian Fleshgorger" free prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}

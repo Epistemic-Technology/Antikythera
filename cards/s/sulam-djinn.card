@@ -1,0 +1,8 @@
+card "Sulam Djinn" {
+  oracle_id 01e311d2-8fe6-4e64-9575-3ef266985f0b
+  cost {5}{G}
+  type Creature — Djinn
+  pt 6/6
+  keywords trample
+  static this: -2/-2 as long as most common color green
+}

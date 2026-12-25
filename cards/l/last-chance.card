@@ -1,0 +1,6 @@
+card "Last Chance" {
+  oracle_id 360039a5-1cbd-4ee3-8f94-21b5348e106a
+  cost {R}{R}
+  type Sorcery
+  spell: you take extra turn; delayed this: at beginning of that turn's end step, you lose game
+}

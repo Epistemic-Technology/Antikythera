@@ -1,0 +1,9 @@
+card "Ertai's Familiar" {
+  oracle_id 711cd80d-c58d-4c2a-87db-d2e4c75f60d3
+  cost {1}{U}
+  type Creature — Illusion
+  pt 2/2
+  keywords phasing
+  triggered when this phases out or when this leaves the battlefield: mill 3 cards
+  activated {U}: this procedure can't phase out until your next upkeep
+}
