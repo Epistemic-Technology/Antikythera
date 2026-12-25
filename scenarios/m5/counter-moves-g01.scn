@@ -223,14 +223,29 @@ scenario "counter moves: Sibylline Soothsayer passes over cards of value less th
   assert library A contains "Serra Angel"
 }
 
+# Three of her connect in one combat (a Helm of the Host token from
+# each of two turns); 9 damage alone isn't lethal.
 scenario "counter moves: Etrata's third hit card loses its owner the game" {
-  battlefield A: "Etrata, the Silencer"
-  battlefield B: "Grizzly Bears"
-  exile B: "Hill Giant" with 1 hit, "Serra Angel" with 1 hit
-  turn 1 A: attack "Etrata, the Silencer"
-  turn 1 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  battlefield A: "Etrata, the Silencer", "Helm of the Host" on "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 3 A: attack "Etrata, the Silencer", "Etrata, the Silencer", "Etrata, the Silencer"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Hill Giant"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Serra Angel"
   run_to end
   assert winner A
+  assert turn 3
+}
+
+scenario "counter moves: two of Etrata's hits don't lose the game" {
+  battlefield A: "Etrata, the Silencer", "Helm of the Host" on "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: attack "Etrata, the Silencer", "Etrata, the Silencer"
+  turn 1 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  turn 1 A: trigger "Etrata, the Silencer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert exile B count 2
 }
 
 scenario "counter moves: Etrata's first hit exiles, and shuffles her away" {

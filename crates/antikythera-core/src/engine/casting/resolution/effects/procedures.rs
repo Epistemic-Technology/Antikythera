@@ -12,9 +12,7 @@ use crate::engine::replace::Enter;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
-use crate::state::{
-    Affected, Characteristics, Chosen, ContinuousEffect, Duration, GameState, ObjKind, Target, Zone,
-};
+use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
 
 /// Whether a card with these types is an artifact, creature or land.
 fn artifact_creature_land(t: TypeSet) -> bool {
@@ -248,8 +246,10 @@ impl GameState {
             P::EtrataHit => {
                 if let Some(c) = it.filter(|c| self.is_in(*c, Zone::Battlefield)) {
                     let card = self.move_object(c, Zone::Exile, false);
-                    if self.is_in(card, Zone::Exile) {
-                        self.add_counters(card, CounterKind::Hit, 1);
+                    // `add_counters` is for permanents.
+                    if let Some(o) = self.objects.get_mut(card).filter(|o| o.zone == Zone::Exile) {
+                        o.add_counters(CounterKind::Hit, 1);
+                        self.bump();
                     }
                 }
                 if let Some(p) = ctx.trigger_player {
