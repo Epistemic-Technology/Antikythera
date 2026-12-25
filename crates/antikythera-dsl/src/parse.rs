@@ -4759,14 +4759,32 @@ impl P {
             }
             // "No more than one creature can attack each combat." (Silent
             // Arbiter).
-            "no" if self.at_words(&["no", "more", "than", "one", "creature", "can"])
+            "no" if self.at_words(&["no", "more", "than"])
+                && matches!(self.word_at(4).as_deref(), Some("creature" | "creatures"))
+                && self.word_at(5).as_deref() == Some("can")
                 && matches!(self.word_at(6).as_deref(), Some("attack" | "block"))
-                && self.word_at(7).as_deref() == Some("each")
-                && self.word_at(8).as_deref() == Some("combat") =>
+                && (matches!(self.word_at(7).as_deref(), Some("each"))
+                    || self.word_at(7).as_deref() == Some("you")
+                        && self.word_at(8).as_deref() == Some("each")) =>
             {
-                let block = self.word_at(6).as_deref() == Some("block");
-                self.pos += 9;
-                self.player_static(antikythera_core::card::PlayerStaticKind::OneCombatant { block })
+                self.pos += 3;
+                let most = if self.eat_word("one") {
+                    1
+                } else {
+                    u8::try_from(self.number()?).unwrap_or(u8::MAX)
+                };
+                self.pos += 2;
+                let block = self.eat_word("block");
+                if !block {
+                    self.expect_word("attack")?;
+                }
+                let you = !block && self.eat_word("you");
+                self.expect_words(&["each", "combat"])?;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CombatantLimit {
+                    block,
+                    most,
+                    you,
+                })
             }
             "you" if self.at_words(&["you", "don't", "lose", "for", "zero", "life"]) => {
                 self.pos += 6;
@@ -6333,22 +6351,54 @@ impl P {
             "requirement" => {
                 use antikythera_core::card::AttackRequirement;
                 self.pos += 1;
-                let r =
-                    if self.eat_words(&["all", "creatures", "attack", "enchanted", "controller"]) {
-                        AttackRequirement::EnchantedController
-                    } else {
-                        self.expect_words(&[
-                            "each", "opponent", "attacks", "you", "with", "at", "least", "one",
-                            "creature",
-                        ])?;
-                        AttackRequirement::AtLeastOneYou
-                    };
+                let Some(r) = AttackRequirement::ALL.iter().copied().find(|r| {
+                    let ws: Vec<&str> = r.words().split(' ').collect();
+                    self.eat_words(&ws)
+                }) else {
+                    return self.unexpected("the words of an attack requirement");
+                };
                 self.end_stmt()?;
                 Ok(Ability::AttackRequirement(r))
             }
             "tax" => {
                 self.pos += 1;
-                let scope = if self.eat_words(&["attacking", "you"]) {
+                // `tax green attacking a land`: "Green creatures can't attack
+                // unless their controller sacrifices a land ...".
+                if let Some(color) = self.tax_color()
+                    && self.word_at(1).as_deref() == Some("attacking")
+                    && self.word_at(2).as_deref() == Some("a")
+                {
+                    self.pos += 1;
+                    self.expect_words(&["attacking", "a", "land"])?;
+                    self.end_stmt()?;
+                    return Ok(Ability::CombatTax {
+                        scope: antikythera_core::card::TaxScope::LandForEach(color),
+                        generic: 0,
+                        per: None,
+                        cond: None,
+                    });
+                }
+                let scope = if self.eat_words(&["attacking", "planeswalkers"]) {
+                    antikythera_core::card::TaxScope::AttackingPlaneswalkers
+                } else if self.at_word("non")
+                    || self
+                        .word_at(0)
+                        .is_some_and(|w| w.starts_with("non") && w.len() > 3)
+                {
+                    let color = self
+                        .word_at(0)
+                        .and_then(|w| color_named(w.strip_prefix("non").unwrap_or_default()));
+                    let Some(color) = color else {
+                        return self.unexpected("a color a combat tax spares");
+                    };
+                    self.pos += 1;
+                    self.expect_words(&["attacking", "you"])?;
+                    antikythera_core::card::TaxScope::AttackingYouNot(color)
+                } else if self.eat_words(&["this", "blocking", "power"]) {
+                    let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.expect_words(&["or", "greater"])?;
+                    antikythera_core::card::TaxScope::ThisBlockingPower(n)
+                } else if self.eat_words(&["attacking", "you"]) {
                     let planeswalkers = self.eat_words(&["or", "planeswalkers"]);
                     antikythera_core::card::TaxScope::AttackingYou {
                         planeswalkers,
@@ -6390,13 +6440,31 @@ impl P {
                 };
                 let mana = self.mana_cost()?;
                 let req = mana.requirements(0);
-                let only_generic = req.colored == [0; 5]
+                let no_colors = req.colored == [0; 5]
                     && req.colorless == 0
+                    && req.snow == 0
                     && req.hybrid == [0; 10]
+                    && req.hybrid_phyrexian == [0; 10]
                     && req.two_hybrid == [0; 5];
-                if !only_generic {
+                // `tax attacking you or planeswalkers {W/P}` (Norn's Annex).
+                let annex = no_colors
+                    && req.generic == 0
+                    && req.phyrexian == [1, 0, 0, 0, 0]
+                    && matches!(
+                        scope,
+                        antikythera_core::card::TaxScope::AttackingYou {
+                            planeswalkers: true,
+                            ..
+                        }
+                    );
+                if !no_colors || (req.phyrexian != [0; 5] && !annex) {
                     return self.fail("a combat tax is generic mana only");
                 }
+                let scope = if annex {
+                    antikythera_core::card::TaxScope::AttackingYouPhyrexian
+                } else {
+                    scope
+                };
                 let x = mana.has_x();
                 let (generic, per) = if x {
                     if !self.at_word("count") {
@@ -10577,7 +10645,19 @@ impl P {
             use antikythera_core::card::SourceHistory as H;
             let not = self.word_at(1).as_deref() == Some("not");
             let k = 1 + usize::from(not);
-            let forms: [(&[&str], H); 9] = [
+            // `this blocked or was blocked by blue creature this turn`.
+            if self.word_at(k).as_deref() == Some("blocked")
+                && let Some(color) = self.word_at(k + 5).and_then(|w| color_named(&w))
+            {
+                self.pos += k;
+                self.expect_words(&["blocked", "or", "was", "blocked", "by"])?;
+                self.pos += 1;
+                self.expect_words(&["creature", "this", "turn"])?;
+                let what = H::BlockedWithColorThisTurn(color);
+                return Ok(StaticCond::SourceHistory { what, not });
+            }
+            let forms: [(&[&str], H); 10] = [
+                (&["was", "blocked", "this", "turn"], H::WasBlockedThisTurn),
                 (&["attacked", "this", "turn"], H::AttackedThisTurn),
                 (
                     &["dealt", "damage", "to", "opponent", "this", "turn"],
@@ -12557,6 +12637,12 @@ impl P {
         if self.eat_words(&["before", "attackers"]) {
             return Some(StaticCond::During(T::BeforeAttackers));
         }
+        if self.eat_words(&["before", "combat", "damage"]) {
+            return Some(StaticCond::During(T::BeforeCombatDamage));
+        }
+        if self.eat_words(&["after", "combat"]) {
+            return Some(StaticCond::During(T::AfterCombat));
+        }
         if !self.at_word("during") {
             return None;
         }
@@ -12570,6 +12656,10 @@ impl P {
             StaticCond::During(T::AnyUpkeep)
         } else if self.eat_words(&["opponent", "turn", "after", "upkeep"]) {
             StaticCond::During(T::OpponentAfterUpkeep)
+        } else if self.eat_words(&["opponent", "turn", "before", "attackers"]) {
+            StaticCond::During(T::OpponentBeforeAttackers)
+        } else if self.eat_words(&["opponent", "turn", "before", "combat"]) {
+            StaticCond::During(T::OpponentBeforeCombat)
         } else if self.eat_words(&["opponent", "end", "step"]) {
             StaticCond::During(T::OpponentEnd)
         } else if self.eat_words(&["opponent", "upkeep"]) {
@@ -26752,6 +26842,10 @@ impl P {
                     DemandSpan::ThisCombat
                 } else if self.eat_words(&["next", "turn"]) {
                     DemandSpan::NextTurn
+                } else if self.eat_words(&["next", "combat"]) {
+                    DemandSpan::NextCombat
+                } else if self.eat_words(&["until", "end", "of", "your", "next", "turn"]) {
+                    DemandSpan::UntilEndOfYourNextTurn
                 } else {
                     self.expect_words(&["until", "your", "next", "turn"])?;
                     DemandSpan::UntilYourNextTurn
@@ -28584,6 +28678,11 @@ impl P {
     }
 
     /// The words after `procedure` (`Procedure::words`).
+    /// The color word at the cursor (not eaten).
+    fn tax_color(&self) -> Option<antikythera_core::mana::Color> {
+        color_named(&self.word_at(0)?)
+    }
+
     fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
         for p in antikythera_core::card::Procedure::ALL {
             let ws: Vec<&str> = p.words().split(' ').collect();
@@ -38213,6 +38312,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 passive: false,
             });
         }
+        for c in antikythera_core::card::CombatTrigger::ALL {
+            let ws: Vec<&str> = c.words().split(' ').collect();
+            if self.eat_words(&ws) {
+                return Ok(Trigger::Combat(*c));
+            }
+        }
         if self.eat_words(&["combat", "damage", "is", "dealt", "to", "you"]) {
             return Ok(Trigger::PlayerDealtDamage {
                 enchanted: false,
@@ -43145,6 +43250,9 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         }
         | Trigger::OneOrMoreAttack(..)
         | Trigger::AttacksWithFilter { .. } => false,
+        Trigger::Combat(c) => {
+            *c != antikythera_core::card::CombatTrigger::NoncombatDamageToThis
+        }
         Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
             no_trigger_amount(a) && no_trigger_amount(b)
         }
@@ -43203,6 +43311,19 @@ fn no_trigger_player(t: &Trigger) -> bool {
     }
 }
 
+fn color_named(w: &str) -> Option<antikythera_core::mana::Color> {
+    use antikythera_core::mana::Color;
+    [
+        Color::White,
+        Color::Blue,
+        Color::Black,
+        Color::Red,
+        Color::Green,
+    ]
+    .into_iter()
+    .find(|c| crate::render::color_name(*c) == w)
+}
+
 /// A trigger whose event names no object (a step, a player's life gain,
 /// day and night): its ability has no triggering object, so `it` there
 /// would denote nothing.
@@ -43257,6 +43378,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::CreaturesDealCombatDamage(_)
         | Trigger::CreaturesDealDamage(_)
         | Trigger::CommitsCrime { .. } => true,
+        Trigger::Combat(c) => !c.has_object(),
         _ => false,
     }
 }

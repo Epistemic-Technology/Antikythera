@@ -1,0 +1,7 @@
+card "Sizzling Soloist" {
+  oracle_id f8975d81-d373-49b1-be00-9513b92877d9
+  cost {3}{R}
+  type Creature — Human Citizen
+  pt 3/2
+  label "Alliance" triggered whenever another creature you control enters: target creature an opponent controls can't block this turn; if resolution 2, demand that target 1 attack any next combat
+}

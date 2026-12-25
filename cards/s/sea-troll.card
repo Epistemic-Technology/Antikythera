@@ -1,0 +1,7 @@
+card "Sea Troll" {
+  oracle_id feabe30a-3c28-43a1-b538-b0207758520c
+  cost {2}{U}
+  type Creature — Troll
+  pt 2/1
+  activated {U}, if this blocked or was blocked by blue creature this turn: regenerate this
+}

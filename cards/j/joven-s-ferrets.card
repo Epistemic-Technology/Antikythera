@@ -1,0 +1,8 @@
+card "Joven's Ferrets" {
+  oracle_id d2817b5f-f7a2-4254-a00f-e2e45d7a8cc0
+  cost {G}
+  type Creature — Ferret
+  pt 1/1
+  triggered whenever this attacks: this gets +0/+2
+  triggered at end of combat: procedure tap and freeze its blockers
+}

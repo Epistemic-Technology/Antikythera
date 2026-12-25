@@ -1,0 +1,9 @@
+card "Zurgo and Ojutai" {
+  oracle_id 941c9acd-2773-456a-88d5-0537735f93c6
+  cost {2}{U}{R}{W}
+  type Legendary Creature — Orc Dragon
+  pt 4/4
+  keywords flying, haste
+  static this: has hexproof as long as this is that entered this turn
+  triggered whenever one or more dragons you control deal combat damage to a player or battle: dig 3 take card rest bottom; procedure may return one of those dragons
+}

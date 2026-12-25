@@ -2087,6 +2087,9 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// The source of each combat damage dealt to a player this turn, once
+    /// for each time (`CombatTrigger::FirstCombatDamage`).
+    pub combat_hits_this_turn: Vec<ObjId>,
     /// The same for damage the source dealt as a creature ("if you've
     /// been dealt damage by two or more creatures this turn", Inferno
     /// Trap): a planeswalker that pinged, then dealt damage as a creature,
@@ -4662,12 +4665,42 @@ impl GameState {
     }
 
     /// Whether no more than one creature can attack (with `block`, block)
-    /// each combat (`PlayerStaticKind::OneCombatant`, Silent Arbiter).
-    pub fn one_combatant_limit(&self, block: bool) -> bool {
-        self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(_, kind)| kind == crate::card::PlayerStaticKind::OneCombatant { block })
+    /// each combat (`PlayerStaticKind::CombatantLimit`, Silent Arbiter); `usize::MAX`
+    /// without one.
+    pub fn combatant_limit(&self, block: bool) -> usize {
+        self.combatant_limit_of(|_, b, you| b == block && !you)
+    }
+
+    /// How many times `source` dealt combat damage to a player this turn.
+    pub fn combat_hits(&self, source: ObjId) -> usize {
+        self.combat_hits_this_turn
+            .iter()
+            .filter(|s| **s == source)
+            .count()
+    }
+
+    /// The most creatures that can attack the defending player
+    /// (`CombatantLimit` with `you`, Crawlspace: not those attacking their
+    /// planeswalkers or battles).
+    pub fn attack_player_limit(&self, defender: PlayerId) -> usize {
+        self.combatant_limit_of(|p, _, you| you && p == defender)
+    }
+
+    fn combatant_limit_of(&self, about: impl Fn(PlayerId, bool, bool) -> bool) -> usize {
+        if self.player_static_sources == 0 {
+            return usize::MAX;
+        }
+        self.player_statics()
+            .filter_map(|(p, kind)| match kind {
+                crate::card::PlayerStaticKind::CombatantLimit { block, most, you }
+                    if about(p, block, you) =>
+                {
+                    Some(usize::from(most))
+                }
+                _ => None,
+            })
+            .min()
+            .unwrap_or(usize::MAX)
     }
 
     /// Whether no more than one creature can attack the planeswalker `pw`
@@ -10642,9 +10675,12 @@ impl GameState {
             // "Cast this spell only before attackers are declared." (Master
             // Warcraft): before the turn's first combat's declaration (the
             // card's rulings), not a later combat's beginning.
-            C::During(t @ crate::card::TurnTime::BeforeAttackers) => {
-                self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you)
-            }
+            C::During(
+                t @ (crate::card::TurnTime::BeforeAttackers
+                | crate::card::TurnTime::BeforeCombatDamage
+                | crate::card::TurnTime::OpponentBeforeAttackers
+                | crate::card::TurnTime::OpponentBeforeCombat),
+            ) => self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you),
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
             C::FirstSpellThisGame => self.player(you).first_spell == Some(source),
@@ -10766,6 +10802,11 @@ impl GameState {
                 self.attackers_this_turn.contains(&source)
                     || self.blockers_this_turn.contains(&source)
             }
+            H::WasBlockedThisTurn => self.blocks_this_turn.iter().any(|b| b.attacker == source),
+            H::BlockedWithColorThisTurn(c) => self.blocks_this_turn.iter().any(|b| {
+                (b.attacker == source && b.blocker_c.colors.contains(c))
+                    || (b.blocker == source && b.attacker_c.colors.contains(c))
+            }),
         }
     }
 
@@ -11456,7 +11497,12 @@ impl GameState {
                         && d.started == Some(u32::from(self.combats_this_turn))
                 }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
-                crate::card::DemandSpan::UntilYourNextTurn => true,
+                crate::card::DemandSpan::UntilYourNextTurn
+                | crate::card::DemandSpan::UntilEndOfYourNextTurn => true,
+                // Bound to the combat as it begins (`begin_combat`).
+                crate::card::DemandSpan::NextCombat => {
+                    d.started == Some(u32::from(self.combats_this_turn))
+                }
             };
             let whose = match d.creature {
                 Some(c) => c == id,
@@ -11515,7 +11561,12 @@ impl GameState {
                     .attached_to
                     .and_then(|h| self.objects.get(h))
                     .is_some_and(|h| h.zone == Zone::Battlefield && h.controller == defender),
-                AttackRequirement::AtLeastOneYou => o.controller == defender,
+                AttackRequirement::AtLeastOneYou
+                | AttackRequirement::AtLeastOne
+                | AttackRequirement::OpponentsAllAttack => o.controller == defender,
+                AttackRequirement::ThisAlsoAttacks | AttackRequirement::YoursAttackWithThis => {
+                    o.controller == self.active_player
+                }
             };
             aimed
                 && self.characteristics(*src).is_some_and(|c| {

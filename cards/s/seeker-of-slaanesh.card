@@ -1,0 +1,8 @@
+card "Seeker of Slaanesh" {
+  oracle_id 47af21d3-b43f-4101-81cf-ca44db1a2706
+  cost {3}{R}
+  type Creature — Demon
+  pt 3/3
+  keywords haste
+  label "Allure of Slaanesh" requirement each opponent attacks with at least one creature
+}

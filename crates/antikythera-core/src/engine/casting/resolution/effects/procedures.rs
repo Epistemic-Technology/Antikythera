@@ -1,6 +1,7 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod combat;
 mod payments;
 mod permanents;
 mod seats;
@@ -76,6 +77,23 @@ impl GameState {
             | P::AttackerBoosted
             | P::CopiesAtOthers
             | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
+            // Attack and block history (`procedures/combat.rs`).
+            P::TapIdle
+            | P::ActivePlayerAttacks
+            | P::DestroyIdle
+            | P::NonWallsAttack
+            | P::DestroyIdleOfThose
+            | P::DestroyUnattacking
+            | P::DestroyBlockersAndBlocked
+            | P::TapItsBlockers
+            | P::DamageUnlessNew
+            | P::MayReselectAttacked
+            | P::MayReselectEach
+            | P::SacrificeDamager
+            | P::MustBeBlockedThisCombat
+            | P::CombatAfterThisCombat
+            | P::PlusCounterOnIt
+            | P::DrawThreeAndTakeThis => self.combat_procedure(ctx, what, it, them),
             // Auras and Equipment (`attachments.rs`).
             P::SearchAuraOntoIt
             | P::GatherAuras
@@ -177,7 +195,8 @@ impl GameState {
             | P::ReturnIfCommonColor
             | P::DestroyIfCommonColor
             | P::LoyaltyTwiceThis
-            | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
+            | P::MayReturnOneOfThem
+            | P::MayReturnOneOfThoseDragons => self.board_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

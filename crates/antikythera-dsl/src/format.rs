@@ -4250,6 +4250,8 @@ impl Fmt {
                     DemandSpan::ThisTurn => "this turn",
                     DemandSpan::ThisCombat => "this combat",
                     DemandSpan::NextTurn => "next turn",
+                    DemandSpan::NextCombat => "next combat",
+                    DemandSpan::UntilEndOfYourNextTurn => "until end of your next turn",
                     DemandSpan::UntilYourNextTurn => "until your next turn",
                 };
                 format!("demand {who} attack {aim} {span}")
@@ -11600,6 +11602,8 @@ pub fn acts_words(
         }
         A::PayLife => "whenever you pay life".to_string(),
         A::Fights => "whenever a creature you control fights".to_string(),
+        // Only an event (`CombatTrigger::AttacksOrEntersAttacking`).
+        A::EntersAttacking => "whenever a creature enters attacking".to_string(),
         A::Mutates => "whenever a creature you control mutates".to_string(),
         A::MutatesThis => "whenever this mutates".to_string(),
         A::Cycle => "whenever a player cycles a card".to_string(),
@@ -12154,6 +12158,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {} blocks {n} or more creatures", trigger_obj(o))
         }
         Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
+        Trigger::Combat(c) => format!("whenever {}", c.words()),
         Trigger::BlockPair {
             obj,
             other,
@@ -14673,6 +14678,11 @@ fn static_cond(c: &StaticCond) -> String {
                     format!("this {not}attacked or blocked this turn")
                 }
                 H::AttackedThisTurn => format!("this {not}attacked this turn"),
+                H::WasBlockedThisTurn => format!("this {not}was blocked this turn"),
+                H::BlockedWithColorThisTurn(c) => format!(
+                    "this {not}blocked or was blocked by {} creature this turn",
+                    crate::render::color_name(*c)
+                ),
             }
         }
         StaticCond::EarlyTurn => "early turn".to_string(),
@@ -14847,6 +14857,10 @@ fn static_cond(c: &StaticCond) -> String {
                 T::OpponentAfterUpkeep => "during opponent turn after upkeep",
                 T::OpponentEnd => "during opponent end step",
                 T::Combat => "during combat",
+                T::BeforeCombatDamage => "before combat damage",
+                T::AfterCombat => "after combat",
+                T::OpponentBeforeAttackers => "during opponent turn before attackers",
+                T::OpponentBeforeCombat => "during opponent turn before combat",
                 T::BeforeAttackers => "before attackers",
                 T::YourTurnBeforeAttackers => "during your turn before attackers",
                 T::DeclareBlockers => "during declare blockers",
@@ -17132,18 +17146,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             );
         }
         Ability::AttackRequirement(r) => {
-            let _ = writeln!(
-                out,
-                "{indent}requirement {}",
-                match r {
-                    antikythera_core::card::AttackRequirement::EnchantedController => {
-                        "all creatures attack enchanted controller"
-                    }
-                    antikythera_core::card::AttackRequirement::AtLeastOneYou => {
-                        "each opponent attacks you with at least one creature"
-                    }
-                }
-            );
+            let _ = writeln!(out, "{indent}requirement {}", r.words());
         }
         Ability::CombatTax {
             scope,
@@ -17152,7 +17155,29 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             cond,
         } => {
             use antikythera_core::card::TaxScope;
+            let color;
             let (what, those) = match scope {
+                TaxScope::LandForEach(c) => {
+                    let _ = writeln!(
+                        out,
+                        "{indent}tax {} attacking a land",
+                        crate::render::color_name(*c)
+                    );
+                    return;
+                }
+                TaxScope::AttackingPlaneswalkers => ("attacking planeswalkers", ""),
+                TaxScope::AttackingYouNot(c) => {
+                    color = format!("non{} attacking you", crate::render::color_name(*c));
+                    (color.as_str(), "")
+                }
+                TaxScope::ThisBlockingPower(n) => {
+                    color = format!("this blocking power {n} or greater");
+                    (color.as_str(), "")
+                }
+                TaxScope::AttackingYouPhyrexian => {
+                    let _ = writeln!(out, "{indent}tax attacking you or planeswalkers {{W/P}}");
+                    return;
+                }
                 TaxScope::AttackingYou {
                     planeswalkers: true,
                     ..
@@ -17804,9 +17829,15 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     "planeswalkers you control one attacker each combat".to_string()
                 }
                 K::TappedCanBlock => "tapped creatures you control can block".to_string(),
-                K::OneCombatant { block } => format!(
-                    "no more than one creature can {} each combat",
-                    if *block { "block" } else { "attack" }
+                K::CombatantLimit { block, most, you } => format!(
+                    "no more than {} can {}{} each combat",
+                    if *most == 1 {
+                        "one creature".to_string()
+                    } else {
+                        format!("{most} creatures")
+                    },
+                    if *block { "block" } else { "attack" },
+                    if *you { " you" } else { "" }
                 ),
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
                 K::ExposeToYou { permanents: false } => {

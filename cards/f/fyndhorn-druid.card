@@ -1,0 +1,7 @@
+card "Fyndhorn Druid" {
+  oracle_id 98e51f1a-ed6e-4286-a41b-e4656d08c934
+  cost {2}{G}
+  type Creature — Elf Druid
+  pt 2/2
+  triggered when this dies if this was blocked this turn: you gain 4 life
+}
