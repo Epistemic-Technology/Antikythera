@@ -1,0 +1,33 @@
+# A prepared permanent that becomes a copy of something else stays prepared,
+# and the copy of its prepare spell in exile may still be cast (CR 722.3c).
+
+scenario "Studious First-Year: prepared, it becomes a copy of a Hill Giant and still ramps" {
+  battlefield A: 7 "Forest", 4 "Island", "Hill Giant"
+  hand A: "Studious First-Year", "Cytoshape"
+  library A: 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Studious First-Year"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 8 "Forest"
+}
+
+scenario "Harmonized Trio: prepared, then a copy of something else, its Brainstorm may still be cast" {
+  # Ruling: "The same is true if a prepared creature becomes a copy of something else, even if it's then a permanent without a prepare spell."
+  battlefield A: "Harmonized Trio", 5 "Island", 2 "Grizzly Bears"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Harmonized Trio"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting oldest A "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 3 "Grizzly Bears"
+  turn 1 A: cast "Brainstorm"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}

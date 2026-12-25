@@ -5032,17 +5032,13 @@ impl Runner {
 
     /// `cast "Rampant Growth"`: a copy of the prepare spell of that name
     /// of a permanent `p` controls (CR 722.3c), offered while it is
-    /// prepared.
+    /// prepared, whatever the permanent has become a copy of since.
     fn prepared_face(&self, p: PlayerId, name: &str) -> Option<Choice> {
         let st = self.state();
         st.permanents_of(p)
             .filter(|id| {
-                let def = st.pool.get(st.objects[*id].def);
-                def.layout == antikythera_core::card::Layout::Prepare
-                    && def
-                        .faces
-                        .first()
-                        .is_some_and(|f| st.pool.get(*f).name == name)
+                st.prepare_spell(*id)
+                    .is_some_and(|f| st.pool.get(f).name == name)
             })
             .max_by_key(|id| st.objects[*id].prepared())
             .map(|id| Choice::CastFace { card: id, face: 0 })
