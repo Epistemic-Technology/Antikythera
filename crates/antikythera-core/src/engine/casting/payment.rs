@@ -1888,12 +1888,8 @@ impl GameState {
             // activated this turn makes no more mana.
             let once = self.granted_once_sources > 0 && self.flags_of(o).has_granted_once();
             let list = if other_use { &mut later } else { &mut out };
-            if c.is_land() {
-                for s in &c.subtypes {
-                    if let Some(color) = s.basic_color() {
-                        list.push((id, Mana::Colored(color)));
-                    }
-                }
+            for color in c.land_mana() {
+                list.push((id, Mana::Colored(color)));
             }
             for a in &c.abilities {
                 if once && self.once_granted(id, *a) && self.activated_once.contains(&(id, *a)) {

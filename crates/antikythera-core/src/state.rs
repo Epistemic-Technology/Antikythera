@@ -1221,7 +1221,17 @@ impl Characteristics {
             .is_empty()
             && self.abilities.is_empty()
             // CR 305.6: a basic land type's mana ability is one.
-            && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
+            && self.land_mana().next().is_none()
+    }
+
+    /// The colors of mana its basic land types let it tap for (CR 305.6),
+    /// one for each such type, unless it has lost all abilities.
+    pub fn land_mana(&self) -> impl Iterator<Item = crate::mana::Color> + '_ {
+        let has = self.is_land() && !self.supertypes.land_mana_lost();
+        self.subtypes
+            .iter()
+            .filter(move |_| has)
+            .filter_map(|s| s.basic_color())
     }
 
     /// No keyword or other ability besides a basic land type's mana
@@ -7661,7 +7671,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            c.land_mana().next().is_some()
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => ab.cost.tap,
                     AbilityDef::TapForMana(_)
@@ -7685,7 +7695,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (mana && c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            (mana && c.land_mana().next().is_some())
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => {
                         if ab.is_mana_ability() {

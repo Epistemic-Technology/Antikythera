@@ -192,6 +192,21 @@ impl SupertypeSet {
         SupertypeSet(self.0 & !(1 << (t as u8)))
     }
 
+    /// Not a supertype: an effect removed all of the object's abilities,
+    /// the mana abilities its basic land types give it (CR 305.6, listed
+    /// nowhere else) included. Kept in a spare bit here, as
+    /// `Characteristics` has no room for another field.
+    const LAND_MANA_LOST: u8 = 1 << 7;
+
+    #[must_use]
+    pub const fn lose_land_mana(self) -> Self {
+        SupertypeSet(self.0 | Self::LAND_MANA_LOST)
+    }
+
+    pub const fn land_mana_lost(self) -> bool {
+        self.0 & Self::LAND_MANA_LOST != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }

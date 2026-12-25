@@ -3054,14 +3054,10 @@ fn activated_of(
         return out;
     };
     let mut take = |c: &Characteristics, triggered: bool| {
-        if c.is_land() {
-            for s in &c.subtypes {
-                if let Some(color) = s.basic_color() {
-                    let a = state.pool.basic_mana(color);
-                    if !out.contains(&a) {
-                        out.push(a);
-                    }
-                }
+        for color in c.land_mana() {
+            let a = state.pool.basic_mana(color);
+            if !out.contains(&a) {
+                out.push(a);
             }
         }
         for a in c.abilities.iter().copied() {
@@ -3323,6 +3319,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::RemoveAllAbilities => {
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
+            c.supertypes = c.supertypes.lose_land_mana();
         }
         // CR 605.1a-b: activated abilities that add mana with no target
         // (not loyalty abilities), and triggered mana abilities, stay.
