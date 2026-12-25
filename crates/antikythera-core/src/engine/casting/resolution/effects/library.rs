@@ -918,8 +918,20 @@ impl GameState {
         // lands you control" (Part in Friendship): the count as the
         // effect happens.
         let filter = &*self.chosen_filter(filter, ctx);
-        let holds = ctx
+        // "If it's a land card, create a Treasure token. If it's a nonland
+        // card, create a 2/2 black Rogue creature token." (Currency
+        // Converter): a token isn't a card (CR 111.1), so the second "it"
+        // is still the card the first asked about.
+        let after_token = ctx
             .created
+            .filter(|t| ctx.created_tokens.contains(t) || ctx.earlier_tokens.contains(t));
+        let card = if after_token.is_some() && ctx.asked_card.is_some() {
+            ctx.asked_card
+        } else {
+            ctx.created
+        };
+        ctx.asked_card = card;
+        let holds = card
             .filter(|id| self.objects.contains_key(*id))
             .is_some_and(|id| {
                 let o = &self.objects[id];
@@ -966,6 +978,9 @@ impl GameState {
         // it again.
         ctx.did = holds;
         if holds {
+            // "put that card onto the battlefield" in it is about the card
+            // too.
+            ctx.created = card;
             self.apply_branch(ctx, then);
         }
     }
