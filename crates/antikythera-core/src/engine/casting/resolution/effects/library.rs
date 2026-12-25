@@ -902,9 +902,7 @@ impl GameState {
         // it again.
         ctx.did = holds;
         if holds {
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 

@@ -2594,12 +2594,29 @@ impl Runner {
         0
     }
 
+    /// The `trigger` line `i` for `source` is supplying the targets: whether
+    /// it is `illegal`, and then which of `idxs` gives the legal ones.
+    fn note_illegal(&mut self, i: usize, idxs: &[usize], source: &str) {
+        self.pending_illegal = self.actions[i].illegal;
+        self.legal_after_illegal = self
+            .pending_illegal
+            .then(|| {
+                idxs.iter().copied().find(|&j| {
+                    j != i
+                        && !self.actions[j].illegal
+                        && matches!(&self.actions[j].action,
+                            Action::Trigger { source: s, .. } if s == source)
+                })
+            })
+            .flatten();
+    }
+
     /// Several of the player's triggers wait to go on the stack: the first
     /// unfired scripted `trigger` naming one of their sources goes next;
     /// otherwise the engine's first option.
     fn order_triggers(&mut self, d: &Decision, pos: Position) -> ChoiceId {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
-        for i in idxs {
+        for &i in &idxs {
             let a = self.actions[i].clone();
             let Action::Trigger {
                 source,
@@ -2621,6 +2638,9 @@ impl Runner {
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
+                if !targets.is_empty() {
+                    self.note_illegal(i, &idxs, source);
+                }
                 self.pending_division.clone_from(divide);
                 if mode.is_some() {
                     self.pending_mode = *mode;
@@ -2677,14 +2697,7 @@ impl Runner {
                     );
                 }
                 self.pending_targets = Some(targets.clone());
-                self.pending_illegal = self.actions[i].illegal;
-                self.legal_after_illegal = if self.pending_illegal {
-                    idxs.iter()
-                        .copied()
-                        .find(|&j| j != i && !self.actions[j].illegal)
-                } else {
-                    None
-                };
+                self.note_illegal(i, &idxs, &source);
             } else {
                 return Ok(0);
             }
@@ -3130,9 +3143,14 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastEvoke(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastDash(self.own_way_card(a.line, whose, name, *from_graveyard)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3164,9 +3182,19 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastImpending(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
@@ -3186,9 +3214,19 @@ impl Runner {
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *overloaded {
-                        Choice::CastOverload(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastOverload(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastAwaken(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -4989,6 +5027,16 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+    }
+
+    /// The card cast for an alternative cost of its own: in the graveyard
+    /// when the line says so (Kethis, the Hidden Hand).
+    fn own_way_card(&self, line: usize, p: PlayerId, name: &str, graveyard: bool) -> Res<ObjId> {
+        if graveyard {
+            self.in_graveyard(line, p, name)
+        } else {
+            self.in_hand_or_playable(line, p, name)
+        }
     }
 
     /// A card in `p`'s hand, else an exiled card they may play or the top

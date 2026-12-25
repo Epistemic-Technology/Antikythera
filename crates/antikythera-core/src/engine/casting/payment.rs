@@ -2785,9 +2785,12 @@ impl GameState {
                     self.objects[*id].controller == p && self.filter_matches(f, *id, this, p)
                 })
                 .collect();
+            // At once: each sees the others go (CR 603.10a), as below.
+            let together = self.begin_together(all.len());
             for s in all {
                 self.sacrifice(s);
             }
+            self.end_together(together);
         }
         // "Put a -1/-1 counter on this creature" (CR 118.3).
         if let Some((k, n)) = cost.put_counters {
@@ -2900,9 +2903,11 @@ impl GameState {
                 }
                 picks.push(self.choose_cost_picks(p, ok, 1, None, true)[0]);
             }
+            let together = self.begin_together(picks.len());
             for s in picks {
                 self.sacrifice(s);
             }
+            self.end_together(together);
         }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
@@ -2948,9 +2953,11 @@ impl GameState {
             // mana value X": `count` is the X.
             Some(SacCost::Filter(ref f)) if cost.sacrifice_any == 5 => {
                 let picks = self.choose_mv_total_picks(p, f, this, cost.count);
+                let together = self.begin_together(picks.len());
                 for s in picks {
                     self.move_object(s, Zone::Exile, false);
                 }
+                self.end_together(together);
             }
             // "Sacrifice X Goats" (an activated ability's, `sacrifice_any`):
             // no first choice came with the action; the player chooses
@@ -2962,9 +2969,11 @@ impl GameState {
             {
                 let cands = self.sacrifice_candidates(p, f, this);
                 let picks = self.choose_cost_picks(p, cands, cost.count as usize, None, true);
+                let together = self.begin_together(picks.len());
                 for s in picks {
                     self.sacrifice(s);
                 }
+                self.end_together(together);
             }
             Some(SacCost::Filter(ref f)) => {
                 if let Some(first) = sacrifice {
@@ -3006,6 +3015,12 @@ impl GameState {
                     } else {
                         smallvec::smallvec![first]
                     };
+                    let together = matches!(
+                        cost.chosen,
+                        crate::card::ChosenCost::Sacrifice
+                            | crate::card::ChosenCost::Return
+                            | crate::card::ChosenCost::Exile
+                    ) && self.begin_together(picks.len());
                     for s in picks {
                         // The mana payment may have sacrificed the pick
                         // for its own mana (a Treasure chosen for
@@ -3047,6 +3062,7 @@ impl GameState {
                             crate::card::ChosenCost::Untap => self.untap(s),
                         }
                     }
+                    self.end_together(together);
                 }
             }
             None => {}

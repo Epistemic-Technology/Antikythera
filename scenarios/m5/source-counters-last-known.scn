@@ -1,0 +1,74 @@
+# "If this has N counters on it" reads the source as it last existed once it
+# has left the battlefield (CR 608.2h).
+
+scenario "Anthropological Mission: destroyed in response with three counters, no discard" {
+  # Ruling: "use the number of quest counters it had on it before it left the
+  # battlefield".
+  battlefield A: "Anthropological Mission" with 3 quest, "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Shock"
+  hand B: "Naturalize"
+  library A: "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Naturalize" targeting "Anthropological Mission" in response to trigger "Anthropological Mission"
+  run_to turn 1 end
+  assert graveyard A contains "Anthropological Mission"
+  assert hand A contains "Swamp"
+}
+
+scenario "Anthropological Mission: destroyed in response with two counters, a discard" {
+  # The ruling goes on: "you won't be able to put another quest counter on it".
+  battlefield A: "Anthropological Mission" with 2 quest, "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Shock"
+  hand B: "Naturalize"
+  library A: "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Naturalize" targeting "Anthropological Mission" in response to trigger "Anthropological Mission"
+  run_to turn 1 end
+  assert graveyard A contains "Swamp"
+}
+
+scenario "Weatherlight Compleated: gone with seven phyresis counters, its ability draws" {
+  # Ruling: "Whether you draw a card or scry 1 will be determined by the
+  # number of counters it had on it before it left the battlefield."
+  battlefield A: "Weatherlight Compleated" with 7 phyresis, "Grizzly Bears"
+  battlefield B: "Mountain", 2 "Forest"
+  hand B: "Shock", "Naturalize"
+  library A: "Swamp", "Plains"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Naturalize" targeting "Weatherlight Compleated" in response to trigger "Weatherlight Compleated"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Weatherlight Compleated"
+  assert hand A contains "Swamp"
+}
+
+scenario "Simic Ascendancy: destroyed in response with twenty counters, you still win" {
+  # Ruling: "use the number of counters it had on it immediately before it left
+  # the battlefield to determine whether you win the game" (an intervening
+  # "if").
+  battlefield A: "Simic Ascendancy" with 20 growth
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 A untap
+  turn 1 upkeep B: cast "Naturalize" targeting "Simic Ascendancy" in response to trigger "Simic Ascendancy"
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+scenario "The Ozolith: destroyed in response, it has no counters to move" {
+  # Ruling: "If The Ozolith leaves the battlefield after the last ability
+  # triggers but before it resolves, you can't move any counters from it".
+  battlefield A: "The Ozolith" with 2 +1/+1, "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Grizzly Bears"
+  turn 1 begin_combat B: cast "Naturalize" targeting "The Ozolith" in response to trigger "The Ozolith"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Ozolith"
+  assert counters "Grizzly Bears" +1/+1 0
+}

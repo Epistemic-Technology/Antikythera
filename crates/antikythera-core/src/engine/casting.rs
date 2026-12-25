@@ -830,13 +830,33 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+            let def = self.pool.get(o.def);
+            if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
                 continue;
             }
-            let def = self.pool.get(o.def);
-            if !def.is_land() && self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
+            if !options.contains(&Choice::Cast(*id))
+                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
                 options.push(Choice::Cast(*id));
             }
+            // CR 118.9a: for an alternative cost too, a permanent's or its
+            // own ("You may also pay alternative costs", Kethis's ruling).
+            if self.pool.alt_grants
+                && !changers.is_empty()
+                && !options.contains(&Choice::CastAlt(*id))
+                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAlt(*id));
+            }
+            self.own_way_options(
+                p,
+                *id,
+                false,
+                sorcery_timing,
+                &sources,
+                &changers,
+                &mut options,
+            );
         }
         // CR 702.180a: a card given harmonize, its harmonize cost its mana
         // cost.
@@ -3704,13 +3724,16 @@ impl GameState {
         }
         self.end_together(together);
         self.shuffle_library(p);
+        // Tokens among them count, but aren't cards to shuffle or reveal
+        // (the ruling; CR 111.7).
         let revealed: Vec<ObjId> = self
             .player(p)
             .library
             .iter()
             .rev()
-            .take(n)
             .copied()
+            .filter(|id| self.objects[*id].kind != ObjKind::Token)
+            .take(n)
             .collect();
         for id in &revealed {
             let def = self.objects[*id].def;
@@ -11830,7 +11853,18 @@ impl GameState {
                 }
             }
             Recipient::TriggeringObject => {
-                if let Some(id) = ctx.trigger_obj.and_then(|o| self.current_object(o)) {
+                // CR 400.7: a card that has since left the graveyard or
+                // exile, but not by what this resolution did, is a new
+                // object (Narcomoeba exiled in response).
+                if let Some(o) = ctx.trigger_obj
+                    && let Some(id) = self.current_object(o)
+                    && (id == o
+                        || self.moved_this_way(id)
+                        || !(self.left_graveyard_since(o)
+                            || self.lki.get(&o).is_some_and(|l| {
+                                matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
+                            })))
+                {
                     out.push(Target::Object(id));
                 }
                 // "those cards": the others of its group.
@@ -15475,10 +15509,14 @@ impl GameState {
         let counters = match src {
             Some(id) => self.objects[id].counters.clone(),
             // "put its counters on ...": as the source last existed.
-            None if from == Recipient::Source => match self.lki.get(&ctx.source) {
-                Some(l) => l.object.counters.clone(),
-                None => return,
-            },
+            // One that left before the ability resolved has none to move
+            // (the ruling for The Ozolith).
+            None if from == Recipient::Source && !ctx.source_left => {
+                match self.lki.get(&ctx.source) {
+                    Some(l) => l.object.counters.clone(),
+                    None => return,
+                }
+            }
             // "Whenever another creature you control dies, ... put its
             // counters on this creature": as that creature last existed.
             None if from == Recipient::TriggeringObject => {
@@ -15814,6 +15852,8 @@ impl GameState {
             rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
         }
         let mut last = None;
+        // CR 303.4g, 614.17: a card that can't enter stays where it is.
+        let mut stayed = false;
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -15863,6 +15903,8 @@ impl GameState {
                     // controller chooses (Songbirds' Blessing); with
                     // nothing it could enchant, it stays put (CR 303.4g).
                     let Ok(host) = self.aura_host_for(id, ctx.controller) else {
+                        stayed = true;
+                        last = Some(id);
                         continue;
                     };
                     self.aura_hosted = true;
@@ -15874,6 +15916,7 @@ impl GameState {
                             ..super::replace::Enter::default()
                         },
                     );
+                    stayed |= new == id;
                     if let Some(h) = host
                         && self
                             .objects
@@ -15918,6 +15961,9 @@ impl GameState {
         }
         if what == CardSet::It {
             ctx.created = last;
+            if stayed {
+                ctx.nothing_done();
+            }
         }
         // The revealed cards stay listed when one moves ("Put that card
         // onto the battlefield and the rest on the bottom ... deals

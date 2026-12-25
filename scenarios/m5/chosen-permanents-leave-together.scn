@@ -1,0 +1,103 @@
+# Permanents chosen by an effect or for a cost leave the battlefield at once:
+# every player chooses first, in turn order (CR 101.4), and then each
+# permanent sees the others go (CR 603.10a).
+
+scenario "Smallpox: Blood Artist sacrificed with the opponent's creature drains twice" {
+  # Ruling: "All of the creatures are sacrificed at the same time."
+  battlefield A: 2 "Swamp", "Blood Artist"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Smallpox"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smallpox"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 17
+}
+
+scenario "Innocent Blood: the active player's Blood Artist sees both creatures die" {
+  battlefield A: "Swamp", "Blood Artist"
+  battlefield B: "Grizzly Bears"
+  hand A: "Innocent Blood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Innocent Blood"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+}
+
+scenario "Accursed Marauder: both creatures die at once, a Blood Artist among them sees both" {
+  # Ruling: "all of the chosen creatures are sacrificed ... simultaneously".
+  battlefield A: 2 "Swamp", "Blood Artist"
+  battlefield B: "Grizzly Bears"
+  hand A: "Accursed Marauder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Accursed Marauder"
+  turn 1 precombat_main A: choose "Blood Artist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Accursed Marauder"
+  assert graveyard A contains "Blood Artist"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Barter in Blood: one player's two are chosen, then die together" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Blood Artist", "Grizzly Bears", "Hill Giant"
+  hand A: "Barter in Blood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barter in Blood"
+  turn 1 precombat_main B: choose "Blood Artist"
+  turn 1 precombat_main B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Blood Artist"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 22
+}
+
+scenario "Stormfront Riders: the two creatures return together, Zurgo seeing the token go" {
+  # Zurgo Stormrender: "Whenever a creature token you control leaves the
+  # battlefield, ... otherwise, each opponent loses 1 life."
+  battlefield A: 5 "Plains", "Zurgo Stormrender", "Soldier"
+  hand A: "Stormfront Riders"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stormfront Riders"
+  turn 1 precombat_main A: choose "Zurgo Stormrender"
+  turn 1 precombat_main A: choose "Soldier"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Zurgo Stormrender"
+  assert life B 19
+}
+
+scenario "Last-Ditch Effort: a Blood Artist sacrificed first sees the other creature die" {
+  battlefield A: "Mountain", "Blood Artist", "Grizzly Bears"
+  hand A: "Last-Ditch Effort"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Last-Ditch Effort" targeting player B
+  turn 1 precombat_main A: choose "Blood Artist"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 16
+}
+
+scenario "Tooth and Claw: two creatures sacrificed for a cost die together" {
+  battlefield A: "Tooth and Claw", "Blood Artist", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tooth and Claw" sacrificing "Blood Artist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnivore"
+  assert life A 22
+  assert life B 18
+}

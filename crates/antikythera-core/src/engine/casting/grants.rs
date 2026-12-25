@@ -843,6 +843,22 @@ impl GameState {
             {
                 options.push(Choice::Cast(id));
             }
+            // CR 118.9a: for an alternative cost of its own, when the
+            // permission covers the spell it would be (Lurrus).
+            if open
+                && def.other_casts
+                && self
+                    .grave_permission(p, id)
+                    .is_some_and(|r| self.additional_payable(p, &r.cost(), id))
+            {
+                let from = options.len();
+                self.own_way_options(p, id, false, sorcery_timing, sources, changers, options);
+                let own = options.split_off(from);
+                options.extend(own.into_iter().filter(|c| {
+                    self.way_of(p, c)
+                        .is_some_and(|w| self.grave_permission_as(p, id, w.face).is_some())
+                }));
+            }
             // CR 715.3a, 720.3a, 709.3a: its Adventure, its Omen or one
             // half, when the permission covers that spell (an aftermath
             // half has its own way; fused halves only from a hand).

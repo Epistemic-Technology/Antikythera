@@ -495,7 +495,20 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
-        let rider = if way.alt == AltCast::None
+        let own_way = match choice {
+            Choice::CastAlt(_)
+            | Choice::CastDash(_)
+            | Choice::CastWebSlinging(_)
+            | Choice::CastImpending(_)
+            | Choice::CastBestow(_)
+            | Choice::CastMutate(_)
+            | Choice::CastOverload(_)
+            | Choice::CastAwaken(_) => true,
+            // Not by a grant that is about sneak itself (Ninja Teen).
+            Choice::CastSneak(c) => self.granted_sneak(*c).is_none(),
+            _ => way.alt == AltCast::None,
+        };
+        let rider = if own_way
             && !way.flashback
             && self.objects[way.card].zone == Zone::Graveyard
             && self.card_grants_live()

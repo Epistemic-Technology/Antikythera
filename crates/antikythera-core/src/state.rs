@@ -3837,6 +3837,14 @@ impl GameState {
         None
     }
 
+    /// The counters on `id`, as it last existed if it has left (CR 608.2h).
+    fn counters_or_had(&self, id: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+            .map_or(0, |o| o.counters(kind))
+    }
+
     /// Whether the card `id` was has, since it first moved, been moved
     /// on out of a graveyard or exile (CR 400.7): a creature that died
     /// and was returned, not a card exiled from the graveyard as a cost.
@@ -9646,23 +9654,15 @@ impl GameState {
                     .any(|p| p != you && self.player(p).life < l)
             }
             C::BasicLandTypes(n) => self.basic_land_types(you) >= *n as usize,
-            C::SourceCountersHad { kind, n } => {
-                self.objects
-                    .get(source)
-                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                    .map_or(0, |o| o.counters(*kind))
-                    >= *n
-            }
+            C::SourceCountersHad { kind, n } => self.counters_or_had(source, *kind) >= *n,
             C::SourceCounters { kind, n, at_least } => {
-                let have = self.objects.get(source).map_or(0, |o| o.counters(*kind));
+                let have = self.counters_or_had(source, *kind);
                 if *at_least { have >= *n } else { have <= *n }
             }
             C::SourceCounterParity { even } => {
-                let have = self
-                    .objects
-                    .get(source)
-                    .map_or(0, |o| o.counters(crate::card::CounterKind::Any));
-                have.is_multiple_of(2) == *even
+                self.counters_or_had(source, crate::card::CounterKind::Any)
+                    .is_multiple_of(2)
+                    == *even
             }
             C::OpponentPoisonAtLeast(n) => self
                 .players_in_game()
