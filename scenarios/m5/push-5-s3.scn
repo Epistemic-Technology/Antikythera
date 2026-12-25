@@ -232,6 +232,15 @@ scenario "Spelunking: a tapped land may still enter tapped" {
   assert tapped "Selesnya Guildgate"
 }
 
+scenario "Horizon Explorer: a tapped land may still enter tapped" {
+  battlefield A: "Horizon Explorer"
+  hand A: "Morphic Pool"
+  turn 1 A: play "Morphic Pool"
+  turn 1 A: decline "Horizon Explorer"
+  run_to turn 1 end
+  assert tapped "Morphic Pool"
+}
+
 scenario "Spelunking: unscripted, a tapped land enters untapped" {
   battlefield A: "Spelunking"
   hand A: "Selesnya Guildgate"
