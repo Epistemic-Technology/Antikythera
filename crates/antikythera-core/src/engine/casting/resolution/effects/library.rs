@@ -1524,11 +1524,13 @@ impl GameState {
         if !graveyard && n > 0 {
             self.log_event(crate::card::TurnEvent::Scried, p, 1);
         }
-        let lib = &self.player(p).library;
-        let n = (n as usize).min(lib.len());
         if n == 0 {
             return;
         }
+        // With an empty library it is still a scry or surveil (CR 701.22d,
+        // 701.25d), of no cards.
+        let lib = &self.player(p).library;
+        let n = (n as usize).min(lib.len());
         // Top of the library is the end of the vector.
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
         // The scrying player knows these cards where they end up.
