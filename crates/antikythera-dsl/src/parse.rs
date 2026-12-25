@@ -13472,6 +13472,7 @@ impl P {
             || self.at_words(&["unless", "its", "controller", "may"])
             || self.at_words(&["unless", "target", "opponent", "may"])
             || self.at_words(&["unless", "that", "player", "may"])
+            || self.at_words(&["unless", "that", "target"])
         {
             let at = self.pos;
             self.pos += 1;
