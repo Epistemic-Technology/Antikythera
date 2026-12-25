@@ -9591,6 +9591,24 @@ impl Compiler<'_> {
                         n: Num::Count(n),
                         then: vec![CoreEffect::Reflexive(id)],
                     });
+                } else if out.last().is_some_and(must_sacrifice) {
+                    // "Sacrifice it. When you do, ...": it triggers only if
+                    // the permanent was still there to sacrifice (CR
+                    // 603.12).
+                    out.push(CoreEffect::IfThisWay {
+                        cond: antikythera_core::card::ThisWayCond {
+                            verb: antikythera_core::card::ThisWay::Sacrificed,
+                            filter: None,
+                            negated: false,
+                            by_you: false,
+                            at_least: 0,
+                            shared_type: false,
+                            shared_color: false,
+                            shared_name: false,
+                            last: false,
+                        },
+                        then: vec![CoreEffect::Reflexive(id)],
+                    });
                 } else {
                     out.push(CoreEffect::Reflexive(id));
                 }
@@ -18231,5 +18249,16 @@ fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
     match last {
         CoreEffect::IfCondition(_, inner) => inner.last_mut(),
         _ => None,
+    }
+}
+
+/// Whether `e` sacrifices a permanent named by the effect, with no choice
+/// about it, perhaps under a condition ("sacrifice it", "sacrifice it if it
+/// has five or more bloodstain counters on it").
+fn must_sacrifice(e: &CoreEffect) -> bool {
+    match e {
+        CoreEffect::Sacrifice { .. } => true,
+        CoreEffect::IfCondition(_, inner) => inner.last().is_some_and(must_sacrifice),
+        _ => false,
     }
 }
