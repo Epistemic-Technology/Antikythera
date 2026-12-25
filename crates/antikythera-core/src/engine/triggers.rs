@@ -282,17 +282,20 @@ impl GameState {
                     ) if self.pool.ability_keeps_batch(ability) => Some(*source),
                     _ => None,
                 };
+                // "... to a player or battle": once for each battle too.
+                let battle = trigger_obj
+                    .filter(|_| matches!(t.trigger, TriggerSpec::Combat(c) if c.per_player()));
                 if player_batch
                     && self.join_player_batch(
                         &mut fired,
                         ability,
                         w.source,
-                        trigger_player,
+                        (trigger_player, battle),
                         event_amount,
                     )
                 {
                     if let Some(o) = dealer {
-                        let of = (ability, w.source, trigger_player);
+                        let of = (ability, w.source, trigger_player, battle);
                         self.keep_batch_obj(&fired, &mut kept, of, o);
                     }
                     continue;
@@ -313,7 +316,8 @@ impl GameState {
                 let keep = batch && self.pool.ability_keeps_batch(ability);
                 if batch && self.join_batch(&mut fired, ability, w.source, unit) {
                     if keep && let Some(o) = trigger_obj {
-                        self.keep_batch_obj(&fired, &mut kept, (ability, w.source, None), o);
+                        let of = (ability, w.source, None, None);
+                        self.keep_batch_obj(&fired, &mut kept, of, o);
                     }
                     continue;
                 }
@@ -1228,15 +1232,16 @@ impl GameState {
         &mut self,
         fired: &SmallVec<[PendingTrigger; 2]>,
         kept: &mut SmallVec<[(usize, ObjId); 2]>,
-        (ability, source, player): (AbilityId, ObjId, Option<PlayerId>),
+        (ability, source, player, battle): (AbilityId, ObjId, Option<PlayerId>, Option<ObjId>),
         obj: ObjId,
     ) {
-        // `player`: only the trigger about that player ("deal combat damage
-        // to a player" triggers once for each).
+        // `player`, `battle`: only the trigger about that player or battle
+        // ("deal combat damage to a player" triggers once for each).
         let of = |p: &PendingTrigger| {
             p.ability.ability == ability
                 && p.ability.source == source
                 && player.is_none_or(|q| p.ability.trigger_player == Some(q))
+                && battle.is_none_or(|b| p.ability.trigger_obj == Some(b))
         };
         for (i, p) in fired.iter().enumerate() {
             if of(p) {
@@ -1344,7 +1349,7 @@ impl GameState {
         fired: &mut SmallVec<[PendingTrigger; 2]>,
         ability: AbilityId,
         source: ObjId,
-        player: Option<PlayerId>,
+        (player, battle): (Option<PlayerId>, Option<ObjId>),
         amount: u32,
     ) -> bool {
         let from = self.batch_from;
@@ -1359,6 +1364,7 @@ impl GameState {
                 p.ability.ability == ability
                     && p.ability.source == source
                     && p.ability.trigger_player == player
+                    && battle.is_none_or(|b| p.ability.trigger_obj == Some(b))
             }) {
             Some(p) => {
                 p.ability.trigger_amount += amount;
@@ -1940,7 +1946,7 @@ impl GameState {
                     Target::Object(b) => self
                         .characteristics(*b)
                         .is_some_and(|c| c.is_battle())
-                        .then_some((None, None)),
+                        .then_some((Some(*b), None)),
                 }
             }
             (

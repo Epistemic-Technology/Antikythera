@@ -1,0 +1,41 @@
+# What combat forms remember: whom or what the damage was dealt to, and which
+# creatures an ability made attack.
+
+scenario "Zurgo and Ojutai: two battles damaged at once trigger it twice" {
+  # Its ruling: once for each player or battle dealt combat damage.
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 7 defense, "Invasion of Zendikar" with 7 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Zendikar"
+  answer A: "Forest"
+  answer A: done
+  answer A: "Forest"
+  answer A: done
+  run_to turn 2 end
+  assert hand A contains 2 "Forest"
+}
+
+scenario "Zurgo and Ojutai: two Dragons damaging one battle trigger it once" {
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 12 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Dominaria"
+  answer A: "Forest"
+  answer A: done
+  run_to turn 2 end
+  assert hand A contains 1 "Forest"
+}
+
+scenario "Zurgo and Ojutai: a trigger returns only a Dragon that damaged its own battle" {
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 7 defense, "Invasion of Zendikar" with 7 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Zendikar"
+  answer A: "Forest"
+  answer A: "Shivan Dragon"
+  answer A: "Forest"
+  answer A: "Zurgo and Ojutai"
+  run_to turn 2 end
+  assert hand A contains "Shivan Dragon"
+  assert hand A contains "Zurgo and Ojutai"
+}
