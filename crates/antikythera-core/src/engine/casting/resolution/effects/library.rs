@@ -51,6 +51,12 @@ impl GameState {
                 self.set_acting(Some(p));
                 let n = self.eval_num(count, ctx);
                 self.set_acting(None);
+                // "Mill three cards. When you do, ...": with fewer in the
+                // library, as many as there are are milled, and that isn't
+                // doing it (CR 603.12, 701.17b; Wick's Patrol's ruling).
+                if n == 0 || self.player(p).library.len() < n as usize {
+                    ctx.did = false;
+                }
                 // "Mill a card. You may play that card this turn.":
                 // the one card milled is "that card".
                 let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
