@@ -3357,7 +3357,10 @@ impl GameState {
                         .is_some_and(|t| t.zone == Zone::Battlefield))
                 .then_some((Some(*target), Some(w.controller)))
             }
-            // CR 603.2c: once per spell or ability: on the controller as a
+            // Once for each of them that becomes a target, however often
+            // the spell or ability targets it (the rulings on Unsettled
+            // Mariner and Leovold). With "and/or at least one permanent",
+            // once per spell or ability (CR 603.2c): on the controller as a
             // target (players are emitted first), else on the first
             // permanent they control among its targets.
             (TriggerSpec::YouOrYoursTargeted { whose, .. }, Event::PlayerTargeted { player, by }) => {
@@ -3366,7 +3369,11 @@ impl GameState {
                     .then_some((Some(*by), Some(by_ctl)))
             }
             (
-                TriggerSpec::YouOrYoursTargeted { whose, another, .. },
+                TriggerSpec::YouOrYoursTargeted {
+                    whose,
+                    and_or,
+                    another,
+                },
                 Event::Targeted { target, by },
             ) => {
                 let b = self.objects.get(*by)?;
@@ -3379,6 +3386,9 @@ impl GameState {
                 };
                 if !whose_ok(*whose, by_ctl) || !mine(*target) {
                     return None;
+                }
+                if !*and_or {
+                    return Some((Some(*by), Some(by_ctl)));
                 }
                 let first = b.targets.iter().find(|t| match t {
                     Target::Player(p) => *p == w.controller,
