@@ -3130,6 +3130,17 @@ impl Runner {
                 return Ok(k);
             }
             let a = self.actions[i].clone();
+            // An `unlock` written before a check is made first: it waits for
+            // an empty stack, as a sorcery-speed cast does below.
+            if matches!(a.action, Action::Check(_))
+                && !self.state().stack.is_empty()
+                && self
+                    .matching(d.player, pos, false, |a| matches!(a, Action::Unlock(_)))
+                    .first()
+                    .is_some_and(|u| *u < i && !self.actions[*u].illegal)
+            {
+                break;
+            }
             if let Action::Check(assertion) = &a.action {
                 match &**assertion {
                     Assertion::CanCast(name, want)
