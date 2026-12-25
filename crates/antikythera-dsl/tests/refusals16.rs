@@ -96,3 +96,38 @@ fn a_delayed_ability_reads_the_values_of_the_target_it_is_about() {
     );
     assert!(r.is_ok(), "{r:?}");
 }
+
+#[test]
+fn a_creature_quality_after_a_type_list_is_the_creatures() {
+    let r = load_card(
+        "Instant",
+        "spell: destroy target artifact, enchantment, or creature with flying",
+    );
+    assert!(r.is_ok(), "{r:?}");
+    let e = load_card(
+        "Instant",
+        "spell: destroy target creature or artifact with flying",
+    )
+    .unwrap_err();
+    assert!(e.contains("must end with `creature`"), "{e}");
+}
+
+#[test]
+fn that_player_needs_a_player_the_event_or_a_target_names() {
+    // "that player" of the card's own event is nobody.
+    let kind = "Creature — Horror\n  pt 3/2";
+    let e = load_card(
+        kind,
+        "triggered when this leaves the battlefield: that player gains 3 life",
+    )
+    .unwrap_err();
+    assert!(e.contains("linked player"), "{e}");
+    let leaves = "triggered when this leaves the battlefield: linked player gains 3 life";
+    let e = load_card(kind, leaves).unwrap_err();
+    assert!(e.contains("linked player"), "{e}");
+    let r = load_card(
+        kind,
+        &format!("triggered when this enters: target player loses 3 life\n  {leaves}"),
+    );
+    assert!(r.is_ok(), "{r:?}");
+}

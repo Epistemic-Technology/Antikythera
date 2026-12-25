@@ -7692,20 +7692,7 @@ impl P {
                         | Trigger::CastThis { .. }
                         | Trigger::CastsNth { .. }
                 );
-                self.no_trigger_player = matches!(
-                    trigger,
-                    Trigger::Enters(TriggerObj::This)
-                        | Trigger::EntersFrom {
-                            obj: TriggerObj::This,
-                            ..
-                        }
-                        | Trigger::Dies(TriggerObj::This)
-                        | Trigger::DiesOrExiled(TriggerObj::This, _)
-                        | Trigger::ExiledFromBattlefield(TriggerObj::This)
-                        | Trigger::Leaves(TriggerObj::This)
-                        | Trigger::TurnedFaceUp(TriggerObj::This)
-                        | Trigger::CastThis { .. }
-                );
+                self.no_trigger_player = no_trigger_player(&trigger);
                 self.no_trigger_amount = no_trigger_amount(&trigger);
                 if when && !crate::format::natural_when(&trigger) {
                     trigger = match trigger {
@@ -13851,6 +13838,7 @@ impl P {
             || self.at_words(&["controller", "of", "enchanted"])
             || self.at_words(&["controller", "of", "granter"])
             || self.at_words(&["controller", "of", "this"])
+            || self.at_words(&["linked", "player"])
             || self.at_words(&["each", "other", "than", "that", "player"])
             || self.at_words(&["each", "opponent", "of", "that", "player"])
         {
@@ -24872,14 +24860,15 @@ impl P {
                 })
             }
             // CR 701.41a: "up to N other target creatures" on a permanent
-            // (its triggered ability), "up to N target creatures" on a
-            // spell.
+            // (its triggered or activated ability), "up to N target
+            // creatures" on a spell.
             "support" => {
                 let n = self.count()?;
                 if n == 0 {
                     return self.fail("`support N`: N is at least 1");
                 }
-                let spec = Target::UpTo(Box::new(Target::Spec(if self.in_trigger {
+                let own = self.in_trigger || self.in_activated;
+                let spec = Target::UpTo(Box::new(Target::Spec(if own {
                     TargetSpec::OtherCreature
                 } else {
                     TargetSpec::Creature
@@ -31328,6 +31317,11 @@ impl P {
         if self.eat_words(&["chosen", "player"]) {
             return Ok(Recipient::ChosenPlayer);
         }
+        // `linked player`: "that player", the target of the card's enters
+        // trigger (Soul Scourge).
+        if self.eat_words(&["linked", "player"]) {
+            return Ok(Recipient::LinkedPlayer);
+        }
         // `the chosen creature`: what `as this enters choose other
         // creature you control` chose (Dauntless Bodyguard).
         if self.eat_words(&["the", "chosen", "creature"]) {
@@ -31888,9 +31882,17 @@ impl P {
         // "Destroy target artifact ... an opponent controls. That player may
         // search ..." (Boseiju, Who Endures): the opponent who controls the
         // last target, outside a trigger (where "that player" is the
-        // triggering player).
+        // triggering player) or in one whose event names no player ("When
+        // this creature enters, destroy target creature an opponent
+        // controls. That player loses 3 life.", Dalek Drone).
+        let no_event_player = self.in_trigger
+            && self.no_trigger_player
+            && !self.in_delayed
+            && !self.per_opponent
+            && !self.per_player
+            && !self.choosing_for;
         if self.at_words(&["that", "player"])
-            && !self.in_trigger
+            && (!self.in_trigger || no_event_player)
             && matches!(
                 self.targets.last(),
                 Some(Target::Filter(f)) if f.who == Some(Who::Opponents)
@@ -31902,9 +31904,10 @@ impl P {
         // "Put target artifact or creature card ... from an opponent's
         // graveyard onto the battlefield under your control, then that
         // player mills X cards." (Geth, Lord of the Vault): the card's
-        // owner, outside a trigger.
+        // owner, outside a trigger or in one whose event names no player
+        // (Carrion Locust).
         if self.at_words(&["that", "player"])
-            && !self.in_trigger
+            && (!self.in_trigger || no_event_player)
             && matches!(
                 self.targets.last(),
                 Some(Target::GraveyardCard {
@@ -31915,6 +31918,20 @@ impl P {
         {
             self.pos += 2;
             return Ok(Recipient::ThatOwner(self.targets.len() - 1));
+        }
+        // "Counter target spell unless its controller pays {1}. That player
+        // discards a card." (Frightful Delusion): the spell's controller.
+        if self.at_words(&["that", "player"])
+            && (!self.in_trigger || no_event_player)
+            && self.targets.last().is_some_and(is_spell_target)
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatController(self.targets.len() - 1));
+        }
+        if no_event_player && self.targets.is_empty() && self.at_words(&["that", "player"]) {
+            return self.fail(
+                "`that player` in a trigger on this object's own event names no player: write `linked player` for the one the enters trigger targeted, `chosen player`, or a target",
+            );
         }
         // "Gain control of target nonland permanent an opponent controls.
         // That opponent draws three cards." (Rules of Acquisition): the
@@ -35611,6 +35628,19 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 alt.or = Some(Box::new(tapped));
             }
             f.or = Some(Box::new(alt));
+        }
+        // "artifact, enchantment, or creature with flying" is the creature's
+        // flying (`Filter::creature_side`). Oracle text has no other list
+        // of types with such a quality, so what another would mean isn't
+        // guessed.
+        if f.any_types.len() + f.types.len() > 1
+            && !f.any_types.is_empty()
+            && f.creature_quality()
+            && f.any_types.last() != Some(&CardType::Creature)
+        {
+            return self.fail(
+                "a list of card types with a keyword, power or toughness after it must end with `creature`, which alone has that quality; otherwise write each side out (`artifact, or a creature with flying`)",
+            );
         }
         // "creature named ~ you control": the name before the controller.
         f.named_first = named_before_who && f.who.is_some();
@@ -42036,6 +42066,40 @@ fn no_trigger_amount(t: &Trigger) -> bool {
                         | Trigger::PlayerDealtDamage { .. }
                 )
         }
+    }
+}
+
+/// "Target spell", of any kind.
+fn is_spell_target(t: &Target) -> bool {
+    matches!(
+        t.base(),
+        Target::Spell(_)
+            | Target::Spec(
+                TargetSpec::Spell | TargetSpec::CreatureSpell | TargetSpec::NoncreatureSpell
+            )
+    )
+}
+
+/// The event names no player ("When this creature enters", "... dies",
+/// "When you cast this spell"): `that player` isn't a triggering player.
+fn no_trigger_player(t: &Trigger) -> bool {
+    match t {
+        Trigger::EitherOr(a, b) => no_trigger_player(a) && no_trigger_player(b),
+        Trigger::When(t) => no_trigger_player(t),
+        t => matches!(
+            t,
+            Trigger::Enters(TriggerObj::This)
+                | Trigger::EntersFrom {
+                    obj: TriggerObj::This,
+                    ..
+                }
+                | Trigger::Dies(TriggerObj::This)
+                | Trigger::DiesOrExiled(TriggerObj::This, _)
+                | Trigger::ExiledFromBattlefield(TriggerObj::This)
+                | Trigger::Leaves(TriggerObj::This)
+                | Trigger::TurnedFaceUp(TriggerObj::This)
+                | Trigger::CastThis { .. }
+        ),
     }
 }
 
