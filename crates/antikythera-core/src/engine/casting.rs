@@ -15318,10 +15318,14 @@ impl GameState {
         let counters = match src {
             Some(id) => self.objects[id].counters.clone(),
             // "put its counters on ...": as the source last existed.
-            None if from == Recipient::Source => match self.lki.get(&ctx.source) {
-                Some(l) => l.object.counters.clone(),
-                None => return,
-            },
+            // One that left before the ability resolved has none to move
+            // (the ruling for The Ozolith).
+            None if from == Recipient::Source && !ctx.source_left => {
+                match self.lki.get(&ctx.source) {
+                    Some(l) => l.object.counters.clone(),
+                    None => return,
+                }
+            }
             // "Whenever another creature you control dies, ... put its
             // counters on this creature": as that creature last existed.
             None if from == Recipient::TriggeringObject => {
