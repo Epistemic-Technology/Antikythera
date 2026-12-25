@@ -1,0 +1,6 @@
+card "Tyranid Invasion" {
+  oracle_id 33a45c4a-1481-4c7e-b823-435cb84231e8
+  cost {3}{G}
+  type Sorcery
+  spell: create count equal opponents you have "3/3 green Tyranid Warrior creature with trample"
+}

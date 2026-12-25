@@ -1,0 +1,8 @@
+card "Worf, Defiant Commander" {
+  oracle_id a7fcdbab-491f-40d9-be40-409af0d6c3f5
+  cost {2}{R}{W}{B}
+  type Legendary Creature — Klingon Warrior Officer
+  pt 3/4
+  triggered when this enters: create 1 "2/1 red Klingon Warrior creature with haste"
+  label "Battlefront" triggered whenever you attack: impulse count where opponents attacked this turn next turn first
+}

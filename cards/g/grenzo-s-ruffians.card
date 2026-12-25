@@ -1,0 +1,8 @@
+card "Grenzo's Ruffians" {
+  oracle_id 3ed4ee5c-91da-41a3-894c-6181496ec955
+  cost {2}{R}{R}
+  type Creature — Goblin
+  pt 2/2
+  melee
+  triggered whenever this deals combat damage to an opponent: procedure that much to each other opponent
+}

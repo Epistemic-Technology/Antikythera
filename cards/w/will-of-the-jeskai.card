@@ -1,0 +1,9 @@
+card "Will of the Jeskai" {
+  oracle_id 2c3e6377-d09c-46b6-8a83-ada4a2930b14
+  cost {3}{R}
+  type Sorcery
+  choose one or both if may you control commander {
+    mode: each player may discard hand and draw 5 cards
+    mode: grant flashback to instant or sorcery cards
+  }
+}

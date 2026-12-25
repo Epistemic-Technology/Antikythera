@@ -1,0 +1,9 @@
+card "Kamahl's Will" {
+  oracle_id a32860dd-e8df-4a3c-bdc2-948dcd07cf9a
+  cost {3}{G}
+  type Instant
+  choose one or both if may you control commander {
+    mode: until end of turn, any number of target land you control becomes 1/1 Elemental creature with vigilance, indestructible, haste
+    mode: choose target creature you don't control; each single creature you control bites that target 1
+  }
+}

@@ -1,0 +1,10 @@
+card "Aminatou, the Fateshifter" {
+  oracle_id 3a30089d-cd2d-49be-9b06-7a2454117692
+  cost {W}{U}{B}
+  type Legendary Planeswalker — Aminatou
+  loyalty 3
+  loyalty +1: draw 1 card, then put 1 card from hand on top of library
+  loyalty -1: exile another target permanent you own then return it to battlefield under your control
+  loyalty -6: procedure permanents passed left or right
+  can be your commander
+}

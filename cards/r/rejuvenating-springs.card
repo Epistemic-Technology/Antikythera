@@ -1,0 +1,6 @@
+card "Rejuvenating Springs" {
+  oracle_id d1620449-930a-4895-a143-fd2a0a3c8b17
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {G} or {U}
+}

@@ -1,0 +1,8 @@
+card "Jyoti, Moag Ancient" {
+  oracle_id 67f0cef6-8ef4-4c39-b306-2b580036894e
+  cost {2}{G}{U}
+  type Legendary Creature — Elemental
+  pt 2/4
+  triggered when this enters: create count each times cast your commander "1/1 green Forest Dryad land creature"
+  triggered at beginning of each combat: each land creature you control gets +1/+1 count where power until end of turn
+}

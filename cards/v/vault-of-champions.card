@@ -1,0 +1,6 @@
+card "Vault of Champions" {
+  oracle_id ebc5ac83-08d4-4d6b-b840-0c4ba71a38ab
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {W} or {B}
+}

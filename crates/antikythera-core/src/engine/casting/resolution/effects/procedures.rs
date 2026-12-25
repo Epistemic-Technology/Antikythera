@@ -2,6 +2,8 @@
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
 mod payments;
+mod permanents;
+mod seats;
 
 use crate::card::{
     CardType, ChoiceKind, CounterKind, Modification, ObjFilter, Procedure, PtValue, Recipient,
@@ -15,8 +17,6 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
-
-mod permanents;
 
 /// Whether a card with these types is an artifact, creature or land.
 fn artifact_creature_land(t: TypeSet) -> bool {
@@ -55,6 +55,27 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // Seats, life totals and the command zone (`seats.rs`).
+            P::ThatMuchToOthers
+            | P::FourToOthers
+            | P::OthersAtThatPlayer
+            | P::FirstStrikeAtThatPlayer
+            | P::ThrowSacrificed
+            | P::CommanderToHand
+            | P::CommandersToHand
+            | P::CommanderCounter
+            | P::ReverseTurnOrder
+            | P::PermanentsPassed
+            | P::OnePassedEach
+            | P::RichestTakesThis
+            | P::RichestWins
+            | P::DrainCapped
+            | P::AttackersDrawToo
+            | P::TeamRummages
+            | P::AttackerRummages
+            | P::AttackerBoosted
+            | P::CopiesAtOthers
+            | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
             // Auras and Equipment (`attachments.rs`).
             P::SearchAuraOntoIt
             | P::GatherAuras

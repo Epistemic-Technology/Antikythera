@@ -14,6 +14,7 @@ mod mutate;
 mod objects;
 mod replace;
 mod sba;
+mod seats;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
@@ -683,6 +684,7 @@ impl GameState {
             attackers_this_turn: Vec::new(),
             battle_attackers_this_turn: Vec::new(),
             player_attackers_this_turn: Vec::new(),
+            combat_attacks_from: 0,
             attacked_last_turn: Vec::new(),
             blockers_this_turn: Vec::new(),
             blocks_this_turn: Vec::new(),
@@ -5762,6 +5764,7 @@ impl GameState {
             self.cbump();
         }
         self.player_attackers_this_turn.clear();
+        self.combat_attacks_from = 0;
     }
 
     /// The step after the current one: the next in the turn's order,

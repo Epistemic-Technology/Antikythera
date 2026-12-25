@@ -1,0 +1,996 @@
+# Players attacking and attacked, how many opponents there are, life totals
+# compared, and text about commanders and seats in a two-player game: the
+# tables of `card/seats.rs` and the procedures of `procedures/seats.rs`.
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Bountiful Promenade: one opponent, it enters tapped" {
+  hand A: "Bountiful Promenade"
+  turn 1 A: play "Bountiful Promenade"
+  run_to turn 1 postcombat_main
+  assert tapped "Bountiful Promenade"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Luxury Suite: one opponent, it enters tapped" {
+  hand A: "Luxury Suite"
+  turn 1 A: play "Luxury Suite"
+  run_to turn 1 postcombat_main
+  assert tapped "Luxury Suite"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Rejuvenating Springs: one opponent, it enters tapped" {
+  hand A: "Rejuvenating Springs"
+  turn 1 A: play "Rejuvenating Springs"
+  run_to turn 1 postcombat_main
+  assert tapped "Rejuvenating Springs"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Spire Garden: one opponent, it enters tapped" {
+  hand A: "Spire Garden"
+  turn 1 A: play "Spire Garden"
+  run_to turn 1 postcombat_main
+  assert tapped "Spire Garden"
+}
+
+# CR 102.2: one opponent.
+scenario "Glory to the Empire!: one token, and creatures have melee" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  hand A: "Glory to the Empire!"
+  library A: 9 "Island"
+  turn 1 A: cast "Glory to the Empire!"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Klingon Warrior"
+  assert has "Klingon Warrior" haste
+}
+
+# One opponent; the damage doubling lasts the turn (CR 614.1a).
+scenario "Goblin Goliath: one Goblin" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  hand A: "Goblin Goliath"
+  library A: 9 "Island"
+  turn 1 A: cast "Goblin Goliath"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+}
+
+# CR 614.1a: a source its controller controls deals double to an opponent, not to a creature.
+scenario "Goblin Goliath: doubled to an opponent" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Goblin Goliath"
+  hand A: "Lightning Bolt"
+  turn 1 upkeep A: activate "Goblin Goliath"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# One opponent, one card.
+scenario "Inspired Sphinx: draws one" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  hand A: "Inspired Sphinx"
+  library A: 9 "Island"
+  turn 1 A: cast "Inspired Sphinx"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# One opponent.
+scenario "Tyranid Invasion: one Warrior" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  hand A: "Tyranid Invasion"
+  library A: 9 "Island"
+  turn 1 A: cast "Tyranid Invasion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Tyranid Warrior"
+  assert power "Tyranid Warrior" 3
+}
+
+# CR 508.3a: each creature attacking the opponent; an attack on a planeswalker isn't one on the player.
+scenario "Calculating Lich: 1 life for each creature attacking the player" {
+  battlefield A: "Calculating Lich", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert life B 19
+}
+
+# CR 508.3a: an attack on your opponent.
+scenario "Genestealer Locus: tougher at your opponent" {
+  battlefield A: "Genestealer Locus", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert toughness "Hill Giant" 4
+  assert power "Hill Giant" 3
+}
+
+# CR 508.3a: an attack on you.
+scenario "Genestealer Locus: smaller at you" {
+  battlefield A: "Genestealer Locus"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 2
+  assert toughness "Hill Giant" 3
+}
+
+# Only a creature with a counter on it.
+scenario "Skyboon Evangelist: the creature with a counter flies" {
+  battlefield A: "Skyboon Evangelist", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" flying
+  assert has not "Hill Giant" flying
+}
+
+# CR 508.1m: once for the declaration, on a bare "attack a player"; an attack on a planeswalker only isn't one.
+scenario "Horizon Explorer: one Lander however many attack" {
+  battlefield A: "Horizon Explorer", "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 A: attack "Grizzly Bears", "Horizon Explorer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Lander"
+}
+
+# CR 506.3: a planeswalker attacked is not its controller attacked.
+scenario "Horizon Explorer: attacking a planeswalker makes no Lander" {
+  battlefield A: "Horizon Explorer", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Lander"
+}
+
+# Once per declaration.
+scenario "Long-Range Sensor: a charge counter" {
+  battlefield A: "Long-Range Sensor", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Long-Range Sensor" charge 1
+}
+
+# The target must be attacking the player.
+scenario "Ordruun Mentor: first strike for an attacker" {
+  battlefield A: "Ordruun Mentor", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: trigger "Ordruun Mentor" targeting "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert has "Hill Giant" first_strike
+}
+
+# CR 603.4: the condition is about the player attacked: no other creature may attack them.
+scenario "Jin Sakai: a lone attacker gains double strike" {
+  battlefield A: "Jin Sakai, Ghost of Tsushima", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: trigger "Jin Sakai, Ghost of Tsushima" mode 1
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# The same.
+scenario "Jin Sakai: two attackers at the player, no trigger" {
+  battlefield A: "Jin Sakai, Ghost of Tsushima", "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# There are no teams, so your team is you.
+scenario "Dwarven Lightsmith: your creatures get +1/+1" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Dwarven Lightsmith"
+  library A: 9 "Island"
+  turn 1 A: cast "Dwarven Lightsmith"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+# The number of players being attacked is one, however many attack.
+scenario "Apothecary White: one Food" {
+  battlefield A: "Apothecary White", "Grizzly Bears"
+  turn 1 A: attack "Apothecary White", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+}
+
+# CR 508.1b: one player attacked, so X is 1.
+scenario "Custodi Soulcaller: returns a card with mana value 1" {
+  battlefield A: "Custodi Soulcaller"
+  graveyard A: "Llanowar Elves", "Grizzly Bears"
+  turn 1 A: attack "Custodi Soulcaller"
+  turn 1 A: trigger "Custodi Soulcaller" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# One opponent attacked this turn.
+scenario "Korok: X is 1" {
+  battlefield A: "Korok, Liberated Rage", "Grizzly Bears"
+  turn 1 A: attack "Korok, Liberated Rage"
+  run_to turn 1 declare_blockers
+  assert power "Grizzly Bears" 3
+}
+
+# CR 508.1b: opponents attacked, after combat too.
+scenario "Militant Angel: one Knight after an attack, none for an attack on a planeswalker" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Grizzly Bears"
+  hand A: "Militant Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Militant Angel"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Knight"
+}
+
+# A planeswalker attacked is not a player attacked.
+scenario "Militant Angel: attacking a planeswalker makes none" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  hand A: "Militant Angel"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 postcombat_main A: cast "Militant Angel"
+  run_to turn 1 end
+  assert battlefield A contains 0 "Knight"
+}
+
+# CR 601.2f: {1} less for the one opponent attacked, so five lands pay.
+scenario "Own the Day: cheaper after attacking, and another combat" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Own the Day"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Own the Day"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+}
+
+# One player attacked, so X is 1.
+scenario "Pack Attack: +1/+0 and a card" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Pack Attack"
+  library A: 5 "Island"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Pack Attack"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+# X is 1: one card, playable until the end of the next turn.
+scenario "Worf: exiles one card" {
+  battlefield A: "Worf, Defiant Commander"
+  library A: 3 "Forest"
+  turn 1 A: attack "Worf, Defiant Commander"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+}
+
+# The count is of opponents with more creatures, one at most.
+scenario "Heidegger: one Soldier while the opponent has more creatures" {
+  battlefield A: "Heidegger, Shinra Executive"
+  battlefield B: 3 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Soldier"
+}
+
+# As many isn't more.
+scenario "Heidegger: none while the opponent has as many" {
+  battlefield A: "Heidegger, Shinra Executive"
+  battlefield B: "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 0 "Soldier"
+}
+
+# Four or more cards in that opponent's hand.
+scenario "Wolfcaller's Howl: 1 Wolf for an opponent with 4 cards" {
+  battlefield A: "Wolfcaller's Howl"
+  hand B: 4 "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Wolf"
+}
+
+# Four or more cards in that opponent's hand.
+scenario "Wolfcaller's Howl: 0 Wolf for an opponent with 3 cards" {
+  battlefield A: "Wolfcaller's Howl"
+  hand B: 3 "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains 0 "Wolf"
+}
+
+# Spells the opponents cast this turn, not your own.
+scenario "Delightful Discovery: {1} less for the opponent's spell" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Delightful Discovery"
+  hand B: "Lightning Bolt"
+  library A: 5 "Island"
+  start turn 2 B upkeep
+  illegal turn 2 upkeep A: cast "Delightful Discovery"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 end A: cast "Delightful Discovery"
+  run_to turn 3 upkeep
+  assert hand A count 2
+}
+
+# Once for the declaration; the attacking player isn't an opponent of the controller here.
+scenario "Curse of Verbosity: you attack, you draw" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Curse of Verbosity"
+  library A: 5 "Island"
+  turn 1 A: cast "Curse of Verbosity" targeting player B
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 0
+}
+
+# The player enchanted may be the controller: the opponent attacking draws too.
+scenario "Curse of Verbosity: on yourself, both draw" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of Verbosity"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Curse of Verbosity" targeting player A
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert hand B count 2
+}
+
+# The attacking player rummages.
+scenario "Curse of Chaos: the attacker discards and draws" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  hand A: "Curse of Chaos", "Hill Giant"
+  library A: 5 "Island"
+  turn 1 A: cast "Curse of Chaos" targeting player B
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Island"
+}
+
+# "That player" is the attacker.
+scenario "Lulu: a stun counter on a creature attacking you" {
+  battlefield A: "Lulu, Stern Guardian"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert counters "Grizzly Bears" stun 1
+}
+
+# Attacked: -2/-0.
+scenario "Mirkwood Trapper: an attacker at you gets -2/-0" {
+  battlefield A: "Mirkwood Trapper"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# CR 603.4: an attack that isn't on you; the attacker chooses.
+scenario "Mirkwood Trapper: your own attack gets +2/+0" {
+  battlefield A: "Mirkwood Trapper", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# Both of its triggers.
+scenario "Archnemesis: the enchanted opponent attacked" {
+  battlefield A: "Grizzly Bears", "Island", "Swamp", "Swamp"
+  hand A: "Archnemesis"
+  library A: 5 "Island"
+  turn 1 A: cast "Archnemesis" targeting player B
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 22
+  assert hand A count 1
+}
+
+# The trigger is conditional on life, and on the player attacked.
+scenario "Namor: richer opponent, the others at them get +2/+0" {
+  life A 10
+  battlefield A: "Namor, Atlantean King", "Grizzly Bears"
+  turn 1 A: attack "Namor, Atlantean King", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# Equal life isn't more.
+scenario "Namor: an opponent with as much life, no boost" {
+  battlefield A: "Namor, Atlantean King", "Grizzly Bears"
+  turn 1 A: attack "Namor, Atlantean King", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# With two players there is no other opponent, so no copies; the damage trigger still halves.
+scenario "Shredder: half their life, rounded up" {
+  battlefield A: "Shredder, Shadow Master"
+  turn 1 A: attack "Shredder, Shadow Master"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Shredder, Shadow Master"
+  assert life B 7
+}
+
+# No other opponent to be dealt damage; melee is +1/+1 for the one attacked (CR 702.121).
+scenario "Grenzo's Ruffians: only the player attacked is dealt damage" {
+  battlefield A: "Grenzo's Ruffians"
+  turn 1 A: attack "Grenzo's Ruffians"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}
+
+# No other opponent.
+scenario "Super State: a 9/9" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Grizzly Bears"
+  hand A: "Super State"
+  turn 1 A: cast "Super State" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 9
+  assert life B 11
+  assert life A 20
+}
+
+# CR 603.4: one player has more life than each other.
+scenario "Ghazbán Ogre: goes to the player with the most life" {
+  life A 10
+  battlefield A: "Ghazbán Ogre"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield B contains 1 "Ghazbán Ogre"
+}
+
+# CR 603.4: one player has more life than each other.
+scenario "Wild Dogs: goes to the player with the most life" {
+  life A 10
+  battlefield A: "Wild Dogs"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield B contains 1 "Wild Dogs"
+}
+
+# CR 603.4: a tie is no more.
+scenario "Ghazbán Ogre: stays while life is tied" {
+  battlefield A: "Ghazbán Ogre"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Ghazbán Ogre"
+}
+
+# CR 104.2b: the last counter comes off.
+scenario "Celestial Convergence: the player with the most life wins" {
+  life A 25
+  battlefield A: "Celestial Convergence" with 1 omen
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+# CR 104.4c.
+scenario "Celestial Convergence: tied, a draw" {
+  battlefield A: "Celestial Convergence" with 1 omen
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert draw
+}
+
+# Counters left, nothing.
+scenario "Celestial Convergence: with counters left the game goes on" {
+  life A 25
+  battlefield A: "Celestial Convergence" with 2 omen
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert counters "Celestial Convergence" omen 1
+}
+
+# The gain is capped by the creature's toughness.
+scenario "Drain Life: 4 to a 2/2 gains 2" {
+  life A 10
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 4 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 12
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# By the player's life before the damage.
+scenario "Drain Life: 3 to a player gains 3" {
+  life A 10
+  battlefield A: 5 "Swamp"
+  hand A: "Drain Life"
+  turn 1 A: cast "Drain Life" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert life B 17
+}
+
+# The opponent has the most life, and theirs are the only blockers.
+scenario "The Black Gate: can't be blocked by the richest player's creatures" {
+  life A 10
+  battlefield A: "The Black Gate", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "The Black Gate" ability 2 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# You have the most life: your creatures are the ones that can't block it.
+scenario "The Black Gate: with you the richest, it can be blocked" {
+  life A 30
+  battlefield A: "The Black Gate", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "The Black Gate" ability 2 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 103.1: with two players the order is the same reversed.
+scenario "Aeon Engine: the turns still alternate" {
+  battlefield A: "Aeon Engine"
+  turn 1 A: activate "Aeon Engine"
+  run_to turn 2 upkeep
+  assert exile A contains "Aeon Engine"
+  assert turn 2
+}
+
+# The next player in either direction is the other one; lands and Aminatou stay.
+scenario "Aminatou: nonland permanents change sides" {
+  battlefield A: "Aminatou, the Fateshifter" with 6 loyalty, "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  turn 1 A: activate "Aminatou, the Fateshifter" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Forest"
+  assert battlefield B contains 1 "Mountain"
+}
+
+# You choose both permanents.
+scenario "Inniaz: one each way, of your choice" {
+  battlefield A: "Inniaz, the Gale Force", 2 "Wind Drake", "Ornithopter"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Inniaz, the Gale Force", "Wind Drake", "Wind Drake"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Ornithopter"
+  assert battlefield A contains 1 "Craw Wurm"
+  assert battlefield A contains 1 "Inniaz, the Gale Force"
+}
+
+# Two fliers aren't three.
+scenario "Inniaz: two fliers don't trigger it" {
+  battlefield A: "Inniaz, the Gale Force", "Wind Drake", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Inniaz, the Gale Force", "Wind Drake", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Hill Giant"
+}
+
+# Your team is you.
+scenario "Azra Bladeseeker: only you rummage" {
+  battlefield A: 3 "Mountain"
+  hand A: "Azra Bladeseeker", "Hill Giant"
+  hand B: "Island"
+  library A: 5 "Island"
+  turn 1 A: cast "Azra Bladeseeker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 1
+  assert hand B count 1
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Loyal Drake: no commander, no trigger" {
+  battlefield A: "Loyal Drake"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 20
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Loyal Subordinate: no commander, no trigger" {
+  battlefield A: "Loyal Subordinate"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 20
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Agent of the Shadow Thieves: your legendary creature isn't a commander" {
+  battlefield A: "Agent of the Shadow Thieves", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  turn 1 B: block "Isamaru, Hound of Konda" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains 0 "Treasure"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Guild Artisan: your legendary creature isn't a commander" {
+  battlefield A: "Guild Artisan", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  turn 1 B: block "Isamaru, Hound of Konda" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains 0 "Treasure"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Hardy Outlander: your legendary creature isn't a commander" {
+  battlefield A: "Hardy Outlander", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  turn 1 B: block "Isamaru, Hound of Konda" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains 0 "Treasure"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Sword Coast Sailor: your legendary creature isn't a commander" {
+  battlefield A: "Sword Coast Sailor", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  turn 1 B: block "Isamaru, Hound of Konda" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains 0 "Treasure"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Akroma's Will: one mode, protection from each color" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Akroma's Will"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Akroma's Will" mode 2
+  illegal turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" lifelink
+  assert has not "Grizzly Bears" flying
+}
+
+# CR 903.3: the game has no commanders. Each creature is the source of its own damage.
+scenario "Kamahl's Will: each creature deals damage equal to its power" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Kamahl's Will"
+  turn 1 A: cast "Kamahl's Will" mode 2 targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Kamahl's Will: lands become creatures and are still lands" {
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Kamahl's Will"
+  turn 1 A: cast "Kamahl's Will" mode 1 targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert has "Forest" indestructible
+  assert is "Forest" land
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Jeska's Will: red mana for each card in the opponent's hand" {
+  battlefield A: 3 "Mountain"
+  hand A: "Jeska's Will", "Lava Axe"
+  hand B: 5 "Island"
+  turn 1 A: cast "Jeska's Will" mode 1 targeting player B
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Klauth's Will: up to X artifacts and enchantments" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  battlefield B: "Sol Ring", "Glorious Anthem", "Ornithopter"
+  hand A: "Klauth's Will"
+  turn 1 A: cast "Klauth's Will" mode 2 x 2 targeting "Sol Ring", "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains 1 "Ornithopter"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Will of the Jeskai: flashback for the graveyard" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Lightning Bolt"
+  hand A: "Will of the Jeskai"
+  turn 1 A: cast "Will of the Jeskai" mode 2
+  turn 1 begin_combat A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Will of the Mardu: damage by your creatures" {
+  battlefield A: 3 "Plains", 2 "Grizzly Bears"
+  battlefield B: "Raging Goblin", "Hill Giant"
+  hand A: "Will of the Mardu"
+  turn 1 A: cast "Will of the Mardu" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Cloudkill: X is 0" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Isamaru, Hound of Konda"
+  hand A: "Cloudkill"
+  turn 1 A: cast "Cloudkill"
+  run_to turn 1 postcombat_main
+  assert toughness "Isamaru, Hound of Konda" 2
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Command Beacon: nothing to put into your hand" {
+  battlefield A: "Command Beacon"
+  turn 1 A: activate "Command Beacon" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Command Beacon"
+  assert hand A count 0
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Campfire: only the graveyard is shuffled in" {
+  battlefield A: "Campfire", 2 "Island"
+  graveyard A: "Isamaru, Hound of Konda"
+  turn 1 A: activate "Campfire" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert hand A count 0
+  assert library A contains "Isamaru, Hound of Konda"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Forge of Heroes: no commander to target" {
+  battlefield A: "Forge of Heroes", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  illegal turn 1 A: activate "Forge of Heroes" ability 2 targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert untapped "Forge of Heroes"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Hatut Zeraze Strike Force: no copies" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest"
+  battlefield B: "Sol Ring"
+  hand A: "Hatut Zeraze Strike Force"
+  library A: 9 "Island"
+  turn 1 A: cast "Hatut Zeraze Strike Force"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hatut Zeraze Strike Force"
+  assert graveyard B contains "Sol Ring"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Jirina Kudro: no tokens, other Humans get +2/+0" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Elite Vanguard"
+  hand A: "Jirina Kudro"
+  library A: 9 "Island"
+  turn 1 A: cast "Jirina Kudro"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Human Soldier"
+  assert power "Elite Vanguard" 4
+}
+
+# CR 903.3: the game has no commanders. X is Jyoti's power as each combat begins.
+scenario "Jyoti: no tokens, land creatures grow" {
+  battlefield A: 6 "Plains", 6 "Island", 6 "Swamp", 6 "Mountain", 6 "Forest", "Dryad Arbor"
+  hand A: "Jyoti, Moag Ancient"
+  turn 1 A: cast "Jyoti, Moag Ancient"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Forest Dryad"
+  assert power "Dryad Arbor" 3
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Ironsoul Enforcer: itself attacking alone" {
+  battlefield A: "Ironsoul Enforcer"
+  graveyard A: "Sol Ring"
+  turn 1 A: attack "Ironsoul Enforcer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sol Ring"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Ironsoul Enforcer: another creature isn't a commander" {
+  battlefield A: "Ironsoul Enforcer", "Isamaru, Hound of Konda"
+  graveyard A: "Sol Ring"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sol Ring"
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Vivi's Persistence: the token, and no return" {
+  battlefield A: 2 "Mountain", "Isamaru, Hound of Konda"
+  hand A: "Vivi's Persistence"
+  turn 1 A: cast "Vivi's Persistence"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Wizard"
+  assert graveyard A contains "Vivi's Persistence"
+}
+
+# "Can be your commander" is about deck construction only.
+scenario "Quintorius, History Chaser: discard, draw two, mill, and a Spirit when a card leaves" {
+  battlefield A: "Quintorius, History Chaser"
+  hand A: "Hill Giant"
+  library A: 6 "Island"
+  turn 1 A: activate "Quintorius, History Chaser" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 2
+}
+
+# The creature's power as it last existed (CR 608.2h).
+scenario "Minsc & Boo: throwing Boo draws its power" {
+  battlefield A: "Minsc & Boo, Timeless Heroes"
+  library A: 6 "Island"
+  start turn 1 A upkeep
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 0 "Boo"
+}
+
+# Not a Hamster: no cards.
+scenario "Minsc & Boo: throwing another creature draws nothing" {
+  battlefield A: "Minsc & Boo, Timeless Heroes", "Hill Giant"
+  library A: 6 "Island"
+  turn 1 A: activate "Minsc & Boo, Timeless Heroes" ability 2
+  turn 1 A: trigger "Minsc & Boo, Timeless Heroes" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 0
+}
+
+# CR 602.5: one opponent can't be two attacked.
+scenario "Nemesis Phoenix: never returns with one opponent" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  graveyard A: "Nemesis Phoenix"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_attackers A: activate "Nemesis Phoenix"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nemesis Phoenix"
+}
+
+# CR 614.12.
+scenario "Big Apple: tapped, a chosen color, one Rat" {
+  battlefield A: 5 "Mountain"
+  hand A: "Big Apple, 3 a.m."
+  turn 1 A: play "Big Apple, 3 a.m."
+  turn 3 A: activate "Big Apple, 3 a.m." ability 1
+  run_to turn 1 end
+  assert tapped "Big Apple, 3 a.m."
+  run_to turn 3 end
+  assert battlefield A contains 1 "Rat"
+}
+
+# CR 603.4: attacked, or came this turn.
+scenario "Mad Dog: stays the turn it comes, goes the next idle one" {
+  battlefield A: 2 "Mountain"
+  hand A: "Mad Dog"
+  turn 1 A: cast "Mad Dog"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Mad Dog"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Mad Dog"
+}
+
+# The same.
+scenario "Mad Dog: attacked, it stays" {
+  battlefield A: "Mad Dog"
+  turn 1 A: attack "Mad Dog"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Mad Dog"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Morphic Pool: one opponent, it enters tapped" {
+  hand A: "Morphic Pool"
+  turn 1 A: play "Morphic Pool"
+  run_to turn 1 postcombat_main
+  assert tapped "Morphic Pool"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Sea of Clouds: one opponent, it enters tapped" {
+  hand A: "Sea of Clouds"
+  turn 1 A: play "Sea of Clouds"
+  run_to turn 1 postcombat_main
+  assert tapped "Sea of Clouds"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Spectator Seating: one opponent, it enters tapped" {
+  hand A: "Spectator Seating"
+  turn 1 A: play "Spectator Seating"
+  run_to turn 1 postcombat_main
+  assert tapped "Spectator Seating"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Training Center: one opponent, it enters tapped" {
+  hand A: "Training Center"
+  turn 1 A: play "Training Center"
+  run_to turn 1 postcombat_main
+  assert tapped "Training Center"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Undergrowth Stadium: one opponent, it enters tapped" {
+  hand A: "Undergrowth Stadium"
+  turn 1 A: play "Undergrowth Stadium"
+  run_to turn 1 postcombat_main
+  assert tapped "Undergrowth Stadium"
+}
+
+# CR 614.12, 102.2: a two-player game has one opponent, so the land enters tapped.
+scenario "Vault of Champions: one opponent, it enters tapped" {
+  hand A: "Vault of Champions"
+  turn 1 A: play "Vault of Champions"
+  run_to turn 1 postcombat_main
+  assert tapped "Vault of Champions"
+}
+
+# CR 102.2: there is no other opponent.
+scenario "Amarant Coral: the damage once" {
+  battlefield A: "Amarant Coral"
+  turn 1 A: attack "Amarant Coral"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 20
+}
+
+# The same.
+scenario "Hydra Omnivore: the damage once" {
+  battlefield A: "Hydra Omnivore"
+  turn 1 A: attack "Hydra Omnivore"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert life A 20
+}
+
+# CR 903.3: the game has no commanders.
+scenario "Road of Return: a permanent card comes back, the commander mode does nothing" {
+  battlefield A: 4 "Forest"
+  graveyard A: "Grizzly Bears"
+  hand A: 2 "Road of Return"
+  turn 1 A: cast "Road of Return" mode 1 targeting "Grizzly Bears"
+  turn 1 A: cast "Road of Return" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+}

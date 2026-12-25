@@ -1162,6 +1162,7 @@ impl GameState {
         if let Some(c) = self.combat.as_mut() {
             c.attacked_power = power;
         }
+        self.combat_attacks_from = self.player_attackers_this_turn.len();
         for (id, target) in set {
             // CR 508.1f: attacking taps the creature unless it has vigilance.
             if !self

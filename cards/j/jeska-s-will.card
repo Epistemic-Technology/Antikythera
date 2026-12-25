@@ -1,0 +1,9 @@
+card "Jeska's Will" {
+  oracle_id 0fd114c4-092b-4e28-b0dc-ef529f3bc73e
+  cost {2}{R}
+  type Sorcery
+  choose one or both if may you control commander {
+    mode: add {R} count each hand of target opponent
+    mode: exile top 3 cards; may play them this turn
+  }
+}
