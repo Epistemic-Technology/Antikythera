@@ -1,0 +1,9 @@
+card "Spawnsire of Ulamog" {
+  oracle_id b90d2f4d-b4ea-40af-aea0-1ab4234ab80f
+  cost {10}
+  type Creature — Eldrazi
+  pt 7/11
+  annihilator 1
+  activated {4}: create 2 "Eldrazi Spawn" it has
+  activated {20}: cast free any number Eldrazi spell from outside the game
+}

@@ -11,6 +11,18 @@ use crate::state::{AltCast, Duration, GameState, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
+    /// The face-up cards in exile whose owner `who` accepts.
+    fn face_up_exile(&self, who: impl Fn(PlayerId) -> bool) -> Vec<ObjId> {
+        self.players
+            .iter()
+            .flat_map(|ps| ps.exile.iter().copied())
+            .filter(|id| {
+                let o = &self.objects[*id];
+                who(o.owner) && o.marks & crate::state::OBJ_FACE_DOWN_EXILE == 0
+            })
+            .collect()
+    }
+
     /// `Effect::SuspendSpell`.
     pub(in crate::engine::casting) fn suspend_spell_effect(&mut self, ctx: &EffectCtx, n: u32) {
         // CR 702.62: exiled with time counters, it is suspended
@@ -1225,7 +1237,8 @@ impl GameState {
             let Some(o) = st.objects.get(id) else {
                 return false;
             };
-            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+            if !(matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || o.zone == Zone::Command && more.from == CastFreeFrom::Outside)
                 || more.owned && o.owner != p
             {
                 return false;
@@ -1266,7 +1279,8 @@ impl GameState {
             if face == o.def && st.pool.get(face).layout != Layout::Split {
                 return fits(st, id);
             }
-            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+            if !(matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || o.zone == Zone::Command && more.from == CastFreeFrom::Outside)
                 || more.owned && o.owner != p
             {
                 return false;
@@ -1322,6 +1336,18 @@ impl GameState {
                     ps.graveyard.iter().chain(ps.hand.iter()).copied().collect()
                 }
                 CastFreeFrom::OpponentGraveyards => Vec::new(),
+                CastFreeFrom::HandGraveyardExile => {
+                    let ps = self.player(p);
+                    let mut all: Vec<ObjId> =
+                        ps.hand.iter().chain(ps.graveyard.iter()).copied().collect();
+                    all.extend(self.face_up_exile(|o| o == p));
+                    all
+                }
+                CastFreeFrom::OpponentsExile => self.face_up_exile(|o| o != p),
+                // CR 723.4: another player making `p`'s choices can't
+                // choose from the sideboard.
+                CastFreeFrom::Outside if self.outside_hidden(p) => Vec::new(),
+                CastFreeFrom::Outside => self.player(p).outside.clone(),
                 // "from among those cards" of a revealed hand: that
                 // player's hand as it is now.
                 CastFreeFrom::ThatPlayersHand => {
@@ -1536,6 +1562,8 @@ impl GameState {
             AmongCost::Paid => AltCast::None,
             AmongCost::Discard => AltCast::DiscardCost,
             AmongCost::Energy => AltCast::PayEnergy,
+            AmongCost::Life => AltCast::PayLife,
+            AmongCost::One => AltCast::PayOne,
         };
         // "You may play that card without paying its mana cost": a land is
         // played (CR 305.1: on the controller's turn, with a land play

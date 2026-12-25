@@ -216,17 +216,24 @@ impl GameState {
     /// `Effect::Sacrifice`.
     pub(in crate::engine::casting) fn sacrifice_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         what: Recipient,
     ) {
         let ts = self.sacrificed_by(ctx, what);
         let together = self.begin_together(ts.len());
+        let mut any = false;
         for t in ts {
             if let Some(id) = on_battlefield(self, t) {
                 self.sacrifice(id);
+                any |= on_battlefield(self, t).is_none();
             }
         }
         self.end_together(together);
+        // "Sacrifice this Equipment. If you do, ..." (Mystery Key): not if
+        // it had already gone (CR 608.2c, 701.21a).
+        if !any {
+            ctx.nothing_done();
+        }
     }
 
     /// `Effect::SacrificeBy`.

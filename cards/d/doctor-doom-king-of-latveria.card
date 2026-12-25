@@ -1,0 +1,8 @@
+card "Doctor Doom, King of Latveria" {
+  oracle_id 9c9cd0fd-bfe9-409c-a9a9-146f5f4a2ef4
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Human Noble Villain
+  pt 3/3
+  triggered whenever you discard one or more land cards: each opponent loses 2 life
+  triggered at beginning of your combat: target Villain you control gains menace until end of turn; target 1 connives
+}

@@ -1,0 +1,7 @@
+card "Corpse Dance" {
+  oracle_id 59b02ca7-e7bd-4820-ac32-87ea1a8c64c0
+  cost {2}{B}
+  type Instant
+  buyback {2}
+  spell: return 1 top creature card from your graveyard to battlefield chosen; that creature gains haste until end of turn; delayed that card: exile it at beginning of the next end step
+}

@@ -483,6 +483,9 @@ pub enum StaticCond {
     /// `player discarded this turn`: "a player discarded a card this
     /// turn" (you or any one opponent).
     PlayerDiscardedThisTurn,
+    /// `opponent discarded this turn`: "an opponent discarded a card this
+    /// turn" (Tinybones, Trinket Thief).
+    OpponentDiscardedThisTurn,
     /// `you control at least 5 other Forest`: "you control at least five
     /// other Forests" (Roiling Canopy; the same condition as `you control
     /// 5 other Forest`).
@@ -1135,6 +1138,9 @@ pub enum StaticCond {
     /// `4 card types exiled with this`: "there are four or more card types
     /// among cards exiled with this creature".
     TypesExiledWith(u32),
+    /// `5 mana values exiled with this`: "cards with five or more different
+    /// mana values are exiled with Azor's Gateway".
+    ManaValuesExiledWith(u32),
     /// `all cards exiled with this share a card type`: "all cards exiled
     /// with this Saga share a card type" (All Good Things...).
     ExiledWithShareType,

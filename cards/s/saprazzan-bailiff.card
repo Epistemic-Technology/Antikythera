@@ -1,0 +1,8 @@
+card "Saprazzan Bailiff" {
+  oracle_id 1f861517-ac53-4218-b62e-35e971098b6d
+  cost {3}{U}{U}
+  type Creature — Merfolk
+  pt 2/2
+  triggered when this enters: procedure exile all artifact and enchantment cards
+  triggered when this leaves the battlefield: procedure return all artifact and enchantment cards
+}

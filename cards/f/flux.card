@@ -1,0 +1,9 @@
+card "Flux" {
+  oracle_id b8cff5f1-6871-49d2-89a7-24870308aadb
+  cost {2}{U}
+  type Sorcery
+  spell {
+    procedure each discards any and redraws
+    draw 1 card
+  }
+}

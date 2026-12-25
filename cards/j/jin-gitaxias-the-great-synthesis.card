@@ -1,0 +1,17 @@
+card "Jin-Gitaxias // The Great Synthesis" {
+  oracle_id b70c3adb-64ba-49ea-bcf6-6406a58cb453
+  layout transform
+  cost {3}{U}{U}
+  type Legendary Creature — Phyrexian Praetor
+  pt 5/5
+  ward {2}
+  triggered whenever you cast noncreature with mana value 3 or greater spell: draw 1 card
+  activated {3}{U}, sorcery, if hand 7 or more: exile this then return this to battlefield transformed under its owner's control
+  face "The Great Synthesis" {
+    type Enchantment — Saga
+    color blue
+    triggered chapter 1: draw count equal hand cards; you have no maximum hand size for as long as you control this
+    triggered chapter 2: return all non-Phyrexian creature to hand
+    triggered chapter 3: cast free any number spell from hand; exile this then return this to battlefield front face up
+  }
+}

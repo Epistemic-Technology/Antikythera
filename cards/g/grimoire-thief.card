@@ -1,0 +1,9 @@
+card "Grimoire Thief" {
+  oracle_id a067233b-cff0-45ae-89d9-377e94fcf3b3
+  cost {U}{U}
+  type Creature — Merfolk Rogue
+  pt 2/2
+  triggered whenever this becomes tapped: exile top 3 cards of target opponent face down
+  may look exiled
+  activated {U}, sacrifice this: procedure turn exiled up counter names
+}

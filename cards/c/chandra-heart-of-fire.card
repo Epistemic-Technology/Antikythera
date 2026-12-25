@@ -1,0 +1,9 @@
+card "Chandra, Heart of Fire" {
+  oracle_id 58ad45fc-b625-4484-8d49-ebc42db9040a
+  cost {3}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 5
+  loyalty +1: procedure discard hand exile three play
+  loyalty +1: deal 2 damage to any target
+  loyalty -9: procedure search red spells add six
+}

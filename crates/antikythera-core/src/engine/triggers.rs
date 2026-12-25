@@ -257,6 +257,16 @@ impl GameState {
                         // controller").
                         | TriggerSpec::LosesLife { .. }
                 );
+                // "exile that many cards": those put on the bottom.
+                let event_amount = match (&t.trigger, event) {
+                    (TriggerSpec::ScriesToBottom, Event::Scried { down, .. }) => *down,
+                    // "draw that many cards": the spell's targets.
+                    (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => self
+                        .objects
+                        .get(*spell)
+                        .map_or(0, |o| u32::try_from(o.targets.len()).unwrap_or(u32::MAX)),
+                    _ => event_amount,
+                };
                 // "Whenever one or more creatures you control attack, create
                 // that many ...": the attackers.
                 let amount = self
@@ -1539,7 +1549,7 @@ impl GameState {
 
     /// Cheap pre-check: could anything have a triggered ability that sees
     /// this event?
-    fn any_trigger_sources(&self, event: &Event) -> bool {
+    pub(super) fn any_trigger_sources(&self, event: &Event) -> bool {
         debug_assert_eq!(
             self.trigger_sources as usize,
             self.battlefield
@@ -2714,6 +2724,10 @@ impl GameState {
             // CR 701.21a: only a permanent's controller can sacrifice it.
             // The event comes just before it leaves, so the permanent (and
             // a source sacrificing itself) is still on the battlefield.
+            (TriggerSpec::SacrificedCastingEmerge, Event::Sacrificed { obj, .. }) => {
+                (*obj == w.source && self.casting_with_emerge(w.controller))
+                    .then_some((Some(*obj), Some(w.controller)))
+            }
             (TriggerSpec::Sacrificed { what, whose }, Event::Sacrificed { obj, .. }) => {
                 let p = on_battlefield(what, *obj)?;
                 whose_ok(*whose, p).then_some((Some(*obj), Some(p)))
@@ -3672,6 +3686,29 @@ impl GameState {
                     && (!*enchanted || self.attached_player_of(w.source) == Some(*player)))
                 .then_some((Some(*card), Some(*player)))
             }
+            (TriggerSpec::RevealsFirstDraw { filter, yours }, Event::Draw { player, card }) => {
+                // The tally already counts this card (`draw_now`).
+                if *player != w.controller
+                    || (*yours && *player != self.active_player)
+                    || self.tallied(crate::card::TurnEvent::Drew, *player) != 1
+                {
+                    return None;
+                }
+                let c = self.base_characteristics(self.objects.get(*card)?);
+                filter
+                    .matches(*card, *player, &c, Some(w.source), Some(w.controller))
+                    .then_some((Some(*card), Some(*player)))
+            }
+            (TriggerSpec::DiscardsMadness, Event::Discard { player, card }) => (*player
+                == w.controller
+                && (self.granted_madness(*card)
+                    || self.pool.get(self.objects.get(*card)?.def).madness.is_some()))
+            .then_some((Some(*card), Some(*player))),
+            (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => {
+                let o = self.objects.get(*spell)?;
+                (o.controller == w.controller && !o.targets.is_empty())
+                    .then_some((Some(*spell), Some(o.controller)))
+            }
             // CR 701.9: judged as the card is discarded, still in the hand.
             (TriggerSpec::Discards { whose, filter }, Event::Discard { player, card }) => {
                 let o = self.objects.get(*card)?;
@@ -3699,7 +3736,12 @@ impl GameState {
                 self.add_zone_types_in(owner, &mut c, true);
                 // "leaves an opponent's graveyard" (`not_own`, Erebos's
                 // Titan): a card another player owns.
+                // CR 603.10a: it looks back to before the card left, when a
+                // source that came back with it, or is it, wasn't on the
+                // battlefield (Skeleton Crew's ruling).
                 ((owner == w.controller) != filter.status.not_own
+                    && w.source != *new
+                    && !self.entered_at_once.contains(&w.source)
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
             }
@@ -3787,6 +3829,19 @@ impl GameState {
                 let c = self.base_characteristics(o);
                 filter
                     .matches(*new, o.owner, &c, Some(w.source), Some(w.controller))
+                    .then_some((Some(*new), Some(o.owner)))
+            }
+            (
+                TriggerSpec::CardsToLibrary,
+                Event::ZoneChange {
+                    new,
+                    from,
+                    to: Zone::Library,
+                    ..
+                },
+            ) => {
+                let o = self.objects.get(*new)?;
+                (*from != Zone::Library && o.kind == crate::state::ObjKind::Card)
                     .then_some((Some(*new), Some(o.owner)))
             }
             // "Whenever one or more cards are put into exile" (Stonebinder's
@@ -4236,7 +4291,16 @@ impl GameState {
                 },
             ) => (*controller == w.controller && matches_now(f, *obj).is_some())
                 .then_some((Some(*obj), Some(*controller))),
-            (TriggerSpec::ScriesOrSurveils, Event::Scried { player, .. }) => {
+            (
+                TriggerSpec::ScriesToBottom,
+                Event::Scried {
+                    player,
+                    down: 1..,
+                    surveil: false,
+                    ..
+                },
+            )
+            | (TriggerSpec::ScriesOrSurveils, Event::Scried { player, .. }) => {
                 (*player == w.controller).then_some((None, Some(*player)))
             }
             (

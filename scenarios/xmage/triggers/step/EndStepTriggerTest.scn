@@ -20,3 +20,23 @@ scenario "EndStepTriggerTest.testTriggersForEachPlayer" {
   assert life B 14
   assert counters any "Bloodchief Ascension" quest 2
 }
+
+scenario "EndStepTriggerTest.testSacrificeChildOfAlara" {
+  # from cards/triggers/step/EndStepTriggerTest.java
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Icy Manipulator"
+  battlefield B: "Child of Alara"
+  battlefield B: "Swamp"
+  battlefield B: 4 "Forest"
+  hand B: "Bound // Determined"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 end B: cast "Bound" any_cost targeting auto
+  target B: "Child of Alara"
+  target B: "Child of Alara"
+  run_through turn 2 precombat_main
+  assert exile B contains 1 "Bound // Determined"
+  assert hand B contains 1 "Child of Alara"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Icy Manipulator"
+}

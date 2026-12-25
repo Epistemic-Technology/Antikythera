@@ -15,7 +15,7 @@ use costs::adjust_generic;
 use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
 pub(super) use payment::{Sources, pool_unit_index};
 pub(super) use permissions::FreeUse;
-pub(super) use resolution::EffectCtx;
+pub(super) use resolution::{EffectCtx, Idle};
 pub(super) use targets::all_illegal;
 use ways::CostBasis;
 
@@ -3423,7 +3423,7 @@ impl GameState {
                     .collect()
             }
             // CR 404.2: the most recent matching cards first.
-            ChooseAct::ExileTopOfGraveyard => self
+            ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield => self
                 .player(p)
                 .graveyard
                 .iter()
@@ -7056,6 +7056,7 @@ impl GameState {
                 | AltCast::FreeExile
                 | AltCast::PayLife
                 | AltCast::PayEnergy
+                | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
         ) {
@@ -13140,7 +13141,7 @@ impl GameState {
                     self.characteristics(*id).is_some_and(|c| {
                         filter.matches(*id, o.controller, &c, source, Some(ctx.controller))
                     }) && self.status_ok(filter, *id)
-                        && self.combat_with_ok(filter.combat_with, source, *id)
+                        && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
                         && self.block_anchor_ok(filter, ctx, *id)
                         && self.chosen_ok(filter, *id)
                         && (!filter.status.player_quals()
@@ -13995,7 +13996,7 @@ impl GameState {
     /// the stack, for `new`, the permanent it became.
     #[cold]
     #[inline(never)]
-    fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
+    pub(super) fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
         let mut i = 0;
         while i < self.spell_grants.len() {
             let (s, keywords, source, controller, forever, ability) = self.spell_grants[i];
@@ -14147,6 +14148,10 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one arm per effect kind
     pub(super) fn apply_effect(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
+        // An "Otherwise" is about the conditional right before it.
+        if ctx.idle == Idle::Branch && !matches!(effect, Effect::Otherwise(_)) {
+            ctx.idle = Idle::Action;
+        }
         // CR 603.2c: each instruction is its own event for "one or more"
         // triggers ("discard a card, then ... discards a card": two).
         // What a card joins with "and" is one event, kept as several
@@ -14498,7 +14503,9 @@ impl GameState {
                 times,
                 to,
             } => self.pump_var_effect(ctx, *power, *toughness, *times, *to),
-            Effect::GrantAbility { ability, to } => self.grant_ability_effect(ctx, *ability, *to),
+            Effect::GrantAbility { ability, to, rule } => {
+                self.grant_ability_effect(ctx, *ability, *to, *rule);
+            }
             Effect::BlocksIfAble { blocker, attacker } => {
                 self.blocks_if_able_effect(ctx, *blocker, *attacker);
             }
@@ -14604,6 +14611,7 @@ impl GameState {
                 self.permanent_piles_sacrifice_effect(ctx, *who);
             }
             Effect::ThreePilesRandomSacrifice => self.three_piles_random_sacrifice(ctx.controller),
+            Effect::Procedure { what, who } => self.procedure_effect(ctx, *what, *who),
             Effect::LookPayLifeEach { count, life } => {
                 self.look_pay_life_each_effect(ctx, *count, *life);
             }
@@ -15116,6 +15124,17 @@ impl GameState {
                 who,
                 until_next_turn,
             } => self.no_max_hand_size_effect(ctx, *who, *until_next_turn),
+            Effect::NoMaxHandSizeWhileControlled => {
+                // CR 611.2b: nothing if the source has already left.
+                let (src, p) = (ctx.source, ctx.controller);
+                if self
+                    .objects
+                    .get(src)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+                {
+                    self.player_mut(p).no_max_hand_while.push(src);
+                }
+            }
             Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
             Effect::LifeBecomesHalfStarting { who } => {
                 self.life_becomes_half_starting_effect(ctx, *who);
@@ -16129,6 +16148,7 @@ impl GameState {
                         revealed: std::mem::take(&mut ctx.revealed),
                         x: ctx.x,
                         did: ctx.did,
+                        idle: ctx.idle,
                         chosen: ctx.chosen,
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
@@ -16140,6 +16160,7 @@ impl GameState {
                     ctx.created_tokens = second.created_tokens;
                     ctx.revealed = second.revealed;
                     ctx.did = second.did;
+                    ctx.idle = second.idle;
                     ctx.chosen = second.chosen;
                     // "Pay any amount of life, then look at that many
                     // cards" in an entwined Plunge into Darkness: the

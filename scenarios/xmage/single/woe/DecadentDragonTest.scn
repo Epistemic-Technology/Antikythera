@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/woe/DecadentDragonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DecadentDragonTest.test_MDFC_And_Split" {
+  skip "known issue: A modal double-faced card's land face can't be played from exile (ran: 'Blackbloom Bog' is not in A's hand (hand: nothing))"
+  # from cards/single/woe/DecadentDragonTest.java
+  hand A: "Decadent Dragon"
+  battlefield A: 7 "Swamp"
+  hand B: "Abandon Hope"
+  library A: 30 "Mountain"
+  library B: "Blackbloom Rogue", "Pain // Suffering", 30 "Mountain"
+  turn 1 precombat_main A: cast "Expensive Taste" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check can_cast "Pain"
+  turn 1 precombat_main A: check cannot_cast "Suffering"
+  turn 1 precombat_main A: check can_cast "Blackbloom Rogue"
+  turn 1 precombat_main A: check can_play "Blackbloom Bog"
+  turn 1 precombat_main A: play "Blackbloom Bog"
+  turn 1 precombat_main A: cast "Pain" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Pain // Suffering"
+  assert graveyard B contains 1 "Abandon Hope"
+  assert tapped_count "Blackbloom Bog" 1
+  assert tapped_count "Swamp" 4
+}

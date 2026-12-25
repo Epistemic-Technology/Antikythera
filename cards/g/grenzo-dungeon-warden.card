@@ -1,0 +1,8 @@
+card "Grenzo, Dungeon Warden" {
+  oracle_id a374f99e-6443-486c-8026-8eba4c7e6ad7
+  cost {X}{B}{R}
+  type Legendary Creature — Goblin Rogue
+  pt 2/2
+  enters with X +1/+1 counters
+  activated {2}: procedure bottom card to graveyard enters
+}

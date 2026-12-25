@@ -173,7 +173,7 @@ impl GameState {
     /// `Effect::AddCounters`.
     pub(in crate::engine::casting) fn add_counters_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         kind: CounterKind,
         count: Num,
         to: Recipient,
@@ -199,17 +199,22 @@ impl GameState {
                 })
                 .collect()
         });
+        let mut any = false;
         for (i, t) in self.recipients(ctx, to).into_iter().enumerate() {
             let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
             if let Some(id) = on_battlefield(self, t) {
                 let before = self.objects[id].counters(kind);
                 self.add_counters(id, kind, n);
-                // "each creature that had a +1/+1 counter put on it
-                // this way" (Fangs of Kalonia).
-                if self
+                // Not onto one that "can't have counters put on it"
+                // (Solemnity).
+                let put = self
                     .objects
                     .get(id)
-                    .is_some_and(|o| o.counters(kind) > before)
+                    .is_some_and(|o| o.counters(kind) > before);
+                any |= put;
+                // "each creature that had a +1/+1 counter put on it
+                // this way" (Fangs of Kalonia).
+                if put
                     && let Some(log) = self.this_way.as_mut()
                     && !log.countered_objs.contains(&id)
                 {
@@ -219,7 +224,14 @@ impl GameState {
                 // "Put two time counters on target ... suspended
                 // card."
                 self.objects[id].add_counters(kind, n);
+                any |= n > 0;
             }
+        }
+        // "You may put a charge counter on this artifact. If you do, ..."
+        // (Sphinx-Bone Wand) that has left or can't have
+        // counters put on it (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
     }
 
@@ -247,8 +259,18 @@ impl GameState {
             }
         };
         match picked {
-            Some(id) => self.add_counters(id, kind, n),
-            None => ctx.did = false,
+            Some(id) => {
+                let before = self.objects[id].counters(kind);
+                self.add_counters(id, kind, n);
+                if self
+                    .objects
+                    .get(id)
+                    .is_none_or(|o| o.counters(kind) <= before)
+                {
+                    ctx.nothing_done();
+                }
+            }
+            None => ctx.nothing_done(),
         }
     }
 

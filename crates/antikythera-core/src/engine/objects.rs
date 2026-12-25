@@ -1051,6 +1051,11 @@ impl GameState {
                 let mut c = CastInfo::default();
                 c.set_entered_from(Zone::Battlefield);
                 c
+            } else if to == Zone::Graveyard && old.zone == Zone::Library {
+                // "that were put there from your library this turn".
+                let mut c = CastInfo::default();
+                c.set_from_library(false);
+                c
             } else {
                 CastInfo::default()
             },
@@ -1366,6 +1371,7 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield {
             // CR 506.4: a permanent that leaves the battlefield leaves combat.
+            self.note_combat_left(id);
             self.remove_from_combat(id);
             self.count_sources(old_flags, self.legend_of(&old), false);
         }
@@ -1876,6 +1882,20 @@ impl GameState {
             types = types.union(self.base_characteristics(&self.objects[id]).types);
         }
         types.len()
+    }
+
+    /// How many different mana values the cards exiled with `source` have
+    /// (a card exiled face down has none, CR 406.3a).
+    pub(crate) fn mana_values_exiled_with(&self, source: ObjId) -> u32 {
+        let mut seen: Vec<u32> = self
+            .exiled_with(source)
+            .map(|id| &self.objects[id])
+            .filter(|o| !o.exiled_face_down())
+            .map(|o| self.mana_value(o))
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        u32::try_from(seen.len()).unwrap_or(u32::MAX)
     }
 
     /// Cards `you` own in exile, and with `graveyard` in their graveyard
@@ -2911,6 +2931,9 @@ impl GameState {
                 let ability = self.pool.builtin(crate::card::Builtin::Miracle);
                 self.queue_builtin(p, ability, new, def);
             }
+            if first && self.reveals_first_draw(p, new) {
+                self.reveal_in_library(new);
+            }
             // The move bumped before the count changed, and what it ran
             // may have cached characteristics since ("as long as you've
             // drawn two or more cards this turn").
@@ -2926,6 +2949,26 @@ impl GameState {
             self.sba_touch();
             self.emit(Event::DrawFromEmptyLibrary { player: p });
         }
+    }
+
+    /// Whether a permanent of `p`'s reveals the first card they draw in
+    /// this turn, just drawn (`TriggerSpec::RevealsFirstDraw`): whatever
+    /// the card is.
+    fn reveals_first_draw(&self, p: PlayerId, card: ObjId) -> bool {
+        // Gated like the trigger itself: something watches draws.
+        self.any_trigger_sources(&Event::Draw { player: p, card })
+            && self.battlefield.iter().any(|id| {
+                self.objects[*id].controller == p
+                    && self.characteristics(*id).is_some_and(|c| {
+                        c.abilities.iter().any(|a| {
+                            matches!(self.pool.ability(*a),
+                                crate::card::AbilityDef::Triggered(t)
+                                    if matches!(t.trigger,
+                                        crate::card::TriggerSpec::RevealsFirstDraw { yours, .. }
+                                            if !yours || self.active_player == p))
+                        })
+                    })
+            })
     }
 
     /// Count an event about `id` this turn (`GameState::object_events`).
@@ -3860,7 +3903,13 @@ impl GameState {
             let Some(top) = self.player(p).library.last().copied() else {
                 return;
             };
-            self.move_object(top, Zone::Graveyard, true);
+            let new = self.move_object(top, Zone::Graveyard, true);
+            // "that were milled this turn" (Raul, Trouble Shooter).
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Graveyard
+            {
+                o.cast.set_from_library(true);
+            }
         }
     }
 
@@ -4315,6 +4364,7 @@ impl GameState {
                 },
             );
         }
+        self.note_combat_left(id);
         self.remove_from_combat(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {

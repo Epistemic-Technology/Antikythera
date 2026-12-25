@@ -1,0 +1,8 @@
+card "Harper Recruiter" {
+  oracle_id 9ecbc7de-9399-42f4-9c39-b9255080f48c
+  cost {2}{W}
+  type Creature — Human Warrior
+  pt 3/1
+  keywords flying
+  triggered whenever this attacks: procedure dig four party
+}

@@ -1,0 +1,6 @@
+card "Thrilling Encore" {
+  oracle_id 2a114ff8-fa7d-41b8-b412-6232fbb68efc
+  cost {4}{B}
+  type Instant
+  spell: put all creature card from all graveyards put there from battlefield this turn onto battlefield under your control
+}

@@ -1,0 +1,8 @@
+card "Myojin of Grim Betrayal" {
+  oracle_id 896fc91a-1f57-45e2-b135-37bc9c2c80a7
+  cost {5}{B}{B}{B}
+  type Legendary Creature — Spirit
+  pt 5/2
+  enters with 1 indestructible counters if cast from hand
+  activated remove 1 indestructible counters from this: put all creature card from all graveyards put there from anywhere this turn onto battlefield under your control
+}

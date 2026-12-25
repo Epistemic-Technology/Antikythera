@@ -1,0 +1,33 @@
+# A search simply for a quantity of cards must find that many (CR 701.23d);
+# only one for a stated quality may find fewer (CR 701.23b).
+scenario "Manipulate Fate must find three cards" {
+  hand A: "Manipulate Fate"
+  battlefield A: 2 "Island"
+  library A: "Shock", "Hill Giant", "Forest", "Serra Angel", "Swamp"
+  turn 1 A: cast "Manipulate Fate"
+  illegal turn 1 precombat_main A: choose done
+  run_to turn 1 begin_combat
+  assert exile A count 3
+  assert hand A count 1
+}
+
+scenario "Demonic Tutor must find a card" {
+  hand A: "Demonic Tutor"
+  battlefield A: 2 "Swamp"
+  library A: "Shock", "Forest"
+  turn 1 A: cast "Demonic Tutor"
+  illegal turn 1 precombat_main A: choose done
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "Diabolic Revelation finds up to X cards: fewer will do" {
+  hand A: "Diabolic Revelation"
+  battlefield A: 7 "Swamp"
+  library A: "Shock", "Forest", "Hill Giant"
+  turn 1 A: cast "Diabolic Revelation" x 2
+  turn 1 precombat_main A: choose done
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 3
+}

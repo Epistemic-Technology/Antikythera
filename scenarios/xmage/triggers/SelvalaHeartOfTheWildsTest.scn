@@ -1,0 +1,18 @@
+# Converted from XMage's cards/triggers/SelvalaHeartOfTheWildsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SelvalaHeartOfTheWildsTest.test_NoTriggerOnLowerPower" {
+  # from cards/triggers/SelvalaHeartOfTheWildsTest.java
+  battlefield A: "Selvala, Heart of the Wilds"
+  hand A: "Memnite"
+  battlefield A: "Shivan Dragon"
+  battlefield B: "Blinking Spirit"
+  battlefield B: "Nightmare"
+  battlefield B: 4 "Swamp"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A count 0
+}

@@ -1,0 +1,8 @@
+card "Kotis, Sibsig Champion" {
+  oracle_id 0177b410-b559-491f-b393-ac3ed774653c
+  cost {B}{G}{U}
+  type Legendary Creature — Zombie Warrior
+  pt 3/3
+  static creature card in your graveyard: has cast by exile 3 other cards once
+  triggered whenever one or more creature you control enter if one or more of them entered from graveyard or was cast from graveyard: put 2 +1/+1 counters on this
+}

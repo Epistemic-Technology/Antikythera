@@ -1,0 +1,8 @@
+card "Kozilek, the Broken Reality" {
+  oracle_id 39f4bf0e-47d5-4ae8-a504-71acda849850
+  cost {9}
+  type Legendary Creature — Eldrazi
+  pt 9/9
+  triggered when you cast this: up to 2 target players procedure manifest two from hands
+  static other colorless creature you control: +3/+2
+}

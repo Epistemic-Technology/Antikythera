@@ -1,0 +1,6 @@
+card "Riftstone Portal" {
+  oracle_id 8d7e05ba-5406-4d5e-bb8f-a4a6f3b0eaa7
+  type Land
+  activated {T}: add {C}
+  static as long as this in graveyard, land you control: has ability { activated {T}: add {G} or {W} }
+}

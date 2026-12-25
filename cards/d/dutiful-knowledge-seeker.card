@@ -1,0 +1,8 @@
+card "Dutiful Knowledge Seeker" {
+  oracle_id b58a70e2-3609-441a-993a-dccb9a2cf242
+  cost {2}{U}
+  type Creature — Fox Spirit
+  pt 2/2
+  triggered whenever one or more cards are put into library from anywhere: put 1 +1/+1 counter on this
+  activated {3}: put target card from a graveyard on bottom of library
+}
