@@ -317,7 +317,9 @@ impl GameState {
             let (mine, rest): (Vec<ObjId>, Vec<ObjId>) = cards
                 .into_iter()
                 .partition(|c| self.objects[*c].owner == owner);
-            self.order_merged_cards(mine[0], &mine[1..]);
+            if !self.interchangeable(&mine) {
+                self.order_merged_cards(mine[0], &mine[1..]);
+            }
             cards = rest;
         }
     }
