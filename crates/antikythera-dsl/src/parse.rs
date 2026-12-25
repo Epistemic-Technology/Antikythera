@@ -5734,18 +5734,7 @@ impl P {
                     && self.word_at(2).as_deref().and_then(color).is_none() =>
             {
                 self.pos += 2;
-                let filter = if self.eat_word("everything") {
-                    Filter::default()
-                } else if self.eat_word("opponents") {
-                    // "protection from each of your opponents" (CR
-                    // 702.16j).
-                    Filter {
-                        who: Some(Who::Opponents),
-                        ..Filter::default()
-                    }
-                } else {
-                    self.filter()?
-                };
+                let filter = self.protection_source()?;
                 self.end_stmt()?;
                 Ok(Ability::Protection(filter))
             }
@@ -9192,12 +9181,7 @@ impl P {
         }
         if self.granted_protection_ahead() {
             self.pos += 2;
-            let filter = if self.eat_word("everything") {
-                Filter::default()
-            } else {
-                self.filter()?
-            };
-            return Ok(Some(Ability::Protection(filter)));
+            return Ok(Some(Ability::Protection(self.protection_source()?)));
         }
         Ok(None)
     }
@@ -9305,6 +9289,21 @@ impl P {
             && !self.at_words(&["protection", "from", "card", "type", "of", "choice"])
             // "each of the exiled card's card types" (Mirror Golem).
             && !self.at_words(&["protection", "from", "exiled", "card", "types"])
+    }
+
+    /// What `protection from` is from: `everything`, `opponents` ("each of
+    /// your opponents", CR 702.16j) or a filter.
+    fn protection_source(&mut self) -> R<Filter> {
+        if self.eat_word("everything") {
+            Ok(Filter::default())
+        } else if self.eat_word("opponents") {
+            Ok(Filter {
+                who: Some(Who::Opponents),
+                ..Filter::default()
+            })
+        } else {
+            self.filter()
+        }
     }
 
     fn nested_ability(&mut self) -> R<Ability> {
@@ -23487,7 +23486,7 @@ impl P {
             // otherwise).
             "put"
                 if (0..10)
-                    .chain((10..18).take_while(|k| {
+                    .chain((10..20).take_while(|k| {
                         // A long target filter ("target creature card with
                         // mana value 4 or less from a graveyard"), within the
                         // sentence; `1 creature card with mana value X

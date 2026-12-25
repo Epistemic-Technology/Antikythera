@@ -3490,7 +3490,7 @@ impl Fmt {
                 Some(w) => {
                     let v = match w {
                         Recipient::You => "draw",
-                        Recipient::YouAndTarget(_) => "each draw",
+                        Recipient::YouAndTarget(_) | Recipient::YouAndThatPlayer => "each draw",
                         _ => "draws",
                     };
                     format!(
