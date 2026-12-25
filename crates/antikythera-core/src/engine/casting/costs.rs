@@ -129,6 +129,35 @@ impl GameState {
         life.saturating_sub(i32::try_from(owed).unwrap_or(i32::MAX))
     }
 
+    /// Whether what a cost change of the card `id` counts may change as the
+    /// card goes on the stack: it is counted in the graveyard itself, or it
+    /// leaves a hand whose size a permanent's characteristics read (Maro).
+    #[inline]
+    fn cost_counts_card(&self, id: ObjId) -> bool {
+        self.objects.get(id).is_some_and(|o| match o.zone {
+            Zone::Graveyard => true,
+            Zone::Hand => self
+                .battlefield
+                .iter()
+                .any(|b| self.pool.get(self.objects[*b].def).hand_static),
+            _ => false,
+        })
+    }
+
+    /// The game with the card `id` on the stack as `p`'s spell (also
+    /// returned), as it is when the total cost is fixed (CR 601.2a, 601.2f).
+    #[cold]
+    #[inline(never)]
+    fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
+        let mut st = Box::new(self.clone());
+        let from = st.objects[id].zone;
+        let spell = st.move_object(id, Zone::Stack, true);
+        st.objects[spell].controller = p;
+        st.objects[spell].cast.set_cast_from(from);
+        st.cbump();
+        (st, spell)
+    }
+
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
     /// by the permanents they control that make plotting cheaper ("Plotting
     /// cards from your hand costs {2} less.").
@@ -349,9 +378,13 @@ impl GameState {
             d += i32::try_from(n).unwrap_or(i32::MAX);
         }
         if let Some(sc) = &def.self_cost {
-            let mut n = sc
-                .per
-                .saturating_mul(self.eval_num_x(sc.times, id, p, chosen_x));
+            let times = if self.cost_counts_card(id) {
+                let (st, spell) = self.once_cast(id, p);
+                st.eval_num_x(sc.times, spell, p, chosen_x)
+            } else {
+                self.eval_num_x(sc.times, id, p, chosen_x)
+            };
+            let mut n = sc.per.saturating_mul(times);
             // "can't reduce ... by more than {5}" (Valiant Changeling).
             if sc.max > 0 {
                 n = n.min(sc.max);
@@ -388,7 +421,11 @@ impl GameState {
                             // "for each artifact its controller controls":
                             // the caster's count.
                             let who = if cc.per_caster { p } else { o.controller };
-                            let times = self.eval_num_of(per, *src, who);
+                            let times = if self.cost_counts_card(id) {
+                                self.once_cast(id, p).0.eval_num_of(per, *src, who)
+                            } else {
+                                self.eval_num_of(per, *src, who)
+                            };
                             cc.generic
                                 .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
                         }
