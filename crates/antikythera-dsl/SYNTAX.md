@@ -10322,7 +10322,7 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure populate X times` | "populate X times" | Full Flowering. |
 | `target opponent procedure reveal top cards against you` | "you and target opponent each reveal the top card of your library. You each lose life equal to the mana value of the card revealed by the other player. ..." | Keen Duelist. |
 | `up to 1 another target artifact procedure gets plus one or two charge counters` | "put your choice of a +1/+1 counter or two charge counters on up to one other target artifact" | Inspirit, Flagship Vessel. |
-| `if x 6 or more, procedure returned permanents become four fours` | "If X is 6 or more, those permanents are 4/4 creatures in addition to their other types" | Dance of the Manse, after its return. |
+| `if x 6 or more, procedure returned permanents become four fours` | "If X is 6 or more, those permanents are 4/4 creatures in addition to their other types" | Dance of the Manse, written after its return as printed; the cards are 4/4 creatures as they enter (its ruling). |
 | `procedure each may choose artifact or enchantment destroyed` | "starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way" | Druid of Purification. |
 | `procedure opponents who lost life sacrifice greatest` | "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control" | Papalymo Totolymo. |
 | `procedure shield permanents with counters` | "permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this turn" | Mutational Advantage. |

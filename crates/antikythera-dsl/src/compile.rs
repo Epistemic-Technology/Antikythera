@@ -14019,7 +14019,7 @@ impl Compiler<'_> {
                             "`copy that spell` in a spell's own text copies nothing (a spell has no triggering spell): name the spell as `that target N`",
                         );
                     }
-                    es
+                    entering_first(es)
                 },
             },
             // CR 702.42a: entwined, every mode.
@@ -18346,6 +18346,28 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         _ => None,
     })?;
     Some(separate_words(targets, effects)).filter(|b| *b != 0)
+}
+
+/// "If X is 6 or more, those permanents are 4/4 creatures" (Dance of the
+/// Manse) says how they enter, so it goes before the instruction that puts
+/// them onto the battlefield (CR 614.12).
+fn entering_first(mut effects: Vec<CoreEffect>) -> Vec<CoreEffect> {
+    let says = |e: &CoreEffect| {
+        e.with_nested().iter().any(|x| {
+            matches!(
+                x,
+                CoreEffect::Procedure {
+                    what: antikythera_core::card::Procedure::ReturnedAreFourFours,
+                    ..
+                }
+            )
+        })
+    };
+    if let Some(i) = effects.iter().position(says) {
+        let e = effects.remove(i);
+        effects.insert(0, e);
+    }
+    effects
 }
 
 /// Whether what triggers it is a card going to a graveyard.

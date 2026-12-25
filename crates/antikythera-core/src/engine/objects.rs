@@ -1024,6 +1024,18 @@ impl GameState {
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
         // nothing else about them changes.
+        // "If X is 6 or more, those permanents are 4/4 creatures in addition
+        // to their other types." (Dance of the Manse): those effects go
+        // with it, so it enters so (its ruling).
+        let follow: Vec<crate::state::ContinuousEffect> = match &self.this_way {
+            Some(log) if to == Zone::Battlefield && log.entering_as.contains(&id) => self
+                .effects
+                .iter()
+                .filter(|e| matches!(&e.affected, Affected::Objects(set) if set.contains(&id)))
+                .cloned()
+                .collect(),
+            _ => Vec::new(),
+        };
         let mut effects_changed = false;
         for e in &mut self.effects {
             if let Affected::Objects(set) = &mut e.affected {
@@ -1297,6 +1309,13 @@ impl GameState {
                 });
                 self.cbump();
             }
+        }
+        if !follow.is_empty() {
+            for mut e in follow {
+                e.affected = Affected::Objects(smallvec::smallvec![new]);
+                self.effects.push(e);
+            }
+            self.cbump();
         }
         // "enters ... as a Mutant in addition to its other types" (Master
         // Biomancer, CR 614.1c): an effect from the moment it enters.

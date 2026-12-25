@@ -9046,6 +9046,16 @@ impl GameState {
     }
 
     pub(super) fn end_this_way(&mut self, outer: Option<crate::state::ThisWayLog>) {
+        // What was to enter as something else and didn't enter
+        // (`ThisWayLog::entering_as`).
+        if let Some(log) = &self.this_way
+            && !log.entering_as.is_empty()
+        {
+            let left = &log.entering_as;
+            self.effects.retain(|e| {
+                !matches!(&e.affected, Affected::Objects(ids) if ids.iter().any(|id| left.contains(id)))
+            });
+        }
         self.this_way = outer;
     }
 

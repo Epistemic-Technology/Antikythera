@@ -4987,7 +4987,12 @@ impl GameState {
         controller: PlayerId,
     ) -> crate::state::Characteristics {
         let o = &self.objects[obj];
-        if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() {
+        // (Nor if the instruction says what it enters as, Dance of the Manse.)
+        let as_said = self
+            .this_way
+            .as_ref()
+            .is_some_and(|w| w.entering_as.contains(&obj));
+        if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() && !as_said {
             let mut c = self.printed(o.def);
             self.add_zone_types_for(controller, &mut c);
             return c;

@@ -1484,6 +1484,11 @@ pub struct ThisWayLog {
     /// The mana spent to activate the resolving ability, when its
     /// activation recorded it (`StaticCondition::ActivationSpent`).
     pub activation_spent: Option<SpentMana>,
+    /// Cards this resolution puts onto the battlefield as something else
+    /// ("those permanents are 4/4 creatures", CR 614.12): the effects on
+    /// them follow them there, and end with the resolution if they don't
+    /// go.
+    pub entering_as: Vec<ObjId>,
     pub moved: Vec<Moved>,
     /// How many of `moved`, first, the stack object's costs paid (seeded
     /// by `begin_this_way`) rather than its resolution.
@@ -11330,7 +11335,11 @@ impl GameState {
         x: Option<u32>,
     ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
         let announced_x = x;
-        let x = if f.status.mana_value_x {
+        // "artifact and/or non-Aura enchantment cards each with mana value X
+        // or less" (Dance of the Manse): in each alternative.
+        let asks_x =
+            std::iter::successors(Some(f), |g| g.or.as_deref()).any(|g| g.status.mana_value_x);
+        let x = if asks_x {
             x.or_else(|| source.and_then(|s| self.x_chosen(s)))
         } else {
             None
@@ -11366,14 +11375,17 @@ impl GameState {
             Some(_) => std::borrow::Cow::Owned(self.with_same_of(f, source)),
             None => std::borrow::Cow::Borrowed(f),
         };
-        if f.status.mana_value_x
-            && let Some(x) = x
-        {
-            let g = out.to_mut();
-            g.status.mana_value_x = false;
-            g.mana_value = g
-                .mana_value
-                .map(|(cmp, n)| (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n)));
+        if asks_x && let Some(x) = x {
+            let mut side = Some(out.to_mut());
+            while let Some(g) = side {
+                if g.status.mana_value_x {
+                    g.status.mana_value_x = false;
+                    g.mana_value = g.mana_value.map(|(cmp, n)| {
+                        (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
+                    });
+                }
+                side = g.or.as_deref_mut();
+            }
         }
         if f.status.spent_colors
             && let Some(s) = source
