@@ -42476,6 +42476,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             if from.is_none() && self.eat_words(&["from", "source"]) {
                 from = Some(self.source()?);
                 wording = DamageWording::FromSource;
+            } else if from.is_none() && self.eat_words(&["from", "permanent", "artifact"]) {
+                self.pos -= 1;
+                from = Some(self.source()?);
+                wording = DamageWording::ByPermanents;
             } else if from.is_none() && self.eat_word("from") {
                 from = Some(self.source()?);
             } else if self.eat_word("to") {

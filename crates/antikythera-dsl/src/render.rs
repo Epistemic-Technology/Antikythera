@@ -37404,10 +37404,17 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
                 }
                 (
                     Some(f),
-                    DamageWording::Dealt | DamageWording::WouldBeDealt | DamageWording::FromSource,
+                    DamageWording::Dealt
+                    | DamageWording::WouldBeDealt
+                    | DamageWording::FromSource
+                    | DamageWording::ByPermanents,
                 ) => {
                     let to = to_text(ctx);
-                    let by = damage_source(f, ctx);
+                    let by = if *wording == DamageWording::ByPermanents {
+                        affects_all(f, ctx)
+                    } else {
+                        damage_source(f, ctx)
+                    };
                     format!("Prevent all {kind} that would be dealt{to} by {by}{turn}.")
                 }
             }
@@ -37575,6 +37582,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         && !f.enchanted =>
                 {
                     filter_a(f, ctx.card).sub_n("a permanent", "a source", 1)
+                }
+                // Without `permanent`, an artifact source in any zone.
+                Some(Affects::Objects(f))
+                    if *wording != DamageWording::ByPermanents
+                        && f.types == [CardType::Artifact] =>
+                {
+                    filter_a(f, ctx.card).sub_n("artifact", "artifact source", 1)
                 }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
@@ -37755,7 +37769,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // Attendants), "... to A by S this turn" (Kjeldoran Royal
                 // Guard).
                 (None, Some(f)) => {
-                    let by = damage_source(f, ctx);
+                    let by = if *wording == DamageWording::ByPermanents {
+                        affects_all(f, ctx)
+                    } else {
+                        damage_source(f, ctx)
+                    };
                     match wording {
                         DamageWording::TurnFirst => {
                             format!("All {kind} that would be dealt{turn} to {to} by {by}")

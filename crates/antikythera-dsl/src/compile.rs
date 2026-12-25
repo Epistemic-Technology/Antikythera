@@ -13207,9 +13207,27 @@ impl Compiler<'_> {
     fn replacement(&mut self, r: &Replacement) -> Result<ReplacementAbility, CompileError> {
         let replaces = match &r.event {
             Replaces::Damage {
-                from, to, combat, ..
+                from,
+                to,
+                combat,
+                wording,
             } => CoreReplaces::Damage {
-                from: from.as_ref().map(|f| self.affects(f)),
+                from: from.as_ref().map(|f| match (self.affects(f), wording) {
+                    // CR 109.2: "an artifact", "a creature" is a permanent.
+                    // (A bare type but Creature's prints "source".)
+                    (CoreAffects::Objects(g), crate::ast::DamageWording::ByPermanents) => {
+                        CoreAffects::Permanents(g)
+                    }
+                    (CoreAffects::Objects(g), w)
+                        if *w != crate::ast::DamageWording::FromSource
+                            && std::iter::successors(Some(&g), |g| g.or.as_deref()).all(|g| {
+                                g.types.contains(antikythera_core::card::CardType::Creature)
+                            }) =>
+                    {
+                        CoreAffects::Permanents(g)
+                    }
+                    (a, _) => a,
+                }),
                 to: self.affects(to),
                 combat: *combat,
             },

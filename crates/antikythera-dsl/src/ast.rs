@@ -5624,6 +5624,10 @@ pub enum DamageWording {
     /// "source", not "spell" ("If an instant or sorcery source you control
     /// would deal damage ...", Pyromancer's Swath).
     FromSource,
+    /// `damage from permanent artifact to A`: "by artifacts" (Martyrs of
+    /// Korlis), "If an artifact would deal damage" (Sphere of Purity):
+    /// permanents only (CR 109.2), not "artifact sources".
+    ByPermanents,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]

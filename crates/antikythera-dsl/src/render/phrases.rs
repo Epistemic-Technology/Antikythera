@@ -181,11 +181,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "Morbid — When you cast this spell, if a creature died this turn, you may copy Malicious Affliction and",
     ),
     (
-        "Martyrs of Korlis",
-        "dealt to you by artifact sources is dealt to this creature instead.",
-        "dealt to you by artifacts is dealt to this creature instead.",
-    ),
-    (
         "Molten Lavamancer",
         "noncombat damage to an opponent, if it's your turn, you create a 1/1 red Elemental",
         "noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental",

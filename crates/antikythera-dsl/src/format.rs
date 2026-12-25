@@ -1196,10 +1196,10 @@ impl Fmt {
                     }
                     _ => {
                         if let Some(f) = from {
-                            let source = if *wording == DamageWording::FromSource {
-                                " source"
-                            } else {
-                                ""
+                            let source = match wording {
+                                DamageWording::FromSource => " source",
+                                DamageWording::ByPermanents => " permanent",
+                                _ => "",
                             };
                             let _ = write!(s, " from{source} {}", self.affects(f, targets));
                         }

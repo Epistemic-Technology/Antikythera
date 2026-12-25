@@ -2143,7 +2143,7 @@ impl GameState {
             // A shield locked to each permanent (and player) as it was
             // created (`create_replacement`, CR 615.7).
             Affects::Objects(_) if locked.is_some() => locked == Some(target),
-            Affects::Objects(f) => {
+            Affects::Objects(f) | Affects::Permanents(f) => {
                 matches!(target, Target::Object(id) if self.filter_matches(f, id, source, controller))
             }
             Affects::YouAnd(f) => {
@@ -2199,6 +2199,15 @@ impl GameState {
             | Affects::YouAnd(f)
             | Affects::OpponentsAnd(f)
             | Affects::PlayersAnd(f) => self.source_matches(f, src, source, controller),
+            // CR 109.2: not a spell, nor a card discarded for its ability
+            // (Twinshot Sniper); a permanent sacrificed for it still.
+            Affects::Permanents(f) => {
+                self.objects
+                    .get(src)
+                    .or_else(|| self.lki.get(&src).map(|l| &l.object))
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.source_matches(f, src, source, controller)
+            }
             Affects::Target(_)
             | Affects::Targets(..)
             | Affects::TargetAndGroup(..)
