@@ -1,0 +1,109 @@
+# "Creatures ... can't block this turn", "can't be blocked this turn": an effect
+# of a resolving spell or ability that changes no characteristics modifies the
+# rules of the game, so it applies to whatever fits at the time, also what
+# wasn't there when it began (CR 611.2c). What changes characteristics is
+# locked in.
+
+scenario "Goblin War Cry: a creature that enters later can't block either" {
+  battlefield A: 3 "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Goblin War Cry"
+  hand B: "Ambush Viper"
+  turn 1 A: cast "Goblin War Cry" targeting player B
+  turn 1 begin_combat B: cast "Ambush Viper"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 B: block "Craw Wurm" with "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Ambush Viper"
+  assert life B 14
+}
+
+scenario "Falter: a creature that enters later can't block either" {
+  battlefield A: 2 "Mountain", "Craw Wurm"
+  battlefield B: 2 "Forest"
+  hand A: "Falter"
+  hand B: "Ambush Viper"
+  turn 1 A: cast "Falter"
+  turn 1 begin_combat B: cast "Ambush Viper"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 B: block "Craw Wurm" with "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Keeper of Keys covers a creature that arrives later in the turn" {
+  battlefield A: 5 "Island", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Keeper of Keys", "Klingon Strike Force"
+  turn 1 A: cast "Keeper of Keys"
+  turn 3 A: cast "Klingon Strike Force"
+  turn 3 A: attack "Klingon Strike Force"
+  illegal turn 3 B: block "Klingon Strike Force" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "Goblin War Cry: the chosen creature can block" {
+  battlefield A: 3 "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Goblin War Cry"
+  turn 1 A: cast "Goblin War Cry" targeting player B
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Falter: a creature that gains flying later can block" {
+  battlefield A: 2 "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Falter"
+  hand B: "Jump"
+  turn 1 A: cast "Falter"
+  turn 1 begin_combat B: cast "Jump" targeting "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Temur Charm's ruling: judged by the power it has as blockers are declared.
+scenario "Temur Charm: power raised to 4 later can block" {
+  battlefield A: "Forest", "Island", "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Forest"
+  hand A: "Temur Charm"
+  hand B: "Giant Growth"
+  turn 1 A: cast "Temur Charm" mode 3
+  turn 1 begin_combat B: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Its ruling: what comes later can't be blocked, but doesn't have hexproof.
+scenario "Glaring Spotlight: a later creature can't be blocked, without hexproof" {
+  battlefield A: "Glaring Spotlight", 3 "Forest", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Klingon Strike Force"
+  turn 1 A: activate "Glaring Spotlight"
+  turn 1 A: cast "Klingon Strike Force"
+  turn 1 A: attack "Klingon Strike Force"
+  illegal turn 1 B: block "Klingon Strike Force" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert has not "Klingon Strike Force" hexproof
+}
+
+scenario "Falter ends with the turn" {
+  battlefield A: 2 "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Falter"
+  turn 1 A: cast "Falter"
+  turn 3 A: attack "Craw Wurm"
+  turn 3 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}

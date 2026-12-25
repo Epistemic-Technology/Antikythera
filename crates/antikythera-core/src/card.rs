@@ -767,6 +767,26 @@ impl KeywordSet {
         .with(Keyword::Exploit)
         .with(Keyword::Decayed);
 
+    /// Restrictions, requirements and permissions the engine keeps with the
+    /// keywords though no object has them as abilities: an effect giving one
+    /// changes the rules, not characteristics. It applies to whatever fits
+    /// at the time (CR 611.2c), judged by final characteristics (CR
+    /// 613.11).
+    pub const RULES: KeywordSet = KeywordSet::NONE
+        .with(Keyword::CantAttack)
+        .with(Keyword::CantBlock)
+        .with(Keyword::MustAttack)
+        .with(Keyword::Unblockable)
+        .with(Keyword::CantAttackAlone)
+        .with(Keyword::CantBlockAlone)
+        .with(Keyword::DoesntUntap)
+        .with(Keyword::CantBecomeUntapped)
+        .with(Keyword::MustBlock)
+        .with(Keyword::MustBeBlocked)
+        .with(Keyword::Lure)
+        .with(Keyword::AttackDespiteDefender)
+        .with(Keyword::AssignsToughness);
+
     /// The five protection-from-a-color keywords (CR 702.16).
     pub const PROTECTION: KeywordSet = KeywordSet::NONE
         .with(Keyword::ProtectionFromWhite)

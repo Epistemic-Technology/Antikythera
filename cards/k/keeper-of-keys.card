@@ -1,0 +1,8 @@
+card "Keeper of Keys" {
+  oracle_id 1fa0f877-e26c-4a26-8c69-4bf8fcdd30b5
+  cost {3}{U}{U}
+  type Creature — Human Rogue Mutant
+  pt 4/4
+  triggered when this enters: become monarch
+  triggered at beginning of your upkeep if you are monarch: each creature you control can't be blocked
+}
