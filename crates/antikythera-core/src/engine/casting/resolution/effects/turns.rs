@@ -554,6 +554,16 @@ impl GameState {
         if ctx.chosen != crate::state::Chosen::None {
             ability.replaces.fill_chosen(ctx.chosen, &self.pool);
         }
+        // The quality asked of the chosen source is checked again as it
+        // would deal damage (CR 609.7b): "that shares a color with the
+        // exiled card" (Mourner's Shield) as the source was chosen by it.
+        if let Replaces::Damage {
+            from: Some(Affects::Chosen(f)),
+            ..
+        } = &mut ability.replaces
+        {
+            *f = self.chosen_filter(f, ctx).into_owned();
+        }
         // "If damage is prevented this way, Divine Deflection deals that
         // much damage to any target." (CR 615.5): the targets chosen as
         // the spell was cast, for the effects that follow.

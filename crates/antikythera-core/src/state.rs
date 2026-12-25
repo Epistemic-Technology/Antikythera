@@ -8588,9 +8588,10 @@ impl GameState {
                 c.is_creature() || c.types.contains(CardType::Artifact)
             }
             TargetSpec::Filtered(f) => {
-                self.pool
-                    .filter(f)
-                    .matches(target, obj.controller, &c, None, controller)
+                // "enchant modified creature" (Lion Umbra), "with mana
+                // value 2 or less": its state too.
+                let f = self.pool.filter(f);
+                f.matches(target, obj.controller, &c, None, controller) && self.status_ok(f, target)
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
