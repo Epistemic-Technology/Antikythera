@@ -16,11 +16,20 @@ fn rows_are_in_order_for_the_search() {
 #[test]
 fn every_row_is_used() {
     let cards = antikythera_dsl::builtin_cards().expect("the cards load");
-    let by_name: HashMap<&str, &Card> = cards
-        .iter()
-        .flat_map(|c| std::iter::once(c).chain(&c.faces))
-        .map(|c| (c.name.as_str(), c))
-        .collect();
+    let mut by_name: HashMap<String, Card> = HashMap::new();
+    for card in cards {
+        for face in &card.faces {
+            by_name.insert(face.name.clone(), face.clone());
+        }
+        // The front face of "A // B" prints as "A".
+        if let Some((front, _)) = card.name.split_once(" // ") {
+            let mut face = card.clone();
+            face.name = front.to_string();
+            face.faces.clear();
+            by_name.insert(face.name.clone(), face);
+        }
+        by_name.insert(card.name.clone(), card);
+    }
     for row in printed::ROWS {
         let card = by_name
             .get(row.card)

@@ -9569,6 +9569,8 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::RevealedName
                 | crate::ast::SameRef::TriggeringTotalPt
                 | crate::ast::SameRef::OtherPlayerSharesType
+                // `target creature with lesser power card from ...`.
+                | crate::ast::SameRef::LesserPower
         )
     );
     let named = match f.same {
