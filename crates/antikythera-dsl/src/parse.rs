@@ -24828,14 +24828,15 @@ impl P {
                 })
             }
             // CR 701.41a: "up to N other target creatures" on a permanent
-            // (its triggered ability), "up to N target creatures" on a
-            // spell.
+            // (its triggered or activated ability), "up to N target
+            // creatures" on a spell.
             "support" => {
                 let n = self.count()?;
                 if n == 0 {
                     return self.fail("`support N`: N is at least 1");
                 }
-                let spec = Target::UpTo(Box::new(Target::Spec(if self.in_trigger {
+                let own = self.in_trigger || self.in_activated;
+                let spec = Target::UpTo(Box::new(Target::Spec(if own {
                     TargetSpec::OtherCreature
                 } else {
                     TargetSpec::Creature

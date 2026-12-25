@@ -5763,7 +5763,7 @@ whether it was paid), `add {R} or {G} or {W}` ("Add {R}, {G}, or {W}."), `adapt 
 +1/+1 counters only if it has none), `bolster 2` (CR 701.39: +1/+1 counters
 on a creature you control with the least toughness, chosen if tied),
 `support 2` (CR 701.41: a +1/+1 counter on each of up to two target
-creatures; in a triggered ability, other target creatures, as support on a
+creatures; in a triggered or activated ability, other target creatures, as support on a
 permanent means), `populate` (CR 701.36: a token copy of a creature token
 you control, chosen), `incubate 3` (CR 701.53: the token "Incubator", a
 transforming token whose back face is the 0/0 Phyrexian artifact creature,
