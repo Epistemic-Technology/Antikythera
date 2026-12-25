@@ -1136,6 +1136,14 @@ impl GameState {
         }
     }
 
+    /// What happens next is an event of its own for "one or more" triggers
+    /// (CR 603.2c), though the instruction goes on: cards exiled one at a
+    /// time "until ..." (cascade, discover).
+    pub(super) fn own_event(&mut self) {
+        self.batch_from = self.next_timestamp;
+        self.batch_kind = 0;
+    }
+
     /// `source` leaves the battlefield with others at once: what it
     /// triggered for one that went before it, by an ability that doesn't
     /// look back ("put into a graveyard from anywhere", CR 603.6c,

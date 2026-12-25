@@ -770,6 +770,7 @@ impl GameState {
             };
             ctx.created = None;
             while let Some(top) = self.player(p).library.last().copied() {
+                self.own_event();
                 let new = self.move_object(top, Zone::Exile, true);
                 let Some(o) = self.objects.get(new) else {
                     break;
