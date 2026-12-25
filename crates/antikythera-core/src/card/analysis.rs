@@ -431,6 +431,8 @@ impl Effect {
             Effect::Behold(..) => F::ASKS,
             // Which Army, with several (CR 701.47a).
             Effect::Amass { .. } => F::ASKS,
+            // Which Jace token, with several (CR 701.71a).
+            Effect::EmpowerJace { .. } => F::ASKS,
             // The order the cards go back in.
             Effect::LookAtTop { reorder, .. } => F::ASKS.when(*reorder),
             // Which of the cards exiled with it (Muse Vessel).
@@ -590,7 +592,6 @@ impl Effect {
             | Effect::ExileUntilTotal { .. }
             | Effect::PhaseOut { .. }
             | Effect::NoPhaseIn
-            | Effect::EmpowerJace { .. }
             | Effect::ClearEcho
             | Effect::MayCastThisFromExile
             | Effect::WarpExile
