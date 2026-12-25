@@ -1,0 +1,41 @@
+# Faults found by the deep audits E00, E06 and E11.
+
+# ---- Triggered mana abilities are mana abilities (CR 605.1b) ----
+
+# "Some creatures may have triggered mana abilities" (ruling); an enters
+# ability that adds mana isn't a mana ability (CR 605.1b).
+scenario "Raggadragga: triggered mana abilities, and an enters ability that isn't one" {
+  battlefield A: "Raggadragga, Goreguts Boss", "Zhur-Taa Ancient", "Burning-Tree Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Zhur-Taa Ancient", "Burning-Tree Emissary"
+  run_to turn 1 combat_damage
+  assert pt "Zhur-Taa Ancient" 9 7
+  assert untapped "Zhur-Taa Ancient"
+  assert pt "Burning-Tree Emissary" 2 2
+  assert tapped "Burning-Tree Emissary"
+}
+
+# Ruling: it can't target artifacts with activated or triggered mana abilities.
+scenario "Midnight Arsonist: not an artifact with a triggered mana ability" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Extraplanar Lens", "Rod of Ruin"
+  hand A: "Midnight Arsonist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Midnight Arsonist"
+  illegal turn 1 A: trigger "Midnight Arsonist" targeting "Extraplanar Lens"
+  turn 1 A: trigger "Midnight Arsonist" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Extraplanar Lens"
+  assert graveyard B contains "Rod of Ruin"
+}
+
+# The same filter on a card in a library.
+scenario "Moonsilver Key finds an artifact card with a triggered mana ability" {
+  battlefield A: "Moonsilver Key", "Mountain"
+  library A: "Ornithopter", "Extraplanar Lens", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Moonsilver Key"
+  turn 1 A: choose "Extraplanar Lens"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Extraplanar Lens"
+}

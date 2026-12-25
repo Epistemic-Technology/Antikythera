@@ -8035,9 +8035,9 @@ impl GameState {
         })
     }
 
-    /// `has_activated_ability` for mana abilities only (`mana`), for
-    /// activated abilities that aren't mana abilities only (`nonmana`), or
-    /// both.
+    /// For `mana`, whether it has a mana ability, activated or triggered
+    /// (CR 605.1); for `nonmana`, an activated ability that isn't a mana
+    /// ability; for both, any activated ability.
     #[cold]
     #[inline(never)]
     fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
@@ -8069,6 +8069,9 @@ impl GameState {
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => mana,
+                // A triggered mana ability (CR 605.1b; Zhur-Taa Ancient) is
+                // a mana ability, but not an activated one.
+                AbilityDef::ManaTrigger { .. } => mana && !nonmana,
                 _ => false,
             })
     }
