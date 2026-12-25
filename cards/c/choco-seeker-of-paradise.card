@@ -3,6 +3,6 @@ card "Choco, Seeker of Paradise" {
   cost {1}{G}{W}{U}
   type Legendary Creature — Bird
   pt 3/5
-  triggered whenever one or more Bird you control attack: dig count that many attacking Bird you control take card may then any land card onto battlefield tapped rest graveyard
+  triggered whenever one or more Bird you control attack: dig that much take card may then any land card onto battlefield tapped rest graveyard
   label "Landfall" triggered whenever land you control enters: this gets +1/+0 until end of turn
 }

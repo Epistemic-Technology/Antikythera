@@ -28994,6 +28994,14 @@ impl P {
                 "counted" => crate::ast::CountStyle::Counted,
                 "that" => {
                     self.expect_word("many")?;
+                    // "Whenever one or more Birds you control attack, ...
+                    // that many": how many attacked, not how many still are
+                    // as it resolves.
+                    if self.at_word("attacking") {
+                        return self.fail(
+                            "`count that many attacking ...` counts what is still attacking; the number that attacked is `that much`",
+                        );
+                    }
                     crate::ast::CountStyle::ThatMany
                 }
                 _ => crate::ast::CountStyle::Each,
