@@ -1,0 +1,24 @@
+# CR 613.8a: only what an effect does in the same layer makes another depend
+# on it.
+
+scenario "Alpine Moon: the named Urborg, Tomb of Yawgmoth, older than the Moon, isn't a Swamp itself" {
+  battlefield A: "Mountain"
+  battlefield B: "Urborg, Tomb of Yawgmoth"
+  hand A: "Alpine Moon"
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Urborg, Tomb of Yawgmoth"
+  run_to turn 1 postcombat_main
+  assert is not "Urborg, Tomb of Yawgmoth" "Swamp"
+}
+
+# CR 305.7, 613.8a: setting the land type (layer 4) does remove Urborg's
+# ability, so its effect waits for Blood Moon's however old it is.
+scenario "Blood Moon: an older Urborg makes no Swamps" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Urborg, Tomb of Yawgmoth"
+  hand A: "Blood Moon"
+  turn 1 A: cast "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert is not "Urborg, Tomb of Yawgmoth" "Swamp"
+  assert is not "Plains" "Swamp"
+}

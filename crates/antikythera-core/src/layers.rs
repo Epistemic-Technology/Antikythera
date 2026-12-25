@@ -2270,11 +2270,13 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     {
         return true;
     }
-    // Existence: b removes the ability generating a from a's source.
+    // Existence: b removes the ability generating a from a's source, by
+    // what it does in this layer: a loss of abilities in layer 6 is no
+    // dependency in layer 4 (Alpine Moon and Urborg, Tomb of Yawgmoth).
     if let (Origin::Static { source, .. }, true) =
         (a.origin, b_targets.contains(&a.source.unwrap_or_default()))
     {
-        let removes = b.parts.iter().any(|p| {
+        let removes = b_parts.iter().any(|p| {
             matches!(
                 p,
                 Modification::RemoveAllAbilities

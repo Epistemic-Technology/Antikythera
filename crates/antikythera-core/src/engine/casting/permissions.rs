@@ -1799,7 +1799,8 @@ impl GameState {
     }
 
     /// CR 702.188a: whether `p` may cast `id` for its web-slinging cost
-    /// now: whenever they could cast it, with a tapped creature to return.
+    /// now: whenever they could cast it, with a creature to return
+    /// (`web_slinging_returns`).
     #[cold]
     #[inline(never)]
     pub(super) fn web_slinging_castable(
@@ -1816,18 +1817,15 @@ impl GameState {
         if !self.timing_ok(p, def, id, sorcery_timing)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
-            || self.web_slinging_returns(p).is_empty()
         {
             return false;
         }
-        if !self.alt_payable(
-            p,
-            id,
-            def,
-            AltCast::WebSlinging,
-            sources,
-            &self.cost_changers(),
-        ) {
+        let basis = self.offer_basis(p, id, def, AltCast::WebSlinging);
+        let changers = self.cost_changers();
+        let mana = self.cost_of(&basis, &changers).total() > 0;
+        if self.web_slinging_returns(p, mana).is_empty()
+            || !self.basis_payable(&basis, sources, &changers)
+        {
             return false;
         }
         match def.modes() {

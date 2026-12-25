@@ -346,8 +346,8 @@ pub enum LibraryWording {
     Owners,
     /// `target player shuffles up to 3 target card from their graveyard
     /// into library`: "Target player shuffles up to three target cards
-    /// from their graveyard into their library" (the player names the
-    /// cards' owner; wording only).
+    /// from their graveyard into their library": that player's library is
+    /// shuffled whatever moves, if they are a legal target.
     By(Recipient),
     /// `shuffle this and target creature into library topped`: "Put this
     /// creature and target creature on top of their owners' libraries,

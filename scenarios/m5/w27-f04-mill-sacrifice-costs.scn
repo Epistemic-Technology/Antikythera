@@ -1,7 +1,7 @@
 # Wave 27, feature 04: new cost parts.
 # "Mill a card" as a cost (CR 701.17a, 118.3): the payer mills that many;
-# payable only with that many cards in their library. A mana ability with
-# it is planned like any other (Millikin).
+# payable only with that many cards in their library. An ability with it is
+# never a mana ability (Millikin; CR 605.1a): it uses the stack.
 # "Sacrifice a green creature, a white creature, and a blue creature",
 # "Sacrifice this land and a creature you control" (CR 118.3): a different
 # permanent for each filter, all sacrificed.
@@ -12,6 +12,9 @@ scenario "Millikin: tapping it for mana mills a card" {
   hand A: "Sol Ring"
   library A: "Grizzly Bears", "Hill Giant"
   start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  turn 1 A: activate "Millikin"
+  turn 1 A: wait
   turn 1 A: cast "Sol Ring"
   run_to turn 1 postcombat_main
   assert battlefield A contains "Sol Ring"
@@ -24,7 +27,7 @@ scenario "Deranged Assistant: no card to mill, no mana" {
   hand A: "Sol Ring"
   library A:
   start turn 1 A precombat_main
-  illegal turn 1 A: cast "Sol Ring"
+  illegal turn 1 A: activate "Deranged Assistant"
   run_to turn 1 postcombat_main
 }
 
@@ -214,6 +217,8 @@ scenario "Deranged Assistant: tapping it for mana mills a card" {
   hand A: "Sol Ring"
   library A: "Grizzly Bears", "Hill Giant"
   start turn 3 A precombat_main
+  turn 3 A: activate "Deranged Assistant"
+  turn 3 A: wait
   turn 3 A: cast "Sol Ring"
   run_to turn 3 postcombat_main
   assert battlefield A contains "Sol Ring"

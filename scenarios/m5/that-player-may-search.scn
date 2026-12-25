@@ -1,0 +1,46 @@
+# "That player may search": whether to search is chosen first; a player who
+# searches may fail to find (CR 701.23b) and still shuffles.
+
+scenario "Settle the Wreckage: the player may search, find nothing, and still shuffle" {
+  # "may search their library for that many basic land cards, ..., then shuffle": choosing to search and
+  # failing to find (CR 701.23b, and the ruling "can find fewer") is not declining to search
+  battlefield A: 4 "Plains"
+  hand A: "Settle the Wreckage"
+  battlefield B: "Hill Giant", "Psychogenic Probe"
+  library B: "Swamp", "Steam Vents"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Settle the Wreckage" targeting player B
+  turn 2 B: accept "Settle the Wreckage"
+  turn 2 B: choose done
+  run_to turn 2 postcombat_main
+  assert library B count 2
+  # Psychogenic Probe deals 2 for the shuffle
+  assert life B 18
+}
+
+scenario "Path to Exile: the controller declines to search, no shuffle" {
+  battlefield A: "Plains"
+  hand A: "Path to Exile"
+  battlefield B: "Hill Giant", "Psychogenic Probe"
+  library B: "Swamp", "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  turn 1 B: decline "Path to Exile"
+  run_to turn 1 postcombat_main
+  assert library B count 2
+  assert life B 20
+}
+
+scenario "Path to Exile: the controller searches and finds" {
+  battlefield A: "Plains"
+  hand A: "Path to Exile"
+  battlefield B: "Hill Giant", "Psychogenic Probe"
+  library B: "Swamp", "Steam Vents"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  turn 1 B: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Swamp"
+  assert life B 18
+}

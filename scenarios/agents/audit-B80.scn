@@ -951,6 +951,7 @@ scenario "B80 Darkwater Egg: {U}{B} and a card" {
   hand A: "Dark Betrayal", "Unsummon"
   library A: "Hill Giant", "Forest"
   turn 1 A: activate "Darkwater Egg"
+  turn 1 A: wait
   turn 1 A: check hand A contains "Hill Giant"
   turn 1 A: cast "Unsummon" targeting "Fetid Horror"
   turn 1 A: check can_cast "Dark Betrayal"

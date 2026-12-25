@@ -4007,6 +4007,48 @@ impl GameState {
         }
     }
 
+    /// The creature `c` a web-slinging cost will return, if it is still
+    /// untapped: tapped for mana first (CR 601.2g), of a kind that leaves
+    /// `req` payable from the rest of `sources`, which lose it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn tap_returned_for_mana(
+        &mut self,
+        p: PlayerId,
+        c: ObjId,
+        req: &ManaRequirement,
+        sources: &mut Sources,
+    ) {
+        if !self
+            .objects
+            .get(c)
+            .is_some_and(|o| o.zone == Zone::Battlefield && !o.tapped)
+        {
+            return;
+        }
+        let mut kinds: SmallVec<[Mana; 6]> = SmallVec::new();
+        for (_, m) in self.mana_sources(p).iter().filter(|(id, _)| *id == c) {
+            if *m == Mana::Any {
+                kinds.extend(Color::ALL.map(Mana::Colored));
+            } else {
+                kinds.push(*m);
+            }
+        }
+        // A color the cost asks for first.
+        kinds.sort_by_key(|m| !matches!(m, Mana::Colored(k) if req.colored[*k as usize] > 0));
+        let rest = without(sources, &[c]);
+        let ps = self.player(p);
+        let fits = kinds.iter().copied().find(|m| {
+            let mut pool = ps.mana_pool;
+            pool.add(*m);
+            self.payable(p, &rest, &pool, req, ps.life, None)
+        });
+        if let Some(m) = fits {
+            self.tap_for_plan(p, &smallvec::smallvec![(c, m)]);
+            *sources = rest;
+        }
+    }
+
     /// Tap (or, for delve, exile) the sources of a plan, adding their mana.
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
@@ -4398,10 +4440,6 @@ impl GameState {
                 && matches!(self.pool.ability(act.ability), AbilityDef::Activated(ab) if ab.cost.exile_hand)
             {
                 self.move_object(act.id, Zone::Exile, false);
-            }
-            // "{T}, Mill a card: Add {C}." (CR 701.17a).
-            if act.mill > 0 {
-                self.mill(p, act.mill);
             }
             if let Some((k, n)) = act.remove {
                 self.remove_counters(act.id, k, n);

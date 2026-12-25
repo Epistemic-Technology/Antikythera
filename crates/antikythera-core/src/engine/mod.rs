@@ -1930,8 +1930,9 @@ impl GameState {
                         if sacrifice.is_none()
                             && self.objects[spell].alt == crate::state::AltCast::WebSlinging
                         {
+                            let mana = self.cast_requirements(spell, None).total() > 0;
                             let options: Vec<Choice> = self
-                                .web_slinging_returns(caster)
+                                .web_slinging_returns(caster, mana)
                                 .into_iter()
                                 .map(Choice::Sacrifice)
                                 .collect();

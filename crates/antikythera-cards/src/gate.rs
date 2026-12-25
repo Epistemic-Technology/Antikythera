@@ -112,25 +112,30 @@ pub fn header_diff(card: &Card, s: &ScryCard) -> Option<String> {
         (Some(p), Some(t)) => Some((p.clone(), t.clone())),
         _ => None,
     };
-    // A characteristic-defining power/toughness prints as `*`; the DSL
-    // leaves `pt` out and the ability defines it.
-    let cda = spt.as_ref().is_some_and(|(p, _)| p.contains('*')) && pt.is_none();
-    // One half defined (`pt */1`, `pt 2/*`): the `*` reads as 0; "1+*"
-    // (Nighthawk Scavenger) as 1, its ability counting the 1 too.
+    // A characteristic-defining power/toughness prints with a `*`, which
+    // is 0 for a creature without the ability (CR 107.2, 208.2a): `pt */1`,
+    // `pt 2/*`; "1+*" is then 1 (Nighthawk Scavenger `pt 1/3`, Tarmogoyf
+    // `pt 0/1`), the ability counting the 1 too. The DSL leaves out `pt`
+    // where both would be 0.
     let star = |s: &str| {
         if s == "*" {
             "0".to_string()
         } else {
-            s.strip_suffix("+*").unwrap_or(s).to_string()
+            s.strip_suffix("+*")
+                .or_else(|| s.strip_prefix("*+"))
+                .unwrap_or(s)
+                .to_string()
         }
     };
-    let half = pt
-        .as_ref()
-        .zip(spt.as_ref())
-        .is_some_and(|((p, t), (sp, st))| {
-            sp.contains('*') != st.contains('*') && *p == star(sp) && *t == star(st)
-        });
-    if pt != spt && !cda && !half {
+    let starred = spt.as_ref().is_some_and(|(p, t)| {
+        let bare = (star(p), star(t));
+        (p.contains('*') || t.contains('*'))
+            && match &pt {
+                Some(pt) => *pt == bare,
+                None => bare == ("0".to_string(), "0".to_string()),
+            }
+    });
+    if pt != spt && !starred {
         diffs.push(format!("P/T {pt:?} vs {spt:?}"));
     }
     let loyalty = if card.loyalty_x {

@@ -7335,7 +7335,7 @@ pub enum Effect {
     /// may fail to find a stated quality (CR 701.23b), not simply "a card"
     /// (CR 701.23d). `who` searches their own library
     /// ("Its controller may search their library ...": with `may`, they
-    /// may decline before finding anything, and then don't shuffle);
+    /// choose first whether to; if not, nothing is shuffled);
     /// `reveal`: what is found is revealed ("reveal it"), so a card put
     /// into a hand is known to every player until it moves.
     Search {
@@ -7367,6 +7367,13 @@ pub enum Effect {
     PutInLibrary {
         what: Recipient,
         place: LibraryPlace,
+        /// "Target player shuffles up to three target cards from their
+        /// graveyard into their library" (`place` is `Shuffle`): the
+        /// player who does it. Nothing happens if they are an illegal
+        /// target (CR 608.2b); else their library is shuffled once, even
+        /// with none of the cards moved (CR 701.24c-d).
+        #[serde(default)]
+        by: Option<Recipient>,
     },
     /// "Put target creature card with mana value X exiled with this
     /// creature into its owner's graveyard", "Put each card exiled with
@@ -15595,11 +15602,17 @@ impl ActivatedAbility {
         self.effects.contains(&Effect::BecomeSaddled)
     }
 
-    /// CR 605.1a: no targets, not a loyalty ability, and it could add
-    /// mana; it may do other things too ("Add {G}{G}. If there are no
-    /// depletion counters on this land, sacrifice it.").
+    /// CR 605.1a: no targets, not a loyalty ability, it could add mana,
+    /// and neither its cost (Millikin) nor its effect (Chromatic Sphere)
+    /// moves a card to or from a library; it may do other things too ("Add
+    /// {G}{G}. If there are no depletion counters on this land, sacrifice
+    /// it.").
     pub fn is_mana_ability(&self) -> bool {
-        self.targets.is_empty() && !self.is_loyalty() && self.effects.iter().any(Effect::adds_mana)
+        self.targets.is_empty()
+            && !self.is_loyalty()
+            && self.effects.iter().any(Effect::adds_mana)
+            && !self.cost.moves_library_card()
+            && !self.effects.iter().any(Effect::moves_library_card)
     }
 
     /// "{T}: Add {C}." written as an activated ability: a cost of {T}
