@@ -7722,6 +7722,13 @@ impl GameState {
                         find(s, ctx, base)
                     }
                 }
+                // Not kicked, it divides what it prints first (Pollen
+                // Remedy: 3, or 6 if kicked).
+                Effect::Instead {
+                    cond: crate::card::EffectCond::Kicked,
+                    base,
+                    ..
+                } if !s.was_kicked(ctx.source) => find(s, ctx, base),
                 // "If this spell was kicked, it deals 10 damage divided as
                 // you choose among any number of targets instead" (Fight
                 // with Fire): a kicked spell's targets are the

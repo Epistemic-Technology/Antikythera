@@ -1,0 +1,49 @@
+# CR 601.2d: a kicked "instead" that divides another amount.
+
+scenario "Pollen Remedy kicked divides six between two targets" {
+  battlefield A: 2 "Plains", "Hill Giant" with 5 +1/+1
+  battlefield B: 6 "Mountain"
+  hand A: "Pollen Remedy"
+  hand B: "Lava Axe", "Lightning Bolt"
+  start turn 2 B
+  turn 2 A: cast "Pollen Remedy" kicked targeting player A, "Hill Giant" dividing 4, 2
+  turn 2 B: wait
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 end
+  assert life A 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Pollen Remedy kicked divides six among three targets" {
+  battlefield A: 2 "Plains", "Hill Giant", "Serra Angel"
+  battlefield B: 5 "Mountain"
+  hand A: "Pollen Remedy"
+  hand B: "Shock", "Lava Axe", "Lightning Bolt"
+  battlefield B: 4 "Mountain"
+  start turn 2 B
+  turn 2 A: cast "Pollen Remedy" kicked targeting player A, "Hill Giant", "Serra Angel" dividing 3, 2, 1
+  turn 2 B: wait
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Serra Angel"
+  run_to turn 2 end
+  assert life A 18
+  assert damage "Hill Giant" 0
+  assert damage "Serra Angel" 2
+}
+
+scenario "Pollen Remedy not kicked divides three" {
+  battlefield A: "Plains", "Hill Giant" with 5 +1/+1
+  battlefield B: 6 "Mountain"
+  hand A: "Pollen Remedy"
+  hand B: "Lava Axe", "Lightning Bolt"
+  start turn 2 B
+  turn 2 A: cast "Pollen Remedy" targeting player A, "Hill Giant" dividing 1, 2
+  turn 2 B: wait
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 end
+  assert life A 16
+  assert damage "Hill Giant" 1
+}
