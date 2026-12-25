@@ -2295,6 +2295,10 @@ pub struct GameState {
     /// battlefield tapped"); moved to `stack_batches` as it goes on the
     /// stack. Empty unless such an ability triggered.
     pub batch_kept: Vec<(Timestamp, Vec<ObjId>)>,
+    /// The pending triggers, by timestamp, that their own source's
+    /// attacking caused (`TriggerSpec::AttackTriggersAbility`). Empty
+    /// unless a permanent watches for them.
+    pub attack_caused: Vec<Timestamp>,
     /// Those objects, by the stack object of the ability: the
     /// resolution's `ThisWayLog::batch`.
     pub stack_batches: Vec<(ObjId, Vec<ObjId>)>,

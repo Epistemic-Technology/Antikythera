@@ -1,0 +1,62 @@
+# Firebender Ascension: "Whenever a creature you control attacking causes a
+# triggered ability of that creature to trigger": whatever the ability's
+# wording, the event is that creature's own attack. "Whenever you attack" is
+# about attacking too (Isshin's ruling names it).
+
+scenario "Firebender Ascension: another creature's attack triggering Hellrider isn't Hellrider attacking" {
+  # Hellrider: "Whenever a creature you control attacks, Hellrider deals 1 damage to the player ... it's
+  # attacking." "a creature you control attacking causes a triggered ability of THAT creature to trigger":
+  # Hellrider's own attack counts, the Bears' doesn't.
+  battlefield A: "Firebender Ascension", "Hellrider", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hellrider", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert counters "Firebender Ascension" quest 1
+}
+
+scenario "Firebender Ascension: an 'enters or attacks' trigger caused by attacking counts" {
+  # Bifur attacking causes his "Whenever Bifur enters or attacks" ability to trigger.
+  battlefield A: "Firebender Ascension", "Bifur, Melodic Rider"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bifur, Melodic Rider"
+  run_to turn 1 postcombat_main
+  assert counters "Bifur, Melodic Rider" +1/+1 1
+  assert counters "Firebender Ascension" quest 1
+}
+
+scenario "Firebender Ascension: the enters half of 'enters or attacks' doesn't count" {
+  battlefield A: "Firebender Ascension", 6 "Mountain"
+  hand A: "Bifur, Melodic Rider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bifur, Melodic Rider"
+  run_to turn 1 postcombat_main
+  assert counters "Bifur, Melodic Rider" +1/+1 1
+  assert counters "Firebender Ascension" quest 0
+}
+
+scenario "Firebender Ascension: battalion counts" {
+  battlefield A: "Firebender Ascension", "Boros Elite", 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears", "Boros Elite"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert counters "Firebender Ascension" quest 1
+}
+
+scenario "Firebender Ascension: 'whenever you attack' of an attacking creature counts" {
+  battlefield A: "Firebender Ascension", "Adeline, Resplendent Cathar", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Adeline, Resplendent Cathar"
+  run_to turn 1 postcombat_main
+  assert counters "Firebender Ascension" quest 1
+}
+
+scenario "Firebender Ascension: 'whenever you attack' of a creature that stays home doesn't" {
+  battlefield A: "Firebender Ascension", "Adeline, Resplendent Cathar", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Human"
+  assert counters "Firebender Ascension" quest 0
+}

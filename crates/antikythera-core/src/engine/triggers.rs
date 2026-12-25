@@ -467,8 +467,16 @@ impl GameState {
                 }
             }
         }
+        let attacker = match event {
+            Event::Attack { attacker, .. } if self.attack_triggers_watched() => Some(*attacker),
+            _ => None,
+        };
         for (i, mut t) in fired.into_iter().enumerate() {
             t.timestamp = self.tick();
+            // Not a delayed one: no ability of the creature.
+            if i < delayed_from && attacker.is_some_and(|a| self.attack_caused_by_source(&t, a)) {
+                self.attack_caused.push(t.timestamp);
+            }
             if let Some((_, g)) = granted.iter().find(|(j, _)| *j == i) {
                 self.pending_granters.push((t.timestamp, *g));
             }
@@ -490,6 +498,44 @@ impl GameState {
                 });
             }
             self.pending_triggers.push(t);
+        }
+    }
+
+    /// Whether a permanent has "Whenever a creature you control attacking
+    /// causes a triggered ability of that creature to trigger" or watches
+    /// triggered abilities otherwise.
+    #[cold]
+    #[inline(never)]
+    fn attack_triggers_watched(&self) -> bool {
+        self.trigger_grants_exist()
+            || self.battlefield.iter().any(|id| {
+                let o = &self.objects[*id];
+                self.may_watch_bit(o.def, o.except, crate::card::WATCH_TRIGGERED)
+            })
+    }
+
+    /// Whether `t`, triggered by `attacker`'s attack event, was caused to
+    /// trigger by its own source attacking: whatever its wording ("enters
+    /// or attacks", "a creature you control attacks"), that event is the
+    /// source's, or for one that triggers once a declaration ("whenever
+    /// you attack with ..."), the source is among the attackers it is
+    /// about.
+    #[cold]
+    #[inline(never)]
+    fn attack_caused_by_source(&self, t: &PendingTrigger, attacker: ObjId) -> bool {
+        let source = t.ability.source;
+        let AbilityDef::Triggered(tr) = self.pool.ability(t.ability.ability) else {
+            return false;
+        };
+        match &tr.trigger {
+            spec @ (TriggerSpec::AttacksWithFilter { .. }
+            | TriggerSpec::AttacksWith { this: false, .. }
+            | TriggerSpec::AttacksWithExactly(_)
+            | TriggerSpec::AttacksWithPower(_)
+            | TriggerSpec::PlayerAttacksWith { .. }) => self
+                .own_attackers(t.controller, spec, t.ability.trigger_player)
+                .contains(&source),
+            _ => source == attacker,
         }
     }
 
@@ -4849,35 +4895,21 @@ impl GameState {
                 (*obj == w.source).then_some((Some(*obj), Some(w.controller)))
             }
             // "Whenever a creature you control attacking causes a triggered
-            // ability of that creature to trigger": an attack trigger of a
-            // creature of the controller's (its own "this creature
-            // attacks"), as it goes on the stack; the ability is the
-            // triggering object.
-            (TriggerSpec::AttackTriggersAbility, Event::TriggerOnStack { obj, source, .. }) => {
-                let a = self.objects.get(*obj)?.ability?;
-                let AbilityDef::Triggered(tr) = self.pool.ability(a.ability) else {
-                    return None;
-                };
-                let on_attack = matches!(
-                    tr.trigger,
-                    TriggerSpec::Attacks(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksFirstTime(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksPlayer {
-                            what: crate::card::TriggerObj::This,
-                            ..
-                        }
-                        | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksOpponent(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
-                ) && self
-                    .combat
-                    .as_ref()
-                    .is_some_and(|c| c.attacker(*source).is_some());
+            // ability of that creature to trigger": any ability of a
+            // creature of the controller's that its own attack triggered
+            // (`attack_caused_by_source`), as it goes on the stack; the
+            // ability is the triggering object.
+            (
+                TriggerSpec::AttackTriggersAbility,
+                Event::TriggerOnStack {
+                    obj,
+                    source,
+                    attacking: true,
+                    ..
+                },
+            ) => {
                 let c = self.objects.get(*source)?;
-                (on_attack
-                    && c.controller == w.controller
+                (c.controller == w.controller
                     && self
                         .characteristics(*source)
                         .is_some_and(|ch| ch.is_creature()))
@@ -5052,6 +5084,12 @@ impl GameState {
     pub(super) fn put_trigger(&mut self, i: usize) {
         let t = self.pending_triggers.remove(i);
         let def = t.ability.def;
+        let attacking = self
+            .attack_caused
+            .iter()
+            .position(|ts| *ts == t.timestamp)
+            .map(|i| self.attack_caused.swap_remove(i))
+            .is_some();
         let specs = self.pool.ability(t.ability.ability).targets().to_vec();
         // CR 603.3c: a modal triggered ability with no mode whose targets
         // can be chosen is removed.
@@ -5218,6 +5256,7 @@ impl GameState {
             obj,
             source: t.ability.source,
             def,
+            attacking,
         });
         self.flow = if modal.is_some() {
             Flow::ChoosingMode {
