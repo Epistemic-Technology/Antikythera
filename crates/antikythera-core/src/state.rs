@@ -30,7 +30,9 @@ mod pending;
 pub use pending::{DamageAssignment, Flow, MidDecision};
 
 mod player;
-pub use player::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, LossReason, PlayerState};
+pub use player::{
+    FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, HandSizeEffect, LossReason, PlayerState,
+};
 
 mod verify;
 pub use verify::{set_verify_cache, verify_cache};
@@ -1392,6 +1394,7 @@ impl std::fmt::Debug for DerivedCache {
 /// costs: the object's id before (its last known information, CR 608.2h)
 /// and after.
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent records
 pub struct Moved {
     pub old: ObjId,
     pub new: ObjId,
@@ -1404,6 +1407,8 @@ pub struct Moved {
     /// was a Vehicle": the destroyed creature was not sacrificed).
     pub sacrificed: bool,
     pub destroyed: bool,
+    /// It was milled (CR 701.17a), wherever a replacement effect sent it.
+    pub milled: bool,
     /// It was modified (CR 700.9) as it was sacrificed: "If the modified
     /// creature was sacrificed" (Lethal Throwdown). Its Equipment and
     /// Auras come off before the spell resolves, so it is noted then.
@@ -1661,11 +1666,17 @@ impl Moved {
                     && self.from != Zone::Exile
                     && !self.sacrificed
                     && !self.destroyed
+                    && !self.milled
             }
             ThisWay::Sacrificed => self.sacrificed,
             ThisWay::Destroyed => self.destroyed,
             ThisWay::Discarded => self.from == Zone::Hand && self.to != Zone::Hand,
-            ThisWay::Milled => self.from == Zone::Library && self.to == Zone::Graveyard,
+            // CR 701.17c: a milled card is found in the public zone it went
+            // to (exile, under Rest in Peace).
+            ThisWay::Milled => {
+                self.from == Zone::Library
+                    && (self.to == Zone::Graveyard || self.milled && self.to == Zone::Exile)
+            }
             ThisWay::PutInHand => self.to == Zone::Hand && self.from != Zone::Hand,
             ThisWay::Tapped => self.from == Zone::Battlefield && self.to == Zone::Battlefield,
             ThisWay::Shuffled => self.to == Zone::Library && self.from != Zone::Library,
@@ -1759,6 +1770,9 @@ pub struct LastKnown {
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
+    /// The division it had there, for a copy made once it has left (CR
+    /// 608.2h, 707.10).
+    pub division: Option<Vec<u32>>,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
@@ -4513,6 +4527,53 @@ impl GameState {
         })
     }
 
+    /// Whether permanent `id` has lost the abilities printed on it (CR
+    /// 613.1f: Humility, Dress Down, Turn to Frog; CR 305.7: Blood Moon):
+    /// then its static abilities that act outside the layers, on players
+    /// and costs, do nothing. Mana abilities it may have kept ("loses all
+    /// abilities except mana abilities") don't count. Never inside a layer
+    /// pass, which can't ask for its own result.
+    pub(crate) fn abilities_lost(&self, id: ObjId) -> bool {
+        use crate::card::AbilityDef as A;
+        if crate::layers::in_pass() {
+            return false;
+        }
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        if o.zone != Zone::Battlefield {
+            return false;
+        }
+        let chars = self.battlefield_chars();
+        let Some(c) = chars.get(id, o) else {
+            return false;
+        };
+        let printed = &self.pool.get(o.def).ability_ids;
+        !printed.is_empty()
+            && !printed.iter().any(|a| {
+                c.abilities.contains(a)
+                    && !match self.pool.ability(*a) {
+                        A::TapForMana(_)
+                        | A::SacForMana(_)
+                        | A::RestrictedMana { .. }
+                        | A::ManaTrigger { .. } => true,
+                        A::Activated(ab) => ab.is_mana_ability(),
+                        _ => false,
+                    }
+            })
+    }
+
+    /// The abilities printed on permanent (or emblem) `id`, none once it
+    /// has lost them (`abilities_lost`): what a scan for one kind of static
+    /// ability reads.
+    pub(crate) fn printed_in_force(&self, id: ObjId) -> &crate::card::AbilitySet {
+        if self.abilities_lost(id) {
+            &crate::card::NO_ABILITIES
+        } else {
+            &self.pool.get(self.objects[id].def).ability_ids
+        }
+    }
+
     /// The player-level static abilities in force: each with its
     /// source's controller (CR 611.3a: a condition is judged for them).
     pub(crate) fn player_statics(
@@ -4561,13 +4622,19 @@ impl GameState {
     }
 
     /// The battlefield permanents and emblems whose definitions have a
-    /// player-level static ability (or grant one), worked out once per
+    /// player-level static ability (or grant one) and haven't lost it
+    /// (`abilities_lost`), worked out once per
     /// `cversion` (which every change to the battlefield, the emblems, or
     /// a permanent's definition bumps): `player_statics_of` is asked once
     /// per permanent in some loops ("activate as though it had haste",
     /// "can't activate"), and a scan of a battlefield of a thousand tokens
     /// each time made those loops quadratic.
     fn player_static_ids(&self) -> SmallVec<[ObjId; 4]> {
+        // A layer pass can't ask which have lost their abilities: its
+        // answer isn't kept.
+        if crate::layers::in_pass() {
+            return self.player_static_ids_fresh();
+        }
         let key = self.cversion + 1;
         let fresh = || self.player_static_ids_fresh();
         {
@@ -4601,6 +4668,7 @@ impl GameState {
                     .has_player_static()
             })
             .copied()
+            .filter(|id| !self.abilities_lost(*id))
             .collect()
     }
 
@@ -5289,6 +5357,7 @@ impl GameState {
                     .get(self.objects[**id].def)
                     .flags()
                     .has_player_static()
+                    && !self.abilities_lost(**id)
             })
             .filter_map(move |id| {
                 let o = &self.objects[*id];

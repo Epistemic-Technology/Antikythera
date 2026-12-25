@@ -1,0 +1,15 @@
+# CR 707.10, 608.2h: a spell copied after it left the stack is copied as it last
+# existed there, its X included.
+scenario "Ob Nixilis, the Adversary: the original countered, the token copy has loyalty 2" {
+  battlefield A: "Swamp", 2 "Mountain", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand A: "Ob Nixilis, the Adversary"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" x 2 sacrificing "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Ob Nixilis, the Adversary" in response to "Ob Nixilis, the Adversary"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ob Nixilis, the Adversary"
+  assert battlefield A contains 1 "Ob Nixilis, the Adversary"
+  assert counters "Ob Nixilis, the Adversary" loyalty 2
+}

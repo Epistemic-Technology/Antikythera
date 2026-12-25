@@ -28,6 +28,23 @@ pub enum LossReason {
     Effect,
 }
 
+/// A resolved effect on a player's maximum hand size.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum HandSizeEffect {
+    /// "You have no maximum hand size for the rest of the game."
+    None,
+    /// "You have no maximum hand size until your next turn" (Deep Space
+    /// Scan): while the player's `turns_begun` is below this.
+    NoneUntil(u32),
+    /// "You have no maximum hand size for as long as you control this
+    /// Saga." (The Great Synthesis): while the player controls this
+    /// permanent.
+    NoneWhile(ObjId),
+    /// "Your maximum hand size is reduced by three for the rest of the
+    /// game." (Inspired Idea).
+    Less(u8),
+}
+
 #[derive(Clone, Debug)]
 pub struct PlayerState {
     pub life: i32,
@@ -67,14 +84,10 @@ pub struct PlayerState {
     /// from exile." (`CardDef::exile_cast`), so priority options skip the
     /// exile scan when there are none.
     pub exile_cast_cards: u32,
-    pub max_hand_size: usize,
-    /// "You have no maximum hand size until your next turn" (Deep Space
-    /// Scan): none while `turns_begun` is below this.
-    pub no_max_hand_until: u32,
-    /// "You have no maximum hand size for as long as you control this
-    /// Saga." (The Great Synthesis): these permanents, while the player
-    /// controls them.
-    pub no_max_hand_while: Vec<ObjId>,
+    /// What resolved effects do to the player's maximum hand size (CR
+    /// 402.2), each with its timestamp, which orders them among the static
+    /// abilities that change it.
+    pub hand_size_effects: Vec<(crate::ids::Timestamp, HandSizeEffect)>,
     /// The first spell this player cast this game, while it is the same
     /// object ("If this spell is the first spell you've cast this game",
     /// First Contact).

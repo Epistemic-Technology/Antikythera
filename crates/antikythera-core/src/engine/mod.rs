@@ -823,9 +823,7 @@ impl GameState {
                     began_extra_turn: false,
                     extra_land_plays: 0,
                     flashback_in_graveyard: 0,
-                    max_hand_size: 7,
-                    no_max_hand_until: 0,
-                    no_max_hand_while: Vec::new(),
+                    hand_size_effects: Vec::new(),
                     first_spell: None,
                     drew_from_empty_library: false,
                     lost: None,
@@ -5245,22 +5243,43 @@ impl GameState {
 
     /// CR 514.2 onward: remove damage, end "until end of turn" effects, then
     /// the 514.3a check.
-    /// CR 402.2, 514.1: the hand size `p` discards down to, after static
-    /// abilities that change it (`usize::MAX` for none).
+    /// CR 402.2, 514.1: the hand size `p` discards down to (`usize::MAX`
+    /// for none): seven, then every effect that changes it in timestamp
+    /// order (CR 613.11; Necrodominance's ruling: "if you have multiple
+    /// effects that change your maximum hand size, apply them in timestamp
+    /// order").
     fn max_hand_size(&self, p: PlayerId) -> usize {
-        // "You have no maximum hand size for the rest of the game." (or
-        // "... until your next turn", Deep Space Scan).
-        if self.player(p).max_hand_size == usize::MAX
-            || self.player(p).turns_begun < self.player(p).no_max_hand_until
-            || self.player(p).no_max_hand_while.iter().any(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
-            })
-        {
-            return usize::MAX;
+        use crate::state::HandSizeEffect;
+        /// What one effect does to it.
+        #[derive(Copy, Clone)]
+        enum Change {
+            None,
+            Set(i64),
+            Add(i64),
         }
-        let mut n = i64::try_from(self.player(p).max_hand_size).unwrap_or(7);
+        let pl = self.player(p);
+        let mut changes: smallvec::SmallVec<[(crate::ids::Timestamp, Change); 4]> = pl
+            .hand_size_effects
+            .iter()
+            .filter_map(|(at, e)| {
+                Some((
+                    *at,
+                    match e {
+                        HandSizeEffect::None => Change::None,
+                        HandSizeEffect::NoneUntil(turn) if pl.turns_begun < *turn => Change::None,
+                        HandSizeEffect::NoneUntil(_) => return None,
+                        HandSizeEffect::NoneWhile(id) => {
+                            let o = self.objects.get(*id)?;
+                            if o.zone != Zone::Battlefield || o.controller != p {
+                                return None;
+                            }
+                            Change::None
+                        }
+                        HandSizeEffect::Less(n) => Change::Add(-i64::from(*n)),
+                    },
+                ))
+            })
+            .collect();
         // An emblem's "You have no maximum hand size." (Mordenkainen,
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
@@ -5274,36 +5293,39 @@ impl GameState {
                         crate::card::Who::You => o.controller == p,
                         crate::card::Who::Opponents => o.controller != p,
                     };
-                    if applies {
-                        match delta {
-                            None => return usize::MAX,
+                    if applies && !self.abilities_lost(*id) {
+                        let change = match delta {
+                            None => Change::None,
                             // "Your maximum hand size is eight."
-                            Some(d) if *set => n = i64::from(*d),
-                            Some(d) => n += i64::from(*d),
-                        }
+                            Some(d) if *set => Change::Set(i64::from(*d)),
+                            Some(d) => Change::Add(i64::from(*d)),
+                        };
+                        changes.push((self.effect_timestamp(*id), change));
                     }
                 }
             }
         }
-        // "Your maximum hand size is equal to ..." (after the others; a
-        // player with no maximum hand size returned above).
+        // "Your maximum hand size is equal to ..."
         if self.player_static_sources > 0 {
-            let sizes: Vec<(crate::card::Num, ObjId, PlayerId)> = self
-                .player_statics_of()
-                .filter_map(|(who, kind, src)| match kind {
-                    crate::card::PlayerStaticKind::HandSizeCount { opponents, n }
-                        if (who == p) != opponents =>
-                    {
-                        Some((n, src, who))
-                    }
-                    _ => None,
-                })
-                .collect();
-            for (k, src, who) in sizes {
-                n = i64::from(self.eval_num_of(k, src, who));
+            for (who, kind, src) in self.player_statics_of() {
+                if let crate::card::PlayerStaticKind::HandSizeCount { opponents, n } = kind
+                    && (who == p) != opponents
+                {
+                    let n = i64::from(self.eval_num_of(n, src, who));
+                    changes.push((self.effect_timestamp(src), Change::Set(n)));
+                }
             }
         }
-        usize::try_from(n.max(0)).unwrap_or(0)
+        changes.sort_by_key(|(at, _)| *at);
+        let mut size = Some(7);
+        for (_, c) in changes {
+            size = match c {
+                Change::None => None,
+                Change::Set(k) => Some(k),
+                Change::Add(k) => size.map(|n| n + k),
+            };
+        }
+        size.map_or(usize::MAX, |n| usize::try_from(n.max(0)).unwrap_or(0))
     }
 
     /// CR 724.1d: after "End the turn." the current step ends and the game

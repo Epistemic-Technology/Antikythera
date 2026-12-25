@@ -899,6 +899,7 @@ impl GameState {
         } else {
             SmallVec::new()
         };
+        let stacked = old.zone == Zone::Stack;
         self.lki.insert(
             id,
             LastKnown {
@@ -913,6 +914,10 @@ impl GameState {
                 } else {
                     0
                 },
+                division: stacked
+                    .then(|| self.divisions.iter().find(|(s, _)| *s == id))
+                    .flatten()
+                    .map(|d| d.1.clone()),
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -1397,6 +1402,7 @@ impl GameState {
                 owner: old.owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }
@@ -4005,6 +4011,15 @@ impl GameState {
             {
                 o.cast.set_from_library(true);
             }
+            // Still milled if a replacement effect sent it elsewhere (Rest
+            // in Peace; CR 701.17c).
+            if let Some(m) = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == top))
+            {
+                m.milled = true;
+            }
         }
     }
 
@@ -4457,6 +4472,7 @@ impl GameState {
                     blocking,
                     attached: attached.clone(),
                     x: 0,
+                    division: None,
                 },
             );
         }

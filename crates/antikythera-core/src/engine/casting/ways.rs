@@ -195,7 +195,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
@@ -230,7 +230,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 // A lands-only permission ("You may play lands from among
                 // cards exiled with this enchantment.", Hedonist's Trove)
                 // casts nothing.
@@ -267,7 +267,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 if let AbilityDef::PlayExiled {
                     lands: true, more, ..
                 } = self.pool.ability(*a)
@@ -634,7 +634,7 @@ impl GameState {
     fn dash_less(&self, p: PlayerId) -> i32 {
         let less: u32 = self
             .permanents_of(p)
-            .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+            .flat_map(|id| self.printed_in_force(id).iter())
             .map(|a| match self.pool.ability(*a) {
                 AbilityDef::DashLess(n) => *n,
                 _ => 0,

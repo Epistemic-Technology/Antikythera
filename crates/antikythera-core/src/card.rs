@@ -1804,6 +1804,12 @@ pub type AbilityIter<'a> =
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Default)]
 pub struct AbilitySet(FixedVec<AbilityId, ABILITY_INLINE>);
 
+/// No abilities (`GameState::printed_in_force`).
+pub static NO_ABILITIES: AbilitySet = AbilitySet(FixedVec {
+    len: 0,
+    items: [AbilityId(0); ABILITY_INLINE],
+});
+
 impl AbilitySet {
     pub fn new() -> Self {
         Self::default()

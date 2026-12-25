@@ -405,9 +405,7 @@ impl GameState {
             .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
             .flat_map(move |id| {
                 let o = &self.objects[*id];
-                self.pool
-                    .get(o.def)
-                    .ability_ids
+                self.printed_in_force(*id)
                     .iter()
                     .filter_map(move |a| match self.pool.ability(*a) {
                         AbilityDef::CardGrant(g)

@@ -3461,7 +3461,8 @@ impl GameState {
                             .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                 })
                 .collect(),
-            // "from among the milled cards": those still in the graveyard.
+            // "from among the milled cards": those still where they went, a
+            // graveyard or, under Rest in Peace, exile (CR 400.7j, 701.17c).
             ChooseAct::MilledToHand
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
@@ -3484,10 +3485,10 @@ impl GameState {
                         !log.moved.iter().any(|m| m.is(kind))
                             && log.moved.iter().any(|m| m.is(crate::card::ThisWay::Exiled))
                     });
-                let (kind, zone) = if exiled {
-                    (crate::card::ThisWay::Exiled, Zone::Exile)
+                let kind = if exiled {
+                    crate::card::ThisWay::Exiled
                 } else {
-                    (kind, Zone::Graveyard)
+                    kind
                 };
                 self.this_way.as_ref().map_or_else(Vec::new, |log| {
                     log.moved
@@ -3495,7 +3496,9 @@ impl GameState {
                         .filter(|m| m.is(kind))
                         .map(|m| m.new)
                         .filter(|id| {
-                            self.objects.get(*id).is_some_and(|o| o.zone == zone) && card_ok(*id)
+                            self.objects.get(*id).is_some_and(|o| {
+                                o.zone == Zone::Exile || !exiled && o.zone == Zone::Graveyard
+                            }) && card_ok(*id)
                         })
                         .collect()
                 })
@@ -5638,6 +5641,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    milled: false,
                     modified: false,
                 });
             }
@@ -5653,6 +5657,7 @@ impl GameState {
                         owner: p,
                         sacrificed: false,
                         destroyed: false,
+                        milled: false,
                         modified: false,
                     });
                 }
@@ -10524,7 +10529,11 @@ impl GameState {
             ..orig
         });
         self.stack.push(copy);
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
         if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
@@ -10684,11 +10693,21 @@ impl GameState {
                 }
             }
         }
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self.divisions.iter().find(|(s, _)| *s == of) {
-            let d = d.1.clone();
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
             self.divisions.push((copy, d));
         }
         // CR 707.10: what the original's costs sacrificed or moved ("the
@@ -15211,7 +15230,10 @@ impl GameState {
                     .get(src)
                     .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
                 {
-                    self.player_mut(p).no_max_hand_while.push(src);
+                    let at = self.tick();
+                    self.player_mut(p)
+                        .hand_size_effects
+                        .push((at, crate::state::HandSizeEffect::NoneWhile(src)));
                 }
             }
             Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
@@ -16063,7 +16085,9 @@ impl GameState {
             let Some(obj) = obj else {
                 return false;
             };
-            if !cmp.holds(self.mana_value(obj), u32::from(k)) {
+            // CR 202.3e: a spell's X counts as chosen.
+            let mv = self.mana_value(obj) + self.stack_x_mana(id);
+            if !cmp.holds(mv, u32::from(k)) {
                 return false;
             }
         }

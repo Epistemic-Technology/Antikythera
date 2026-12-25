@@ -55,9 +55,7 @@ impl GameState {
         if o.zone != Zone::Battlefield || o.controller == caster {
             return 0;
         }
-        self.pool
-            .get(o.def)
-            .ability_ids
+        self.printed_in_force(id)
             .iter()
             .map(|a| match self.pool.ability(*a) {
                 AbilityDef::TargetedLife(n) => *n,
@@ -126,7 +124,7 @@ impl GameState {
         if self.pool.plot_discounts {
             let less: u32 = self
                 .permanents_of(p)
-                .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+                .flat_map(|id| self.printed_in_force(id).iter())
                 .map(|a| match self.pool.ability(*a) {
                     AbilityDef::PlotLess(n) => *n,
                     _ => 0,
@@ -269,7 +267,9 @@ impl GameState {
             .iter()
             .chain(self.emblems.iter())
             .copied()
-            .filter(|id| self.flags_of(&self.objects[*id]).has_cost_change())
+            .filter(|id| {
+                self.flags_of(&self.objects[*id]).has_cost_change() && !self.abilities_lost(*id)
+            })
             .collect()
     }
 
@@ -624,7 +624,7 @@ impl GameState {
     #[inline(never)]
     fn activation_pay_life(&self, p: PlayerId, req: &mut ManaRequirement) {
         for id in self.permanents_of(p) {
-            for a in &self.pool.get(self.objects[id].def).ability_ids {
+            for a in self.printed_in_force(id) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.pay_life_all
                 {
@@ -1232,7 +1232,7 @@ impl GameState {
             let except = holder
                 .except
                 .map_or(&none, |x| &self.pool.get(x).except_ability_ids);
-            for a in self.pool.get(holder.def).ability_ids.iter().chain(except) {
+            for a in self.printed_in_force(*id).iter().chain(except) {
                 // "You may pay {0} rather than pay the equip cost of the
                 // first equip ability you activate each turn."
                 if let AbilityDef::PlayerStatic {

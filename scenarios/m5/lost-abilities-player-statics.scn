@@ -1,0 +1,84 @@
+# CR 613.1f: a permanent that has lost its abilities has none of its static
+# abilities that act on players, costs, or the game's rules either.
+scenario "Dress Down: Gaddock Teeg no longer stops a mana value 4 spell or an {X} spell" {
+  battlefield A: "Gaddock Teeg", "Dress Down", 4 "Plains", 2 "Mountain"
+  hand A: "Day of Judgment", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Gaddock Teeg"
+}
+
+scenario "Turn to Frog: Gaddock Teeg no longer stops a mana value 4 spell" {
+  battlefield A: "Gaddock Teeg", 6 "Island", 4 "Plains"
+  hand A: "Turn to Frog", "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Gaddock Teeg"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Dress Down: Drannith Magistrate no longer stops flashback" {
+  battlefield A: "Drannith Magistrate"
+  battlefield B: "Dress Down", 3 "Mountain"
+  graveyard B: "Strike It Rich"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Strike It Rich" from graveyard
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Treasure"
+}
+
+scenario "Dress Down: Thalia, Guardian of Thraben no longer taxes a Shock" {
+  battlefield B: "Thalia, Guardian of Thraben", "Dress Down"
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Dress Down: Platinum Angel no longer keeps its controller in the game" {
+  life A 1
+  battlefield A: "Platinum Angel", "Dress Down"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to end
+  assert winner B
+  assert turn 2
+}
+
+scenario "Dress Down: Leonin Arbiter no longer stops a search" {
+  battlefield A: "Evolving Wilds"
+  battlefield B: "Leonin Arbiter", "Dress Down"
+  library A: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+# CR 305.7: a land made a basic land type loses its rules text.
+scenario "Blood Moon: Reliquary Tower no longer lifts the maximum hand size" {
+  battlefield A: "Reliquary Tower", "Blood Moon"
+  hand A: 9 "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+# The ability is back once the effect ends.
+scenario "Turn to Frog: Gaddock Teeg bans again the next turn" {
+  battlefield A: "Gaddock Teeg", 2 "Island", 4 "Plains"
+  hand A: "Turn to Frog", "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Gaddock Teeg"
+  run_to turn 3 precombat_main
+  turn 3 A: check cannot_cast "Day of Judgment"
+  run_to turn 3 postcombat_main
+}

@@ -1,0 +1,24 @@
+# CR 305.6, 613.1f: the mana ability of a basic land type is an ability; an
+# effect that removes all abilities removes it, and the land keeps the type.
+scenario "Unable to Scream: Dryad Arbor is still a Forest and makes no mana" {
+  battlefield A: "Dryad Arbor", "Mountain"
+  battlefield B: "Unable to Scream" on "Dryad Arbor"
+  hand A: "Llanowar Elves", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Dryad Arbor" land
+  turn 1 A: check is "Dryad Arbor" forest
+  turn 1 A: check is "Dryad Arbor" artifact
+  turn 1 A: check pt "Dryad Arbor" 0 2
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: check can_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Humility: Dryad Arbor can't tap for mana" {
+  battlefield A: "Dryad Arbor"
+  battlefield B: "Humility"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+}

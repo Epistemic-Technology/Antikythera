@@ -1082,7 +1082,7 @@ impl GameState {
             if s.controller != p || !self.flags_of(s).has_top_play() {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(*src) {
                 let AbilityDef::PlayFromTop {
                     lands,
                     spells,
@@ -1180,7 +1180,7 @@ impl GameState {
         self.battlefield.iter().chain(self.emblems.iter()).any(|src| {
             let s = &self.objects[*src];
             self.flags_of(s).has_player_static()
-                && self.pool.get(s.def).ability_ids.iter().any(|a| {
+                && self.printed_in_force(*src).iter().any(|a| {
                     matches!(self.pool.ability(*a), AbilityDef::CastFree { limit, .. }
                         if s.controller == p || *limit == crate::card::FreeCastLimit::FirstEachPlayer)
                 })
@@ -1225,7 +1225,7 @@ impl GameState {
             if !self.flags_of(s).has_player_static() {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(*src) {
                 let AbilityDef::CastFree {
                     spells,
                     max,
@@ -1300,7 +1300,7 @@ impl GameState {
             }
             let chars = self.card_characteristics(o);
             let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,
@@ -1379,7 +1379,7 @@ impl GameState {
             if !sdef.flags().has_counter_play() {
                 continue;
             }
-            for a in &sdef.ability_ids {
+            for a in self.printed_in_force(s) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,
@@ -1443,7 +1443,7 @@ impl GameState {
             if !sdef.flags().has_counter_play() {
                 continue;
             }
-            for a in &sdef.ability_ids {
+            for a in self.printed_in_force(s) {
                 if let AbilityDef::PlayExiled {
                     your_turn,
                     owned,

@@ -1,0 +1,47 @@
+# CR 601.2b, 601.2f: whether a spell can be cast counts what its "exile any number
+# of cards from your hand" cost could take off.
+scenario "March of Wretched Sorrow: one exiled card pays X 1 and Thalia's tax" {
+  battlefield A: "Swamp"
+  battlefield B: "Thalia, Guardian of Thraben", "Memnite"
+  hand A: "March of Wretched Sorrow", "Typhoid Rats"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Wretched Sorrow" x 1 targeting "Memnite"
+  turn 1 A: choose "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Memnite"
+  assert life A 21
+}
+
+# The card must then be chosen: without it the cost can't be paid.
+scenario "March of Otherworldly Light: with one Plains under Thalia, a card must be exiled" {
+  battlefield A: "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Memnite"
+  hand A: "March of Otherworldly Light", "Savannah Lions", "Silvercoat Lion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Otherworldly Light" x 1 targeting "Memnite"
+  turn 1 A: choose "Savannah Lions"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B contains "Memnite"
+  assert exile A contains "Savannah Lions"
+  assert hand A contains "Silvercoat Lion"
+}
+scenario "March of Otherworldly Light: with no card to exile it can't pay the tax" {
+  battlefield A: "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Memnite"
+  hand A: "March of Otherworldly Light", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "March of Otherworldly Light"
+  run_to turn 1 postcombat_main
+}
+scenario "March of Otherworldly Light: exiling nothing isn't offered under the tax" {
+  battlefield A: "Plains"
+  battlefield B: "Thalia, Guardian of Thraben", "Memnite"
+  hand A: "March of Otherworldly Light", "Savannah Lions", "Silvercoat Lion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of Otherworldly Light" x 1 targeting "Memnite"
+  illegal turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B contains "Memnite"
+  assert exile A count 1
+}
