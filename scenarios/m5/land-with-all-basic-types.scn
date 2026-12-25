@@ -1,0 +1,20 @@
+# Dryad of the Ilysian Grove's ruling: each land has all five basic land types
+# besides its others, seven in all for one with two of its own (CR 305.6).
+scenario "Dryad of the Ilysian Grove: Urza's Mine is a Forest and taps for green" {
+  battlefield A: "Dryad of the Ilysian Grove", "Urza's Mine"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert is "Urza's Mine" forest
+}
+
+scenario "Dryad of the Ilysian Grove: Urza's Saga keeps its types and is a Forest" {
+  battlefield A: "Dryad of the Ilysian Grove", "Urza's Saga"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Urza's Saga" saga
+  turn 1 A: check is "Urza's Saga" plains
+  turn 1 A: check is "Urza's Saga" forest
+  run_to turn 1 postcombat_main
+}
