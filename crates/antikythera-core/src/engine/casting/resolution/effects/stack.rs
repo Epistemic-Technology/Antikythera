@@ -522,7 +522,7 @@ impl GameState {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
         };
-        if new == Target::Object(obj) || o.targets.contains(&new) {
+        if new == Target::Object(obj) {
             return;
         }
         if let Target::Object(id) = new
@@ -539,8 +539,18 @@ impl GameState {
             _ => obj,
         };
         let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        // Nor a target whose "target" word already names `new` with
+        // another; a like word of its own may (CR 115.3).
+        let free_targets = self.free_targets_of(obj);
+        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
         let slots: Vec<usize> = (0..o.targets.len())
             .filter(|i| !o.targets[*i].is_none())
+            .filter(|i| {
+                !o.targets
+                    .iter()
+                    .enumerate()
+                    .any(|(j, c)| *c == new && (j == *i || !(free(*i) && free(j))))
+            })
             .filter(|i| {
                 crate::card::spec_for(&specs, *i).is_some_and(|spec| {
                     self.legal_targets(controller, spec, Some(source))
@@ -593,6 +603,9 @@ impl GameState {
             _ => obj,
         };
         let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        // CR 115.3: two like "target" words may name one object here too.
+        let free_targets = self.free_targets_of(obj);
+        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
         let before = all.then(|| self.objects[obj].targets.clone());
         let mut changed = false;
         let mut kept = false;
@@ -627,7 +640,11 @@ impl GameState {
                     .filter(|t| {
                         *t != current
                             && *t != Target::Object(obj)
-                            && !self.objects[obj].targets.contains(t)
+                            && !self.objects[obj]
+                                .targets
+                                .iter()
+                                .enumerate()
+                                .any(|(j, c)| c == t && !(free(i) && free(j)))
                     })
                     .filter(|t| {
                         let Some(before) = &before_legal else {

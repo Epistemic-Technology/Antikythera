@@ -1,0 +1,82 @@
+# `illegal cast "X" mode N targeting "Y"` judges the scripted mode's targets
+# (CR 601.2b, 601.2c, 700.2): each refused target below is legal for another
+# mode of the same card, and the scripted mode has a legal target elsewhere.
+
+scenario "Selesnya Charm mode 2: power 5 or greater only" {
+  battlefield A: "Forest", "Plains"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Selesnya Charm"
+  illegal turn 1 A: cast "Selesnya Charm" mode 2 targeting "Grizzly Bears"
+  turn 1 A: cast "Selesnya Charm" mode 2 targeting "Craw Wurm"
+  run_to turn 1 end
+  assert exile B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# No creature has power 5 or greater, so the mode can't be chosen at all
+# (CR 700.2a); the first mode can.
+scenario "Selesnya Charm mode 2: not available without a big creature" {
+  battlefield A: "Forest", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Selesnya Charm"
+  illegal turn 1 A: cast "Selesnya Charm" mode 2 targeting "Grizzly Bears"
+  turn 1 A: cast "Selesnya Charm" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Fever Charm mode 3: a Wizard only" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears", "Fugitive Wizard"
+  hand A: "Fever Charm"
+  illegal turn 1 A: cast "Fever Charm" mode 3 targeting "Grizzly Bears"
+  turn 1 A: cast "Fever Charm" mode 3 targeting "Fugitive Wizard"
+  run_to turn 1 end
+  assert graveyard B contains "Fugitive Wizard"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Return to Nature mode 2: an enchantment, not an artifact" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Return to Nature"
+  illegal turn 1 A: cast "Return to Nature" mode 2 targeting "Rod of Ruin"
+  illegal turn 1 A: cast "Return to Nature" mode 1 targeting "Glorious Anthem"
+  turn 1 A: cast "Return to Nature" mode 2 targeting "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Rod of Ruin"
+}
+
+scenario "Emerald Charm mode 2: a non-Aura enchantment only" {
+  battlefield A: "Forest"
+  battlefield B: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Glorious Anthem"
+  hand A: "Emerald Charm"
+  illegal turn 1 A: cast "Emerald Charm" mode 2 targeting "Holy Strength"
+  illegal turn 1 A: cast "Emerald Charm" mode 2 targeting "Grizzly Bears"
+  turn 1 A: cast "Emerald Charm" mode 2 targeting "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Holy Strength"
+}
+
+scenario "Seedling Charm mode 1: an Aura attached to a creature only" {
+  battlefield A: "Forest"
+  battlefield B: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Glorious Anthem"
+  hand A: "Seedling Charm"
+  illegal turn 1 A: cast "Seedling Charm" mode 1 targeting "Glorious Anthem"
+  illegal turn 1 A: cast "Seedling Charm" mode 1 targeting "Grizzly Bears"
+  turn 1 A: cast "Seedling Charm" mode 1 targeting "Holy Strength"
+  run_to turn 1 end
+  assert hand B contains "Holy Strength"
+}
+
+scenario "Seedling Charm mode 2: a green creature only" {
+  battlefield A: "Forest"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Seedling Charm"
+  illegal turn 1 A: cast "Seedling Charm" mode 2 targeting "Hill Giant"
+  turn 1 A: cast "Seedling Charm" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Seedling Charm"
+}

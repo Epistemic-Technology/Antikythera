@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -1197,8 +1198,7 @@ impl Subtype {
 
     /// Whether this is a creature type (CR 205.3m), for changeling. The
     /// pool interns the basic land types and then `NONCREATURE_SUBTYPES`
-    /// first, so every later index is a creature type (planeswalker types
-    /// are counted as creature types; no filter tells them apart).
+    /// first, so every later index is a creature type.
     pub const fn is_creature_type(self) -> bool {
         self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len() && self.0 != u16::MAX - 1
     }
@@ -1209,10 +1209,16 @@ impl Subtype {
         self.0 >= 5 && (self.0 as usize) < 5 + 13
     }
 
+    /// Whether this is a planeswalker type (CR 205.3j): the last of
+    /// `NONCREATURE_SUBTYPES`, from Ajani on.
+    pub const fn is_planeswalker_type(self) -> bool {
+        let i = self.0 as usize;
+        i >= 5 + 57 && i < 5 + NONCREATURE_SUBTYPES.len()
+    }
+
     /// The card type this subtype goes with (CR 205.3g-k), from its place
     /// among the basic land types and `NONCREATURE_SUBTYPES`; `Creature`
-    /// for a creature type (planeswalker types among them). `None` for
-    /// one the list doesn't place.
+    /// for a creature type. `None` for one the list doesn't place.
     pub const fn card_type(self) -> Option<CardType> {
         let i = self.0 as usize;
         if self.is_land_type() {
@@ -1221,16 +1227,21 @@ impl Subtype {
         if self.is_creature_type() {
             return Some(CardType::Creature);
         }
-        // Attraction to Spacecraft; Infinity, Stone, Mutagen.
-        if (i >= 5 + 13 && i < 5 + 30) || (i >= 5 + 48 && i < 5 + 51) {
+        if self.is_planeswalker_type() {
+            return Some(CardType::Planeswalker);
+        }
+        // Attraction to Spacecraft; Infinity, Stone, Mutagen; Book to
+        // Vibranium.
+        if (i >= 5 + 13 && i < 5 + 30) || (i >= 5 + 48 && i < 5 + 51) || (i >= 5 + 52 && i < 5 + 56)
+        {
             return Some(CardType::Artifact);
         }
-        // Aura to Shrine.
-        if i >= 5 + 30 && i < 5 + 42 {
+        // Aura to Shrine; Plan.
+        if (i >= 5 + 30 && i < 5 + 42) || i == 5 + 56 {
             return Some(CardType::Enchantment);
         }
-        // Adventure to Omen (instants and sorceries alike).
-        if i >= 5 + 42 && i < 5 + 47 {
+        // Adventure to Omen; Chorus (instants and sorceries alike).
+        if (i >= 5 + 42 && i < 5 + 47) || i == 5 + 51 {
             return Some(CardType::Instant);
         }
         if i == 5 + 47 {
@@ -1247,9 +1258,13 @@ impl Subtype {
     }
 }
 
-/// Land, artifact, enchantment, spell, and battle subtypes (CR 205.3g–k),
-/// other than the basic land types: interned right after them.
-pub const NONCREATURE_SUBTYPES: [&str; 52] = [
+/// Land, artifact, enchantment, spell, battle, and planeswalker subtypes
+/// (CR 205.3g–k, 205.3q), other than the basic land types: interned right
+/// after them. A type missing here counts as a creature type, so every
+/// changeling has it. `Subtype::card_type` and the constants above go by
+/// position: a new type is added between `Plan` and `Ajani`, or after
+/// `Zariel` for a planeswalker, and `card_type` told of it.
+pub const NONCREATURE_SUBTYPES: [&str; 137] = [
     "Cave",
     "Cloud",
     "Desert",
@@ -1302,6 +1317,91 @@ pub const NONCREATURE_SUBTYPES: [&str; 52] = [
     "Stone",
     "Mutagen",
     "Chorus",
+    "Book",
+    "Communicator",
+    "Heartwood",
+    "Vibranium",
+    "Plan",
+    "Ajani",
+    "Aminatou",
+    "Angrath",
+    "Arlinn",
+    "Ashiok",
+    "Bahamut",
+    "Basri",
+    "Bolas",
+    "Calix",
+    "Chandra",
+    "Comet",
+    "Dack",
+    "Dakkon",
+    "Daretti",
+    "Davriel",
+    "Dellian",
+    "Dihada",
+    "Domri",
+    "Dovin",
+    "Ellywick",
+    "Elminster",
+    "Elspeth",
+    "Estrid",
+    "Freyalise",
+    "Garruk",
+    "Gideon",
+    "Grist",
+    "Guff",
+    "Huatli",
+    "Jace",
+    "Jared",
+    "Jaya",
+    "Jeska",
+    "Kaito",
+    "Karn",
+    "Kasmina",
+    "Kaya",
+    "Kiora",
+    "Koth",
+    "Liliana",
+    "Lolth",
+    "Lukka",
+    "Minsc",
+    "Mordenkainen",
+    "Nahiri",
+    "Narset",
+    "Niko",
+    "Nissa",
+    "Nixilis",
+    "Oko",
+    "Quintorius",
+    "Ral",
+    "Rowan",
+    "Saheeli",
+    "Samut",
+    "Sarkhan",
+    "Serra",
+    "Sivitri",
+    "Sorin",
+    "Szat",
+    "Tamiyo",
+    "Tasha",
+    "Teferi",
+    "Teyo",
+    "Tezzeret",
+    "Tibalt",
+    "Tyvar",
+    "Ugin",
+    "Urza",
+    "Venser",
+    "Vivien",
+    "Vraska",
+    "Vronos",
+    "Will",
+    "Windgrace",
+    "Wrenn",
+    "Xenagos",
+    "Yanggu",
+    "Yanling",
+    "Zariel",
 ];
 
 /// A small fixed-capacity list of `Copy` items. `Characteristics` is copied
@@ -1659,6 +1759,10 @@ pub enum Relation {
     Any,
     /// Excludes the source ("each other ...").
     Other,
+    /// "another target creature" after a first "target creature": other
+    /// than the targets chosen before it, but the source may match. Judged
+    /// as targets are chosen; matches anything elsewhere.
+    OtherTarget,
     /// Only the source itself ("~", "this creature").
     This,
 }
@@ -1721,8 +1825,8 @@ pub struct ObjFilter {
     pub tapped: Option<bool>,
     pub attacking: bool,
     pub blocking: bool,
-    /// "that was dealt damage this turn" (damage is marked until the
-    /// cleanup step, CR 514.2).
+    /// "that was dealt damage this turn"
+    /// (`GameState::damage_dealt_to_this_turn`), marked on it still or not.
     pub damaged: bool,
     /// More game-state qualifiers ("blocked", "enchanted", "that entered
     /// this turn", "with mana value X"), judged by `GameState::status_ok`.
@@ -1790,7 +1894,14 @@ pub struct ObjFilter {
     /// group; unfilled, nothing matches.
     #[serde(default)]
     pub enchanted_player: bool,
-    /// Controlled by this player: `enchanted_player` filled in.
+    /// "creatures defending player controls", "card from defending
+    /// player's graveyard" (CR 508.5): the engine fills in the player
+    /// (`with_defending`) for targets and an effect's groups and counts.
+    /// Elsewhere it is left to `who`, which is `Opponents`.
+    #[serde(default)]
+    pub defending: bool,
+    /// Controlled by this player: `enchanted_player` or `defending` filled
+    /// in.
     #[serde(default)]
     pub controlled_by: Option<crate::ids::PlayerId>,
     /// "that doesn't have the same name as a token you control", "... as
@@ -3033,6 +3144,27 @@ impl ObjFilter {
         f
     }
 
+    /// Whether it or an alternative says "defending player controls".
+    pub fn asks_defending(&self) -> bool {
+        self.defending || self.or.as_ref().is_some_and(|a| a.asks_defending())
+    }
+
+    /// The filter with "defending player controls" filled in: controlled
+    /// by `player`, whoever controls the ability.
+    #[must_use]
+    pub fn with_defending(&self, player: crate::ids::PlayerId) -> Self {
+        let mut f = self.clone();
+        if f.defending {
+            f.defending = false;
+            f.who = None;
+            f.controlled_by = Some(player);
+        }
+        if let Some(alt) = &f.or {
+            f.or = Some(Box::new(alt.with_defending(player)));
+        }
+        f
+    }
+
     /// The filter with "the chosen color/type" filled in: that color or
     /// that subtype; with nothing chosen, a filter nothing matches.
     #[must_use]
@@ -3242,7 +3374,7 @@ impl ObjFilter {
         }
         let is_source = source == Some(obj);
         let relation_ok = match self.relation {
-            Relation::Any => true,
+            Relation::Any | Relation::OtherTarget => true,
             Relation::Other => !is_source,
             Relation::This => is_source,
         };
@@ -4860,6 +4992,20 @@ pub struct DigField {
     pub max_mv: Option<u8>,
     /// "and it gains haste until end of turn".
     pub haste: bool,
+}
+
+/// `Effect::Dig::reveal`: which of the cards every player is shown (CR
+/// 701.20a).
+#[derive(Copy, Clone, Default, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DigReveal {
+    /// "Look at the top four cards ... Put one of them into your hand".
+    #[default]
+    None,
+    /// "You may reveal a creature card from among them and put it into
+    /// your hand": those taken.
+    Taken,
+    /// "Reveal the top four cards of your library."
+    All,
 }
 
 /// `Effect::Dig::per`: the take is at most one card for each card type or
@@ -8488,8 +8634,9 @@ pub enum Effect {
     /// "Any player may pay 5 life", "any opponent may sacrifice a creature
     /// of their choice" (CR 608.2d): starting with the active player and in
     /// turn order (CR 101.4), each player (each opponent, with
-    /// `opponents`) may do these as their own, until one does; "If a
-    /// player does" / "If no one does" then see whether one did.
+    /// `opponents`) may do these as their own, whether or not one before
+    /// them did (with `have_you`, until one does); "If a player does" /
+    /// "If no one does" then see whether one did.
     AnyPlayerMay {
         opponents: bool,
         effects: Vec<Effect>,
@@ -9143,9 +9290,10 @@ pub enum Effect {
         creature: CounterKind,
         other: CounterKind,
     },
-    /// Amass N (CR 701.47): put N +1/+1 counters on an Army the
-    /// controller controls, creating `token` (a 0/0 Army) first if they
-    /// control none.
+    /// Amass N (CR 701.47): put N +1/+1 counters on an Army creature the
+    /// controller controls (they choose among several), creating `token` (a
+    /// 0/0 Army) first if they control none. The Army also becomes the
+    /// token's other creature type ("amass Orcs": an Orc).
     Amass {
         count: Num,
         token: CardRef,
@@ -9316,6 +9464,9 @@ pub enum Effect {
         /// place for all the cards taken (its ruling).
         #[serde(default)]
         onto_or_hand: bool,
+        /// Which cards every player is shown.
+        #[serde(default)]
+        reveal: DigReveal,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -9416,7 +9567,8 @@ pub enum Effect {
         dig_graveyard: bool,
     },
     /// "Look at the top three cards of your library, then put them back in
-    /// any order" (the engine keeps the order). `who` owns the library
+    /// any order" (`reorder`: the looker chooses the order; without it the
+    /// cards are only looked at). `who` owns the library
     /// ("target player's library") and `looker` looks ("That player looks
     /// at the top three cards of your library"): the looker knows those
     /// cards where they are (`GameObject::revealed`).
@@ -9424,6 +9576,8 @@ pub enum Effect {
         count: Num,
         who: Recipient,
         looker: Recipient,
+        #[serde(default)]
+        reorder: bool,
     },
     /// "You may put those cards on the bottom of your library in any
     /// order." (Petals of Insight, after a look at the top three), and with
@@ -14675,6 +14829,12 @@ impl TriggerSpec {
 /// A triggered ability (CR 603).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct TriggeredAbility {
+    /// Its targets that are each a "target" word of their own, written
+    /// alike ("earthbend 1, then earthbend 1", Dai Li Agents), as a bit
+    /// set: the same object may be chosen for each (CR 115.3), as for
+    /// `CardDef::free_targets`.
+    #[serde(default)]
+    pub free_targets: u16,
     pub trigger: TriggerSpec,
     pub condition: Option<Condition>,
     /// Targets chosen when the ability is put on the stack (CR 603.3d).
@@ -14964,6 +15124,12 @@ impl ManaRestriction {
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // independent restrictions
 pub struct ActivatedAbility {
+    /// Its targets that are each a "target" word of their own, written
+    /// alike ("earthbend 1, then earthbend 1", Dai Li Agents), as a bit
+    /// set: the same object may be chosen for each (CR 115.3), as for
+    /// `CardDef::free_targets`.
+    #[serde(default)]
+    pub free_targets: u16,
     pub cost: Cost,
     pub targets: Vec<TargetSpec>,
     pub effects: Vec<Effect>,
@@ -15861,6 +16027,15 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// `free_targets` of a triggered or activated ability.
+    pub fn free_targets(&self) -> u16 {
+        match self {
+            AbilityDef::Triggered(t) => t.free_targets,
+            AbilityDef::Activated(a) => a.free_targets,
+            _ => 0,
+        }
+    }
+
     /// Targets chosen when this ability goes on the stack.
     pub fn targets(&self) -> &[TargetSpec] {
         match self {
@@ -16381,6 +16556,12 @@ pub struct CardDef {
     /// (`GameState::linked_exiles`).
     #[serde(default)]
     pub links_exile: bool,
+    /// CR 607: the card's leaves-the-battlefield trigger refers to the
+    /// player its enters trigger targeted ("that player gains 3 life",
+    /// Soul Scourge), kept as the permanent's `GameObject::chosen` from
+    /// the moment that trigger has its target.
+    #[serde(default)]
+    pub links_target: bool,
     /// Multikicker (CR 702.33c): a kicker cost paid any number of times.
     #[serde(default)]
     pub multikicker: Option<Box<ManaCost>>,
@@ -16772,6 +16953,11 @@ pub struct CardDef {
     /// compiler, which still has the words apart.
     #[serde(default)]
     pub free_targets: u16,
+    /// Further instances of a triggered keyword it has ("Prowess,
+    /// prowess"), one entry each: every instance triggers separately (CR
+    /// 702.108b).
+    #[serde(default)]
+    pub repeated_keywords: Vec<Keyword>,
     /// Filled in by `CardPool::add`: facts the engine checks on hot paths.
     #[serde(skip)]
     flags: DefFlags,
@@ -17567,6 +17753,18 @@ impl CardDef {
     }
 }
 
+/// A definition whose name a player may choose (CR 201.4), with what
+/// decides whether a given choice allows it, so that filtering the whole
+/// pool reads no definitions.
+#[derive(Copy, Clone, Debug)]
+pub(crate) struct NameableCard {
+    pub def: CardRef,
+    /// The name's place in name order: equal for definitions that share it.
+    pub rank: u32,
+    pub types: TypeSet,
+    pub supertypes: SupertypeSet,
+}
+
 /// All card definitions a game can use, with name lookup, plus the interned
 /// subtypes and the registered abilities they refer to.
 #[derive(Clone, Debug)]
@@ -17577,6 +17775,9 @@ pub struct CardPool {
     /// Slots held for cards that an earlier card names and that are not
     /// compiled yet (`reserve`).
     reserved: HashMap<String, CardRef>,
+    /// The cards whose names may be chosen (`nameable`), worked out at the
+    /// first such choice and dropped when a definition is added.
+    nameable: OnceLock<Vec<NameableCard>>,
     subtypes: Vec<String>,
     subtype_ids: HashMap<String, Subtype>,
     /// Interned names (`NameId`, from 1): definitions' and those given by
@@ -17816,6 +18017,7 @@ impl CardPool {
             defs: Vec::new(),
             by_name: HashMap::new(),
             reserved: HashMap::new(),
+            nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
             names: Vec::new(),
@@ -17892,6 +18094,7 @@ impl CardPool {
         debug_assert_eq!(pool.subtype("Aura"), Subtype::AURA);
         debug_assert_eq!(pool.subtype("Saga"), Subtype::SAGA);
         pool.prowess = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17910,6 +18113,7 @@ impl CardPool {
             }],
         }));
         pool.exalted = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17927,6 +18131,7 @@ impl CardPool {
         // CR 702.25a: "Whenever a creature without flanking blocks this
         // creature, the blocking creature gets -1/-1 until end of turn."
         pool.flanking = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17945,6 +18150,7 @@ impl CardPool {
         // CR 702.74a: "When this permanent enters, if its evoke cost was
         // paid, its controller sacrifices it."
         pool.evoke = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17956,6 +18162,7 @@ impl CardPool {
             }],
         }));
         pool.exploit = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17967,6 +18174,7 @@ impl CardPool {
         // CR 702.147a: "When this creature attacks, sacrifice it at end of
         // combat."
         let sac = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17981,6 +18189,7 @@ impl CardPool {
             }],
         }));
         pool.decayed = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -18013,6 +18222,7 @@ impl CardPool {
                 TriggerSpec::Enters(TriggerObj::This)
             };
             pool.builtins[i] = pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18024,6 +18234,7 @@ impl CardPool {
         }
         pool.builtins[Builtin::DashReturn as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18039,6 +18250,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Cipher as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18049,6 +18261,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::WarpExile as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18062,6 +18275,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Ripple as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18072,6 +18286,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Conspire as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18082,6 +18297,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::SiegeDefeated as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18097,6 +18313,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Paradigm as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18110,6 +18327,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Epic as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18123,6 +18341,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::EarthbendReturn as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18143,6 +18362,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Miracle as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18153,6 +18373,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::SuspendCast as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18163,6 +18384,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::BlitzSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18178,6 +18400,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::CleanupSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18200,6 +18423,7 @@ impl CardPool {
                 .build(),
         );
         let ward = AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -18227,6 +18451,7 @@ impl CardPool {
             (CounterKind::PlusOnePlusOne, 1),
         ] {
             let id = pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18438,6 +18663,7 @@ impl CardPool {
                 .build(),
         );
         self.embalm_grant = self.register(AbilityDef::Activated(ActivatedAbility {
+            free_targets: 0,
             cost: Cost {
                 exile_self: true,
                 own_mana: true,
@@ -18496,6 +18722,7 @@ impl CardPool {
     fn add_designations(&mut self) {
         let trig = |effects: Vec<Effect>| {
             AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
@@ -18540,6 +18767,7 @@ impl CardPool {
         // CR 603.7: "... sacrifices it at end of combat", a delayed
         // trigger about the blocking creature.
         let sac = self.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             trigger: TriggerSpec::BeginningOfStep {
                 step: crate::turn::Step::EndOfCombat,
@@ -18745,6 +18973,13 @@ impl CardPool {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
         }
+        // The first instance is the keyword itself (as for a granted one,
+        // `Modification::AddKeywords`).
+        for k in &def.repeated_keywords {
+            if let Some(a) = self.keyword_trigger(*k) {
+                def.ability_ids.push(a);
+            }
+        }
         for i in 0..def.rooms.len() {
             def.rooms[i].id = self.register(def.rooms[i].ability.clone());
         }
@@ -18812,6 +19047,7 @@ impl CardPool {
             name: self.name_id(&def.name),
         });
         self.by_name.insert(def.name.clone(), r);
+        self.nameable.take();
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
@@ -18833,6 +19069,7 @@ impl CardPool {
         hold.name = name.to_string();
         let r = CardRef(u32::try_from(self.defs.len()).expect("card pool too large"));
         self.defs.push(hold);
+        self.nameable.take();
         self.reserved.insert(name.to_string(), r);
         Some(r)
     }
@@ -19147,6 +19384,53 @@ impl CardPool {
         &self.abilities[id.0 as usize]
     }
 
+    /// Every definition with a name a player may choose: not a token's, an
+    /// emblem's or a face-down permanent's. In name order, and those that
+    /// share a name in the pool's order: a choice that allows only some
+    /// kinds of card offers the first of a name that it allows.
+    pub(crate) fn nameable(&self) -> &[NameableCard] {
+        self.nameable.get_or_init(|| {
+            let mut cards: Vec<(&str, NameableCard)> = self
+                .iter()
+                .filter(|(r, d)| {
+                    !d.token && !d.emblem && !d.name.is_empty() && !self.is_face_down(*r)
+                })
+                .map(|(def, d)| {
+                    let card = NameableCard {
+                        def,
+                        rank: 0,
+                        types: d.types,
+                        supertypes: d.supertypes,
+                    };
+                    (d.name.as_str(), card)
+                })
+                .collect();
+            cards.sort_by_key(|(name, _)| *name);
+            let mut rank = 0;
+            let mut last = "";
+            cards
+                .into_iter()
+                .map(|(name, card)| {
+                    if name != last {
+                        rank += 1;
+                        last = name;
+                    }
+                    NameableCard { rank, ..card }
+                })
+                .collect()
+        })
+    }
+
+    /// The rank of `name` in `nameable`, if it is there.
+    pub(crate) fn name_rank(&self, name: &str) -> Option<u32> {
+        let cards = self.nameable();
+        let i = cards.partition_point(|c| self.get(c.def).name.as_str() < name);
+        cards
+            .get(i)
+            .filter(|c| self.get(c.def).name == name)
+            .map(|c| c.rank)
+    }
+
     pub fn len(&self) -> usize {
         self.defs.len()
     }
@@ -19169,6 +19453,7 @@ impl CardPool {
     pub fn write_canonical(&self, out: &mut impl std::fmt::Write) -> std::fmt::Result {
         use std::collections::BTreeMap;
         let mut rest = self.clone();
+        rest.nameable.take();
         let by_name: BTreeMap<_, _> = std::mem::take(&mut rest.by_name).into_iter().collect();
         let reserved: BTreeMap<_, _> = std::mem::take(&mut rest.reserved).into_iter().collect();
         let subtype_ids: BTreeMap<_, _> =
@@ -19328,6 +19613,7 @@ impl Builder {
             disturb: None,
             graveyard_exile: false,
             links_exile: false,
+            links_target: false,
             teamwork: 0,
             optional_cost: None,
             hand_exile_less: None,
@@ -19401,6 +19687,7 @@ impl Builder {
             printed: None,
             cast_targets: Vec::new(),
             free_targets: 0,
+            repeated_keywords: Vec::new(),
             flags: DefFlags::default(),
             final_chapter: 0,
         })
@@ -19926,6 +20213,13 @@ impl Builder {
     #[must_use]
     pub fn bestow_graveyard(mut self) -> Self {
         self.0.bestow_graveyard = true;
+        self
+    }
+
+    /// `CardDef::repeated_keywords`.
+    #[must_use]
+    pub fn repeated_keywords(mut self, ks: Vec<Keyword>) -> Self {
+        self.0.repeated_keywords = ks;
         self
     }
 
@@ -20609,6 +20903,33 @@ pub(crate) fn test_pool() -> CardPool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The names a player may choose come in name order, definitions that
+    /// share a name under one rank in the order added, and a card added
+    /// after the table was first read is in it.
+    #[test]
+    fn nameable_cards_are_sorted_and_kept_current() {
+        let mut pool = test_pool();
+        let names = |pool: &CardPool| -> Vec<String> {
+            let cards = pool.nameable().iter();
+            cards.map(|c| pool.get(c.def).name.clone()).collect()
+        };
+        let before = names(&pool);
+        assert!(before.is_sorted());
+        assert!(before.iter().any(|n| n == "Grizzly Bears"));
+        let first = pool.lookup("Grizzly Bears").unwrap();
+        let land = Builder::new("Grizzly Bears", "").types([CardType::Land]);
+        let second = pool.add(land.build());
+        let ape = Builder::new("Ape", "").types([CardType::Creature]);
+        pool.add(ape.build());
+        assert_eq!(names(&pool).len(), before.len() + 2);
+        assert!(names(&pool).is_sorted());
+        let rank = pool.name_rank("Grizzly Bears").unwrap();
+        let shared = pool.nameable().iter().filter(|c| c.rank == rank);
+        let shared: Vec<CardRef> = shared.map(|c| c.def).collect();
+        assert_eq!(shared, [first, second]);
+        assert_eq!(pool.name_rank("Grizzly"), None);
+    }
 
     /// More than eight abilities spill to an interned list and read back
     /// whole, in order; equal lists compare equal however built.

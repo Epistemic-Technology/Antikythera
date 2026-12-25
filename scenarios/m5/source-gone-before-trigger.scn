@@ -1,0 +1,90 @@
+# An ability triggered by something other than its source's own move can't
+# find the source once it has left the battlefield: the card in the graveyard
+# is a new object (CR 400.7; 400.7e excepts only triggers on that move).
+scenario "Argothian Wurm killed in response stays in the graveyard" {
+  battlefield A: 4 "Forest"
+  battlefield B: 4 "Swamp"
+  hand A: "Argothian Wurm"
+  hand B: "Murder"
+  turn 1 A: cast "Argothian Wurm"
+  turn 1 B: cast "Murder" targeting "Argothian Wurm" in response to trigger "Argothian Wurm"
+  turn 1 A: decline "Argothian Wurm"
+  turn 1 B: accept "Argothian Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Argothian Wurm"
+}
+
+scenario "Wild Wurm killed in response stays in the graveyard though the flip is lost" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Wild Wurm"
+  hand B: "Murder"
+  seed 2
+  turn 1 A: cast "Wild Wurm"
+  turn 1 B: cast "Murder" targeting "Wild Wurm" in response to trigger "Wild Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Wurm"
+  assert hand A count 0
+}
+
+scenario "Viashino Sandstalker killed in response to its end step trigger stays dead" {
+  battlefield A: "Viashino Sandstalker"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 end B: cast "Murder" targeting "Viashino Sandstalker" in response to trigger "Viashino Sandstalker"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Viashino Sandstalker"
+  assert hand A count 0
+}
+
+scenario "Timid Drake killed in response to its trigger stays dead" {
+  battlefield A: "Timid Drake", 2 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Grizzly Bears"
+  hand B: "Murder"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Murder" targeting "Timid Drake" in response to trigger "Timid Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Timid Drake"
+}
+
+# Dealt lethal damage as it deals its own: in the graveyard before the trigger resolves.
+scenario "Leyline Phantom killed in combat stays in the graveyard" {
+  battlefield A: "Leyline Phantom"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Leyline Phantom"
+  turn 1 B: block "Leyline Phantom" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Leyline Phantom"
+}
+
+# The delayed ability is about the permanent, not the card it becomes.
+scenario "Sakashima killed before the end step isn't returned to hand" {
+  battlefield A: "Grizzly Bears", 8 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Sakashima the Impostor"
+  hand B: "Murder"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy A "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Sakashima the Impostor"
+  turn 1 begin_combat B: cast "Murder" targeting "Sakashima the Impostor"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Sakashima the Impostor"
+  assert hand A count 0
+}
+
+# Exploring and conniving use the permanent's last known information (CR
+# 701.44c, 701.50b).
+scenario "Seekers' Squire killed in response still explores" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Seekers' Squire"
+  hand B: "Murder"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Seekers' Squire"
+  turn 1 B: cast "Murder" targeting "Seekers' Squire" in response to trigger "Seekers' Squire"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Seekers' Squire"
+  assert hand A contains "Forest"
+}

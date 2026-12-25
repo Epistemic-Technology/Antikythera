@@ -1030,7 +1030,7 @@ impl GameState {
                         crate::card::SpendWays::of_ability(ab),
                     ),
                 )
-                && self.targets_available(p, &ab.targets, Some(id)))
+                && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
             {
                 continue;
             }
@@ -1179,7 +1179,7 @@ impl GameState {
                     crate::card::SpendWays::of_ability(ab),
                 ),
             )
-            && self.targets_available(p, &ab.targets, Some(id)))
+            && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
         {
             return;
         }
@@ -1246,7 +1246,7 @@ impl GameState {
                     crate::card::SpendWays::of_ability(ab),
                 ),
             )
-            && self.targets_available(p, &ab.targets, Some(id))
+            && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)
             // "Mill four cards", "Sacrifice a Swamp and a Forest".
             && self.other_costs_payable(p, &ab.cost, id))
         {

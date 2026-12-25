@@ -1,0 +1,56 @@
+# A changeling has every creature type (CR 702.73a) and no other subtype:
+# Plan is an enchantment type (CR 205.3h), Book an artifact type (CR
+# 205.3g), Gideon a planeswalker type (CR 205.3j).
+scenario "A changeling is no Plan, Book or Gideon" {
+  battlefield A: "Skeletal Changeling"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert is "Skeletal Changeling" Elf
+  assert is not "Skeletal Changeling" Plan
+  assert is not "Skeletal Changeling" Book
+  assert is not "Skeletal Changeling" Heartwood
+  assert is not "Skeletal Changeling" Vibranium
+  assert is not "Skeletal Changeling" Communicator
+  assert is not "Skeletal Changeling" Gideon
+}
+
+# "As long as you control an artifact creature or a Plan, Doctor Doom has
+# indestructible."
+scenario "Doctor Doom: a changeling is not a Plan" {
+  battlefield A: "Doctor Doom", "Skeletal Changeling"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has not "Doctor Doom" indestructible
+}
+
+scenario "Doctor Doom: Political Triumph is a Plan" {
+  battlefield A: "Doctor Doom", "Political Triumph"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has "Doctor Doom" indestructible
+}
+
+# "Sarkhan becomes a legendary 4/4 red Dragon creature": no planeswalker
+# until end of turn, so no Sarkhan either (CR 205.1a).
+scenario "Sarkhan, the Dragonspeaker as a Dragon is no Sarkhan" {
+  battlefield A: "Sarkhan, the Dragonspeaker"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  run_to turn 1 postcombat_main
+  assert is "Sarkhan, the Dragonspeaker" Dragon
+  assert is not "Sarkhan, the Dragonspeaker" Sarkhan
+  run_to turn 2 upkeep
+  assert is "Sarkhan, the Dragonspeaker" Sarkhan
+  assert is not "Sarkhan, the Dragonspeaker" Dragon
+}
+
+# "As this enchantment enters, choose a creature type": no other kind of
+# subtype (CR 205.3e).
+scenario "Shared Triumph: Gideon is no creature type to choose" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Shared Triumph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shared Triumph"
+  illegal turn 1 A: choose Gideon
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shared Triumph"
+}

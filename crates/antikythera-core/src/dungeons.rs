@@ -26,6 +26,7 @@ pub const DUNGEON_NAMES: [&str; 4] = [
 
 fn ability(targets: Vec<TargetSpec>, effects: Vec<Effect>) -> AbilityDef {
     AbilityDef::Triggered(TriggeredAbility {
+        free_targets: 0,
         limit: crate::card::TurnLimit::None,
         trigger: TriggerSpec::Reflexive,
         condition: None,

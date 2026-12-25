@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use antikythera_core::card::{
     AbilityDef, ActivatedAbility, Affects as CoreAffects, Builder, CardPool, CardRef,
-    ChoiceKind as CoreChoiceKind, CopyExcept, Cost as CoreCost, Effect as CoreEffect, EffectCond,
-    Keyword, KeywordSet, Mode as CoreMode, Modification, Num, ObjFilter,
+    ChoiceKind as CoreChoiceKind, CopyExcept, Cost as CoreCost, DigReveal, Effect as CoreEffect,
+    EffectCond, Keyword, KeywordSet, Mode as CoreMode, Modification, Num, ObjFilter,
     Recipient as CoreRecipient, Relation, ReplacementAbility, Replaces as CoreReplaces,
     SacCost as CoreSacCost, Same, SameOf, SameWhat, StaticAbility, StaticCondition, SubtypeSet,
     SupertypeSet, TargetSpec, TriggerObj as CoreTriggerObj, TriggerSpec, TriggeredAbility,
@@ -243,11 +243,13 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
         };
         let from = c.pool.ability_count();
         let mut def = c.card()?;
@@ -326,11 +328,13 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
             created_tokens: false,
             after_tap_choice: false,
             choice_names: Vec::new(),
@@ -370,11 +374,13 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
                 reveal_who: None,
                 reveal_creature: false,
                 exile_until: false,
+                unknown_subtype: None,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -416,11 +422,13 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
         reveal_who: None,
         reveal_creature: false,
         exile_until: false,
+        unknown_subtype: None,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -533,11 +541,13 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
             sunburst: None,
         };
         let from = c.pool.ability_count();
@@ -685,6 +695,9 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling what an Aura or Equipment says of "other" creatures: other
+    /// than the one it is attached to (`ObjFilter::not_attached`).
+    other_host: bool,
     /// Counts read only by a delayed ability about one of the creating
     /// ability's targets ("At the beginning of your next upkeep, ... discard
     /// cards equal to that creature's toughness."): the count's index and
@@ -702,6 +715,8 @@ struct Compiler<'a> {
     /// The last dig was `exile until ... card`: "the rest" after it are
     /// the other cards exiled this way (Jodah, the Unifier).
     exile_until: bool,
+    /// The first word used as a subtype that is none (`subtype`).
+    unknown_subtype: Option<String>,
 }
 
 impl Compiler<'_> {
@@ -793,11 +808,54 @@ impl Compiler<'_> {
         Ok(())
     }
 
+    /// Whether the card says `linked player`: its leaves-the-battlefield
+    /// trigger's "that player" is the player its enters trigger targeted
+    /// (CR 607). The two abilities must be there.
+    fn links_target(&self) -> Result<bool, CompileError> {
+        fn event(t: &Trigger) -> &Trigger {
+            match t {
+                Trigger::When(t) => event(t),
+                t => t,
+            }
+        }
+        let card = self.card;
+        if !walk::mentions(&card.abilities, "LinkedPlayer") {
+            return Ok(false);
+        }
+        let only_leaves = card.abilities.iter().all(|a| {
+            !walk::mentions(a, "LinkedPlayer")
+                || matches!(a, Ability::Triggered { trigger, .. }
+                    if matches!(event(trigger), Trigger::Leaves(TriggerObj::This)))
+        });
+        let aimed = card
+            .abilities
+            .iter()
+            .filter(|a| {
+                matches!(a, Ability::Triggered { trigger, targets, .. }
+                if matches!(event(trigger), Trigger::Enters(TriggerObj::This))
+                    && matches!(
+                        targets.as_slice(),
+                        [Target::Spec(TargetSpec::Player | TargetSpec::Opponent)]
+                    ))
+            })
+            .count();
+        // The player is kept in the object's one remembered choice.
+        let chooses = walk::mentions(&card.abilities, "ChosenPlayer")
+            || walk::mentions(&card.abilities, "EntersChoos");
+        if !only_leaves || aimed != 1 || chooses {
+            return self.err(
+                "`linked player` is for a `when this leaves the battlefield` trigger on a card with one `when this enters` trigger targeting a player",
+            );
+        }
+        Ok(true)
+    }
+
     #[allow(clippy::too_many_lines)] // one step per header part
     fn card(&mut self) -> Result<antikythera_core::card::CardDef, CompileError> {
         let card = self.card;
         // Each ability is printed for the card's text and again for its own.
         let _texts = render::remember(card, self.lookup);
+        let links_target = self.links_target()?;
         // "counters removed this way" is the X of a "Remove X counters"
         // cost (`CountExpr::X`): without one it would read 0 or another X.
         if card
@@ -880,6 +938,18 @@ impl Compiler<'_> {
                     Ability::Keyword(k) => Some(*k),
                     _ => None,
                 }));
+        // CR 702.108b: each instance of a triggered keyword is its own.
+        let mut seen = KeywordSet::NONE;
+        let mut repeated = Vec::new();
+        for k in keywords.clone() {
+            if seen.contains(k)
+                && (k == antikythera_core::card::Keyword::Cascade
+                    || KeywordSet::TRIGGERED.contains(k))
+            {
+                repeated.push(k);
+            }
+            seen = seen.with(k);
+        }
         let protection = card
             .abilities
             .iter()
@@ -962,6 +1032,7 @@ impl Compiler<'_> {
         .types(card.types.iter().copied())
         .subtypes(&subtypes)
         .keywords(keywords)
+        .repeated_keywords(repeated)
         .text(&render::oracle_text(card, self.lookup));
         if let Some((p, t)) = card.pt {
             b = b.pt(p, t);
@@ -1329,7 +1400,7 @@ impl Compiler<'_> {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
                     let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.pool.subtype(s)).collect();
+                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
                     if types.is_empty() {
                         return self.err("prowl on a card without creature types");
                     }
@@ -2283,7 +2354,7 @@ impl Compiler<'_> {
                 subtype,
             }) = a
             {
-                let st = self.pool.subtype(subtype);
+                let st = self.subtype(subtype);
                 if !st.is_creature_type() {
                     return self.err("`off battlefield` needs a creature type");
                 }
@@ -2306,6 +2377,7 @@ impl Compiler<'_> {
                 filter.who = Some(Who::You);
                 filter.relation = antikythera_core::card::Relation::Other;
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -2321,6 +2393,7 @@ impl Compiler<'_> {
             }
             if let Ability::Mechanic(Mechanic::Haunt) = a {
                 let exile = AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -2536,6 +2609,7 @@ impl Compiler<'_> {
                 && way.exile_copied
             {
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -2966,6 +3040,7 @@ impl Compiler<'_> {
             b = b.cast_snapshot(self.pool.intern_condition(c));
         }
         let mut def = b.build();
+        def.links_target = links_target;
         def.choice_names = std::mem::take(&mut self.choice_names);
         if let (Some(a), Some(b)) = (&self.card.additional, &self.card.additional_or) {
             def.additional_text = vec![
@@ -2979,6 +3054,9 @@ impl Compiler<'_> {
             } else if i != usize::MAX || !def.counts.contains(&c) {
                 def.counts.push(c);
             }
+        }
+        if let Some(word) = &self.unknown_subtype {
+            return self.err(crate::subtypes::unknown(word));
         }
         Ok(def)
     }
@@ -2997,6 +3075,15 @@ impl Compiler<'_> {
             .then_some(names)
     }
 
+    /// Intern the subtype `name`. One that doesn't exist would match
+    /// nothing: `card` fails on it.
+    fn subtype(&mut self, name: &str) -> antikythera_core::card::Subtype {
+        if self.unknown_subtype.is_none() && !crate::subtypes::is_known(name) {
+            self.unknown_subtype = Some(name.to_string());
+        }
+        self.pool.subtype(name)
+    }
+
     fn subtypes(&mut self, names: &[String]) -> SubtypeSet {
         names
             .iter()
@@ -3004,7 +3091,7 @@ impl Compiler<'_> {
                 if s == crate::ast::EVERY_CREATURE_TYPE {
                     antikythera_core::card::Subtype::ALL_CREATURE_TYPES
                 } else {
-                    self.pool.subtype(s)
+                    self.subtype(s)
                 }
             })
             .collect()
@@ -3050,6 +3137,13 @@ impl Compiler<'_> {
 
     #[allow(clippy::too_many_lines)] // one line per filter field
     fn filter(&mut self, f: &Filter) -> ObjFilter {
+        // "artifact, enchantment, or creature with flying": only the
+        // creature needs flying.
+        if let Some((others, creature)) = f.creature_side() {
+            let mut out = self.filter(&others);
+            out.or = Some(Box::new(self.filter(&creature)));
+            return out;
+        }
         // `named "Sword of Kaldra, Shield of Kaldra, and Helm of Kaldra"`
         // (Shield of Kaldra): any of the names, as alternatives.
         if f.or.is_none()
@@ -3356,7 +3450,7 @@ impl Compiler<'_> {
             damaged: f.damaged,
             status: {
                 let mut q = self.bound_x(f.status);
-                q.attached_sub = f.attached_sub.as_deref().map(|s| self.pool.subtype(s));
+                q.attached_sub = f.attached_sub.as_deref().map(|s| self.subtype(s));
                 q
             },
             // "equal to the chosen number" is filled in with the choice.
@@ -3434,9 +3528,18 @@ impl Compiler<'_> {
                     t => t,
                 }
             }),
-            not_attached: f.not_attached,
+            not_attached: f.not_attached
+                || (self.other_host
+                    && f.relation == Relation::Other
+                    && (f
+                        .types
+                        .contains(&antikythera_core::card::CardType::Creature)
+                        || f.subtypes
+                            .iter()
+                            .any(|s| self.pool.subtype(s).is_creature_type()))),
             not_granter: f.not_granter,
             enchanted_player: f.enchanted_player,
+            defending: f.defending,
             controlled_by: None,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
             // "an instant or sorcery card with the same name as a card in
@@ -5060,7 +5163,7 @@ impl Compiler<'_> {
                 let role = |c: &mut Self, name: &str| {
                     antikythera_core::card::ObjFilter::creatures()
                         .who(Who::You)
-                        .subtype(c.pool.subtype(name))
+                        .subtype(c.subtype(name))
                 };
                 C::Party(Box::new([
                     role(self, "Cleric"),
@@ -5392,9 +5495,7 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::Filtered(self.pool.intern_filter(f))
             }
-            Target::CreatureOfSubtype(name) => {
-                TargetSpec::CreatureWithSubtype(self.pool.subtype(name))
-            }
+            Target::CreatureOfSubtype(name) => TargetSpec::CreatureWithSubtype(self.subtype(name)),
             Target::Spell(f) => {
                 let f = self.filter(f);
                 TargetSpec::SpellFiltered(self.pool.intern_filter(f))
@@ -5589,6 +5690,16 @@ impl Compiler<'_> {
             }
         }
         let mut specs: Vec<TargetSpec> = ts.iter().map(|t| self.target(t)).collect();
+        // "Target creature you control fights another target creature":
+        // "another" is other than the first target, not than the source.
+        if let Some(first) = specs
+            .iter()
+            .position(|s| self.names_permanent(self.pool.base_spec(*s)))
+        {
+            for s in &mut specs[first + 1..] {
+                *s = self.other_than_first(*s);
+            }
+        }
         if let Some((m, _)) = self.tmap.group {
             let u = self.tmap.ups;
             let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
@@ -5596,6 +5707,84 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// Whether a target spec is a permanent "another target ..." after it
+    /// is compared with, and isn't itself an "another".
+    fn names_permanent(&self, s: TargetSpec) -> bool {
+        match s {
+            TargetSpec::Any
+            | TargetSpec::Permanent
+            | TargetSpec::Creature
+            | TargetSpec::TappedCreature
+            | TargetSpec::CreatureYouControl
+            | TargetSpec::NonlegendaryCreatureYouControl
+            | TargetSpec::CreatureWithSubtype(_)
+            | TargetSpec::AttackingCreature
+            | TargetSpec::BlockingCreature
+            | TargetSpec::AttackingOrBlockingCreature
+            | TargetSpec::CreatureOrPlaneswalker
+            | TargetSpec::Land
+            | TargetSpec::Artifact
+            | TargetSpec::Enchantment => true,
+            TargetSpec::Filtered(f) => {
+                self.pool.filter(f).relation == antikythera_core::card::Relation::Any
+            }
+            _ => false,
+        }
+    }
+
+    /// `s` ("another target creature") as other than an earlier target
+    /// rather than the source; any other spec as it is.
+    fn other_than_first(&mut self, s: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::{ObjFilter, Relation};
+        let filtered = |c: &mut Self, mut f: ObjFilter| {
+            let mut side = Some(&mut f);
+            while let Some(g) = side {
+                if g.relation == Relation::Other {
+                    g.relation = Relation::OtherTarget;
+                }
+                side = g.or.as_deref_mut();
+            }
+            TargetSpec::Filtered(c.pool.intern_filter(f))
+        };
+        match s {
+            TargetSpec::AnyOther => TargetSpec::AnyOtherTarget,
+            TargetSpec::OtherCreature | TargetSpec::OtherPermanent => {
+                let mut f = ObjFilter {
+                    relation: Relation::Other,
+                    ..ObjFilter::default()
+                };
+                if s == TargetSpec::OtherCreature {
+                    f.types = f.types.with(antikythera_core::card::CardType::Creature);
+                }
+                filtered(self, f)
+            }
+            TargetSpec::Filtered(f) if self.pool.filter(f).relation == Relation::Other => {
+                let f = self.pool.filter(f).clone();
+                filtered(self, f)
+            }
+            TargetSpec::UpTo(_) => {
+                let base = self.pool.base_spec(s);
+                let other = self.other_than_first(base);
+                if other == base {
+                    s
+                } else {
+                    self.pool.intern_up_to(other)
+                }
+            }
+            TargetSpec::Many(i) => {
+                let mut m = self.pool.many(i);
+                let other = self.other_than_first(m.spec);
+                if other == m.spec {
+                    s
+                } else {
+                    m.spec = other;
+                    self.pool.intern_many(m)
+                }
+            }
+            _ => s,
+        }
     }
 
     #[allow(clippy::too_many_lines)] // one field per cost part
@@ -5938,7 +6127,9 @@ impl Compiler<'_> {
             Recipient::AttachedHost => CoreRecipient::AttachedHost,
             Recipient::TargetHost(i) => CoreRecipient::TargetHost(ti(i)),
             Recipient::TargetPartner(i) => CoreRecipient::TargetPartner(ti(i)),
-            Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
+            // The engine keeps the enters trigger's target as the source's
+            // choice (`CardDef::links_target`).
+            Recipient::ChosenPlayer | Recipient::LinkedPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
             Recipient::Convoked => CoreRecipient::Convoked,
@@ -6366,7 +6557,7 @@ impl Compiler<'_> {
             ChoiceKind::Color { except } => CoreChoiceKind::Color { except: *except },
             ChoiceKind::Colors => CoreChoiceKind::Colors,
             ChoiceKind::CreatureType { except } => CoreChoiceKind::CreatureType {
-                except: except.as_ref().map(|s| self.pool.subtype(s)),
+                except: except.as_ref().map(|s| self.subtype(s)),
             },
             ChoiceKind::LandType(lands) => {
                 CoreChoiceKind::LandType(ColorSet::of(lands.iter().copied()))
@@ -6387,7 +6578,7 @@ impl Compiler<'_> {
             ChoiceKind::CreatureTypeIn(names) => {
                 let mut types = [antikythera_core::card::Subtype::default(); 8];
                 for (t, n) in types.iter_mut().zip(names) {
-                    *t = self.pool.subtype(n);
+                    *t = self.subtype(n);
                 }
                 CoreChoiceKind::CreatureTypeIn {
                     types,
@@ -6985,7 +7176,7 @@ impl Compiler<'_> {
                     no_zone: false,
                 };
                 self.effect(&put, out)?;
-                let borg = self.pool.subtype("Borg");
+                let borg = self.subtype("Borg");
                 out.push(CoreEffect::Assimilated {
                     to: CoreRecipient::CreatedObject,
                     borg,
@@ -8702,7 +8893,7 @@ impl Compiler<'_> {
             Effect::Learn => {
                 let lesson = CoreEffect::WishCard {
                     filter: Some(Box::new(
-                        ObjFilter::default().subtype(self.pool.subtype("Lesson")),
+                        ObjFilter::default().subtype(self.subtype("Lesson")),
                     )),
                     exile: false,
                     top: false,
@@ -8883,7 +9074,8 @@ impl Compiler<'_> {
                 let name = name.as_deref().map(|n| self.pool.name_id(n));
                 // "Gideon becomes a 5/5 Human Soldier creature ... that's
                 // still a planeswalker" (CR 205.1b): printed so by
-                // `render`, the planeswalker type stays.
+                // `render`, the planeswalker type stays, and with it the
+                // subtypes that go with it (Gideon's Defeat).
                 let still_planeswalker = self
                     .card
                     .types
@@ -8898,20 +9090,6 @@ impl Compiler<'_> {
                     && supertype.is_none()
                     // `only`: Arlinn, the Moon's Fury, likewise.
                     && !*bare;
-                // Its planeswalker types stay with the card type (CR
-                // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
-                let subtypes = if still_planeswalker
-                    && !self
-                        .card
-                        .types
-                        .contains(&antikythera_core::card::CardType::Creature)
-                {
-                    let own = self.card.subtypes.clone();
-                    let own = self.subtypes(&own);
-                    subtypes.iter().chain(own.iter()).copied().collect()
-                } else {
-                    subtypes
-                };
                 out.push(CoreEffect::Animate {
                     to: r(*to),
                     types: TypeSet::of(
@@ -9312,6 +9490,7 @@ impl Compiler<'_> {
                 let ability = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -9560,6 +9739,7 @@ impl Compiler<'_> {
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -9623,6 +9803,24 @@ impl Compiler<'_> {
                     };
                     out.push(CoreEffect::FixAmount {
                         n: Num::Count(n),
+                        then: vec![CoreEffect::Reflexive(id)],
+                    });
+                } else if out.last().is_some_and(must_sacrifice) {
+                    // "Sacrifice it. When you do, ...": it triggers only if
+                    // the permanent was still there to sacrifice (CR
+                    // 603.12).
+                    out.push(CoreEffect::IfThisWay {
+                        cond: antikythera_core::card::ThisWayCond {
+                            verb: antikythera_core::card::ThisWay::Sacrificed,
+                            filter: None,
+                            negated: false,
+                            by_you: false,
+                            at_least: 0,
+                            shared_type: false,
+                            shared_color: false,
+                            shared_name: false,
+                            last: false,
+                        },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
                 } else {
@@ -9976,7 +10174,7 @@ impl Compiler<'_> {
                 let Effect::Animate { to, .. } = animate.as_ref() else {
                     return self.err("`no longer <subtype>` follows a `becomes`");
                 };
-                let subtype = self.pool.subtype(subtype);
+                let subtype = self.subtype(subtype);
                 out.push(CoreEffect::LoseSubtype {
                     to: r(*to),
                     subtype,
@@ -10206,6 +10404,7 @@ impl Compiler<'_> {
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -10731,10 +10930,16 @@ impl Compiler<'_> {
                 count: *count,
                 reveal: *reveal,
             }),
-            Effect::LookAtTop { count, of, by, .. } => out.push(CoreEffect::LookAtTop {
+            Effect::LookAtTop {
+                count,
+                of,
+                by,
+                only,
+            } => out.push(CoreEffect::LookAtTop {
                 count: *count,
                 who: r(of.unwrap_or(Recipient::You)),
                 looker: r(by.unwrap_or(Recipient::You)),
+                reorder: !*only,
             }),
             Effect::RevealTop { who, look, .. } => out.push(CoreEffect::RevealTop {
                 who: r(who.unwrap_or(Recipient::You)),
@@ -11181,6 +11386,8 @@ impl Compiler<'_> {
                 sac_first,
                 attacking,
                 gains,
+                reveal_top,
+                revealing,
                 ..
             } => {
                 // "... onto the battlefield tapped and attacking. It gains
@@ -11242,6 +11449,13 @@ impl Compiler<'_> {
                     at_random: *at_random,
                     split: split.as_deref().map(|(f, _)| self.filter(f)),
                     until: *until,
+                    reveal: if *reveal_top {
+                        DigReveal::All
+                    } else if *revealing {
+                        DigReveal::Taken
+                    } else {
+                        DigReveal::None
+                    },
                 };
                 // CR 608.2c: "If this spell was kicked, put two of those
                 // cards into your hand instead.": the same dig, changed.
@@ -11432,7 +11646,7 @@ impl Compiler<'_> {
             } => {
                 let cards = self.filter(cards);
                 let mut rider = rider.clone();
-                rider.subtype = subtype.as_ref().map(|s| self.pool.subtype(s));
+                rider.subtype = subtype.as_ref().map(|s| self.subtype(s));
                 out.push(CoreEffect::GraveCastTurn {
                     cards,
                     rider: Box::new(rider),
@@ -12504,7 +12718,7 @@ impl Compiler<'_> {
                 planeswalker,
             } => TriggerSpec::ActivatesOfSubtype {
                 whose: *whose,
-                sub: self.pool.subtype(sub),
+                sub: self.subtype(sub),
                 loyalty: *loyalty,
                 planeswalker: *planeswalker,
             },
@@ -12766,7 +12980,7 @@ impl Compiler<'_> {
         if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
             &mut replacement
         {
-            *subtype = self.pool.subtype(r.token.as_deref().unwrap_or_default());
+            *subtype = self.subtype(r.token.as_deref().unwrap_or_default());
         }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
         | antikythera_core::card::Replacement::TokensInstead { token } = &mut replacement
@@ -12910,11 +13124,11 @@ impl Compiler<'_> {
             Mod::AddChosenType { .. } => Modification::AddChosenType,
             Mod::SetChosenType => Modification::SetChosenCreatureType,
             Mod::AddSubtype(s) | Mod::AddCreatureSubtype(s) => {
-                Modification::AddSubtype(self.pool.subtype(s))
+                Modification::AddSubtype(self.subtype(s))
             }
             Mod::AddSupertype(s) => Modification::AddSupertype(*s),
             Mod::SetName(n) => Modification::SetName(self.pool.name_id(n)),
-            Mod::SetSubtype(s) => Modification::SetCreatureType(self.pool.subtype(s)),
+            Mod::SetSubtype(s) => Modification::SetCreatureType(self.subtype(s)),
             // A static ability compiles all five (`Ability::Static`).
             Mod::AddAllLandTypes => Modification::AddLandType(Color::White),
             Mod::Control => Modification::Control,
@@ -13109,6 +13323,7 @@ impl Compiler<'_> {
             });
         }
         Ok(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -13131,6 +13346,7 @@ impl Compiler<'_> {
     ) -> AbilityDef {
         let from_hand = keyword.is_some();
         AbilityDef::Activated(ActivatedAbility {
+            free_targets: 0,
             counted: false,
             from_graveyard: cost.exile_self,
             from_exile: false,
@@ -13455,6 +13671,7 @@ impl Compiler<'_> {
                 cycling,
                 ..
             } => AbilityDef::Activated(ActivatedAbility {
+                free_targets: separate_words(targets, effects),
                 cost: self.cost(cost),
                 targets: {
                     let ts = self.targets(targets, effects);
@@ -13598,6 +13815,7 @@ impl Compiler<'_> {
                 from_exile,
                 limit,
             } => AbilityDef::Triggered(TriggeredAbility {
+                free_targets: separate_words(targets, effects),
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
@@ -13997,8 +14215,20 @@ impl Compiler<'_> {
                         "a static ability's condition {why}: the layers would ignore it (it would hold whatever that state)"
                     ));
                 }
+                // "Enchanted creature gets +1/+1 for each other creature you
+                // control. Other creatures you control get -1/-1."
+                // (Vampirism): an Aura isn't a creature, so "other" is
+                // other than the creature it enchants.
+                self.other_host = !self.card.types.contains(&antikythera_core::card::CardType::Creature)
+                    && self
+                        .card
+                        .subtypes
+                        .iter()
+                        .any(|s| s == "Aura" || s == "Equipment");
+                let affected = self.filter(filter);
+                self.other_host = false;
                 AbilityDef::Static(StaticAbility {
-                    affected: self.filter(filter),
+                    affected,
                     parts: {
                         let mut parts = Vec::new();
                         let granting = std::mem::replace(&mut self.granting, filter.enchanted);
@@ -14057,7 +14287,11 @@ impl Compiler<'_> {
                                 }
                                 continue;
                             }
-                            parts.push(self.modification_or_grant(m)?);
+                            self.other_host =
+                                filter.enchanted && matches!(m, Mod::ModifyPtPer { .. });
+                            let part = self.modification_or_grant(m);
+                            self.other_host = false;
+                            parts.push(part?);
                         }
                         self.granting = granting;
                         parts
@@ -14928,6 +15162,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     };
                     let cond = self.pool.intern_condition(StaticCondition::OffspringPaid);
                     AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -14986,6 +15221,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         return self.err(format!("unknown token \"{SERVO}\""));
                     };
                     AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -15000,6 +15236,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // put the rest on the bottom of your library in a random
                 // order."
                 Mechanic::Hideaway(n) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15012,6 +15249,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // player, if it isn't renowned, put N +1/+1 counters on it
                 // and it becomes renowned."
                 Mechanic::Renown(n) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15226,6 +15464,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         .other();
                     f.tapped = Some(false);
                     AbilityDef::Activated(ActivatedAbility {
+                        free_targets: 0,
                         counted: false,
                         cost: CoreCost {
                             sacrifice: Some(CoreSacCost::Filter(f)),
@@ -15271,6 +15510,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         or_more: m.more,
                     };
                     AbilityDef::Activated(ActivatedAbility {
+                        free_targets: 0,
                         counted: false,
                         cost: CoreCost {
                             mana: cost.clone(),
@@ -15296,6 +15536,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     })
                 }
                 Mechanic::Saddle(n) => AbilityDef::Activated(ActivatedAbility {
+                    free_targets: 0,
                     counted: false,
                     cost: CoreCost {
                         crew: *n,
@@ -15372,6 +15613,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     let sacrifice =
                         self.pool
                             .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                                free_targets: 0,
                                 limit: antikythera_core::card::TurnLimit::None,
                                 from_graveyard: false,
                                 from_exile: false,
@@ -15425,6 +15667,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // where X is the tapped creature's power." Approximated as
                 // an attack trigger (the choice is made as it resolves).
                 Mechanic::Enlist => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15442,6 +15685,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // to a player, that player exiles the top card of their
                 // library."
                 Mechanic::Ingest => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15460,6 +15704,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // CR 702.174b: "When this permanent enters, if its gift
                 // cost was paid, [effect]."
                 Mechanic::Gift(kind) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15659,6 +15904,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             // and only while the Class is level 1: it is an ability of the
             // level 1 stage alone.
             Ability::ClassLevel { level, cost } => AbilityDef::Activated(ActivatedAbility {
+                free_targets: 0,
                 counted: false,
                 cost: CoreCost {
                     mana: cost.clone(),
@@ -15687,6 +15933,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 let c = self.static_cond(cond);
                 let i = self.pool.intern_condition(c);
                 AbilityDef::Triggered(antikythera_core::card::TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     trigger: TriggerSpec::BeginningOfStep {
                         step: antikythera_core::turn::Step::End,
@@ -17525,13 +17772,8 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
 /// up to X cards. Then they draw a card for each card discarded this way."
 /// (Mishra's Command): "they" is that player, the first target (CR
 /// 608.2c), as there is no triggering player.
-/// `CardDef::free_targets` for a spell: its targets that are a "target"
-/// word of their own, written alike by another such word ("Target
-/// creature gets +1/+1 until end of turn. Target creature gets +1/+1
-/// until end of turn.", Seeds of Strength); the same object may be
-/// chosen for each (CR 115.3). "Two target creatures" is one word: one
-/// instruction names both. Only a spell with plain targets and no
-/// kicker, where the compiled targets keep the written order.
+/// `CardDef::free_targets` for a spell (`separate_words`). Only a spell
+/// with no kicker, where the compiled targets keep the written order.
 fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     if card.kicked_drops.is_some()
         || card.unkicked_targets.is_some()
@@ -17543,12 +17785,21 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         Ability::Spell { targets, effects } => Some((targets, effects)),
         _ => None,
     })?;
+    Some(separate_words(targets, effects)).filter(|b| *b != 0)
+}
+
+/// The targets of a spell or ability that are a "target" word of their
+/// own, written alike by another such word ("Target creature gets +1/+1
+/// until end of turn. Target creature gets +1/+1 until end of turn.",
+/// Seeds of Strength; "earthbend 1, then earthbend 1", Dai Li Agents), as
+/// a bit set; the same object may be chosen for each (CR 115.3). "Two
+/// target creatures" is one word: one instruction names both. None with a
+/// variable group, which the compiled targets move last.
+fn separate_words(targets: &[Target], effects: &[Sentence]) -> u16 {
     if !(2..=16).contains(&targets.len())
-        || targets
-            .iter()
-            .any(|t| matches!(t, Target::UpTo(_) | Target::Many { .. }))
+        || targets.iter().any(|t| matches!(t, Target::Many { .. }))
     {
-        return None;
+        return 0;
     }
     let mut free = 0u16;
     for (i, s) in targets.iter().enumerate() {
@@ -17559,7 +17810,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         }
     }
     if free == 0 {
-        return None;
+        return 0;
     }
     let mut named = 0u16;
     for e in effects.iter().flat_map(|s| &s.effects) {
@@ -17576,7 +17827,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         }
         named |= single;
     }
-    Some(free & named).filter(|b| *b != 0)
+    free & named
 }
 
 /// The indexes of the card's counts read in `root` (`Num::Count`), one
@@ -18275,5 +18526,16 @@ fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
     match last {
         CoreEffect::IfCondition(_, inner) => inner.last_mut(),
         _ => None,
+    }
+}
+
+/// Whether `e` sacrifices a permanent named by the effect, with no choice
+/// about it, perhaps under a condition ("sacrifice it", "sacrifice it if it
+/// has five or more bloodstain counters on it").
+fn must_sacrifice(e: &CoreEffect) -> bool {
+    match e {
+        CoreEffect::Sacrifice { .. } => true,
+        CoreEffect::IfCondition(_, inner) => inner.last().is_some_and(must_sacrifice),
+        _ => false,
     }
 }

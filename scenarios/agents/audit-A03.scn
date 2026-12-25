@@ -1030,13 +1030,14 @@ scenario "Fyndhorn Pollen shrinks all creatures, more when activated" {
 scenario "Wave of Terror destroys the mana value that matches its age counters" {
   battlefield A: "Wave of Terror", 3 "Swamp", "Llanowar Elves"
   battlefield B: "Grizzly Bears", "Savannah Lions", "Memnite"
-  start turn 1 A
-  run_to turn 1 precombat_main
+  # Turn 3, A's second: the starting player has no draw step on turn 1 (CR 103.8a).
+  start turn 3 A
+  run_to turn 3 precombat_main
   assert graveyard A contains "Llanowar Elves"
   assert graveyard B contains "Savannah Lions"
   assert battlefield B contains "Grizzly Bears"
   assert battlefield B contains "Memnite"
-  run_to turn 3 precombat_main
+  run_to turn 5 precombat_main
   assert graveyard B contains "Grizzly Bears"
   assert battlefield B contains "Memnite"
 }

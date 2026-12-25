@@ -1,0 +1,123 @@
+# Seven cards whose files named a subtype that doesn't exist (`Plain`,
+# `Elves`, `Allie`): each printed its Oracle text and matched nothing.
+# "Plains" is the land type (CR 205.3i); Elf and Ally are creature types
+# (CR 205.3m).
+
+# "When this creature enters, if you control two or more Plains, you may
+# destroy target enchantment."
+scenario "Duergar Hedge-Mage: two Plains destroy an enchantment" {
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: "Glorious Anthem"
+  hand A: "Duergar Hedge-Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duergar Hedge-Mage"
+  turn 1 A: wait
+  turn 1 A: trigger "Duergar Hedge-Mage" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "Duergar Hedge-Mage: one Plains does nothing" {
+  battlefield A: "Plains", "Mountain", "Island"
+  battlefield B: "Glorious Anthem"
+  hand A: "Duergar Hedge-Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Duergar Hedge-Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Glorious Anthem"
+}
+
+# "When this creature enters, if you control two or more Plains, you may
+# create a 1/1 white Kithkin Soldier creature token."
+scenario "Gwyllion Hedge-Mage: two Plains make a Kithkin Soldier" {
+  battlefield A: 2 "Plains", "Swamp"
+  hand A: "Gwyllion Hedge-Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gwyllion Hedge-Mage"
+  turn 1 A: wait
+  turn 1 A: accept "Gwyllion Hedge-Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kithkin Soldier"
+}
+
+# "At the beginning of your upkeep, if you control seven or more Plains, you
+# may return target creature card from your graveyard to the battlefield."
+scenario "Emeria, the Sky Ruin: seven Plains return a creature card" {
+  battlefield A: "Emeria, the Sky Ruin", 7 "Plains"
+  graveyard A: "Grizzly Bears"
+  start turn 1 B end
+  turn 2 A: trigger "Emeria, the Sky Ruin" targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Emeria, the Sky Ruin: six Plains are not enough" {
+  battlefield A: "Emeria, the Sky Ruin", 6 "Plains"
+  graveyard A: "Grizzly Bears"
+  start turn 1 B end
+  run_to turn 2 draw
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "Affinity for Plains" (CR 702.41a): {6} less {1} for each Plains.
+scenario "Razor Golem: three Plains pay for it" {
+  battlefield A: 3 "Plains"
+  hand A: "Razor Golem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Razor Golem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Razor Golem"
+}
+
+scenario "Razor Golem: other lands don't make it cheaper" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Razor Golem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Razor Golem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Razor Golem"
+}
+
+scenario "Razor Golem: two Plains and an Island are one mana short" {
+  battlefield A: 2 "Plains", "Island"
+  hand A: "Razor Golem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Razor Golem"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Razor Golem"
+}
+
+# "Target creature gets +X/+X until end of turn, where X is the number of
+# Elves on the battlefield": anyone's.
+scenario "Timberwatch Elf: +X/+X for the Elves on the battlefield" {
+  battlefield A: "Timberwatch Elf", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Timberwatch Elf" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert toughness "Grizzly Bears" 4
+}
+
+scenario "Wirewood Pride: +X/+X for the Elves on the battlefield" {
+  battlefield A: "Forest", "Elvish Warrior", "Grizzly Bears"
+  battlefield B: 2 "Llanowar Elves"
+  hand A: "Wirewood Pride"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wirewood Pride" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}
+
+# "Other Allies you control get +1/+1."
+scenario "White Lotus Reinforcements: other Allies you control get +1/+1" {
+  battlefield A: "White Lotus Reinforcements", "Hada Freeblade", "Grizzly Bears"
+  battlefield B: "Kazandu Blademaster"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert power "Hada Freeblade" 1
+  assert power "White Lotus Reinforcements" 2
+  assert power "Grizzly Bears" 2
+  assert power "Kazandu Blademaster" 1
+}

@@ -348,8 +348,10 @@ impl GameState {
         effects: &[Effect],
         have_you: bool,
     ) {
-        // "Any player may pay 5 life. If a player does, ...": from the
-        // active player in turn order (CR 101.4), until one does.
+        // "Any player may pay 5 life. If a player does, ...": each player
+        // from the active player in turn order (CR 101.4). Once one does,
+        // the others still get the option (Argothian Wurm's ruling), and
+        // what follows happens once.
         let def = self.source_def(ctx);
         let you = ctx.controller;
         let mut p = self.active_player;
@@ -374,8 +376,9 @@ impl GameState {
                 e => self.can_do(ctx, e),
             });
             // The effect's own controller is asked too, declining
-            // listed first for them.
-            let options = if p == you {
+            // listed first for them, and for everyone once a player has
+            // done it.
+            let options = if p == you || any {
                 vec![Choice::Decline, Choice::Accept]
             } else {
                 vec![Choice::Accept, Choice::Decline]
@@ -393,7 +396,11 @@ impl GameState {
                 // did is "that player" for the rest of it.
                 ctx.trigger_player = Some(p);
                 any = true;
-                break;
+                // "Any opponent may have you put that card into your
+                // graveyard." is done once (Sin Prodder's ruling).
+                if have_you {
+                    break;
+                }
             }
         }
         ctx.controller = you;
@@ -1185,9 +1192,13 @@ impl GameState {
             if a.cost.own_mana
                 && let Some(o) = s.objects.get(src)
             {
-                req.add(&s.pool.get(o.def).mana_cost.requirements(0));
+                req.add(&s.mana_cost_of(o).requirements(0));
             }
             req
+        };
+        // CR 118.6: an object with no mana cost has an unpayable one.
+        let no_cost = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost.own_mana && s.objects.get(src).is_none_or(|o| s.lacks_mana_cost(o))
         };
         let payable: Vec<usize> = alts
             .iter()
@@ -1196,7 +1207,8 @@ impl GameState {
                 let life = life_of(self, a);
                 let ps = self.player(p);
                 let req = req_of(self, a);
-                (life == 0 || i64::from(ps.life) >= i64::from(life))
+                !no_cost(self, a)
+                    && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)

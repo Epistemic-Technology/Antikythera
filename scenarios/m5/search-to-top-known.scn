@@ -1,0 +1,42 @@
+# A card searched for and put on top of the library after the shuffle: every
+# player knows it if it was revealed (CR 701.20a), otherwise its searcher.
+
+scenario "Compass Gnome: the revealed card on top is known to both players" {
+  battlefield A: 2 "Forest"
+  hand A: "Compass Gnome"
+  library A: "Serra Angel", "Shock", "Secret Tunnel", "Island", "Hill Giant"
+  turn 1 A: cast "Compass Gnome"
+  turn 1 A: choose "Secret Tunnel"
+  run_to turn 1 postcombat_main
+  assert known A "Secret Tunnel"
+  assert known B "Secret Tunnel"
+}
+
+scenario "Liliana Vess: only the searcher knows the card on top" {
+  battlefield A: "Liliana Vess" with 5 loyalty
+  library A: "Hill Giant", 5 "Plains"
+  turn 1 A: activate "Liliana Vess" ability 2
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert unknown B "Hill Giant"
+  assert known A "Hill Giant"
+}
+
+scenario "Spider-Bot: both players know the revealed card on top" {
+  battlefield A: 2 "Forest"
+  hand A: "Spider-Bot"
+  library A: "Shock", "Island", "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Spider-Bot"
+  run_to turn 1 postcombat_main
+  assert known A "Island"
+  assert known B "Island"
+}
+
+scenario "Sterling Grove: both players know the card put on top" {
+  battlefield A: "Sterling Grove", "Plains"
+  library A: "Shock", "Pacifism", "Forest"
+  turn 1 A: activate "Sterling Grove"
+  run_to turn 1 begin_combat
+  assert known A "Pacifism"
+  assert known B "Pacifism"
+}

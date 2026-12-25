@@ -1271,13 +1271,16 @@ impl GameState {
     /// on kicked spells ("Spend this mana only to cast kicked spells.")
     /// counts toward a kicker not yet chosen (CR 601.2b, 702.33d).
     fn kicked_payable(&self, p: PlayerId, spell: ObjId, req: &ManaRequirement) -> bool {
-        if !self.restricted_mana_possible() {
+        let helpers = self.cost_helpers(p, spell);
+        if helpers.is_empty() && !self.restricted_mana_possible() {
             return self.can_pay(p, req);
         }
         let Some(c) = self.characteristics(spell) else {
             return false;
         };
-        self.payable_for(p, &self.mana_sources(p), req, Spend::Kicking(&c, spell))
+        let mut sources = self.mana_sources(p);
+        sources.extend(helpers);
+        self.payable_for(p, &sources, req, Spend::Kicking(&c, spell))
     }
 
     /// Whether `spell` (being cast) has a buyback cost its caster could pay
@@ -2549,13 +2552,31 @@ impl GameState {
         card: ObjId,
         req: &ManaRequirement,
     ) -> bool {
-        if !self.restricted_mana_possible() {
+        let helpers = self.cost_helpers(p, card);
+        if helpers.is_empty() && !self.restricted_mana_possible() {
             return self.can_pay(p, req);
         }
         let Some(c) = self.characteristics(card) else {
             return false;
         };
-        self.payable_for(p, &self.mana_sources(p), req, Spend::Spell(&c, card))
+        let mut sources = self.mana_sources(p);
+        sources.extend(helpers);
+        self.payable_for(p, &sources, req, Spend::Spell(&c, card))
+    }
+
+    /// What convoke, improvise, and delve let `p` use to pay for `spell`
+    /// besides mana (CR 702.51a, 702.126a, 702.66a): they apply to the
+    /// total cost, a kicker or buyback included (CR 601.2f).
+    fn cost_helpers(&self, p: PlayerId, spell: ObjId) -> Sources {
+        let Some(o) = self.objects.get(spell) else {
+            return Sources::new();
+        };
+        let keywords = self.spell_keywords(p, self.pool.get(o.def), spell).0;
+        if Keyword::helps_pay(keywords) {
+            self.helper_sources(p, keywords, 0)
+        } else {
+            Sources::new()
+        }
     }
 
     /// The sources `p` may tap to activate an ability: restricted mana that

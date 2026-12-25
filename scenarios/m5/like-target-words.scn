@@ -1,0 +1,93 @@
+# CR 115.3: the same object can be chosen once for each instance of the word
+# "target" on a spell or ability; one instance with several targets needs
+# different ones, and "another target" excludes the first.
+
+# The card's ruling: "You can target the same land or two different lands."
+scenario "Cracked Earth Technique: the same land twice" {
+  battlefield A: 4 "Forest", "Island"
+  hand A: "Cracked Earth Technique"
+  turn 1 A: cast "Cracked Earth Technique" targeting "Island", "Island"
+  run_to turn 1 postcombat_main
+  assert counters "Island" +1/+1 6
+  assert pt "Island" 6 6
+  assert life A 23
+}
+
+scenario "Cracked Earth Technique: two different lands" {
+  battlefield A: 4 "Forest", "Island", "Mountain"
+  hand A: "Cracked Earth Technique"
+  turn 1 A: cast "Cracked Earth Technique" targeting "Island", "Mountain"
+  run_to turn 1 postcombat_main
+  assert counters "Island" +1/+1 3
+  assert counters "Mountain" +1/+1 3
+  assert life A 23
+}
+
+# CR 603.3d: a triggered ability's targets are chosen the same way.
+scenario "Dai Li Agents: the same land twice" {
+  battlefield A: 4 "Forest", "Swamp"
+  hand A: "Dai Li Agents"
+  turn 1 A: cast "Dai Li Agents"
+  turn 1 A: trigger "Dai Li Agents" targeting "Swamp", "Swamp"
+  run_to turn 1 postcombat_main
+  assert counters "Swamp" +1/+1 2
+}
+
+# "Up to one target creature ... and up to one target creature ...": two words.
+scenario "Boros Battleshaper: one creature for both" {
+  battlefield A: "Boros Battleshaper"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 A: trigger "Boros Battleshaper" targeting "Hill Giant", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert untapped "Hill Giant"
+  assert life A 20
+}
+
+# "Move a counter from target creature onto a second target creature."
+scenario "Leech Bonder: the second target is a different creature" {
+  battlefield A: "Leech Bonder" tapped with 2 -1/-1, "Island"
+  battlefield B: "Hill Giant" with 1 -1/-1, "Gray Ogre"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Leech Bonder" targeting "Hill Giant", "Hill Giant"
+  turn 1 A: activate "Leech Bonder" targeting "Hill Giant", "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert pt "Gray Ogre" 1 1
+}
+
+# "Two target creatures": one word, so two creatures.
+scenario "Sick and Tired: the same creature can't be both" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Gray Ogre"
+  hand A: "Sick and Tired"
+  illegal turn 1 A: cast "Sick and Tired" targeting "Hill Giant", "Hill Giant"
+  turn 1 A: cast "Sick and Tired" targeting "Hill Giant", "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 2 2
+  assert pt "Gray Ogre" 1 1
+}
+
+# The rule applies to new targets too (CR 115.3, 707.10c).
+scenario "Twincast on Common Bond: both of the copy's targets on one creature" {
+  battlefield A: 2 "Savannah", "Forest", 2 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Common Bond", "Twincast"
+  turn 1 A: cast "Common Bond" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Twincast" targeting "Common Bond" in response to "Common Bond"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 4 4
+}
+
+# And to changed ones: the second target may join the first (CR 115.3, 115.7).
+scenario "Spellskite takes the second of two like targets" {
+  battlefield A: 2 "Savannah", "Forest", "Island", "Spellskite", "Hill Giant"
+  hand A: "Common Bond"
+  turn 1 A: cast "Common Bond" targeting "Spellskite", "Hill Giant"
+  turn 1 A: activate "Spellskite" targeting "Common Bond" in response to "Common Bond"
+  run_to turn 1 postcombat_main
+  assert pt "Spellskite" 2 6
+  assert pt "Hill Giant" 3 3
+}

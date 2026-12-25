@@ -1,0 +1,38 @@
+# "That was dealt damage this turn" looks at what happened, not at the damage
+# still marked: a planeswalker loses loyalty instead (CR 120.3c), and
+# regeneration removes the marked damage (CR 701.19a).
+
+scenario "Vraska's Finisher destroys a damaged planeswalker" {
+  battlefield A: "Mountain", 3 "Swamp"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Shock", "Vraska's Finisher"
+  turn 1 A: cast "Shock" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Vraska's Finisher"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Vraska's Finisher destroys a creature that was damaged and regenerated" {
+  battlefield A: "Mountain", 3 "Swamp"
+  battlefield B: "Cudgel Troll", "Forest"
+  hand A: "Lightning Bolt", "Vraska's Finisher"
+  turn 1 A: cast "Lightning Bolt" targeting "Cudgel Troll"
+  turn 1 precombat_main B: activate "Cudgel Troll" in response to "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: check tapped "Cudgel Troll"
+  turn 1 A: cast "Vraska's Finisher"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cudgel Troll"
+}
+
+scenario "Jarl of the Forsaken destroys a damaged planeswalker" {
+  battlefield A: "Mountain", 4 "Swamp"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Shock", "Jarl of the Forsaken"
+  turn 1 A: cast "Shock" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Jarl of the Forsaken"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
