@@ -30,3 +30,22 @@ scenario "Elder Deep-Fiend: an Eldrazi Spawn sacrificed for emerge doesn't also 
   illegal turn 1 A: cast "Elder Deep-Fiend" alternative
   run_to turn 1 postcombat_main
 }
+
+scenario "Herigast: an emerge cost with {X} lets X be chosen" {
+  # The emerge cost equals the mana cost {X}{X} (CR 107.3a), reduced by Serra Angel's 5
+  battlefield A: "Herigast, Erupting Nullkite", "Serra Angel"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" alternative x 2 sacrificing "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "Herigast: X no greater than the mana and the sacrifice pay for" {
+  # the greatest reduction is by Herigast himself, 9: {X}{X} for X 5 is one more
+  battlefield A: "Herigast, Erupting Nullkite", "Serra Angel"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Walking Ballista" alternative x 5
+  run_to turn 1 postcombat_main
+}

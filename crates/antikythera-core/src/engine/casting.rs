@@ -7075,7 +7075,8 @@ impl GameState {
                 | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
-        ) {
+        ) && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
+        {
             return vec![Choice::X(0)];
         }
         let caster = self.objects[spell].controller;
@@ -7371,6 +7372,10 @@ impl GameState {
             // "Colorless spells you cast with mana value 7 or greater cost
             // {1} less": likewise.
             || ability.is_none() && self.mana_value_lowers_cost(spell);
+        // CR 702.119a: a granted emerge's cost has the mana cost's {X}
+        // (CR 107.3a), lowered by the creature that will be sacrificed.
+        let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
+            .then(|| self.printed(self.objects[spell].def));
         // "This spell costs {3} less to cast if it targets ..." with {X}
         // (Lullmage's Domination, Torch Breath): X is chosen before the
         // targets (CR 601.2b-c), so an X the reduction would pay for is
@@ -7399,6 +7404,18 @@ impl GameState {
             };
             if let Some(less) = target_less {
                 adjust_generic(&mut req, less);
+            }
+            if let Some(printed) = &emerge {
+                return !self
+                    .emerge_options(
+                        caster,
+                        &crate::card::ObjFilter::creatures(),
+                        spell,
+                        &req,
+                        &sources,
+                        Spend::Spell(printed, spell),
+                    )
+                    .is_empty();
             }
             // "waterbend {X}": X of the artifacts and creatures may help
             // (CR 701.67b); none are among the sources before X is known.
