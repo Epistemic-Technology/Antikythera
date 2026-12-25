@@ -1,0 +1,7 @@
+card "Sphere of Annihilation" {
+  oracle_id b96399f9-c0ba-4507-be13-65cf716b7757
+  cost {X}{B}
+  type Artifact
+  enters with X void counters
+  triggered at beginning of your upkeep: procedure exile this and all it can hold
+}

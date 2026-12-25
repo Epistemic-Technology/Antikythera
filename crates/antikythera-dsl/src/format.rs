@@ -12582,7 +12582,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 next
             ),
             match from {
-                antikythera_core::card::SpellFrom::Hand => " from your hand",
+                antikythera_core::card::SpellFrom::Hand if *whose == Who::You => " from your hand",
+                antikythera_core::card::SpellFrom::Hand => " from their hand",
                 antikythera_core::card::SpellFrom::ManaFromThis => " using mana from this",
                 antikythera_core::card::SpellFrom::Graveyard => " from your graveyard",
                 antikythera_core::card::SpellFrom::Library => " from your library",
@@ -14272,6 +14273,8 @@ fn static_cond(c: &StaticCond) -> String {
         }
         .to_string(),
         StaticCond::YourLibraryAtLeast(n) => format!("you have {n} cards in your library"),
+        StaticCond::CreatureCardsAbove(0) => "creature card directly above this".to_string(),
+        StaticCond::CreatureCardsAbove(n) => format!("{n} creature cards above this"),
         StaticCond::AnyGraveyardAtLeast { n, single: false } => format!("graveyard has {n} cards"),
         StaticCond::AnyGraveyardAtLeast { n, single: true } => {
             format!("{n} cards in single graveyard")

@@ -1,0 +1,47 @@
+# "with a creature card directly above it", "with three or more creature
+# cards above it": the graveyard's order (CR 404.2), the last card on top.
+
+scenario "Death Spark: a creature card directly above it" {
+  battlefield A: "Mountain"
+  graveyard A: "Death Spark", "Grizzly Bears", "Shock"
+  turn 1 A: accept "Death Spark"
+  run_to turn 1 draw
+  assert hand A contains "Death Spark"
+  assert tapped "Mountain"
+}
+
+scenario "Death Spark: a creature card further up isn't enough" {
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears", "Death Spark", "Shock", "Hill Giant"
+  run_to turn 1 draw
+  assert graveyard A contains "Death Spark"
+  assert untapped "Mountain"
+}
+
+scenario "Krovikan Horror: at each end step, the opponent's too" {
+  graveyard A: "Krovikan Horror", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 A: accept "Krovikan Horror"
+  run_to turn 3 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+
+scenario "Krovikan Horror: on top of the graveyard it stays" {
+  graveyard A: "Grizzly Bears", "Krovikan Horror"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert graveyard A contains "Krovikan Horror"
+}
+
+scenario "Nether Shadow: three creature cards above it, others between" {
+  graveyard A: "Nether Shadow", "Grizzly Bears", "Shock", "Hill Giant", "Serra Angel"
+  turn 1 A: accept "Nether Shadow"
+  run_to turn 1 draw
+  assert battlefield A contains "Nether Shadow"
+}
+
+scenario "Nether Shadow: one of the three is below it" {
+  graveyard A: "Serra Angel", "Nether Shadow", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 draw
+  assert graveyard A contains "Nether Shadow"
+}

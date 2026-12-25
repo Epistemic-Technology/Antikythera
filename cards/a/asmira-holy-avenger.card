@@ -1,0 +1,8 @@
+card "Asmira, Holy Avenger" {
+  oracle_id a0397f06-d557-4c9f-af89-238ab38ada3e
+  cost {2}{G}{W}
+  type Legendary Creature — Human Cleric
+  pt 2/3
+  keywords flying
+  triggered at beginning of every end step: put count each creature you own died this turn +1/+1 counters on this
+}

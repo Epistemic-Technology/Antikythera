@@ -612,6 +612,53 @@ procedures! {
     CounterThenCast: "counter to exile then cast" => "counter {who}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost";
     /// Desertion.
     CounterAndTake: "counter and take" => "counter {who}. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard";
+    /// Gruesome Menagerie.
+    ReturnOneTwoThree: "return one two three" => "choose a creature card with mana value 1 in your graveyard, then do the same for creature cards with mana value 2 and 3. Return those cards to the battlefield";
+    /// Moratorium Stone.
+    ExileEveryNamesake: "exiled with every namesake" => "exile {who}, all other cards from graveyards with the same name as that card, and all permanents with that name";
+    /// Realmbreaker, the Invasion Tree: "their" is the targeted player's.
+    TakeLandFromGraveyard: "take land from their graveyard" => "put a land card from their graveyard onto the battlefield tapped under your control. It gains \"If this land would leave the battlefield, exile it instead of putting it anywhere else.\"";
+    /// Sphere of Annihilation.
+    Annihilation: "exile this and all it can hold" => "exile {this}, all creatures and planeswalkers with mana value less than or equal to the number of void counters on it, and all creature and planeswalker cards in graveyards with mana value less than or equal to the number of void counters on it";
+    /// Evolving Door.
+    SearchOneMoreColor: "search one more color" => "count the colors of the sacrificed creature, then search your library for a creature card that's exactly that many colors plus one. Exile that card, then shuffle. You may cast the exiled card";
+    /// Grim Reminder.
+    SearchPunishCasters: "search punish casters" => "search your library for a nonland card and reveal it. Each opponent who cast a spell this turn with the same name as that card loses 6 life. Then shuffle";
+    /// Thieves' Auction.
+    ThievesAuction: "exile and draft permanents" => "exile all nontoken permanents. Starting with you, each player chooses one of the exiled cards and puts it onto the battlefield tapped under their control. Repeat this process until all cards exiled this way have been chosen";
+    /// Invasion of Arcavios.
+    SearchThreeZones: "search three zones" => "search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library this way, shuffle";
+    /// Enslaved Horror.
+    MayReturnCreatureCard: "may return a creature card" => "{who} may return a creature card from their graveyard to the battlefield";
+    /// Mist of Stagnation.
+    UntapPerGraveyardCard: "untaps per card in graveyard" => "{who} chooses a permanent for each card in their graveyard, then untaps those permanents";
+    /// Reincarnation: its trigger's creature.
+    ReturnForItsOwner: "return a creature card for its owner" => "return a creature card from its owner's graveyard to the battlefield under the control of that creature's owner";
+    /// Gandalf, Westward Voyager.
+    RevealTopsCopy: "opponents reveal tops copy that spell" => "each opponent reveals the top card of their library. If any of those cards shares a card type with that spell, copy that spell, you may choose new targets for the copy, and each opponent draws a card. Otherwise, you draw a card";
+    /// Bone Dancer.
+    TakeTopCreatureCard: "take their top creature card" => "put the top creature card of defending player's graveyard onto the battlefield under your control";
+    /// Spellshift.
+    RevealUntilCastsShuffles: "reveals until instant or sorcery casts shuffles" => "{who} reveals cards from the top of their library until they reveal an instant or sorcery card. That player may cast that card without paying its mana cost. Then the player shuffles";
+    /// Talent of the Telepath: with spell mastery, two.
+    CastFromTheirSeven: "cast from their top seven" => "{who} reveals the top seven cards of their library. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest into their graveyard";
+    /// Talent of the Telepath's second line: `CastFromTheirSeven` has
+    /// already allowed for it, so there is nothing left to do.
+    TwoFromTheirSeven: "two instead of one with mastery" => "if there are two or more instant and/or sorcery cards in your graveyard, you may cast up to two instant and/or sorcery spells from among the revealed cards instead of one";
+    /// King Narfi's Betrayal, chapter I: the cards are linked to the Saga.
+    ExileOneFromEach: "may exile one from each graveyard" => "you may exile a creature or planeswalker card from each graveyard";
+    /// King Narfi's Betrayal, chapters II and III.
+    CastExiledAnyColor: "cast exiled with this any color this turn" => "until end of turn, you may cast spells from among cards exiled with {this}, and you may spend mana as though it were mana of any color to cast those spells";
+    /// Knowledge Pool: the triggering spell.
+    PoolSpell: "exiles it to cast another" => "{who} exiles it. If the player does, they may cast a spell from among other cards exiled with {this} without paying its mana cost";
+    /// Possibility Storm: the triggering spell.
+    StormSpell: "exiles it to cast its like" => "{who} exiles it, then exiles cards from the top of their library until they exile a card that shares a card type with it. That player may cast that card without paying its mana cost. Then they put all cards exiled with {this} on the bottom of their library in a random order";
+    /// Locke, Treasure Hunter, after a mill.
+    CastOneMilled: "cast one of the milled this turn" => "until end of turn, you may cast a spell from among those cards";
+    /// Candlekeep Inspiration.
+    BaseSpellsYouOwn: "base size of your spent spells" => "until end of turn, creatures you control have base power and toughness X/X, where X is the number of cards you own in exile and in your graveyard that are instant cards, are sorcery cards, and/or have an Adventure";
+    /// The Promise of Kahless: other than the creature just sacrificed.
+    ReturnOtherWarriors: "return other Klingons and Warriors" => "return all other Klingon and Warrior creature cards from your graveyard to the battlefield";
 }
 
 impl Procedure {

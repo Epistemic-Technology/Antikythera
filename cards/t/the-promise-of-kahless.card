@@ -1,0 +1,6 @@
+card "The Promise of Kahless" {
+  oracle_id a5866d5e-ee03-4bca-9964-0d391eae9011
+  cost {4}{B}
+  type Sorcery
+  spell: you may sacrifice 1 Klingon or Warrior chosen; if you do, procedure return other Klingons and Warriors
+}

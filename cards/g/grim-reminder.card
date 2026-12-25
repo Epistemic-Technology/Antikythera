@@ -1,0 +1,7 @@
+card "Grim Reminder" {
+  oracle_id 12684e95-2652-4c3c-b2c7-021b62344d77
+  cost {2}{B}
+  type Instant
+  spell: procedure search punish casters
+  activated {B}{B}, from graveyard, during your upkeep: return this to hand
+}

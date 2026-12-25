@@ -1,0 +1,6 @@
+card "Spellshift" {
+  oracle_id 640fc475-5708-4ee6-a1a9-8f0722e22b48
+  cost {3}{U}
+  type Instant
+  spell: counter target instant or sorcery spell; its controller procedure reveals until instant or sorcery casts shuffles
+}

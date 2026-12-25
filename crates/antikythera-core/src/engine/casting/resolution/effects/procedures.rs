@@ -4,6 +4,7 @@
 mod combat;
 mod damage;
 mod entering;
+mod graveyards;
 mod payments;
 mod permanents;
 mod phrases;
@@ -205,6 +206,30 @@ impl GameState {
             | P::ExileTwoPlayNextTurn
             | P::DeathtouchCounterOnToken
             | P::ExileAndCopySpirit => self.permanents_procedure(ctx, what, it, them),
+            // Graveyards, exile and casting from them (`graveyards.rs`).
+            P::ReturnOneTwoThree
+            | P::ReturnOtherWarriors
+            | P::ExileEveryNamesake
+            | P::TakeLandFromGraveyard
+            | P::Annihilation
+            | P::SearchOneMoreColor
+            | P::SearchPunishCasters
+            | P::ThievesAuction
+            | P::SearchThreeZones
+            | P::MayReturnCreatureCard
+            | P::UntapPerGraveyardCard
+            | P::ReturnForItsOwner
+            | P::RevealTopsCopy
+            | P::TakeTopCreatureCard
+            | P::RevealUntilCastsShuffles
+            | P::CastFromTheirSeven
+            | P::TwoFromTheirSeven
+            | P::ExileOneFromEach
+            | P::CastExiledAnyColor
+            | P::PoolSpell
+            | P::StormSpell
+            | P::CastOneMilled
+            | P::BaseSpellsYouOwn => self.graveyards_procedure(ctx, what, &named),
             P::CreaturesOutOfTime
             | P::PhaseOutUntilLeaves
             | P::CantPhaseOut

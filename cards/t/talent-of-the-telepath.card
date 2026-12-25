@@ -1,0 +1,9 @@
+card "Talent of the Telepath" {
+  oracle_id a3a26df4-a9d5-48f5-942f-76862bdcd146
+  cost {2}{U}{U}
+  type Sorcery
+  spell {
+    target opponent procedure cast from their top seven
+    label "Spell mastery" procedure two instead of one with mastery
+  }
+}

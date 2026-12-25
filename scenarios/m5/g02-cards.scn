@@ -1,0 +1,91 @@
+# Cards of today's graveyard and exile group written with existing forms.
+
+scenario "Asmira, Holy Avenger: creatures put into your graveyard, not the opponent's" {
+  battlefield A: "Asmira, Holy Avenger", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Raging Goblin"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Raging Goblin"
+  run_to turn 2 upkeep
+  assert counters "Asmira, Holy Avenger" +1/+1 1
+}
+
+scenario "Faces of the Past: tap the untapped of its type" {
+  battlefield A: "Faces of the Past", "Goblin Piker", "Mountain"
+  battlefield B: "Raging Goblin", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert tapped "Raging Goblin"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Nightmares and Daydreams: that spell's mana value, until your next turn" {
+  battlefield A: 6 "Island"
+  hand A: "Nightmares and Daydreams", "Divination"
+  turn 1 A: cast "Nightmares and Daydreams"
+  turn 1 A: cast "Divination"
+  target A: player B
+  run_to turn 1 end
+  assert graveyard B count 3
+}
+
+scenario "Nightmares and Daydreams: chapter IV draws three with twenty cards in a graveyard" {
+  battlefield A: "Nightmares and Daydreams" with 3 lore
+  graveyard B: 20 "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Azor's Gateway: the fifth different mana value untaps and transforms it" {
+  battlefield A: "Azor's Gateway", "Island"
+  hand A: "Raging Goblin", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 precombat_main A: activate "Azor's Gateway"
+  turn 1 A: choose "Raging Goblin"
+  turn 3 precombat_main A: activate "Azor's Gateway"
+  turn 3 A: choose "Grizzly Bears"
+  turn 5 precombat_main A: activate "Azor's Gateway"
+  turn 5 A: choose "Hill Giant"
+  turn 7 precombat_main A: activate "Azor's Gateway"
+  turn 7 A: choose "Serra Angel"
+  run_to turn 7 end
+  assert life A 20
+  assert battlefield A contains "Azor's Gateway"
+  assert tapped "Azor's Gateway"
+  turn 9 precombat_main A: activate "Azor's Gateway"
+  turn 9 A: choose "Plains"
+  run_to turn 9 end
+  assert life A 25
+  assert battlefield A contains "Sanctum of the Sun"
+  assert untapped "Sanctum of the Sun"
+}
+
+scenario "Captain Marvel: her exile gains life for both" {
+  battlefield A: "Captain Marvel, Shooting Star"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Captain Marvel, Shooting Star"
+  target A: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert life A 24
+  # 20 and 4, less her six.
+  assert life B 18
+}
+
+scenario "Brimaz, Blight of Oreskos: a Phyrexian that died proliferates" {
+  battlefield A: "Brimaz, Blight of Oreskos", "Phyrexian Rager", "Mountain", "Grizzly Bears" with 1 +1/+1
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Phyrexian Rager"
+  turn 1 end A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Brimaz, Blight of Oreskos: incubate that spell's mana value" {
+  battlefield A: "Brimaz, Blight of Oreskos", 3 "Swamp"
+  hand A: "Phyrexian Rager"
+  turn 1 A: cast "Phyrexian Rager"
+  run_to turn 1 postcombat_main
+  assert counters "Incubator" +1/+1 3
+}
