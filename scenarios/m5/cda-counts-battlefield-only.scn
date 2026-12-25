@@ -1,0 +1,35 @@
+# A characteristic-defining ability works in every zone (CR 604.3), and "the
+# number of artifacts you control" counts permanents (CR 109.2): a card in a
+# graveyard doesn't count itself. (Reveillark returns power 2 or less.)
+
+scenario "Master of Etherium: with two artifacts it has power 2 in the graveyard" {
+  battlefield A: "Reveillark", 2 "Bonesplitter", 3 "Swamp"
+  graveyard A: "Master of Etherium"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Master of Etherium"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Master of Etherium"
+  assert pt "Master of Etherium" 3 3
+}
+
+scenario "Master of Etherium: with three artifacts it has power 3 in the graveyard" {
+  battlefield A: "Reveillark", 3 "Bonesplitter", 3 "Swamp"
+  graveyard A: "Master of Etherium"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Reveillark"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Master of Etherium"
+}
+
+scenario "Crusader of Odric: in the graveyard it does not count itself" {
+  battlefield A: "Reveillark", 2 "Hill Giant", 3 "Swamp"
+  graveyard A: "Crusader of Odric"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Reveillark"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crusader of Odric"
+}

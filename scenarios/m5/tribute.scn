@@ -138,3 +138,27 @@ scenario "Oracle of Bones: no free spell when tribute is paid" {
   assert hand A contains "Divination"
   assert power "Oracle of Bones" 5
 }
+
+scenario "Fanatic of Xenagos: under Solemnity tribute can't be paid" {
+  # Ruling: "the chosen opponent can't pay tribute even if they want to." So
+  # it wasn't paid: +1/+1 and haste until end of turn on the 3/3.
+  battlefield A: "Solemnity", 3 "Stomping Ground"
+  hand A: "Fanatic of Xenagos"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fanatic of Xenagos"
+  turn 1 A: attack "Fanatic of Xenagos"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Fanatic of Xenagos" +1/+1 0
+}
+
+scenario "Oracle of Bones: a free spell, as Solemnity keeps tribute from being paid" {
+  battlefield A: "Solemnity", 4 "Mountain"
+  hand A: "Oracle of Bones", "Divination"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Oracle of Bones"
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert power "Oracle of Bones" 3
+}

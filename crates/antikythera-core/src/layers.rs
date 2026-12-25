@@ -122,6 +122,10 @@ struct Work<'a> {
     /// A permanent about to enter, judged as if on the battlefield under
     /// this controller (CR 614.12); it is the last of `ids`.
     entering: Option<(ObjId, PlayerId)>,
+    /// `entering` is not entering: a card judged where it is, for its
+    /// characteristic-defining ability (`off_battlefield_pt`). A count of
+    /// permanents leaves it out (`counted`).
+    elsewhere: bool,
     /// CR 305.7: lost the abilities of its rules text.
     lost_printed: Vec<bool>,
     /// The characteristics a first pass ended with, in `ids` order. A
@@ -192,6 +196,24 @@ impl Work<'_> {
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 4]> {
         self.matching_in(&self.chars, filter, source, controller)
+    }
+
+    /// `matching` for a count of permanents (CR 109.2: those on the
+    /// battlefield): a permanent entering counts itself, a card in a
+    /// graveyard or a hand doesn't (Master of Etherium, CR 604.3).
+    fn counted(
+        &self,
+        filter: &ObjFilter,
+        source: Option<ObjId>,
+        controller: Option<PlayerId>,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mut out = self.matching(filter, source, controller);
+        if self.elsewhere
+            && let Some((e, _)) = self.entering
+        {
+            out.retain(|id| *id != e);
+        }
+        out
     }
 
     /// What a live effect applies to. One that only changes the rules
@@ -586,7 +608,8 @@ pub(crate) fn in_pass() -> bool {
 /// has by its characteristic-defining ability: a pass judging it as if it
 /// were entering under `controller` (its own static abilities then apply,
 /// counted from where the cards really are: Maro in a hand counts that
-/// hand, itself included), up to layer 7a. `None` if no pass is needed.
+/// hand, itself included, and Master of Etherium there only the artifacts
+/// on the battlefield), up to layer 7a. `None` if no pass is needed.
 pub(crate) fn off_battlefield_pt(
     state: &GameState,
     obj: ObjId,
@@ -763,6 +786,7 @@ fn pass(
         chars: std::mem::take(&mut chars),
         lost_printed,
         entering,
+        elsewhere: entering.is_some() && through == Layer::L7aCda,
         settled,
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
@@ -848,6 +872,9 @@ fn pass(
             break;
         }
     }
+    if through == Layer::L7dSwitchPt {
+        restore_rules(&mut work, &live);
+    }
 
     let again = work.needs_settled.get() && work.settled.is_none();
     if let Some((e, _)) = entering
@@ -860,6 +887,76 @@ fn pass(
         Derived::Battlefield(crate::state::CharMap::new(work.ids, work.chars)),
         again,
     )
+}
+
+/// CR 613.11: "can't be blocked", "can't attack" and the like, said of an
+/// object by an effect, are rules about it and not abilities it has: they
+/// hold though it has lost all abilities (Distortion Strike's ruling), so
+/// what layer 6 took away with the abilities is given back once the layers
+/// are done. One an object has as an ability of its own (printed, or
+/// granted in quotation marks: a static ability of the object itself)
+/// stays lost with it.
+fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
+    let mut lost: SmallVec<[ObjId; 4]> = SmallVec::new();
+    for l in live {
+        if l.started
+            && l.parts.iter().any(|p| {
+                matches!(
+                    p,
+                    Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities
+                )
+            })
+        {
+            lost.extend(l.affected.iter().flatten().copied());
+        }
+    }
+    if lost.is_empty() {
+        return;
+    }
+    for l in live.iter().filter(|l| l.started && !l.dead) {
+        let stored = match l.origin {
+            Origin::Stored(_) => true,
+            // Its ability must still be there.
+            Origin::Static { source, ability } => {
+                if !work.index.get(&source).is_some_and(|wi| {
+                    !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability)
+                }) {
+                    continue;
+                }
+                false
+            }
+            Origin::Own(_) => continue,
+        };
+        for part in &l.parts {
+            let rule = match part {
+                Modification::AddKeywords(ks) => {
+                    let ks = ks.intersection(KeywordSet::STATEMENTS);
+                    if ks.is_empty() {
+                        continue;
+                    }
+                    Modification::AddKeywords(ks)
+                }
+                Modification::AddAbility(a)
+                    if match work.state.pool.ability(*a) {
+                        AbilityDef::BlockRule(_) => true,
+                        // "Enchanted creature ... can only attack alone"
+                        // (Errantry); a resolved effect gives one only as
+                        // an ability (Veiled Serpent).
+                        AbilityDef::AttackUnless { .. } => !stored,
+                        _ => false,
+                    } =>
+                {
+                    part.clone()
+                }
+                _ => continue,
+            };
+            for id in l.affected.iter().flatten().filter(|id| lost.contains(id)) {
+                if let Some(&wi) = work.index.get(id) {
+                    apply_to(&mut work.chars[wi], &rule, work.state, *id);
+                }
+            }
+        }
+    }
 }
 
 /// Applies the live effects from index `from` on that have a part in
@@ -2358,6 +2455,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
         chars: scratch_chars,
         lost_printed: work.lost_printed.clone(),
         entering: work.entering,
+        elsewhere: work.elsewhere,
         settled: None,
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
@@ -2501,7 +2599,7 @@ fn per_count(
                 .count()
         }
         CountExpr::Permanents(f) => work
-            .matching(&same_filled(work, f, source), source, Some(you))
+            .counted(&same_filled(work, f, source), source, Some(you))
             .len(),
         CountExpr::Domain => {
             let mut seen = crate::mana::ColorSet::default();
@@ -2636,7 +2734,7 @@ fn per_count(
         // `GreatestManaValue`.
         CountExpr::Total(crate::card::Stat::ManaValue, f) => {
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .sum()
@@ -2736,7 +2834,7 @@ fn per_count(
         // `GreatestManaValue`.
         CountExpr::GreatestManaValueOf(f) => {
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .max()
@@ -2779,7 +2877,7 @@ fn per_count(
         | CountExpr::SharingCreatureType(f) => {
             let f = same_filled(work, f, source);
             let group: Vec<(ObjId, Characteristics)> = work
-                .matching(&f, source, Some(you))
+                .counted(&f, source, Some(you))
                 .iter()
                 .map(|id| (*id, work.chars[work.index[id]]))
                 .collect();
@@ -2791,7 +2889,7 @@ fn per_count(
         CountExpr::DifferentlyNamed(f) => {
             let f = same_filled(work, f, source);
             let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
-            for id in work.matching(&f, source, Some(you)) {
+            for id in work.counted(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
                 // A face-down permanent has no name (CR 708.2).
                 if let Some(name) = state.name_key(c)
@@ -2806,7 +2904,7 @@ fn per_count(
         CountExpr::MostSameNamed(f) => {
             let f = same_filled(work, f, source);
             let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
-            for id in work.matching(&f, source, Some(you)) {
+            for id in work.counted(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
                 let Some(name) = state
                     .name_key(c)
@@ -2909,7 +3007,7 @@ fn per_count(
             };
             let me = work.chars[si];
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .filter(|id| **id != s && work.chars[work.index[*id]].shares_creature_type(&me))
                 .count()
@@ -2926,7 +3024,7 @@ fn per_count(
                 return 0;
             }
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .filter(|id| {
                     let c = work.chars[work.index[*id]];
@@ -2944,7 +3042,7 @@ fn per_count(
         CountExpr::Party(roles) => {
             let mut masks: SmallVec<[(ObjId, u8); 8]> = SmallVec::new();
             for (r, f) in roles.iter().enumerate() {
-                for id in work.matching(f, source, Some(you)) {
+                for id in work.counted(f, source, Some(you)) {
                     if state.objects[id].controller != you {
                         continue;
                     }
