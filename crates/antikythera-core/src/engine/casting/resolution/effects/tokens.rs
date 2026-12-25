@@ -173,7 +173,16 @@ impl GameState {
             self.endure(ctx, id, n, token);
             return;
         }
-        for t in self.recipients(ctx, what) {
+        let mut found = self.recipients(ctx, what);
+        // The same for "it", a creature that entered and has left since
+        // (Warden of the Grove).
+        if found.is_empty()
+            && what == Recipient::TriggeringObject
+            && let Some(id) = ctx.trigger_obj
+        {
+            found.push(Target::Object(id));
+        }
+        for t in found {
             if let Target::Object(id) = t {
                 self.endure(ctx, id, n, token);
             }
@@ -596,9 +605,9 @@ impl GameState {
 impl GameState {
     /// CR 701.63a: `id` endures `n`: its controller chooses `n` +1/+1
     /// counters on it (`choose "1"`) or an `n`/`n` white Spirit token
-    /// (`choose "2"`). One that has left the battlefield gets no
-    /// counters; its last controller creates the token. Endure 0 does
-    /// nothing (CR 701.63b).
+    /// (`choose "2"`). One that has left the battlefield, or that
+    /// counters can't be put on (Solemnity), gets no counters: its (last)
+    /// controller creates the token. Endure 0 does nothing (CR 701.63b).
     #[cold]
     #[inline(never)]
     fn endure(&mut self, ctx: &mut EffectCtx, id: ObjId, n: u32, token: crate::card::CardRef) {
@@ -619,6 +628,7 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map_or(token, |o| o.def);
         let counters = here.is_some()
+            && !self.counters_denied(id, CounterKind::PlusOnePlusOne)
             && self.choose_mid(
                 p,
                 DecisionKind::ChooseOption { def },

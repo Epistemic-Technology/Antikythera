@@ -5461,15 +5461,16 @@ impl GameState {
 
     /// The keywords `def` has as the spell (or card) `id` that `p` casts:
     /// its own, and those static abilities give it ("Spells you cast have
-    /// delve"); and whether it has storm.
+    /// delve"); and how many instances of storm it has (CR 702.40b: each
+    /// triggers separately), its own and each given one.
     pub(super) fn spell_keywords(
         &self,
         p: PlayerId,
         def: &crate::card::CardDef,
         id: ObjId,
-    ) -> (KeywordSet, bool) {
+    ) -> (KeywordSet, usize) {
         let mut kw = def.keywords;
-        let mut storm = def.storm;
+        let mut storms = usize::from(def.storm);
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
@@ -5477,12 +5478,12 @@ impl GameState {
                     && self.grant_from_ok(g, id)
                 {
                     kw = kw.union(g.keywords);
-                    storm |= g.storm;
+                    storms += usize::from(g.storm);
                 }
             }
         }
         if self.cost_change_sources == 0 {
-            return (kw, storm);
+            return (kw, storms);
         }
         for src in self.cost_changers() {
             let o = &self.objects[src];
@@ -5492,11 +5493,11 @@ impl GameState {
                     && self.cost_change_applies(cc, p, def, id, src)
                 {
                     kw = kw.union(g.keywords);
-                    storm |= g.storm;
+                    storms += usize::from(g.storm);
                 }
             }
         }
-        (kw, storm)
+        (kw, storms)
     }
 
     /// The keywords the spell `id` on the stack has beyond its card's: what
@@ -6918,7 +6919,8 @@ impl GameState {
                     continue;
                 }
                 // CR 107.6: {Q} untaps a tapped source.
-                if ab.cost.untap && (!o.tapped || sick) {
+                // One that can't become untapped can't pay it (CR 118.3).
+                if ab.cost.untap && (!o.tapped || sick || c.has(Keyword::CantBecomeUntapped)) {
                     continue;
                 }
                 let mut req = self.activation_mana(id, ab, p);
@@ -6962,6 +6964,7 @@ impl GameState {
                         .chain(self.cost_tap_helpers(
                             p,
                             &ab.cost,
+                            u32::from(ab.cost.x_not_zero),
                             req.generic,
                             ab.cost.tap.then_some(id),
                         ))
@@ -7101,8 +7104,9 @@ impl GameState {
                         // "{Q}, Untap two tapped blue creatures you
                         // control" (Crackleburr): the source, untapped by
                         // {Q}, isn't one of them.
-                        if ab.cost.untap && ab.cost.chosen == crate::card::ChosenCost::Untap {
-                            c.retain(|cand| *cand != id);
+                        if ab.cost.chosen == crate::card::ChosenCost::Untap {
+                            c.retain(|cand| !(ab.cost.untap && *cand == id));
+                            self.retain_untappable(&mut c);
                         }
                         // "Unattach this Equipment": only while attached
                         // (CR 118.3).
@@ -7538,9 +7542,10 @@ impl GameState {
                 if a.cost.tap {
                     s.retain(|(id, _)| *id != source);
                 }
-                if a.cost.waterbend || a.cost.convoke {
+                // A waterbend cost's helpers depend on X (`pays_at`).
+                if a.cost.convoke {
                     let own = a.cost.tap.then_some(source);
-                    s.extend(self.cost_tap_helpers(caster, &a.cost, u32::MAX, own));
+                    s.extend(self.cost_tap_helpers(caster, &a.cost, 0, u32::MAX, own));
                 }
                 s
             }
@@ -7874,6 +7879,15 @@ impl GameState {
             if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {
                 let mut s = sources.clone();
                 s.extend(self.waterbend_sources(caster, x, None));
+                let life = self.player(caster).life;
+                return self.payable_barred(caster, &s, &pool, &req, life, barred);
+            }
+            if let Some((source, a)) = ability
+                && a.cost.waterbend
+            {
+                let own = a.cost.tap.then_some(source);
+                let mut s = sources.clone();
+                s.extend(self.cost_tap_helpers(caster, &a.cost, x, req.generic, own));
                 let life = self.player(caster).life;
                 return self.payable_barred(caster, &s, &pool, &req, life, barred);
             }
@@ -8637,7 +8651,8 @@ impl GameState {
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {
-            sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
+            let x = self.x_of(obj);
+            sources.extend(self.cost_tap_helpers(controller, &ab.cost, x, req.generic, None));
         }
         // "Return a tapped creature you control": an untapped one chosen
         // for it is tapped for mana first (`returns_tapped_for_mana`).
@@ -10078,7 +10093,7 @@ impl GameState {
         }
         // CR 702.85a: cascade triggers as the spell is cast (its own, or
         // given: "Instant and sorcery spells you cast have cascade").
-        let (mut keywords, storm) = self.spell_keywords(caster, def, spell);
+        let (mut keywords, storms) = self.spell_keywords(caster, def, spell);
         // "If this spell was kicked, it has split second.", "This spell
         // has cascade as long as ...": judged as it became cast; kept for
         // as long as it is on the stack (`spell_gains`).
@@ -10121,7 +10136,7 @@ impl GameState {
         if replicated > 0 {
             several.push(replicated);
         }
-        for _ in 0..usize::from(storm) + next_storms {
+        for _ in 0..storms + next_storms {
             several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
         }
         // "When you do, copy this spell for each creature sacrificed this

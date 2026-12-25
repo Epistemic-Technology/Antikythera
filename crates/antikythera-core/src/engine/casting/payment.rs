@@ -705,14 +705,23 @@ impl GameState {
 
     /// The sources that help pay an activated ability's cost by tapping:
     /// a waterbend cost's artifacts and creatures (CR 701.67a), or with
-    /// `Cost::convoke` its creatures only (Heirloom Epic).
+    /// `Cost::convoke` its creatures only (Heirloom Epic). `generic` is
+    /// the generic mana of the total cost. "For each generic mana in that
+    /// cost": a waterbend cost's helpers pay no more than its own, with X
+    /// as `x`, whatever raised the total (CR 701.67b).
     pub(in crate::engine) fn cost_tap_helpers(
         &self,
         p: PlayerId,
         cost: &crate::card::Cost,
-        cap: u32,
+        x: u32,
+        generic: u32,
         exclude: Option<ObjId>,
     ) -> Sources {
+        let cap = if cost.waterbend {
+            generic.min(cost.mana.requirements(x).generic)
+        } else {
+            generic
+        };
         self.tap_helpers(p, cap, exclude, cost.convoke)
     }
 
@@ -725,9 +734,6 @@ impl GameState {
     ) -> Sources {
         let mut out = Sources::new();
         for id in self.permanents_of(p) {
-            if out.len() >= cap as usize {
-                break;
-            }
             if self.objects[id].tapped || Some(id) == exclude {
                 continue;
             }
@@ -737,6 +743,20 @@ impl GameState {
             }) {
                 out.push((id, Mana::Colorless));
             }
+        }
+        // Only `cap` of them may help: those that can't make mana instead,
+        // before those that can and so pay for the rest.
+        let cap = cap as usize;
+        if out.len() > cap {
+            let mana = self.mana_sources(p);
+            out.sort_by_key(|(id, _)| {
+                mana.iter().any(|(m, _)| m == id)
+                    || self.has_mana_ability_now(*id)
+                        && self
+                            .characteristics(*id)
+                            .is_some_and(|c| !self.summoning_sick(&self.objects[*id], &c))
+            });
+            out.truncate(cap);
         }
         out
     }
@@ -1968,6 +1988,15 @@ impl GameState {
                         || sc.attached_to == Some(source))
             })
             .collect()
+    }
+
+    /// Leaves out of `cands`, for a cost that untaps them, what can't
+    /// become untapped (CR 118.3).
+    pub(in crate::engine) fn retain_untappable(&self, cands: &mut Vec<ObjId>) {
+        cands.retain(|c| {
+            self.characteristics(*c)
+                .is_some_and(|c| !c.has(Keyword::CantBecomeUntapped))
+        });
     }
 
     /// Strive: whether `spell` could still be paid for with one more
@@ -3324,7 +3353,10 @@ impl GameState {
                         }
                         picks
                     } else if cost.count > 1 {
-                        let cands = self.sacrifice_candidates(p, f, this);
+                        let mut cands = self.sacrifice_candidates(p, f, this);
+                        if cost.chosen == crate::card::ChosenCost::Untap {
+                            self.retain_untappable(&mut cands);
+                        }
                         self.choose_cost_picks(
                             p,
                             cands,
