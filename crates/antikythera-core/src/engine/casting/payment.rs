@@ -3241,6 +3241,7 @@ impl GameState {
                 owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }

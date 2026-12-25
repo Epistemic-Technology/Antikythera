@@ -1597,7 +1597,8 @@ impl GameState {
         let source = ctx.source;
         // "the exiled cards"; also the milled ones ("target opponent mills
         // five cards. You may cast an instant or sorcery spell from among
-        // them", Jace's Mindseeker), still in the graveyard.
+        // them", Jace's Mindseeker), still in the graveyard (or in exile,
+        // under Rest in Peace; CR 701.17c).
         let moved: Vec<(ObjId, ObjId, bool)> =
             self.this_way.as_ref().map_or_else(Vec::new, |log| {
                 log.moved
@@ -1623,12 +1624,7 @@ impl GameState {
                 .copied()
                 .filter(|(id, _, milled)| {
                     self.objects.get(*id).is_some_and(|o| {
-                        o.zone
-                            == if *milled {
-                                Zone::Graveyard
-                            } else {
-                                Zone::Exile
-                            }
+                        o.zone == Zone::Exile || *milled && o.zone == Zone::Graveyard
                     })
                 })
                 .map(|(id, old, _)| (id, old))

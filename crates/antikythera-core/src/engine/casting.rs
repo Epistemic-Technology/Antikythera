@@ -3463,7 +3463,8 @@ impl GameState {
                             .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                 })
                 .collect(),
-            // "from among the milled cards": those still in the graveyard.
+            // "from among the milled cards": those still where they went, a
+            // graveyard or, under Rest in Peace, exile (CR 400.7j, 701.17c).
             ChooseAct::MilledToHand
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
@@ -3486,10 +3487,10 @@ impl GameState {
                         !log.moved.iter().any(|m| m.is(kind))
                             && log.moved.iter().any(|m| m.is(crate::card::ThisWay::Exiled))
                     });
-                let (kind, zone) = if exiled {
-                    (crate::card::ThisWay::Exiled, Zone::Exile)
+                let kind = if exiled {
+                    crate::card::ThisWay::Exiled
                 } else {
-                    (kind, Zone::Graveyard)
+                    kind
                 };
                 self.this_way.as_ref().map_or_else(Vec::new, |log| {
                     log.moved
@@ -3497,7 +3498,9 @@ impl GameState {
                         .filter(|m| m.is(kind))
                         .map(|m| m.new)
                         .filter(|id| {
-                            self.objects.get(*id).is_some_and(|o| o.zone == zone) && card_ok(*id)
+                            self.objects.get(*id).is_some_and(|o| {
+                                o.zone == Zone::Exile || !exiled && o.zone == Zone::Graveyard
+                            }) && card_ok(*id)
                         })
                         .collect()
                 })
@@ -5640,6 +5643,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    milled: false,
                     modified: false,
                 });
             }
@@ -5655,6 +5659,7 @@ impl GameState {
                         owner: p,
                         sacrificed: false,
                         destroyed: false,
+                        milled: false,
                         modified: false,
                     });
                 }

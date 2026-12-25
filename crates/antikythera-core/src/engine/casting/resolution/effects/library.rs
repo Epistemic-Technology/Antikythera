@@ -53,13 +53,16 @@ impl GameState {
                 self.set_acting(None);
                 // "Mill a card. You may play that card this turn.":
                 // the one card milled is "that card".
-                let before = self.player(p).graveyard.len();
+                let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
                 self.mill(p, n);
                 if n == 1
-                    && self.player(p).graveyard.len() > before
-                    && let Some(&new) = self.player(p).graveyard.last()
+                    && let Some(m) = self
+                        .this_way
+                        .as_ref()
+                        .and_then(|l| l.moved.get(before..)?.iter().rfind(|m| m.milled))
+                    && m.is(crate::card::ThisWay::Milled)
                 {
-                    ctx.created = Some(new);
+                    ctx.created = Some(m.new);
                 }
             }
         }
@@ -1549,6 +1552,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    milled: false,
                     modified: false,
                 });
             }

@@ -1,0 +1,25 @@
+# CR 701.17c, 400.7j: "from among the cards milled this way" finds a milled card
+# in the public zone it went to, exile under Rest in Peace.
+scenario "Fallaji Archaeologist: under Rest in Peace the milled card is taken from exile" {
+  battlefield A: 2 "Island"
+  battlefield B: "Rest in Peace"
+  hand A: "Fallaji Archaeologist"
+  library A: "Grizzly Bears", "Shock", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fallaji Archaeologist"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert counters "Fallaji Archaeologist" +1/+1 0
+}
+
+scenario "Cache Grab: under Rest in Peace the milled permanent card is taken from exile" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Rest in Peace"
+  hand A: "Cache Grab"
+  library A: "Shock", "Grizzly Bears", "Lightning Bolt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cache Grab"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Shock"
+}

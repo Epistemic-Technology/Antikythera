@@ -1392,6 +1392,7 @@ impl std::fmt::Debug for DerivedCache {
 /// costs: the object's id before (its last known information, CR 608.2h)
 /// and after.
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent records
 pub struct Moved {
     pub old: ObjId,
     pub new: ObjId,
@@ -1404,6 +1405,8 @@ pub struct Moved {
     /// was a Vehicle": the destroyed creature was not sacrificed).
     pub sacrificed: bool,
     pub destroyed: bool,
+    /// It was milled (CR 701.17a), wherever a replacement effect sent it.
+    pub milled: bool,
     /// It was modified (CR 700.9) as it was sacrificed: "If the modified
     /// creature was sacrificed" (Lethal Throwdown). Its Equipment and
     /// Auras come off before the spell resolves, so it is noted then.
@@ -1661,11 +1664,17 @@ impl Moved {
                     && self.from != Zone::Exile
                     && !self.sacrificed
                     && !self.destroyed
+                    && !self.milled
             }
             ThisWay::Sacrificed => self.sacrificed,
             ThisWay::Destroyed => self.destroyed,
             ThisWay::Discarded => self.from == Zone::Hand && self.to != Zone::Hand,
-            ThisWay::Milled => self.from == Zone::Library && self.to == Zone::Graveyard,
+            // CR 701.17c: a milled card is found in the public zone it went
+            // to (exile, under Rest in Peace).
+            ThisWay::Milled => {
+                self.from == Zone::Library
+                    && (self.to == Zone::Graveyard || self.milled && self.to == Zone::Exile)
+            }
             ThisWay::PutInHand => self.to == Zone::Hand && self.from != Zone::Hand,
             ThisWay::Tapped => self.from == Zone::Battlefield && self.to == Zone::Battlefield,
             ThisWay::Shuffled => self.to == Zone::Library && self.from != Zone::Library,

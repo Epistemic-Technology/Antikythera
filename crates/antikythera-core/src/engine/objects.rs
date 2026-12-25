@@ -1339,6 +1339,7 @@ impl GameState {
                 owner: old.owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }
@@ -3946,6 +3947,15 @@ impl GameState {
                 && o.zone == Zone::Graveyard
             {
                 o.cast.set_from_library(true);
+            }
+            // Still milled if a replacement effect sent it elsewhere (Rest
+            // in Peace; CR 701.17c).
+            if let Some(m) = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == top))
+            {
+                m.milled = true;
             }
         }
     }
