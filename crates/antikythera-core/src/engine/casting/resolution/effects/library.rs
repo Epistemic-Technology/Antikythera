@@ -1800,6 +1800,15 @@ impl GameState {
             ),
             _ => None,
         };
+        // Simply "a card" or "three cards" must be found (CR 701.23d); a
+        // stated quality may always be missed (CR 701.23b).
+        let bare = ObjFilter::default();
+        let quality = rel.is_some()
+            || more.up_to
+            || more.different_names
+            || more.different_powers
+            || more.total_mv.is_some()
+            || more.could_enchant;
         let mut found: Vec<ObjId> = Vec::new();
         let mut declined = false;
         for (filter, name, n) in &slots {
@@ -1886,7 +1895,11 @@ impl GameState {
                 if options.is_empty() {
                     break;
                 }
-                options.push(Choice::Decline);
+                // "You may search" can still be declined before anything is
+                // found.
+                if quality || name.is_some() || *filter != bare || (may && found.is_empty()) {
+                    options.push(Choice::Decline);
+                }
                 let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
                 if let Choice::Target(Target::Object(id)) = options[k] {
                     found.push(id);

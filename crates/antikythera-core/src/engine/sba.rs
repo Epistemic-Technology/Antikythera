@@ -483,6 +483,14 @@ impl GameState {
             // graveyard moves once (CR 704.3: they happen at once).
             let mut legends_gone = self.legend_rule_victims();
             legends_gone.retain(|(id, _)| !to_graveyard.contains(id));
+            // 704.5k: the world rule.
+            if self.pool.worlds {
+                for id in self.world_rule_victims() {
+                    if !to_graveyard.contains(&id) && !legends_gone.iter().any(|(l, _)| *l == id) {
+                        to_graveyard.push(id);
+                    }
+                }
+            }
             for id in tokens_gone {
                 self.remove_from_zone_list(id);
                 self.objects.remove(id);
@@ -691,6 +699,35 @@ impl GameState {
                 .stack
                 .iter()
                 .any(|s| self.objects[*s].ability.is_some_and(|a| a.source == source))
+    }
+
+    /// CR 704.5k: every world permanent but the one that has been one for
+    /// the shortest time, or all of them if that is a tie (they entered at
+    /// once).
+    #[cold]
+    #[inline(never)]
+    fn world_rule_victims(&mut self) -> Vec<ObjId> {
+        let at_once = std::mem::take(&mut self.worlds_at_once);
+        let mut worlds: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::World))
+            })
+            .collect();
+        if worlds.len() < 2 {
+            return Vec::new();
+        }
+        worlds.sort_by_key(|id| self.objects[*id].timestamp);
+        let newest = worlds[worlds.len() - 1];
+        let second = worlds[worlds.len() - 2];
+        let tie = [newest, second].iter().all(|id| at_once.contains(id));
+        if !tie {
+            worlds.pop();
+        }
+        worlds
     }
 
     /// CR 704.5j: for each player controlling two or more legendary
