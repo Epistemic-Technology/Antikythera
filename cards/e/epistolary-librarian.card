@@ -1,0 +1,7 @@
+card "Epistolary Librarian" {
+  oracle_id cb4f65b0-2841-42bf-8e18-d04a3b9f1a76
+  cost {2}{W}{U}
+  type Creature — Astartes Wizard
+  pt 3/4
+  label "Veil of Time" triggered whenever this attacks: cast free spell from hand with mana value up to count where attacking creature
+}

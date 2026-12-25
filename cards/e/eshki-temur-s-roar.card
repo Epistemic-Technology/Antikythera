@@ -1,0 +1,7 @@
+card "Eshki, Temur's Roar" {
+  oracle_id 1b162dd3-3be6-406d-bf86-f7cc9eff098d
+  cost {G}{U}{R}
+  type Legendary Creature — Human Warrior
+  pt 2/2
+  triggered whenever you cast creature spell: put 1 +1/+1 counter on this; if that spell is with power 4 or greater, draw 1 card; if that spell is with power 6 or greater, deal count equal power damage to each opponent
+}

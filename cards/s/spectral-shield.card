@@ -1,0 +1,7 @@
+card "Spectral Shield" {
+  oracle_id 37d9c065-598d-4ee3-abfc-625bd6169ff1
+  cost {1}{W}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +0/+2, has ability { untargetable by spells }
+}

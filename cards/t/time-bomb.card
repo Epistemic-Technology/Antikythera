@@ -1,0 +1,7 @@
+card "Time Bomb" {
+  oracle_id 29062094-594d-4557-9496-11a15d7e3bb0
+  cost {4}
+  type Artifact
+  triggered at beginning of your upkeep: put 1 time counter on this
+  activated {1}, {T}, sacrifice this: deal count equal time counters on this damage to each creature and each player
+}

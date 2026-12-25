@@ -1,0 +1,7 @@
+card "Animate Artifact" {
+  oracle_id 2dd7a4dc-902a-4e85-8a3b-c96a898fba86
+  cost {3}{U}
+  type Enchantment — Aura
+  enchant artifact
+  static as long as attached is noncreature permanent, enchanted: set type artifact creature, base mv
+}

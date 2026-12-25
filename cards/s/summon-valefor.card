@@ -1,0 +1,9 @@
+card "Summon: Valefor" {
+  oracle_id 67d29e56-9ca8-46bc-9ee0-20184e867ce4
+  cost {4}{U}
+  type Enchantment Creature — Saga Drake
+  pt 5/4
+  label "Sonic Wings" triggered chapter 1: each opponent chooses 1 creature with greatest mana value they control; return those creatures to hand
+  triggered chapter 2, 3, 4: tap up to one target creature and put 1 stun counter on target 1
+  keywords flying
+}

@@ -1,0 +1,7 @@
+card "Winds of Abandon" {
+  oracle_id 499a4715-6776-461b-bee4-22ed172d455e
+  cost {1}{W}
+  type Sorcery
+  spell: exile target creature you don't control; for each creature exiled this way its controller: search basic land card to battlefield tapped
+  overload {4}{W}{W}
+}

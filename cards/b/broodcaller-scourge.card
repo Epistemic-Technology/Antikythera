@@ -1,0 +1,8 @@
+card "Broodcaller Scourge" {
+  oracle_id 16aa790a-8f7c-401c-9d43-dc9440a6f585
+  cost {5}{G}{G}
+  type Creature — Dragon
+  pt 5/7
+  keywords flying
+  triggered whenever one or more Dragon you control deal combat damage to a player: you may put permanent card with mana value at most count equal damage dealt from hand onto battlefield
+}

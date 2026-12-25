@@ -9079,6 +9079,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
         CountExpr::ThatExcess => "that excess".to_string(),
+        CountExpr::ThatLife => "that life".to_string(),
         CountExpr::TriggerAmountTo { those: false } => "damage it dealt to that player".to_string(),
         CountExpr::TriggerAmountTo { those: true } => {
             "damage those creatures dealt to that player".to_string()
@@ -9576,6 +9577,8 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::RevealedName
                 | crate::ast::SameRef::TriggeringTotalPt
                 | crate::ast::SameRef::OtherPlayerSharesType
+                // `target creature with lesser power card from ...`.
+                | crate::ast::SameRef::LesserPower
         )
     );
     let named = match f.same {

@@ -1,0 +1,14 @@
+card "Inspired Skypainter // Maestro's Gift" {
+  oracle_id d751580b-bb72-4d1d-be27-d0410f883b2a
+  layout prepare
+  cost {U}{R}
+  type Creature — Lizard Wizard
+  pt 2/2
+  keywords flying
+  triggered whenever this enters and whenever one or more token creature you control deal combat damage to a player: this becomes prepared
+  face "Maestro's Gift" {
+    cost {3}{U}{R}
+    type Sorcery
+    spell: create token copy of target creature you control; that token gains haste until end of turn
+  }
+}

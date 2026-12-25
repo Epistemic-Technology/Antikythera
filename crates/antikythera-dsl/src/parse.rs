@@ -30450,6 +30450,9 @@ impl P {
         ]) {
             return Ok(CountExpr::TriggerAmountTo { those: true });
         }
+        if self.eat_words(&["that", "life"]) {
+            return Ok(CountExpr::ThatLife);
+        }
         if self.eat_words(&["that", "excess"]) {
             return Ok(CountExpr::ThatExcess);
         }

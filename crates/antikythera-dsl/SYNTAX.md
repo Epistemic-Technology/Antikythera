@@ -10250,3 +10250,19 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | DSL | Meaning |
 |---|---|
 | `wording <words>` | A header line: one phrase of this card's text is printed in other words of the same meaning, a row of the table `ROWS` in `wording.rs` (`wording the token`, `wording sacrifices one`, `wording that player pays`). Rows apply in the order written, each to the whole text of its block. One whose phrase isn't in the text prints `[unused wording: ...]`, so the card fails the gate. Wording only: write the effects first in forms that mean what the card says, and add a row only for the noun or order that is left. A difference in meaning (another player, "target", "may", when a number is counted) needs a form, not a row. |
+## One card's own wording
+
+Some cards say in words of their own what the statements above already mean
+("Exile all creatures and graveyards." for `exile all creatures; exile all
+graveyards`). `src/printed.rs` lists them: for a card (or face) by name, the
+sentence its statements print and the Oracle sentence that replaces it.
+Nothing about how the card plays comes from the table, so both sides have to
+mean the same. If the plain side leaves something out, or says more, the card
+needs a form instead. A wording that three or more cards share belongs in the
+renderer. `tests/printed.rs` fails when a row no longer changes anything.
+
+| Form | Prints |
+| --- | --- |
+| `count where that life` | "the amount of life you gained", in a trigger on gaining life: the triggering event's amount (Field-Tested Frying Pan). |
+| `spells unowned you cast cost {1} less` | "Spells you cast but don't own cost {1} less to cast." (Gonti, Canny Acquisitor). |
+| `each other player may search land card to battlefield then` | "Then each player who searched their library this way shuffles." is printed for each opponent, each player and each other player, and for a card put into a hand or onto the battlefield (Hired Giant, Noble Benefactor). |

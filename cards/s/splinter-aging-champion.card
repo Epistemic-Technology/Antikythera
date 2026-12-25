@@ -1,0 +1,8 @@
+card "Splinter, Aging Champion" {
+  oracle_id 45a87131-ae8a-4e6d-9ac0-e52b4795691b
+  cost {2}{W}
+  type Legendary Creature — Mutant Ninja Rat
+  pt 2/2
+  triggered when this enters: destroy up to one target tapped creature
+  triggered when this leaves the battlefield: you and target opponent each draw 1 card
+}

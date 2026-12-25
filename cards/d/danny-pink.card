@@ -1,0 +1,8 @@
+card "Danny Pink" {
+  oracle_id 92cda790-7907-47d1-8e5a-d3364c1e881f
+  cost {3}{U}
+  type Legendary Creature — Human Soldier Advisor
+  pt 4/3
+  mentor
+  static plural creature you control: has ability { triggered whenever one or more counters put on this if first time counters this turn: draw 1 card }
+}

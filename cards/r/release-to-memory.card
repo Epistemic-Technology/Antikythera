@@ -1,0 +1,6 @@
+card "Release to Memory" {
+  oracle_id 3ae456e4-cb35-47be-b654-051e288622fe
+  cost {3}{W}
+  type Instant
+  spell: exile graveyard of target opponent; create count foreach creature card exiled this way "1/1 colorless Spirit creature"
+}

@@ -1,0 +1,9 @@
+card "Evereth, Viceroy of Plunder" {
+  oracle_id 55b8c81b-f26b-4ae1-94ba-30b19e6a944e
+  cost {2}{B}
+  type Legendary Creature — Vampire Soldier
+  pt 2/2
+  keywords flying
+  activated sacrifice other creature or artifact, sorcery: put 1 +1/+1 counter on this; if the sacrificed permanent was Treasure, this gains lifelink until end of turn
+  triggered when this dies: you may pay {1}{B/R}; when you do, deal count equal power damage to each opponent
+}

@@ -1,0 +1,8 @@
+card "Yuna, Grand Summoner" {
+  oracle_id ba72d4a9-6f36-4796-bd71-2342fa9b4a30
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Cleric
+  pt 1/5
+  label "Grand Summon" activated {T}: add any; delayed this: when next you cast creature spell this turn, that spell enters with 2 additional +1/+1 counters
+  triggered whenever another permanent you control dies if it had counters: you may put count equal counters on it +1/+1 counters on target creature
+}

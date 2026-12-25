@@ -1,0 +1,7 @@
+card "Pollen Remedy" {
+  oracle_id ff52f955-98de-4f12-9ec7-f1d73e3edae9
+  cost {W}
+  type Instant
+  kicker sacrifice land
+  spell: prevent next 3 damage this turn to any number of targets; if kicked, prevent next 6 damage this turn to any number of targets instead
+}

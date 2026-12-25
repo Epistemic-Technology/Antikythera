@@ -1,0 +1,9 @@
+card "Shilgengar, Sire of Famine" {
+  oracle_id 71ac4d8c-5b58-4ea8-996b-f0289717c4bb
+  cost {3}{B}{B}
+  type Legendary Creature — Elder Demon
+  pt 6/6
+  keywords flying
+  activated sacrifice other creature: create 1 "Blood"; if the sacrificed permanent was Angel, create count equal toughness of the sacrificed creature "Blood" instead
+  activated {W/B}{W/B}{W/B}, sacrifice 6 Blood: return each creature card from your graveyard to battlefield; put 1 finality counter on those creatures; those creatures become Vampire in addition indefinitely
+}

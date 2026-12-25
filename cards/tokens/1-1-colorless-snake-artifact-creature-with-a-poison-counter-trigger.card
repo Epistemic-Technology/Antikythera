@@ -1,0 +1,7 @@
+token "1/1 colorless Snake artifact creature with a poison counter trigger" {
+  name "Snake"
+  type Artifact Creature — Snake
+  pt 1/1
+  color
+  triggered whenever this deals damage to player: that player gets 1 poison counters
+}

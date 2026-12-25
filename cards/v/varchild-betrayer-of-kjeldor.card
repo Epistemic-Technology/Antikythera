@@ -1,0 +1,10 @@
+card "Varchild, Betrayer of Kjeldor" {
+  oracle_id 26ae37ab-91f8-4113-beb0-1154f9b62d28
+  cost {2}{R}
+  type Legendary Creature — Human Knight
+  pt 3/3
+  triggered whenever this deals combat damage to a player: that player creates that much "1/1 red Survivor creature"
+  static plural Survivor your opponents control: has can't block
+  ban attacking you or planeswalkers Survivor your opponents control
+  triggered when this leaves the battlefield: gain control of all Survivor indefinitely
+}

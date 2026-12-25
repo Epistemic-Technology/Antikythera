@@ -1,0 +1,8 @@
+card "Borborygmos and Fblthp" {
+  oracle_id 22d9eef5-0f86-4d1a-bde0-65b990d4be75
+  cost {2}{G}{U}{R}
+  type Legendary Creature — Cyclops Homunculus
+  pt 6/5
+  triggered whenever this enters or attacks: draw 1 card, then you may discard any number land cards chosen; when you discard one or more land card this way, deal 2 times that much damage to target creature
+  activated {1}{U}: put this into library 3 from top
+}

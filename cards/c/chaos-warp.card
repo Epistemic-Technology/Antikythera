@@ -1,0 +1,6 @@
+card "Chaos Warp" {
+  oracle_id 07a0cba9-8768-4fd9-a3d5-b0f83b4bf8e8
+  cost {2}{R}
+  type Instant
+  spell: owner of target permanent shuffles it into library; then that player reveals top card; if that card is permanent card, that player puts that card onto battlefield
+}
