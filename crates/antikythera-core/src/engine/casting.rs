@@ -10986,6 +10986,13 @@ impl GameState {
                 })
                 .collect(),
         };
+        // "When you cast this spell, copy it X times" (Photon Blast
+        // Barrage): X is the spell's. Any other X is this ability's own
+        // (Gogo, Master of Mimicry; CR 107.3a, 107.3k).
+        let own_x = matches!(
+            what,
+            Recipient::Source | Recipient::TriggeringObject | Recipient::SameObject
+        );
         let x = except.then(|| self.resolving_def(ctx));
         // "The copy gains haste": not part of what it copies (CR 707.2).
         let (x, gained) = if gains { (None, x) } else { (x, None) };
@@ -10993,8 +11000,7 @@ impl GameState {
         // spells copied and their copies (`Recipient::ThoseSpells`).
         let mut those: Vec<ObjId> = spells.to_vec();
         for spell in spells {
-            // "Copy it X times": the copied spell's X.
-            let n = if times == crate::card::Num::X {
+            let n = if own_x && times == crate::card::Num::X {
                 self.x_chosen(spell).unwrap_or(ctx.x)
             } else {
                 self.eval_num(times, ctx)
