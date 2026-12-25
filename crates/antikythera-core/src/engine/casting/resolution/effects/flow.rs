@@ -871,6 +871,52 @@ impl GameState {
         kinds.get(i).copied()
     }
 
+    /// The permanents chosen for a `ChooseAct` that takes them off the
+    /// battlefield, all at once.
+    fn leave_together(
+        &mut self,
+        ctx: &mut EffectCtx,
+        act: crate::card::ChooseAct,
+        leaving: &[ObjId],
+    ) {
+        use crate::card::ChooseAct;
+        // CR 610.3a: the source has already left: nothing is exiled.
+        if matches!(act, ChooseAct::ExileUntil { .. })
+            && on_battlefield(self, Target::Object(ctx.source)).is_none()
+        {
+            return;
+        }
+        let together = self.begin_together(leaving.len());
+        for &id in leaving {
+            if on_battlefield(self, Target::Object(id)).is_none() {
+                continue;
+            }
+            match act {
+                ChooseAct::Sacrifice => self.sacrifice(id),
+                ChooseAct::Destroy => {
+                    self.destroy(id);
+                }
+                ChooseAct::Bounce => {
+                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
+                }
+                ChooseAct::PermanentToTop => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, true));
+                }
+                ChooseAct::Exile => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
+                }
+                _ => {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    ctx.created = Some(new);
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(ctx.source, new, true);
+                    }
+                }
+            }
+        }
+        self.end_together(together);
+    }
+
     /// `Effect::ChooseAct`: the controller chooses `n` candidates (up to
     /// `n` with `up_to`) and each is acted on; returns how many were.
     /// Without `up_to`, nothing happens unless all `n` can be chosen.
@@ -924,6 +970,9 @@ impl GameState {
         let mut done = 0;
         let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut returning: Vec<ObjId> = Vec::new();
+        // Permanents that leave the battlefield: all chosen first, then they
+        // leave at once (CR 603.10a).
+        let mut leaving: SmallVec<[ObjId; 4]> = SmallVec::new();
         // "with total mana value 4 or less": what is left of the bound.
         let mut budget = match act {
             ChooseAct::GraveyardToBattlefield {
@@ -1060,10 +1109,12 @@ impl GameState {
                     }
                 }
                 ChooseAct::Transform => self.transform_by_effect(id),
-                ChooseAct::Sacrifice => self.sacrifice(id),
-                ChooseAct::Destroy => {
-                    self.destroy(id);
-                }
+                ChooseAct::Sacrifice
+                | ChooseAct::Destroy
+                | ChooseAct::Exile
+                | ChooseAct::ExileUntil { .. }
+                | ChooseAct::Bounce
+                | ChooseAct::PermanentToTop => leaving.push(id),
                 ChooseAct::UnattachFromYours => {
                     if let Some(from) = self.objects[id].attached_to.take() {
                         self.cbump();
@@ -1113,7 +1164,7 @@ impl GameState {
                 ChooseAct::HandToBottom => {
                     self.move_object(id, Zone::Library, false);
                 }
-                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop | ChooseAct::PermanentToTop => {
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     ctx.created = Some(self.move_object(id, Zone::Library, true));
                 }
                 ChooseAct::GraveyardToBottom | ChooseAct::GraveyardShuffle => {
@@ -1131,26 +1182,7 @@ impl GameState {
                 | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
                 }
-                ChooseAct::Exile => {
-                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
-                }
-                ChooseAct::ExileUntil { .. } => {
-                    // CR 610.3a: the source has already left: nothing is
-                    // exiled.
-                    if self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let new = self.move_object(id, Zone::Exile, true);
-                        ctx.created = Some(new);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(ctx.source, new, true);
-                        }
-                    }
-                }
-                ChooseAct::Bounce
-                | ChooseAct::ExileToHand
+                ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
                 | ChooseAct::ReturnFromGraveyardOpponentChooses
                 | ChooseAct::ReturnRandomFromGraveyard
@@ -1237,6 +1269,7 @@ impl GameState {
             }
             done += 1;
         }
+        self.leave_together(ctx, act, &leaving);
         if let ChooseAct::GraveyardToBattlefield {
             tapped, counter, ..
         } = act

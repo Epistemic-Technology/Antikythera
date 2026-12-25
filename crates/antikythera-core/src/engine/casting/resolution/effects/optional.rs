@@ -1298,9 +1298,11 @@ impl GameState {
                     picks.push(*id);
                 }
             }
+            let together = self.begin_together(picks.len());
             for id in picks {
                 self.sacrifice(id);
             }
+            self.end_together(together);
         }
         // Collect evidence, blight and the like.
         let rest = Cost {
