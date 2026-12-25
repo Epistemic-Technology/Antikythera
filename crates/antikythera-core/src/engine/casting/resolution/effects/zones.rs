@@ -25,7 +25,25 @@ impl GameState {
             return;
         }
         let ts = self.recipients(ctx, what);
-        let ts = self.with_merged_siblings(&ctx.targets, ts);
+        let mut ts = self.with_merged_siblings(&ctx.targets, ts);
+        // "Return ... target card from your graveyard to your hand": not
+        // if this resolution has already put that card onto the
+        // battlefield, chosen for both targets (Badlands Revival; CR
+        // 115.3, 400.7).
+        if let Recipient::Target(i) = what
+            && let Some(Target::Object(was)) = ctx.targets.get(i)
+            && self
+                .lki
+                .get(was)
+                .is_some_and(|l| l.object.zone == Zone::Graveyard)
+        {
+            ts.retain(|t| {
+                !matches!(*t, Target::Object(id) if self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield))
+            });
+        }
         let together = self.begin_together(ts.len());
         let mut returned = 0u32;
         for t in ts {

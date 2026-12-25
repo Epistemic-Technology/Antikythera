@@ -1,0 +1,23 @@
+# CR 115.3: the same card may be both targets. "Return ... from your graveyard to
+# your hand" doesn't find it on the battlefield (CR 400.7, 608.2c).
+
+scenario "Badlands Revival: one creature card for both targets goes to the battlefield" {
+  battlefield A: 3 "Swamp", 2 "Forest"
+  hand A: "Badlands Revival"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Badlands Revival" targeting "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+  assert graveyard A contains "Badlands Revival"
+}
+
+scenario "Badlands Revival: two cards" {
+  battlefield A: 3 "Swamp", 2 "Forest"
+  hand A: "Badlands Revival"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Badlands Revival" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}

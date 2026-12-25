@@ -55,14 +55,20 @@ impl GameState {
                 // the one card milled is "that card".
                 let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
                 self.mill(p, n);
+                ctx.milled.clear();
                 if n == 1
-                    && let Some(m) = self
-                        .this_way
-                        .as_ref()
-                        .and_then(|l| l.moved.get(before..)?.iter().rfind(|m| m.milled))
-                    && m.is(crate::card::ThisWay::Milled)
+                    && let Some(log) = self.this_way.as_ref()
                 {
-                    ctx.created = Some(m.new);
+                    ctx.milled.extend(
+                        log.moved
+                            .iter()
+                            .skip(before)
+                            .filter(|m| m.is(crate::card::ThisWay::Milled))
+                            .map(|m| m.new),
+                    );
+                    if let Some(last) = ctx.milled.last() {
+                        ctx.created = Some(*last);
+                    }
                 }
             }
         }
@@ -2462,6 +2468,9 @@ impl GameState {
                 }
             }
         }
+        // Which piles every player has seen, and who else has seen both.
+        let mut open = [false, false];
+        let mut seen = 0u8;
         let (first, second) = if form == PileForm::TwoFaceDown {
             // The first three exiled are one pile, the next three the other;
             // their controller turns a pile of their choice face up.
@@ -2473,6 +2482,7 @@ impl GameState {
                 vec![Choice::Mode(0), Choice::Mode(1)],
             );
             let up = if k == 0 { &cards } else { &second };
+            open[k.min(1)] = true;
             for id in up.clone() {
                 if let Some(o) = self.objects.get_mut(id) {
                     o.marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
@@ -2487,6 +2497,8 @@ impl GameState {
             let public =
                 reveal || matches!(form, PileForm::ExiledToBattlefield | PileForm::PlayFree);
             let bits = 1u8 << separator.index().min(7);
+            open = [public, public || face_down];
+            seen = bits;
             for id in &cards {
                 if public {
                     self.reveal_in_library(*id);
@@ -2536,10 +2548,15 @@ impl GameState {
         } else {
             (second, first)
         };
+        // They saw which cards those are, and which pile goes to the hand
+        // (CR 701.20a).
+        if open[k.min(1)] {
+            seen = u8::MAX;
+        }
         match form {
             PileForm::HandGraveyard | PileForm::TwoFaceDown => {
                 for id in chosen {
-                    self.move_object(id, Zone::Hand, false);
+                    self.move_to_hand_seen(id, seen);
                 }
                 for id in rest {
                     self.move_object(id, Zone::Graveyard, false);
@@ -2562,13 +2579,13 @@ impl GameState {
                     };
                     let pick = chosen[k.min(chosen.len() - 1)];
                     others.extend(chosen.iter().copied().filter(|id| *id != pick));
-                    self.move_object(pick, Zone::Hand, false);
+                    self.move_to_hand_seen(pick, seen);
                 }
                 self.put_on_bottom_in_order(me, others);
             }
             PileForm::HandBottom => {
                 for id in chosen {
-                    self.move_object(id, Zone::Hand, false);
+                    self.move_to_hand_seen(id, seen);
                 }
                 self.put_on_bottom_in_order(me, rest);
             }
@@ -2616,6 +2633,17 @@ impl GameState {
                     }
                 }
             }
+        }
+    }
+
+    /// Put `id` into its owner's hand, where the players `seen` (a bit
+    /// each) know it.
+    fn move_to_hand_seen(&mut self, id: ObjId, seen: u8) {
+        let new = self.move_object(id, Zone::Hand, false);
+        if let Some(o) = self.objects.get_mut(new)
+            && o.zone == Zone::Hand
+        {
+            o.revealed |= seen;
         }
     }
 

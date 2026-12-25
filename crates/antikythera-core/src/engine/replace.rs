@@ -3907,6 +3907,7 @@ impl GameState {
                     && t.zone == Zone::Battlefield
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
+                    let def = self.undesignated_def(def, Some(self.objects[obj].def));
                     self.emit(Event::Replaced { by: c.def });
                     let s = &mut self.objects[obj];
                     s.def = def;

@@ -171,7 +171,7 @@ impl GameState {
                     }
                     return;
                 }
-                let x = self.except_card(ctx.source);
+                let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 for c in shown {
                     self.token_copies(ctx, c, me, x);
@@ -185,7 +185,7 @@ impl GameState {
                     .copied()
                     .filter(|c| self.card_chars(*c).is_creature())
                     .collect();
-                let x = self.except_card(ctx.source);
+                let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 for c in cards {
                     self.token_copies(ctx, c, me, x);
@@ -541,7 +541,7 @@ impl GameState {
                 if !self.is_in(card, Zone::Exile) {
                     return;
                 }
-                let x = self.except_card(ctx.source);
+                let x = self.except_card(ctx);
                 ctx.created_tokens.clear();
                 // As it last existed on the battlefield (its rulings).
                 self.token_copies(ctx, died, me, x);

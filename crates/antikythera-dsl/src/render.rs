@@ -31673,6 +31673,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             )
         }
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
+        ThisWayWording::ThatCreatureIs => format!("that creature is {what}"),
         // "If it's an Equipment" (The Invincible Iron Man).
         // "If it's legendary" (Ellywick Tumblestrum): a supertype alone is
         // an adjective.

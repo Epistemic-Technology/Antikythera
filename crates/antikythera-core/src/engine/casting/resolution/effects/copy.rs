@@ -22,11 +22,7 @@ impl GameState {
     ) {
         use crate::card::CopyUntil;
         // The exceptions are the source card's (`except` block).
-        let x = if except {
-            self.except_card(ctx.source)
-        } else {
-            None
-        };
+        let x = if except { self.except_card(ctx) } else { None };
         let copiers: SmallVec<[ObjId; 4]> = match who {
             None => self
                 .current_object(ctx.source)
@@ -58,6 +54,7 @@ impl GameState {
         {
             let (def, ex, sized) = (l.object.def, x.or(l.object.except), l.object.sized);
             for id in copiers {
+                let def = self.undesignated_def(def, Some(self.objects[id].def));
                 self.set_copy_def(id, def, ex, sized);
                 self.emit(Event::BecameCopy { obj: id, of: def });
             }
@@ -124,6 +121,7 @@ impl GameState {
             match (of_obj, left) {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
                 (None, Some((d, ex, sz))) => {
+                    let d = self.undesignated_def(d, Some(def));
                     self.set_copy_def(id, d, x.or(ex), sz);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }

@@ -2349,6 +2349,7 @@ impl GameState {
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
+        let def = self.undesignated_def(def, None);
         // CR 303.4f: a token copy of an Aura enters attached to an object
         // or player its controller chooses that it could enchant (Yenna,
         // Redtooth Regent's ruling); with none, it isn't created (CR
@@ -2616,7 +2617,7 @@ impl GameState {
             let o = &self.objects[of];
             (o.def, except.or(o.except), o.sized)
         };
-        let def = self.room_copy_def(def, self.objects[id].def);
+        let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
@@ -2624,23 +2625,32 @@ impl GameState {
         self.emit(Event::BecameCopy { obj: id, of: def });
     }
 
-    /// CR 709.5b-d: a copy of a Room has both its halves but not its
-    /// unlocked designations, which stay with the permanent: the copy is
-    /// unlocked as `own` (what the copying object was) is, a non-Room
-    /// with neither door unlocked.
-    pub(super) fn room_copy_def(&self, def: CardRef, own: CardRef) -> CardRef {
-        let Some(d) = self.pool.get(def).doors.as_deref() else {
+    /// What an object copying `def` becomes, without the designations that
+    /// aren't copiable and that a definition here stands for; those of
+    /// `own`, what the copying object was, stay with it (`None` for a new
+    /// token). CR 709.5b-d: a copy of a Room has both its halves but not
+    /// its unlocked doors. CR 716.2, 719.3: a copy of a Class is level 1
+    /// and a copy of a Case isn't solved, but a solved Case that becomes a
+    /// copy of another Case stays solved.
+    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+        let d = self.pool.get(def);
+        if !d.stages.is_empty() {
+            let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
+            let at = own
+                .filter(|o| kind(*o) == kind(def))
+                .and_then(|o| self.pool.get(o).stages.iter().position(|s| *s == o))
+                .unwrap_or(0);
+            return d.stages[at.min(d.stages.len() - 1)];
+        }
+        let Some(d) = d.doors.as_deref() else {
             return def;
         };
         if def == d.root {
             return def;
         }
-        let unlocked = self
-            .pool
-            .get(own)
-            .doors
-            .as_deref()
-            .map_or([false, false], |o| o.unlocked(own));
+        let unlocked = own
+            .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
+            .unwrap_or([false, false]);
         d.def_for(unlocked)
     }
 
@@ -2699,12 +2709,24 @@ impl GameState {
         let any = !ending.is_empty();
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
-            if self
+            // A copy of a Class or Case may have gained a level or been
+            // solved since, and keeps that.
+            let now = self
                 .objects
                 .get(t.obj)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.def == t.copied)
-            {
-                self.set_copy_def(t.obj, t.def, t.except, t.sized);
+                .filter(|o| {
+                    o.zone == Zone::Battlefield
+                        && (o.def == t.copied || self.pool.get(t.copied).stages.contains(&o.def))
+                })
+                .map(|o| o.def);
+            if let Some(now) = now {
+                let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
+                let def = if !staged(now) || !staged(t.def) {
+                    t.def
+                } else {
+                    self.undesignated_def(t.def, Some(now))
+                };
+                self.set_copy_def(t.obj, def, t.except, t.sized);
             }
         }
         any
@@ -3020,7 +3042,15 @@ impl GameState {
 
     fn draw_now(&mut self, p: PlayerId) {
         if let Some(top) = self.player(p).library.last().copied() {
+            // CR 701.20a: whoever had seen the top card (Delver of Secrets
+            // revealed it) knows it in the hand it goes to.
+            let seen = self.objects[top].revealed;
             let new = self.move_object(top, Zone::Hand, false);
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Hand
+            {
+                o.revealed |= seen;
+            }
             self.log_event(TurnEvent::Drew, p, 1);
             // CR 702.94a: the first card drawn this turn, with miracle, is
             // revealed (always: revealing costs nothing), and its trigger

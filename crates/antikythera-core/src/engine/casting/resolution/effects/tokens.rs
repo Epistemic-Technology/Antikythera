@@ -415,7 +415,7 @@ impl GameState {
         };
         let x = except_from.or_else(|| {
             except.then(|| {
-                self.except_card(ctx.source)
+                self.except_card(ctx)
                     .expect("a resolving spell or its last known information exists")
             })
         });
