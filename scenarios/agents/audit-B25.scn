@@ -1257,6 +1257,7 @@ scenario "bloated contaminator proliferates its own poison" {
   battlefield A: "Bloated Contaminator", "Grizzly Bears" with 1 +1/+1
   turn 1 A: attack "Bloated Contaminator"
   answer A: "Grizzly Bears"
+  answer A: "player B"
   run_to turn 1 postcombat_main
   assert life B 16
   assert poison B 2
