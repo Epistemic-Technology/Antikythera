@@ -284,6 +284,9 @@ pub enum Choice {
     /// Cast a card from hand without paying its mana cost, by a static
     /// permission (`AbilityDef::CastFree`: Omniscience).
     CastFree(ObjId),
+    /// The same as a prototyped spell (CR 702.160a, 718.3): prototype isn't
+    /// an alternative cost.
+    CastFreePrototyped(ObjId),
     /// Cast a card from hand for its sneak cost (CR 702.190a); the
     /// unblocked attacker to return is chosen with the costs.
     CastSneak(ObjId),
@@ -364,6 +367,7 @@ impl Choice {
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastFree(id)
+            | Choice::CastFreePrototyped(id)
             | Choice::CastSneak(id)
             | Choice::CastImpending(id)
             | Choice::CastWebSlinging(id)
@@ -501,6 +505,9 @@ impl Choice {
                 format!("cast {} for the flashback cost given to it", name(id))
             }
             Choice::CastFree(id) => format!("cast {} without paying its mana cost", name(id)),
+            Choice::CastFreePrototyped(id) => {
+                format!("cast {} prototyped without paying its mana cost", name(id))
+            }
             Choice::CastSneak(id) => format!("cast {} for its sneak cost", name(id)),
             Choice::CastImpending(id) => format!("cast {} for its impending cost", name(id)),
             Choice::CastWebSlinging(id) => {

@@ -3202,11 +3202,14 @@ impl Runner {
                     } else if *free {
                         // "... from your hand or the top of your library"
                         // (One with the Multiverse).
-                        match self.in_hand(a.line, whose, name) {
-                            Err(_) if self.top_of_library(whose, name).is_some() => {
-                                Choice::CastFree(self.top_of_library(whose, name).expect("checked"))
-                            }
-                            r => Choice::CastFree(r?),
+                        let id = match self.in_hand(a.line, whose, name) {
+                            Err(e) => self.top_of_library(whose, name).ok_or(e)?,
+                            Ok(id) => id,
+                        };
+                        if *alternative {
+                            Choice::CastFreePrototyped(id)
+                        } else {
+                            Choice::CastFree(id)
                         }
                     } else if *sneaked && *from_graveyard {
                         // "You may cast creature spells from your graveyard
@@ -3378,6 +3381,7 @@ impl Runner {
             | Choice::CastDash(id)
             | Choice::CastWarp(id)
             | Choice::CastFree(id)
+            | Choice::CastFreePrototyped(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastSneak(id)
@@ -3414,6 +3418,7 @@ impl Runner {
                                     | Choice::CastDash(x)
                                     | Choice::CastWarp(x)
                                     | Choice::CastFree(x)
+                                    | Choice::CastFreePrototyped(x)
                                     | Choice::CastPermitted(x)
                                     | Choice::CastFlashback(x)
                                     | Choice::CastImpending(x)
@@ -6027,6 +6032,9 @@ impl Runner {
                 )
             }
             Choice::CastFree(id) => format!("cast {} free", self.describe_ids(&[*id])),
+            Choice::CastFreePrototyped(id) => {
+                format!("cast {} free prototyped", self.describe_ids(&[*id]))
+            }
             Choice::CastSneak(id) => format!("cast {} sneaked", self.describe_ids(&[*id])),
             Choice::CastImpending(id) => {
                 format!("cast {} impending", self.describe_ids(&[*id]))

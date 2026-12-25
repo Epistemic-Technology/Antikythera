@@ -1,0 +1,68 @@
+# CR 108.2b, 111.6: a token put into a graveyard isn't a card, so "whenever
+# ... card is put into a graveyard from anywhere" doesn't see it.
+
+scenario "Dennick, Pious Apparition: a dying token isn't a creature card" {
+  battlefield A: 2 "Plains", 2 "Island", "Mountain"
+  battlefield B: "Soldier"
+  graveyard A: "Dennick, Pious Apprentice"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Dennick, Pious Apparition: a dying creature card is one" {
+  battlefield A: 2 "Plains", 2 "Island", "Mountain"
+  battlefield B: "Goblin Piker"
+  graveyard A: "Dennick, Pious Apprentice"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dennick, Pious Apprentice" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Clue"
+}
+
+scenario "token in a graveyard: Robot Domination" {
+  battlefield A: "Robot Domination", "Soldier", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "token in a graveyard: Voracious Brood" {
+  battlefield A: "Voracious Brood", "Soldier", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Brood" +1/+1 0
+}
+
+scenario "token in a graveyard: Profane Memento" {
+  battlefield A: "Profane Memento", "Mountain"
+  battlefield B: "Soldier"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "token in a graveyard: Vulturous Zombie" {
+  battlefield A: "Vulturous Zombie", "Mountain"
+  battlefield B: "Soldier"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert counters "Vulturous Zombie" +1/+1 0
+}

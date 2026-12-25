@@ -199,6 +199,7 @@ impl Effect {
                     | F::NAMES_BATCH.when(matches!(
                         what,
                         crate::card::Procedure::ExileOneDiscardedCast
+                            | crate::card::Procedure::MayReturnOneOfThem
                     ))
             }
             // A question in some forms only. "look at the top nine cards
@@ -550,6 +551,7 @@ impl Effect {
             | Effect::CrossReveal { .. }
             | Effect::Pay { .. }
             | Effect::Reflexive(..)
+            | Effect::ReflexiveTokens { .. }
             | Effect::OnExiledReturn(..)
             | Effect::SetBasePt { .. }
             | Effect::SetBasePtVar { .. }
@@ -842,7 +844,7 @@ impl CardPool {
             names_granter: a.sacrifices_granter()
                 || facts.has(EffectFacts::NAMES_GRANTER)
                 || effects.iter().any(|e| {
-                    matches!(e, Effect::Reflexive(r)
+                    matches!(e, Effect::Reflexive(r) | Effect::ReflexiveTokens { ability: r, .. }
                         if self.names_granter.get(r.0 as usize).copied().unwrap_or(false))
                 }),
             keeps_batch: facts.has(EffectFacts::NAMES_BATCH),
@@ -1950,7 +1952,17 @@ impl CardPool {
             )
         });
         let may_replacements = def.abilities.iter().any(|a| match a {
-            AbilityDef::Replacement(r) => r.may,
+            // Wheel of Sun and Moon asks for the order of several cards.
+            AbilityDef::Replacement(r) => {
+                r.may
+                    || matches!(
+                        r.replaces,
+                        Replaces::ToGraveyard {
+                            enchanted: true,
+                            ..
+                        }
+                    )
+            }
             // "Each Sliver has 'If this permanent would be put into a
             // graveyard, you may put it on top of its owner's library
             // instead.'" (Pulmonic Sliver): a granted one asks too.

@@ -1,0 +1,6 @@
+card "Warrior's Oath" {
+  oracle_id 574044cf-2e2f-4b5c-b4d1-cf05ba814ab2
+  cost {R}{R}
+  type Sorcery
+  spell: you take extra turn; delayed this: at beginning of that turn's end step, you lose game
+}

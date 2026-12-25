@@ -1857,6 +1857,18 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
+        StaticCondition::MostCommonColor(color) => {
+            let mut n = [0u32; 5];
+            for id in &state.battlefield {
+                if let Some(i) = work.index.get(id) {
+                    for (k, c) in crate::mana::Color::ALL.iter().enumerate() {
+                        n[k] += u32::from(chars[*i].colors.contains(*c));
+                    }
+                }
+            }
+            let own = n[*color as usize];
+            own > 0 && n.iter().all(|k| *k <= own)
+        }
         StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
         StaticCondition::SourceNotOwned => state
             .objects

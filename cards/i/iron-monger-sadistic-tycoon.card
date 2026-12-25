@@ -1,0 +1,8 @@
+card "Iron Monger, Sadistic Tycoon" {
+  oracle_id 7324d8c0-3a30-452b-b05d-ec7b6a98666c
+  cost {2}{B}
+  type Legendary Artifact Creature — Human Villain
+  pt 2/2
+  keywords flying
+  triggered whenever a creature you control connives: put 1 +1/+1 counter on each Villain you control
+}
