@@ -4413,6 +4413,12 @@ impl GameState {
     #[inline(never)]
     fn discard_this_triggers(&mut self, p: PlayerId, card: ObjId, def: CardRef) {
         let by_opponent = self.discard_by_opponent(p);
+        // Who controls the spell or ability making the discard.
+        let causer = self
+            .stack
+            .last()
+            .and_then(|s| self.objects.get(*s))
+            .map(|o| o.controller);
         let abilities: SmallVec<[crate::card::AbilityId; 2]> = self
             .pool
             .get(def)
@@ -4429,6 +4435,16 @@ impl GameState {
             })
             .collect();
         for ability in abilities {
+            // "that player loses 5 life" (Psychic Purge): the opponent
+            // whose spell or ability it was, not the one who discarded.
+            let trigger_player = match self.pool.ability(ability) {
+                crate::card::AbilityDef::Triggered(t)
+                    if t.trigger == crate::card::TriggerSpec::DiscardedByOpponent =>
+                {
+                    causer
+                }
+                _ => Some(p),
+            };
             let timestamp = self.tick();
             self.pending_triggers.push(crate::state::PendingTrigger {
                 trigger_other: None,
@@ -4438,7 +4454,7 @@ impl GameState {
                     source: card,
                     def,
                     trigger_obj: Some(card),
-                    trigger_player: Some(p),
+                    trigger_player,
                     trigger_amount: 0,
                 },
                 timestamp,

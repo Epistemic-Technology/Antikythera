@@ -179,3 +179,41 @@ scenario "Opal Avenger: cast at 10 life" {
   run_to turn 3 postcombat_main
   assert life B 17
 }
+
+# ---- "that player" of a discard an opponent caused (CR 701.9b) ----
+
+scenario "Psychic Purge: discarded to an opponent's spell" {
+  battlefield B: 3 "Swamp"
+  hand A: "Psychic Purge", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Psychic Purge"
+  assert life B 15
+  assert life A 20
+}
+
+scenario "Psychic Purge: discarded to an opponent's ability" {
+  battlefield B: "Hypnotic Specter"
+  hand A: "Psychic Purge"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hypnotic Specter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Psychic Purge"
+  assert life B 15
+  assert life A 18
+}
+
+# The sister cards' "you" is still the one who discarded.
+scenario "Ajani's Last Stand: the player who discarded it gets the Avatar" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Ajani's Last Stand", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Avatar"
+  assert battlefield B lacks "Avatar"
+}
