@@ -82,3 +82,37 @@ scenario "Kinzu: a creature card already gone from the graveyard can't be exiled
   run_to turn 1 postcombat_main
   assert life A 20
 }
+
+scenario "Sokenzan Smelter: one Treasure can't pay {1} and be sacrificed too" {
+  # The payment comes first (CR 608.2c), so the Treasure that made the mana
+  # isn't there to sacrifice: it can't all be done.
+  battlefield A: "Sokenzan Smelter", 1 "Treasure"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert battlefield A lacks "Construct"
+}
+
+scenario "Sokenzan Smelter: with a Mountain too, the land pays and the Treasure is sacrificed" {
+  battlefield A: "Sokenzan Smelter", 1 "Treasure", "Mountain"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Construct"
+  assert tapped "Mountain"
+}
+
+scenario "Sokenzan Smelter: one of two Treasures pays" {
+  battlefield A: "Sokenzan Smelter", 2 "Treasure"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Construct"
+}
+
+scenario "Killer Service: a Treasure can't be both part of the {2} and the token" {
+  battlefield A: "Killer Service", "Forest", 1 "Treasure"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Treasure"
+  assert untapped "Forest"
+}

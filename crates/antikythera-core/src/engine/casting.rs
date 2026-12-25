@@ -3004,7 +3004,7 @@ impl GameState {
 
     /// What `Effect::ChooseAct` may act on, for its controller.
     #[allow(clippy::too_many_lines)] // one arm per act
-    fn act_candidates(
+    pub(in crate::engine::casting) fn act_candidates(
         &self,
         ctx: &EffectCtx,
         act: crate::card::ChooseAct,

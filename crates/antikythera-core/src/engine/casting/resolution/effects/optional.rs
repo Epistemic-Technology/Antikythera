@@ -3,8 +3,8 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, CardDest, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
-    UnlessCost,
+    AbilityDef, CardDest, ChooseAct, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient,
+    TargetSpec, UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCtx, Idle};
@@ -93,6 +93,10 @@ impl GameState {
             ctx.did = false;
             return;
         }
+        let Some(kept) = self.kept_from_payment(ctx, inner) else {
+            ctx.did = false;
+            return;
+        };
         // "You may remove a counter from this creature. When you
         // do, ...": with no counter to remove it can't be done
         // (Leatherhead, Swamp Stalker).
@@ -227,7 +231,21 @@ impl GameState {
                 self.limited_this_turn.push(key);
             }
             for e in inner {
-                self.apply_effect(ctx, e);
+                match e {
+                    Effect::Pay {
+                        mana,
+                        life,
+                        life_count: None,
+                        ..
+                    } if !kept.is_empty() => {
+                        self.pay_keeping(ctx.controller, &mana.requirements(0), &kept);
+                        if *life > 0 {
+                            let life = i32::try_from(*life).unwrap_or(i32::MAX);
+                            self.pay_life(ctx.controller, life);
+                        }
+                    }
+                    _ => self.apply_effect(ctx, e),
+                }
             }
             // "You may put it onto the battlefield. If you don't, put it
             // into your hand.": a card that can't enter wasn't put, as if
@@ -270,6 +288,37 @@ impl GameState {
             Effect::Mill { .. } => self.can_do(ctx, e),
             _ => !pays || self.can_do(ctx, e),
         })
+    }
+
+    /// "You may pay {1} and sacrifice an artifact": the permanents that
+    /// must be there to sacrifice, so can't make the mana by leaving the
+    /// battlefield themselves (a Treasure pays one or the other). `None` if
+    /// the mana can't be paid without them.
+    fn kept_from_payment(&self, ctx: &EffectCtx, inner: &[Effect]) -> Option<SmallVec<[ObjId; 4]>> {
+        let mana = inner.iter().find_map(|e| match e {
+            Effect::Pay {
+                mana,
+                life_count: None,
+                ..
+            } if !mana.has_x() => Some(mana),
+            _ => None,
+        });
+        let act = inner.iter().find_map(|e| match e {
+            Effect::ChooseAct {
+                act: act @ (ChooseAct::Sacrifice | ChooseAct::Bounce),
+                filter,
+                count,
+                up_to: false,
+            } if *count != Num::N(u32::MAX) => Some((*act, filter, *count)),
+            _ => None,
+        });
+        let (Some(mana), Some((act, filter, count))) = (mana, act) else {
+            return Some(SmallVec::new());
+        };
+        let cands = self.act_candidates(ctx, act, filter);
+        let n = self.eval_num(count, ctx) as usize;
+        let (p, req) = (ctx.controller, mana.requirements(0));
+        self.cost_reserve(&cands, n, None, |keep| self.can_pay_keeping(p, &req, keep))
     }
 
     /// `Effect::PlayerMay`.
