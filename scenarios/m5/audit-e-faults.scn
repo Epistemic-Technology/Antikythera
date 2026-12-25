@@ -122,3 +122,60 @@ scenario "Riftstone Portal: from when it is put there until it leaves" {
   assert exile A contains "Riftstone Portal"
   assert battlefield B contains "Serra Angel"
 }
+
+# ---- A state trigger's intervening "if" (CR 603.4, 603.8) ----
+
+# At 9 life the ability triggers only if this is an enchantment; a creature
+# doesn't trigger again.
+scenario "Opal Avenger: a creature, its ability doesn't trigger again" {
+  life A 10
+  battlefield A: "Opal Avenger"
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert not game_over
+  assert turn 2
+  assert stack count 0
+  assert is "Opal Avenger" creature
+}
+
+# "10 or less": not at 11. Life gained later changes nothing.
+scenario "Opal Avenger: at 11 nothing, then for good" {
+  life A 13
+  battlefield A: "Opal Avenger", "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Healing Salve"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 end A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert life A 11
+  assert is "Opal Avenger" enchantment
+  assert is not "Opal Avenger" creature
+  run_to turn 1 end
+  assert life A 9
+  assert is "Opal Avenger" creature
+  assert is "Opal Avenger" soldier
+  assert is not "Opal Avenger" enchantment
+  run_to turn 2 precombat_main
+  assert life A 12
+  assert is "Opal Avenger" creature
+}
+
+# Entering while the condition is true triggers it (CR 603.8). It can't attack
+# unless controlled continuously since the turn began (CR 302.6).
+scenario "Opal Avenger: cast at 10 life" {
+  life A 10
+  battlefield A: 3 "Plains"
+  hand A: "Opal Avenger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opal Avenger"
+  turn 1 A: wait
+  illegal turn 1 A: attack "Opal Avenger"
+  turn 3 A: attack "Opal Avenger"
+  run_to turn 1 postcombat_main
+  assert pt "Opal Avenger" 3 5
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
