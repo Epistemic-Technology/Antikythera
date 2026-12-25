@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/msc/UltronUnlimitedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UltronUnlimitedTest.test_Attack_ConnivesAndPayForRobot" {
+  # from cards/single/msc/UltronUnlimitedTest.java
+  lenient combat
+  battlefield A: "Ultron, Unlimited"
+  battlefield A: "Island"
+  hand A: "Grizzly Bears"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Ultron, Unlimited" at player B
+  answer A: "Grizzly Bears"
+  answer A: yes
+  run_through turn 1 end
+  assert counters any A "Ultron, Unlimited" +1/+1 1
+  assert life B 17
+  assert battlefield A contains 1 "Robot Villain"
+  assert tapped_count "Island" 1
+}
+
+scenario "UltronUnlimitedTest.test_OtherCreatureConnives_DontPay" {
+  # from cards/single/msc/UltronUnlimitedTest.java
+  battlefield A: "Ultron, Unlimited"
+  battlefield A: "Island"
+  hand A: "Echo Inspector"
+  battlefield A: 4 "Island"
+  hand A: "Grizzly Bears"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Echo Inspector" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  answer A: no
+  run_through turn 1 end
+  assert counters any A "Echo Inspector" +1/+1 1
+  assert battlefield A lacks "Robot Villain"
+  assert tapped_count "Island" 4
+}

@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/mir/TeferisImpTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TeferisImpTest.test_Phasing_triggers" {
+  # from cards/single/mir/TeferisImpTest.java
+  hand A: "Teferi's Imp"
+  battlefield A: 3 "Island"
+  hand A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Teferi's Imp" any_cost targeting auto
+  turn 2 end A: check hand A count 2
+  answer A: "Grizzly Bears"
+  turn 3 upkeep A: wait
+  turn 3 upkeep B: wait
+  turn 3 upkeep A: check hand A count 1
+  turn 4 end A: check hand A count 2
+  turn 5 upkeep A: wait
+  turn 5 upkeep B: wait
+  turn 5 upkeep A: check hand A count 3
+  run_through turn 5 begin_combat
+  assert graveyard A contains 1 "Grizzly Bears"
+}

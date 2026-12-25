@@ -2,6 +2,22 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PhasingTest.TestAbilitiesOfPhasedOutAreNotApplied" {
+  # from cards/abilities/keywords/PhasingTest.java
+  battlefield A: 3 "Island"
+  hand A: "Teferi's Realm"
+  battlefield B: "Crusade"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Teferi's Realm" any_cost targeting auto
+  answer B: "Non-Aura enchantment"
+  run_through turn 2 precombat_main
+  assert battlefield B lacks "Crusade"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert pt any B "Silvercoat Lion" 2 2
+}
+
 scenario "PhasingTest.TestIndirectPhasing" {
   # from cards/abilities/keywords/PhasingTest.java
   battlefield A: 3 "Mountain"
@@ -50,4 +66,40 @@ scenario "PhasingTest.TestTokenPhaseBackIn" {
   assert battlefield A contains 1 "Tolarian Drake"
   assert graveyard B contains 1 "Spitting Image"
   assert battlefield B contains 1 "Tolarian Drake"
+}
+
+scenario "PhasingTest.testForcedPhaseIn" {
+  # from cards/abilities/keywords/PhasingTest.java
+  battlefield A: "Balduvian Bears"
+  battlefield A: "Bear Cub"
+  hand A: "Sandbar Crocodile"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Forest Bear"
+  hand B: "Tolarian Drake"
+  hand A: 2 "Slip Out the Back"
+  hand A: "Time and Tide"
+  battlefield A: 12 "Island"
+  battlefield B: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sandbar Crocodile" any_cost targeting auto
+  turn 2 precombat_main B: cast "Tolarian Drake" any_cost targeting auto
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main A: cast "Slip Out the Back" any_cost targeting any "Balduvian Bears"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main A: cast "Slip Out the Back" any_cost targeting any "Grizzly Bears"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main A: cast "Time and Tide" any_cost targeting auto
+  run_through turn 2 postcombat_main
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert battlefield A contains 1 "Bear Cub"
+  assert battlefield A lacks "Sandbar Crocodile"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Forest Bear"
+  assert battlefield B lacks "Tolarian Drake"
+  assert pt any A "Balduvian Bears" 3 3
+  assert pt any B "Grizzly Bears" 3 3
 }
