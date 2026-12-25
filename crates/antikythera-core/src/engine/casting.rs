@@ -6928,6 +6928,7 @@ impl GameState {
                         .chain(self.cost_tap_helpers(
                             p,
                             &ab.cost,
+                            u32::from(ab.cost.x_not_zero),
                             req.generic,
                             ab.cost.tap.then_some(id),
                         ))
@@ -7504,9 +7505,10 @@ impl GameState {
                 if a.cost.tap {
                     s.retain(|(id, _)| *id != source);
                 }
-                if a.cost.waterbend || a.cost.convoke {
+                // A waterbend cost's helpers depend on X (`pays_at`).
+                if a.cost.convoke {
                     let own = a.cost.tap.then_some(source);
-                    s.extend(self.cost_tap_helpers(caster, &a.cost, u32::MAX, own));
+                    s.extend(self.cost_tap_helpers(caster, &a.cost, 0, u32::MAX, own));
                 }
                 s
             }
@@ -7840,6 +7842,15 @@ impl GameState {
             if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {
                 let mut s = sources.clone();
                 s.extend(self.waterbend_sources(caster, x, None));
+                let life = self.player(caster).life;
+                return self.payable_barred(caster, &s, &pool, &req, life, barred);
+            }
+            if let Some((source, a)) = ability
+                && a.cost.waterbend
+            {
+                let own = a.cost.tap.then_some(source);
+                let mut s = sources.clone();
+                s.extend(self.cost_tap_helpers(caster, &a.cost, x, req.generic, own));
                 let life = self.player(caster).life;
                 return self.payable_barred(caster, &s, &pool, &req, life, barred);
             }
@@ -8603,7 +8614,8 @@ impl GameState {
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {
-            sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
+            let x = self.x_of(obj);
+            sources.extend(self.cost_tap_helpers(controller, &ab.cost, x, req.generic, None));
         }
         // "Return a tapped creature you control": an untapped one chosen
         // for it is tapped for mana first (`returns_tapped_for_mana`).
