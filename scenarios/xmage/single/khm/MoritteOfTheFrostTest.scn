@@ -10,7 +10,7 @@ scenario "MoritteOfTheFrostTest.test_MustBeAnyTypeInHand" {
   battlefield A: 2 "Island"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Myr Reservoir" targeting auto
+  turn 1 precombat_main A: activate "Myr Reservoir" ability 1 targeting auto
   turn 1 precombat_main A: check can_cast "Moritte of the Frost"
   turn 1 precombat_main A: cast "Moritte of the Frost" any_cost targeting auto
   answer A: no

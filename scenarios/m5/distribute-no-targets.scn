@@ -1,0 +1,18 @@
+# "Distribute ... counters among up to N target creatures" may choose none
+# (CR 115.6): Vivien, Arkbow Ranger's ruling, "You can activate Vivien's
+# first ability without choosing any target creatures."
+
+scenario "Vivien, Arkbow Ranger: +1 with no creature to target" {
+  battlefield A: "Vivien, Arkbow Ranger"
+  turn 1 A: activate "Vivien, Arkbow Ranger" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Vivien, Arkbow Ranger" loyalty 5
+}
+
+scenario "Vivien, Arkbow Ranger: +1 declining the creature" {
+  battlefield A: "Vivien, Arkbow Ranger", "Grizzly Bears"
+  turn 1 A: activate "Vivien, Arkbow Ranger" ability 1 targeting none
+  run_to turn 1 begin_combat
+  assert counters "Vivien, Arkbow Ranger" loyalty 5
+  assert counters "Grizzly Bears" +1/+1 0
+}

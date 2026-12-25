@@ -3,5 +3,5 @@ card "Martyrs of Korlis" {
   cost {3}{W}{W}
   type Creature — Human
   pt 1/6
-  replace damage from artifact to you while this is untapped: redirect to this
+  replace damage from permanent artifact to you while this is untapped: redirect to this
 }

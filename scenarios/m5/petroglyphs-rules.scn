@@ -36,3 +36,16 @@ scenario "Muraganda Petroglyphs: flying gained beside the rule is an ability, in
   assert pt "Grizzly Bears" 3 2
   assert pt "Hill Giant" 4 3
 }
+
+scenario "Muraganda Petroglyphs: Bedlam gives creatures no ability" {
+  battlefield A: "Bedlam", "Grizzly Bears", "Muraganda Petroglyphs"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Muraganda Petroglyphs: nor does Doorman's effect" {
+  battlefield A: "Doorman", "Grizzly Bears", "Muraganda Petroglyphs"
+  turn 1 A: activate "Doorman" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 4
+}

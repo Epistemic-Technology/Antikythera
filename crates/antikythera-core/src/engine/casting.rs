@@ -5502,17 +5502,38 @@ impl GameState {
         kw
     }
 
-    /// Casualty N (CR 702.153a) the spell `spell` being cast has: its own,
-    /// or the greatest a static ability gives it ("Each instant and
-    /// sorcery spell you cast has casualty 1"); 0 for none.
-    pub(super) fn spell_casualty(&self, spell: ObjId) -> u8 {
+    /// The N of each instance of casualty (CR 702.153a, b) the spell
+    /// `spell` being cast has: its own, then each a static ability gives it
+    /// ("Each instant and sorcery spell you cast has casualty 1").
+    pub(super) fn spell_casualties(&self, spell: ObjId) -> SmallVec<[u8; 2]> {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let mut n = def.casualty;
-        if self.cost_change_sources > 0 {
-            self.for_spell_grants(o.controller, def, spell, |g| n = n.max(g.casualty));
+        let mut out = SmallVec::new();
+        if def.casualty > 0 {
+            out.push(def.casualty);
         }
-        n
+        if self.cost_change_sources > 0 {
+            self.for_spell_grants(o.controller, def, spell, |g| {
+                if g.casualty > 0 {
+                    out.push(g.casualty);
+                }
+            });
+        }
+        out
+    }
+
+    /// What `spell`'s caster could sacrifice for casualty `n`: not what
+    /// another of its costs already takes.
+    pub(super) fn casualty_choices(&self, spell: ObjId, n: u8) -> Vec<ObjId> {
+        let taken = |c: &ObjId| {
+            self.bargains
+                .iter()
+                .chain(&self.casualties)
+                .any(|(s, t)| *s == spell && t == c)
+        };
+        let mut out = self.casualty_candidates(self.objects[spell].controller, n);
+        out.retain(|c| !taken(c));
+        out
     }
 
     /// How many instances of conspire the spell `spell` being cast has
@@ -9047,6 +9068,16 @@ impl GameState {
     }
 
     pub(super) fn end_this_way(&mut self, outer: Option<crate::state::ThisWayLog>) {
+        // What was to enter as something else and didn't enter
+        // (`ThisWayLog::entering_as`).
+        if let Some(log) = &self.this_way
+            && !log.entering_as.is_empty()
+        {
+            let left = &log.entering_as;
+            self.effects.retain(|e| {
+                !matches!(&e.affected, Affected::Objects(ids) if ids.iter().any(|id| left.contains(id)))
+            });
+        }
         self.this_way = outer;
     }
 
@@ -9804,6 +9835,21 @@ impl GameState {
                 self.sacrifice(s);
             }
         }
+        // CR 702.153b: casualty's, for each instance paid.
+        let mut casualties = 0usize;
+        while !self.casualties.is_empty()
+            && let Some(i) = self.casualties.iter().position(|(s, _)| *s == spell)
+        {
+            let (_, s) = self.casualties.remove(i);
+            if self
+                .objects
+                .get(s)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.sacrifice(s);
+                casualties += 1;
+            }
+        }
         // Teamwork taps creatures with the costs.
         if self.objects[spell].cast.teamwork() {
             let n = def.teamwork;
@@ -10028,7 +10074,7 @@ impl GameState {
             }
         }
         // CR 702.78a, 702.153a: "When you do, copy it" / "copy this
-        // spell": one trigger for each conspire and for casualty. CR
+        // spell": one trigger for each conspire and each casualty paid. CR
         // 702.40a: storm is one trigger that copies it once for each spell
         // cast before it this turn; CR 702.56a: replicate, once for each
         // time its cost was paid; CR 702.69a: gravestorm, once for each
@@ -10036,12 +10082,8 @@ impl GameState {
         // as it last existed, whoever controlled it
         // (`TurnEvent::ToGraveyard`). The copies of one trigger are made
         // together (`Effect::CopySpell` reads the trigger's amount).
-        let (single, replicated) = self.objects.get(spell).map_or((0, 0), |o| {
-            (
-                conspired + usize::from(o.cast.casualty()),
-                o.cast.replicated(),
-            )
-        });
+        let single = conspired + casualties;
+        let replicated = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
         let ability = self.pool.builtin(crate::card::Builtin::Conspire);
         for _ in 0..single {
             self.queue_builtin(caster, ability, spell, def_ref);
@@ -15313,7 +15355,7 @@ impl GameState {
                 after_phase,
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
-            Effect::SkipNextUntap { to } => self.skip_next_untap_effect(ctx, *to),
+            Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
             Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {

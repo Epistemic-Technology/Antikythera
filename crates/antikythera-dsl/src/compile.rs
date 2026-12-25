@@ -5786,8 +5786,10 @@ impl Compiler<'_> {
             .iter()
             .position(|s| self.names_permanent(self.pool.base_spec(*s)))
         {
-            for s in &mut specs[first + 1..] {
-                *s = self.other_than_first(*s);
+            for i in first + 1..specs.len() {
+                if !self.other_than_source(specs[first], specs[i]) {
+                    specs[i] = self.other_than_first(specs[i]);
+                }
             }
         }
         if let Some((m, _)) = self.tmap.group {
@@ -5797,6 +5799,37 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// "Destroy target artifact or land. Distribute three +1/+1 counters
+    /// among up to three other target creatures." (Rhino, Terrible
+    /// Trampler): `later`'s "other" is other than the source, a creature
+    /// itself, where the `first` target is named by other card types.
+    fn other_than_source(&self, first: TargetSpec, later: TargetSpec) -> bool {
+        use antikythera_core::card::{CardType, ObjFilter};
+        // The card types each alternative names; none is any permanent.
+        fn sides(f: &ObjFilter) -> impl Iterator<Item = Vec<CardType>> + '_ {
+            std::iter::successors(Some(f), |g| g.or.as_deref())
+                .map(|g| g.types.iter().chain(g.any_types.iter()).collect())
+        }
+        let mut later = self.pool.base_spec(later);
+        while let TargetSpec::Many(i) = later {
+            later = self.pool.base_spec(self.pool.many(i).spec);
+        }
+        let creature = match later {
+            TargetSpec::OtherCreature => true,
+            TargetSpec::Filtered(f) => {
+                sides(self.pool.filter(f)).all(|t| t.contains(&CardType::Creature))
+            }
+            _ => false,
+        };
+        let apart = match self.pool.base_spec(first) {
+            TargetSpec::Land | TargetSpec::Artifact | TargetSpec::Enchantment => true,
+            TargetSpec::Filtered(f) => sides(self.pool.filter(f))
+                .all(|t| !t.is_empty() && !t.contains(&CardType::Creature)),
+            _ => false,
+        };
+        creature && apart && self.card.types.contains(&CardType::Creature)
     }
 
     /// Whether a target spec is a permanent "another target ..." after it
@@ -12118,10 +12151,13 @@ impl Compiler<'_> {
                     })
                     .collect();
                 for to in tapped.into_iter().rev() {
-                    out.push(CoreEffect::SkipNextUntap { to });
+                    out.push(CoreEffect::SkipNextUntap { to, yours: false });
                 }
             }
-            Effect::SkipNextUntap { to, .. } => out.push(CoreEffect::SkipNextUntap { to: r(*to) }),
+            Effect::SkipNextUntap { to, .. } => {
+                let yours = your_untap_step(self.card, *to);
+                out.push(CoreEffect::SkipNextUntap { to: r(*to), yours });
+            }
             Effect::ExtraTurns {
                 who,
                 n,
@@ -12895,7 +12931,7 @@ impl Compiler<'_> {
                 whose,
                 from,
                 or_cast,
-                ..
+                play_card,
             } => {
                 let land = TriggerSpec::PlaysLand {
                     whose: *whose,
@@ -12906,7 +12942,13 @@ impl Compiler<'_> {
                         land,
                         TriggerSpec::CastsFiltered {
                             whose: *whose,
-                            filter: ObjFilter::default(),
+                            filter: ObjFilter {
+                                status: antikythera_core::card::StatusQuals {
+                                    token: play_card.then_some(false),
+                                    ..Default::default()
+                                },
+                                ..ObjFilter::default()
+                            },
                             from: *from,
                         },
                     )))
@@ -13176,9 +13218,27 @@ impl Compiler<'_> {
     fn replacement(&mut self, r: &Replacement) -> Result<ReplacementAbility, CompileError> {
         let replaces = match &r.event {
             Replaces::Damage {
-                from, to, combat, ..
+                from,
+                to,
+                combat,
+                wording,
             } => CoreReplaces::Damage {
-                from: from.as_ref().map(|f| self.affects(f)),
+                from: from.as_ref().map(|f| match (self.affects(f), wording) {
+                    // CR 109.2: "an artifact", "a creature" is a permanent.
+                    // (A bare type but Creature's prints "source".)
+                    (CoreAffects::Objects(g), crate::ast::DamageWording::ByPermanents) => {
+                        CoreAffects::Permanents(g)
+                    }
+                    (CoreAffects::Objects(g), w)
+                        if *w != crate::ast::DamageWording::FromSource
+                            && std::iter::successors(Some(&g), |g| g.or.as_deref()).all(|g| {
+                                g.types.contains(antikythera_core::card::CardType::Creature)
+                            }) =>
+                    {
+                        CoreAffects::Permanents(g)
+                    }
+                    (a, _) => a,
+                }),
                 to: self.affects(to),
                 combat: *combat,
             },
@@ -13582,7 +13642,9 @@ impl Compiler<'_> {
             {
                 Modification::BecomeTypes(TypeSet::of(t.iter().copied()))
             }
-            Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
+            Mod::SetTypes(t) | Mod::SetTypesOnly(t) => {
+                Modification::SetTypes(TypeSet::of(t.iter().copied()))
+            }
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::NotLegendary => {
                 Modification::RemoveSupertype(antikythera_core::card::Supertype::Legendary)
@@ -13962,7 +14024,7 @@ impl Compiler<'_> {
                             "`copy that spell` in a spell's own text copies nothing (a spell has no triggering spell): name the spell as `that target N`",
                         );
                     }
-                    es
+                    entering_first(es)
                 },
             },
             // CR 702.42a: entwined, every mode.
@@ -18291,6 +18353,62 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     Some(separate_words(targets, effects)).filter(|b| *b != 0)
 }
 
+/// Whether `to`, that doesn't untap next untap step, stays tapped in "your
+/// next untap step" (this permanent, an attacking one it names again, or a
+/// target you control), not "its controller's" (`render`'s words).
+fn your_untap_step(card: &crate::ast::Card, to: Recipient) -> bool {
+    match to {
+        Recipient::Source | Recipient::SourceNamed | Recipient::SourceIt => true,
+        Recipient::TriggeringIt | Recipient::TriggeringObject => card.abilities.iter().any(|a| {
+            matches!(
+                unlabeled(a),
+                Ability::Triggered {
+                    trigger: Trigger::Attacks(crate::ast::TriggerObj::This),
+                    ..
+                }
+            )
+        }),
+        Recipient::Target(n) | Recipient::ThatTarget(n) => {
+            card.abilities.iter().any(|a| match unlabeled(a) {
+                Ability::Triggered { targets, .. }
+                | Ability::Activated { targets, .. }
+                | Ability::Spell { targets, .. } => match targets.get(n).map(Target::base) {
+                    Some(Target::Filter(f)) => f.who == Some(Who::You) && f.or.is_none(),
+                    Some(Target::Spec(s)) => matches!(
+                        s,
+                        TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
+                    ),
+                    _ => false,
+                },
+                _ => false,
+            })
+        }
+        _ => false,
+    }
+}
+
+/// "If X is 6 or more, those permanents are 4/4 creatures" (Dance of the
+/// Manse) says how they enter, so it goes before the instruction that puts
+/// them onto the battlefield (CR 614.12).
+fn entering_first(mut effects: Vec<CoreEffect>) -> Vec<CoreEffect> {
+    let says = |e: &CoreEffect| {
+        e.with_nested().iter().any(|x| {
+            matches!(
+                x,
+                CoreEffect::Procedure {
+                    what: antikythera_core::card::Procedure::ReturnedAreFourFours,
+                    ..
+                }
+            )
+        })
+    };
+    if let Some(i) = effects.iter().position(says) {
+        let e = effects.remove(i);
+        effects.insert(0, e);
+    }
+    effects
+}
+
 /// Whether what triggers it is a card going to a graveyard.
 fn to_graveyard_trigger(trigger: &Trigger) -> bool {
     matches!(
@@ -19066,6 +19184,7 @@ fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, Com
             first,
             CoreEffect::SkipNextUntap {
                 to: antikythera_core::card::Recipient::Source,
+                ..
             }
         )
     {

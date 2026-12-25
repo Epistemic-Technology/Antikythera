@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/HeatStrokeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HeatStrokeTest.testWithValidTarget" {
+  # from cards/abilities/oneshot/destroy/HeatStrokeTest.java
+  lenient combat
+  battlefield A: "Heat Stroke"
+  battlefield A: "Pillarfield Ox"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Pillarfield Ox"
+  turn 2 A: block "Pillarfield Ox" with "Pillarfield Ox"
+  run_through turn 2 postcombat_main
+  assert battlefield A lacks "Pillarfield Ox"
+  assert battlefield B lacks "Pillarfield Ox"
+  assert graveyard A contains 1 "Pillarfield Ox"
+  assert graveyard B contains 1 "Pillarfield Ox"
+}

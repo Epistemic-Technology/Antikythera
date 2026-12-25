@@ -18,6 +18,41 @@ scenario "ReturnToBattlefieldEffectsTest.testSaffiEriksdotter" {
   assert battlefield A contains 1 "Silvercoat Lion"
 }
 
+scenario "ReturnToBattlefieldEffectsTest.testMarchesatheBlackRose" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  battlefield A: "Plains"
+  battlefield A: "Marchesa, the Black Rose"
+  hand A: "Arcbound Worker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Worker" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Arcbound Worker"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A contains 1 "Arcbound Worker"
+}
+
+scenario "ReturnToBattlefieldEffectsTest.testMarchesatheBlackRoseAfterExile" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  battlefield A: "Plains"
+  battlefield A: "Marchesa, the Black Rose"
+  hand A: "Arcbound Worker"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  battlefield B: "Relic of Progenitus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Worker" any_cost targeting auto
+  turn 1 end_combat B: cast "Lightning Bolt" any_cost targeting any "Arcbound Worker"
+  turn 1 postcombat_main B: activate "Relic of Progenitus" targeting player A
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A lacks "Arcbound Worker"
+  assert exile A contains 1 "Arcbound Worker"
+}
+
 scenario "ReturnToBattlefieldEffectsTest.testReturnAttachedToBattlefield" {
   # from cards/triggers/ReturnToBattlefieldEffectsTest.java
   battlefield A: "Resurrection Orb"

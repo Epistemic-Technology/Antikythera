@@ -1,0 +1,51 @@
+# "An artifact", "a creature": a permanent, not a spell or a card in another
+# zone (CR 109.2); "an artifact source" is one anywhere (CR 609.7).
+
+scenario "Martyrs of Korlis: a discarded artifact card's damage stays yours" {
+  battlefield A: "Martyrs of Korlis"
+  battlefield B: 2 "Mountain"
+  hand B: "Twinshot Sniper"
+  start turn 2 B
+  turn 2 B: activate "Twinshot Sniper" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert damage "Martyrs of Korlis" 0
+}
+
+# By last known information (CR 608.2h).
+scenario "Martyrs of Korlis: a sacrificed artifact's damage goes to it" {
+  battlefield A: "Martyrs of Korlis"
+  battlefield B: "Mountain", "Aeolipile"
+  start turn 2 B
+  turn 2 B: activate "Aeolipile" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert damage "Martyrs of Korlis" 2
+}
+
+scenario "Sphere of Purity: a discarded artifact card's damage isn't prevented" {
+  battlefield A: "Sphere of Purity"
+  battlefield B: 2 "Mountain"
+  hand B: "Twinshot Sniper"
+  start turn 2 B
+  turn 2 B: activate "Twinshot Sniper" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 18
+}
+
+scenario "Sphere of Purity: a sacrificed artifact's is" {
+  battlefield A: "Sphere of Purity"
+  battlefield B: "Mountain", "Aeolipile"
+  start turn 2 B
+  turn 2 B: activate "Aeolipile" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 19
+}
+
+scenario "Gratuitous Violence: a discarded creature card's damage isn't doubled" {
+  battlefield A: "Gratuitous Violence", 2 "Mountain"
+  hand A: "Twinshot Sniper"
+  turn 1 A: activate "Twinshot Sniper" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}

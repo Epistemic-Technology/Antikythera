@@ -329,9 +329,6 @@ impl CastInfo {
     const INSTANT_TIMING: u32 = 0x1_0000;
     /// The definition's `cast_snapshot` condition held as it was cast.
     const AS_CAST: u32 = 0x2_0000;
-    /// Its casualty cost paid (CR 702.153a): a creature sacrificed with
-    /// its costs, and it is copied.
-    const CASUALTY: u32 = 0x4_0000;
     /// Cast using teamwork: creatures with enough total power tapped with
     /// its costs (an optional additional cost, CR 601.2b).
     const TEAMWORK: u32 = 0x8_0000;
@@ -580,18 +577,6 @@ impl CastInfo {
         self.0 =
             (self.0 & !Self::KICKS_MASK) | ((n.min(15) << Self::KICKS_SHIFT) & Self::KICKS_MASK);
         self.set_kicked(n > 0);
-    }
-
-    pub const fn casualty(self) -> bool {
-        self.0 & Self::CASUALTY != 0
-    }
-
-    pub fn set_casualty(&mut self, on: bool) {
-        self.0 = if on {
-            self.0 | Self::CASUALTY
-        } else {
-            self.0 & !Self::CASUALTY
-        };
     }
 
     pub const fn conspired(self) -> bool {

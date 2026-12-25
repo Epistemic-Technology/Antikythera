@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/inv/ManaMazeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ManaMazeTest.test_DeepCopy_WatcherWithSelfReference" {
+  # from cards/single/inv/ManaMazeTest.java
+  hand A: "Mana Maze"
+  battlefield A: 2 "Island"
+  hand B: "Aven Reedstalker"
+  battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check can_cast "Aven Reedstalker"
+  turn 1 postcombat_main A: cast "Mana Maze" any_cost targeting auto
+  turn 1 end B: check cannot_cast "Aven Reedstalker"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Mana Maze"
+  assert battlefield B lacks "Aven Reedstalker"
+}

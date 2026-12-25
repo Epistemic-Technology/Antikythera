@@ -115,3 +115,21 @@ scenario "SagaTest.testLoreCounterCount" {
   assert damage any B "Kraken Hatchling" 1
   assert damage any A "Memnite" 0
 }
+
+scenario "SagaTest.testSagaToken" {
+  # from cards/enchantments/SagaTest.java
+  graveyard A: "Michiko's Reign of Truth"
+  hand A: "Anikthea, Hand of Erebos"
+  battlefield A: "Plains"
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  battlefield A: 2 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Anikthea, Hand of Erebos" any_cost targeting auto
+  target A: "Michiko's Reign of Truth"
+  target A: "Anikthea, Hand of Erebos"
+  target A: "Anikthea, Hand of Erebos"
+  run_through turn 5 precombat_main
+  assert battlefield A lacks "Portrait of Michiko"
+}

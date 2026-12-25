@@ -1,0 +1,43 @@
+# "Target opponent gains control of this creature unless you sacrifice a
+# land.": the creature's controller sacrifices one of theirs.
+
+scenario "Custody Battle: your own land pays, and the opponent's stays" {
+  battlefield A: "Hill Giant", "Custody Battle" on "Hill Giant", "Forest"
+  battlefield B: "Swamp"
+  turn 1 upkeep A: accept "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert battlefield B contains "Swamp"
+}
+
+scenario "Custody Battle: the opponent landless, you can still pay" {
+  battlefield A: "Hill Giant", "Custody Battle" on "Hill Giant", "Forest"
+  turn 1 upkeep A: accept "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Custody Battle: on the opponent's creature, its controller pays in their upkeep" {
+  battlefield A: "Custody Battle" on "Hill Giant", "Swamp"
+  battlefield B: "Hill Giant", "Forest", "Island"
+  start turn 2 B
+  turn 2 upkeep B: accept "Hill Giant"
+  turn 2 upkeep B: choose "Island"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Island"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Custody Battle: not paid, the creature goes" {
+  battlefield A: "Hill Giant", "Custody Battle" on "Hill Giant", "Forest"
+  battlefield B: "Swamp"
+  turn 1 upkeep A: decline "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Forest"
+  assert battlefield B contains "Swamp"
+}

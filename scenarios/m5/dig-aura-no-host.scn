@@ -1,0 +1,22 @@
+# An Aura that couldn't be attached to anything can't be put onto the
+# battlefield (CR 303.4g), so it can't be chosen and goes with the rest
+# (Knickknack Ouphe's ruling).
+
+scenario "Knickknack Ouphe: an Aura with nothing to enchant goes to the bottom" {
+  battlefield A: 3 "Forest"
+  hand A: "Knickknack Ouphe"
+  library A: "Liliana's Talent", "Swamp", "Island", "Mountain"
+  turn 1 A: cast "Knickknack Ouphe" x 2
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Genesis Wave: an Aura with nothing to enchant goes to the graveyard" {
+  battlefield A: 8 "Forest"
+  hand A: "Genesis Wave"
+  library A: "Liliana's Talent", "Swamp", "Island", "Mountain", "Plains", "Shock", "Forest"
+  turn 1 A: cast "Genesis Wave" x 5
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Liliana's Talent"
+  assert library A lacks "Liliana's Talent"
+}

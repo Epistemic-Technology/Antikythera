@@ -1,0 +1,26 @@
+# "... is an Insect artifact creature ... and it loses all other abilities,
+# card types, and creature types.": only those card types, where "is an
+# artifact creature" alone keeps the others (CR 205.1b).
+
+scenario "Darksteel Mutation: a legendary enchantment creature Shrine is only an artifact creature" {
+  battlefield A: "Go-Shintai of Shared Purpose" with 1 +1/+1, "Darksteel Mutation" on "Go-Shintai of Shared Purpose"
+  run_to turn 1 precombat_main
+  assert is "Go-Shintai of Shared Purpose" legendary
+  assert is "Go-Shintai of Shared Purpose" white
+  assert is "Go-Shintai of Shared Purpose" artifact
+  assert is "Go-Shintai of Shared Purpose" creature
+  assert is "Go-Shintai of Shared Purpose" insect
+  assert is not "Go-Shintai of Shared Purpose" enchantment
+  assert is not "Go-Shintai of Shared Purpose" shrine
+  assert has not "Go-Shintai of Shared Purpose" vigilance
+  assert pt "Go-Shintai of Shared Purpose" 1 2
+}
+
+# Its ruling: other artifact subtypes stay.
+scenario "Darksteel Mutation: an Equipment that is a creature stays an Equipment" {
+  battlefield A: "Bonesplitter", "March of the Machines", "Darksteel Mutation" on "Bonesplitter"
+  run_to turn 1 precombat_main
+  assert is "Bonesplitter" equipment
+  assert is "Bonesplitter" insect
+  assert pt "Bonesplitter" 0 1
+}

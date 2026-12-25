@@ -89,15 +89,19 @@ impl GameState {
                     self.add_counters(id, k, n);
                 }
             }
+            // Before the cards return (the compiler puts it first): they
+            // enter as 4/4 creatures (Dance of the Manse's ruling, CR
+            // 614.12).
             P::ReturnedAreFourFours => {
-                let back: Vec<ObjId> = self
-                    .this_way
+                let targets: Vec<ObjId> = ctx
+                    .targets
                     .iter()
-                    .flat_map(|log| &log.moved)
-                    .filter(|m| m.from == Zone::Graveyard && m.to == Zone::Battlefield)
-                    .map(|m| m.new)
+                    .filter_map(|t| match t {
+                        Target::Object(id) => Some(*id),
+                        Target::Player(_) => None,
+                    })
                     .collect();
-                for id in self.still_in(&back, Zone::Battlefield) {
+                for id in self.still_in(&targets, Zone::Graveyard) {
                     self.effect_on(
                         ctx,
                         id,
@@ -110,6 +114,9 @@ impl GameState {
                         ],
                         Duration::Permanent,
                     );
+                    if let Some(log) = &mut self.this_way {
+                        log.entering_as.push(id);
+                    }
                 }
             }
             P::EachMayChooseDestroyed => {

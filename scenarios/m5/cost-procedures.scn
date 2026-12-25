@@ -363,3 +363,16 @@ scenario "Ward of Bones: as many is not more" {
   run_to turn 2 postcombat_main
   assert battlefield B count 5
 }
+
+# Sylvan Library's ruling: with only one card actually drawn this turn, that
+# card is the one chosen, to pay 4 life for or put back.
+scenario "Sylvan Library under Leovold: pays 4 life for the only card drawn" {
+  battlefield B: "Leovold, Emissary of Trest"
+  battlefield A: "Sylvan Library"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 draw A: choose "pay 4 life"
+  run_through turn 3 begin_combat
+  assert hand A count 1
+  assert life A 16
+}

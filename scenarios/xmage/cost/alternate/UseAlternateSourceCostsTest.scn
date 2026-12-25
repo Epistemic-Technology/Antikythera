@@ -2,6 +2,48 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "UseAlternateSourceCostsTest.test_Playable_WithoutManaAndCost" {
+  # from cards/cost/alternate/UseAlternateSourceCostsTest.java
+  hand A: "Abolish"
+  battlefield B: "Alpha Myr"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Abolish"
+  run_through turn 1 end
+}
+
+scenario "UseAlternateSourceCostsTest.test_Playable_WithOpponentGainingLive" {
+  # Not asked here: with one opponent to gain the life the engine takes them unasked
+  # from cards/cost/alternate/UseAlternateSourceCostsTest.java
+  hand A: "Invigorate"
+  battlefield A: "Forest"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Invigorate" alternative targeting any "Silvercoat Lion"
+  # XMage asks: target A: player B
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Invigorate"
+  assert pt any A "Silvercoat Lion" 6 6
+  assert life B 23
+}
+
+scenario "UseAlternateSourceCostsTest.test_Not_Playable_WithOpponentGainingLive" {
+  # from cards/cost/alternate/UseAlternateSourceCostsTest.java
+  graveyard A: "Invigorate"
+  battlefield A: "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Invigorate"
+  turn 1 precombat_main B: check cannot_cast "Invigorate"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Invigorate"
+  assert pt any A "Silvercoat Lion" 2 2
+  assert life B 20
+}
+
 scenario "UseAlternateSourceCostsTest.testSetXOnStack" {
   # from cards/cost/alternate/UseAlternateSourceCostsTest.java
   hand A: "Harmonize"

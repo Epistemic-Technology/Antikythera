@@ -1,0 +1,53 @@
+# Converted from XMage's cards/single/mir/BoneMaskTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BoneMaskTest.test_DamageOnCreature_NoPrevent" {
+  # from cards/single/mir/BoneMaskTest.java
+  lenient combat
+  battlefield A: "Bone Mask"
+  battlefield B: "Goblin Piker"
+  battlefield A: "Caelorna, Coral Tyrant"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Bone Mask" targeting auto
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
+  run_through turn 2 postcombat_main
+  assert damage any A "Caelorna, Coral Tyrant" 2
+  assert exile A count 0
+}
+
+scenario "BoneMaskTest.test_DamageOnYou_Prevent" {
+  # from cards/single/mir/BoneMaskTest.java
+  lenient combat
+  battlefield A: "Bone Mask"
+  battlefield B: "Goblin Piker"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Bone Mask" targeting auto
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert exile A count 2
+}
+
+scenario "BoneMaskTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
+  # from cards/single/mir/BoneMaskTest.java
+  lenient combat
+  battlefield A: "Bone Mask"
+  battlefield B: "Blade Historian"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Bone Mask" targeting auto
+  answer A: "Blade Historian"
+  turn 2 B: attack "Blade Historian" at player A
+  run_through turn 2 postcombat_main
+  assert life A 18
+  assert exile A count 2
+}
