@@ -1042,7 +1042,6 @@ scenario "W04 Knickknack Ouphe: two Auras in, the rest on the bottom" {
   turn 1 A: cast "Knickknack Ouphe" x 5
   turn 1 A: choose "Holy Strength"
   turn 1 A: choose "Flight"
-  turn 1 A: choose done
   run_to turn 1 begin_combat
   assert pt "Knickknack Ouphe" 7 8
   assert has "Knickknack Ouphe" flying
