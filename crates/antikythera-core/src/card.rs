@@ -17609,6 +17609,9 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card has the supertype world: the world rule (CR
+    /// 704.5k) is looked at only then.
+    pub worlds: bool,
     /// Whether some card has "If you would lose the game, instead shuffle
     /// ..." (Lich's Mirror): a check of state-based actions may then ask
     /// whether a creature dying in it dies first.
@@ -17788,6 +17791,7 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            worlds: false,
             loss_shufflers: false,
             player_counter_mods: false,
             outside_play: false,

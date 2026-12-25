@@ -2957,6 +2957,10 @@ pub struct GameState {
     /// (`release_enters`): they entered at once, so none was on the
     /// battlefield as another of the cards left a graveyard (CR 603.10a).
     pub entered_at_once: Vec<ObjId>,
+    /// The permanents that last entered at once, for a tie under the world
+    /// rule (CR 704.5k), until state-based actions are checked. Kept only
+    /// with a world card in the game (`CardPool::worlds`).
+    pub worlds_at_once: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
@@ -3693,6 +3697,9 @@ impl GameState {
                     _ => None,
                 })
                 .collect();
+            if self.pool.worlds {
+                self.worlds_at_once.clone_from(&self.entered_at_once);
+            }
         }
         for e in events {
             self.emit_now(e);

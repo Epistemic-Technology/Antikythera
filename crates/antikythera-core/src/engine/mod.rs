@@ -975,6 +975,7 @@ impl GameState {
             batch_kind: 0,
             held_enters: None,
             entered_at_once: Vec::new(),
+            worlds_at_once: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,

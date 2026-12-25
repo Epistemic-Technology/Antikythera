@@ -1,0 +1,6 @@
+card "Serra Aviary" {
+  oracle_id 7a06483b-e71c-4d11-86ea-3b48e2a9cdaf
+  cost {3}{W}
+  type World Enchantment
+  static creature with flying: +1/+1
+}

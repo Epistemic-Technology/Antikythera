@@ -1,0 +1,35 @@
+# CR 704.5k: of the world permanents, all but the one that has been one for the
+# shortest time are put into their owners' graveyards, whoever controls them.
+scenario "Field of Dreams is put into the graveyard by a newer world enchantment" {
+  battlefield A: "Field of Dreams"
+  battlefield B: "Island"
+  hand B: "Field of Dreams"
+  turn 2 B: cast "Field of Dreams"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Field of Dreams"
+  assert battlefield B contains "Field of Dreams"
+}
+
+scenario "Serra Aviary: a newer world enchantment replaces it, whatever its name" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Concordant Crossroads"
+  hand A: "Serra Aviary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Aviary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Serra Aviary"
+  assert graveyard B contains "Concordant Crossroads"
+}
+
+# A tie for the shortest time: all of them go.
+scenario "World enchantments that enter at once are all put into the graveyard" {
+  battlefield A: 6 "Plains"
+  hand A: "Open the Vaults"
+  graveyard A: "Serra Aviary", "Glorious Anthem"
+  graveyard B: "Concordant Crossroads"
+  turn 1 A: cast "Open the Vaults"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glorious Anthem"
+  assert graveyard A contains "Serra Aviary"
+  assert graveyard B contains "Concordant Crossroads"
+}
