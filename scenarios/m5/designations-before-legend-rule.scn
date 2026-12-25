@@ -1,0 +1,64 @@
+# CR 702.131b, 702.195a: ascend and storied aren't state-based actions. The
+# tenth permanent (the third legendary, artifact or Saga) counts as it enters,
+# before the legend rule removes it and before its enters triggers are judged.
+
+scenario "Kíli: a second Isamaru gives the story before the legend rule takes it" {
+  # Ruling: "If your third legendary ... enters the battlefield and then one of those permanents
+  # leaves the battlefield immediately afterwards (most likely due to the "legend rule") ...,
+  # you get an enduring story before it leaves the battlefield."
+  battlefield A: "Kíli the Resourceful", "Isamaru, Hound of Konda", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert story A yes
+}
+
+scenario "Snubhorn Sentry: the tenth permanent gives the blessing before the legend rule" {
+  battlefield A: "Snubhorn Sentry", "Isamaru, Hound of Konda", 7 "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 9
+  assert blessing A yes
+}
+
+scenario "Bifur, Melodic Rider: entering as the third, he triggers twice" {
+  # Ruling: "If Bifur entering causes you to have an enduring story, his
+  # 'enters or attacks' ability triggers an additional time."
+  battlefield A: "Isamaru, Hound of Konda", "Sol Ring", 6 "Plains"
+  hand A: "Bifur, Melodic Rider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bifur, Melodic Rider"
+  turn 1 A: trigger "Bifur, Melodic Rider" targeting "Bifur, Melodic Rider"
+  turn 1 A: trigger "Bifur, Melodic Rider" targeting "Bifur, Melodic Rider"
+  run_to turn 1 postcombat_main
+  assert story A yes
+  assert counters "Bifur, Melodic Rider" +1/+1 2
+}
+
+scenario "Snubhorn Sentry: the tenth permanent enters as a 3/3 for Elemental Bond" {
+  # Ruling: "use the entering permanent's characteristics after you have the
+  # city's blessing to determine whether those abilities trigger."
+  battlefield A: "Elemental Bond", 8 "Plains"
+  hand A: "Snubhorn Sentry"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert hand A count 1
+}
+
+scenario "Snubhorn Sentry: as the ninth permanent it is a 0/3 and draws nothing" {
+  battlefield A: "Elemental Bond", 7 "Plains"
+  hand A: "Snubhorn Sentry"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  assert blessing A no
+  assert hand A count 0
+}

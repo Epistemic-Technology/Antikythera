@@ -436,6 +436,13 @@ impl GameState {
             );
         }
         self.emit(Event::Countered { spell: id, def });
+        if !self.objects[id].cast.copy() {
+            self.note_act(
+                controller,
+                Some(id),
+                crate::card::KeywordAction::SpellCountered,
+            );
+        }
         // CR 704.5e: a copy ceases to exist; "then search ... for all cards
         // with the same name as that spell" (Test of Talents) uses it as it
         // last existed (CR 608.2h).

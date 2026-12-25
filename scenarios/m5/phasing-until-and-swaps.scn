@@ -1,0 +1,178 @@
+# Phasing as an event and as an effect with its own duration (CR 702.26):
+# until a permanent leaves (CR 610.3), all at once, and not at all.
+
+scenario "Oubliette: the creature stays phased out until Oubliette leaves, and phases in tapped" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Oubliette"
+  hand B: "Naturalize"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Hill Giant"
+  turn 4 precombat_main B: cast "Naturalize" targeting "Oubliette"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 upkeep
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+
+scenario "Out of Time: creatures untap, phase out, and return when it leaves" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Out of Time"
+  hand B: "Naturalize"
+  turn 1 A: cast "Out of Time"
+  turn 4 precombat_main B: cast "Naturalize" targeting "Out of Time"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert counters "Out of Time" time 2
+  run_to turn 3 precombat_main
+  assert counters "Out of Time" time 1
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Out of Time: vanishing brings the creatures back when the last counter goes" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Out of Time"
+  turn 1 A: cast "Out of Time"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Out of Time"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Time and Tide: phased-out creatures come back as phasing ones go" {
+  battlefield A: 2 "Island", "Tolarian Drake", "Teferi's Drake"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Time and Tide"
+  hand B: "Reality Ripple"
+  turn 3 upkeep B: cast "Reality Ripple" targeting "Hill Giant"
+  turn 3 precombat_main A: cast "Time and Tide"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Tolarian Drake"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Tolarian Drake"
+  assert battlefield A lacks "Teferi's Drake"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spatial Binding: the permanent can't phase out until your next upkeep" {
+  battlefield A: "Spatial Binding", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: activate "Spatial Binding" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life A 19
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spatial Binding: over at your next upkeep" {
+  battlefield A: "Spatial Binding", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: activate "Spatial Binding" targeting "Hill Giant"
+  turn 3 precombat_main A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Teferi's Imp: a discard as it phases out, a draw as it phases in" {
+  battlefield A: "Teferi's Imp"
+  hand A: "Forest"
+  library A: "Island", "Swamp", "Plains"
+  start turn 2 B
+  run_to turn 3 upkeep
+  assert battlefield A lacks "Teferi's Imp"
+  run_to turn 3 draw
+  assert graveyard A contains "Forest"
+}
+
+scenario "Teferi's Realm: the player whose upkeep it is chooses the type" {
+  battlefield A: "Teferi's Realm", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  start turn 2 B
+  turn 2 B: choose "creature"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Teferi's Realm"
+}
+
+scenario "Equipoise: the excess of each type phases out" {
+  battlefield A: "Equipoise", "Plains", "Grizzly Bears"
+  battlefield B: 3 "Mountain", "Hill Giant", "Sol Ring"
+  start turn 2 B
+  turn 3 A: trigger "Equipoise" targeting player B
+  run_to turn 3 precombat_main
+  assert battlefield B count 2
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B lacks "Sol Ring"
+}
+
+scenario "Shimmering Efreet: phasing in phases out a target creature" {
+  battlefield A: "Shimmering Efreet"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 5 upkeep A: trigger "Shimmering Efreet" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Shimmering Efreet"
+  assert battlefield B contains "Hill Giant"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Shimmering Efreet"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Warping Wurm: unpaid, it phases out, and grows as it phases in" {
+  battlefield A: "Warping Wurm", 2 "Forest", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Ripple"
+  start turn 2 B
+  turn 3 upkeep A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Warping Wurm"
+  run_to turn 5 draw
+  assert counters "Warping Wurm" +1/+1 1
+}
+
+scenario "Ertai's Familiar: a mill as it phases out" {
+  battlefield A: "Ertai's Familiar"
+  library A: 8 "Forest"
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Ertai's Familiar"
+  assert graveyard A count 3
+}
+
+scenario "Ertai's Familiar: a mill as it leaves the battlefield" {
+  battlefield A: "Ertai's Familiar"
+  battlefield B: 3 "Swamp"
+  library A: 8 "Forest"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Ertai's Familiar"
+  run_to turn 2 postcombat_main
+  assert graveyard A count 4
+}
+
+scenario "Ertai's Familiar: held in place through its next untap step" {
+  battlefield A: "Ertai's Familiar", "Island"
+  library A: 8 "Forest"
+  start turn 2 B
+  turn 2 B: wait
+  turn 2 end A: activate "Ertai's Familiar"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Ertai's Familiar"
+  assert graveyard A count 0
+  run_to turn 5 precombat_main
+  assert battlefield A lacks "Ertai's Familiar"
+}

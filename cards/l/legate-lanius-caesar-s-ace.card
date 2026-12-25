@@ -1,0 +1,8 @@
+card "Legate Lanius, Caesar's Ace" {
+  oracle_id c6b5ca62-e5ee-4636-b12e-7c1d455e8384
+  cost {2}{B}{R}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  label "Decimate" triggered when this enters: procedure each opponent a tenth
+  triggered whenever an opponent sacrifices creature: put 1 +1/+1 counter on this
+}

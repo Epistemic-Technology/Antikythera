@@ -1,0 +1,6 @@
+card "Astral Slide" {
+  oracle_id 70f14b10-8129-4249-a267-8b4be5d9befa
+  cost {2}{W}
+  type Enchantment
+  triggered whenever a player cycles a card: you may exile target creature; if you do, delayed that card: return that card to battlefield at beginning of the next end step
+}

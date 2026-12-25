@@ -4876,7 +4876,8 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
             | TargetSpec::Opponent
-            | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
+            | TargetSpec::OpponentOrPlaneswalker
+            | TargetSpec::OpponentOrTheirs => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
             TargetSpec::CreatureOrPlayer => "creature or player".to_string(),
             TargetSpec::Land => "land".to_string(),
@@ -5056,6 +5057,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
             "target player who was dealt combat damage by this creature this turn"
         }
         TargetSpec::OpponentOrPlaneswalker => "target opponent or planeswalker",
+        TargetSpec::OpponentOrTheirs => {
+            "target opponent, creature an opponent controls, or planeswalker an opponent controls"
+        }
         TargetSpec::ArtifactOrCreature => "target artifact or creature",
         TargetSpec::AttackingOrBlockingCreature => "target attacking or blocking creature",
         TargetSpec::AttackingCreature => "target attacking creature",
@@ -6215,6 +6219,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
     }
+    if f.status.has_embalm {
+        s.push_str(" with eternalize or embalm");
+    }
     if f.status.has_cycling {
         s.push_str(if f.cycling_ability {
             " with a cycling ability"
@@ -7279,6 +7286,15 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         base.status.enchant_creature = false;
         return format!(
             "{} with enchant creature",
+            cards_phrase(&base, card, plural_form)
+        );
+    }
+    // "a creature card with eternalize or embalm".
+    if f.status.has_embalm {
+        let mut base = f.clone();
+        base.status.has_embalm = false;
+        return format!(
+            "{} with eternalize or embalm",
             cards_phrase(&base, card, plural_form)
         );
     }
@@ -18229,6 +18245,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::SkipWhat::DrawStep => "draw step",
                 antikythera_core::card::SkipWhat::CombatPhase => "combat phase",
                 antikythera_core::card::SkipWhat::CombatPhaseThisTurn => "combat phase this turn",
+                antikythera_core::card::SkipWhat::CombatsNextTurn => {
+                    let v = ctx.verb(*who, "skips", "skip");
+                    return Clause::with_subject(
+                        *who,
+                        s,
+                        format!("{v} all combat phases of {whose} next turn"),
+                    );
+                }
                 antikythera_core::card::SkipWhat::CreatureUntap
                 | antikythera_core::card::SkipWhat::ControlledCreatureUntap
                 | antikythera_core::card::SkipWhat::UntapStep => "untap step",
@@ -35050,6 +35074,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             format!("whenever {} enlists a creature", this_ref(ctx.card))
         }
+        Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::PhaseOut,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!("whenever {} phases out", this_ref(ctx.card))
+        }
         // "Whenever you pay this enchantment's cumulative upkeep"
         // (Hibernation's End).
         Trigger::Acts {
@@ -35533,6 +35564,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             step_name(*step, Who::You).trim_start_matches("your ")
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
+        Trigger::ThatTurnsStep(Step::BeginningOfCombat) => {
+            "at the beginning of that combat".to_string()
+        }
         // "At the beginning of that turn's end step" (Chance for Glory).
         Trigger::ThatTurnsStep(step) => format!(
             "at the beginning of that turn's {}",
@@ -35903,6 +35937,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::GainsLifeFirst { .. } => {
             "whenever you gain life for the first time each turn".to_string()
         }
+        Trigger::LosesLifeFirst {
+            whose: Who::Opponents,
+        } => "whenever an opponent loses life for the first time during each of their turns"
+            .to_string(),
         Trigger::LosesLifeFirst { .. } => {
             "whenever you lose life for the first time each turn".to_string()
         }
@@ -44110,6 +44148,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::SourceSuspended => "this card is suspended".to_string(),
         StaticCond::SourceInGraveyard => "this card is in your graveyard".to_string(),
         StaticCond::SourceOnBattlefield => format!("{} is on the battlefield", this_ref(card)),
+        StaticCond::MostCommonColor(c) => format!(
+            "{} is the most common color among all permanents or is tied for most common",
+            format!("{c:?}").to_lowercase()
+        ),
         StaticCond::NotOwned => {
             format!("a player other than {}'s owner controls it", this_ref(card))
         }
@@ -50025,15 +50067,33 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             players,
             n: most,
             filter,
+            cond,
         } => format!(
-            "{} can't untap more than {} {} during their untap steps.",
-            if *players == antikythera_core::card::RulePlayers::Opponents {
-                "Your opponents"
-            } else {
-                "Players"
+            "{}{} can't untap more than {} {} during {}.",
+            cond.as_ref().map_or_else(String::new, |c| {
+                let t = static_cond_text(c, card);
+                // "As long as this artifact is untapped, " (Winter Orb).
+                let t = match t.strip_prefix("it's ") {
+                    Some(rest) => format!("{} is {rest}", this_ref(card)),
+                    None => t,
+                };
+                format!("As long as {t}, ")
+            }),
+            match (players, cond) {
+                (antikythera_core::card::RulePlayers::Opponents, None) => "Your opponents",
+                (antikythera_core::card::RulePlayers::Opponents, Some(_)) => "your opponents",
+                (antikythera_core::card::RulePlayers::You, None) => "You",
+                (antikythera_core::card::RulePlayers::You, Some(_)) => "you",
+                (_, None) => "Players",
+                (_, Some(_)) => "players",
             },
             number_word(u32::from(*most)),
-            filter_phrase(filter, card, *most > 1)
+            filter_phrase(filter, card, *most > 1),
+            if *players == antikythera_core::card::RulePlayers::You {
+                "your untap step"
+            } else {
+                "their untap steps"
+            }
         ),
         Ability::ActivateRule {
             class,

@@ -1,0 +1,7 @@
+card "Mungha Wurm" {
+  oracle_id fe6ff20b-5e4d-44d5-b011-c6e512169294
+  cost {2}{G}{G}
+  type Creature — Wurm
+  pt 6/5
+  you can't untap more than 1 land
+}

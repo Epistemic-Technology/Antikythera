@@ -517,7 +517,9 @@ scenario "Dennick, Pious Apprentice: a card in a graveyard can't be targeted" {
   assert graveyard A contains "Grizzly Bears"
 }
 
-scenario "Dennick, Pious Apparition: cast disturbed; it dies with the others into exile; one Clue" {
+scenario "Dennick, Pious Apparition: cast disturbed; it dies with the others into exile; no Clue" {
+  # It leaves with them, and "from anywhere" doesn't look back (CR 603.6c,
+  # 603.10a).
   graveyard A: "Dennick, Pious Apprentice"
   hand A: "Pyroclasm"
   battlefield A: "Plains", "Island", 4 "Mountain", "Llanowar Elves"
@@ -529,7 +531,7 @@ scenario "Dennick, Pious Apparition: cast disturbed; it dies with the others int
   assert exile A contains "Dennick, Pious Apprentice"
   assert graveyard A contains "Llanowar Elves"
   assert graveyard B contains "Grizzly Bears"
-  assert battlefield A contains 1 "Clue"
+  assert battlefield A lacks "Clue"
 }
 
 scenario "Dennick, Pious Apparition: it triggers only once each turn" {
