@@ -363,17 +363,29 @@ impl GameState {
                         .player(p)
                         .exile
                         .iter()
-                        .filter(|c| self.objects[**c].counters(CounterKind::Hit) > 0)
+                        // An exiled token, there until state-based actions
+                        // are checked, is no card (its ruling).
+                        .filter(|c| {
+                            let o = &self.objects[**c];
+                            o.kind == ObjKind::Card && o.counters(CounterKind::Hit) > 0
+                        })
                         .count();
                     if marked >= 3 {
                         self.lose_by_effect(p);
                     }
                 }
                 // Once she has left the battlefield she stays where she
-                // went (CR 400.7).
+                // went (CR 400.7), but her owner shuffles all the same (her
+                // ruling, CR 701.24c).
+                let owner = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.owner);
                 if self.is_in(ctx.source, Zone::Battlefield) {
-                    let owner = self.objects[ctx.source].owner;
                     self.move_object(ctx.source, Zone::Library, false);
+                }
+                if let Some(owner) = owner {
                     self.shuffle_library(owner);
                 }
             }
@@ -1191,7 +1203,7 @@ impl GameState {
                     let before = self.player(p).library.clone();
                     if before.is_empty() {
                         break;
-                    };
+                    }
                     self.mill(p, 1);
                     // Every card this one time milled: more than one with
                     // Bruvac the Grandiloquent (CR 614.1a).
