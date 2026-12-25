@@ -64,6 +64,18 @@ impl GameState {
             Choice::CastWarp(card) => CastWay::new(card, AltCast::Warp),
             // CR 601.3: by the permission, for its mana cost; not exiled.
             Choice::CastPermitted(card) => CastWay::new(card, AltCast::None),
+            // CR 702.34a: for a flashback cost given to it, not its own.
+            Choice::CastFlashback(card) => {
+                let alt = if self.granted_flashback_free.contains(&card) {
+                    AltCast::Free
+                } else {
+                    AltCast::Flashback
+                };
+                CastWay {
+                    flashback: true,
+                    ..CastWay::new(card, alt)
+                }
+            }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).

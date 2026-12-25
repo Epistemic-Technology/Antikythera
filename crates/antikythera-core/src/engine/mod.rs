@@ -3336,6 +3336,7 @@ impl GameState {
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)

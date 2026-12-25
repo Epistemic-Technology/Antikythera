@@ -89,13 +89,11 @@ impl GameState {
                     self.remove_from_game(id);
                     continue;
                 }
-                let to =
-                    if o.zone == Zone::Stack && o.cast.flashback() && !self.pool.get(o.def).retrace
-                    {
-                        Zone::Exile
-                    } else {
-                        Zone::Hand
-                    };
+                let to = if o.zone == Zone::Stack && self.flashback_exiles(o) {
+                    Zone::Exile
+                } else {
+                    Zone::Hand
+                };
                 self.move_object(id, to, false);
                 returned += 1;
             }

@@ -6252,6 +6252,7 @@ impl GameState {
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)

@@ -861,8 +861,17 @@ impl GameState {
                         });
                     }
                 }
-            } else if def.flashback.is_none() && castable_as(def) {
-                options.push(Choice::Cast(*id));
+            } else if castable_as(def) {
+                // A card with flashback of its own may be cast for either
+                // cost (Snapcaster Mage's ruling): its own is listed below.
+                let way = if def.flashback.is_none() {
+                    Choice::Cast(*id)
+                } else {
+                    Choice::CastFlashback(*id)
+                };
+                if !options.contains(&way) {
+                    options.push(way);
+                }
             }
         }
         // "Creature cards in your graveyard gain \"You may cast this card
@@ -6428,7 +6437,7 @@ impl GameState {
         }
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
-        let zone = if (o.cast.flashback() && !self.pool.get(o.def).retrace)
+        let zone = if self.flashback_exiles(o)
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -7298,12 +7307,8 @@ impl GameState {
         // "exile X cards from your graveyard": no more than there are (an
         // activated ability's cost, or a spell's additional cost).
         let flashback_exile = || {
-            let o = &self.objects[spell];
-            self.pool
-                .get(o.def)
-                .flashback
-                .as_deref()
-                .filter(|fb| o.cast.flashback() && fb.exile_cards.is_some())
+            self.own_flashback_cost(spell)
+                .filter(|fb| fb.exile_cards.is_some())
                 .map(|fb| &fb.exile_cards)
         };
         let exile = match ability {
@@ -8648,7 +8653,7 @@ impl GameState {
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
-        let flashback = obj.cast.flashback();
+        let own_flashback = self.own_flashback_cost(spell).is_some();
         let targets: Vec<Target> = obj.targets.iter().copied().collect();
         let pool = std::sync::Arc::clone(&self.pool);
         let def = pool.get(def_ref);
@@ -8805,7 +8810,7 @@ impl GameState {
             self.uncounterable_spells.push(spell);
         }
         let mut discard = discard;
-        if let (Some(fb), true) = (&def.flashback, flashback) {
+        if let (Some(fb), true) = (&def.flashback, own_flashback) {
             // A permanent chosen for the flashback cost (`additional_of`);
             // one to tap was tapped above. Likewise the card discarded for
             // jump-start or retrace (CR 702.133a, 702.81a).

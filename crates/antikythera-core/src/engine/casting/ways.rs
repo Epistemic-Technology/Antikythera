@@ -657,7 +657,10 @@ impl GameState {
                 );
         }
         match (&def.flashback, b.flashback) {
-            (Some(fb), true) => reqs(&fb.mana),
+            // Its own flashback cost, not one given to it (CR 702.34a).
+            (Some(fb), true) if !matches!(alt, AltCast::Flashback | AltCast::Free) => {
+                reqs(&fb.mana)
+            }
             // Cast without paying its mana cost: X is 0 (CR 107.3b).
             _ if matches!(
                 alt,
