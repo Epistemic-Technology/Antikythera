@@ -10951,6 +10951,7 @@ impl GameState {
             // "choose a card name": the names of the cards in the game, in
             // name order (`choose "Lightning Bolt"` in a scenario).
             ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
+                use crate::card::{CardType, NameKind, Supertype, SupertypeSet, TypeSet};
                 // "Look at an opponent's hand": seen by the chooser only
                 // (CR 701.20a reveals to every player; looking doesn't).
                 if let ChoiceKind::CardName { look: true, .. } = kind {
@@ -10969,32 +10970,30 @@ impl GameState {
                 }
                 // Which names may be chosen: "nonland", "creature", "other
                 // than a basic land card name".
-                let allowed = |d: &crate::card::CardDef| match kind {
-                    ChoiceKind::CardName { nonland, .. } => !(nonland && d.is_land()),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Creature) => d.is_creature(),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
-                        !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
+                let allowed = |types: TypeSet, supertypes: SupertypeSet| {
+                    let is = |t| types.contains(t);
+                    let basic = supertypes.contains(Supertype::Basic);
+                    match kind {
+                        ChoiceKind::CardName { nonland, .. } => !(nonland && is(CardType::Land)),
+                        ChoiceKind::CardNameOf(only) => match only {
+                            NameKind::Creature => is(CardType::Creature),
+                            NameKind::Land => is(CardType::Land),
+                            NameKind::NotBasicLand => !(is(CardType::Land) && basic),
+                            NameKind::Artifact => is(CardType::Artifact),
+                            NameKind::NonartifactNonland => {
+                                !is(CardType::Artifact) && !is(CardType::Land)
+                            }
+                            NameKind::NoncreatureNonland => {
+                                !is(CardType::Creature) && !is(CardType::Land)
+                            }
+                            NameKind::NonbasicLand => is(CardType::Land) && !basic,
+                            NameKind::OpponentsRevealedNonland => !is(CardType::Land),
+                        },
+                        _ => true,
                     }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => {
-                        d.types.contains(crate::card::CardType::Artifact)
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NonartifactNonland) => {
-                        !d.types.contains(crate::card::CardType::Artifact) && !d.is_land()
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NoncreatureNonland) => {
-                        !d.is_creature() && !d.is_land()
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
-                        d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland) => {
-                        !d.is_land()
-                    }
-                    _ => true,
                 };
-                let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
-                if revealed {
+                let options = if revealed {
+                    let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
                     for (id, o) in &self.objects {
                         if o.kind != ObjKind::Card || o.zone != Zone::Hand || o.owner == p {
                             continue;
@@ -11007,7 +11006,7 @@ impl GameState {
                         for f in card {
                             let d = self.pool.get(f);
                             if !d.name.is_empty()
-                                && allowed(d)
+                                && allowed(d.types, d.supertypes)
                                 && !seen.iter().any(|(n, _, _)| *n == d.name)
                             {
                                 seen.push((d.name.as_str(), id, f));
@@ -11015,6 +11014,9 @@ impl GameState {
                         }
                     }
                     seen.sort_by(|a, b| a.0.cmp(b.0));
+                    seen.into_iter()
+                        .map(|(_, card, def)| Choice::Discard { card, def })
+                        .collect()
                 } else {
                     // CR 201.4: any card name may be chosen, not only those
                     // of cards in the game: every card in the pool, each
@@ -11035,7 +11037,7 @@ impl GameState {
                                 && !d.emblem
                                 && !d.name.is_empty()
                                 && !self.pool.is_face_down(f)
-                                && allowed(d)
+                                && allowed(d.types, d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
                                 known.push((own, d.name.as_str(), f));
@@ -11067,29 +11069,39 @@ impl GameState {
                         }
                     }
                     known.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-                    seen.extend(known.iter().map(|(_, n, r)| (*n, ObjId::default(), *r)));
-                    let head = seen.len();
-                    for (r, d) in self.pool.iter() {
-                        if d.token
-                            || d.emblem
-                            || d.name.is_empty()
-                            || self.pool.is_face_down(r)
-                            || !allowed(d)
+                    // Then the rest of the pool in name order, less the
+                    // known names, of which the walk meets each in turn.
+                    let mut skip: Vec<u32> = known
+                        .iter()
+                        .filter_map(|(_, n, _)| self.pool.name_rank(n))
+                        .collect();
+                    skip.sort_unstable();
+                    let mut skip = skip.into_iter().peekable();
+                    let pool = self.pool.nameable();
+                    let mut options: Vec<Choice> = Vec::with_capacity(known.len() + pool.len());
+                    options.extend(known.iter().map(|(_, _, def)| Choice::Discard {
+                        card: ObjId::default(),
+                        def: *def,
+                    }));
+                    // Ranks count from 1.
+                    let mut last = 0;
+                    for c in pool {
+                        while skip.next_if(|r| *r < c.rank).is_some() {}
+                        if c.rank == last
+                            || skip.peek() == Some(&c.rank)
+                            || !allowed(c.types, c.supertypes)
                         {
                             continue;
                         }
-                        if names.insert(d.name.as_str()) {
-                            seen.push((d.name.as_str(), ObjId::default(), r));
-                        }
+                        last = c.rank;
+                        options.push(Choice::Discard {
+                            card: ObjId::default(),
+                            def: c.def,
+                        });
                     }
-                    seen[head..].sort_by(|a, b| a.0.cmp(b.0));
-                }
-                (
-                    DecisionKind::ChooseCard,
-                    seen.into_iter()
-                        .map(|(_, card, def)| Choice::Discard { card, def })
-                        .collect(),
-                )
+                    options
+                };
+                (DecisionKind::ChooseCard, options)
             }
             ChoiceKind::CreatureTypeIn { types, len } => (
                 DecisionKind::ChooseType,
@@ -11108,17 +11120,24 @@ impl GameState {
         if options.is_empty() {
             return Chosen::None;
         }
-        let k = if options.len() == 1 {
-            0
+        let answer = if options.len() == 1 {
+            Some(0)
+        } else {
+            self.settled_mid(decision, options.len())
+        };
+        let choice = if let Some(k) = answer {
+            options[k].clone()
         } else {
             // What the options stand for, where they don't say: a card
             // named is not discarded, and a named choice has its words.
+            // Worked out only when the question is really put: there is
+            // one for each card in the pool.
             let labels: Vec<String> = match kind {
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => options
                     .iter()
                     .map(|c| match c {
                         Choice::Discard { def, .. } => {
-                            format!("name {}", self.pool.get(*def).name)
+                            ["name ", &self.pool.get(*def).name].concat()
                         }
                         _ => String::new(),
                     })
@@ -11133,9 +11152,12 @@ impl GameState {
                 }
                 _ => Vec::new(),
             };
-            self.choose_mid_labeled(p, decision, options.clone(), labels)
+            // The first option stands until the answer comes.
+            let first = options[0].clone();
+            self.choose_mid_labeled(p, decision, options, labels);
+            first
         };
-        match options[k.min(options.len() - 1)] {
+        match choice {
             Choice::Color(c) => Chosen::Color(c),
             Choice::Subtype(s) => Chosen::Subtype(s),
             Choice::Mode(i) => Chosen::Option(u8::try_from(i).unwrap_or(0)),

@@ -363,3 +363,25 @@ differently when nearby code moves (+6.7% instructions on the replacement
 deck from a change that never runs there, none of it in the release build).
 What is left is mostly outside listing: choosing a card name is 69% of one
 random deck's play, and snapshot copies are a quarter of the Standard decks'.
+
+**Choosing a card name (2026-12-25, iter build, greedy agents, one pinned
+core).** "Choose a card name" allows any card in the pool, and each such
+choice hashed every name in the pool into a set, sorted the result and wrote
+a label for every option: 69% of the random-207 deck's play. The pool now
+keeps its nameable cards in name order, worked out at the first such choice
+and dropped when a definition is added; a choice filters that list by card
+type and puts the names the chooser knows first. The labels are built only
+when the question is put to the player, not when the action is replayed with
+the answer.
+
+| Workload | Instructions, 60 games | |
+|---|---:|---:|
+| random-207 vs random-257 | 2,706 M → 1,067 M | −61% |
+| jund-sac vs uw-jace | 4,506 M → 4,152 M | −8% |
+
+Timings were taken on a busy machine and are only a rough guide: random-207
+went from 61 to 173 games/s (best of five), and jund-uw's readings were too
+scattered to quote. The order of the options is part of a game record, so
+the check was 840 seeded games from ten deck pairs, random and greedy
+agents: every record is byte for byte the same, as is every result line of
+the scenario corpus.
