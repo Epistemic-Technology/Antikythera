@@ -1,0 +1,61 @@
+# "You may play that card for as long as you control this creature": over once
+# control is lost, whether or not it comes back (CR 611.2b).
+
+scenario "Gwen Stacy: taken and given back, she no longer lets the card be played" {
+  battlefield A: 2 "Mountain", 3 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Gwen Stacy // Ghost-Spider"
+  hand B: "Act of Treason"
+  library A: "Grizzly Bears", 5 "Island"
+  turn 1 A: cast "Gwen Stacy"
+  turn 2 B: cast "Act of Treason" targeting "Gwen Stacy"
+  illegal turn 2 postcombat_main B: cast "Grizzly Bears"
+  illegal turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Gwen Stacy"
+}
+
+scenario "Victor Mancha: the card can be played while he is controlled" {
+  battlefield A: 6 "Mountain"
+  graveyard A: "Lightning Bolt"
+  hand A: "Victor Mancha, Runaway"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Victor Mancha, Runaway"
+  turn 1 A: trigger "Victor Mancha, Runaway" targeting "Lightning Bolt"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Victor Mancha: taken in response, the permission never starts" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  graveyard A: "Lightning Bolt"
+  hand A: "Victor Mancha, Runaway"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Victor Mancha, Runaway"
+  turn 1 A: trigger "Victor Mancha, Runaway" targeting "Lightning Bolt"
+  turn 1 B: cast "Act of Treason" targeting "Victor Mancha, Runaway" in response to trigger "Victor Mancha, Runaway"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Victor Mancha, Runaway"
+  assert exile A contains "Lightning Bolt"
+}
+
+# CR 702.26f: "for as long as" durations that track a permanent end as it
+# phases out.
+scenario "Victor Mancha: phased out and back in, the card can't be played" {
+  battlefield A: 6 "Mountain", "Island"
+  graveyard A: "Lightning Bolt"
+  hand A: "Victor Mancha, Runaway", "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Victor Mancha, Runaway"
+  turn 1 A: trigger "Victor Mancha, Runaway" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Victor Mancha, Runaway"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Victor Mancha, Runaway"
+  assert exile A contains "Lightning Bolt"
+}

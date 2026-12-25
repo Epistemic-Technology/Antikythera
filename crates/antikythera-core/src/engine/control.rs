@@ -223,6 +223,8 @@ impl GameState {
             }
             let from = o.controller;
             o.controller = to;
+            self.control_changes
+                .push((id, from, o.controlled_since_turn_start, to));
             // CR 302.6: not controlled continuously since the new
             // controller's turn began.
             o.controlled_since_turn_start = false;
@@ -232,6 +234,9 @@ impl GameState {
             // the permanent it becomes".
             if o.alt == crate::state::AltCast::Suspend {
                 o.alt = crate::state::AltCast::None;
+            }
+            if !self.stack.is_empty() {
+                self.note_source_broke(id, crate::state::SourceBroke::Lost, Some(from));
             }
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
@@ -244,6 +249,15 @@ impl GameState {
                 self.player_mut(from)
                     .hand_size_effects
                     .retain(|(_, e)| *e != crate::state::HandSizeEffect::NoneWhile(id));
+            }
+            // "You may play that card for as long as you control this
+            // creature" likewise (Gwen Stacy).
+            if let Some(e) = &mut self.exile_casts {
+                e.playable.retain(|pe| {
+                    pe.until != crate::card::PlayUntil::WhileYouControlSource
+                        || pe.source != id
+                        || pe.player != from
+                });
             }
             if !self.linked_exiles.is_empty() {
                 self.grant_exile_looks(id, to);

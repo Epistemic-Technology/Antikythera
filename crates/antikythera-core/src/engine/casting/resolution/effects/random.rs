@@ -120,11 +120,7 @@ impl GameState {
                 tails.push(id);
             }
         }
-        let together = self.begin_together(tails.len());
-        for id in tails {
-            self.destroy(id);
-        }
-        self.end_together(together);
+        self.destroy_together(tails, true);
     }
 
     /// `Effect::IfRolledAtLeast`.

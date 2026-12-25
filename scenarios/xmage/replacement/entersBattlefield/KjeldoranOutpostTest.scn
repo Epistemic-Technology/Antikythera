@@ -1,0 +1,40 @@
+# Converted from XMage's cards/replacement/entersBattlefield/KjeldoranOutpostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KjeldoranOutpostTest.testNoPlainsAvailable" {
+  # from cards/replacement/entersBattlefield/KjeldoranOutpostTest.java
+  hand A: "Kjeldoran Outpost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Kjeldoran Outpost"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Kjeldoran Outpost"
+  assert graveyard A contains 1 "Kjeldoran Outpost"
+}
+
+scenario "KjeldoranOutpostTest.testPlainsAvailable" {
+  # from cards/replacement/entersBattlefield/KjeldoranOutpostTest.java
+  battlefield A: "Plains"
+  hand A: "Kjeldoran Outpost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Kjeldoran Outpost"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Kjeldoran Outpost"
+  assert graveyard A lacks "Kjeldoran Outpost"
+  assert graveyard A contains 1 "Plains"
+}
+
+scenario "KjeldoranOutpostTest.testOnlySnowcoveredPlainsAvailable" {
+  # from cards/replacement/entersBattlefield/KjeldoranOutpostTest.java
+  battlefield A: "Snow-Covered Plains"
+  hand A: "Kjeldoran Outpost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Kjeldoran Outpost"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Kjeldoran Outpost"
+  assert graveyard A lacks "Kjeldoran Outpost"
+  assert graveyard A contains 1 "Snow-Covered Plains"
+}

@@ -1,0 +1,8 @@
+card "Giant Albatross" {
+  oracle_id 8b59cacb-46ff-4400-a7f6-b258c81a9b14
+  cost {1}{U}
+  type Creature — Bird
+  pt 1/1
+  keywords flying
+  triggered when this dies: you may pay {1}{U}; if you do, procedure destroy damaging creatures unless life
+}

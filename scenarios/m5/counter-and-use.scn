@@ -1,0 +1,185 @@
+# A countered spell's card used by the one who countered it, and other
+# one-off instructions of group g06 (2026-12-25).
+
+scenario "Desertion: a countered creature spell enters under your control" {
+  battlefield A: 5 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Desertion"
+  hand B: "Hill Giant"
+  start turn 1 B
+  turn 1 B: cast "Hill Giant"
+  turn 1 A: cast "Desertion" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+}
+
+# It wasn't cast onto the battlefield, so X is 0 there (CR 107.3m).
+scenario "Desertion: the card keeps nothing of the spell" {
+  battlefield A: 5 "Island"
+  battlefield B: 5 "Forest"
+  hand A: "Desertion"
+  hand B: "Hydroid Krasis"
+  battlefield B: 5 "Breeding Pool"
+  start turn 1 B
+  turn 1 B: cast "Hydroid Krasis" x 4
+  turn 1 A: cast "Desertion" targeting "Hydroid Krasis"
+  run_to turn 1 end
+  assert battlefield A lacks "Hydroid Krasis"
+  assert graveyard B contains "Hydroid Krasis"
+}
+
+scenario "Desertion: any other spell goes to its owner's graveyard" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Desertion"
+  hand B: "Shock"
+  start turn 1 B
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: cast "Desertion" targeting "Shock"
+  run_to turn 1 end
+  assert graveyard B contains "Shock"
+  assert life A 20
+}
+
+scenario "Transcendent Dragon: the countered spell is cast by you for free" {
+  battlefield A: 6 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Transcendent Dragon"
+  hand B: "Hill Giant"
+  start turn 1 B
+  turn 1 B: cast "Hill Giant"
+  turn 1 A: cast "Transcendent Dragon"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Transcendent Dragon"
+}
+
+scenario "Transcendent Dragon: a spell that can't be countered isn't yours to cast" {
+  battlefield A: 6 "Island"
+  battlefield B: 4 "Forest"
+  hand A: "Transcendent Dragon"
+  hand B: "Carnage Tyrant"
+  battlefield B: 6 "Forest"
+  start turn 1 B
+  turn 1 B: cast "Carnage Tyrant"
+  turn 1 A: cast "Transcendent Dragon"
+  run_to turn 1 end
+  assert battlefield B contains "Carnage Tyrant"
+}
+
+scenario "Omen Machine: a land enters, and a spell is cast without choice" {
+  battlefield A: "Omen Machine"
+  library B: "Forest", "Hill Giant", "Forest"
+  start turn 1 A end
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Hill Giant"
+  assert hand B count 0
+}
+
+# Its ruling: a card that can't be cast stays in exile.
+scenario "Omen Machine: a spell with no legal target stays exiled" {
+  battlefield A: "Omen Machine"
+  library B: "Giant Growth", "Forest"
+  start turn 1 A end
+  run_to turn 2 precombat_main
+  assert exile B contains "Giant Growth"
+}
+
+scenario "Tainted Specter: a card put on top instead" {
+  battlefield A: "Tainted Specter", 3 "Swamp"
+  battlefield B: "Llanowar Elves"
+  hand B: "Shock", "Forest"
+  turn 1 A: activate "Tainted Specter" targeting player B
+  answer B: yes
+  answer B: "Shock"
+  run_to turn 1 end
+  assert hand B count 1
+  assert life A 20
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Tainted Specter: a card discarded, and 1 damage all round" {
+  battlefield A: "Tainted Specter", 3 "Swamp"
+  battlefield B: "Llanowar Elves"
+  hand B: "Shock", "Forest"
+  turn 1 A: activate "Tainted Specter" targeting player B
+  answer B: no
+  answer B: "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+  assert life A 19
+  assert life B 19
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Tainted Specter" 1
+}
+
+scenario "Tainted Specter: an empty hand discards nothing" {
+  battlefield A: "Tainted Specter", 3 "Swamp"
+  turn 1 A: activate "Tainted Specter" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Spirit-Sister's Call: a creature for a creature, exiled if it leaves" {
+  battlefield A: "Spirit-Sister's Call", "Llanowar Elves", 3 "Swamp"
+  graveyard A: "Serra Angel"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 A: choose "Llanowar Elves"
+  turn 2 B: cast "Murder" targeting "Serra Angel"
+  run_to turn 2 end
+  assert graveyard A contains "Llanowar Elves"
+  assert exile A contains "Serra Angel"
+}
+
+scenario "Spirit-Sister's Call: nothing that shares a type, nothing returned" {
+  battlefield A: "Spirit-Sister's Call", 3 "Swamp"
+  graveyard A: "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Serra Angel"
+}
+
+# CR 614.6: a replaced draw never happens; the card is discarded instead.
+scenario "Zur's Weirding: a draw bought off for 2 life" {
+  battlefield A: "Zur's Weirding"
+  library B: "Hill Giant", "Forest"
+  start turn 1 A end
+  answer A: yes
+  run_to turn 2 precombat_main
+  assert life A 18
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 0
+}
+
+scenario "Zur's Weirding: a draw let through, and hands revealed" {
+  battlefield A: "Zur's Weirding"
+  library B: "Hill Giant", "Forest"
+  hand B: "Shock"
+  start turn 1 A end
+  answer A: no
+  run_to turn 2 precombat_main
+  assert life A 20
+  assert hand B contains "Hill Giant"
+  assert known A "Shock"
+}
+
+scenario "Jinnie Fay: that many Dogs instead, or the tokens as they were" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", 4 "Plains"
+  hand A: 2 "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  answer A: "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dog"
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "Omen Machine: no other draw happens" {
+  battlefield A: "Omen Machine", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 0
+}

@@ -1,0 +1,178 @@
+# Converted from XMage's cards/single/rex/IndominusRexAlphaTests.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IndominusRexAlphaTests.testIndominusRexAlphaAllAbilties" {
+  # from cards/single/rex/IndominusRexAlphaTests.java
+  hand A: "Indominus Rex, Alpha"
+  hand A: "Ornithopter"
+  hand A: "Rograkh, Son of Rohgahh"
+  hand A: "Adorned Pouncer"
+  hand A: "Ankle Biter"
+  hand A: "Gladecover Scout"
+  hand A: "Banehound"
+  hand A: "Bontu the Glorified"
+  hand A: "Aerial Responder"
+  hand A: "Stonecoil Serpent"
+  hand A: "Codespell Cleric"
+  battlefield A: 2 "Swamp"
+  battlefield A: 3 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Indominus Rex, Alpha" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Ornithopter"
+  answer A: "Rograkh, Son of Rohgahh"
+  answer A: "Adorned Pouncer"
+  answer A: "Ankle Biter"
+  answer A: "Gladecover Scout"
+  answer A: "Banehound"
+  answer A: "Bontu the Glorified"
+  answer A: "Aerial Responder"
+  answer A: "Stonecoil Serpent"
+  answer A: "Codespell Cleric"
+  run_through turn 1 end
+  assert counters any A "Indominus Rex, Alpha" flying 1
+  assert counters any A "Indominus Rex, Alpha" first_strike 1
+  assert counters any A "Indominus Rex, Alpha" double_strike 1
+  assert counters any A "Indominus Rex, Alpha" deathtouch 1
+  assert counters any A "Indominus Rex, Alpha" hexproof 1
+  assert counters any A "Indominus Rex, Alpha" haste 1
+  assert counters any A "Indominus Rex, Alpha" indestructible 1
+  assert counters any A "Indominus Rex, Alpha" lifelink 1
+  assert counters any A "Indominus Rex, Alpha" menace 1
+  assert counters any A "Indominus Rex, Alpha" reach 1
+  assert counters any A "Indominus Rex, Alpha" trample 1
+  assert counters any A "Indominus Rex, Alpha" vigilance 1
+  assert hand A count 12
+}
+
+scenario "IndominusRexAlphaTests.testIndominusRexAlphaGraveyardMovement" {
+  # from cards/single/rex/IndominusRexAlphaTests.java
+  battlefield A: "Rest in Peace"
+  hand A: "Indominus Rex, Alpha"
+  hand A: "Ornithopter"
+  hand A: "Rograkh, Son of Rohgahh"
+  hand A: "Adorned Pouncer"
+  hand A: "Ankle Biter"
+  hand A: "Gladecover Scout"
+  hand A: "Banehound"
+  hand A: "Bontu the Glorified"
+  hand A: "Aerial Responder"
+  hand A: "Stonecoil Serpent"
+  hand A: "Codespell Cleric"
+  battlefield A: 2 "Swamp"
+  battlefield A: 3 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Indominus Rex, Alpha" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Ornithopter"
+  answer A: "Rograkh, Son of Rohgahh"
+  answer A: "Adorned Pouncer"
+  answer A: "Ankle Biter"
+  answer A: "Gladecover Scout"
+  answer A: "Banehound"
+  answer A: "Bontu the Glorified"
+  answer A: "Aerial Responder"
+  answer A: "Stonecoil Serpent"
+  answer A: "Codespell Cleric"
+  run_through turn 1 end
+  assert counters any A "Indominus Rex, Alpha" flying 1
+  assert counters any A "Indominus Rex, Alpha" first_strike 1
+  assert counters any A "Indominus Rex, Alpha" double_strike 1
+  assert counters any A "Indominus Rex, Alpha" deathtouch 1
+  assert counters any A "Indominus Rex, Alpha" hexproof 1
+  assert counters any A "Indominus Rex, Alpha" haste 1
+  assert counters any A "Indominus Rex, Alpha" indestructible 1
+  assert counters any A "Indominus Rex, Alpha" lifelink 1
+  assert counters any A "Indominus Rex, Alpha" menace 1
+  assert counters any A "Indominus Rex, Alpha" reach 1
+  assert counters any A "Indominus Rex, Alpha" trample 1
+  assert counters any A "Indominus Rex, Alpha" vigilance 1
+  assert hand A count 12
+}
+
+scenario "IndominusRexAlphaTests.testIndominusRexAlphaSubset" {
+  # from cards/single/rex/IndominusRexAlphaTests.java
+  hand A: "Indominus Rex, Alpha"
+  hand A: "Ornithopter"
+  hand A: "Rograkh, Son of Rohgahh"
+  hand A: "Adorned Pouncer"
+  hand A: "Ankle Biter"
+  hand A: "Banehound"
+  hand A: "Bontu the Glorified"
+  hand A: "Aerial Responder"
+  hand A: "Codespell Cleric"
+  battlefield A: 2 "Swamp"
+  battlefield A: 3 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Indominus Rex, Alpha" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Ornithopter"
+  answer A: "Rograkh, Son of Rohgahh"
+  answer A: "Adorned Pouncer"
+  answer A: "Ankle Biter"
+  answer A: "Banehound"
+  answer A: "Bontu the Glorified"
+  answer A: "Aerial Responder"
+  answer A: "Codespell Cleric"
+  run_through turn 1 end
+  assert counters any A "Indominus Rex, Alpha" flying 1
+  assert counters any A "Indominus Rex, Alpha" first_strike 1
+  assert counters any A "Indominus Rex, Alpha" double_strike 1
+  assert counters any A "Indominus Rex, Alpha" deathtouch 1
+  assert counters any A "Indominus Rex, Alpha" haste 1
+  assert counters any A "Indominus Rex, Alpha" indestructible 1
+  assert counters any A "Indominus Rex, Alpha" lifelink 1
+  assert counters any A "Indominus Rex, Alpha" menace 1
+  assert counters any A "Indominus Rex, Alpha" trample 1
+  assert counters any A "Indominus Rex, Alpha" vigilance 1
+  assert hand A count 10
+}
+
+scenario "IndominusRexAlphaTests.testIndominusRexAlphaDiscardReplacement" {
+  # from cards/single/rex/IndominusRexAlphaTests.java
+  hand A: "Indominus Rex, Alpha"
+  hand A: "Nullhide Ferox"
+  battlefield A: 2 "Swamp"
+  battlefield A: 3 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Indominus Rex, Alpha" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Nullhide Ferox"
+  run_through turn 1 end
+  assert counters any A "Indominus Rex, Alpha" hexproof 1
+  assert battlefield A lacks "Nullhide Ferox"
+  assert graveyard A contains 1 "Nullhide Ferox"
+  assert hand A count 1
+}
+
+scenario "IndominusRexAlphaTests.testIndominusRexAlphaMadness" {
+  # Not asked here: the order of the two triggers is asked, but by their sources; the test names one by XMage's rule text, and passes without it
+  # from cards/single/rex/IndominusRexAlphaTests.java
+  hand A: "Indominus Rex, Alpha"
+  hand A: "Kitchen Imp"
+  battlefield A: 5 "Swamp"
+  battlefield A: 3 "Forest"
+  library A: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Indominus Rex, Alpha" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Kitchen Imp"
+  # XMage asks: answer A: "When this card"
+  answer A: yes
+  run_through turn 1 end
+  assert counters any A "Indominus Rex, Alpha" flying 1
+  assert counters any A "Indominus Rex, Alpha" haste 1
+  assert battlefield A contains 1 "Kitchen Imp"
+  assert graveyard A lacks "Kitchen Imp"
+  assert hand A count 2
+}

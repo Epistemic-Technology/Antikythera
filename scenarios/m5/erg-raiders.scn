@@ -1,0 +1,26 @@
+# "it deals 2 damage to you unless it came under your control this turn": you
+# are the ability's controller (CR 109.5), whoever controls it now.
+
+scenario "Erg Raiders: stolen in response to the trigger" {
+  battlefield A: "Erg Raiders"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand B: "Threaten"
+  start turn 2 A precombat_main
+  turn 2 end B: cast "Threaten" targeting "Erg Raiders" in response to trigger "Erg Raiders"
+  run_to turn 2 cleanup
+  assert life A 18
+}
+
+# It did come under its controller's control this turn.
+scenario "Erg Raiders: cast this turn, then stolen in response to the trigger" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Erg Raiders"
+  hand B: "Threaten"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Erg Raiders"
+  turn 2 end B: cast "Threaten" targeting "Erg Raiders" in response to trigger "Erg Raiders"
+  run_to turn 2 cleanup
+  assert graveyard B contains "Threaten"
+  assert life A 20
+}

@@ -1,0 +1,6 @@
+card "Scorched Ruins" {
+  oracle_id 6ee68855-c8c5-422b-88da-163c09a96416
+  type Land
+  as this enters: procedure enters for two untapped lands
+  activated {T}: add {C}{C}{C}{C}
+}

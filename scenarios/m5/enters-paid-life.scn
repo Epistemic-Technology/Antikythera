@@ -1,0 +1,97 @@
+# What a permanent's controller pays or gives up as it enters, remembered
+# by it (CR 614.1c, 607.2): `as this enters: procedure ...`.
+
+scenario "paid as it entered: Phyrexian Processor makes tokens of that size" {
+  battlefield A: 8 "Swamp"
+  hand A: "Phyrexian Processor"
+  turn 1 A: cast "Phyrexian Processor"
+  answer A: x 5
+  turn 1 A: activate "Phyrexian Processor"
+  run_to turn 1 end
+  assert life A 15
+  assert battlefield A contains 1 "Phyrexian Minion"
+  assert pt "Phyrexian Minion" 5 5
+}
+
+# CR 119.4: a player can't pay more life than they have.
+scenario "paid as it entered: up to all your life, which loses the game" {
+  life A 3
+  battlefield A: 4 "Swamp"
+  hand A: "Phyrexian Processor"
+  turn 1 A: cast "Phyrexian Processor"
+  answer A: x 3
+  run_to turn 1 end
+  assert winner B
+}
+
+scenario "paid as it entered: Nameless Race pays up to the opponents' white" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  graveyard B: "Serra Angel", "Shock"
+  graveyard A: "Serra Angel"
+  hand A: "Nameless Race"
+  turn 1 A: cast "Nameless Race"
+  answer A: x 2
+  run_to turn 1 end
+  assert life A 18
+  assert pt "Nameless Race" 2 2
+}
+
+# "White cards in their graveyards", not another player's, nor tokens.
+scenario "paid as it entered: Nameless Race counts neither tokens nor your own" {
+  battlefield A: 4 "Swamp", "Serra Angel"
+  battlefield B: 2 "Plains"
+  hand B: "Raise the Alarm"
+  hand A: "Nameless Race"
+  turn 1 upkeep B: cast "Raise the Alarm"
+  turn 1 A: cast "Nameless Race"
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A contains "Nameless Race"
+}
+
+scenario "sacrificed as it entered: Wood Elemental counts Forests, and only untapped ones" {
+  battlefield A: 3 "Mountain", 3 "Forest"
+  hand A: "Wood Elemental"
+  turn 1 A: cast "Wood Elemental"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert pt "Wood Elemental" 2 2
+  assert graveyard A contains 2 "Forest"
+  assert tapped "Forest"
+}
+
+scenario "discarded as it entered: Indominus Rex takes the keywords and draws for them" {
+  battlefield A: 5 "Bayou"
+  hand A: "Indominus Rex, Alpha", "Serra Angel", "Grizzly Bears", "Shock"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Indominus Rex, Alpha" flying 1
+  assert counters "Indominus Rex, Alpha" vigilance 1
+  assert counters "Indominus Rex, Alpha" trample 0
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Shock"
+  assert hand A count 3
+}
+
+# More kinds of counter than an entering permanent used to keep (four).
+scenario "discarded as it entered: Indominus Rex with six keywords" {
+  battlefield A: 5 "Bayou"
+  hand A: "Indominus Rex, Alpha", "Ankle Biter", "Banehound", "Gladecover Scout", "Bontu the Glorified"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Ankle Biter"
+  turn 1 A: choose "Banehound"
+  turn 1 A: choose "Gladecover Scout"
+  turn 1 A: choose "Bontu the Glorified"
+  run_to turn 1 end
+  assert counters "Indominus Rex, Alpha" deathtouch 1
+  assert counters "Indominus Rex, Alpha" hexproof 1
+  assert counters "Indominus Rex, Alpha" haste 1
+  assert counters "Indominus Rex, Alpha" indestructible 1
+  assert counters "Indominus Rex, Alpha" lifelink 1
+  assert counters "Indominus Rex, Alpha" menace 1
+  assert hand A count 6
+}
