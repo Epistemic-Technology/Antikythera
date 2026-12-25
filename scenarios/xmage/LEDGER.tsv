@@ -3576,11 +3576,11 @@ uncovered	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.test_
 pass	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.test_AlternativeCostSourceAbility_OneCardMustNotAffectAnother	
 pass	cards/rules/AlternativeCostRuleTest.java	AlternativeCostRuleTest.test_AlternativeCostSourceAbility_PlayerAlternativeCostMustAffectAllCards	
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testAttachNonAttachable	uncovered card: Darksteel Mutation; assertAttachedTo form
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionPreventsAttachment	An effect that moves an Aura ignores protection (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
+known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionPreventsAttachment	Which lands pay a cost is chosen for the player (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
 untranslated	cards/rules/AttachmentTest.java	AttachmentTest.testProtectionShedsAttachments	assertAttachedTo form
 pass	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTarget	
 pass	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalEquipmentTarget	
-known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	An effect that moves an Aura ignores protection (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
+known-issue	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	Which lands pay a cost is chosen for the player (ran: activating "Codsworth, Handy Helper" is not legal for A at turn 1 precombat_main; legal options: [pass])
 untranslated	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalPlayerAuraTarget	assertAttachedTo form
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testDeniedMoveIllegalCardAuraTarget	uncovered card: Spellweaver Volute; assertAttachedTo form
 uncovered	cards/rules/AttachmentTest.java	AttachmentTest.testCurseFallsOffFromGainedProtection	uncovered card: Curse of Opulence
