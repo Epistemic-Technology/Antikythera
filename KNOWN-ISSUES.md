@@ -67,14 +67,6 @@ touch the most played cards come first.
   from among cards exiled with this") read the card's printed
   characteristics, not those of the face being cast (CR 715.3a-b). The
   "from among them" impulse permission is right.
-- **A cast is offered at the cost the card has before it leaves its zone.**
-  The cost is fixed with the card on the stack (CR 601.2f). When it is higher
-  there than the offer assumed and can't be paid, the cast is reversed (CR
-  733.1): Molten Monstrosity with an Empyrial Plate counting the hand. The
-  cast shouldn't have been offered; and when the cost is lower on the stack,
-  a legal cast isn't offered. Costing every offer as if the card had left its
-  zone is the priority listing's hot path.
-  scenarios/m5/cost-on-the-stack.scn.
 - **A spell or ability is offered when no choice of X and targets can finish
   it.** The offer asks whether each target has a candidate and whether the
   least cost can be paid; it doesn't search the combinations. The action is

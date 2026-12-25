@@ -1,0 +1,75 @@
+# "Spells your opponents cast that target this creature cost an additional 3
+# life to cast." (Terror of the Peaks): part of the total cost (CR 601.2f),
+# payable only by a player who can pay life (CR 119.8), with the life the rest
+# of the cost takes (CR 119.4).
+
+scenario "Terror of the Peaks: an opponent whose life total can't change can't target it" {
+  battlefield A: "Terror of the Peaks"
+  battlefield B: "Mountain", "Platinum Emperion"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Terror of the Peaks"
+  run_to turn 2 postcombat_main
+  assert damage "Terror of the Peaks" 0
+}
+
+scenario "Terror of the Peaks: with Yasharn an opponent's spell can't target it" {
+  battlefield A: "Terror of the Peaks", "Yasharn, Implacable Earth"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Terror of the Peaks"
+  run_to turn 2 postcombat_main
+  assert damage "Terror of the Peaks" 0
+}
+
+scenario "Terror of the Peaks: with Yasharn an opponent's spell may target something else" {
+  battlefield A: "Terror of the Peaks", "Yasharn, Implacable Earth", "Raging Goblin"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert life B 20
+}
+
+scenario "Terror of the Peaks: 3 life beside Dismember's 4 is too much at 6 life" {
+  life B 6
+  battlefield A: "Terror of the Peaks"
+  battlefield B: "Island"
+  hand B: "Dismember"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Dismember" paying_life 2 targeting "Terror of the Peaks"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Terror of the Peaks"
+  assert life B 6
+}
+
+# 8 life pays both: 4 for the symbols and 3 for the target.
+scenario "Terror of the Peaks: 3 life beside Dismember's 4 is paid at 8 life" {
+  life B 8
+  battlefield A: "Terror of the Peaks"
+  battlefield B: "Island"
+  hand B: "Dismember"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dismember" paying_life 2 targeting "Terror of the Peaks"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Terror of the Peaks"
+  assert life B 1
+}
+
+# With a Swamp for one symbol, 6 life pays 2 for the other and 3 for the
+# target; paying life for both isn't a choice.
+scenario "Terror of the Peaks: the life for the target limits the symbols paid with life" {
+  life B 6
+  battlefield A: "Terror of the Peaks"
+  battlefield B: "Island", "Swamp"
+  hand B: "Dismember"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dismember" targeting "Terror of the Peaks"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Terror of the Peaks"
+  assert tapped "Swamp"
+  assert life B 1
+}

@@ -1986,9 +1986,70 @@ impl GameState {
         self.exile_castable_as(p, card, alt, self.objects[card].def)
     }
 
+    /// The options to cast the exiled card `card` for the alternative cost
+    /// `alt` gives a spell with those characteristics (none for
+    /// `AltCast::None`), with its usual timing: as the card itself, and as
+    /// each other face that is a spell of its own (CR 709.3, 712.11b,
+    /// 715.3, 720.3a), each judged alone. A split card is cast as one half,
+    /// never whole; an aftermath half only from a graveyard (CR 702.127a)
+    /// and fused halves only from a hand (CR 702.102a). `allows`: whether
+    /// the permission covers that face (`None`: the card itself).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn exile_cast_options(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        sorcery_timing: bool,
+        alt: impl Fn(&crate::card::CardDef) -> AltCast,
+        allows: impl Fn(Option<usize>) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.objects[card].def;
+        let def = self.pool.get(main);
+        let mut offer = |choice: Choice, face: crate::card::CardRef, i: Option<usize>| {
+            let d = self.pool.get(face);
+            let alt = alt(d);
+            if alt != AltCast::None
+                && allows(i)
+                && !options.contains(&choice)
+                && self.timing_ok(p, d, card, sorcery_timing)
+                && self.exile_castable_as(p, card, alt, face)
+            {
+                options.push(choice);
+            }
+        };
+        for face in self.effect_cast_faces(card) {
+            if face == main {
+                offer(Choice::Cast(card), main, None);
+            } else if let Some(i) = def.faces.iter().position(|f| *f == face) {
+                let choice = Choice::CastFace {
+                    card,
+                    face: u8::try_from(i).unwrap_or(0),
+                };
+                offer(choice, face, Some(i));
+            }
+        }
+    }
+
     /// `exile_castable`, the spell having the characteristics of `face`
     /// (CR 712.11c: only the face to be cast is evaluated).
     pub(in crate::engine) fn exile_castable_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        face: crate::card::CardRef,
+    ) -> bool {
+        if face == self.objects[card].def {
+            self.exile_castable_judged(p, card, alt, face)
+        } else {
+            self.as_face(card, face, || {
+                self.exile_castable_judged(p, card, alt, face)
+            })
+        }
+    }
+
+    fn exile_castable_judged(
         &self,
         p: PlayerId,
         card: ObjId,
@@ -2000,9 +2061,11 @@ impl GameState {
         // 101.2): an effect's permission doesn't override it.
         // An effect that lets a card be cast doesn't override a "can't"
         // (CR 101.2): a cast by cascade or discover is still a cast, from
-        // that zone, of that spell.
+        // that zone, of that spell. Nor is one made, as an ability
+        // resolves, with a split second spell on the stack (CR 702.61a).
         if def.is_land()
             || self.cast_forbidden(p)
+            || self.split_second_on_stack()
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
             || self.spell_banned(p, card, face)

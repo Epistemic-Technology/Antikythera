@@ -2324,7 +2324,13 @@ impl Compiler<'_> {
                     equip: true,
                     cycling: false,
                 };
-                b = b.ability(self.ability(&attach)?);
+                let mut attach = self.ability(&attach)?;
+                // Compiled as an equip ability would be, but not one:
+                // nothing that names equip abilities means it.
+                if let AbilityDef::Activated(aa) = &mut attach {
+                    aa.equip = false;
+                }
+                b = b.ability(attach);
                 let unattach = Ability::Activated {
                     cost,
                     targets: Vec::new(),
@@ -4006,11 +4012,11 @@ impl Compiler<'_> {
     }
 
     /// "Choose up to five {P} worth of modes. You may choose the same mode
-    /// more than once." (CR 700.2d, 700.2i): every nonempty combination of
-    /// the modes, repeats allowed, whose pawprints total at most `limit`,
-    /// each mode's instances in printed order. The combinations are listed
-    /// in dictionary order of their modes' numbers (1, 1+1, 1+1+1, ...,
-    /// 1+2, ..., 2, ...).
+    /// more than once." (CR 700.2d, 700.2i): every combination of the
+    /// modes, repeats allowed, whose pawprints total at most `limit`, each
+    /// mode's instances in printed order. The combinations are listed in
+    /// dictionary order of their modes' numbers (1, 1+1, 1+1+1, ..., 1+2,
+    /// ..., 2, ...), then no modes at all (the Seasons' ruling).
     fn pawprint_modes(
         &mut self,
         limit: u8,
@@ -4038,6 +4044,7 @@ impl Compiler<'_> {
         let weights: Vec<u8> = modes.iter().map(|(w, _)| *w).collect();
         let mut sets = Vec::new();
         combos(&weights, 0, limit, &mut Vec::new(), &mut sets);
+        sets.push(Vec::new());
         let mut out = Vec::new();
         for set in sets {
             let mut m = CoreMode {
@@ -4073,6 +4080,9 @@ impl Compiler<'_> {
                 .map(|i| singles[*i].text.as_str())
                 .collect::<Vec<_>>()
                 .join(" + ");
+            if set.is_empty() {
+                m.text = "no mode".to_string();
+            }
             out.push(m);
         }
         Ok(out)
@@ -13597,6 +13607,7 @@ impl Compiler<'_> {
         AbilityDef::Activated(ActivatedAbility {
             free_targets: 0,
             counted: false,
+            equip: false,
             from_graveyard: cost.exile_self,
             from_exile: false,
             also_battlefield: false,
@@ -13917,9 +13928,10 @@ impl Compiler<'_> {
                 cost,
                 targets,
                 effects,
+                equip,
                 cycling,
-                ..
             } => AbilityDef::Activated(ActivatedAbility {
+                equip: *equip,
                 free_targets: separate_words(targets, effects),
                 cost: self.cost(cost),
                 targets: {
@@ -15743,6 +15755,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     AbilityDef::Activated(ActivatedAbility {
                         free_targets: 0,
                         counted: false,
+                        equip: false,
                         cost: CoreCost {
                             sacrifice: Some(CoreSacCost::Filter(f)),
                             chosen: antikythera_core::card::ChosenCost::Tap,
@@ -15789,6 +15802,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     AbilityDef::Activated(ActivatedAbility {
                         free_targets: 0,
                         counted: false,
+                        equip: false,
                         cost: CoreCost {
                             mana: cost.clone(),
                             exile_this: true,
@@ -15815,6 +15829,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 Mechanic::Saddle(n) => AbilityDef::Activated(ActivatedAbility {
                     free_targets: 0,
                     counted: false,
+                    equip: false,
                     cost: CoreCost {
                         crew: *n,
                         ..CoreCost::default()
@@ -16183,6 +16198,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             Ability::ClassLevel { level, cost } => AbilityDef::Activated(ActivatedAbility {
                 free_targets: 0,
                 counted: false,
+                equip: false,
                 cost: CoreCost {
                     mana: cost.clone(),
                     ..CoreCost::default()

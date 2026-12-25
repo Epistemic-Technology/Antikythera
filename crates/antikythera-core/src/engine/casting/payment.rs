@@ -1266,12 +1266,31 @@ impl GameState {
         // additional cost": cast when a sorcery couldn't have been, the
         // behold is the cost (Molten Exhale).
         let must_first = def.flash_with_additional && !self.sorcery_time(o.controller, Some(spell));
+        // Beside a granted alternative cost that takes a permanent too
+        // (CR 118.9d), whose emerge that permanent makes cheaper.
+        let granted = (o.alt == AltCast::Granted)
+            .then(|| self.granted_alt_rest(spell))
+            .flatten()
+            .filter(|g| g.sacrifice.is_some());
+        let emerge = granted.is_some() && self.granted_emerge(spell);
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
             .filter(|(i, _)| !(must_first && *i == 1))
             .filter(|(i, c)| {
                 let req = self.spell_requirements_as(spell, 0, *i == 1);
+                if let Some(g) = &granted {
+                    if !self.payable_beside(o.controller, g, c, spell) {
+                        return false;
+                    }
+                    if emerge && let Some(SacCost::Filter(f)) = &g.sacrifice {
+                        let printed = self.printed(o.def);
+                        let spend = Spend::Spell(&printed, spell);
+                        return !self
+                            .emerge_options(o.controller, f, spell, &req, &sources, spend)
+                            .is_empty();
+                    }
+                }
                 self.cost_option_payable(o.controller, c, spell, &sources, req, false)
             })
             .map(|(i, _)| Choice::Mode(i))
@@ -4295,6 +4314,11 @@ impl GameState {
         if self.restricted_mana_sources > 0 {
             self.note_uncounterable(plan);
         }
+        // The triggered mana abilities below see the permanents that
+        // sacrifice themselves for the mana (Kinnan with a Treasure; CR
+        // 605.1b, 605.4a): given up once those have resolved.
+        let late = self.mana_trigger_sources > 0;
+        let mut given_up: SmallVec<[ObjId; 2]> = SmallVec::new();
         // What convoke and improvise tap: sources that don't make that mana
         // by an ability (CR 702.51a, 702.126a).
         let makes = self.helped.is_some().then(|| self.mana_sources(p));
@@ -4346,7 +4370,11 @@ impl GameState {
                 {
                     s.treasure = s.treasure.saturating_add(1);
                 }
-                self.sacrifice(id);
+                if late {
+                    given_up.push(id);
+                } else {
+                    self.sacrifice(id);
+                }
             }
         }
         for id in boosted {
@@ -4362,6 +4390,9 @@ impl GameState {
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
+        }
+        for id in given_up {
+            self.sacrifice(id);
         }
     }
 
@@ -4716,6 +4747,13 @@ impl GameState {
                 self.activated_ever.push((act.id, act.ability));
             }
             if act.sac {
+                if act.boosted
+                    && self.spending.is_some()
+                    && self.is_treasure(act.id)
+                    && let Some(s) = &mut self.spending
+                {
+                    s.treasure = s.treasure.saturating_add(1);
+                }
                 self.sacrifice(act.id);
             }
         }
@@ -4787,13 +4825,19 @@ impl GameState {
             leaving: leaving.as_slice(),
         };
         let ps = self.player(p);
+        // What the rest of a spell's cost leaves of the caster's life.
+        let life = if self.objects[spell].kind == ObjKind::Ability {
+            ps.life
+        } else {
+            self.life_for_symbols(spell, &req)
+        };
         (0..=req.phyrexian_count())
             .filter(|k| {
                 let r = ManaRequirement {
                     life_symbols: Some(u8::try_from(*k).unwrap_or(u8::MAX)),
                     ..req
                 };
-                self.payable_barred(p, &sources, &ps.mana_pool, &r, ps.life, barred)
+                self.payable_barred(p, &sources, &ps.mana_pool, &r, life, barred)
             })
             .collect()
     }

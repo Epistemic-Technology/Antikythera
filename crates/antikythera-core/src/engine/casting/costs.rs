@@ -85,6 +85,79 @@ impl GameState {
         life
     }
 
+    /// The life `spell`, being cast, costs besides its targets
+    /// (`targets_life`) and its Phyrexian symbols (CR 601.2f).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let x = self.x_of(spell);
+        let of = |c: &Cost| c.life + if c.life_x { x } else { 0 };
+        let mut life = match o.alt {
+            AltCast::PayLife => self.mana_value(o),
+            AltCast::Warp => u32::from(self.pool.get(o.def).warp_life),
+            AltCast::AltCost => {
+                let alt = self.pool.get(o.card).alt_cost.as_ref();
+                alt.map_or(0, |a| of(&a.cost))
+            }
+            AltCast::Granted => self.granted_alt_rest(spell).as_ref().map_or(0, of),
+            _ => 0,
+        };
+        let add = self.additional_of(spell);
+        life += of(add);
+        if let Some(fb) = self.own_flashback_cost(spell)
+            && !std::ptr::eq(fb, add)
+        {
+            life += of(fb);
+        }
+        if let Some((_, r)) = self.grave_cast_spells.iter().find(|(s, _)| *s == spell) {
+            life += of(&r.cost());
+        }
+        life
+    }
+
+    /// The life `spell`'s caster has left for the Phyrexian symbols of its
+    /// cost `req`, once the rest of the total cost is paid (CR 601.2f,
+    /// 119.4).
+    #[inline]
+    pub(in crate::engine) fn life_for_symbols(&self, spell: ObjId, req: &ManaRequirement) -> i32 {
+        let life = self.player(self.objects[spell].controller).life;
+        if req.phyrexian_count() == 0 {
+            return life;
+        }
+        let owed = self.life_owed(spell) + self.targets_life(spell, None);
+        life.saturating_sub(i32::try_from(owed).unwrap_or(i32::MAX))
+    }
+
+    /// Whether what a cost change of the card `id` counts may change as the
+    /// card goes on the stack: it is counted in the graveyard itself, or it
+    /// leaves a hand whose size a permanent's characteristics read (Maro).
+    #[inline]
+    fn cost_counts_card(&self, id: ObjId) -> bool {
+        self.objects.get(id).is_some_and(|o| match o.zone {
+            Zone::Graveyard => true,
+            Zone::Hand => self
+                .battlefield
+                .iter()
+                .any(|b| self.pool.get(self.objects[*b].def).hand_static),
+            _ => false,
+        })
+    }
+
+    /// The game with the card `id` on the stack as `p`'s spell (also
+    /// returned), as it is when the total cost is fixed (CR 601.2a, 601.2f).
+    #[cold]
+    #[inline(never)]
+    fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
+        let mut st = Box::new(self.clone());
+        let from = st.objects[id].zone;
+        let spell = st.move_object(id, Zone::Stack, true);
+        st.objects[spell].controller = p;
+        st.objects[spell].cast.set_cast_from(from);
+        st.cbump();
+        (st, spell)
+    }
+
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
     /// by the permanents they control that make plotting cheaper ("Plotting
     /// cards from your hand costs {2} less.").
@@ -305,9 +378,13 @@ impl GameState {
             d += i32::try_from(n).unwrap_or(i32::MAX);
         }
         if let Some(sc) = &def.self_cost {
-            let mut n = sc
-                .per
-                .saturating_mul(self.eval_num_x(sc.times, id, p, chosen_x));
+            let times = if self.cost_counts_card(id) {
+                let (st, spell) = self.once_cast(id, p);
+                st.eval_num_x(sc.times, spell, p, chosen_x)
+            } else {
+                self.eval_num_x(sc.times, id, p, chosen_x)
+            };
+            let mut n = sc.per.saturating_mul(times);
             // "can't reduce ... by more than {5}" (Valiant Changeling).
             if sc.max > 0 {
                 n = n.min(sc.max);
@@ -344,7 +421,11 @@ impl GameState {
                             // "for each artifact its controller controls":
                             // the caster's count.
                             let who = if cc.per_caster { p } else { o.controller };
-                            let times = self.eval_num_of(per, *src, who);
+                            let times = if self.cost_counts_card(id) {
+                                self.once_cast(id, p).0.eval_num_of(per, *src, who)
+                            } else {
+                                self.eval_num_of(per, *src, who)
+                            };
                             cc.generic
                                 .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
                         }
@@ -1139,12 +1220,14 @@ impl GameState {
     }
 
     /// "X is the mana value of the exiled card" (Soul Foundry, Prototype
-    /// Portal; CR 107.3): the mana value of the first card exiled with
-    /// `source` still in exile, or `None` with none.
+    /// Portal; CR 107.3): the mana value of the card exiled with `source`,
+    /// of all of them together when its trigger exiled several (Delney,
+    /// Streetwise Lookout; CR 607.3), or `None` with none.
     pub(in crate::engine) fn exiled_mv_x(&self, source: ObjId) -> Option<u32> {
-        let card = self.exiled_with(source).next()?;
-        let o = self.objects.get(card)?;
-        Some(self.mana_value(o))
+        self.exiled_with(source)
+            .filter_map(|card| self.objects.get(card))
+            .map(|o| self.mana_value(o))
+            .reduce(|a, b| a + b)
     }
 
     /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana

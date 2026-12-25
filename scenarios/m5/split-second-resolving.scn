@@ -1,0 +1,52 @@
+# Split second (CR 702.61a): "As long as this spell is on the stack, players
+# can't cast spells". That includes one cast as a triggered ability above it
+# resolves (Sudden Shock's ruling).
+
+scenario "Sudden Shock: a miracle trigger above it can't cast the card" {
+  # Ruling: "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with
+  # split second is on the stack."
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rhystic Study", "Mountain"
+  library B: "Thunderous Wrath", "Island"
+  hand A: "Sudden Shock"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Thunderous Wrath"
+  assert life B 18
+  assert life A 20
+  assert untapped B "Mountain"
+}
+
+scenario "Sudden Shock: a miracle is cast above a spell without split second" {
+  battlefield A: "Mountain"
+  battlefield B: "Rhystic Study", "Mountain"
+  library B: "Thunderous Wrath", "Island"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: wait
+  turn 1 B: cast "Thunderous Wrath" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 15
+}
+
+scenario "Sudden Shock given cascade: the card found can't be cast" {
+  battlefield A: "Maelstrom Nexus", 2 "Mountain"
+  library A: "Raging Goblin", 5 "Island"
+  hand A: "Sudden Shock"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Raging Goblin"
+  assert exile A count 0
+  assert graveyard A count 1
+}
+
+scenario "Sudden Shock with Sunbird's Invocation: nothing among the cards revealed can be cast" {
+  battlefield A: "Sunbird's Invocation", 2 "Mountain"
+  library A: "Raging Goblin", 5 "Island"
+  hand A: "Sudden Shock"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Raging Goblin"
+}
