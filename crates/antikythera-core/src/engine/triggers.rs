@@ -1794,11 +1794,23 @@ impl GameState {
         }
     }
 
+    /// Whether the card `id` was on the battlefield before the batch of
+    /// simultaneous moves going on (`lookback`) and has been moved by it:
+    /// it wasn't in this zone yet when the others of the batch left (CR
+    /// 603.10a; "if Furious Forebear dies at the same time as one or more
+    /// creatures you control, its ability won't trigger").
+    fn left_in_batch(&self, id: ObjId) -> bool {
+        self.lookback.as_ref().is_some_and(|lb| {
+            lb.iter()
+                .any(|l| l.id != id && self.current_object(l.id) == Some(id))
+        })
+    }
+
     /// Cards in graveyards with abilities that work there and could see
     /// `event` (CR 113.6k), controlled by their owners. Only called with
     /// `graveyard_trigger_cards` nonzero. A card that the event itself
     /// put into the graveyard is a new object (CR 400.7) and doesn't see
-    /// it.
+    /// it, nor what left the battlefield together with it.
     #[cold]
     #[inline(never)]
     fn graveyard_watchers(&self, event: &Event, out: &mut Vec<Watcher>) {
@@ -1813,6 +1825,7 @@ impl GameState {
                 if !def.flags().has_graveyard_trigger()
                     || !def.may_watch(event)
                     || Some(*id) == arrived
+                    || self.left_in_batch(*id)
                 {
                     continue;
                 }
@@ -1846,7 +1859,11 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
-                if !def.exile_works || !def.may_watch(event) || Some(*id) == arrived {
+                if !def.exile_works
+                    || !def.may_watch(event)
+                    || Some(*id) == arrived
+                    || self.left_in_batch(*id)
+                {
                     continue;
                 }
                 out.push(Watcher {
