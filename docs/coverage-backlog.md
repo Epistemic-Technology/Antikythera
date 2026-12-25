@@ -422,7 +422,7 @@ what to build next.
   Avatar Roku, Firebender; Cunning Rhetoric; Combat
   Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [10] (`whenever this deals combat damage to one or more blocking creature`
+  [9] (`whenever this deals combat damage to one or more blocking creature`
   exists now: a batch to creatures matching a filter; so does `deals damage
   to opponent or battle`, noncombat only in use.) Noncombat damage; damage by a spell as the source, or by one of two
   listed kinds; the first
