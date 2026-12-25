@@ -17088,9 +17088,17 @@ impl P {
                 self.pos += 1;
             }
             let saved = self.subject.take();
-            let s = self.sentence()?;
+            // `if you do { <sentence>; <sentence> }`: both depend on it.
+            let inner = if self.peek() == Some(&Tok::LBrace) {
+                self.pos += 1;
+                let inner = self.sentences_inline()?;
+                self.expect(&Tok::RBrace)?;
+                inner
+            } else {
+                vec![self.sentence()?]
+            };
             self.subject = saved;
-            return Ok(Effect::IfYouDo(vec![s]));
+            return Ok(Effect::IfYouDo(inner));
         }
         // "If you can't, ..." after an action that may do nothing.
         if self.at_words(&["if", "you", "can't"]) {

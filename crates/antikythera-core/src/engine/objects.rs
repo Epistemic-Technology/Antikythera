@@ -3366,12 +3366,55 @@ impl GameState {
                 // permanent may have become illegal (CR 704.5m).
                 self.sba_touch();
             }
+            if !self.stack.is_empty() {
+                self.note_source_broke(id, crate::state::SourceBroke::Untapped, None);
+            }
             // CR 611.2b: "for as long as it remains tapped" may end.
             if self.linked_durations > 0 {
                 self.sba_touch();
             }
             self.emit(Event::Untapped { obj: id });
         }
+    }
+
+    /// Note `how` of the abilities on the stack whose source is `id`, those
+    /// `of` controls if given (`GameState::source_broke`).
+    pub(super) fn note_source_broke(
+        &mut self,
+        id: ObjId,
+        how: crate::state::SourceBroke,
+        of: Option<PlayerId>,
+    ) {
+        let (stack, objects) = (&self.stack, &self.objects);
+        self.source_broke.retain(|(s, _)| stack.contains(s));
+        for s in stack {
+            if objects.get(*s).is_some_and(|o| {
+                o.ability.is_some_and(|a| a.source == id) && of.is_none_or(|p| o.controller == p)
+            }) {
+                self.source_broke.push((*s, how));
+            }
+        }
+    }
+
+    /// Whether the resolving ability's source has, since the ability was put
+    /// on the stack, met with something that `ends` its duration
+    /// (`GameState::source_broke`).
+    pub(super) fn source_broke_since(
+        &self,
+        ctx: &super::casting::EffectCtx,
+        ends: impl Fn(crate::state::SourceBroke) -> bool,
+    ) -> bool {
+        !self.source_broke.is_empty()
+            && self.stack.last().is_some_and(|s| {
+                self.source_broke
+                    .iter()
+                    .any(|(b, how)| b == s && ends(*how))
+                    && self
+                        .objects
+                        .get(*s)
+                        .and_then(|o| o.ability)
+                        .is_some_and(|a| a.source == ctx.source)
+            })
     }
 
     /// CR 119.3: a player gains life, subject to replacement effects and to
@@ -4795,26 +4838,61 @@ impl GameState {
     }
 
     pub(super) fn destroy_with(&mut self, id: ObjId, regenerate: bool) {
-        self.destroy_inner(id, regenerate, false);
+        if self.can_be_destroyed(id) {
+            self.destroy_judged(id, regenerate, false);
+        }
+    }
+
+    /// Destroy permanents all at once ("Destroy all creatures"): which of
+    /// them can be, and what replaces the destruction of each, is judged on
+    /// the battlefield as it is before any leaves. One that another of them
+    /// makes indestructible stays ("only Knight Exemplar is destroyed", its
+    /// ruling), and one enchanted by an Aura with umbra armor that would be
+    /// destroyed too is saved (Hyena Umbra's ruling).
+    pub(super) fn destroy_together(
+        &mut self,
+        ids: impl IntoIterator<Item = ObjId>,
+        regenerate: bool,
+    ) {
+        let mut ids: SmallVec<[ObjId; 8]> = ids
+            .into_iter()
+            .filter(|id| self.is_in(*id, Zone::Battlefield) && self.can_be_destroyed(*id))
+            .collect();
+        // Those another permanent's replacement effect saves go first,
+        // while it is still there.
+        if ids.len() > 1 && self.replacement_sources > 0 {
+            ids.sort_by_cached_key(|id| {
+                !self.destruction_replaced_by_another(*id, regenerate, false)
+            });
+        }
+        let together = self.begin_together(ids.len());
+        for id in ids {
+            // An Aura may have gone in place of what it enchanted.
+            if self.is_in(id, Zone::Battlefield) {
+                self.destroy_judged(id, regenerate, false);
+            }
+        }
+        self.end_together(together);
+    }
+
+    /// CR 702.12b: an indestructible permanent can't be destroyed, so
+    /// there is no destruction for a regeneration shield or another
+    /// replacement to replace (the shield stays unused).
+    pub(super) fn can_be_destroyed(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| !c.has(Keyword::Indestructible))
     }
 
     /// Destroy a permanent by a state-based action (CR 704.5g, 704.5h):
     /// not "as the result of an effect", so shield counters don't apply
-    /// (CR 122.1c).
+    /// (CR 122.1c). The caller has judged that it can be destroyed.
     pub(super) fn destroy_by_rule(&mut self, id: ObjId) {
-        self.destroy_inner(id, true, true);
+        self.destroy_judged(id, true, true);
     }
 
-    fn destroy_inner(&mut self, id: ObjId, regenerate: bool, by_rule: bool) {
-        // CR 702.12b: an indestructible permanent can't be destroyed, so
-        // there is no destruction for a regeneration shield or another
-        // replacement to replace (the shield stays unused).
-        if self
-            .characteristics(id)
-            .is_none_or(|c| c.has(Keyword::Indestructible))
-        {
-            return;
-        }
+    /// Destroy a permanent that `can_be_destroyed`, judged before any
+    /// destroyed with it left (it may be indestructible only since).
+    fn destroy_judged(&mut self, id: ObjId, regenerate: bool, by_rule: bool) {
         // "That creature can't be regenerated this turn".
         let regenerate = regenerate && (self.no_regen.is_empty() || !self.no_regen.contains(&id));
         self.propose(Proposed::Destroy {
@@ -5017,9 +5095,6 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return;
         };
-        if c.has(Keyword::Indestructible) {
-            return;
-        }
         let def = c.def;
         // "If a noncreature permanent under your control was destroyed
         // this turn by a spell or ability an opponent controlled" (Cobra

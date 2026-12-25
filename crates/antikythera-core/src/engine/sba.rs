@@ -476,7 +476,8 @@ impl GameState {
                 if c.toughness <= 0 {
                     to_graveyard.push(id);
                 } else if o.damage >= self.lethal_damage(id, c) || o.deathtouch_damage {
-                    to_destroy.push(id);
+                    // Judged before anything leaves in this check.
+                    to_destroy.push((id, !c.has(crate::card::Keyword::Indestructible)));
                 }
             }
             drop(chars);
@@ -546,13 +547,21 @@ impl GameState {
                 self.move_object(id, Zone::Graveyard, true);
                 acted = true;
             }
-            for id in to_destroy {
+            // As in `destroy_together`: those another of them saves first.
+            if to_destroy.len() > 1 && self.replacement_sources > 0 {
+                to_destroy.sort_by_cached_key(|(id, _)| {
+                    !self.destruction_replaced_by_another(*id, true, true)
+                });
+            }
+            for (id, can_be) in to_destroy {
                 // Already gone by the legend rule above.
                 if !self.objects.contains_key(id) {
                     continue;
                 }
                 let damage = self.objects[id].damage;
-                self.destroy_by_rule(id);
+                if can_be {
+                    self.destroy_by_rule(id);
+                }
                 if self.objects.get(id).is_some_and(|o| o.damage < damage) {
                     // Replaced (umbra armor, regeneration): its damage is
                     // gone and something else may have left, so the next

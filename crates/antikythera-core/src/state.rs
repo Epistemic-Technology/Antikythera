@@ -113,6 +113,15 @@ impl Target {
         Target::Object(ObjId::default())
     }
 
+    /// The object, if it isn't a player.
+    #[must_use]
+    pub fn object(&self) -> Option<ObjId> {
+        match *self {
+            Target::Object(id) => Some(id),
+            Target::Player(_) => None,
+        }
+    }
+
     /// Whether this is a declined target's placeholder.
     #[must_use]
     pub fn is_none(self) -> bool {
@@ -657,11 +666,34 @@ pub struct CombatChooser {
     pub must_block: bool,
 }
 
+/// What happened to the source of an ability on the stack
+/// (`GameState::source_broke`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum SourceBroke {
+    Untapped,
+    Lost,
+}
+
+/// The creatures an `AttackDemand` on no one creature binds, whenever they
+/// arrived (CR 611.2c: it changes no characteristics, so it isn't locked to
+/// those there as it began).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum DemandGroup {
+    /// Those `player` controls.
+    Theirs,
+    /// Those `player` controls that aren't Walls (Maddening Imp).
+    TheirNonWalls,
+    /// Each creature, `by` being a player it must not attack if able
+    /// (Maximum Carnage).
+    Everyones,
+}
+
 /// An attack requirement (`GameState::attack_demands`).
 #[derive(Copy, Clone, Debug)]
 pub struct AttackDemand {
-    /// One creature, or (`None`) each creature `player` controls.
+    /// One creature, or (`None`) each creature of `group`.
     pub creature: Option<ObjId>,
+    pub group: DemandGroup,
     pub player: PlayerId,
     /// What it must attack if able: a player or a planeswalker; `None`,
     /// anything.
@@ -2391,6 +2423,16 @@ pub struct GameState {
     /// The cards drawn this turn, as the objects they became in the hand
     /// ("cards in your hand drawn this turn", Sylvan Library).
     pub drawn_this_turn: SmallVec<[ObjId; 4]>,
+    /// Abilities on the stack whose source has become untapped (`Untapped`)
+    /// or left their controller's control (`Lost`) since they were put
+    /// there: "for as long as it remains tapped" or "for as long as you
+    /// control it" is over before it began, tapped or controlled again or
+    /// not (CR 611.2b). May name abilities that have left the stack.
+    pub source_broke: Vec<(ObjId, SourceBroke)>,
+    /// Permanents that changed controller this turn, in order: who lost
+    /// each, whether that player had controlled it since their turn began,
+    /// and who got it.
+    pub control_changes: Vec<(ObjId, PlayerId, bool, PlayerId)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,
@@ -4417,6 +4459,21 @@ impl GameState {
             crate::card::RulePlayers::AttackedYou => {
                 who != p && self.attacked_this_turn.contains(&(p, who))
             }
+        }
+    }
+
+    /// Whether the permanent `id`, as it is or last was, came under `p`'s
+    /// control this turn, `p`'s own: it entered under it or they gained
+    /// control of it (Erg Raiders's ruling).
+    pub fn came_under_control_this_turn(&self, id: ObjId, p: PlayerId) -> bool {
+        let mut changes = self.control_changes.iter().filter(|c| c.0 == id).peekable();
+        match changes.peek().copied() {
+            Some(&(_, first, old, _)) => (first == p && !old) || changes.any(|c| c.3 == p),
+            None => self
+                .objects
+                .get(id)
+                .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                .is_some_and(|o| o.controller == p && !o.controlled_since_turn_start),
         }
     }
 
@@ -11770,7 +11827,16 @@ impl GameState {
             };
             let whose = match d.creature {
                 Some(c) => c == id,
-                None => d.player == controller,
+                None => match d.group {
+                    DemandGroup::Theirs => d.player == controller,
+                    DemandGroup::TheirNonWalls => {
+                        d.player == controller
+                            && !self.pool.subtype_lookup("Wall").is_some_and(|w| {
+                                self.characteristics(id).is_some_and(|c| c.has_subtype(w))
+                            })
+                    }
+                    DemandGroup::Everyones => true,
+                },
             };
             if !now || !whose {
                 continue;

@@ -1784,6 +1784,16 @@ impl GameState {
         {
             return false;
         }
+        // CR 119.7: a cost that has a player who can't gain life do so
+        // can't be paid (Invigorate's ruling); one whose gain is only
+        // replaced (Sulfuric Vortex) can.
+        if alt.others_gain > 0
+            && self
+                .players_in_game()
+                .any(|q| q != p && (self.cant_gain_life(q) || self.life_cant_change(q)))
+        {
+            return false;
+        }
         if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
             && self.sacrifice_candidates(p, f, id).len() < alt.count.max(1) as usize
         {
