@@ -123,32 +123,32 @@ what to build next.
   Conclave; Ward of Bones (a cast ban for each opponent who controls more
   creatures, artifacts, enchantments or lands than you: `can't cast` takes no
   per-player condition).
-- **Free or {1} casts with filters.** [11] A cast without paying the mana
+- **Free or {1} casts with filters.** [10] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
   cap. Cards: Finale of Promise; Kaya the Inexorable; Jadzi, Oracle of
   Arcavios // Journey to the Oracle (a card revealed from the library cast for
-  {1}); Ziatora's Envoy; Serra Paragon; Garth One-Eye; Master of Predicaments;
-  Panglacial Wurm; Mavinda, Students' Advocate; Baral and Kari Zev (a card of
-  lesser mana value that shares a card type with the triggering spell);
-  Temporal Aperture (free casts for the rest of the turn).
+  {1}); Ziatora's Envoy; Serra Paragon; Garth One-Eye; Panglacial Wurm;
+  Mavinda, Students' Advocate; Baral and Kari Zev (a card of lesser mana value
+  that shares a card type with the triggering spell); Temporal Aperture (free
+  casts for the rest of the turn).
 - **Energy as a variable payment or gain.** [9] Paying or getting an amount of
   {E} that is X, a count or another computed number, including "pay any amount
   of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
   Potential; Blaster Hulk.
-- **Casting or playing other players' cards.** [13] Permissions over cards
-  owned by other players, from their library, hand, graveyard or exile. A
-  free cast from a revealed hand is `cast free ... spell from hand of that
-  player` (Mindclaw Shaman), a copy of one cast free `cast free copy of
-  ... spell from hand of that player` (Reversal of Fortune). Cards:
-  Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Locke, Treasure Hunter; Cmdr. Troi, Outgoing
-  Empath; Knowledge Exploitation (a free cast straight from a library);
-  Grinning Totem; Xanathar, Guild Kingpin; Diluvian
-  Primordial (one instant or sorcery card from each opponent's graveyard,
-  without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
-  Urabrask // The Great Work (casting from any graveyard).
+- **Casting or playing other players' cards.** [12] Permissions over cards
+  owned by other players, from their library, hand, graveyard or exile. A free
+  cast from a revealed hand is `cast free ... spell from hand of that player`
+  (Mindclaw Shaman), a copy of one cast free `cast free copy of ... spell from
+  hand of that player` (Reversal of Fortune). Cards: Ian Malcolm, Chaotician;
+  Share the Spoils; Whispersteel Dagger; Locke, Treasure Hunter; Cmdr. Troi,
+  Outgoing Empath; Knowledge Exploitation (a free cast straight from a
+  library); Grinning Totem; Xanathar, Guild Kingpin; Diluvian Primordial (one
+  instant or sorcery card from each opponent's graveyard, without paying);
+  Ashiok, Nightmare Muse; Spellshift; Urabrask // The Great Work (casting from
+  any graveyard).
 - **Keyword costs that are not mana.** [8] Evoke, cumulative upkeep,
   replicate and buyback with a non-mana cost, and Heart of Bogardan's unpaid
   trigger. A kicker cost that isn't mana is also missing, with no card
@@ -365,28 +365,24 @@ what to build next.
   Falkenrath; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Vizier
   of the Anointed (eternalize or embalm); Path of Mettle // Metzali, Tower of
   Triumph ("doesn't have" each of several keywords).
-- **One-off targets, subjects and choices.** [9] Each card needs its own
-  target, subject or choice shape. Cards: Curse of the Pierced Heart;
-  Linessa, Zephyr Mage; Ral and the Implicit Maze (chapters I and II write;
-  III's "Create a Spellgorger Weird token" with its reminder needs a token
-  made from a named card's definition); Sengir Nosferatu; Xathrid Gorgon
-  ("It gains defender and becomes a colorless artifact in addition to its
-  other types. Its activated abilities can't be activated.": colors set
-  while a type is added, joined with a keyword grant, has no form;
-  `becomes colorless` takes no type after it); Deification; Liar's
-  Pendulum; Mindblaze; The Three Seasons.
-- **A target or card "of an opponent's choice".** [4] The opponent, not the
+- **One-off targets, subjects and choices.** [8] Each card needs its own
+  target, subject or choice shape. Cards: Curse of the Pierced Heart; Linessa,
+  Zephyr Mage; Ral and the Implicit Maze (chapters I and II write; III's
+  "Create a Spellgorger Weird token" with its reminder needs a token made from
+  a named card's definition); Sengir Nosferatu; Xathrid Gorgon ("It gains
+  defender and becomes a colorless artifact in addition to its other types.
+  Its activated abilities can't be activated.": colors set while a type is
+  added, joined with a keyword grant, has no form; `becomes colorless` takes
+  no type after it); Deification; Mindblaze; The Three Seasons.
+- **A target or card "of an opponent's choice".** [1] The opponent, not the
   controller, picks the object. Targets an opponent or the triggering player
-  chooses are in (`of opponent choice`, `of their choice`); left: a target
-  the dying creature's controller chooses (Necrotic Plague, also "return
-  this card ... attached to that creature"), and a card a player chooses as
-  the effect resolves, not targeted: from their graveyard (Scrounge) or from
-  yours (The Kami War // O-Kagachi Made Manifest; Drana, the Last
-  Bloodchief). Defect: "`its controller chooses target creature one of their
-  opponents controls`" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Necrotic Plague;
-  Scrounge; The Kami War // O-Kagachi Made Manifest; Drana, the Last
-  Bloodchief.
+  chooses are in (`of opponent choice`, `of their choice`); left: a target the
+  dying creature's controller chooses (Necrotic Plague, also "return this card
+  ... attached to that creature"). A card a player chooses as the effect
+  resolves, not targeted, is `pick ... by <player>`. Defect:
+  "`its controller chooses target creature one of their opponents controls`"
+  in [section 6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Necrotic
+  Plague.
 - **Variable target counts.** [5] The number of targets is a computed amount.
   "One more per multikick" (`choose count where plus 1 times kicked target`)
   and "for each counter on it, ... up to one target" (`up to count foreach
@@ -562,13 +558,8 @@ what to build next.
   trigger condition comparing the triggering object's power or mana value with
   the source's or with a revealed card's, including "lesser mana value".
   Cards: Saruman of Many Colors.
-- **State triggers.** [4] A trigger on a state being true rather than on an
-  event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer; Porphyry Nodes
-  (`when there are no creature on battlefield` exists now; left: "destroy the
-  creature with the least power", untargeted, you choosing among ties, and the
-  ruling that a tied creature without indestructible must be chosen over one
-  with it; also the ruling that a momentary blink of every creature triggers
-  it, which a state trigger judged only at priority misses).
+- **State triggers.** [3] A trigger on a state being true rather than on an
+  event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer.
 - **A trigger on activating an ability, with a filter on its source or cost.**
   [5] An ability of an artifact, a graveyard card, the equipped creature or
   any player's non-mana ability; a power-up ability; an ability with {X} in
@@ -982,21 +973,19 @@ what to build next.
   name as cast this turn` judges a card against every spell cast this turn,
   not against one player's). Cards: Grim Reminder.
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [25] A dig, library search, reveal sequence or cast from a
+  another player.** [19] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
   Dimir Machinations ("Exile any number of those cards" from target player's
   top three: `split` takes one card, and `dig` reads only your library);
-  Psychotic Episode; Allure of the Unknown (an opponent's choice among the
-  cards); Dubious Challenge (an opponent's choice among the cards); Covenant
-  of Minds; Deliver Unto Evil; Wake to Slaughter; Rakdos Augermage;
-  Pandemonium (the creature's controller chooses the target as the trigger is
-  put on the stack: "any target of their choice" has no chooser); Kozilek, the
-  Broken Reality; Dichotomancy; Sphinx Ambassador (a name the opponent
-  chooses); Head Games; Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's
-  Scion (digging and using another player's library); Knowledge Exploitation;
-  Denying Wind; Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
+  Psychotic Episode; Rakdos Augermage; Pandemonium (the creature's controller
+  chooses the target as the trigger is put on the stack: "any target of their
+  choice" has no chooser); Kozilek, the Broken Reality; Dichotomancy; Sphinx
+  Ambassador (a name the opponent chooses); Head Games; Timesifter; Nashi,
+  Moon Sage's Scion (digging and using another player's library); Knowledge
+  Exploitation; Denying Wind; Grinning Totem; Jester's Mask; Ransack; Ashnod's
+  Cylix.
 - **Digs, reveals and impulses.** [2] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm
   (its owner, not the controller, shuffles and reveals: `shuffle this into
@@ -1005,16 +994,15 @@ what to build next.
   they reveal ... until a card named ~ is revealed. The player puts ..." with
   the owner as the actor); Nashi, Moon Sage's Scion.
 - **A dig or search taking one card per kind, cards under several filters, or
-  sending the found cards to several destinations.** [13] One card of each
+  sending the found cards to several destinations.** [12] One card of each
   kind found, several differently-filtered cards (including cards "with
   different names"), a condition over the set found, or the found cards split
   between zones. Cards: Bounty of Skemfar; Wakanda Forever!; Harper Recruiter;
   Niv-Mizzet Reborn; Gaea's Balance; Verdant Mastery (a three-way split); The
   Five Doctors; Doomsday; Hurkyl, Master Wizard (a pick per card type cast);
-  Hew the Entwood (split dig destinations); Emergent Ultimatum (different
-  names, monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth
-  and Home.
-- **Graveyard returns of new shapes.** [8] Returns from a graveyard in shapes
+  Hew the Entwood (split dig destinations); Chandra, Heart of Fire (two
+  zones); Sword of Hearth and Home.
+- **Graveyard returns of new shapes.** [7] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named).
@@ -1023,12 +1011,12 @@ what to build next.
   2](../KNOWN-ISSUES.md#2-wrong-in-a-specific-interaction). Cards: Gruesome
   Menagerie (three `return 1 creature card with mana value N from your
   graveyard to battlefield chosen` would return them one at a time; its
-  rulings have all three chosen first and entering together); Breach the
-  Multiverse; Bruna, Light of Alabaster; Bound // Determined; Lich's Mastery;
-  Dance of the Manse (artifact and/or enchantment cards "each with" mana value
-  X; "If X is 6 or more, those permanents are 4/4 creatures"); Eerie Ultimatum
-  (untargeted, "different names"); Rescue from the Underworld (the creature
-  sacrificed as a cost returned later along with the target).
+  rulings have all three chosen first and entering together); Bruna, Light of
+  Alabaster; Bound // Determined; Lich's Mastery; Dance of the Manse (artifact
+  and/or enchantment cards "each with" mana value X; "If X is 6 or more, those
+  permanents are 4/4 creatures"); Eerie Ultimatum (untargeted, "different
+  names"); Rescue from the Underworld (the creature sacrificed as a cost
+  returned later along with the target).
 - **Dig take shapes.** [1] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Eye of Yawgmoth (the
   remaining cards exiled).
@@ -1056,12 +1044,11 @@ what to build next.
   library for them. Cards: Moratorium Stone (every card and permanent with the
   same name exiled); Dichotomancy; Clarion Ultimatum (per chosen permanent).
 - **Reveal-until per affected player or by another player, and riders on the
-  found card or the rest.** [5] Who reveals, and what happens to the found
+  found card or the rest.** [4] Who reveals, and what happens to the found
   card and the other revealed cards, in forms not yet expressible. Cards:
-  Plargg and Nassari (for each player); Possibility Storm (in place of a
-  cast); Spellshift (by another player); Tunnel Vision (put on top); Illuna,
-  Apex of Wishes (until a nonland permanent card, onto the battlefield or into
-  hand).
+  Possibility Storm (in place of a cast); Spellshift (by another player);
+  Tunnel Vision (put on top); Illuna, Apex of Wishes (until a nonland
+  permanent card, onto the battlefield or into hand).
 - **Properties of the cards exiled with this.** [8] A filter, condition or
   value relative to the cards the source exiled or imprinted: same name, a
   shared card type or color, totals over them. Cards: Azor's Gateway //
@@ -1069,13 +1056,13 @@ what to build next.
   match); Cemetery Illuminator (a play-from-top filter sharing a card type);
   Resplendent Marshal; Thought Prison; Search the City (a name match in a play
   trigger); Jester's Scepter (a name match in a counter effect).
-- **Per-player digs and shuffles.** [6] Each player digs, reveals or shuffles
+- **Per-player digs and shuffles.** [5] Each player digs, reveals or shuffles
   permanents and cards away and puts cards back by their own count. Cards:
   Over the Top (each player reveals N cards and puts all permanent cards onto
   the battlefield); Wandering Archaic // Explore the Vastlands (each player's
   own dig with two takes); Warp World (permanents shuffled in, that many cards
   revealed, permanents put onto the battlefield in order); The Great Aurora;
-  Worldpurge; Evelyn, the Covetous.
+  Evelyn, the Covetous.
 - **Records on the cards exiled with a permanent beyond what exists.** [5]
   Turning exiled cards face up, counters by name, copies of linked cards,
   cards exiled and linked to their source for later casting, and "all other
@@ -1460,12 +1447,12 @@ what to build next.
   Ur-Sphinx; Inalla, Archmage Ritualist; Commander's Plate; War Room; Will of
   the Abzan; Szat's Will; Command Beacon; Netherborn Altar; Jeweled Lotus;
   Cloudkill; Visions of Ruin.
-- **Each player acting or choosing in turn.** [8] Per-player sacrifices,
+- **Each player acting or choosing in turn.** [7] Per-player sacrifices,
   exiles and choices, and another player making the choice an effect needs.
   Cards: Descent into Madness (each player exiles permanents and hand cards);
   Vaevictis Asmadi, the Dire; Thieves' Auction; Wheel of Potential; Conundrum
-  Sphinx; Patriarch's Bidding; Pandemonium (the creature's controller chooses
-  the damage); Plague of Vermin (each player paying life in turn).
+  Sphinx; Pandemonium (the creature's controller chooses the damage); Plague
+  of Vermin (each player paying life in turn).
 - **Comparisons with every other player.** [10] The player with the most or
   the least of something, opponents controlling none, and the active player's
   life or permanents (`player with most cards in hand` and `player with
@@ -1485,9 +1472,9 @@ what to build next.
 - **Life-total rules.** [3] Life total "can't change"; a floor of 1; highest
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
   ("can't change"); Celestial Convergence (highest life wins).
-- **Win, loss and life one-offs.** [2] Each needs a rule of its own; which one
+- **Win, loss and life one-offs.** [1] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Lolth, Spider Queen ("the
-  difference"); Pain's Reward.
+  difference").
 - **Win and lose conditions the card language lacks.** [1] "You win the game"
   or "loses the game" tied to a condition of the card's own. Cards: Lich's
   Mastery (another "lose the game" form).
@@ -1644,29 +1631,26 @@ what to build next.
 
 ## Choices and randomness
 
-- **Random choices.** [15] A mode, an opponent, a target, a creature or a card
+- **Random choices.** [10] A mode, an opponent, a target, a creature or a card
   chosen at random, including a random card returned from a graveyard and a
-  random pick among cards an effect exiled or chose (a random mode is
-  `Mode::random`, so far only under `choose one at random tokens`). Cards:
-  Umaro, Raging Yeti (random mode); Cult of Skaro (random mode); The Ruinous
-  Powers (random opponent); Ruhan of the Fomori (random opponent); Ursine
-  Monstrosity (random opponent); Explosion of Riches (random opponent); The
-  Nipton Lottery; Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious
-  Stranger; Capricious Hellraiser (a filtered pick among random exiles, then a
-  copy); Ore-Rich Stalactite; Grip of Chaos; Chef's Kiss (random target).
-- **Another player making the choice an effect needs.** [15] An opponent or
-  the affected player chooses a target, a sacrifice, a mode, among revealed
-  cards, a card in a graveyard, a number, or the permanent to tap, untap,
-  return or put a counter on ("target opponent chooses a creature they
-  control"); the choose-and-act form is always the controller's. Defect: "'An
-  opponent chooses' is put to the next opponent in turn order" in [section
+  random pick among cards an effect exiled or chose (a random mode
+  is `choose one at random { mode: ... }`, a random opponent
+  `choose opponent at random`). Cards: The
+  Ruinous Powers (random opponent); Explosion of Riches (random opponent);
+  Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
+  Capricious Hellraiser (a filtered pick among random exiles, then a copy);
+  Ore-Rich Stalactite; Grip of Chaos; Chef's Kiss (random target).
+- **Another player making the choice an effect needs.** [8] An opponent or the
+  affected player chooses a target, a sacrifice, a mode, among revealed cards,
+  a card in a graveyard, a number, or the permanent to tap, untap, return or
+  put a counter on ("target opponent chooses a creature they control");
+  choosing cards in a graveyard, among the targets, or among cards revealed or
+  exiled is `pick ... by <player>`. Defect: "'An opponent
+  chooses' is put to the next opponent in turn order" in [section
   4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Diaochan, Artful Beauty;
   Nova Pentacle; Erithizon; Demonic Hordes; Library of Lat-Nam; Fatal Lore;
-  Deliver Unto Evil; Animal Magnetism; Covenant of Minds; Infernal Denizen;
-  Scrounge (a card from a graveyard); Drana, the Last Bloodchief (a card from
-  a graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
-  permanent). Shrouded Lore's `Effect::OpponentChoosesGraveyardRepeat` is a
-  one-off for its loop.
+  Infernal Denizen; Devastating Mastery (a permanent). Shrouded Lore's
+  `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
@@ -1676,11 +1660,10 @@ what to build next.
   Lost Order of Jarkeld; Triarch Stalker; Gluntch, the Bestower; Sylvan
   Offering (you and that player each create); Benevolent Offering (you and
   that player each create).
-- **Each player choosing in secret or for themselves.** [10] A number; a card;
+- **Each player choosing in secret or for themselves.** [4] A number; a card;
   a creature type; a color; war or peace; fame or fortune; friend or foe.
-  Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's
-  Bidding; Grave Sifter; Selective Obliteration; Archangel of Strife; Seize
-  the Spotlight; Zndrsplt's Judgment; Master of Ceremonies.
+  Cards: Archangel of Strife; Seize the Spotlight; Zndrsplt's Judgment; Master
+  of Ceremonies.
 - **Choice and name one-offs.** [6] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Calix, Guided by Fate; Deification; Eerie Ultimatum;
   Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset; The Three
@@ -1699,18 +1682,9 @@ what to build next.
   count of cards with the chosen name, and prevention, protection or another
   static keyed to the chosen name. Cards: Mindblaze (a
   count of cards with the chosen name).
-- **"Unless" paid with something other than mana.** [1] "Discards two cards or
-  sacrifices" with a repeat, and "has it deal N damage to them". Cards:
-  Blazing Salvo (damage to them).
 - **A separate choice for each member of a set.** [1] One choice made per
   basic land type, or per mana value. Cards: Queen Kayla bin-Kroog (one card
   for each of several mana values).
-- **A guess.** [2] A player or an opponent guesses a hidden fact and the
-  effect branches on whether the guess is right. Cards: Gollum, Scheming
-  Guide; Liar's Pendulum (an opponent's guess).
-- **A modified roll.** [1] A die roll with a modifier subtracted or added
-  ("roll a d20 and subtract the number of cards in your hand"); `roll again`
-  repeats a row already. Cards: The Deck of Many Things.
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
@@ -1738,8 +1712,6 @@ what to build next.
   Defect: "A Saga chapter's `exile 1 creature ... target opponent controls
   chosen` is removed for want of a target" in [section
   6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Fall of the Impostor.
-- **Bidding.** [1] Players bid against each other and the effect reads the
-  high bid. Cards: Pain's Reward.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
   gate but carries the wrong meaning. Defect: "A creature type chosen for a
   spell is chosen on resolution rather than on cast" in [section
@@ -1805,17 +1777,9 @@ what to build next.
 - **"That spell's controller" and other recipients.** [3] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Winds of
   Abandon (the overload batch).
-- **A later reference to the group an effect just handled.** [1] A follow-up
-  effect on, or damage dealt by, the objects an earlier part of the effect
-  affected. Cards: Master of the Wild Hunt (needs a "Wolf tapped this way"
-  group from a mass tap, each of them biting the target, and then the
-  target's damage divided among those Wolves by the target's controller as
-  the ability resolves, not as it is activated; the engine divides damage
-  only among targets, chosen by the caster).
-- **An "unless" whose way out is not a mana payment.** [3] "Unless its
-  controller has ~ deal N damage to them". Cards: Grip of
-  Amnesia (its controller does something other than pay); Blazing Salvo (has
-  it deal damage to them); Dwarven Scorcher (has it deal damage to them).
+- **An "unless" whose way out is not a mana payment.** [1] "Unless its
+  controller has ~ deal N damage to them". Cards: Grip of Amnesia (its
+  controller does something other than pay).
 - **"Repeat this process" loops.** [1] An open "repeat this process", and one
   process run again for each of several card types. Cards: Linessa, Zephyr
   Mage ("then repeats this process for an artifact, an enchantment, and a
@@ -1836,8 +1800,6 @@ what to build next.
   Lightning Storm.
 - **Doubling X on the stack.** [1] Doubling the value of X of a spell or
   ability. Cards: Unbound Flourishing.
-- **The creature with the least power.** [1] A superlative choice among
-  creatures on the battlefield. Cards: Porphyry Nodes.
 
 ## Wording families and the rest
 
