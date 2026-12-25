@@ -641,6 +641,10 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
+- **"Each player sacrifices ... unless they ..." asks for the sacrifice
+  last.** Every player decides whether to pay, then each who didn't chooses
+  what to sacrifice, so the active player chooses knowing the others'
+  answers (CR 101.4: all of their choices come first). Possessed Portal.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once. Neither it nor Thassa's Oracle can make the two

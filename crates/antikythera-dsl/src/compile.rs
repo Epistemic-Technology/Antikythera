@@ -10191,8 +10191,10 @@ impl Compiler<'_> {
                     }
                     None => None,
                 };
+                let payer = r(*payer);
+                each_unpaid(payer, &mut effects);
                 out.push(CoreEffect::UnlessSacrifices {
-                    payer: r(*payer),
+                    payer,
                     filter,
                     or_discard: *or_discard,
                     or_life: *or_life,
@@ -10224,8 +10226,10 @@ impl Compiler<'_> {
                         },
                     })
                     .collect();
+                let payer = r(*payer);
+                each_unpaid(payer, &mut effects);
                 out.push(CoreEffect::UnlessPaysCost {
-                    payer: r(*payer),
+                    payer,
                     alts,
                     effects,
                 });
@@ -10275,8 +10279,11 @@ impl Compiler<'_> {
             } => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
+                let payer = r(*payer);
+                let each = each_unpaid(payer, &mut effects);
                 let e = CoreEffect::UnlessPays {
-                    payer: r(*payer),
+                    payer,
+                    each,
                     mana: mana.clone(),
                     life: *life,
                     discard: *discard,
@@ -18510,6 +18517,30 @@ fn ward_simple(cost: &crate::ast::Cost) -> bool {
             order: cost.order.clone(),
             ..Default::default()
         }
+}
+
+/// "Each player sacrifices a permanent unless they discard a card.": what
+/// happens to each of a group unless they pay happens to those who didn't.
+/// Whether the effects are about the group that may pay.
+fn each_unpaid(payer: CoreRecipient, effects: &mut [CoreEffect]) -> bool {
+    if !matches!(
+        payer,
+        CoreRecipient::EachPlayer | CoreRecipient::EachOpponent
+    ) {
+        return false;
+    }
+    let mut each = false;
+    for e in effects {
+        if let CoreEffect::LoseLife { who, .. }
+        | CoreEffect::SacrificeChosen { who, .. }
+        | CoreEffect::Discard { who, .. } = e
+            && *who == payer
+        {
+            *who = CoreRecipient::Declined;
+            each = true;
+        }
+    }
+    each
 }
 
 /// A ward cost `Effect::UnlessPaysCost` pays in full (CR 702.21a): mana
