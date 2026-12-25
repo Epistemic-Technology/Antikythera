@@ -5784,8 +5784,10 @@ impl Compiler<'_> {
             .iter()
             .position(|s| self.names_permanent(self.pool.base_spec(*s)))
         {
-            for s in &mut specs[first + 1..] {
-                *s = self.other_than_first(*s);
+            for i in first + 1..specs.len() {
+                if !self.other_than_source(specs[first], specs[i]) {
+                    specs[i] = self.other_than_first(specs[i]);
+                }
             }
         }
         if let Some((m, _)) = self.tmap.group {
@@ -5795,6 +5797,37 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// "Destroy target artifact or land. Distribute three +1/+1 counters
+    /// among up to three other target creatures." (Rhino, Terrible
+    /// Trampler): `later`'s "other" is other than the source, a creature
+    /// itself, where the `first` target is named by other card types.
+    fn other_than_source(&self, first: TargetSpec, later: TargetSpec) -> bool {
+        use antikythera_core::card::{CardType, ObjFilter};
+        // The card types each alternative names; none is any permanent.
+        fn sides(f: &ObjFilter) -> impl Iterator<Item = Vec<CardType>> + '_ {
+            std::iter::successors(Some(f), |g| g.or.as_deref())
+                .map(|g| g.types.iter().chain(g.any_types.iter()).collect())
+        }
+        let mut later = self.pool.base_spec(later);
+        while let TargetSpec::Many(i) = later {
+            later = self.pool.base_spec(self.pool.many(i).spec);
+        }
+        let creature = match later {
+            TargetSpec::OtherCreature => true,
+            TargetSpec::Filtered(f) => {
+                sides(self.pool.filter(f)).all(|t| t.contains(&CardType::Creature))
+            }
+            _ => false,
+        };
+        let apart = match self.pool.base_spec(first) {
+            TargetSpec::Land | TargetSpec::Artifact | TargetSpec::Enchantment => true,
+            TargetSpec::Filtered(f) => sides(self.pool.filter(f))
+                .all(|t| !t.is_empty() && !t.contains(&CardType::Creature)),
+            _ => false,
+        };
+        creature && apart && self.card.types.contains(&CardType::Creature)
     }
 
     /// Whether a target spec is a permanent "another target ..." after it
