@@ -207,3 +207,30 @@ scenario "splice: returning a blue creature, not the one the spell targets" {
   assert has "Grizzly Bears" flying
   assert has "Grizzly Bears" shroud
 }
+
+# CR 702.47b, 608.2d: the spliced text's "you may tap or untap" is asked as
+# the spell resolves, although Reach Through Mists itself asks nothing. The
+# spell has the text (CR 702.47b), so the question is Reach Through Mists'.
+scenario "splice: the spliced card's 'you may' can be declined" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Psychic Puppetry", "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists" splicing "Psychic Puppetry" targeting "Hill Giant"
+  turn 1 A: decline "Reach Through Mists"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "splice: the spliced card's 'tap or untap' is a choice" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Psychic Puppetry", "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists" splicing "Psychic Puppetry" targeting "Hill Giant"
+  # Yes to "you may", then no to tapping: untap.
+  turn 1 A: accept "Reach Through Mists"
+  turn 1 A: decline "Reach Through Mists"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert hand A count 2
+}

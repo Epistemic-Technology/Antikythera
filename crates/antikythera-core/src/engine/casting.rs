@@ -5453,11 +5453,24 @@ impl GameState {
     }
 
     /// CR 702.188a: the tapped creatures `p` controls, any of which a
-    /// web-slinging cost may return to its owner's hand.
-    pub(super) fn web_slinging_returns(&self, p: PlayerId) -> Vec<ObjId> {
-        self.creatures_of(p)
+    /// web-slinging cost may return to its owner's hand. If the cost has
+    /// mana to pay (`mana`), the untapped ones with "{T}: Add ..." after
+    /// them: mana abilities are activated before costs are paid (CR
+    /// 601.2g-h), so one may be tapped first (`tap_returned_for_mana`).
+    pub(super) fn web_slinging_returns(&self, p: PlayerId, mana: bool) -> Vec<ObjId> {
+        let mut out: Vec<ObjId> = self
+            .creatures_of(p)
             .filter(|c| self.objects[*c].tapped)
-            .collect()
+            .collect();
+        if mana {
+            let sources = self.mana_sources(p);
+            out.extend(self.creatures_of(p).filter(|c| {
+                !self.objects[*c].tapped
+                    && sources.iter().any(|(id, _)| id == c)
+                    && !self.sacrifices_for_mana(*c)
+            }));
+        }
+        out
     }
 
     /// What `p` could behold for `b` (CR 701.69a): matching permanents
@@ -8719,6 +8732,11 @@ impl GameState {
         let mut sources = self.spell_sources(spell);
         if let Some(s) = kept_out {
             sources.retain(|(id, _)| *id != s);
+        }
+        if self.objects[spell].alt == AltCast::WebSlinging
+            && let Some(c) = sacrifice
+        {
+            self.tap_returned_for_mana(caster, c, &req, &mut sources);
         }
         if !self.uncounterable_answers.is_empty()
             && let Some(i) = self
@@ -14648,7 +14666,14 @@ impl GameState {
                 attach,
             } => self.put_from_hand_effect(ctx, filter, *tapped, *graveyard, *attach),
             Effect::Strip { keywords, to } => self.strip_effect(ctx, *keywords, *to),
-            Effect::PutInLibrary { what, place } => self.put_in_library_effect(ctx, *what, *place),
+            Effect::PutInLibrary {
+                what,
+                place: _,
+                by: Some(by),
+            } => self.shuffles_into_library_effect(ctx, *by, *what),
+            Effect::PutInLibrary { what, place, .. } => {
+                self.put_in_library_effect(ctx, *what, *place);
+            }
             Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
             Effect::CantBeTargeted { what, ban } => self.cant_be_targeted_effect(ctx, *what, *ban),
             Effect::PlayerChooses { who, filter } => self.player_chooses_effect(ctx, *who, filter),

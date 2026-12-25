@@ -1,0 +1,58 @@
+# CR 605.1a (2026-09-25): an activated ability whose cost or effect moves a
+# card to or from a library is no mana ability: it uses the stack, paying
+# for a spell doesn't activate it, and Pithing Needle stops it.
+
+scenario "Chromatic Sphere can't be activated while paying for a spell" {
+  battlefield A: "Chromatic Sphere", "Plains"
+  hand A: "Shock"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chromatic Sphere"
+}
+
+scenario "Chromatic Sphere's ability uses the stack: an opponent responds" {
+  battlefield A: "Chromatic Sphere", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 B: cast "Shock" targeting player A in response to trigger "Chromatic Sphere"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 1
+}
+
+scenario "Pithing Needle naming Chromatic Sphere stops it" {
+  battlefield A: "Chromatic Sphere", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Chromatic Sphere"
+  turn 3 A: check cannot_activate "Chromatic Sphere"
+  run_to turn 3 postcombat_main
+}
+
+# Its triggered ability draws, not the mana ability.
+scenario "Chromatic Star is still a mana ability" {
+  battlefield A: "Chromatic Star", "Plains"
+  hand A: "Shock"
+  library A: "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Forest"
+}
+
+# The mill is a cost (CR 605.1a names the cost too).
+scenario "Millikin's ability uses the stack: an opponent responds" {
+  battlefield A: "Millikin"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Millikin"
+  turn 3 B: cast "Shock" targeting player A in response to trigger "Millikin"
+  run_to turn 3 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Grizzly Bears"
+}

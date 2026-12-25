@@ -606,6 +606,12 @@ pub fn beam_me_up_cost() -> Cost {
 }
 
 impl Cost {
+    /// Whether paying it moves a card to or from a library, so that no
+    /// ability with it is a mana ability (CR 605.1a).
+    pub fn moves_library_card(&self) -> bool {
+        self.mill > 0 || self.exile_top > 0 || self.hand_to_top || self.bottom_this
+    }
+
     pub fn parse(mana: &str) -> Cost {
         Cost {
             mana: ManaCost::parse(mana).unwrap_or_else(|e| panic!("{mana}: {e}")),

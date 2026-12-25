@@ -329,6 +329,7 @@ impl GameState {
     fn remember_countered_ability(&mut self, id: ObjId) {
         if let Some(characteristics) = self.characteristics(id) {
             let object = self.objects[id].clone();
+            let x = self.x_of(id);
             self.lki.insert(
                 id,
                 crate::state::LastKnown {
@@ -338,6 +339,7 @@ impl GameState {
                     attacking: false,
                     blocking: false,
                     attached: SmallVec::new(),
+                    x,
                 },
             );
         }
