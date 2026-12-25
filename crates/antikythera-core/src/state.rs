@@ -12315,15 +12315,22 @@ impl GameState {
                                 || c.colors.count() == 0)
                                 && (quals & crate::card::STACK_FROM_NONCREATURE == 0
                                     || !c.is_creature())
+                                // A permanent (CR 109.2), as it is or last
+                                // existed: not a card cycled from a hand.
                                 && (quals & crate::card::STACK_FROM_PERMANENT == 0
-                                    || [
-                                        CardType::Artifact,
-                                        CardType::Creature,
-                                        CardType::Enchantment,
-                                        CardType::Land,
-                                    ]
-                                    .iter()
-                                    .any(|t| c.types.contains(*t)))
+                                    || self
+                                        .objects
+                                        .get(sa.source)
+                                        .or_else(|| self.lki.get(&sa.source).map(|l| &l.object))
+                                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                                        && [
+                                            CardType::Artifact,
+                                            CardType::Creature,
+                                            CardType::Enchantment,
+                                            CardType::Land,
+                                        ]
+                                        .iter()
+                                        .any(|t| c.types.contains(*t)))
                         });
                     }
                     return kind_ok

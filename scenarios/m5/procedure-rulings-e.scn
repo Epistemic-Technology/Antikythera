@@ -109,6 +109,32 @@ scenario "Grenzo: a card exiled instead by Leyline of the Void still enters" {
   assert battlefield A contains "Grizzly Bears"
 }
 
+scenario "Interdict: a card's cycling ability isn't from a creature" {
+  # CR 109.2: "a creature" without "card" means a permanent on the battlefield;
+  # cycling is activated from the hand.
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Interdict"
+  hand B: "Disciple of Grace"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Disciple of Grace"
+  illegal turn 2 A: cast "Interdict" targeting "Disciple of Grace"
+  run_to turn 2 postcombat_main
+  assert hand B count 1
+}
+
+scenario "Interdict: an ability of a creature on the battlefield is a legal target" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Interdict"
+  library A: 3 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Interdict" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
 scenario "Serra Paragon: no instant" {
   battlefield A: "Serra Paragon", 4 "Mountain"
   graveyard A: "Shock"
