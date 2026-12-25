@@ -1907,6 +1907,12 @@ impl GameState {
                     if !is_ability && self.pool.get(obj.def).x_nonzero {
                         options.retain(|o| *o != Choice::X(0));
                     }
+                    // "cast spells with mana value 4 or greater from the top
+                    // of your library" (Glarb, Calamity's Augur).
+                    if !is_ability {
+                        let least = self.top_cast_least_x(spell);
+                        options.retain(|o| !matches!(o, Choice::X(x) if *x < least));
+                    }
                     if options.is_empty() {
                         // No affordable X has a target its mana value fits
                         // ("with mana value X"): the cast or activation is

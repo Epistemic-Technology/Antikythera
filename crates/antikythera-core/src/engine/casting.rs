@@ -716,8 +716,9 @@ impl GameState {
                 }
                 // CR 118.9a: its own alternative costs, by a permission that
                 // leaves the cost open. (`CastAlt` of a library card is
-                // paying life when a permission says so, `way_of`.)
-                if perms.iter().all(|t| !t.life) {
+                // paying life when a permission says so, `way_of`.) X is 0
+                // then, so a permission that needs more doesn't do.
+                if perms.iter().all(|t| !t.life) && perms.iter().any(|t| t.least_x == 0) {
                     self.own_way_options(
                         p,
                         top,

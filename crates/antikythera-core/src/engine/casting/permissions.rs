@@ -30,6 +30,10 @@ pub(in crate::engine) struct TopPerm {
     /// "If you cast a creature spell this way, that creature enters with
     /// an additional +1/+1 counter on it."
     pub counter: bool,
+    /// The least X with which the spell is one it covers: more than 0 where
+    /// only X makes its mana value great enough ("spells with mana value 4
+    /// or greater", Glarb, Calamity's Augur; CR 202.3e, 601.3).
+    pub least_x: u32,
 }
 
 /// How a permission to cast a spell without paying its mana cost is used
@@ -823,6 +827,21 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
+        self.castable_with(p, def, id, sorcery_timing, sources, changers, 0)
+    }
+
+    /// `castable`, with an X of at least `x`.
+    #[allow(clippy::too_many_arguments)] // the castable arguments and X
+    fn castable_with(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        x: u32,
+    ) -> bool {
         // CR 118.6: no mana cost is a cost that can't be paid.
         if def.no_mana_cost || self.graveyard_only_elsewhere(def, id) {
             return false;
@@ -830,7 +849,10 @@ impl GameState {
         if !self.timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
-        let b = self.offer_basis(p, id, def, AltCast::None);
+        let b = CostBasis {
+            x,
+            ..self.offer_basis(p, id, def, AltCast::None)
+        };
         if !self.basis_payable(&b, sources, changers) {
             return false;
         }
@@ -1037,15 +1059,13 @@ impl GameState {
         card: ObjId,
         face: Option<crate::card::CardRef>,
     ) -> SmallVec<[TopPerm; 2]> {
-        let mut out = SmallVec::new();
         if (self.top_play_sources == 0 && self.top_grants.is_empty())
             || self.player(p).library.last() != Some(&card)
         {
-            return out;
+            return SmallVec::new();
         }
         let o = &self.objects[card];
         let def = self.pool.get(face.unwrap_or(o.def));
-        let land = def.is_land();
         let chars = match face {
             Some(f) => self.printed(f),
             None => self.zone_characteristics(card, o),
@@ -1054,33 +1074,80 @@ impl GameState {
             Some(_) => def.mana_cost.mana_value(),
             None => self.mana_value(o),
         };
+        self.top_permissions_for(p, card, def, &chars, mv)
+    }
+
+    /// The least X the player may choose for `spell`, being cast from the
+    /// top of their library for its mana cost (`TopPerm::least_x`).
+    pub(in crate::engine) fn top_cast_least_x(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        if self.top_play_sources == 0 && self.top_grants.is_empty()
+            || !def.mana_cost.has_x()
+            || o.alt != AltCast::None
+            || o.cast.cast_from() != Some(Zone::Library)
+        {
+            return 0;
+        }
+        let chars = self.base_characteristics(o);
+        self.top_permissions_for(o.controller, spell, def, &chars, def.mana_cost.mana_value())
+            .iter()
+            .filter(|t| !t.life)
+            .map(|t| t.least_x)
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// The permissions for `p` to play `card` from the top of their library
+    /// as `def`, with the characteristics `chars` and mana value `mv` (X
+    /// counted as 0).
+    fn top_permissions_for(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        def: &crate::card::CardDef,
+        chars: &crate::state::Characteristics,
+        mv: u32,
+    ) -> SmallVec<[TopPerm; 2]> {
+        let mut out = SmallVec::new();
+        let land = def.is_land();
+        let cost = &def.mana_cost;
+        // The least X it fits with.
         let fits = |lands: bool,
                     spells: Option<&crate::card::ObjFilter>,
                     src: Option<ObjId>,
-                    lands_filtered: bool| {
+                    lands_filtered: bool,
+                    life: bool|
+         -> Option<u32> {
             let spell_fits = || {
+                let f = spells.filter(|f| f.matches(card, p, chars, src, Some(p)))?;
                 // The mana value isn't a characteristic `matches` sees.
-                spells.is_some_and(|f| {
-                    f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                        && f.matches(card, p, &chars, src, Some(p))
-                })
+                let Some((cmp, n)) = f.mana_value else {
+                    return Some(0);
+                };
+                let n = u32::from(n);
+                // X is 0 if its mana cost isn't paid (CR 107.3b).
+                let most = if cost.has_x() && !life { n } else { 0 };
+                (0..=most).find(|x| cmp.holds(mv + cost.mana_value_x(*x) - cost.mana_value(), n))
             };
             if land {
                 // "play historic lands" (Crystal Skull, Isu Spyglass).
-                lands && (!lands_filtered || spell_fits())
+                (lands && (!lands_filtered || spell_fits().is_some())).then_some(0)
             } else {
                 spell_fits()
             }
         };
         for (who, g) in &self.top_grants {
-            if *who == p && fits(g.lands, g.spells.as_ref(), None, false) {
+            if *who == p
+                && let Some(least_x) = fits(g.lands, g.spells.as_ref(), None, false, g.life)
+            {
                 out.push(TopPerm {
                     src: None,
                     once: false,
                     flash: false,
                     life: g.life,
                     counter: false,
+                    least_x,
                 });
             }
         }
@@ -1110,8 +1177,13 @@ impl GameState {
                         std::borrow::Cow::Borrowed(f)
                     }
                 });
-                if fits(*lands, spells.as_deref(), Some(*src), more.lands_filtered)
-                    && !(*once && self.activated_once.contains(&(*src, *a)))
+                if let Some(least_x) = fits(
+                    *lands,
+                    spells.as_deref(),
+                    Some(*src),
+                    more.lands_filtered,
+                    more.life,
+                ) && !(*once && self.activated_once.contains(&(*src, *a)))
                     && more
                         .condition
                         .is_none_or(|c| self.condition_now(self.pool.condition(c), p, *src))
@@ -1122,6 +1194,7 @@ impl GameState {
                         flash: more.flash,
                         life: more.life,
                         counter: more.counter,
+                        least_x,
                     });
                 }
             }
@@ -1148,7 +1221,9 @@ impl GameState {
         let def = self.pool.get(face.unwrap_or(self.objects[top].def));
         if perms.iter().any(|t| !t.life) {
             let flash = perms.iter().any(|t| !t.life && t.flash);
-            return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
+            let x = perms.iter().filter(|t| !t.life).map(|t| t.least_x).min();
+            let timing = sorcery_timing || flash;
+            return self.castable_with(p, def, top, timing, sources, changers, x.unwrap_or(0));
         }
         self.top_life_castable(p, top, perms, face, sorcery_timing, sources, changers)
     }
