@@ -1,0 +1,14 @@
+# CR 603.4, 608.2h, 202.3e: a spell countered in response is judged by its last
+# known mana value, X as chosen.
+scenario "Obscura Ascendancy counts a countered X spell as it was" {
+  battlefield A: 3 "Mountain", "Obscura Ascendancy" with 2 soul
+  battlefield B: 2 "Island"
+  hand A: "Blaze"
+  hand B: "Counterspell"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 precombat_main B: cast "Counterspell" targeting "Blaze" in response to trigger "Obscura Ascendancy"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert counters "Obscura Ascendancy" soul 3
+  assert battlefield A contains "Spirit"
+}

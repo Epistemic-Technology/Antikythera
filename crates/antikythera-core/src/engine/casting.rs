@@ -16585,8 +16585,13 @@ impl GameState {
             let Some(obj) = obj else {
                 return false;
             };
-            // CR 202.3e: a spell's X counts as chosen.
-            let mv = self.mana_value(obj) + self.stack_x_mana(id);
+            // CR 202.3e: a spell's X counts as chosen, also once the spell
+            // has left the stack (CR 608.2h).
+            let mut mv = self.mana_value(obj);
+            let cost = &self.pool.get(obj.def).mana_cost;
+            if obj.zone == Zone::Stack && obj.ability.is_none() && cost.has_x() {
+                mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
+            }
             if !cmp.holds(mv, u32::from(k)) {
                 return false;
             }
