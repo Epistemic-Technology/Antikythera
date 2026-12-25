@@ -7367,6 +7367,13 @@ pub enum Effect {
     PutInLibrary {
         what: Recipient,
         place: LibraryPlace,
+        /// "Target player shuffles up to three target cards from their
+        /// graveyard into their library" (`place` is `Shuffle`): the
+        /// player who does it. Nothing happens if they are an illegal
+        /// target (CR 608.2b); else their library is shuffled once, even
+        /// with none of the cards moved (CR 701.24c-d).
+        #[serde(default)]
+        by: Option<Recipient>,
     },
     /// "Put target creature card with mana value X exiled with this
     /// creature into its owner's graveyard", "Put each card exiled with

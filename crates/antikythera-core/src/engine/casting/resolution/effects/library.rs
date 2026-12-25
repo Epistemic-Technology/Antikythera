@@ -350,6 +350,48 @@ impl GameState {
         }
     }
 
+    /// `Effect::PutInLibrary` with `by`.
+    pub(in crate::engine::casting) fn shuffles_into_library_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        by: Recipient,
+        what: Recipient,
+    ) {
+        let mut libraries: SmallVec<[PlayerId; 2]> = self
+            .recipients(ctx, by)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Player(p) => Some(p),
+                Target::Object(_) => None,
+            })
+            .collect();
+        if libraries.is_empty() {
+            return;
+        }
+        let ts = self.recipients(ctx, what);
+        for t in self.with_merged_siblings(&ctx.targets, ts) {
+            let Target::Object(id) = t else {
+                continue;
+            };
+            let Some(o) = self
+                .objects
+                .get(id)
+                .filter(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard))
+            else {
+                continue;
+            };
+            // A permanent goes to its owner's library (Teferi, Temporal
+            // Pilgrim).
+            if !libraries.contains(&o.owner) {
+                libraries.push(o.owner);
+            }
+            self.move_object(id, Zone::Library, true);
+        }
+        for p in libraries {
+            self.shuffle_library(p);
+        }
+    }
+
     /// `Effect::PutInLibrary`.
     pub(in crate::engine::casting) fn put_in_library_effect(
         &mut self,

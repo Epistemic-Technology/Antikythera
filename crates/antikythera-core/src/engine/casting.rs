@@ -14614,7 +14614,14 @@ impl GameState {
                 attach,
             } => self.put_from_hand_effect(ctx, filter, *tapped, *graveyard, *attach),
             Effect::Strip { keywords, to } => self.strip_effect(ctx, *keywords, *to),
-            Effect::PutInLibrary { what, place } => self.put_in_library_effect(ctx, *what, *place),
+            Effect::PutInLibrary {
+                what,
+                place: _,
+                by: Some(by),
+            } => self.shuffles_into_library_effect(ctx, *by, *what),
+            Effect::PutInLibrary { what, place, .. } => {
+                self.put_in_library_effect(ctx, *what, *place);
+            }
             Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
             Effect::CantBeTargeted { what, ban } => self.cant_be_targeted_effect(ctx, *what, *ban),
             Effect::PlayerChooses { who, filter } => self.player_chooses_effect(ctx, *who, filter),

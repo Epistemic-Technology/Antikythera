@@ -1,0 +1,45 @@
+# "Target player shuffles up to N target cards from their graveyard into
+# their library": the player does it (CR 608.2b) and shuffles once whatever
+# moves (CR 701.24c-d).
+
+scenario "Memory's Journey: with no card targeted the player still shuffles" {
+  # Ruling: "You don't have to target any cards", "the targeted player will still shuffle their library"
+  battlefield A: 2 "Island"
+  hand A: "Memory's Journey"
+  graveyard A: "Hill Giant"
+  library A: "Island", "Swamp", "Forest"
+  battlefield B: "Psychogenic Probe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory's Journey" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  # Psychogenic Probe: "Whenever a spell or ability causes a player to shuffle their library, ... 2 damage"
+  assert life A 18
+}
+
+scenario "Memory's Journey: the player hexproof in response, nothing happens" {
+  # Ruling: "If the player is an illegal target ..., the spell will have no effect, even if the cards are still legal"
+  battlefield A: 2 "Island"
+  hand A: "Memory's Journey"
+  graveyard B: "Hill Giant"
+  battlefield B: "Plains"
+  hand B: "Blossoming Calm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory's Journey" targeting player B, "Hill Giant"
+  turn 1 B: cast "Blossoming Calm" in response to "Memory's Journey"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Dwell on the Past: two cards, one shuffle" {
+  battlefield A: 1 "Forest"
+  hand A: "Dwell on the Past"
+  graveyard A: "Hill Giant", "Shock"
+  battlefield B: "Psychogenic Probe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dwell on the Past" targeting player A, "Hill Giant", "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 0 "Hill Giant"
+  assert graveyard A contains 0 "Shock"
+  assert life A 18
+}
