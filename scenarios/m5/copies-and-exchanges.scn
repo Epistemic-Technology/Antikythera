@@ -788,3 +788,15 @@ scenario "dora milaje elite: no Vibranium with as many lands" {
   run_to turn 1 postcombat_main
   assert battlefield A lacks "Vibranium"
 }
+
+# CR 707.10e: of two tokens, the copy's controller chooses one.
+scenario "frontline heroism: with two Soldiers there is one copy" {
+  battlefield A: "Frontline Heroism", "Grizzly Bears", "Doubling Season", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert pt any A "Soldier" 4 4
+  assert pt any A "Soldier" 1 1
+  assert pt "Grizzly Bears" 5 5
+}

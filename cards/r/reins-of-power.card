@@ -2,5 +2,5 @@ card "Reins of Power" {
   oracle_id 96381388-1e82-411c-8290-1f3e909d3b5f
   cost {2}{U}{U}
   type Instant
-  spell: untap all creature you control and all creature target opponent controls; target 1 procedure swap creatures with that opponent; those creatures gain haste until end of turn
+  spell: untap all creature you control and all creature target opponent controls; that player procedure swap creatures with that opponent; those creatures gain haste until end of turn
 }

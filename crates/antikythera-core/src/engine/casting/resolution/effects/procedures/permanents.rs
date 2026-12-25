@@ -43,16 +43,20 @@ impl GameState {
                 self.copy_onto_each(ctx, spell, others);
             }
             P::CopyThatOntoToken => {
-                let (Some(spell), Some(token)) = (ctx.trigger_obj, ctx.created) else {
+                let Some(spell) = ctx.trigger_obj else { return };
+                // CR 707.10e: if the token isn't a legal target, the copy
+                // isn't created; of several tokens, the controller chooses.
+                let legal = self.other_targets_of(spell);
+                let tokens: Vec<ObjId> = ctx
+                    .created_tokens
+                    .iter()
+                    .copied()
+                    .filter(|t| legal.contains(&Target::Object(*t)))
+                    .collect();
+                let Some(token) = self.pick_from(me, &tokens) else {
                     return;
                 };
-                // CR 707.10e: if the token isn't a legal target, the copy
-                // isn't created.
-                let to = Target::Object(token);
-                if !self.other_targets_of(spell).contains(&to) {
-                    return;
-                }
-                let to = Some(to);
+                let to = Some(Target::Object(token));
                 self.copy_spell_object_with(spell, me, false, None, to);
             }
             P::CopyThatIfItTargets => {
@@ -559,8 +563,11 @@ impl GameState {
                 }) {
                     return;
                 }
-                if let Some(token) = ctx.created.filter(|t| self.is_in(*t, Zone::Battlefield)) {
-                    self.add_counters(token, crate::card::CounterKind::Deathtouch, 1);
+                // Each token a replacement effect made it create too.
+                for token in ctx.created_tokens.clone() {
+                    if self.is_in(token, Zone::Battlefield) {
+                        self.add_counters(token, crate::card::CounterKind::Deathtouch, 1);
+                    }
                 }
             }
             P::ExileTwoPlayNextTurn => {
@@ -759,7 +766,7 @@ impl GameState {
     /// The land types (CR 205.3i), the basic ones first if they count.
     #[allow(clippy::unused_self)]
     fn land_types(&self, basic: bool) -> Vec<Subtype> {
-        (if basic { 0 } else { 5 }..)
+        (if basic { 0 } else { 5 }..u16::MAX)
             .map(Subtype)
             .take_while(|s| s.is_land_type())
             .collect()

@@ -1587,7 +1587,7 @@ uncovered	cards/abilities/oneshot/exile/ExileAndReturnTest.java	ExileAndReturnTe
 pass	cards/abilities/oneshot/exile/FiendHunterTest.java	FiendHunterTest.testExileWorks	
 pass	cards/abilities/oneshot/exile/FiendHunterTest.java	FiendHunterTest.testExileAndReturnWorks	
 untranslated	cards/abilities/oneshot/exile/OblivionSowerTest.java	OblivionSowerTest.testPlayLandsFromExile	assertExileCount form
-uncovered	cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java	RoonOfTheHiddenRealmTest.testReturnToBattlefieldForOwner	uncovered card: Perplexing Chimera
+pass	cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java	RoonOfTheHiddenRealmTest.testReturnToBattlefieldForOwner	
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitCards	
 known-issue	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitSpell	A split card's halves aren't compared as names by "same name" effects (ran: B's Graveyard contains "Ready // Willing" but should not)
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testFailSearchAndExileMDFCSpell	
@@ -3260,7 +3260,7 @@ pass	cards/protection/gain/RunedHaloTest.java	RunedHaloTest.testGainProtectionFr
 pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testAcademyManufactor	
 pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testMultipleReplacementEffect	
 adjudicated	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testTokenLimit	no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: cards in A's Battlefield is 737, expected 508)
-uncovered	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testGingerbruteToken	uncovered card: Fractured Identity
+pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testGingerbruteToken	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfang	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfangOpponent	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfangPlusAcademyManufactor	
@@ -3404,8 +3404,8 @@ pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.in
 pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.miseryShadowReplacement	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testFromLibraryZoneChange	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testFromHandZoneChange	
-uncovered	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.checkBridgeDoesWork	uncovered card: Bridge from Below
-uncovered	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testDoesntTriggerDiesTriggeredAbilities	uncovered card: Bridge from Below
+pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.checkBridgeDoesWork	
+pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testDoesntTriggerDiesTriggeredAbilities	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testHumilityDeactivatesReplacementEffectAbilities	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testHumilityAndKumano	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testCreatureGetsExiledByKumano	
@@ -5377,19 +5377,19 @@ uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.te
 uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithoutSac_CounterTrigger	uncovered card: Gluttonous Hellkite; unknown name: stack ability (When you cast this spell, each player sacrifices
 uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithSac_LackingToSac	uncovered card: Gluttonous Hellkite
 internals	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithSac_SacFullAndBlink	internals: card built in Java; uncovered card: Gluttonous Hellkite
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoMana	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_Pay	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoPay	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Bloodghast_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastBloodghast_NoTrigger	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastGravecrawler_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Cast_NonCreature_NoTrigger	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Play_DryadArbor_FromGraveyard_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_NoLibrary	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillNonBlack	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack_Chatterfang	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Minus6	uncovered card: Grist, the Plague Swarm; unsupported: addCounters; activateAbility source: 0 match(es) for "-6"; unsupported: assertColor
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoMana	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_Pay	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoPay	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Bloodghast_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastBloodghast_NoTrigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastGravecrawler_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Cast_NonCreature_NoTrigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Play_DryadArbor_FromGraveyard_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_NoLibrary	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillNonBlack	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack_Chatterfang	
+untranslated	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Minus6	unsupported: addCounters; unsupported: assertColor
 pass	cards/single/mh3/ItThatHeraldsTheEndTest.java	ItThatHeraldsTheEndTest.test_Simple	
 internals	cards/single/mh3/IzzetGeneratoriumTest.java	IzzetGeneratoriumTest.test_Pay_Energy	internals: raw Java
 internals	cards/single/mh3/IzzetGeneratoriumTest.java	IzzetGeneratoriumTest.test_Lose_Energy	uncovered card: Final Act; internals: raw Java
@@ -5629,7 +5629,7 @@ pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_vanguard
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_vampire	
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_varied_attackers_dinosaur	
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_5_attackers_vampire	
-uncovered	cards/single/mom/InvasionOfAlaraTest.java	InvasionOfAlaraTest.testSiegeAndSorcery	uncovered card: Invasion of Alara; unsupported: addTargetAmount
+untranslated	cards/single/mom/InvasionOfAlaraTest.java	InvasionOfAlaraTest.testSiegeAndSorcery	unsupported: addTargetAmount
 untranslated	cards/single/mom/InvasionOfFioraTest.java	InvasionOfFioraTest.testSiege	unsupported: attackSkip
 pass	cards/single/mom/JinGitaxiasTest.java	JinGitaxiasTest.test_SimplePlay	
 pass	cards/single/mor/SharedAnimosityTest.java	SharedAnimosityTest.attackingAlone	
