@@ -144,16 +144,16 @@ impl GameState {
                 .iter()
                 .any(|a| matches!(a.attacking, Target::Player(p) if f(p)))
         };
-        let attacked = match target {
+        let player = match target {
             Target::Player(p) => Some(p),
             Target::Object(_) => None,
         };
         match t {
-            T::YouAttackPlayer => attacked.filter(|p| by == you && at(*p)),
-            T::YouAttackEnchanted => attacked
+            T::YouAttackPlayer => player.filter(|p| by == you && at(*p)),
+            T::YouAttackEnchanted => player
                 .filter(|p| by == you && self.attached_player_of(source) == Some(*p) && at(*p)),
-            T::AttacksYou => (by != you && at(you)).then_some(by),
-            T::OpponentAttacksYou => (by != you && at(you)).then_some(by),
+            // With two players, whoever attacks you is an opponent.
+            T::AttacksYou | T::OpponentAttacksYou => (by != you && at(you)).then_some(by),
             T::OpponentAttacksYouOrWalkers => {
                 let yours = |q: Target| match q {
                     Target::Player(p) => p == you,
@@ -174,7 +174,7 @@ impl GameState {
                 let p = self.attached_player_of(source)?;
                 at(p).then_some(p)
             }
-            T::AttacksYourOpponent => attacked.filter(|p| *p != you && at(*p)),
+            T::AttacksYourOpponent => player.filter(|p| *p != you && at(*p)),
             T::AttacksNotYou => (first(&|_| true) && !any_attacked(&|p| p == you)).then_some(by),
             T::AttacksPoisoned => {
                 (first(&|_| true) && any_attacked(&|p| self.player(p).poison > 0)).then_some(by)
