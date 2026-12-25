@@ -2025,6 +2025,14 @@ impl GameState {
                     crate::card::PlayerCount::Drawn => {
                         return self.tallied(crate::card::TurnEvent::Drew, p);
                     }
+                    crate::card::PlayerCount::DrawnThisWay => {
+                        self.this_way.as_ref().map_or(0, |log| {
+                            log.moved
+                                .iter()
+                                .filter(|m| m.is(crate::card::ThisWay::Drawn) && m.owner == p)
+                                .count()
+                        })
+                    }
                 }
             }
             // "the number of nonbasic lands that player controls": the
@@ -4810,7 +4818,14 @@ impl GameState {
         // changes; a permanent as it is or last existed (CR 608.2h).
         match cond.verb {
             crate::card::ThisWay::DamagedPlayer => {
-                return log.damaged_players.is_empty() == cond.negated;
+                // "If this creature deals damage to you this way" (Minion
+                // of Leshrac): not if it was redirected to another player.
+                let any = if cond.by_you {
+                    log.damaged_players.contains(&ctx.controller)
+                } else {
+                    !log.damaged_players.is_empty()
+                };
+                return any != cond.negated;
             }
             crate::card::ThisWay::Searched => return log.searched != cond.negated,
             // Fold into Aether: the counter removed it from the stack.
@@ -5746,6 +5761,7 @@ impl GameState {
                     sacrificed: false,
                     destroyed: false,
                     milled: false,
+                    drawn: false,
                     modified: false,
                 });
             }
@@ -5762,6 +5778,7 @@ impl GameState {
                         sacrificed: false,
                         destroyed: false,
                         milled: false,
+                        drawn: false,
                         modified: false,
                     });
                 }

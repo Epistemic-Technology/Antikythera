@@ -4869,6 +4869,10 @@ pub enum PlayerCount {
     /// The cards they've drawn this turn ("equal to the number of cards
     /// that player has drawn this turn", Molten Psyche; CR 121.1).
     Drawn,
+    /// The cards they drew in this resolution ("equal to the number of
+    /// cards they drew this way", Malignant Growth): not those another
+    /// player drew instead of them (CR 614.11, Notion Thief).
+    DrawnThisWay,
 }
 
 impl CountExpr {
@@ -11476,7 +11480,7 @@ pub enum ThisWay {
     /// `ThisWayLog::countered`, not a zone change; in a condition only, no
     /// filter.
     Countered,
-    /// Drawn (CR 121.1): from a library to a hand ("You lose life equal
+    /// Drawn (CR 121.1; `Moved::drawn`), by any player ("You lose life equal
     /// to the number of cards drawn this way", Rise of the Deathbringer).
     Drawn,
     /// Left on top of the library by a scry or surveil ("for each card you

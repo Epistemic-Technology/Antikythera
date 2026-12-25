@@ -7191,7 +7191,9 @@ Dragon is dealt damage this way": a permanent the resolution dealt damage
 to, as it is or last existed, The Black Arrow) and `if player is damaged
 this way, ...` ("If a player is dealt damage this way"; a target player
 acting in the sentence prints "they": "they discard a card", Sonic
-Shrieker), `if you put Cave onto battlefield this way, ...` ("If you put
+Shrieker), `if you are damaged this way, ...` ("If this creature deals
+damage to you this way": not when another player was dealt it instead,
+Minion of Leshrac), `if you put Cave onto battlefield this way, ...` ("If you put
 a Cave onto the battlefield this way", Spelunking: a card the resolution
 put onto the battlefield from another zone, judged as it was before),
 `if you search library this way, ...` ("If you search your library this
@@ -7341,8 +7343,10 @@ this way", and `if excess damage dealt this way, create 1
 "Lander"`: "If excess damage was dealt this way, ..."; beyond lethal damage, given damage already marked, or
 beyond a planeswalker's loyalty). More counts of what the resolution did:
 `count equal drawn this way` ("life equal to the number of cards drawn
-this way", Rise of the Deathbringer: cards put from a library into a
-hand); `count foreach topped this way` ("for each card you put on top of
+this way", Rise of the Deathbringer: cards drawn, by any player; a card
+found by a search isn't one); `count equal their drawn this way` ("the
+number of cards they drew this way", Malignant Growth: only the acting
+player's draws); `count foreach topped this way` ("for each card you put on top of
 your library", Starving Revenant: what a scry or surveil left on top);
 `count foreach 2 opponents controlled creature returned this way` ("For
 each opponent who controlled a creature returned this way, you create two

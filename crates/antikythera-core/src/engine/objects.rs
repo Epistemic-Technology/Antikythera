@@ -1479,6 +1479,7 @@ impl GameState {
                 sacrificed: false,
                 destroyed: false,
                 milled: false,
+                drawn: false,
                 modified: false,
             });
         }
@@ -3133,6 +3134,14 @@ impl GameState {
             let seen = self.objects[top].revealed;
             let new = self.move_object(top, Zone::Hand, false);
             self.drawn_this_turn.push(new);
+            // Drawn "this way" (`ThisWay::Drawn`).
+            if let Some(m) = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == top))
+            {
+                m.drawn = true;
+            }
             if let Some(o) = self.objects.get_mut(new)
                 && o.zone == Zone::Hand
             {

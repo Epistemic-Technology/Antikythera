@@ -1445,6 +1445,8 @@ pub struct Moved {
     pub destroyed: bool,
     /// It was milled (CR 701.17a), wherever a replacement effect sent it.
     pub milled: bool,
+    /// It was drawn (CR 121.1), not found, returned or put into the hand.
+    pub drawn: bool,
     /// It was modified (CR 700.9) as it was sacrificed: "If the modified
     /// creature was sacrificed" (Lethal Throwdown). Its Equipment and
     /// Auras come off before the spell resolves, so it is noted then.
@@ -1736,7 +1738,7 @@ impl Moved {
             | ThisWay::ExcessDamaged
             | ThisWay::Countered
             | ThisWay::Attached => false,
-            ThisWay::Drawn => self.from == Zone::Library && self.to == Zone::Hand,
+            ThisWay::Drawn => self.drawn,
             // Not a zone change: kept on top by a scry or surveil.
             ThisWay::PutOnTop => self.from == Zone::Library && self.to == Zone::Library,
         }

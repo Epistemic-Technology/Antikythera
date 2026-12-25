@@ -15151,6 +15151,17 @@ impl P {
         use crate::ast::{ThisWayCond, ThisWayWording, this_way_verb};
         let verb_at = |p: &Self| p.word_at(0).and_then(|w| this_way_verb(&w));
         let verb_at_n = |p: &Self, n: usize| p.word_at(n).and_then(|w| this_way_verb(&w));
+        // `you are damaged this way`: "this creature deals damage to you
+        // this way" (Minion of Leshrac).
+        if self.eat_words(&["you", "are", "damaged", "this", "way"]) {
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::DamagedPlayer,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::You,
+            });
+        }
         // `that artifact is graveyarded this way` (Tuktuk Scrapper).
         if self.at_word("that")
             && self.word_at(2).as_deref() == Some("is")
@@ -29832,6 +29843,11 @@ impl P {
         }
         if self.eat_words(&["their", "drawn", "this", "turn"]) {
             return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Drawn));
+        }
+        if self.eat_words(&["their", "drawn", "this", "way"]) {
+            return Ok(CountExpr::Their(
+                antikythera_core::card::PlayerCount::DrawnThisWay,
+            ));
         }
         if self.eat_words(&["their", "poison"]) {
             return Ok(CountExpr::Their(

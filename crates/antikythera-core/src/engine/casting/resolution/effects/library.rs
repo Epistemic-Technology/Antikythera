@@ -1778,6 +1778,7 @@ impl GameState {
                     sacrificed: false,
                     destroyed: false,
                     milled: false,
+                    drawn: false,
                     modified: false,
                 });
             }

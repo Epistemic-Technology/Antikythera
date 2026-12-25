@@ -4,5 +4,5 @@ card "Malignant Growth" {
   type Enchantment
   cumulative upkeep {1}
   triggered at beginning of your upkeep: put 1 growth counters on this
-  triggered at beginning of each opponent's draw step: that player draws count each growth counters on this cards; deal count equal drawn this way damage to that player
+  triggered at beginning of each opponent's draw step: that player draws count each growth counters on this cards; deal count equal their drawn this way damage to that player
 }

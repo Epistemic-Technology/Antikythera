@@ -8352,6 +8352,10 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
     if c.verb == antikythera_core::card::ThisWay::Countered {
         return "that spell is countered this way".to_string();
     }
+    if c.verb == antikythera_core::card::ThisWay::DamagedPlayer && c.wording == ThisWayWording::You
+    {
+        return "you are damaged this way".to_string();
+    }
     let verb = crate::ast::this_way_word(c.verb);
     let what = match (&c.filter, c.card) {
         (Some(f), true) => format!("{} card", filter(f)),
@@ -9057,6 +9061,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             }
             antikythera_core::card::PlayerCount::Poison => "their poison",
             antikythera_core::card::PlayerCount::Drawn => "their drawn this turn",
+            antikythera_core::card::PlayerCount::DrawnThisWay => "their drawn this way",
         }
         .to_string(),
         CountExpr::ThatPlayers(antikythera_core::card::PlayerCount::Life) => {

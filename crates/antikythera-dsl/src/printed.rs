@@ -363,7 +363,7 @@ pub const ROWS: &[Row] = &[
                 "draws an additional card for each growth",
             ),
             (
-                "on this enchantment. This enchantment deals damage to that player equal to the number of cards drawn this way",
+                "on this enchantment. This enchantment deals damage to that player equal to the number of cards they drew this way",
                 "on this enchantment, then this enchantment deals damage to the player equal to the number of cards they drew this way",
             ),
         ],
@@ -371,7 +371,7 @@ pub const ROWS: &[Row] = &[
     row(
         "Minion of Leshrac",
         &[(
-            "sacrifice another creature. If a player is dealt damage this way, tap this creature",
+            "sacrifice another creature. If this creature deals damage to you this way, tap this creature",
             "sacrifice a creature other than this creature. If this creature deals damage to you this way, tap it",
         )],
     ),

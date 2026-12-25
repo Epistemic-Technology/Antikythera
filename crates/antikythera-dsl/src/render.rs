@@ -11681,6 +11681,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "card that player has drawn this turn".to_string(),
                 "cards that player has drawn this turn".to_string(),
             ),
+            antikythera_core::card::PlayerCount::DrawnThisWay => (
+                "card they drew this way".to_string(),
+                "cards they drew this way".to_string(),
+            ),
         },
         CountExpr::ThatPlayers(antikythera_core::card::PlayerCount::Life) => {
             return "that player's life total".to_string();
@@ -31693,6 +31697,11 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     // Fold into Aether.
     if c.verb == antikythera_core::card::ThisWay::Countered {
         return "that spell is countered this way".to_string();
+    }
+    // Minion of Leshrac.
+    if c.verb == antikythera_core::card::ThisWay::DamagedPlayer && c.wording == ThisWayWording::You
+    {
+        return format!("this {} deals damage to you this way", self_noun(card));
     }
     // "If a Dragon is dealt damage this way", "If a player is dealt
     // damage this way".
