@@ -350,6 +350,18 @@ impl GameState {
 
     #[inline(never)]
     fn propose_replaceable(&mut self, ev: Proposed) -> Option<ObjId> {
+        // "Creature cards in graveyards can't enter the battlefield.": no
+        // choice is made for how such a card enters, a copy's included.
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            ..
+        } = ev
+            && self.player_static_sources > 0
+            && self.enter_banned(obj)
+        {
+            return None;
+        }
         let mut applied = Applied::new();
         self.propose_with(ev, &mut applied)
     }

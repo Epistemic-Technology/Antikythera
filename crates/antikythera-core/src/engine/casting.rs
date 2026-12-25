@@ -11308,6 +11308,10 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+        // Grafdigger's Cage: it stays where it is, as itself.
+        if self.enter_banned(obj) {
+            return false;
+        }
         // The face it enters as: a back face cast transformed (Lazotep
         // Convert cast from a defeated Siege) has its own.
         let card = {

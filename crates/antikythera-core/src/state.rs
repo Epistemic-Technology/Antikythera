@@ -5500,13 +5500,20 @@ impl GameState {
 
     /// Whether card `id` can't enter the battlefield from its zone:
     /// "Creature cards in graveyards and libraries can't enter the
-    /// battlefield." (`PlayerStaticKind::CantEnterFrom`).
+    /// battlefield." (`PlayerStaticKind::CantEnterFrom`). Judged by the card
+    /// as it is there: what it would enter as (a copy) doesn't matter.
     pub fn enter_banned(&self, id: ObjId) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
         let zone = o.zone;
-        let def = o.def;
+        // `def` is already the copy's when it enters as one. A card that
+        // enters face down does so as a creature (CR 701.40a).
+        let def = if self.pool.is_face_down(o.def) {
+            o.def
+        } else {
+            o.card
+        };
         matches!(zone, Zone::Graveyard | Zone::Library)
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
