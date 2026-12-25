@@ -1,0 +1,6 @@
+card "Hew the Entwood" {
+  oracle_id 8818bbf8-58ec-4070-a81a-c7ce248057ab
+  cost {3}{R}{R}
+  type Sorcery
+  spell: procedure sacrifice lands dig that many
+}

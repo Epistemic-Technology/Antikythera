@@ -1,0 +1,8 @@
+card "Raul, Trouble Shooter" {
+  oracle_id d247a86d-917d-4833-82c4-876943d54e2c
+  cost {1}{U}{B}
+  type Legendary Creature — Zombie Mutant Rogue
+  pt 1/4
+  static card in your graveyard: has cast once milled this turn
+  activated {T}: each player mills 1 cards
+}

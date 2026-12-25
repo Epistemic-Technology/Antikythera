@@ -1,0 +1,6 @@
+card "Clarion Ultimatum" {
+  oracle_id 5fbd39e9-8736-4722-bb9b-6a7da8e47c84
+  cost {G}{G}{W}{W}{W}{U}{U}
+  type Sorcery
+  spell: procedure search same names as five permanents
+}

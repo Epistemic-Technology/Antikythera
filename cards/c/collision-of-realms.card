@@ -1,0 +1,6 @@
+card "Collision of Realms" {
+  oracle_id 40cbf2c0-041a-44df-a775-580012caab67
+  cost {6}{R}
+  type Sorcery
+  spell: procedure creatures shuffled and replaced
+}

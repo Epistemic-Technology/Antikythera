@@ -1,0 +1,7 @@
+card "Queen Kayla bin-Kroog" {
+  oracle_id 10c2428f-6e4a-4b92-9087-720242a5c25c
+  cost {1}{R}{W}
+  type Legendary Creature — Human Noble
+  pt 2/3
+  activated {4}, {T}, sorcery: procedure discard hand return one two three
+}

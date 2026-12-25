@@ -4,6 +4,6 @@ card "Longshot, Rebel Bowman" {
   type Legendary Creature — Human Rebel Ally
   pt 3/3
   keywords reach
-  spells Noncreature you cast cost {1} less
+  spells noncreature you cast cost {1} less
   triggered whenever you cast a noncreature spell: deal 2 damage to each opponent
 }

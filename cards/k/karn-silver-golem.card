@@ -1,0 +1,8 @@
+card "Karn, Silver Golem" {
+  oracle_id 8a7c6391-020a-4d7a-8abb-702631bbee56
+  cost {5}
+  type Legendary Artifact Creature — Golem
+  pt 4/4
+  triggered whenever this blocks or becomes blocked: this gets -4/+4
+  activated {1}: target noncreature artifact becomes artifact creature base count equal mana value of target 1
+}

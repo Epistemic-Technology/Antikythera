@@ -1,0 +1,8 @@
+card "Parallax Wave" {
+  oracle_id 0accfb04-bc8b-4cab-997a-2337ac42db8f
+  cost {2}{W}{W}
+  type Enchantment
+  fading 5
+  activated remove 1 fade counters from this: exile target creature
+  triggered when this leaves the battlefield: each player: return all card exiled with this to battlefield
+}

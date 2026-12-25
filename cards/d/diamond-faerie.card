@@ -4,5 +4,5 @@ card "Diamond Faerie" {
   type Snow Creature — Faerie
   pt 3/3
   keywords flying
-  activated {1}{S}: each Snow creature you control gets +1/+1
+  activated {1}{S}: each snow creature you control gets +1/+1
 }

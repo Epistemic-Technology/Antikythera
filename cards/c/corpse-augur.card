@@ -1,0 +1,7 @@
+card "Corpse Augur" {
+  oracle_id 06eb43af-637a-4f73-8071-a7036d4c8c3d
+  cost {3}{B}
+  type Creature — Zombie Wizard
+  pt 4/2
+  triggered when this dies: target player procedure draw and lose per creature card
+}

@@ -4,14 +4,17 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, ChoiceKind, Effect, Keyword, KeywordSet, Modification, Num, ObjFilter,
-    PtValue, Recipient, Subtype, Supertype, TargetBan, TypeSet,
+    AbilityDef, AbilityId, CardType, ChoiceKind, Effect, Keyword, KeywordSet, Lasting,
+    Modification, Num, ObjFilter, PtValue, Recipient, Relation, Subtype, Supertype, TargetBan,
+    TypeSet, Who,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
-use crate::state::{Chosen, Duration, GameState, SpellColor, Target, Zone};
+use crate::state::{
+    Affected, Chosen, ContinuousEffect, Duration, GameState, SpellColor, Target, Zone,
+};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -42,7 +45,24 @@ impl GameState {
         keywords: KeywordSet,
         to: Recipient,
     ) {
-        for t in self.recipients(ctx, to) {
+        // Asked for even if nothing is granted to them one by one: "they"
+        // later in the resolution are these.
+        let recipients = self.recipients(ctx, to);
+        // "Creatures you control gain hexproof until end of turn and can't
+        // be blocked this turn." (Glaring Spotlight): the set for each part
+        // is determined independently (CR 611.2c).
+        let rules = keywords.intersection(KeywordSet::RULES);
+        let keywords = if !rules.is_empty()
+            && self.rule_over_group(ctx, Modification::AddKeywords(rules), to)
+        {
+            keywords.difference(rules)
+        } else {
+            keywords
+        };
+        if keywords.is_empty() {
+            return;
+        }
+        for t in recipients {
             // "You gain shroud until end of turn" (CR 702.18c,
             // 702.11c, 702.16).
             if let Target::Player(p) = t {
@@ -65,6 +85,123 @@ impl GameState {
                     .push((id, keywords, ctx.source, ctx.controller, false, None));
             }
         }
+    }
+
+    /// "Creatures without flying can't block this turn.": `rule`
+    /// (of `KeywordSet::RULES`, or a blocking rule) over a group. It changes no characteristics, so
+    /// it modifies the rules of the game and applies to each creature that
+    /// fits at the time, one that enters later too (CR 611.2c). False if the
+    /// group can only be told now, and is to be locked in.
+    fn rule_over_group(&mut self, ctx: &EffectCtx, rule: Modification, to: Recipient) -> bool {
+        // Durations that are about each object by itself.
+        if matches!(
+            self.lasting,
+            Some(
+                Lasting::WhileTapped
+                    | Lasting::WhileCounter(_)
+                    | Lasting::WhileAttached
+                    | Lasting::WhileEnchanted
+            )
+        ) {
+            return false;
+        }
+        let Some(filter) = self.lasting_group(ctx, to) else {
+            return false;
+        };
+        let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![rule];
+        let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ObjId::default());
+        self.note_grants(&parts, duration);
+        let timestamp = self.tick();
+        self.effects.push(ContinuousEffect {
+            source: Some(ctx.source),
+            controller: ctx.controller,
+            timestamp,
+            duration,
+            affected: Affected::Filter {
+                filter,
+                controller: ctx.controller,
+            },
+            parts,
+        });
+        self.cbump();
+        true
+    }
+
+    /// The filter a group recipient stands for, with what this resolution
+    /// knows (its targets, choices and counts) filled in, to be judged again
+    /// as the layers apply. None for a group the layers can't judge.
+    fn lasting_group(&self, ctx: &EffectCtx, to: Recipient) -> Option<ObjFilter> {
+        let f = match to {
+            Recipient::EachCreature => {
+                return Some(ObjFilter {
+                    types: TypeSet::of([CardType::Creature]),
+                    ..ObjFilter::default()
+                });
+            }
+            Recipient::EachCreatureYouControl => {
+                return Some(ObjFilter {
+                    who: Some(Who::You),
+                    types: TypeSet::of([CardType::Creature]),
+                    ..ObjFilter::default()
+                });
+            }
+            Recipient::Group(f) => self.pool.filter(f),
+            _ => return None,
+        };
+        let mut g = self.chosen_filter_chain(f, ctx);
+        // "Creatures target player controls".
+        if g.that_player.is_some() {
+            if g.status.that_owns || g.or.is_some() || g.controlled_by.is_some() {
+                return None;
+            }
+            g.controlled_by = self.that_player_in(&g, ctx)?;
+            g.that_player = None;
+        }
+        // "Other creatures" than a spell's targets, or than the ones chosen
+        // ("Target opponent chooses a creature they control. Other creatures
+        // they control can't block this turn.", Goblin War Cry).
+        let mut but: SmallVec<[ObjId; 2]> = SmallVec::new();
+        if g.relation == Relation::Other {
+            if self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Stack)
+            {
+                but.extend(ctx.targets.iter().filter_map(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                }));
+                but.extend(ctx.created_tokens.iter().copied());
+                g.relation = Relation::Any;
+            } else if !self.is_creature_on_battlefield(ctx.source) {
+                return None;
+            }
+        }
+        if g.status.unchosen {
+            if let Some(l) = &self.this_way {
+                but.extend(l.chosen.iter().map(|(_, id)| *id));
+            }
+            g.status.unchosen = false;
+        }
+        match but.as_slice() {
+            [] => {}
+            [id] if g.not_obj.is_none() => g.not_obj = Some(*id),
+            _ => return None,
+        }
+        // What only an effect's group can judge (`group_into`).
+        if g.attached_to.is_some()
+            || g.combat_with.is_some()
+            || g.blocked_with.is_some()
+            || g.same.is_some()
+            || g.enchanted
+            || g.status.protector.is_some()
+            || g.status.shares_chosen.is_some()
+            || g.status.tapped_this_way
+            || g.status.player_quals()
+        {
+            return None;
+        }
+        Some(g)
     }
 
     /// `Effect::GrantShared`.
@@ -161,8 +298,14 @@ impl GameState {
         ctx: &EffectCtx,
         ability: AbilityId,
         to: Recipient,
+        rule: bool,
     ) {
-        for t in self.recipients(ctx, to) {
+        // Asked for even if locked in to none of them, as in `grant_effect`.
+        let recipients = self.recipients(ctx, to);
+        if rule && self.rule_over_group(ctx, Modification::AddAbility(ability), to) {
+            return;
+        }
+        for t in recipients {
             // "You gain protection from everything until your
             // next turn" (CR 702.16).
             if let Target::Player(p) = t {

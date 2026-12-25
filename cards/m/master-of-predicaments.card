@@ -1,0 +1,8 @@
+card "Master of Predicaments" {
+  oracle_id 503447d9-2489-46d7-b5aa-a14bbb22dcc8
+  cost {3}{U}{U}
+  type Creature — Sphinx
+  pt 4/4
+  keywords flying
+  triggered whenever this deals combat damage to a player: whole guess mana value by that player
+}

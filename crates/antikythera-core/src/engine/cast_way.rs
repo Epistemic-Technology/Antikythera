@@ -538,10 +538,13 @@ impl GameState {
             }
         };
         // "Once during each of your turns": that permission is used.
+        let mut gains = None;
         if let Some(r) = &rider
             && let Some(key) = self.grave_once_source(player, way.card, way.face, r)
         {
             self.activated_once.push(key);
+            // "If you do, it gains ..." (Serra Paragon).
+            gains = r.gains.map(|a| (key.0, a));
         }
         // "You may cast a creature spell from your graveyard this turn."
         // (The Tomb of Aclazotz): that permission is used up.
@@ -576,6 +579,16 @@ impl GameState {
         }
         if remove > 0 {
             self.exile_cast_costs.push((spell, remove));
+        }
+        if let Some((src, a)) = gains {
+            self.spell_grants.push((
+                spell,
+                crate::card::KeywordSet::NONE,
+                src,
+                player,
+                true,
+                Some(a),
+            ));
         }
         if let Some(r) = rider {
             let objects = &self.objects;

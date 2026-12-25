@@ -1,0 +1,6 @@
+card "Dream Cache" {
+  oracle_id 81338d64-8fc3-41ac-afc8-e2a79df1159b
+  cost {2}{U}
+  type Sorcery
+  spell: procedure draw three put two on one end
+}

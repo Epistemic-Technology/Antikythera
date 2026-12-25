@@ -1,0 +1,8 @@
+card "Ancient Gold Dragon" {
+  oracle_id 44cb725a-72fc-4e0d-b966-f0b6d33f6b79
+  cost {5}{W}{W}
+  type Creature — Elder Dragon
+  pt 7/10
+  keywords flying
+  triggered whenever this deals combat damage to a player: roll d20; you create count equal die result "1/1 blue Faerie Dragon creature with flying"
+}

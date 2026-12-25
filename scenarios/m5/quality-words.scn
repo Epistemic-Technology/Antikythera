@@ -1,0 +1,87 @@
+# A color, "noncreature", "colorless" or "commander" before the noun is a
+# quality, not a subtype (CR 105.2, 903.3). These cards were written with it
+# capitalized, as it begins the printed sentence.
+
+# "Red spells cost {2} more to cast."
+scenario "Chill: a red spell costs {2} more" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Chill"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 3
+}
+
+scenario "Chill: two Mountains don't pay for Shock" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chill"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Chill: a green spell costs what it did" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Chill"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "Noncreature spells cost {1} more to cast."
+scenario "Glowrider: a noncreature spell costs {1} more" {
+  battlefield A: "Mountain"
+  battlefield B: "Glowrider"
+  hand A: "Shock"
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Glowrider: a creature spell costs what it did" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Glowrider"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "Colorless Eldrazi spells you cast cost {2} less to cast."
+scenario "Eye of Ugin: a colorless Eldrazi costs {2} less" {
+  battlefield A: "Eye of Ugin", 4 "Forest"
+  hand A: "Kozilek's Pathfinder"
+  turn 1 A: cast "Kozilek's Pathfinder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kozilek's Pathfinder"
+}
+
+scenario "Eye of Ugin: a colorless spell that isn't an Eldrazi costs what it did" {
+  battlefield A: "Eye of Ugin", "Forest"
+  hand A: "Metallic Mimic"
+  illegal turn 1 A: cast "Metallic Mimic"
+  run_to turn 1 postcombat_main
+}
+
+# "Black creatures get +2/+0 until end of turn."
+scenario "Nocturnal Raid: black creatures only, on both sides" {
+  battlefield A: 4 "Swamp", "Vampire Nighthawk", "Grizzly Bears"
+  battlefield B: "Walking Corpse"
+  hand A: "Nocturnal Raid"
+  turn 1 A: cast "Nocturnal Raid"
+  run_to turn 1 begin_combat
+  assert pt "Vampire Nighthawk" 4 3
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Walking Corpse" 4 2
+}
+
+# "Commander creatures you control get +2/+2 and have indestructible." No
+# creature here is a commander.
+scenario "Bastion Protector: a creature that isn't a commander gets nothing" {
+  battlefield A: "Bastion Protector", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Bastion Protector" 3 3
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" indestructible
+}

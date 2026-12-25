@@ -1,0 +1,55 @@
+# An instruction inside "if you do" that can do nothing doesn't bring on the
+# "otherwise" (CR 608.2c): Bounty of the Luxa's ruling, "you'll draw a card but
+# won't put a flood counter on it" with the Bounty gone.
+scenario "Bounty of the Luxa destroyed in response: you draw, and add no mana" {
+  battlefield A: "Bounty of the Luxa"
+  battlefield B: "Forest", "Forest"
+  hand A: "Wind Drake"
+  hand B: "Naturalize"
+  library A: "Island", "Island", "Island"
+  start turn 2 A upkeep
+  turn 2 B: cast "Naturalize" targeting "Bounty of the Luxa" in response to trigger "Bounty of the Luxa"
+  turn 2 A: wait
+  illegal turn 2 A: cast "Wind Drake"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Bounty of the Luxa"
+  assert hand A count 3
+}
+
+# The copy returns and ceases to exist (CR 707.10a, 111.8): something was
+# returned, so no cards are drawn.
+scenario "A copy of Petals of Insight returning itself draws nothing" {
+  battlefield A: 5 "Island", 2 "Mountain"
+  hand A: "Petals of Insight", "Reverberate"
+  library A: 7 "Grizzly Bears"
+  turn 1 A: cast "Petals of Insight"
+  turn 1 A: cast "Reverberate" targeting "Petals of Insight"
+  turn 1 precombat_main A: accept "Petals of Insight"
+  turn 1 precombat_main A: accept "Petals of Insight"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Petals of Insight"
+  assert hand A count 1
+  assert library A count 7
+}
+
+# Solemnity: the counter can't be put on the Wand, so "if you do" doesn't
+# follow (CR 608.2c).
+scenario "Sphinx-Bone Wand under Solemnity deals no damage" {
+  battlefield A: "Sphinx-Bone Wand" with 2 charge, "Solemnity", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Sphinx-Bone Wand" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sphinx-Bone Wand" charge 2
+  assert life B 18
+}
+
+scenario "Sphinx-Bone Wand without Solemnity" {
+  battlefield A: "Sphinx-Bone Wand" with 2 charge, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Sphinx-Bone Wand" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Sphinx-Bone Wand" charge 3
+  assert life B 15
+}

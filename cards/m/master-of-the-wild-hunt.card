@@ -1,0 +1,8 @@
+card "Master of the Wild Hunt" {
+  oracle_id dd25cab9-15cc-40f5-9b68-8f345dd7e952
+  cost {2}{G}{G}
+  type Creature — Human Shaman
+  pt 3/3
+  triggered at beginning of your upkeep: create 1 "2/2 green Wolf creature"
+  activated {T}: whole pack damage by target creature
+}

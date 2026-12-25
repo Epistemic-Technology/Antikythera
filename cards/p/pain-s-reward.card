@@ -1,0 +1,6 @@
+card "Pain's Reward" {
+  oracle_id 4608c663-e088-40ca-a915-b6e39253eb98
+  cost {2}{B}
+  type Sorcery
+  spell: whole bid life
+}

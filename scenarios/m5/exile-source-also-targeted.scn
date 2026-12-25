@@ -1,0 +1,16 @@
+# "Exile it, then return up to two target ... cards from your graveyard to the
+# battlefield" with the source itself a target: the card in exile isn't the
+# card that was targeted (CR 400.7; Celestial Gatekeeper's ruling).
+
+scenario "Celestial Gatekeeper targeting itself stays exiled" {
+  battlefield A: "Celestial Gatekeeper"
+  graveyard A: "Suntail Hawk"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Celestial Gatekeeper"
+  turn 1 A: trigger "Celestial Gatekeeper" targeting "Celestial Gatekeeper", "Suntail Hawk"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Celestial Gatekeeper"
+  assert battlefield A contains "Suntail Hawk"
+  assert battlefield A lacks "Celestial Gatekeeper"
+}

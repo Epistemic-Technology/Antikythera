@@ -1,0 +1,6 @@
+card "Eerie Ultimatum" {
+  oracle_id 5674f6ae-ed5d-441e-a534-b5dd415165fd
+  cost {W}{W}{B}{B}{B}{G}{G}
+  type Sorcery
+  spell: return any number with different names permanent card from your graveyard to battlefield chosen
+}

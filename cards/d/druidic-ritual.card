@@ -1,0 +1,6 @@
+card "Druidic Ritual" {
+  oracle_id 79edf527-2de1-433a-9cac-c91f461b1ebf
+  cost {2}{G}
+  type Sorcery
+  spell: you may mill 3 cards; then procedure return a creature and a land
+}

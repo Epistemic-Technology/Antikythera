@@ -395,7 +395,7 @@ impl GameState {
     /// CR 710.2, 710.4: an unflipped flip card on the battlefield turns to
     /// its flipped half; it stays the same object. Nothing for anything
     /// else (a flipped permanent's definition has no faces).
-    fn flip_now(&mut self, id: ObjId) {
+    pub(super) fn flip_now(&mut self, id: ObjId) {
         let Some(o) = self.objects.get(id) else {
             return;
         };

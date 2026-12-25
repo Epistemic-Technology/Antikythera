@@ -1,0 +1,8 @@
+card "Ancient Copper Dragon" {
+  oracle_id 48daee9d-ddaf-410f-8c3a-12fa1064ab56
+  cost {4}{R}{R}
+  type Creature — Elder Dragon
+  pt 6/5
+  keywords flying
+  triggered whenever this deals combat damage to a player: roll d20; you create count equal die result "Treasure"
+}

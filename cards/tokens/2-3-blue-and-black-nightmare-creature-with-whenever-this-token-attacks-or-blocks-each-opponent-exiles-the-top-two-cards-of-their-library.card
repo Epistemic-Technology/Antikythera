@@ -1,0 +1,7 @@
+token "2/3 blue and black Nightmare creature with whenever this token attacks or blocks, each opponent exiles the top two cards of their library" {
+  name "Nightmare"
+  type Creature — Nightmare
+  pt 2/3
+  color blue black
+  triggered whenever this attacks or blocks: each opponent exiles top 2 cards
+}

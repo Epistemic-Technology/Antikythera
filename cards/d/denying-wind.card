@@ -1,0 +1,6 @@
+card "Denying Wind" {
+  oracle_id 8daed4d8-1a43-4452-85dd-51b320714489
+  cost {7}{U}{U}
+  type Sorcery
+  spell: target player procedure exile seven from library
+}

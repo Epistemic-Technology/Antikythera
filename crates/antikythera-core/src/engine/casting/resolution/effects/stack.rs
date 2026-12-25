@@ -343,7 +343,12 @@ impl GameState {
         }
     }
 
-    fn counter_spell(&mut self, id: ObjId, dest: crate::card::CounteredTo, chooser: PlayerId) {
+    pub(super) fn counter_spell(
+        &mut self,
+        id: ObjId,
+        dest: crate::card::CounteredTo,
+        chooser: PlayerId,
+    ) {
         use crate::card::CounteredTo;
         let Some(o) = self.objects.get(id) else {
             return;
@@ -441,6 +446,9 @@ impl GameState {
                 if !flashback && self.pool.get(def).types.is_permanent_type() =>
             {
                 self.move_object(id, Zone::Exile, true);
+            }
+            CounteredTo::LibraryBottom if !flashback => {
+                self.move_object(id, Zone::Library, false);
             }
             CounteredTo::LibraryTop if !flashback => {
                 self.move_object(id, Zone::Library, true);
