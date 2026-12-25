@@ -13,7 +13,6 @@ scenario "The Last Ronin II: an empty library, nothing milled, no return" {
 }
 
 scenario "Wick's Patrol: two cards in the library are milled, and nothing triggers" {
-  skip "known issue: 'Mill N cards. When you do, ...' triggers with fewer than N cards in the library"
   # Ruling: "If your library has two or fewer cards in it when Wick's
   # Patrol's ability resolves, you'll mill as many cards as you can, but the
   # reflexive ability won't trigger."
@@ -52,4 +51,16 @@ scenario "Wick's Patrol: cards milled into exile are still milled" {
   run_to turn 1 postcombat_main
   assert exile A count 3
   assert battlefield B contains "Serra Angel"
+}
+
+scenario "The Last Ronin II: four cards are milled, and an old creature card comes back" {
+  battlefield A: "The Last Ronin" with 1 lore
+  library A: 5 "Forest"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 A: trigger "The Last Ronin" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert library A count 0
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 4
 }
