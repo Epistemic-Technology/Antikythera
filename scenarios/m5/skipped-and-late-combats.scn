@@ -1,0 +1,51 @@
+# "Skips all combat phases of their next turn" (CR 500.11), and World at
+# War's combat after the second main phase (CR 500.8).
+
+scenario "Empty City Ruse: no combat in that player's next turn only" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Empty City Ruse"
+  turn 1 A: cast "Empty City Ruse" targeting player B
+  illegal turn 2 declare_attackers B: attack "Hill Giant"
+  turn 4 B: attack "Hill Giant"
+  run_to turn 3 upkeep
+  assert life A 20
+  run_to turn 4 postcombat_main
+  assert life A 17
+}
+
+scenario "False Peace: a target that is you skips your next turn's, not this one's" {
+  battlefield A: "Plains", "Grizzly Bears"
+  hand A: "False Peace"
+  turn 1 A: cast "False Peace" targeting player A
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 3 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert life B 18
+}
+
+scenario "World at War: cast in the first main phase, the second combat follows the second main phase" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "World at War", "Forest"
+  turn 1 precombat_main A: cast "World at War"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+  assert battlefield A contains "Forest"
+  assert exile A contains "World at War"
+}
+
+scenario "World at War: cast in the second main phase" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "World at War"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "World at War"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+}

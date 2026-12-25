@@ -1,0 +1,8 @@
+card "Shimmering Efreet" {
+  oracle_id 34f52d00-301d-4065-a86b-8393b4c6e99d
+  cost {2}{U}
+  type Creature — Efreet
+  pt 2/2
+  keywords flying, phasing
+  triggered whenever this phases in: target creature phases out
+}

@@ -3339,6 +3339,12 @@ impl Fmt {
                     antikythera_core::card::SkipWhat::CombatPhaseThisTurn => {
                         "combat phase this turn"
                     }
+                    antikythera_core::card::SkipWhat::CombatsNextTurn => {
+                        return format!(
+                            "{} {v} all combat phases of next turn",
+                            self.recipient(*who, t)
+                        );
+                    }
                     antikythera_core::card::SkipWhat::CreatureUntap => "creature untap",
                     antikythera_core::card::SkipWhat::ControlledCreatureUntap => {
                         "controlled creature untap"
@@ -6665,14 +6671,15 @@ impl Fmt {
                 then,
                 wording,
             } => format!(
-                "{} {}spent on {} spell: {}",
+                "{} {}spent {} {} spell: {}",
                 self.line(inner, t),
                 match wording {
                     1 => "when ",
-                    2 => "if ",
+                    2 | 4 => "if ",
                     3 => "if any ",
                     _ => "",
                 },
+                if *wording == 4 { "to cast" } else { "on" },
                 filter(spells),
                 self.line(then, t)
             ),
@@ -9239,6 +9246,7 @@ pub fn colored_amount(generic: u32, colors: antikythera_core::mana::ColorSet) ->
     s
 }
 
+#[allow(clippy::too_many_lines)] // one arm per outcome
 fn outcome(o: &Outcome) -> String {
     match o {
         Outcome::Prevent => "prevent".to_string(),
@@ -9246,6 +9254,27 @@ fn outcome(o: &Outcome) -> String {
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
         Outcome::ProducesColorless => "colorless".to_string(),
+        Outcome::Produces { kinds, one } => format!(
+            "produces {}{}",
+            match antikythera_core::mana::Color::ALL
+                .into_iter()
+                .find(|c| *kinds == 1 << (*c as u8))
+            {
+                Some(c) => format!("{{{}}}", c.letter()),
+                None if *kinds == 1 << 5 => "{C}".to_string(),
+                None => "any color".to_string(),
+            },
+            if *one { " alone" } else { "" }
+        ),
+        Outcome::ProducesByType(to) => {
+            let mut s = "produces".to_string();
+            for (c, m) in antikythera_core::mana::Color::ALL.into_iter().zip(to) {
+                if let Some(m) = m {
+                    let _ = write!(s, " {} {{{}}}", c.basic_land_type(), m.letter());
+                }
+            }
+            s
+        }
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
         Outcome::PreventHalfDownNextTime => "prevent half rounded down next time".to_string(),
@@ -10252,6 +10281,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_level_up {
         words.push("with level up".to_string());
     }
+    if f.status.has_embalm {
+        words.push("with eternalize or embalm".to_string());
+    }
     if f.status.has_cycling {
         words.push(if f.cycling_ability {
             "with cycling ability".to_string()
@@ -10285,6 +10317,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_mana_ability {
         words.push("with mana ability".to_string());
+    }
+    if f.status.no_mana_ability {
+        words.push("without mana ability".to_string());
     }
     if f.status.has_nonmana_activated {
         words.push("with nonmana ability".to_string());
@@ -11528,6 +11563,20 @@ pub fn acts_words(
         A::Fights => "whenever a creature you control fights".to_string(),
         A::Mutates => "whenever a creature you control mutates".to_string(),
         A::MutatesThis => "whenever this mutates".to_string(),
+        A::Cycle => "whenever a player cycles a card".to_string(),
+        A::Crime => "whenever an opponent commits a crime".to_string(),
+        A::SpellCountered => "whenever a spell you've cast is countered".to_string(),
+        A::Connive => "whenever a creature you control connives".to_string(),
+        A::PhaseOut => "whenever this phases out".to_string(),
+        A::FinalChapterTriggers | A::FinalChapterResolves => format!(
+            "whenever the final chapter ability of a {} you control {}",
+            if oracle { "Saga" } else { "saga" },
+            if action == A::FinalChapterTriggers {
+                "triggers"
+            } else {
+                "resolves"
+            }
+        ),
         A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
@@ -11548,6 +11597,7 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
         K::Loyalty => "a loyalty ability",
         K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
         K::Ninjutsu => "a ninjutsu ability",
+        K::EternalizeOrEmbalm => "an eternalize or embalm ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
         K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
         K::NonMana => "an ability that isn't a mana ability",
@@ -11976,6 +12026,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let tail = if *step == Step::End { " step" } else { "" };
             format!("at beginning of chosen player's {}{tail}", step_name(*step))
         }
+        Trigger::ThatTurnsStep(Step::BeginningOfCombat) => {
+            "at beginning of that combat".to_string()
+        }
         Trigger::ThatTurnsStep(step) => {
             let tail = if *step == Step::End { " step" } else { "" };
             format!("at beginning of that turn's {}{tail}", step_name(*step))
@@ -12155,6 +12208,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             Who::Any => "whenever a player loses life".to_string(),
         },
         Trigger::GainsLifeFirst { .. } => "whenever you gain life first time each turn".to_string(),
+        Trigger::LosesLifeFirst {
+            whose: Who::Opponents,
+        } => "whenever an opponent loses life first time each of their turns".to_string(),
         Trigger::LosesLifeFirst { .. } => "whenever you lose life first time each turn".to_string(),
         Trigger::SurveilsFirst { .. } => "whenever you surveil first time each turn".to_string(),
         Trigger::CastsSpell {
@@ -14571,6 +14627,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::SourceSuspended => "suspended".to_string(),
         StaticCond::SourceInGraveyard => "this in graveyard".to_string(),
         StaticCond::SourceOnBattlefield => "this on battlefield".to_string(),
+        StaticCond::MostCommonColor(c) => {
+            format!("most common color {}", format!("{c:?}").to_lowercase())
+        }
         StaticCond::NotOwned => "a player other than this owner controls this".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "opponent dealt noncombat damage last turn".to_string()
@@ -14839,6 +14898,9 @@ fn spend_way_words(w: antikythera_core::card::SpendWays, plural: bool) -> Vec<St
         } else {
             pl("face up", "permanents")
         });
+    }
+    if w.has(SpendWays::FREERUNNING) {
+        out.push("freerunning".to_string());
     }
     if w.has(SpendWays::COST_C) {
         out.push("cost with c".to_string());
@@ -15970,6 +16032,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             off_turn,
             less_colors,
             colored_only,
+            colored_more,
             per_caster,
             per_spell,
             and_abilities,
@@ -16029,7 +16092,11 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 Who::Any if enchanted => " enchanted player casts",
                 Who::Any => "",
             };
-            let more = if *generic > 0 { "more" } else { "less" };
+            let more = if *generic > 0 || *colored_more {
+                "more"
+            } else {
+                "less"
+            };
             let first = if *first { " first" } else { "" };
             let per = match per_spell {
                 Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
@@ -17260,13 +17327,18 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             players,
             n,
             filter: f,
+            cond,
         } => {
-            let who = if *players == antikythera_core::card::RulePlayers::Opponents {
-                "opponents"
-            } else {
-                "players"
+            let who = match players {
+                antikythera_core::card::RulePlayers::Opponents => "opponents",
+                antikythera_core::card::RulePlayers::You => "you",
+                _ => "players",
             };
-            let _ = writeln!(out, "{indent}{who} can't untap more than {n} {}", filter(f));
+            let _ = write!(out, "{indent}{who} can't untap more than {n} {}", filter(f));
+            if let Some(c) = cond {
+                let _ = write!(out, " as long as {}", static_cond(c));
+            }
+            out.push('\n');
         }
         Ability::ActivateRule {
             class,
@@ -17441,6 +17513,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             per,
             pay,
             cond,
+            target,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
             let lead = cond.as_ref().map_or_else(String::new, |c| {
@@ -17471,6 +17544,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 },
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
+                AbilityClass::Cycling => "cycling abilities",
             };
             let who = match activator {
                 Some(RulePlayers::You) => " you activate",
@@ -17487,9 +17561,12 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     " of sources with chosen name".to_string()
                 }
             };
+            let that = target
+                .as_ref()
+                .map_or_else(String::new, |f| format!(" that target {}", filter(f)));
             let _ = writeln!(
                 out,
-                "{indent}{lead}{head}{who}{of} cost {{{by}}} {}{}{}{}",
+                "{indent}{lead}{head}{who}{of}{that} cost {{{by}}} {}{}{}{}",
                 if *more { "more" } else { "less" },
                 per.map_or_else(String::new, |n| format!(" {}", num(n))),
                 if *class == AbilityClass::NonMana {

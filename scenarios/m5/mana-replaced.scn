@@ -1,0 +1,155 @@
+# Mana replaced by mana of another type as a permanent is tapped for mana
+# (CR 106.12, 614.1a).
+
+scenario "Infernal Darkness: every land makes {B}, a mana artifact its own" {
+  battlefield A: "Infernal Darkness", 2 "Forest", "Mox Ruby"
+  hand A: "Dark Ritual", "Llanowar Elves", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves"
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Dark Ritual"
+}
+
+scenario "Infernal Darkness: a land tapped for two mana makes two {B}" {
+  battlefield A: "Infernal Darkness", "Rakdos Carnarium"
+  hand A: "Sign in Blood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sign in Blood" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Contamination: a land tapped for two mana makes one {B}" {
+  battlefield A: "Contamination", "Rakdos Carnarium"
+  hand A: "Sign in Blood", "Dark Ritual"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sign in Blood" targeting player A
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dark Ritual"
+}
+
+scenario "Contamination: the opponent's lands too, and a triggered mana ability's mana stays" {
+  battlefield A: "Contamination"
+  battlefield B: "Forest", "Wild Growth" on "Forest"
+  hand B: "Llanowar Elves"
+  start turn 2 B precombat_main
+  # The Forest makes {B}, Wild Growth adds its {G} (CR 605.1b).
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Ritual of Subdual: lands make colorless mana" {
+  battlefield A: "Ritual of Subdual"
+  battlefield B: 2 "Island"
+  hand B: "Unsummon", "Mind Stone"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Unsummon"
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "Naked Singularity: each basic land type makes another color" {
+  battlefield A: "Naked Singularity", "Plains", "Island", "Swamp"
+  hand A: "Shock", "Llanowar Elves", "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: cast "Holy Strength" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Llanowar Elves" 2 3
+}
+
+scenario "Naked Singularity: a land without a basic type is unaffected" {
+  battlefield A: "Naked Singularity", "Rakdos Carnarium"
+  hand A: "Terminate"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Reality Twist: an Island keeps its {U}" {
+  battlefield A: "Reality Twist", "Island", "Swamp"
+  hand A: "Unsummon", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "Pulse of Llanowar: its controller's basic lands make any color, others don't" {
+  battlefield A: "Pulse of Llanowar", "Forest", "Rakdos Carnarium", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Unsummon"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  illegal turn 2 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: check can_cast "Unsummon"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Unsummon"
+}
+
+scenario "Deep Water: until end of turn, its controller's lands make {U}" {
+  battlefield A: "Deep Water", "Island", "Forest", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Unsummon"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deep Water"
+  turn 1 A: wait
+  illegal turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Deep Water: the effect ends with the turn" {
+  battlefield A: "Deep Water", "Island", "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deep Water"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Llanowar Elves"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Pale Moon: any player's nonbasic lands make colorless mana, basic ones don't" {
+  battlefield A: 2 "Island"
+  battlefield B: "Rakdos Carnarium", "Mountain", "Grizzly Bears"
+  hand A: "Pale Moon"
+  hand B: "Terminate", "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Pale Moon"
+  illegal turn 2 B: cast "Terminate" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert hand B contains "Terminate"
+}
+
+scenario "Harvest Mage: a land makes one mana of any color, however much it made" {
+  battlefield A: "Harvest Mage", "Forest", "Rakdos Carnarium", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Swamp", "Terminate", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Harvest Mage" discarding "Swamp"
+  turn 1 A: wait
+  # The Carnarium and the Island each make one mana.
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Unsummon" targeting "Harvest Mage"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A contains "Unsummon"
+}

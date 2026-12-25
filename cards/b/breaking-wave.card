@@ -1,0 +1,7 @@
+card "Breaking Wave" {
+  oracle_id f455b731-6ff9-4acb-9447-f524faa49b27
+  cost {2}{U}{U}
+  type Sorcery
+  flash if pay {2} more
+  spell: procedure creatures tapped swapped
+}

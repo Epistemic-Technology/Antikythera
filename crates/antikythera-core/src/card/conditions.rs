@@ -470,6 +470,10 @@ pub enum StaticCondition {
     /// object (CR 400.7), is on the battlefield (no last known
     /// information).
     SourceOnBattlefield,
+    /// "green is the most common color among all permanents or is tied for
+    /// most common" (Sulam Djinn): each permanent counts once for each of
+    /// its colors, and a color of none is never the most common.
+    MostCommonColor(crate::mana::Color),
     /// "When a player other than this creature's owner controls it"
     /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
     /// controller isn't its owner.

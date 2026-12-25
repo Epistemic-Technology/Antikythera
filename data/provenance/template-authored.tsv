@@ -5488,6 +5488,7 @@ Fleet-Footed Monk	template-reproducible		0
 Fleetfeather Cockatrice	template-reproducible	r:ce86f9f7	0	
 Fleetfeather Sandals	template-reproducible		0	
 Fleetfoot Dancer	template-reproducible		0	
+Fleeting Aven	template		1	
 Fleeting Distraction	template-reproducible	r:7cae29a1,r:7d2c16e7	0	
 Fleeting Effigy	template-reproducible	r:7cae29a1,r:7cda0441	0	
 Fleeting Image	template-reproducible	r:7cda0441	0	
@@ -6471,6 +6472,7 @@ Gods' Hall Guardian	template-reproducible		0
 Godsire	template-reproducible		1	
 Godtoucher	template-reproducible		1	
 Godtracker of Jund	template-reproducible	r:eb0eb2a5	0	
+Goham Djinn	template	r:6c869fe0	1	Sulam Djinn
 Gohn, Town of Ruin	template-reproducible		0	
 Golbez, Crystal Collector	template-reproducible	r:7cda0441,r:fea0d968	1	
 Gold Myr	template-reproducible		0	
@@ -6883,6 +6885,7 @@ Hair-Strung Koto	template-reproducible	r:0b306e54	0
 Hajar, Loyal Bodyguard	template-reproducible	r:7cae29a1?	0	
 Hakoda, Selfless Commander	template-reproducible	r:7cae29a1	0	
 Haktos the Unscarred	template-reproducible		2	
+Halam Djinn	template		1	Sulam Djinn
 Halberdier	template-reproducible		0	
 Half-Elf Monk	template-reproducible		1	
 Halimar Excavator	template-reproducible		1	
@@ -8862,6 +8865,7 @@ Lightning Mare	template-reproducible	r:7cae29a1	0
 Lightning Mauler	template-reproducible		0	
 Lightning Phoenix	template-reproducible		1	
 Lightning Prowess	template-reproducible		1	
+Lightning Rift	template		1	
 Lightning Serpent	template-reproducible	r:4edd27ec	1	
 Lightning Shrieker	template-reproducible		1	Blitz Hellion
 Lightning Skelemental	template-reproducible	r:4edd27ec,r:cc414b0a	0	
@@ -12827,6 +12831,7 @@ Ruby, Daring Tracker	template-reproducible		1
 Rufus Shinra	template-reproducible		1	
 Rugged Highlands	template-reproducible	r:ee0972f7	0	
 Rugged Prairie	template-reproducible	r:7adbdad1	0	
+Ruham Djinn	template		1	Sulam Djinn
 Ruin Crab	template-reproducible	r:0b306e54	0	
 Ruin Raider	template-reproducible		1	
 Ruin Rat	template-reproducible	r:9219595b	0	
@@ -18154,6 +18159,7 @@ Zagoth Mamba	template-reproducible		1
 Zagoth Triome	template-reproducible		0	
 Zahid, Djinn of the Lamp	template-reproducible		0	
 Zalto, Fire Giant Duke	template-reproducible	r:7b728967	0	
+Zanam Djinn	template		1	Sulam Djinn
 Zanikev Locust	template-reproducible		0	
 Zap	template-reproducible	r:5bc05905,r:7d2c16e7	0	
 Zar Ojanen, Scion of Efrava	template-reproducible	r:eb0eb2a5?	0	

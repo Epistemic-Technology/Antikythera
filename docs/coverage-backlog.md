@@ -105,18 +105,15 @@ what to build next.
   creatures: a cost sacrifices permanents of one filter only, so the source
   and the others can't be one cost).
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [13] A reduction or increase whose amount or whose filter has no
+  take.** [10] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
   Korvold, Gleeful Glutton (card types among permanents sacrificed this turn);
-  Own the Day (opponents attacked this turn); Strong Back ("that target
-  enchanted creature"); Seal of the Guildpact (per chosen color); Game Over
-  (any player at half life); Fluctuator (cycling costs); Loreseeker's Stone
+  Own the Day (opponents attacked this turn); Seal of the Guildpact (per chosen color); Game Over
+  (any player at half life); Loreseeker's Stone
   (per card in hand, on an activation); Mistform Warchief (sharing a creature
-  type); Kopala, Warden of Waves (spells and abilities that target a Merfolk
-  you control cost more; the spell half is `CostTarget`, the ability half
-  needs a target filter on `PlayerStaticKind::ActivationCost`); Tezzeret,
+  type); Tezzeret,
   Betrayer of Flesh (the first activated ability each turn); Chorus of the
   Conclave; Ward of Bones (a cast ban for each opponent who controls more
   creatures, artifacts, enchantments or lands than you: `can't cast` takes no
@@ -160,11 +157,11 @@ what to build next.
   Bloodcaster (life equal to mana value); Abolish (a Plains); Scourge of Nel
   Toth (mana and sacrifices, from the graveyard); Dream Halls (an alternative
   cost for every spell).
-- **Paying any amount of mana or life.** [4] "Pay any amount of mana" is
+- **Paying any amount of mana or life.** [3] "Pay any amount of mana" is
   `pay any mana` (`pay any {R}`), its amount `that much` after it, and "pay
   any amount of life" by its controller is `pay any life`, but neither in
   turn order by each player, as a cost, or read by these cards' other parts.
-  Cards: Power Leak; Karn, Living Legacy (its −1 is `pay any mana then dig
+  Cards: Karn, Living Legacy (its −1 is `pay any mana then dig
   that much ...`; its emblem's "Tap an untapped artifact you control: This
   emblem deals 1 damage to any target." is an activated ability of an
   emblem, which nothing activates); Chorus of the Conclave; Plague of
@@ -225,8 +222,6 @@ what to build next.
 - **"An instant or sorcery spell from among them" in a free cast.** [4]
   *(wording)* Cards: Gandalf, Party Guest; Summons of Saruman; Lieutenant
   Nyota Uhura; Epistolary Librarian.
-- **Colored cost increases.** [4] "A cost increase may not have colored mana".
-  Cards: Andradite Leech; Alabaster Leech; Jade Leech; Derelor.
 - **Permission to play every card in your graveyard.** [2] A standing
   permission over the whole graveyard. Cards: Magus of the Will; Bösium Strip.
 - **Casting from outside the game.** [2] Cards: Research // Development;
@@ -265,20 +260,17 @@ what to build next.
 
 ## Mana and payment
 
-- **Mana replaced by mana of another type.** [6] A replacement that makes a
-  source produce a different type of mana ("it produces {U} instead of any
-  other type", "produces {C} instead" when a land is tapped for two or more
-  mana): `Replaces::TappedForMana` only multiplies. Cards: Deep Water; Harvest
-  Mage; Ritual of Subdual; Pale Moon; Naked Singularity; Quarum Trench Gnomes.
+- **Mana replaced by mana of another type.** [1] `replace tapped for mana
+  <filter>: produces ...` is in, always or for the turn; not for as long as a
+  permanent has a duration of its own. Cards: Quarum Trench Gnomes ("this
+  effect lasts indefinitely").
 - **Conditions and counts on the mana spent.** [1] A condition or amount over
   the mana spent to cast a spell or activate an ability. Cards: Cataclysmic
   Prospecting (a count of Desert mana).
-- **Mana spending restrictions of unsupported kinds.** [3] A restriction on
+- **Mana spending restrictions of unsupported kinds.** [2] A restriction on
   what produced mana may be spent on, in a form the restriction lacks. Cards:
   Adarkar Unicorn (spent only on cumulative upkeep); Study Hall (the commander
-  rider); Brotherhood Headquarters ("a spell that has freerunning" and "an
-  ability of an Assassin source": `only to cast Assassin spell or ...` has no
-  freerunning filter nor a source-subtype `activate of` form).
+  rider).
 - **Spend-as-though variants.** [4] Further forms of spending mana as though
   it were another type or color. Cards: Abstruse Appropriation; Celestial
   Dawn; Draugr Necromancer; Kotose, the Silent Spider.
@@ -349,13 +341,10 @@ what to build next.
   search); Wasp, Shrinking Savior (below 0); Ensign Harry Kim, Operations
   (power only); Earthshape (another target's power; `with power at most
   power of target 1` is in, Spawnbroker); Éowyn, Fearless Knight ("with greater power").
-- **Filters by an ability or keyword the object has.** [10] Variants: "with a
-  mana ability"; "with cycling"; "with flashback"; "if it has madness"; "with
-  enchant creature"; double-faced; goaded; eternalize or embalm; an activated
-  ability with {T} in its cost; several negated keywords. Cards: Raggadragga,
-  Goreguts Boss; Midnight Arsonist; Herald of the Forgotten; Tombfire; Anje
-  Falkenrath; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Vizier
-  of the Anointed (eternalize or embalm); Path of Mettle // Metzali, Tower of
+- **Filters by an ability or keyword the object has.** [7] Variants: "with cycling"; "with flashback"; "if it has madness"; "with
+  enchant creature"; double-faced; goaded; an activated
+  ability with {T} in its cost; several negated keywords. Cards: Herald of the Forgotten; Tombfire; Anje
+  Falkenrath; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Path of Mettle // Metzali, Tower of
   Triumph ("doesn't have" each of several keywords).
 - **One-off targets, subjects and choices.** [8] Each card needs its own
   target, subject or choice shape. Cards: Curse of the Pierced Heart; Linessa,
@@ -384,7 +373,8 @@ what to build next.
   as a target for counters, and lists that mix players with permanents;
   counters put on players ("target opponent or battle" and "another target
   battle or opponent" are in). Cards: Etched Slith (an opponent as a counter
-  target); All Will Be One ("opponent, creature or planeswalker"); Price of
+  target); All Will Be One (its trigger on
+  counters put on a player; the target exists); Price of
   Betrayal (permanent or opponent); Cautery Sliver ("target player,
   planeswalker, or Sliver creature").
 - **Targets chosen by combat history.** [1] A target filter on what the
@@ -468,7 +458,7 @@ what to build next.
   opponent. At the beginning of that player's next end step, you draw a card
   if they didn't attack you that turn. Otherwise, create three ... tokens."
   Cards: Faramir, Prince of Ithilien.
-- **Triggers on keyword actions and events that have no trigger.** [16] Each
+- **Triggers on keyword actions and events that have no trigger.** [12] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Grudge Keeper
@@ -476,12 +466,9 @@ what to build next.
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
   (milling); The Temporal Anchor (scrying
-  a card to the bottom); Patrolling Peacemaker (an opponent commits a crime);
-  Kalamax, the Stormsire (copying an instant); Multani's Presence (a spell you
-  control counters a spell); Shah of Naar Isle ("this creature's echo cost is
+  a card to the bottom); Kalamax, the Stormsire (copying an instant); Shah of Naar Isle ("this creature's echo cost is
   paid"); Foul Emissary ("when you sacrifice this while casting a spell with
-  emerge"); Vizier of the Anointed (an eternalize or
-  embalm ability activated); Tom Bombadil (a final chapter ability resolves).
+  emerge").
 - **Zone-move triggers with zones or filters the trigger can't name.** [11]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
@@ -532,16 +519,11 @@ what to build next.
   Voracious Bibliophile; Rocco, Street Chef (the trigger works; "Until your
   next end step, each player may play the card they exiled this way" has no
   form).
-- **Phasing in or out as an event or an effect.** [7] Includes a trigger on a
-  permanent that "phases in". Cards: Warping Wurm; Teferi's Imp; Shimmering
-  Efreet; Ertai's Familiar; Spatial Binding; Time and Tide; Out of Time.
-  ("Phases in" as a trigger exists now: `whenever this or Spirit you control
-  phases in`.)
-- **Batched discard and life-loss triggers with a filter.** [7] "One or more"
+- **Batched discard and life-loss triggers with a filter.** [6] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
   amount. Cards: Doctor Doom, King of Latveria; Veronica, Dissident Scribe;
   Pure Intentions; Mangara's Blessing; Emet-Selch of the Third Seat;
-  Valgavoth, Harrower of Souls; Ob Nixilis, Captive Kingpin ("one or more
+  Ob Nixilis, Captive Kingpin ("one or more
   opponents each lose exactly 1 life").
 - **The triggering object compared with the source or a revealed card.** [1] A
   trigger condition comparing the triggering object's power or mana value with
@@ -585,10 +567,6 @@ what to build next.
   is the rest of each card: "for the first time each turn" and copying a
   crewing creature (Mindlink Mech). Cards: Mindlink Mech; Ghost Ark; Mighty
   Servant of Leuk-o.
-- **A trigger on any player cycling, or on the first cycle each turn.** [3]
-  (`whenever you cycle another card first time each turn` exists now; any
-  player's cycling does not.) Cards: Astral Slide; Stoic Champion;
-  Invigorating Boon.
 - **"The first time each turn" triggers.** [1] A trigger limited to the first
   occurrence of its event each turn (`whenever you discard one or more cards
   first time each turn` and the land-card graveyard batch exist now,
@@ -616,8 +594,6 @@ what to build next.
 - **Attack and block triggers with unsupported shapes.** [2] Cards: Canal
   Courier ("this and another creature attack different players"); Hezrou ("one
   or more creatures you control become blocked").
-- **A trigger on a creature conniving.** [2] Cards: Iron Monger, Sadistic
-  Tycoon; Ultron, Unlimited.
 - **"Whenever you pay this enchantment's cumulative upkeep".** [1]
   (`whenever you pay this cumulative upkeep` exists now, for a mana cost.)
   Cards: Balduvian Fallen ("for each {B} or {R} spent this way").
@@ -785,10 +761,9 @@ what to build next.
   read an exiled card's characteristic-defining power and toughness as printed
   inside a pass, `GameState::cda_off_battlefield`, so an exiled Tarmogoyf
   would give 0/1); Amplifire (twice a revealed card's).
-- **Conditions on colors, names and types on the battlefield.** [7] A
-  permanent of each color; the most common color; same name; six card types;
-  all colors; {W}{U} spent. Cards: Spirit of Resistance; Tsabo's Assassin;
-  Sulam Djinn; Winnow; Sceptre of Eternal Glory; Happily
+- **Conditions on colors, names and types on the battlefield.** [5] A
+  permanent of each color; same name; six card types;
+  all colors; {W}{U} spent. Cards: Spirit of Resistance; Winnow; Sceptre of Eternal Glory; Happily
   Ever After; Jenson Carthalion, Druid Exile.
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
@@ -1087,7 +1062,7 @@ what to build next.
 - **Cards in exile as a group, by owner or kind.** [1] "Cards you own in
   exile" counted or chosen from. Cards: Mirror of Fate (choosing face-up
   exiled cards).
-- **Exile-until variants.** [2] Cards: Out of Time (phasing); Idol of Endurance (from a graveyard).
+- **Exile-until variants.** [1] Cards: Idol of Endurance (from a graveyard).
 - **"Then put all revealed cards not cast this way on the bottom".** [3]
   *(wording)* Cards: Neera, Wild Mage; Knickknack Ouphe; Chaos Warp.
 - **"Then each player who searched" shuffles.** [3] *(wording)* Cards: From
@@ -1174,11 +1149,11 @@ what to build next.
   choices. Cards: Sizzling Soloist (during the next
   combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
   Devourer of Worlds.
-- **Attack taxes for a turn or with a filter.** [8] An attack tax until your
+- **Attack taxes for a turn or with a filter.** [6] An attack tax until your
   next turn is in (`creatures can't attack you or planeswalkers unless pays 2
-  each until your next turn`, `GameState::attack_you_taxes`); for a turn, or
-  with a filter, not. Cards: War Tax; War
-  Cadence; Nils, Discipline Enforcer; Elephant Grass;
+  each until your next turn`, `GameState::attack_you_taxes`), and one on every
+  attacker or blocker this turn (`whole attack tax this turn`); with a
+  filter, not. Cards: Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
 - **The creatures a creature blocked or was blocked by.** [2] The relation
   itself is in (`it blocked this turn`, `that was blocked by that target 1
@@ -1358,16 +1333,10 @@ what to build next.
 
 ## Turn structure
 
-- **An extra turn with riders tied to that turn.** [3] A delayed trigger at
-  "that turn's end step" of the extra turn ("At the beginning of that turn's
-  end step, you lose the game."), and "during that turn" effects carried by
-  the extra turn. Cards: Warrior's Oath; Final Fortune; Last Chance.
 - **"Skip your draw step".** [1] Cards: Island Sanctuary.
 - **A payment window before a future step.** [3] A player may pay before a
   later step to avoid a delayed effect. Cards: Quenchable Fire; Nafs Asp;
   Sabertooth Cobra.
-- **Untap limits and untap-step choices.** [2] Limits on what untaps during
-  the untap step. Cards: Mungha Wurm; Winter Orb.
 - **"Each of your postcombat main phases" for "your second main phase".** [2]
   *(wording)* Cards: Brazen Cannonade; Kirri, Talented Sprout.
 - **"Those creatures don't untap during their controller's next untap step" in
@@ -1378,12 +1347,6 @@ what to build next.
   phase, with no card-language form. Cards: Shadow of the Second Sun.
 - **An additional beginning phase.** [1] An extra beginning phase added to a
   turn. Cards: Shadow of the Second Sun.
-- **An additional combat after the second main phase.** [1] Extra phases
-  placed after the second main phase. Cards: World at War (the queued
-  `extra_phases` only follow the combat phase now; it needs a marker for
-  phases that wait for the second main phase to begin, and a pending
-  trigger that untaps the creatures that attacked "that combat"; rebound
-  exists).
 - **Extra turns by mana value.** [1] Players compare the mana values of
   revealed cards and the winner takes an extra turn. Cards: Timesifter.
 - **"The first combat phase of your turn".** [1] *(wording)* Cards: Tifa,
@@ -1408,12 +1371,12 @@ what to build next.
   Vaevictis Asmadi, the Dire; Thieves' Auction; Wheel of Potential; Conundrum
   Sphinx; Pandemonium (the creature's controller chooses the damage); Plague
   of Vermin (each player paying life in turn).
-- **Comparisons with every other player.** [10] The player with the most or
+- **Comparisons with every other player.** [9] The player with the most or
   the least of something, opponents controlling none, and the active player's
   life or permanents (`player with most cards in hand` and `player with
   lowest life` exist as recipients, and `a player has more cards in hand
   than each other player` as a condition). Cards: Wild Mammoth; Thoughtbound
-  Primoc; Monstrous Hound; Kezzerdrix; Kavu Runner; Razor Pendulum; Urborg
+  Primoc; Monstrous Hound; Kavu Runner; Razor Pendulum; Urborg
   Stalker; Keeper of the Light; Oath of Lieges; Selvala, Heart of the Wilds.
 - **The number of opponents you have.** [12] As a count, and as the condition
   "unless you have two or more opponents". Cards: Goblin Goliath; Tyranid
@@ -1831,9 +1794,8 @@ what to build next.
   "Creatures"); Song of Serenity (the same); Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
   God of Winter; Allosaurus Shepherd.
-- **Lists of types.** [6] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
-  split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Fíli and Kíli,
-  Joyous; Vision, Spectral Synthezoid; Swarmyard
+- **Lists of types.** [5] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
+  split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Vision, Spectral Synthezoid; Swarmyard
   Massacre; Relic of Sauron ("and/or"); Unfinished Business ("and/or").
 - **Amount wordings.** [8] *(wording)* How an amount is phrased or where it is
   placed. Cards: Jack of Hearts, Volatile Hero ("damage equal to" against
@@ -1848,8 +1810,7 @@ what to build next.
   after a comma in "non-Elf"); Captain America, Unbowed (capital in
   "Soldiers"); Gandalf, Party Guest ("you may may"); RMS Titanic ("and"
   printed for ", then").
-- **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
-  Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
+- **"An additional {B}" or "additional cards".** [2] *(wording)* Cards: Curse of Obsession; Malignant Growth.
 - **Forms that gate with the wrong meaning.** [21] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the

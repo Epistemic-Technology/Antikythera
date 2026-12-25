@@ -1,0 +1,7 @@
+card "Derelor" {
+  oracle_id 43f2969e-46eb-4fd4-8b2d-ff81aafcc24a
+  cost {3}{B}
+  type Creature — Thrull
+  pt 4/4
+  spells black you cast cost {B} more
+}

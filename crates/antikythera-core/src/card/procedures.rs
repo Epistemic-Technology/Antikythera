@@ -38,6 +38,46 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Out of Time.
+    CreaturesOutOfTime: "creatures out of time" => "untap all creatures, then those creatures phase out until {this} leaves the battlefield. Put a time counter on {this} for each creature that phased out this way";
+    /// Oubliette.
+    PhaseOutUntilLeaves: "phases out until this leaves" => "{who} phases out until {this} leaves the battlefield. Tap that creature as it phases in this way";
+    /// Spatial Binding.
+    CantPhaseOut: "can't phase out until your next upkeep" => "until your next upkeep, {who} can't phase out";
+    /// Time and Tide.
+    PhasingSwapped: "phasing swapped" => "simultaneously, all phased-out creatures phase in and all creatures with phasing phase out";
+    /// Teferi's Realm.
+    ChosenTypePhasesOut: "chosen type phases out" => "{who} chooses artifact, creature, land, or non-Aura enchantment. All nontoken permanents of that type phase out";
+    /// Equipoise.
+    ExcessPhasesOut: "excess phases out" => "for each land {who} controls in excess of the number you control, choose a land that player controls, then the chosen permanents phase out. Repeat this process for artifacts and creatures";
+    /// Breaking Wave.
+    CreaturesTappedSwapped: "creatures tapped swapped" => "simultaneously untap all tapped creatures and tap all untapped creatures";
+    /// World at War.
+    LateCombat: "late combat" => "after the second main phase this turn, there's an additional combat phase followed by an additional main phase";
+    /// Keldon Firebombers.
+    LandsButThree: "lands but three" => "each player sacrifices all lands they control except for three";
+    /// Legate Lanius, Caesar's Ace.
+    SacrificeTenth: "each opponent a tenth" => "each opponent sacrifices a tenth of the creatures they control of their choice, rounded up";
+    /// Seeds of Innocence.
+    ArtifactsForLife: "artifacts for life" => "destroy all artifacts. They can't be regenerated. The controller of each of those artifacts gains life equal to its mana value";
+    /// Soulgorger Orgg, as it enters.
+    LoseAllButOne: "lose all but one life" => "you lose all but 1 life";
+    /// Soulgorger Orgg, as it leaves.
+    RegainLifeLost: "regain life lost" => "you gain life equal to the life you lost when it entered";
+    /// Walking Sponge.
+    LosesOneOfThree: "loses flying first strike or trample" => "{who} loses your choice of flying, first strike, or trample until end of turn";
+    /// Obeka, Brute Chronologist.
+    ActiveMayEndTurn: "active player may end turn" => "the player whose turn it is may end the turn";
+    /// Power Surge.
+    UntappedLandsAtStart: "untapped lands damage" => "{this} deals X damage to {who}, where X is the number of untapped lands they controlled at the beginning of this turn";
+    /// Barrin's Unmaking.
+    ReturnIfCommonColor: "returned if common color" => "return {who} to its owner's hand if that permanent shares a color with the most common color among all permanents or a color tied for most common";
+    /// Tsabo's Assassin.
+    DestroyIfCommonColor: "destroyed if common color" => "destroy {who} if it shares a color with the most common color among all permanents or a color tied for most common. A creature destroyed this way can't be regenerated";
+    /// Kaito, Dancing Shadow.
+    LoyaltyTwiceThis: "loyalty twice this turn" => "you may activate loyalty abilities of {this} twice this turn rather than only once";
+    /// Kaito, Dancing Shadow.
+    MayReturnOneOfThem: "may return one of them" => "you may return one of them to its owner's hand";
     /// The Great Aurora.
     HandAndPermanentsRedrawn: "hand and permanents redrawn" => "each player shuffles all cards from their hand and all permanents they own into their library, then draws that many cards. Each player may put any number of land cards from their hand onto the battlefield";
     /// Warp World.

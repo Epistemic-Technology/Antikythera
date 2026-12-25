@@ -23,7 +23,7 @@ use crate::turn::Step;
 mod stack;
 pub use stack::{
     AltCast, CastInfo, DelayedTrigger, DelayedUntil, PendingTrigger, SpentMana, Spliced,
-    StackAbility, extra_turn_anchor,
+    StackAbility, extra_turn_anchor, late_combat_anchor,
 };
 
 mod pending;
@@ -329,6 +329,24 @@ impl PlayableExile {
     /// `faces`: every way allowed.
     pub const FACES_ALL: u8 = 0;
 
+    /// The alternative cost the permission has a spell with the
+    /// characteristics `def` cast for: "without paying its mana cost",
+    /// "by waterbending {X}", "pay life equal to its mana value"; or
+    /// `AltCast::None`, its own costs.
+    pub fn alternative(&self, def: &crate::card::CardDef) -> AltCast {
+        // "You may cast Equipment spells this way without paying their
+        // mana costs." (Nahiri, Forged in Fury).
+        if self.free || (self.rider.free_equipment && def.is_equipment()) {
+            AltCast::Free
+        } else if self.rider.waterbend {
+            AltCast::Waterbend
+        } else if self.rider.life {
+            AltCast::PayLife
+        } else {
+            AltCast::None
+        }
+    }
+
     /// Whether the permission lets the card be cast as its face `face`
     /// (`None`: the card itself).
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
@@ -605,6 +623,10 @@ pub enum PhaseLock {
     /// "for as long as you control this Saga": while the object is on the
     /// battlefield under that player's control.
     WhileControlled(ObjId, PlayerId),
+    /// "until this enchantment leaves the battlefield" (Out of Time): it
+    /// phases in as that object leaves (CR 610.3), and tapped if set
+    /// ("Tap that creature as it phases in this way.", Oubliette).
+    UntilLeaves(ObjId, bool),
 }
 
 #[derive(Clone, Debug)]
@@ -1713,6 +1735,14 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
     use crate::card::Replacement;
     !r.may
         && r.then.is_empty()
+        // The order of several cards on the bottom (Wheel of Sun and Moon).
+        && !matches!(
+            r.replaces,
+            crate::card::Replaces::ToGraveyard {
+                enchanted: true,
+                ..
+            }
+        )
         && matches!(
             r.replacement,
             Replacement::Prevent
@@ -2249,8 +2279,12 @@ pub struct GameState {
     /// Prevention abilities with a fixed rider ("prevent that damage.
     /// Remove a +1/+1 counter from this creature") that have applied to
     /// the damage being dealt at once: each applies to the rest of it
-    /// without its rider or its condition again (CR 615.13).
+    /// without its rider or its condition again (CR 615.13). Wolverine,
+    /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// Cards Wheel of Sun and Moon has put on the bottom of a library, not
+    /// yet ordered (`GameState::order_bottomed`).
+    pub bottomed: Vec<ObjId>,
     /// Spells being cast and the hand cards chosen for their "you may
     /// exile any number of white cards from your hand" additional cost
     /// (`CardDef::hand_exile_less`), exiled as the costs are paid.
@@ -2544,6 +2578,16 @@ pub struct GameState {
     /// creatures." (Forbidding Spirit): (protected player, generic mana
     /// per attacker), each until that player's next turn begins.
     pub attack_you_taxes: Vec<(PlayerId, u32)>,
+    /// "This turn, creatures can't attack unless their controller pays {X}
+    /// for each attacking creature they control." (War Tax; `true`:
+    /// "can't block", War Cadence; CR 508.1d, 509.1d): the generic mana
+    /// per creature, until the turn ends.
+    pub turn_combat_taxes: Vec<(bool, u32)>,
+    /// "Until end of turn, if you tap a land you control for mana, it
+    /// produces {U} instead of any other type." (Deep Water): the effect's
+    /// controller, what it covers and what it makes of the mana, until end
+    /// of turn. Counted in `eot_mana_triggers`.
+    pub turn_mana_shifts: Vec<(PlayerId, crate::card::ObjFilter, crate::card::Replacement)>,
     /// "You choose which creatures block this turn ..." (Master
     /// Warcraft, Odric, Brutal Hordechief; `Effect::ChooseBlocks`,
     /// `ChooseAttackers`), latest last; cleared as each turn begins.
@@ -3117,6 +3161,24 @@ pub struct GameState {
     /// Upkeep steps begun this turn ("enchanted player's first upkeep
     /// each turn", Paradox Haze).
     pub upkeeps_this_turn: u8,
+    /// Main phases begun this turn (World at War's "the second main
+    /// phase").
+    pub mains_this_turn: u8,
+    /// World at War's phases to come "after the second main phase this
+    /// turn", each by the anchor (`late_combat_anchor`) of its delayed
+    /// trigger.
+    pub late_combats: smallvec::SmallVec<[u32; 1]>,
+    /// The same once queued in `extra_phases`: with how many queued phases
+    /// come after its combat phase.
+    pub late_combats_queued: smallvec::SmallVec<[(usize, u32); 1]>,
+    /// World at Wars resolved this game: the last one's anchor.
+    pub late_combat_count: u32,
+    /// "Until your next upkeep, target permanent can't phase out.": the
+    /// permanent and the player whose upkeep ends it.
+    pub no_phase_out: smallvec::SmallVec<[(ObjId, PlayerId); 1]>,
+    /// The untapped lands each player controlled as this turn began (Power
+    /// Surge), counted before anything untaps.
+    pub untapped_lands_at_start: [u16; 4],
     /// Attackers are being tapped as they're declared (CR 508.1f): "if it
     /// isn't being declared as an attacker" (Verity Circle).
     pub declaring_attackers: bool,
@@ -3788,6 +3850,28 @@ impl GameState {
             self.emit_now(e);
         }
         self.entered_at_once.clear();
+    }
+
+    /// The most common color among all permanents and those tied for it
+    /// (Barrin's Unmaking): none if no permanent has a color.
+    #[must_use]
+    pub fn most_common_colors(&self) -> crate::mana::ColorSet {
+        let mut n = [0u32; 5];
+        for id in &self.battlefield {
+            if let Some(c) = self.characteristics(*id) {
+                for (k, color) in crate::mana::Color::ALL.iter().enumerate() {
+                    n[k] += u32::from(c.colors.contains(*color));
+                }
+            }
+        }
+        let most = n.iter().copied().max().unwrap_or(0).max(1);
+        crate::mana::ColorSet::of(
+            crate::mana::Color::ALL
+                .iter()
+                .enumerate()
+                .filter(|(k, _)| n[*k] == most)
+                .map(|(_, c)| *c),
+        )
     }
 
     fn emit_now(&mut self, event: Event) {
@@ -6478,6 +6562,7 @@ impl GameState {
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
@@ -7794,6 +7879,7 @@ impl GameState {
                 || def.abilities.iter().any(
                     |a| matches!(a, crate::card::AbilityDef::Activated(x) if x.cycling),
                 ))
+            && (!q.has_embalm || def.abilities.iter().any(crate::card::AbilityDef::embalms))
             // CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter
             // on this. Activate only as a sorcery."
             && (!q.has_level_up || def.abilities.iter().any(Self::is_level_up))
@@ -7898,28 +7984,36 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
-        use crate::card::AbilityDef;
         let c = if o.zone == Zone::Battlefield {
             self.characteristics(id)
         } else {
             Some(self.base_characteristics(o))
         };
-        c.is_some_and(|c| {
-            (mana && c.land_mana().next().is_some())
-                || c.abilities.iter().any(|a| match self.pool.ability(*a) {
-                    AbilityDef::Activated(ab) => {
-                        if ab.is_mana_ability() {
-                            mana
-                        } else {
-                            nonmana
-                        }
+        c.is_some_and(|c| self.chars_have_ability(&c, mana, nonmana))
+    }
+
+    /// `has_ability_of` for the characteristics `c`.
+    pub(crate) fn chars_have_ability(
+        &self,
+        c: &Characteristics,
+        mana: bool,
+        nonmana: bool,
+    ) -> bool {
+        use crate::card::AbilityDef;
+        (mana && c.land_mana().next().is_some())
+            || c.abilities.iter().any(|a| match self.pool.ability(*a) {
+                AbilityDef::Activated(ab) => {
+                    if ab.is_mana_ability() {
+                        mana
+                    } else {
+                        nonmana
                     }
-                    AbilityDef::TapForMana(_)
-                    | AbilityDef::SacForMana(_)
-                    | AbilityDef::RestrictedMana { .. } => mana,
-                    _ => false,
-                })
-        })
+                }
+                AbilityDef::TapForMana(_)
+                | AbilityDef::SacForMana(_)
+                | AbilityDef::RestrictedMana { .. } => mana,
+                _ => false,
+            })
     }
 
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
@@ -7952,6 +8046,7 @@ impl GameState {
             || q.has_foretell
             || q.enchant_creature
             || q.has_cycling
+            || q.has_embalm
             || q.phyrexian_cost
             || q.no_x_cost
             || q.has_level_up)
@@ -7995,6 +8090,7 @@ impl GameState {
             return false;
         }
         if (q.has_mana_ability && !self.has_ability_of(id, o, true, false))
+            || (q.no_mana_ability && self.has_ability_of(id, o, true, false))
             || (q.has_nonmana_activated && !self.has_ability_of(id, o, false, true))
             || (q.could_produce_c
                 && (o.zone != Zone::Battlefield || !self.could_produce_colorless(id)))
@@ -8532,6 +8628,7 @@ impl GameState {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
+            | TargetSpec::OpponentOrTheirs
             | TargetSpec::SpellFiltered(_)
             | TargetSpec::SpellOr(_)
             | TargetSpec::GraveyardCard { .. }
@@ -10009,6 +10106,7 @@ impl GameState {
                         )
                     }) && self.status_ok(filter, host)
                 }),
+            C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
                 .objects
                 .get(source)
@@ -11811,6 +11909,7 @@ impl GameState {
                         }),
                         TargetSpec::Opponent
                         | TargetSpec::OpponentOrPlaneswalker
+                        | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
                         _ => false,
@@ -12141,6 +12240,9 @@ impl GameState {
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
+                    }
+                    TargetSpec::OpponentOrTheirs => {
+                        obj.controller != caster && (c.is_creature() || c.is_planeswalker())
                     }
                     TargetSpec::Land => c.is_land(),
                     TargetSpec::Creature | TargetSpec::CreatureOrPlayer => c.is_creature(),

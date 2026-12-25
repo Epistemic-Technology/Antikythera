@@ -1,0 +1,9 @@
+card "Soulgorger Orgg" {
+  oracle_id cbbcd3a3-6ddd-4511-a352-3055d0102e7c
+  cost {3}{R}{R}
+  type Creature — Nightmare Orgg
+  pt 6/6
+  keywords trample
+  triggered when this enters: procedure lose all but one life
+  triggered when this leaves the battlefield: procedure regain life lost
+}

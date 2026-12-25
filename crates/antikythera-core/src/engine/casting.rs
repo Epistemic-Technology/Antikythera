@@ -170,12 +170,8 @@ impl GameState {
             }
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience), with the usual timing.
-            if free_from_hand
-                && self.timing_ok(p, def, *id, sorcery_timing)
-                && self.free_cast_permission(p, *id).is_some()
-                && self.exile_castable(p, *id, AltCast::Free)
-            {
-                options.push(Choice::CastFree(*id));
+            if free_from_hand && self.timing_ok(p, def, *id, sorcery_timing) {
+                self.free_cast_options(p, *id, &mut options);
             }
             // CR 118.9: an alternative cost a permanent gives the spells
             // its controller casts (Leyline of Mutation).
@@ -280,41 +276,36 @@ impl GameState {
                 // CR 702.143a: a foretold card, on a later turn, for its
                 // foretell cost.
                 if o.alt == AltCast::Foretold {
-                    let def = self.pool.get(o.def);
                     let later = !self
                         .exile_casts
                         .as_ref()
                         .is_some_and(|e| e.foretold_this_turn.contains(id));
-                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
-                    if timing_ok && later && self.exile_castable(p, *id, AltCast::Foretell) {
-                        options.push(Choice::Cast(*id));
-                    }
-                    // A foretold modal double-faced card may be cast as
-                    // either face, for that face's foretell cost (Dream
-                    // Devourer's rulings; CR 712.11b).
-                    if def.layout == Layout::ModalDfc
-                        && let Some(&back) = def.faces.first()
-                    {
-                        let bd = self.pool.get(back);
-                        let timing_ok = self.timing_ok(p, bd, *id, sorcery_timing);
-                        if timing_ok
-                            && later
-                            && self.exile_castable_as(p, *id, AltCast::Foretell, back)
-                        {
-                            options.push(Choice::CastFace { card: *id, face: 0 });
-                        }
+                    // One with several faces may be cast as any of them,
+                    // for that face's foretell cost (Dream Devourer's
+                    // rulings; CR 712.11b).
+                    if later {
+                        self.exile_cast_options(
+                            p,
+                            *id,
+                            sorcery_timing,
+                            |_| AltCast::Foretell,
+                            |_| true,
+                            &mut options,
+                        );
                     }
                     continue;
                 }
                 // CR 701.65a: an airbent card, for {2}, with its usual
                 // timing; a land can't be played this way.
                 if o.alt == AltCast::Airbent {
-                    let def = self.pool.get(o.def);
-                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
-                    if timing_ok && !def.is_land() && self.exile_castable(p, *id, AltCast::Airbend)
-                    {
-                        options.push(Choice::Cast(*id));
-                    }
+                    self.exile_cast_options(
+                        p,
+                        *id,
+                        sorcery_timing,
+                        |_| AltCast::Airbend,
+                        |_| true,
+                        &mut options,
+                    );
                     continue;
                 }
                 // CR 702.170d: a plotted card, free, during its owner's
@@ -325,9 +316,15 @@ impl GameState {
                             .exile_casts
                             .as_ref()
                             .is_some_and(|e| e.foretold_this_turn.contains(id))
-                        && self.exile_castable(p, *id, AltCast::Free)
                     {
-                        options.push(Choice::Cast(*id));
+                        self.exile_cast_options(
+                            p,
+                            *id,
+                            sorcery_timing,
+                            |_| AltCast::Free,
+                            |_| true,
+                            &mut options,
+                        );
                     }
                     continue;
                 }
@@ -433,6 +430,9 @@ impl GameState {
                     && pe.allows_face(Some(0))
                     // "You may cast that card": its land face is played.
                     && !(pe.cast_only && self.pool.get(back).is_land())
+                    // For its own costs, or below.
+                    && (self.pool.get(back).is_land()
+                        || pe.alternative(self.pool.get(back)) == AltCast::None)
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
                         face: 0,
@@ -448,6 +448,21 @@ impl GameState {
                         &mut options,
                     );
                 }
+                // "... without paying its mana cost", with its usual
+                // timing; "pay life equal to its mana value rather than
+                // pay its mana cost" (CR 119.4: with that much life);
+                // "... by waterbending {X} rather than paying its mana
+                // cost" (CR 118.9: only that way).
+                if pe.free || pe.rider.life || pe.rider.waterbend || pe.rider.free_equipment {
+                    self.exile_cast_options(
+                        p,
+                        pe.card,
+                        sorcery_timing,
+                        |d| pe.alternative(d),
+                        |i| pe.allows_face(i),
+                        &mut options,
+                    );
+                }
                 if def.is_land() {
                     if sorcery_timing
                         && self.may_play_another_land(p)
@@ -458,58 +473,7 @@ impl GameState {
                     }
                     continue;
                 }
-                // "... without paying its mana cost", with its usual
-                // timing; "pay life equal to its mana value rather than
-                // pay its mana cost" (CR 119.4: with that much life).
-                // "... by waterbending {X} rather than paying its mana
-                // cost" (CR 118.9: only that way).
-                // "You may cast Equipment spells this way without paying
-                // their mana costs." (Nahiri, Forged in Fury).
-                let free = pe.free || (pe.rider.free_equipment && def.is_equipment());
-                if free || pe.rider.life || pe.rider.waterbend {
-                    let alt = if free {
-                        AltCast::Free
-                    } else if pe.rider.waterbend {
-                        AltCast::Waterbend
-                    } else {
-                        AltCast::PayLife
-                    };
-                    let mv = def.mana_cost.mana_value();
-                    if pe.allows_face(None)
-                        && self.timing_ok(p, def, pe.card, sorcery_timing)
-                        && (alt != AltCast::PayLife
-                            || self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
-                        && self.exile_castable(p, pe.card, alt)
-                        && !options.contains(&Choice::Cast(pe.card))
-                    {
-                        options.push(Choice::Cast(pe.card));
-                    }
-                    // "... without paying their mana costs" as an Adventure
-                    // (CR 715.3): Stomp from Narset's exile.
-                    if pe.free
-                        && !def.faces.is_empty()
-                        && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
-                    {
-                        for (i, f) in def.faces.iter().enumerate() {
-                            let face = self.pool.get(*f);
-                            if !pe.allows_face(Some(i))
-                                || face.keywords.contains(Keyword::Aftermath)
-                                || (def.layout == Layout::Split && i >= 2)
-                            {
-                                continue;
-                            }
-                            let choice = Choice::CastFace {
-                                card: pe.card,
-                                face: u8::try_from(i).unwrap_or(0),
-                            };
-                            if self.timing_ok(p, face, pe.card, sorcery_timing)
-                                && self.exile_castable_as(p, pe.card, AltCast::Free, *f)
-                                && !options.contains(&choice)
-                            {
-                                options.push(choice);
-                            }
-                        }
-                    }
+                if pe.alternative(def) != AltCast::None {
                     continue;
                 }
                 if !def.faces.is_empty()
@@ -808,10 +772,8 @@ impl GameState {
             && let Some(&top) = ps.library.last()
             && !self.pool.get(self.objects[top].def).is_land()
             && self.timing_ok(p, self.pool.get(self.objects[top].def), top, sorcery_timing)
-            && self.free_cast_permission(p, top).is_some()
-            && self.exile_castable(p, top, AltCast::Free)
         {
-            options.push(Choice::CastFree(top));
+            self.free_cast_options(p, top, &mut options);
         }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
@@ -3873,14 +3835,9 @@ impl GameState {
             exiled.push(new);
         }
         // The decision names the card as it was in the library, which
-        // existed before the resolution began (a split card or an
-        // Adventure asks for its face as `offer_exile_cast_by` does).
+        // existed before the resolution began.
         if let Some((h, shown)) = hit
-            && !(if self.effect_cast_faces(h).as_slice() == [self.objects[h].def] {
-                self.offer_exile_cast_shown(h, AltCast::Free, p, shown)
-            } else {
-                self.offer_exile_cast_by(h, AltCast::Free, p)
-            })
+            && !self.offer_exile_cast_shown(h, AltCast::Free, p, shown)
         {
             exiled.push(h);
         }
@@ -6218,6 +6175,7 @@ impl GameState {
 
     /// The faces a card may be cast as when an effect lets it be cast: as
     /// printed on its front, as its Adventure or Omen (CR 715.3, 720.3a),
+    /// as a modal double-faced card's back that isn't a land (CR 712.11b),
     /// or, a split card, as either half (CR 709.3; never the whole card,
     /// and not an aftermath half, which is cast only from a graveyard).
     pub(super) fn effect_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
@@ -6237,7 +6195,25 @@ impl GameState {
                 out.push(*f);
             }
         }
+        if d.layout == Layout::ModalDfc
+            && let Some(&back) = d.faces.first()
+            && !self.pool.get(back).is_land()
+        {
+            out.push(back);
+        }
         out
+    }
+
+    /// The faces `p` may cast `card` as `alt`'s way as an effect resolves.
+    pub(super) fn castable_faces(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+    ) -> SmallVec<[crate::card::CardRef; 3]> {
+        let mut faces = self.effect_cast_faces(card);
+        faces.retain(|f| self.exile_castable_as(p, card, alt, *f));
+        faces
     }
 
     /// The face `p` casts `card` as, of `faces` (asked when there are
@@ -6285,15 +6261,30 @@ impl GameState {
         p: PlayerId,
         fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
     ) -> bool {
-        let main = self.objects[card].def;
         let shown = self.before_resolution(card);
+        self.offer_exile_cast_face(card, alt, p, fits, shown)
+            .is_some()
+    }
+
+    /// `offer_exile_cast_where`, the decision naming `shown`: the face it
+    /// will be cast as, if it will be.
+    fn offer_exile_cast_face(
+        &mut self,
+        card: ObjId,
+        alt: AltCast,
+        p: PlayerId,
+        fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
+        shown: ObjId,
+    ) -> Option<crate::card::CardRef> {
+        let main = self.objects[card].def;
         let mut faces = self.effect_cast_faces(card);
         if faces.as_slice() == [main] {
-            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown);
+            return (fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown))
+                .then_some(main);
         }
         faces.retain(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f));
         if faces.is_empty() {
-            return false;
+            return None;
         }
         let k = self.choose_mid(
             p,
@@ -6301,14 +6292,14 @@ impl GameState {
             vec![Choice::Accept, Choice::Decline],
         );
         if k != 0 {
-            return false;
+            return None;
         }
-        self.choose_cast_face(p, card, &faces);
+        let face = self.choose_cast_face(p, card, &faces);
         self.exile_casts
             .get_or_insert_with(Box::default)
             .pending
             .push((p, card, alt));
-        true
+        Some(face)
     }
 
     /// The object `card` was before the resolution under way moved it: a
@@ -6333,8 +6324,8 @@ impl GameState {
         p: PlayerId,
         shown: ObjId,
     ) -> bool {
-        let face = self.objects[card].def;
-        self.offer_exile_cast_as(card, alt, p, face, shown)
+        self.offer_exile_cast_face(card, alt, p, &|_, _| true, shown)
+            .is_some()
     }
 
     /// `offer_exile_cast_by`, cast as `face` (transformed, CR 712.11a),
@@ -6666,7 +6657,8 @@ impl GameState {
                 // or an Equipment's (`reduce_for_target`), so the others
                 // skip listing the targets.
                 if self.target_reduces(ab)
-                    && (ab.is_equip()
+                    && (self.target_taxed(ab)
+                        || ab.is_equip()
                         || c.has_subtype(crate::card::Subtype::EQUIPMENT)
                         || ab
                             .reduction
@@ -7241,6 +7233,8 @@ impl GameState {
                 | AltCast::PayEnergy
                 | AltCast::PayOne
                 | AltCast::DiscardCost
+                | AltCast::Airbend
+                | AltCast::Waterbend
                 | AltCast::Granted
         ) && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
@@ -7799,6 +7793,7 @@ impl GameState {
         }) {
             self.log_event(crate::card::TurnEvent::Crime, who, 1);
             self.emit(Event::CommittedCrime { player: who });
+            self.note_act(who, None, crate::card::KeywordAction::Crime);
         }
     }
 
@@ -8347,6 +8342,10 @@ impl GameState {
             && let Some(t) = self.objects[obj].targets.first().copied()
         {
             self.reduce_for_target(controller, sa.source, ab, t, &mut req);
+            if self.target_taxed(ab) {
+                let targets = self.objects[obj].targets.clone();
+                self.static_target_cost(controller, sa.source, ab, &targets, &mut req);
+            }
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {
@@ -8558,6 +8557,7 @@ impl GameState {
                 def,
                 x,
             });
+            self.note_act(controller, Some(card), crate::card::KeywordAction::Cycle);
         }
         // CR 605.3b: a mana ability doesn't use the stack.
         if ab.is_mana_ability() {
@@ -8875,8 +8875,28 @@ impl GameState {
                     }
                     _ => (1, Vec::new()),
                 };
-                self.cost_reserve(&cands, n, Some(first), |_| true)
-                    .unwrap_or_default()
+                let mut kept = self
+                    .cost_reserve(&cands, n, Some(first), |_| true)
+                    .unwrap_or_default();
+                // Beside a granted cost, the additional cost's too.
+                if self.objects[spell].alt == AltCast::Granted {
+                    let own = self.additional_of(spell);
+                    if let Some(SacCost::Filter(f)) = &own.sacrifice
+                        && own.sacrifice_any == 0
+                        && own.gives_up_chosen()
+                        && self
+                            .granted_alt_rest(spell)
+                            .is_some_and(|c| c.sacrifice.is_some())
+                    {
+                        let mut others = self.sacrifice_candidates(caster, f, spell);
+                        others.retain(|c| *c != first && !kept.contains(c));
+                        kept.extend(
+                            self.cost_reserve(&others, own.chosen_count(), None, |_| true)
+                                .unwrap_or_default(),
+                        );
+                    }
+                }
+                kept
             }
             None => SmallVec::new(),
         };
@@ -8891,7 +8911,8 @@ impl GameState {
             if !leaving.is_empty() {
                 sources = self.without_leaving(&sources, &leaving);
             }
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, ps.life, barred) {
+            let life = self.life_for_symbols(spell, &req);
+            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
                 self.undo_cast(spell, false);
                 return;
             }
@@ -9026,7 +9047,8 @@ impl GameState {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
             let ps = self.player(caster);
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, ps.life, barred) {
+            let life = self.life_for_symbols(spell, &req);
+            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
                 req.life_symbols = None;
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
@@ -9203,6 +9225,28 @@ impl GameState {
                 None
             };
             self.pay_other_costs(caster, &c, spell, pick, None);
+            // The spell's own additional cost beside it (CR 118.9d): what
+            // the cast chose paid the granted cost.
+            if c.sacrifice.is_some() {
+                let own = self.additional_of(spell).clone();
+                if let Some(SacCost::Filter(f)) = &own.sacrifice
+                    && (own.sacrifice_any == 0 || x > 0)
+                {
+                    let cands = self.sacrifice_candidates(caster, f, spell);
+                    let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
+                    sacrifice = self
+                        .choose_cost_picks(caster, cands, 1, None, given_up)
+                        .first()
+                        .copied();
+                }
+                if own.discard > 0 && discard.is_none() {
+                    let cands = self.discard_candidates(caster, own.discard_filter.as_ref(), spell);
+                    discard = self
+                        .choose_cost_picks(caster, cands, 1, None, false)
+                        .first()
+                        .copied();
+                }
+            }
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
         // 701.59a): the cards exiled as the cost is paid.
@@ -10575,6 +10619,13 @@ impl GameState {
             // CR 202.3: its mana value, X 0 (CR 107.3) when cast free.
             let mv = self.mana_value(o);
             let def = o.def;
+            let face_mv = move |st: &Self, f: crate::card::CardRef| {
+                if f == def {
+                    mv
+                } else {
+                    st.pool.get(f).mana_cost.mana_value()
+                }
+            };
             // The decision names the card as it was before this resolution
             // moved it ("exile target card ... and copy it"), an object
             // that exists while the decision is asked.
@@ -10600,7 +10651,8 @@ impl GameState {
             };
             // CR 707.12: each copy is made, then may be cast, in turn.
             for _ in 0..times {
-                if left == 0 || mv > mv_left {
+                // Of several faces, the one cast counts (CR 709.3a, 712.11c).
+                if left == 0 || mv > mv_left && self.pool.get(def).faces.is_empty() {
                     break;
                 }
                 let copy = self.new_object(def, p, Zone::Exile);
@@ -10608,21 +10660,22 @@ impl GameState {
                 self.player_mut(p).exile.push(copy);
                 let cast = if among == CopyAmong::Must {
                     // "Cast the copies if able": no choice to decline.
-                    let able = self.exile_castable_as(p, copy, alt, def);
-                    if able {
+                    let faces = self.castable_faces(p, copy, alt);
+                    (!faces.is_empty()).then(|| {
                         self.exile_casts
                             .get_or_insert_with(Box::default)
                             .pending
                             .push((p, copy, alt));
-                    }
-                    able
+                        self.choose_cast_face(p, copy, &faces)
+                    })
                 } else {
-                    self.offer_exile_cast_shown(copy, alt, p, shown)
+                    let within = |st: &Self, f: crate::card::CardRef| face_mv(st, f) <= mv_left;
+                    self.offer_exile_cast_face(copy, alt, p, &within, shown)
                 };
-                if cast {
+                if let Some(face) = cast {
                     any = true;
                     left -= 1;
-                    mv_left = mv_left.saturating_sub(mv);
+                    mv_left = mv_left.saturating_sub(face_mv(self, face));
                 } else {
                     self.remove_from_game(copy);
                 }
@@ -13972,7 +14025,7 @@ impl GameState {
         }
         let castable: Vec<ObjId> = drawn
             .into_iter()
-            .filter(|id| self.exile_castable(p, *id, AltCast::Free))
+            .filter(|id| !self.castable_faces(p, *id, AltCast::Free).is_empty())
             .collect();
         if castable.is_empty() {
             return;
@@ -13987,6 +14040,8 @@ impl GameState {
         options.push(Choice::Done);
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
         if let Some(&card) = castable.get(k) {
+            let faces = self.castable_faces(p, card, AltCast::Free);
+            self.choose_cast_face(p, card, &faces);
             self.exile_casts
                 .get_or_insert_with(Box::default)
                 .pending
@@ -14547,6 +14602,9 @@ impl GameState {
         let damage = self.begin_simultaneous_damage();
         self.apply_effect_now(ctx, effect);
         self.end_simultaneous_damage(damage);
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
+        }
         if !self.held_keep {
             self.release_enters();
         }

@@ -1,0 +1,6 @@
+card "Invigorating Boon" {
+  oracle_id d00329c2-e65c-4774-83cd-d68e1d1a6e31
+  cost {1}{G}
+  type Enchantment
+  triggered whenever a player cycles a card: you may put 1 +1/+1 counter on target creature
+}

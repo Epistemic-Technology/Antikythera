@@ -1,0 +1,7 @@
+card "Out of Time" {
+  oracle_id 8491de1e-dc37-4a89-b4f7-56a2c668f0fc
+  cost {1}{W}{W}
+  type Enchantment
+  triggered when this enters: procedure creatures out of time
+  vanishing
+}

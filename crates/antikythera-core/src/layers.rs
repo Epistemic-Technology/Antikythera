@@ -381,6 +381,25 @@ impl Work<'_> {
             g.status.toxic = false;
             return self.status_ok_working(&g, id, c);
         }
+        // "Each creature you control with a mana ability gets +2/+2"
+        // (Raggadragga): the working abilities likewise.
+        let q = &f.status;
+        if q.has_mana_ability || q.no_mana_ability || q.has_activated || q.has_nonmana_activated {
+            let has = |mana, other| self.state.chars_have_ability(c, mana, other);
+            if (q.has_mana_ability && !has(true, false))
+                || (q.no_mana_ability && has(true, false))
+                || (q.has_activated && !has(true, true))
+                || (q.has_nonmana_activated && !has(false, true))
+            {
+                return false;
+            }
+            let mut g = f.clone();
+            g.status.has_mana_ability = false;
+            g.status.no_mana_ability = false;
+            g.status.has_activated = false;
+            g.status.has_nonmana_activated = false;
+            return self.status_ok_working(&g, id, c);
+        }
         // "+1/+1 for each Aura you control that's attached to a creature"
         // (Sage's Reverie, CR 303.4): the host's working characteristics,
         // not the cache being built (which would recurse).
@@ -1764,6 +1783,18 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
+        StaticCondition::MostCommonColor(color) => {
+            let mut n = [0u32; 5];
+            for id in &state.battlefield {
+                if let Some(i) = work.index.get(id) {
+                    for (k, c) in crate::mana::Color::ALL.iter().enumerate() {
+                        n[k] += u32::from(chars[*i].colors.contains(*c));
+                    }
+                }
+            }
+            let own = n[*color as usize];
+            own > 0 && n.iter().all(|k| *k <= own)
+        }
         StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
         StaticCondition::SourceNotOwned => state
             .objects

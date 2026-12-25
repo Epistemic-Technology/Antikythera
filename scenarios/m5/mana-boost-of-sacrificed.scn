@@ -1,0 +1,48 @@
+# "Whenever you tap a nonland permanent for mana, add one mana of any type that
+# permanent produced." (Kinnan; CR 605.1b, 605.4a): {T} in the cost is enough,
+# though the permanent is sacrificed for the mana too.
+
+scenario "Kinnan, Bonder Prodigy: a Treasure sacrificed for its mana still gives the extra" {
+  # Kinnan's ruling: "a mana ability of that permanent that includes the {T} symbol in its cost"; CR 605.1b, 605.4a
+  battlefield A: "Kinnan, Bonder Prodigy", "Treasure"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Kinnan, Bonder Prodigy: the extra mana of a Treasure stays in the pool" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Treasure"
+  hand A: 2 "Raging Goblin"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Raging Goblin"
+}
+
+scenario "Kinnan, Bonder Prodigy: Lotus Petal gives the extra too" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Lotus Petal"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Roxanne, Starfall Savant: a Treasure gives one mana more" {
+  battlefield A: "Roxanne, Starfall Savant", "Treasure"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Kinnan, Bonder Prodigy: the Treasure is gone, and pays for two mana only" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Treasure"
+  hand A: "Hill Giant", "Grizzly Bears"
+  illegal turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,6 @@
+card "Teferi's Realm" {
+  oracle_id 9851d934-2e07-49c8-b08b-15f96d0f3f0c
+  cost {1}{U}{U}
+  type World Enchantment
+  triggered at beginning of each player's upkeep: that player procedure chosen type phases out
+}

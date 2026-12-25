@@ -1,8 +1,7 @@
-# CR 601.2f, 733.1: the total cost is fixed with the card on the stack. A
-# cast offered at the cost the card had in hand is reversed if that cost
-# can't be paid.
+# CR 601.2a, 601.2f: the total cost is fixed with the card on the stack, so a
+# cast is offered at the cost the card has there.
 
-scenario "A cost that rises as the card leaves the hand reverses the cast" {
+scenario "A cost that rises as the card leaves the hand can't be paid" {
   # Bears is 4/4 with two cards in hand (cost {4}), 3/3 with one ({5}).
   battlefield A: "Empyrial Plate" on "Grizzly Bears", "Grizzly Bears"
   battlefield A: 4 "Mountain"
@@ -10,7 +9,7 @@ scenario "A cost that rises as the card leaves the hand reverses the cast" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   start turn 1 A precombat_main
-  turn 1 A: cast "Molten Monstrosity"
+  illegal turn 1 A: cast "Molten Monstrosity"
   run_to turn 1 postcombat_main
   assert hand A contains "Molten Monstrosity"
   assert tapped_count "Mountain" 0
@@ -27,4 +26,63 @@ scenario "With the mana for the cost on the stack, it is cast" {
   run_to turn 1 postcombat_main
   assert battlefield A contains 1 "Molten Monstrosity"
   assert tapped_count "Mountain" 5
+}
+
+scenario "Ghalta the Unstoppable: Maro shrinks as the card leaves the hand" {
+  # Ruling: "The first step of casting a spell is to move it to the stack. If this causes the greatest power ...
+  # to change ..., that new power will be used". Three cards in hand: Maro is 3/3, then 2/2 with Ghalta on the
+  # stack, so the cost is {6}{G}, not {5}{G}.
+  battlefield A: "Maro", 6 "Forest"
+  hand A: "Ghalta the Unstoppable", "Swamp", "Swamp"
+  illegal turn 1 A: cast "Ghalta the Unstoppable"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ghalta the Unstoppable"
+}
+
+scenario "Ghalta the Unstoppable: cast for the cost with Maro shrunk" {
+  battlefield A: "Maro", 7 "Forest"
+  hand A: "Ghalta the Unstoppable", "Swamp", "Swamp"
+  turn 1 A: cast "Ghalta the Unstoppable"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ghalta the Unstoppable"
+  assert tapped_count "Forest" 7
+}
+
+# "for each creature card in your graveyard": Ghoultree itself has left it.
+# {7}{G} less two is six mana.
+scenario "Ghoultree cast from the graveyard doesn't count itself" {
+  battlefield A: "Muldrotha, the Gravetide", 5 "Forest"
+  graveyard A: "Ghoultree", "Grizzly Bears", "Hill Giant"
+  illegal turn 1 A: cast "Ghoultree" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ghoultree"
+}
+
+scenario "Ghoultree cast from the graveyard for the cards left there" {
+  battlefield A: "Muldrotha, the Gravetide", 6 "Forest"
+  graveyard A: "Ghoultree", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Ghoultree" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ghoultree"
+  assert tapped_count "Forest" 6
+}
+
+# "Instant and sorcery spells you cast cost {X} less to cast, where X is this
+# creature's power.": with Empyrial Plate its power is one less once Divination
+# has left the hand.
+scenario "Vadrik with Empyrial Plate: one Island doesn't pay for Divination" {
+  battlefield A: "Vadrik, Astral Archmage", "Empyrial Plate" on "Vadrik, Astral Archmage", "Island"
+  hand A: "Divination"
+  illegal turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+}
+
+scenario "Vadrik with Empyrial Plate: two Islands pay for Divination" {
+  battlefield A: "Vadrik, Astral Archmage", "Empyrial Plate" on "Vadrik, Astral Archmage", 2 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert tapped_count "Island" 2
 }

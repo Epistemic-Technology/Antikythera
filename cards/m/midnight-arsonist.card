@@ -1,0 +1,7 @@
+card "Midnight Arsonist" {
+  oracle_id d9ee7916-2c9d-4489-8dd8-86929b09c6ea
+  cost {3}{R}
+  type Creature — Vampire
+  pt 3/2
+  triggered when this enters: destroy up to count where Vampire you control target artifact without mana ability
+}

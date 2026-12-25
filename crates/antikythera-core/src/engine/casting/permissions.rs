@@ -190,6 +190,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -239,6 +240,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -300,6 +302,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -371,6 +374,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -401,6 +405,7 @@ impl GameState {
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
@@ -1192,15 +1197,35 @@ impl GameState {
         })
     }
 
+    /// The ways a static permission lets `p` cast `card` without paying its
+    /// mana cost: as it is, and as a prototyped spell (CR 718.3).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn free_cast_options(&self, p: PlayerId, card: ObjId, options: &mut Vec<Choice>) {
+        if self.free_cast_permission(p, card, None).is_some()
+            && self.exile_castable(p, card, AltCast::Free)
+        {
+            options.push(Choice::CastFree(card));
+        }
+        if let Some(f) = self.pool.get(self.objects[card].def).prototype_face
+            && self.free_cast_permission(p, card, Some(f)).is_some()
+            && self.exile_castable_as(p, card, AltCast::Free, f)
+        {
+            options.push(Choice::CastFreePrototyped(card));
+        }
+    }
+
     /// The permission that lets `p` cast `card` from their hand without
     /// paying its mana cost now (CR 601.2b, 118.9): a static ability
     /// (`AbilityDef::CastFree`) or "the next ... spell you cast this turn"
     /// (`Effect::NextSpellFree`). Inside, the source and ability of a
-    /// once-each-turn permission, to be recorded as used.
+    /// once-each-turn permission, to be recorded as used. Cast as `face`
+    /// (its prototype), only that spell's characteristics count (CR 718.3a).
     pub(in crate::engine) fn free_cast_permission(
         &self,
         p: PlayerId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> Option<FreeUse> {
         use crate::card::FreeCastLimit;
         let o = self.objects.get(card)?;
@@ -1210,8 +1235,10 @@ impl GameState {
         if !(o.zone == Zone::Hand || top) || o.owner != p {
             return None;
         }
-        let chars = self.zone_characteristics(card, o);
-        let mv = self.mana_value(o);
+        let (chars, mv) = match face {
+            Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
+            None => (self.zone_characteristics(card, o), self.mana_value(o)),
+        };
         for (who, f, _) in &self.next_spell_free {
             if *who == p
                 && !top
@@ -1959,9 +1986,70 @@ impl GameState {
         self.exile_castable_as(p, card, alt, self.objects[card].def)
     }
 
+    /// The options to cast the exiled card `card` for the alternative cost
+    /// `alt` gives a spell with those characteristics (none for
+    /// `AltCast::None`), with its usual timing: as the card itself, and as
+    /// each other face that is a spell of its own (CR 709.3, 712.11b,
+    /// 715.3, 720.3a), each judged alone. A split card is cast as one half,
+    /// never whole; an aftermath half only from a graveyard (CR 702.127a)
+    /// and fused halves only from a hand (CR 702.102a). `allows`: whether
+    /// the permission covers that face (`None`: the card itself).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn exile_cast_options(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        sorcery_timing: bool,
+        alt: impl Fn(&crate::card::CardDef) -> AltCast,
+        allows: impl Fn(Option<usize>) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.objects[card].def;
+        let def = self.pool.get(main);
+        let mut offer = |choice: Choice, face: crate::card::CardRef, i: Option<usize>| {
+            let d = self.pool.get(face);
+            let alt = alt(d);
+            if alt != AltCast::None
+                && allows(i)
+                && !options.contains(&choice)
+                && self.timing_ok(p, d, card, sorcery_timing)
+                && self.exile_castable_as(p, card, alt, face)
+            {
+                options.push(choice);
+            }
+        };
+        for face in self.effect_cast_faces(card) {
+            if face == main {
+                offer(Choice::Cast(card), main, None);
+            } else if let Some(i) = def.faces.iter().position(|f| *f == face) {
+                let choice = Choice::CastFace {
+                    card,
+                    face: u8::try_from(i).unwrap_or(0),
+                };
+                offer(choice, face, Some(i));
+            }
+        }
+    }
+
     /// `exile_castable`, the spell having the characteristics of `face`
     /// (CR 712.11c: only the face to be cast is evaluated).
     pub(in crate::engine) fn exile_castable_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        face: crate::card::CardRef,
+    ) -> bool {
+        if face == self.objects[card].def {
+            self.exile_castable_judged(p, card, alt, face)
+        } else {
+            self.as_face(card, face, || {
+                self.exile_castable_judged(p, card, alt, face)
+            })
+        }
+    }
+
+    fn exile_castable_judged(
         &self,
         p: PlayerId,
         card: ObjId,
@@ -1973,9 +2061,11 @@ impl GameState {
         // 101.2): an effect's permission doesn't override it.
         // An effect that lets a card be cast doesn't override a "can't"
         // (CR 101.2): a cast by cascade or discover is still a cast, from
-        // that zone, of that spell.
+        // that zone, of that spell. Nor is one made, as an ability
+        // resolves, with a split second spell on the stack (CR 702.61a).
         if def.is_land()
             || self.cast_forbidden(p)
+            || self.split_second_on_stack()
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
             || self.spell_banned(p, card, face)

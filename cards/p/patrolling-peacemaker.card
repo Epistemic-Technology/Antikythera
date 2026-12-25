@@ -1,0 +1,8 @@
+card "Patrolling Peacemaker" {
+  oracle_id aa44171d-1c76-40a7-82fc-5ef2abbca647
+  cost {2}{W}
+  type Artifact Creature — Robot Soldier
+  pt 0/0
+  enters with 2 +1/+1 counters
+  triggered whenever an opponent commits a crime: proliferate
+}

@@ -2795,6 +2795,9 @@ pub struct StatusQuals {
     /// 605.1a): judged as `has_activated`.
     #[serde(default)]
     pub has_mana_ability: bool,
+    /// "artifacts without mana abilities" (Midnight Arsonist).
+    #[serde(default)]
+    pub no_mana_ability: bool,
     /// "a land with an activated ability that isn't a mana ability"
     /// (Ravager Wurm, CR 602.1, 605.1a): judged as `has_activated`.
     #[serde(default)]
@@ -2852,6 +2855,10 @@ pub struct StatusQuals {
     /// typecycling too): judged on the card.
     #[serde(default)]
     pub has_cycling: bool,
+    /// "a creature card with eternalize or embalm" (CR 702.128, 702.129;
+    /// Vizier of the Anointed): judged on the card.
+    #[serde(default)]
+    pub has_embalm: bool,
     /// "creature you control with level up" (CR 702.87; Venerated
     /// Teacher): it has a level up ability (a sorcery-speed activated
     /// ability putting a level counter on itself), as printed.
@@ -3053,6 +3060,7 @@ impl StatusQuals {
             || self.has_tap_activated
             || self.controller_graveyard > 0
             || self.has_mana_ability
+            || self.no_mana_ability
             || self.has_nonmana_activated
             || self.enchanted_or_equipped
             || self.phyrexian_cost
@@ -3079,6 +3087,7 @@ impl StatusQuals {
             || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
+            || self.has_embalm
             || self.has_level_up
             || self.has_awaken
             || self.has_foretell
@@ -11199,6 +11208,17 @@ pub enum WholeAct {
     KeepSeven,
     /// "Each player loses all unspent mana." (CR 106.4).
     LoseMana,
+    /// "This turn, creatures can't attack (`block`: block) unless their
+    /// controller pays {X} for each attacking (blocking) creature they
+    /// control." (War Tax, War Cadence; CR 508.1d, 509.1d).
+    TurnTax { block: bool },
+    /// "They tap all lands with mana abilities they control and lose all
+    /// unspent mana." (Power Sink; CR 106.4).
+    TapManaLands,
+    /// "That player may pay any amount of mana. This Aura deals 2 damage
+    /// to that player. Prevent X of that damage, where X is the amount of
+    /// mana that player paid this way." (Power Leak, Errant Minion).
+    PayToPrevent,
     /// Master of the Wild Hunt's Wolves and the target dealing damage to
     /// each other.
     PackDamage,
@@ -11409,6 +11429,8 @@ pub enum SkipWhat {
     CombatPhase,
     /// "their next combat phase this turn".
     CombatPhaseThisTurn,
+    /// "all combat phases of their next turn" (False Peace).
+    CombatsNextTurn,
     /// "Creatures don't untap during target player's next untap step."
     /// (Blinding Beam): no creature untaps in that player's next untap
     /// step, whoever controls it.
@@ -12206,6 +12228,13 @@ pub enum PlayerStaticKind {
         /// determined.
         #[serde(default)]
         per: Option<Num>,
+        /// "Abilities your opponents activate that target a Merfolk you
+        /// control cost {2} more to activate." (Kopala, Warden of Waves):
+        /// only an ability with a target matching this pooled filter,
+        /// judged for the static's source (`enchanted`: "that target
+        /// enchanted creature", Strong Back).
+        #[serde(default)]
+        target: Option<u16>,
     },
     /// "You may pay {0} rather than pay the equip cost of the first equip
     /// ability you activate each turn" (CR 118.9; `your_turns`: "during
@@ -12534,6 +12563,8 @@ pub enum AbilityClass {
     Equip,
     /// "Loyalty abilities" (CR 606.3).
     Loyalty,
+    /// "Cycling abilities you activate" (CR 702.29a).
+    Cycling,
 }
 
 impl AbilityClass {
@@ -12545,6 +12576,7 @@ impl AbilityClass {
             AbilityClass::Keyword(k) => ab.keyword == Some(k),
             AbilityClass::Equip => ab.is_equip(),
             AbilityClass::Loyalty => ab.is_loyalty(),
+            AbilityClass::Cycling => ab.cycling,
         }
     }
 }
@@ -13478,7 +13510,8 @@ pub enum Replacement {
     /// "If damage would be dealt to Wolverine, instead that damage is
     /// dealt, but all other damage already dealt to him is healed."
     /// (CR 614.1a): the damage marked on the permanent is removed, then
-    /// the damage is dealt.
+    /// the damage is dealt. Damage dealt at the same time isn't already
+    /// dealt (CR 510.2), and all of it stays.
     HealFirst,
     /// A shield: prevent the next N damage (CR 615.7); N is evaluated as
     /// the effect is created ("where X is the number of Clerics on the
@@ -13787,6 +13820,17 @@ pub enum Replacement {
     /// Sphere; CR 106.12, 614.1a): a permanent tapped for two or more
     /// mana (`Replaces::TappedForMana` with `two_or_more`) makes one {C}.
     ProducesColorless,
+    /// "it produces {B} instead of any other type" (Infernal Darkness;
+    /// CR 106.12, 614.1a), after `Replaces::TappedForMana`: each mana the
+    /// permanent makes is of a kind in `kinds` (a bit per color in
+    /// `Color` order, then colorless), its controller's choice of several
+    /// ("of a color of your choice"). With `one`, "instead of any other
+    /// type and amount": one mana.
+    Produces { kinds: u8, one: bool },
+    /// "If tapped for mana, Plains produce {R}, Islands produce {G}, ...
+    /// instead of any other type." (Naked Singularity): the color a land
+    /// of each basic type makes, both in `Color` order.
+    ProducesByType([Option<crate::mana::Color>; 5]),
 }
 
 /// A replacement or prevention effect (CR 614, 615), either a static
@@ -14978,6 +15022,25 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
+    /// card is the triggering object.
+    Cycle,
+    /// "Whenever an opponent commits a crime" (CR 700.13).
+    Crime,
+    /// "Whenever a spell you've cast is countered" (CR 701.6a; Multani's
+    /// Presence): not a copy, which isn't cast (CR 707.10).
+    SpellCountered,
+    /// "Whenever a creature you control connives" (CR 701.50b): once the
+    /// whole process is done; the creature is the triggering object.
+    Connive,
+    /// "Whenever this creature phases out" (CR 702.26): the source only,
+    /// as it last existed.
+    PhaseOut,
+    /// "Whenever the final chapter ability of a Saga you control triggers"
+    /// (CR 714.2d; Historian's Boon): the Saga is the triggering object.
+    FinalChapterTriggers,
+    /// "... of a Saga you control resolves" (Tom Bombadil).
+    FinalChapterResolves,
 }
 
 impl KeywordAction {
@@ -14991,6 +15054,7 @@ impl KeywordAction {
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
+                | KeywordAction::PhaseOut
         )
     }
 
@@ -15117,6 +15181,9 @@ pub enum ActivationKind {
     NonManaOf(u8),
     /// "a boast ability" (CR 702.142).
     Boast,
+    /// "an eternalize or embalm ability" (Vizier of the Anointed; CR
+    /// 702.128, 702.129).
+    EternalizeOrEmbalm,
     /// "this creature's outlast ability" (Herald of Anafenza; CR
     /// 702.107): the source's own outlast ability (its text names the
     /// keyword, `ActivatedAbility::text`).
@@ -15721,7 +15788,10 @@ impl SpendWays {
     /// The alternatives an activated ability's kind gives.
     pub const ABILITY_KINDS: u32 = Self::POWER_UP | Self::EQUIP | Self::CLASS_LEVEL;
     /// The alternatives a cost's symbols give.
-    pub const COSTS: u32 = Self::COST_C | Self::COST_X;
+    pub const COSTS: u32 = Self::COST_C | Self::COST_X | Self::FREERUNNING;
+    /// "a spell that has freerunning" (Brotherhood Headquarters; CR
+    /// 702.173a).
+    pub const FREERUNNING: u32 = 1 << 19;
 
     pub const fn has(self, bit: u32) -> bool {
         self.0 & bit != 0
@@ -15889,6 +15959,9 @@ pub struct ActivatedAbility {
     /// (`StaticCondition::ActivatedThisTurn`).
     #[serde(default)]
     pub counted: bool,
+    /// The keyword equip (CR 702.6a).
+    #[serde(default)]
+    pub equip: bool,
     /// Who may activate it (CR 602.1): `None`, its controller; `Any`,
     /// "Any player may activate this ability."; `Opponents`, "Only your
     /// opponents may activate this ability." The activating player pays
@@ -15898,15 +15971,11 @@ pub struct ActivatedAbility {
 }
 
 impl ActivatedAbility {
-    /// An equip ability (CR 702.6a): it attaches its source to its target.
+    /// An equip ability (CR 702.6a). Not every ability that attaches its
+    /// source as a sorcery is one: reconfigure (CR 702.151a) isn't, nor is
+    /// Bound by Moonsilver's.
     pub fn is_equip(&self) -> bool {
-        matches!(
-            self.effects.first(),
-            Some(Effect::Attach {
-                what: Recipient::Source,
-                to: Recipient::Target(0),
-            })
-        ) && self.sorcery_speed
+        self.equip
     }
 
     /// A loyalty ability (CR 606.3), "0:" ones included.
@@ -16744,6 +16813,13 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// An embalm or eternalize ability (CR 702.128, 702.129), by the
+    /// keyword its text begins with.
+    pub fn embalms(&self) -> bool {
+        matches!(self, AbilityDef::Activated(a)
+            if a.text.starts_with("Embalm") || a.text.starts_with("Eternalize"))
+    }
+
     /// `free_targets` of a triggered or activated ability.
     pub fn free_targets(&self) -> u16 {
         match self {
@@ -18542,6 +18618,9 @@ pub struct CardPool {
     /// `CardDef::equipment_discount`, any targeted ability of an
     /// Equipment's).
     pub equip_discounts: bool,
+    /// Some card's static changes activated abilities' costs by their
+    /// targets (`PlayerStaticKind::ActivationCost::target`).
+    pub activation_target_costs: bool,
     /// Whether some card gives cards in a hand or graveyard a way to be
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
@@ -18759,6 +18838,7 @@ impl CardPool {
             granter_abilities: false,
             history: 0,
             equip_discounts: false,
+            activation_target_costs: false,
             card_grants: false,
             object_firsts: false,
             search_bans: false,
@@ -19415,6 +19495,7 @@ impl CardPool {
             text: "Embalm".to_string(),
             reduction: None,
             counted: false,
+            equip: false,
             activators: None,
         }));
     }

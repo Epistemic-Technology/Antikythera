@@ -67,14 +67,6 @@ touch the most played cards come first.
   from among cards exiled with this") read the card's printed
   characteristics, not those of the face being cast (CR 715.3a-b). The
   "from among them" impulse permission is right.
-- **A cast is offered at the cost the card has before it leaves its zone.**
-  The cost is fixed with the card on the stack (CR 601.2f). When it is higher
-  there than the offer assumed and can't be paid, the cast is reversed (CR
-  733.1): Molten Monstrosity with an Empyrial Plate counting the hand. The
-  cast shouldn't have been offered; and when the cost is lower on the stack,
-  a legal cast isn't offered. Costing every offer as if the card had left its
-  zone is the priority listing's hot path.
-  scenarios/m5/cost-on-the-stack.scn.
 - **A spell or ability is offered when no choice of X and targets can finish
   it.** The offer asks whether each target has a candidate and whether the
   least cost can be paid; it doesn't search the combinations. The action is
@@ -100,6 +92,13 @@ touch the most played cards come first.
 - **A static free cast is offered from the hand only, and not for split,
   Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
   Weftwalking.
+- **A resolving effect that casts a card free never offers its prototype.**
+  Cascade or "you may cast it without paying its mana cost" into Blitz
+  Automaton gives the 6/4 only, and judges its mana value as 7; the prototyped
+  spell should be offered too, judged by its own characteristics (CR 718.3,
+  702.160). A static permission does (`free_cast_options`). A fix adds
+  `prototype_face` to the faces `cast_free` tries (`effect_cast_faces`); the
+  two options would show the same name.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above

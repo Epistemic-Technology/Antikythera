@@ -199,6 +199,7 @@ impl Effect {
                     | F::NAMES_BATCH.when(matches!(
                         what,
                         crate::card::Procedure::ExileOneDiscardedCast
+                            | crate::card::Procedure::MayReturnOneOfThem
                     ))
             }
             // A question in some forms only. "look at the top nine cards
@@ -1902,6 +1903,7 @@ macro_rules! pool_caps {
 
 pool_caps! {
     equip_discounts,
+    activation_target_costs,
     card_grants,
     object_firsts,
     search_bans,
@@ -1938,6 +1940,18 @@ impl CardPool {
     #[allow(clippy::too_many_lines)] // one flag after another
     pub(super) fn caps_of(&self, def: &CardDef, facts: &DefFacts) -> PoolCaps {
         let equip_discounts = def.equip_discount > 0;
+        let activation_target_costs = def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::ActivationCost {
+                        target: Some(_),
+                        ..
+                    },
+                    ..
+                }
+            )
+        });
         let card_grants = def
             .abilities
             .iter()
@@ -1952,7 +1966,17 @@ impl CardPool {
             )
         });
         let may_replacements = def.abilities.iter().any(|a| match a {
-            AbilityDef::Replacement(r) => r.may,
+            // Wheel of Sun and Moon asks for the order of several cards.
+            AbilityDef::Replacement(r) => {
+                r.may
+                    || matches!(
+                        r.replaces,
+                        Replaces::ToGraveyard {
+                            enchanted: true,
+                            ..
+                        }
+                    )
+            }
             // "Each Sliver has 'If this permanent would be put into a
             // graveyard, you may put it on top of its owner's library
             // instead.'" (Pulmonic Sliver): a granted one asks too.
@@ -2064,6 +2088,7 @@ impl CardPool {
 
         PoolCaps {
             equip_discounts,
+            activation_target_costs,
             card_grants,
             object_firsts: facts.flags.has_object_firsts(),
             search_bans,

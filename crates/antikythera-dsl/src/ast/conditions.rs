@@ -951,6 +951,8 @@ pub enum StaticCond {
     /// `this on battlefield`: "this creature is on the battlefield" (Myr
     /// Servitor's intervening "if").
     SourceOnBattlefield,
+    /// `most common color green` (`StaticCondition::MostCommonColor`).
+    MostCommonColor(antikythera_core::mana::Color),
     /// `a player other than this owner controls this`: "a player other
     /// than this creature's owner controls it" (Bronze Bombshell's state
     /// trigger).

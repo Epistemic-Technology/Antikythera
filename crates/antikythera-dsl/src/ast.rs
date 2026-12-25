@@ -3247,6 +3247,9 @@ pub enum Ability {
         /// `spells you cast cost {W}{U}{B}{R}{G} less`: one mana of each of
         /// these colors less too (`CostChange::less_colors`).
         less_colors: antikythera_core::mana::ColorSet,
+        /// `spells black you cast cost {B} more`: `less_colors` are more
+        /// instead (`CostChange::more_colors`).
+        colored_more: bool,
         /// `... cost {B}{R} less only colored`: "This effect reduces only the
         /// amount of colored mana you pay." (`CostChange::less_colored_only`).
         colored_only: bool,
@@ -3488,6 +3491,8 @@ pub enum Ability {
         players: antikythera_core::card::RulePlayers,
         n: u8,
         filter: Filter,
+        /// `as long as this untapped` after it (Winter Orb).
+        cond: Option<StaticCond>,
     },
     /// `untap only chosen type [as long as <cond>]`
     /// (`PlayerStaticKind::UntapChosenType`): "[As long as this artifact is
@@ -3540,6 +3545,9 @@ pub enum Ability {
         /// abilities you activate cost {1} less to activate.", Nahiri,
         /// Storm of Stone).
         cond: Option<StaticCond>,
+        /// `abilities your opponents activate that target Merfolk you
+        /// control cost {2} more`: only those with such a target.
+        target: Option<Box<Filter>>,
     },
     /// `ban casting noncreature spell with mana value equal chosen
     /// number`: "Noncreature spells with mana value equal to the chosen

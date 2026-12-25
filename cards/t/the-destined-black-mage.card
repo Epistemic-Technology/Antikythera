@@ -1,0 +1,9 @@
+card "The Destined Black Mage" {
+  oracle_id ef2aa67a-9531-495c-85c7-7f745bc19ce1
+  cost {2}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/2
+  keywords deathtouch
+  activated {B}, {T}: another target creature you control gains deathtouch until end of turn
+  triggered whenever you cast noncreature spell: this deals 1 damage to each opponent; if full party, it deals 3 damage to each opponent instead
+}

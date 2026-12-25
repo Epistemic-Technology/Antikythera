@@ -1,0 +1,8 @@
+card "Ruham Djinn" {
+  oracle_id 16ad3b64-a87f-47e8-8e7b-b97bf084a3d2
+  cost {5}{W}
+  type Creature — Djinn
+  pt 5/5
+  keywords first strike
+  static this: -2/-2 as long as most common color white
+}

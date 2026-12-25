@@ -1,0 +1,7 @@
+card "Keldon Firebombers" {
+  oracle_id d5e02fa5-827e-414b-acb5-932de4bb3ee3
+  cost {3}{R}{R}
+  type Creature — Human Soldier
+  pt 3/3
+  triggered when this enters: procedure lands but three
+}

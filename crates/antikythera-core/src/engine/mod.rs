@@ -742,6 +742,7 @@ impl GameState {
             exerted: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            bottomed: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             uncounterable_answers: Vec::new(),
@@ -839,6 +840,7 @@ impl GameState {
                     skip_untap: 0,
                     skip_turns: 0,
                     skip_combat_this_turn: 0,
+                    skip_combats_turns: 0,
                     fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
@@ -866,6 +868,8 @@ impl GameState {
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
             attack_you_taxes: Vec::new(),
+            turn_combat_taxes: Vec::new(),
+            turn_mana_shifts: Vec::new(),
             combat_choosers: Vec::new(),
             search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
@@ -1011,6 +1015,12 @@ impl GameState {
             combats_this_turn: 0,
             end_steps_this_turn: 0,
             upkeeps_this_turn: 0,
+            mains_this_turn: 0,
+            late_combats: smallvec::SmallVec::new(),
+            late_combats_queued: smallvec::SmallVec::new(),
+            late_combat_count: 0,
+            no_phase_out: smallvec::SmallVec::new(),
+            untapped_lands_at_start: [0; 4],
             declaring_attackers: false,
             first_block_event: false,
             coins_heads: 0,
@@ -1285,9 +1295,12 @@ impl GameState {
                             // triggered ability still resolving when it was
                             // offered (Return the Favor off Chimil, the
                             // Inner Sun), gone by now (CR 601.2c).
-                            if (alt == crate::state::AltCast::None
-                                || self.pool.get(def).modes().is_some())
-                                && !self.exile_castable_as(p, card, alt, def)
+                            // Nor with a split second spell cast before
+                            // it on the stack (CR 702.61a).
+                            if self.split_second_on_stack()
+                                || (alt == crate::state::AltCast::None
+                                    || self.pool.get(def).modes().is_some())
+                                    && !self.exile_castable_as(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
@@ -1978,6 +1991,9 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
+                            let spare = granted_rest.as_ref().map(|c| {
+                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
                             } else if emerge {
@@ -2017,9 +2033,16 @@ impl GameState {
                                 c
                             }
                             .into_iter()
+                            // One the spell's own additional cost can spare.
+                            .filter(|c| spare.as_ref().is_none_or(|s| s.contains(c)))
                             .map(Choice::Sacrifice)
                             .collect();
                             if options.is_empty() {
+                                if spare.is_some() {
+                                    // Paid neither way (CR 733.1).
+                                    self.undo_cast(spell, false);
+                                    continue;
+                                }
                                 unreachable!("cast offered without a permanent to sacrifice");
                             }
                             return StepResult::Decision(Decision {
@@ -2379,9 +2402,11 @@ impl GameState {
                     }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
-                    // much life (CR 119.4). Only a permanent with such an
-                    // ability makes a target cost life: with none in play,
-                    // no target is asked about.
+                    // much life to pay (CR 119.4, 119.8), besides the rest
+                    // of the cost and its Phyrexian symbols (CR 601.2f).
+                    // Only a permanent with such an ability makes a target
+                    // cost life: with none in play, no target is asked
+                    // about.
                     if !is_ability
                         && self.pool.targeted_life
                         && self
@@ -2389,16 +2414,34 @@ impl GameState {
                             .iter()
                             .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
                     {
-                        let life = self.player(caster).life;
+                        let owed = i32::try_from(self.life_owed(spell)).unwrap_or(i32::MAX);
+                        let life = self.payable_cost_life(caster).saturating_sub(owed);
+                        // (An emerge cost isn't known before its sacrifice.)
+                        let req = self.cast_requirements(spell, None);
+                        let symbols = req.phyrexian_count() > 0 && !self.pool.get(def).emerge;
+                        let sources = self.spell_sources(spell);
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             let need = self.targets_life(spell, Some(*t));
-                            need == 0 || i64::from(need) <= i64::from(life)
+                            if need == 0 {
+                                return true;
+                            }
+                            let left = life.saturating_sub(i32::try_from(need).unwrap_or(i32::MAX));
+                            left >= 0
+                                && (!symbols
+                                    || self.payable(
+                                        caster,
+                                        &sources,
+                                        &self.player(caster).mana_pool,
+                                        &req,
+                                        left,
+                                        None,
+                                    ))
                         });
                     }
                     // An ability whose cost depends on its first target
                     // ("costs {1} less if it targets ...").
-                    if next_target == 0
+                    if (next_target == 0 || self.target_costs_in_play())
                         && is_ability
                         && let Some(sa) = self.objects[spell].ability
                         && let crate::card::AbilityDef::Activated(ab) =
@@ -3368,6 +3411,7 @@ impl GameState {
                 | Choice::CastWebSlinging(_)
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
@@ -4975,7 +5019,10 @@ impl GameState {
         for (id, phases, doesnt_untap) in perms {
             // Those with phasing phase out instead of untapping, all at
             // once with those phasing in (which don't phase out again).
-            if phases && !phased_in.contains(&id) {
+            if phases
+                && !phased_in.contains(&id)
+                && !self.no_phase_out.iter().any(|(x, _)| *x == id)
+            {
                 phasing.push(id);
                 continue;
             }
@@ -5023,6 +5070,9 @@ impl GameState {
         let active = self.active_player;
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            if !self.no_phase_out.is_empty() {
+                self.no_phase_out.retain(|(_, p)| *p != active);
+            }
             // CR 702.30a: what came under their control since the
             // beginning of their last upkeep.
             for i in 0..self.battlefield.len() {
@@ -5033,6 +5083,14 @@ impl GameState {
                     if due {
                         o.marks |= crate::state::OBJ_ECHO_OWED;
                     }
+                }
+            }
+        }
+        if matches!(self.step, Step::PrecombatMain | Step::PostcombatMain) {
+            self.mains_this_turn = self.mains_this_turn.saturating_add(1);
+            if self.mains_this_turn == 2 && !self.late_combats.is_empty() {
+                for anchor in std::mem::take(&mut self.late_combats) {
+                    self.queue_late_combat(anchor);
                 }
             }
         }
@@ -5524,6 +5582,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one line per state that ends with the turn
     fn finish_cleanup(&mut self) {
         self.combat_durations = 0;
         // Only permanents are dealt damage (CR 120.3), and a permanent
@@ -5603,6 +5662,15 @@ impl GameState {
         // "Until end of turn, whenever a player taps an Island for mana"
         // (High Tide) ended with them.
         self.mana_trigger_sources -= std::mem::take(&mut self.eot_mana_triggers);
+        // "Until end of turn, if you tap a land you control for mana, it
+        // produces {U} instead of any other type." (Deep Water).
+        if !self.turn_mana_shifts.is_empty() {
+            self.turn_mana_shifts.clear();
+            self.cbump();
+        }
+        // "This turn, creatures can't attack unless their controller pays
+        // {X} for each attacking creature they control." (War Tax).
+        self.turn_combat_taxes.clear();
         if !self.spell_grants.is_empty() {
             self.spell_grants.clear();
         }
@@ -5692,6 +5760,28 @@ impl GameState {
         ) || (self.upkeep_phase && self.step == Step::Upkeep)
     }
 
+    /// World at War's additional combat and main phases go after the
+    /// current one, the turn's second main phase, before any added there
+    /// earlier (CR 500.8).
+    pub(super) fn queue_late_combat(&mut self, anchor: u32) {
+        self.extra_phases
+            .splice(0..0, [Step::BeginningOfCombat, Step::PostcombatMain]);
+        self.late_combats_queued
+            .push((self.extra_phases.len() - 1, anchor));
+    }
+
+    /// How many untapped lands each player controls as the turn begins.
+    fn count_untapped_lands(&mut self) {
+        let mut n = [0u16; 4];
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if !o.tapped && self.characteristics(*id).is_some_and(|c| c.is_land()) {
+                n[o.controller.index().min(3)] += 1;
+            }
+        }
+        self.untapped_lands_at_start = n;
+    }
+
     fn take_extra_phase(&mut self, next: Step) {
         if !self.phase_ends() {
             return;
@@ -5715,6 +5805,21 @@ impl GameState {
                     .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
             {
                 self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
+            }
+            // "At the beginning of that combat" (World at War): its delayed
+            // trigger is bound to this turn now.
+            if next == Step::BeginningOfCombat
+                && let Some(i) = self
+                    .late_combats_queued
+                    .iter()
+                    .position(|(after, _)| *after + 1 == self.extra_phases.len())
+            {
+                let (_, anchor) = self.late_combats_queued.swap_remove(i);
+                for dt in &mut self.delayed_triggers {
+                    if dt.turn == anchor {
+                        dt.turn = self.turn_number;
+                    }
+                }
             }
             self.extra_phases.remove(0);
             if self.resume_step.is_none() {
@@ -6190,6 +6295,10 @@ impl GameState {
             self.combats_this_turn = 0;
             self.end_steps_this_turn = 0;
             self.upkeeps_this_turn = 0;
+            self.mains_this_turn = 0;
+            self.late_combats.clear();
+            self.late_combats_queued.clear();
+            self.count_untapped_lands();
             for p in &mut self.players {
                 p.skip_combat_this_turn = 0;
                 p.fate_skip = 0;
@@ -6371,6 +6480,13 @@ impl GameState {
                     self.players[next.index()].skip_turns -= 1;
                     current = next;
                     continue;
+                }
+                // "skips all combat phases of their next turn" (False
+                // Peace, CR 500.11): that turn is this one.
+                let p = &mut self.players[next.index()];
+                if p.skip_combats_turns > 0 {
+                    p.skip_combats_turns -= 1;
+                    p.fate_skip |= crate::state::FATE_SKIP_COMBAT;
                 }
                 break next;
             };

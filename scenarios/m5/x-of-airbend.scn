@@ -1,0 +1,62 @@
+# CR 107.3b, 701.65a: a card cast for an alternative cost without {X} has X 0.
+
+scenario "Airbending Lesson: Walking Ballista can't be cast for {2} with X 5" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Walking Ballista" with 2 +1/+1, 6 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Walking Ballista"
+  illegal turn 2 B: cast "Walking Ballista" x 5
+  run_to turn 2 postcombat_main
+}
+
+scenario "Airbending Lesson: Walking Ballista is cast for {2} with X 0" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Walking Ballista" with 2 +1/+1, 6 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Walking Ballista"
+  turn 2 B: cast "Walking Ballista" x 0
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+  assert tapped_count "Forest" 2
+}
+
+scenario "Airbender's Reversal: your own Walking Ballista, X 0 too" {
+  battlefield A: 6 "Plains", "Walking Ballista" with 2 +1/+1
+  hand A: "Airbender's Reversal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbender's Reversal" mode 2 targeting "Walking Ballista"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 postcombat_main
+  assert exile A contains "Walking Ballista"
+}
+
+# Hama: "by waterbending {X}, where X is its mana value": Blaze's is 1.
+scenario "Hama, the Bloodbender: Blaze's X is 0" {
+  battlefield A: 8 "Swamp"
+  graveyard B: "Blaze"
+  library B: 5 "Grizzly Bears"
+  hand A: "Hama, the Bloodbender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hama, the Bloodbender"
+  illegal turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile B contains "Blaze"
+}
+
+scenario "Hama, the Bloodbender: Blaze is cast for {1} with X 0" {
+  battlefield A: 8 "Swamp"
+  graveyard B: "Blaze"
+  library B: 5 "Grizzly Bears"
+  hand A: "Hama, the Bloodbender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Blaze"
+}

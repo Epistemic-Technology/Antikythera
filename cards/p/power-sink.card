@@ -1,0 +1,6 @@
+card "Power Sink" {
+  oracle_id 39412e6d-2837-4729-abf9-e64a5ba87e40
+  cost {X}{U}
+  type Instant
+  spell: counter target spell unless its controller pays {X}; if that player doesnt, whole tap mana lands by that player
+}

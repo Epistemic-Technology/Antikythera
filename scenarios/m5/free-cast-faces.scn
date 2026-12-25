@@ -1,0 +1,174 @@
+# A card an effect lets a player cast is cast as one of its spells: one half
+# of a split card, never both (CR 709.3), an Adventure (CR 715.3), or either
+# face of a modal double-faced card (CR 712.11b), each judged by what that
+# spell would be (CR 601.3e, 709.3a, 712.11c, 715.3a).
+
+scenario "Cosmic Cube: a split card's half by its own mana value" {
+  battlefield A: "Cosmic Cube", "Grizzly Bears"
+  battlefield B: "Glorious Anthem"
+  library A: "Wear // Tear", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: choose "2"
+  target A: "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+  assert graveyard A contains "Wear // Tear"
+}
+
+scenario "Cosmic Cube: with power 3 a split card is still cast as one half" {
+  battlefield A: "Cosmic Cube", "Hill Giant"
+  battlefield B: "Glorious Anthem"
+  library A: "Wear // Tear", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: choose "2"
+  target A: "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "Cosmic Cube: an Adventure may be cast from among the six" {
+  battlefield A: "Cosmic Cube", "Hill Giant"
+  library A: "Cruel Somnophage // Can't Wake Up", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: choose "2"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert exile A contains "Cruel Somnophage"
+}
+
+# Cruel Somnophage is a creature card, its Adventure a sorcery.
+scenario "Velomachus Lorehold: a creature card's Adventure is a sorcery spell" {
+  battlefield A: "Velomachus Lorehold"
+  library A: "Cruel Somnophage // Can't Wake Up", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Velomachus Lorehold"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert exile A contains "Cruel Somnophage"
+}
+
+scenario "Fallen Shinobi: an exiled split card can't be cast as a whole" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Fire // Ice", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fallen Shinobi"
+  illegal turn 1 postcombat_main A: cast "Fire // Ice"
+  run_to turn 1 end
+  assert exile B contains "Fire // Ice"
+}
+
+scenario "Fallen Shinobi: Failure with nothing to target can't be cast, nor Comply" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Failure // Comply", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fallen Shinobi"
+  illegal turn 1 postcombat_main A: cast "Failure // Comply"
+  run_to turn 1 end
+  assert exile B contains "Failure // Comply"
+}
+
+scenario "Fallen Shinobi: a modal double-faced card's back face may be cast free" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fallen Shinobi"
+  turn 1 postcombat_main A: check can_cast "Harnfel, Horn of Bounty"
+  run_to turn 1 end
+}
+
+scenario "Fallen Shinobi: a half of an exiled split card is cast free" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Fire // Ice", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fallen Shinobi"
+  turn 1 postcombat_main A: play "Fire"
+  target A: player B
+  run_to turn 1 end
+  assert life B 13
+  assert graveyard B contains "Fire // Ice"
+}
+
+scenario "Fallen Shinobi: the back face is cast without mana" {
+  battlefield A: "Fallen Shinobi"
+  library B: "Birgi, God of Storytelling // Harnfel, Horn of Bounty", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fallen Shinobi"
+  turn 1 postcombat_main A: play "Harnfel, Horn of Bounty"
+  run_to turn 1 end
+  assert battlefield A contains "Harnfel, Horn of Bounty"
+}
+
+# "You may cast Equipment spells this way without paying their mana costs":
+# Halvar isn't one, his back face is.
+scenario "Nahiri, Forged in Fury: only the face that is an Equipment is free" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  library A: "Halvar, God of Battle // Sword of the Realms", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: check cannot_cast "Halvar, God of Battle"
+  turn 1 postcombat_main A: cast "Sword of the Realms"
+  run_to turn 1 end
+  assert battlefield A contains "Sword of the Realms"
+}
+
+scenario "Conduit of Worlds casts Birgi's card as Harnfel" {
+  battlefield A: "Conduit of Worlds", 5 "Mountain"
+  graveyard A: "Birgi, God of Storytelling"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Conduit of Worlds" targeting "Birgi, God of Storytelling"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Harnfel, Horn of Bounty"
+}
+
+scenario "Bring to Light: Birgi found, Harnfel cast" {
+  battlefield A: 2 "Forest", 2 "Island", "Mountain"
+  hand A: "Bring to Light"
+  library A: "Plains", "Birgi, God of Storytelling // Harnfel, Horn of Bounty", 9 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bring to Light"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Harnfel, Horn of Bounty"
+}
+
+# The Giant deals 2 to A as the Lesson targets it.
+scenario "Airbending Lesson: an adventurer card may be cast for {2} as its Adventure" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Bonecrusher Giant // Stomp", 2 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Bonecrusher Giant"
+  turn 2 B: cast "Stomp" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert exile B contains "Bonecrusher Giant"
+}
+
+# CR 707.12: the copy is of the whole card; one half is cast.
+scenario "Elite Arcanist: a copy of a split card is cast as one half" {
+  battlefield A: 8 "Island"
+  hand A: "Elite Arcanist", "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Arcanist"
+  turn 3 A: activate "Elite Arcanist" x 4
+  turn 3 A: choose "1"
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "Wild Evocation: the revealed card is cast as either face" {
+  battlefield B: "Wild Evocation"
+  hand A: "Birgi, God of Storytelling // Harnfel, Horn of Bounty"
+  start turn 3 A upkeep
+  turn 3 upkeep A: choose "2"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Harnfel, Horn of Bounty"
+}

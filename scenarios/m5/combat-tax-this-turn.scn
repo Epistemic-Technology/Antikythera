@@ -1,0 +1,36 @@
+# War Tax and War Cadence: a combat tax for the turn (CR 508.1d, 509.1d).
+
+scenario "War Tax: each attacker costs {X} this turn, whoever's it is" {
+  battlefield A: "War Tax", 3 "Island"
+  battlefield B: 2 "Grizzly Bears", 3 "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "War Tax" x 2
+  # {2} each: three Forests pay for one Bears.
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 18
+  assert untapped_count "Forest" 1
+}
+
+scenario "War Tax: over with the turn" {
+  battlefield A: "War Tax", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "War Tax" x 2
+  illegal turn 2 B: attack "Grizzly Bears"
+  turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 18
+}
+
+scenario "War Cadence: a blocker costs {X}" {
+  battlefield A: "War Cadence", 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wall of Stone", "Wall of Fire", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "War Cadence" x 1
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  run_to turn 1 end
+  assert life B 18
+  assert tapped_count "Swamp" 1
+}
