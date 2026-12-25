@@ -9479,6 +9479,17 @@ pub enum Effect {
     /// Emancipation): written for "you", done by each legal object
     /// target's controller.
     ForEachTargetController(Vec<Sentence>),
+    /// `for each creature exiled this way its controller: search basic
+    /// land card; those players put those cards onto battlefield tapped
+    /// then shuffle` (Winds of Abandon), or `may search ...` (From the
+    /// Ashes): one search, one arrival and one shuffle for each player.
+    SearchForEachMoved {
+        verb: antikythera_core::card::ThisWay,
+        filter: Filter,
+        find: Filter,
+        may: bool,
+        tapped: bool,
+    },
     /// `those players put exiled cards onto battlefield then shuffle`:
     /// "Those players put the exiled cards onto the battlefield, then
     /// shuffle." (Indomitable Creativity), after `for each ... this way its

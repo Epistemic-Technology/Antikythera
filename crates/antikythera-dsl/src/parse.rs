@@ -15287,6 +15287,17 @@ impl P {
         use crate::ast::{ThisWayCond, ThisWayWording, this_way_verb};
         let verb_at = |p: &Self| p.word_at(0).and_then(|w| this_way_verb(&w));
         let verb_at_n = |p: &Self, n: usize| p.word_at(n).and_then(|w| this_way_verb(&w));
+        // `you are damaged this way`: "this creature deals damage to you
+        // this way" (Minion of Leshrac).
+        if self.eat_words(&["you", "are", "damaged", "this", "way"]) {
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::DamagedPlayer,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::You,
+            });
+        }
         // `that artifact is graveyarded this way` (Tuktuk Scrapper).
         if self.at_word("that")
             && self.word_at(2).as_deref() == Some("is")
@@ -17664,6 +17675,38 @@ impl P {
             };
             self.expect_words(&["this", "way", "its", "controller"])?;
             self.expect(&Tok::Colon)?;
+            // "..., its controller searches their library for a basic land
+            // card. Those players put those cards onto the battlefield
+            // tapped, then shuffle." (Winds of Abandon).
+            let save = self.pos;
+            let may = self.eat_word("may");
+            if self.eat_word("search")
+                && let Ok(find) = self.filter()
+                && self.eat_word("card")
+                && self.peek() == Some(&Tok::Semi)
+            {
+                self.pos += 1;
+                if self.eat_words(&[
+                    "those",
+                    "players",
+                    "put",
+                    "those",
+                    "cards",
+                    "onto",
+                    "battlefield",
+                ]) {
+                    let tapped = self.eat_word("tapped");
+                    self.expect_words(&["then", "shuffle"])?;
+                    return Ok(Effect::SearchForEachMoved {
+                        verb,
+                        filter,
+                        find,
+                        may,
+                        tapped,
+                    });
+                }
+            }
+            self.pos = save;
             let inner = vec![self.sentence()?];
             return Ok(Effect::ForEachMovedController {
                 verb,
@@ -29960,6 +30003,11 @@ impl P {
         if self.eat_words(&["their", "drawn", "this", "turn"]) {
             return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Drawn));
         }
+        if self.eat_words(&["their", "drawn", "this", "way"]) {
+            return Ok(CountExpr::Their(
+                antikythera_core::card::PlayerCount::DrawnThisWay,
+            ));
+        }
         if self.eat_words(&["their", "poison"]) {
             return Ok(CountExpr::Their(
                 antikythera_core::card::PlayerCount::Poison,
@@ -32999,7 +33047,9 @@ impl P {
                     ) || self.word_at(ws.len()).as_deref() == Some("or")
                         && self.word_at(ws.len() + 1).as_deref() == Some("planeswalker")
                         || self.word_at(ws.len()).as_deref() == Some("they")
-                        && self.word_at(ws.len() + 1).as_deref() == Some("control")
+                        && (self.word_at(ws.len() + 1).as_deref() == Some("control")
+                            // `each creature they 1 control`.
+                            || self.word_at(ws.len() + 2).as_deref() == Some("control"))
                         // "each creature you control other than this
                         // creature" (Dawnstrike Vanguard).
                         || self.word_at(ws.len()).as_deref() == Some("other")

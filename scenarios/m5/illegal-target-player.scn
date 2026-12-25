@@ -1,0 +1,43 @@
+# CR 608.2b: what needs an illegal target's information doesn't happen.
+
+scenario "Superior Numbers deals nothing once the opponent is an illegal target" {
+  battlefield A: 2 "Forest", 3 "Grizzly Bears"
+  battlefield B: "Serra Angel", "Plains"
+  hand A: "Superior Numbers"
+  hand B: "Blossoming Calm"
+  turn 1 A: cast "Superior Numbers" targeting player B, "Serra Angel"
+  turn 1 B: cast "Blossoming Calm"
+  run_to turn 1 end
+  assert damage "Serra Angel" 0
+}
+
+scenario "Superior Numbers deals the excess" {
+  battlefield A: 2 "Forest", 3 "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Superior Numbers"
+  turn 1 A: cast "Superior Numbers" targeting player B, "Serra Angel"
+  run_to turn 1 end
+  assert damage "Serra Angel" 2
+}
+
+scenario "The Fall of Kroog spares the creatures of an illegal target" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Serra Angel", "Plains"
+  hand A: "The Fall of Kroog"
+  hand B: "Blossoming Calm"
+  turn 1 A: cast "The Fall of Kroog" targeting player B, "Plains"
+  turn 1 B: cast "Blossoming Calm"
+  run_to turn 1 end
+  assert life B 22
+  assert damage "Serra Angel" 0
+}
+
+scenario "The Fall of Kroog damages the target's creatures" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Serra Angel", "Plains"
+  hand A: "The Fall of Kroog"
+  turn 1 A: cast "The Fall of Kroog" targeting player B, "Plains"
+  run_to turn 1 end
+  assert life B 17
+  assert damage "Serra Angel" 1
+}

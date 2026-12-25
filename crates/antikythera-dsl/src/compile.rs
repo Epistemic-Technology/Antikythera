@@ -5696,6 +5696,17 @@ impl Compiler<'_> {
         }
     }
 
+    /// The variable group among the targets only the kicked spell has
+    /// (those from `n` on, `Card::kicked_drops`).
+    fn kicked_group(&self, n: usize) -> Option<usize> {
+        self.card.abilities.iter().find_map(|a| match a {
+            Ability::Spell { targets, .. } => {
+                (n..targets.len()).find(|i| matches!(targets[*i], Target::Many { .. }))
+            }
+            _ => None,
+        })
+    }
+
     /// An ability's targets; its effects, compiled next, refer to a
     /// variable group as all its targets.
     fn targets(&mut self, ts: &[Target], effects: &[Sentence]) -> Vec<TargetSpec> {
@@ -6427,12 +6438,15 @@ impl Compiler<'_> {
                 )
                 .then_some(self.card.kicked_drops)
                 .flatten();
-                let outer = self.tmap.shift;
+                let outer = (self.tmap.shift, self.many);
                 if let Some(n) = drops {
                     self.tmap.shift = n;
+                    // Its own variable group ("any number of targets"),
+                    // where the unkicked spell has one too (Pollen Remedy).
+                    self.many = self.kicked_group(n).or(self.many);
                 }
                 let alt = self.sentences(&same_damage_recipients(effects, before));
-                self.tmap.shift = outer;
+                (self.tmap.shift, self.many) = outer;
                 let mut alt = alt?;
                 // "... becomes an artifact creature with base power and
                 // toughness 4/3. If evidence was collected, it has base
@@ -9806,6 +9820,19 @@ impl Compiler<'_> {
                 };
                 out.push(CoreEffect::ThosePlayersPutExiled { verb, filter });
             }
+            Effect::SearchForEachMoved {
+                verb,
+                filter,
+                find,
+                may,
+                tapped,
+            } => out.push(CoreEffect::SearchForEachMoved {
+                verb: *verb,
+                filter: self.filter(filter),
+                find: self.filter(find),
+                may: *may,
+                tapped: *tapped,
+            }),
             Effect::ForEachTargetController(inner) => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::ForEachTargetController(effects));
@@ -13533,6 +13560,14 @@ impl Compiler<'_> {
             Mod::GraveyardOnly => Modification::GraveyardOnly,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
             Mod::NoLandTypes => Modification::NoLandTypes,
+            // CR 205.1b: "is an artifact creature" keeps the object's
+            // other card types.
+            Mod::SetTypes(t)
+                if t.contains(&antikythera_core::card::CardType::Artifact)
+                    && t.contains(&antikythera_core::card::CardType::Creature) =>
+            {
+                Modification::BecomeTypes(TypeSet::of(t.iter().copied()))
+            }
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::NotLegendary => {
@@ -13882,7 +13917,16 @@ impl Compiler<'_> {
             Ability::Enchant(t) => AbilityDef::Enchant(self.target(t)),
             Ability::Spell { targets, effects } => AbilityDef::Spell {
                 targets: {
-                    let ts = self.targets(targets, effects);
+                    let mut ts = self.targets(targets, effects);
+                    // The unkicked spell's group is the last of its own
+                    // targets, and stays before the kicked spell's.
+                    if let Some((m, _)) = self.tmap.group
+                        && self.card.kicked_drops == Some(m + 1)
+                        && let Some(group) = ts.pop()
+                    {
+                        ts.insert(m, group);
+                        self.tmap.group = None;
+                    }
                     self.tmap.spell = true;
                     self.tmap.kicked = self.card.kicked_drops;
                     self.tmap.they_target = chooses_player_first(targets, effects);

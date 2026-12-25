@@ -1,0 +1,22 @@
+# "Whenever a creature you control but don't own dies" (CR 108.3).
+
+scenario "Edea ignores a creature of your own" {
+  battlefield A: "Edea, Possessed Sorceress", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Edea returns a creature she took" {
+  battlefield A: "Edea, Possessed Sorceress", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  library A: "Island"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A count 1
+}

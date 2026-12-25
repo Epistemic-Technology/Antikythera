@@ -11695,6 +11695,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "card that player has drawn this turn".to_string(),
                 "cards that player has drawn this turn".to_string(),
             ),
+            antikythera_core::card::PlayerCount::DrawnThisWay => (
+                "card they drew this way".to_string(),
+                "cards they drew this way".to_string(),
+            ),
         },
         CountExpr::ThatPlayers(antikythera_core::card::PlayerCount::Life) => {
             return "that player's life total".to_string();
@@ -29753,6 +29757,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 filter_phrase(filter, ctx.card, false)
             ))
         }
+        Effect::SearchForEachMoved {
+            verb,
+            filter,
+            find,
+            may,
+            tapped,
+        } => {
+            let v = match verb {
+                antikythera_core::card::ThisWay::PutInGraveyard => "put into a graveyard",
+                v => crate::ast::this_way_word(*v),
+            };
+            let tapped = if *tapped { " tapped" } else { "" };
+            let moved = filter_phrase(filter, ctx.card, false);
+            let what = with_article(&cards_phrase(find, ctx.card, false));
+            Clause::imperative(if *may {
+                format!(
+                    "for each {moved} {v} this way, its controller may search their library for {what} and put it onto the battlefield{tapped}. Then each player who searched their library this way shuffles"
+                )
+            } else {
+                format!(
+                    "for each {moved} {v} this way, its controller searches their library for {what}. Those players put those cards onto the battlefield{tapped}, then shuffle"
+                )
+            })
+        }
         Effect::ThosePlayersPutExiled => Clause::imperative(
             "those players put the exiled cards onto the battlefield, then shuffle".to_string(),
         ),
@@ -31751,6 +31779,11 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     // Fold into Aether.
     if c.verb == antikythera_core::card::ThisWay::Countered {
         return "that spell is countered this way".to_string();
+    }
+    // Minion of Leshrac.
+    if c.verb == antikythera_core::card::ThisWay::DamagedPlayer && c.wording == ThisWayWording::You
+    {
+        return format!("this {} deals damage to you this way", self_noun(card));
     }
     // "If a Dragon is dealt damage this way", "If a player is dealt
     // damage this way".

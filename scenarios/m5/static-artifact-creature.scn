@@ -1,0 +1,27 @@
+# CR 205.1b: an "artifact creature" keeps its other card types.
+
+scenario "Animate Artifact leaves an artifact land a land" {
+  battlefield A: "Darksteel Citadel", "Animate Artifact" on "Darksteel Citadel", "Glorious Anthem"
+  run_to turn 1 precombat_main
+  assert is "Darksteel Citadel" land
+  assert is "Darksteel Citadel" artifact
+  assert is "Darksteel Citadel" creature
+  assert pt "Darksteel Citadel" 1 1
+}
+
+scenario "March of the Machines leaves an artifact land a land" {
+  battlefield A: "Darksteel Citadel", "March of the Machines", "Glorious Anthem"
+  run_to turn 1 precombat_main
+  assert is "Darksteel Citadel" land
+}
+
+# CR 613.8a: the Aura's effect depends on the crew effect, which ends its condition.
+scenario "Animate Artifact doesn't resize a crewed Vehicle" {
+  battlefield A: "Smuggler's Copter", "Animate Artifact" on "Smuggler's Copter", "Hill Giant"
+  turn 1 A: check pt "Smuggler's Copter" 2 2
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 2 upkeep
+  assert pt "Smuggler's Copter" 2 2
+}

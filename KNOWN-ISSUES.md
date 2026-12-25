@@ -1385,10 +1385,6 @@ the feature they also need.
   graveyard.** Right only after a `surveil 1` guarded by the `if you
   graveyarded ... this way` check (one card at most), as Enlightened Confidant
   is written.
-- **`count ... drawn this way` counts every card the resolution put from a
-  library into a hand, a searched or returned card too.** `ThisWay::Drawn` is
-  a zone pair, not a draw event. Rise of the Deathbringer only draws, so it is
-  right there.
 - **`topped this way` records only what a scry or surveil left on top.** A
   "put it back on top" by another effect isn't counted.
 - **`exiled with this has same` inside a granted `ability { }` compiles to the

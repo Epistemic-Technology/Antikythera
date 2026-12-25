@@ -2574,8 +2574,20 @@ theirs destroyed (one that wasn't, being indestructible, gives nothing; one
 a replacement exiled instead still counts); the cards exiled from libraries
 then enter at once under their owners' control, and each player who
 controlled a destroyed permanent shuffles, even with nothing found.
-`those players put ...` needs the `for each ... this way its controller:`
-sentence before it, and reads its verb and filter.
+`those players put exiled cards ...` needs the `for each ... this way its
+controller:` sentence before it, and reads its verb and filter.
+`for each creature exiled this way its controller: search basic land card;
+those players put those cards onto battlefield tapped then shuffle` prints
+"For each creature exiled this way, its controller searches their library
+for a basic land card. Those players put those cards onto the battlefield
+tapped, then shuffle." (Winds of Abandon): each player searches once, for as
+many cards as they controlled objects moved so (CR 701.23h), the cards enter
+at once, and each player shuffles once. With `may search`, "its controller
+may search their library for a basic land card and put it onto the
+battlefield. Then each player who searched their library this way shuffles."
+(From the Ashes): a player who doesn't search doesn't shuffle. An overloaded
+spell does a `for each ... this way its controller:` sentence, and those
+after it, once, after the sentences before it were done for every object.
 `2 target player cross reveal top card` (Parker Luck) prints "Two target
 players each reveal the top card of their library. They each lose life
 equal to the mana value of the card revealed by the other player. Then
@@ -7187,7 +7199,9 @@ Dragon is dealt damage this way": a permanent the resolution dealt damage
 to, as it is or last existed, The Black Arrow) and `if player is damaged
 this way, ...` ("If a player is dealt damage this way"; a target player
 acting in the sentence prints "they": "they discard a card", Sonic
-Shrieker), `if you put Cave onto battlefield this way, ...` ("If you put
+Shrieker), `if you are damaged this way, ...` ("If this creature deals
+damage to you this way": not when another player was dealt it instead,
+Minion of Leshrac), `if you put Cave onto battlefield this way, ...` ("If you put
 a Cave onto the battlefield this way", Spelunking: a card the resolution
 put onto the battlefield from another zone, judged as it was before),
 `if you search library this way, ...` ("If you search your library this
@@ -7337,8 +7351,10 @@ this way", and `if excess damage dealt this way, create 1
 "Lander"`: "If excess damage was dealt this way, ..."; beyond lethal damage, given damage already marked, or
 beyond a planeswalker's loyalty). More counts of what the resolution did:
 `count equal drawn this way` ("life equal to the number of cards drawn
-this way", Rise of the Deathbringer: cards put from a library into a
-hand); `count foreach topped this way` ("for each card you put on top of
+this way", Rise of the Deathbringer: cards drawn, by any player; a card
+found by a search isn't one); `count equal their drawn this way` ("the
+number of cards they drew this way", Malignant Growth: only the acting
+player's draws); `count foreach topped this way` ("for each card you put on top of
 your library", Starving Revenant: what a scry or surveil left on top);
 `count foreach 2 opponents controlled creature returned this way` ("For
 each opponent who controlled a creature returned this way, you create two
@@ -8454,7 +8470,7 @@ Forms that change only how Oracle words what an existing form does:
 | `each player sacrifices count each hand land` | "Each player sacrifices a land of their choice for each card in your hand." (Thoughts of Ruin: the count is the caster's) |
 | `mill 4 cards then return 1 creature card from your graveyard to hand chosen and return 1 land card from your graveyard to hand chosen` | "Mill four cards, then return a creature card and a land card from your graveyard to your hand." (Sudden Reclamation); three or more chosen returns joined with `, then` of single-word kinds print "Return a Pirate card from your graveyard to your hand, then do the same for Vampire, Dinosaur, and Merfolk." (Grim Captain's Call) |
 | `split top 3 into hand, bottom, exile; may play exiled card this turn` | "Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn." (Expressive Iteration: three piles with exile, each its own verb) |
-| `static each noncreature artifact: set type artifact creature, base mv` | "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value." (March of the Machines) |
+| `static each noncreature artifact: set type artifact creature, base mv` | "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value." (March of the Machines). An `artifact creature` keeps its other card types (CR 205.1b): an artifact land is still a land. |
 | `target player skips next controlled creature untap` | "Creatures target player controls don't untap during that player's next untap step." (Misstep): the same rule as `skips next creature untap` ("Creatures don't untap during target player's next untap step.", CR 502.3), worded by the player's creatures |
 | `each player may discard 1 card; each player who discarded may search ...` | "Each player who discarded a card this way may search ..." (Borderland Explorer): `each player who does`, worded by the discard |
 | `you may enchanted creature fights target creature an opponent controls` | "you may have enchanted creature fight target creature an opponent controls" (Cartouche of Strength; also `equipped creature`) |

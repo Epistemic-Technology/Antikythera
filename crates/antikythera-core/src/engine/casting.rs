@@ -2054,6 +2054,14 @@ impl GameState {
                     crate::card::PlayerCount::Drawn => {
                         return self.tallied(crate::card::TurnEvent::Drew, p);
                     }
+                    crate::card::PlayerCount::DrawnThisWay => {
+                        self.this_way.as_ref().map_or(0, |log| {
+                            log.moved
+                                .iter()
+                                .filter(|m| m.is(crate::card::ThisWay::Drawn) && m.owner == p)
+                                .count()
+                        })
+                    }
                 }
             }
             // "the number of nonbasic lands that player controls": the
@@ -2926,6 +2934,9 @@ impl GameState {
             CountExpr::X => return ctx.x,
             // CR 107.1b: an amount below 0 is 0.
             CountExpr::Minus(a, b) => {
+                if self.count_undetermined(a, ctx) || self.count_undetermined(b, ctx) {
+                    return 0;
+                }
                 return self
                     .eval_count(a, ctx)
                     .saturating_sub(self.eval_count(b, ctx));
@@ -4853,7 +4864,14 @@ impl GameState {
         // changes; a permanent as it is or last existed (CR 608.2h).
         match cond.verb {
             crate::card::ThisWay::DamagedPlayer => {
-                return log.damaged_players.is_empty() == cond.negated;
+                // "If this creature deals damage to you this way" (Minion
+                // of Leshrac): not if it was redirected to another player.
+                let any = if cond.by_you {
+                    log.damaged_players.contains(&ctx.controller)
+                } else {
+                    !log.damaged_players.is_empty()
+                };
+                return any != cond.negated;
             }
             crate::card::ThisWay::Searched => return log.searched != cond.negated,
             // Fold into Aether: the counter removed it from the stack.
@@ -5789,6 +5807,7 @@ impl GameState {
                     sacrificed: false,
                     destroyed: false,
                     milled: false,
+                    drawn: false,
                     modified: false,
                 });
             }
@@ -5805,6 +5824,7 @@ impl GameState {
                         sacrificed: false,
                         destroyed: false,
                         milled: false,
+                        drawn: false,
                         modified: false,
                     });
                 }
@@ -7860,6 +7880,13 @@ impl GameState {
                         find(s, ctx, base)
                     }
                 }
+                // Not kicked, it divides what it prints first (Pollen
+                // Remedy: 3, or 6 if kicked).
+                Effect::Instead {
+                    cond: crate::card::EffectCond::Kicked,
+                    base,
+                    ..
+                } if !s.was_kicked(ctx.source) => find(s, ctx, base),
                 // "If this spell was kicked, it deals 10 damage divided as
                 // you choose among any number of targets instead" (Fight
                 // with Fire): a kicked spell's targets are the
@@ -10681,6 +10708,8 @@ impl GameState {
     /// or player its target spec describes (no targeting, so hexproof and
     /// protection don't matter, CR 702.96b), as though that were the
     /// target: players in turn order, then permanents in timestamp order.
+    /// A "for each ... this way" sentence is about all of them, so it
+    /// happens once, after the last (CR 608.2c; Winds of Abandon).
     #[cold]
     #[inline(never)]
     fn apply_overloaded(&mut self, ctx: &mut EffectCtx, spec: TargetSpec, effects: &[Effect]) {
@@ -10710,6 +10739,16 @@ impl GameState {
                     self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false)
                 }),
         );
+        let once = effects
+            .iter()
+            .position(|e| {
+                matches!(
+                    e,
+                    Effect::ForEachMovedController { .. } | Effect::SearchForEachMoved { .. }
+                )
+            })
+            .unwrap_or(effects.len());
+        let (effects, after) = effects.split_at(once);
         for t in each {
             ctx.targets = vec![t];
             ctx.legal = vec![true];
@@ -10721,6 +10760,11 @@ impl GameState {
                 log.countered_objs.clear();
             }
             self.apply_effects(ctx, effects, &[]);
+        }
+        if !after.is_empty() {
+            ctx.targets = Vec::new();
+            ctx.legal = Vec::new();
+            self.apply_effects(ctx, after, &[]);
         }
     }
 
@@ -13791,6 +13835,26 @@ impl GameState {
         );
     }
 
+    /// Whether a count asks about a target that is illegal by now: the
+    /// number can't be determined (CR 608.2b), so a difference with it is
+    /// no number either ("the number of creatures you control in excess of
+    /// the number of creatures target opponent controls", Superior
+    /// Numbers).
+    fn count_undetermined(&self, c: &crate::card::CountExpr, ctx: &EffectCtx) -> bool {
+        use crate::card::ThatPlayer;
+        c.any(&|c| {
+            matches!(c, crate::card::CountExpr::Permanents(f)
+                if matches!(
+                    f.that_player,
+                    Some(
+                        ThatPlayer::Target(_)
+                            | ThatPlayer::TargetOrController { .. }
+                            | ThatPlayer::ControllerOf(_)
+                    )
+                ) && self.that_player_in(f, ctx).is_none())
+        })
+    }
+
     /// The player a group's or count's filter is held to
     /// (`ObjFilter::that_player`, "creatures target player controls"):
     /// `Some(None)` for no such relation, `None` if that player is not to
@@ -15083,6 +15147,7 @@ impl GameState {
             Effect::ThosePlayersPutExiled { verb, filter } => {
                 self.those_players_put_exiled_effect(ctx, *verb, filter);
             }
+            Effect::SearchForEachMoved { .. } => self.search_for_each_moved_effect(ctx, effect),
             Effect::ForEachTargetController(effects) => {
                 self.for_each_target_controller_effect(ctx, effects);
             }

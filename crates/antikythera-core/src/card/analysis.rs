@@ -279,6 +279,7 @@ impl Effect {
             | Effect::IfCard { .. }
             | Effect::GraveyardKeep { .. }
             | Effect::ThosePlayersPutExiled { .. }
+            | Effect::SearchForEachMoved { .. }
             | Effect::Instead { .. }
             | Effect::UnlessPays { .. }
             | Effect::WithX { .. }
@@ -729,6 +730,7 @@ impl Effect {
             | Effect::ExileTop { .. }
             | Effect::Surveil { .. }
             | Effect::Search { .. }
+            | Effect::SearchForEachMoved { .. }
             | Effect::PutInLibrary { .. }
             | Effect::ShuffleIntoLibrary { .. }
             | Effect::Explore { .. }

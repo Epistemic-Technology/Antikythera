@@ -1,0 +1,43 @@
+# Whose draws and whose damage "this way" is about (CR 608.2c).
+
+# CR 614.11: draws replaced by Notion Thief are not cards that player drew.
+scenario "Malignant Growth deals no damage for draws another player takes" {
+  battlefield A: "Malignant Growth" with 3 growth, "Notion Thief", 4 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand B count 1
+  assert hand A count 3
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Malignant Growth counts the cards its player drew" {
+  battlefield A: "Malignant Growth" with 3 growth, 4 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand B count 4
+  assert life B 17
+}
+
+# "If this creature deals damage to you this way": not to another player (CR 614.9).
+scenario "Minion of Leshrac stays untapped when the opponent is dealt the damage" {
+  battlefield A: "Minion of Leshrac", 3 "Plains"
+  hand A: 3 "Harm's Way"
+  turn 1 upkeep A: cast "Harm's Way" targeting player B
+  turn 1 upkeep A: choose "Minion of Leshrac"
+  turn 1 upkeep A: cast "Harm's Way" targeting player B
+  turn 1 upkeep A: choose "Minion of Leshrac"
+  turn 1 upkeep A: cast "Harm's Way" targeting player B
+  turn 1 upkeep A: choose "Minion of Leshrac"
+  run_to turn 1 precombat_main
+  assert life A 20
+  assert life B 15
+  assert untapped "Minion of Leshrac"
+}
+
+scenario "Minion of Leshrac is tapped when it damages its controller" {
+  battlefield A: "Minion of Leshrac"
+  run_to turn 1 precombat_main
+  assert life A 15
+  assert tapped "Minion of Leshrac"
+}

@@ -243,13 +243,6 @@ pub const ROWS: &[Row] = &[
         &[("Remove 50 charge", "Remove fifty charge")],
     ),
     row(
-        "From the Ashes",
-        &[(
-            "Then shuffle.",
-            "Then each player who searched their library this way shuffles.",
-        )],
-    ),
-    row(
         "Gandalf, Party Guest",
         &[(
             "an instant or sorcery spell from your hand with mana value less than or equal to twice the number of legendary Wizards you control without paying its mana cost.",
@@ -370,7 +363,7 @@ pub const ROWS: &[Row] = &[
                 "draws an additional card for each growth",
             ),
             (
-                "on this enchantment. This enchantment deals damage to that player equal to the number of cards drawn this way",
+                "on this enchantment. This enchantment deals damage to that player equal to the number of cards they drew this way",
                 "on this enchantment, then this enchantment deals damage to the player equal to the number of cards they drew this way",
             ),
         ],
@@ -378,7 +371,7 @@ pub const ROWS: &[Row] = &[
     row(
         "Minion of Leshrac",
         &[(
-            "sacrifice another creature. If a player is dealt damage this way, tap this creature",
+            "sacrifice another creature. If this creature deals damage to you this way, tap this creature",
             "sacrifice a creature other than this creature. If this creature deals damage to you this way, tap it",
         )],
     ),
@@ -608,13 +601,6 @@ pub const ROWS: &[Row] = &[
         &[(
             "+2/+2 and has flying.\nEnchanted creature can't",
             "+2/+2, has flying, and can't",
-        )],
-    ),
-    row(
-        "Winds of Abandon",
-        &[(
-            "a basic land card, put it onto the battlefield tapped, then shuffle.",
-            "a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.",
         )],
     ),
     row(

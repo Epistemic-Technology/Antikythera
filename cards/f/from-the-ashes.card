@@ -2,5 +2,5 @@ card "From the Ashes" {
   oracle_id 3e229329-65e4-4240-959a-b97b26908c0e
   cost {3}{R}
   type Sorcery
-  spell: destroy all nonbasic lands; for each land destroyed this way its controller: you may search basic land card to battlefield then
+  spell: destroy all nonbasic lands; for each land destroyed this way its controller: may search basic land card; those players put those cards onto battlefield then shuffle
 }
