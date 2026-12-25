@@ -1019,6 +1019,8 @@ impl GameState {
         let chosen = if to == Zone::Battlefield && !choice_lost {
             match early {
                 Some(c) => c,
+                // CR 702.174b: the opponent promised its gift.
+                None if old.zone == Zone::Stack && old.chosen != Chosen::None => old.chosen,
                 None => self
                     .pool
                     .get(def)
@@ -1293,6 +1295,7 @@ impl GameState {
                         && self.is_legal_attachment(crate::card::TargetSpec::Creature, *o)
                         && self.can_be_equipped(*o)
                         && self.attach_only_ok(new, *o)
+                        && !self.protected_attachment(new, *o)
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();
@@ -2368,7 +2371,15 @@ impl GameState {
                     .battlefield
                     .iter()
                     .copied()
-                    .filter(|h| self.is_legal_attachment_for(spec, *h, controller))
+                    .filter(|h| {
+                        self.is_legal_attachment_for(spec, *h, controller)
+                            && !self.protected_from_attachment(
+                                &self.printed(def),
+                                None,
+                                *h,
+                                controller,
+                            )
+                    })
                     .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
                     .collect(),
             };
@@ -2718,17 +2729,12 @@ impl GameState {
     }
 
     /// CR 701.21: sacrifice a permanent. Indestructible does not matter.
-    pub(super) fn sacrifice(&mut self, id: ObjId) {
-        let Some(o) = self.objects.get(id) else {
-            return;
-        };
-        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
-            return;
-        }
-        let (def, who) = (o.def, o.controller);
-        // "Spells and abilities your opponents control can't cause you to
-        // sacrifice permanents." (Sigarda, Host of Herons; CR 701.21).
-        if self.player_static_sources > 0
+    /// "Spells and abilities your opponents control can't cause you to
+    /// sacrifice permanents." (Sigarda, Host of Herons; CR 101.2, 701.21):
+    /// whether what is resolving is an opponent's and `who` has that. Not
+    /// even by choice, their rulings say ("unless you sacrifice ...").
+    pub(super) fn sacrifice_barred(&self, who: PlayerId) -> bool {
+        self.player_static_sources > 0
             && self
                 .this_way
                 .as_ref()
@@ -2739,7 +2745,17 @@ impl GameState {
                     who,
                     crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
                 ))
-        {
+    }
+
+    pub(super) fn sacrifice(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
+            return;
+        }
+        let (def, who) = (o.def, o.controller);
+        if self.sacrifice_barred(who) {
             return;
         }
         // "If you've sacrificed an artifact this turn".
@@ -3734,12 +3750,18 @@ impl GameState {
                 // with wither or infect is -1/-1 counters.
                 // CR 120.3d: the source's controller puts them.
                 if wither && c.is_creature() {
-                    let was = self.effect_controller;
-                    if controller.is_some() {
-                        self.effect_controller = controller;
+                    if self.lifelink_batch.is_some() {
+                        // Dealt at the same time by several sources, they
+                        // are one event for the replacements that apply to
+                        // them (Vizier of Remedies' ruling).
+                        if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
+                            e.2 = e.2.saturating_add(amount);
+                        } else {
+                            self.wither_batch.push((id, controller, amount));
+                        }
+                    } else {
+                        self.wither_counters(id, controller, amount);
                     }
-                    self.add_counters(id, CounterKind::MinusOneMinusOne, amount);
-                    self.effect_controller = was;
                 }
             }
         }
@@ -3757,6 +3779,17 @@ impl GameState {
                 self.lifelink_gain(source, c, amount);
             }
         }
+    }
+
+    /// The -1/-1 counters wither or infect damage puts on the creature `id`,
+    /// put by `by`, the source's controller (CR 120.3d).
+    fn wither_counters(&mut self, id: ObjId, by: Option<PlayerId>, n: u32) {
+        let was = self.effect_controller;
+        if by.is_some() {
+            self.effect_controller = by;
+        }
+        self.add_counters(id, CounterKind::MinusOneMinusOne, n);
+        self.effect_controller = was;
     }
 
     /// The life a lifelink source's damage gains its controller (CR
@@ -3778,13 +3811,17 @@ impl GameState {
         true
     }
 
-    /// The damage begun by `begin_simultaneous_damage` is done: each
+    /// The damage begun by `begin_simultaneous_damage` is done: the
+    /// creatures dealt wither or infect damage get their counters, and each
     /// lifelink source's controller gains its total, one event a source.
     pub(super) fn end_simultaneous_damage(&mut self, began: bool) {
         if !began {
             return;
         }
         let batch = self.lifelink_batch.take().unwrap_or_default();
+        for (id, by, n) in std::mem::take(&mut self.wither_batch) {
+            self.wither_counters(id, by, n);
+        }
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
@@ -4548,6 +4585,11 @@ impl GameState {
         }
         if !back.is_empty() {
             self.cbump();
+            // An effect that gave it to another player may have ended while
+            // it was phased out: it phases in under its owner's control
+            // (March of Swirling Mist's ruling).
+            self.control_dirty = true;
+            self.sync_control();
             // "Whenever ... phases in" (King of the Oathbreakers).
             for id in &back {
                 // One that phases in prepared gets a new copy, of the

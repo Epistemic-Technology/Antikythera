@@ -998,6 +998,7 @@ impl GameState {
             effect_controller: None,
             life_source: None,
             lifelink_batch: None,
+            wither_batch: Vec::new(),
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
@@ -2004,8 +2005,10 @@ impl GameState {
                         if discard.is_none()
                             && (add.discard > 0 || (add.discard_x && self.x_of(spell) > 0))
                         {
-                            let options: Vec<Choice> = self
-                                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
+                            let mut cands =
+                                self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            self.keep_retrace_discard(caster, spell, &mut cands);
+                            let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
                                     card: id,
@@ -3347,6 +3350,7 @@ impl GameState {
                 | Choice::CastAwaken(_)
                 | Choice::CastDisturb(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastFaceDown(_)
                 | Choice::CastFace { .. }
                 | Choice::Cast(_)),
@@ -3567,6 +3571,13 @@ impl GameState {
             }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
+                // CR 702.174a: to the opponent chosen (there is one), kept
+                // by a copy of the spell and by the permanent it becomes.
+                let by = self.objects[spell].controller;
+                let to = self.players_in_game().find(|q| *q != by);
+                if let Some(to) = to {
+                    self.objects[spell].chosen = crate::state::Chosen::Player(to);
+                }
                 self.objects[spell].cast.set_kicked(true);
                 self.flow = self.after_gift(spell);
             }
@@ -4985,6 +4996,18 @@ impl GameState {
         let active = self.active_player;
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            // CR 702.30a: what came under their control since the
+            // beginning of their last upkeep.
+            for i in 0..self.battlefield.len() {
+                let o = &mut self.objects[self.battlefield[i]];
+                if o.controller == active {
+                    let due = o.marks & crate::state::OBJ_ECHO_DUE != 0;
+                    o.marks &= !(crate::state::OBJ_ECHO_DUE | crate::state::OBJ_ECHO_OWED);
+                    if due {
+                        o.marks |= crate::state::OBJ_ECHO_OWED;
+                    }
+                }
+            }
         }
         if self.step == Step::End {
             self.end_steps_this_turn = self.end_steps_this_turn.saturating_add(1);

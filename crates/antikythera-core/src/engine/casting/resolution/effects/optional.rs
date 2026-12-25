@@ -3,7 +3,7 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
+    AbilityDef, CardDest, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
     UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -220,6 +220,21 @@ impl GameState {
             }
             for e in inner {
                 self.apply_effect(ctx, e);
+            }
+            // "You may put it onto the battlefield. If you don't, put it
+            // into your hand.": a card that can't enter wasn't put, as if
+            // the player had declined (CR 118.12, 608.2d).
+            if !ctx.did
+                && matches!(
+                    inner,
+                    [Effect::ReturnToBattlefield { .. }
+                        | Effect::PutCard {
+                            to: CardDest::Battlefield { .. },
+                            ..
+                        }]
+                )
+            {
+                ctx.idle = Idle::No;
             }
         }
     }
@@ -998,7 +1013,8 @@ impl GameState {
                     .collect()
             });
             let mut options = Vec::new();
-            if !sacrificable.is_empty() {
+            // An opponent's effect can't offer it to Sigarda's controller.
+            if !sacrificable.is_empty() && !self.sacrifice_barred(p) {
                 options.push(Choice::Mode(0));
             }
             if discard && !self.player(p).hand.is_empty() {
@@ -1223,6 +1239,11 @@ impl GameState {
                     && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
+                    // "... unless you sacrifice a creature" of an
+                    // opponent's: not with Sigarda, Host of Herons.
+                    && !(a.cost.sacrifice.is_some()
+                        && !a.cost.taps_chosen()
+                        && self.sacrifice_barred(p))
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
             })
             .map(|(i, _)| i)
@@ -1309,9 +1330,11 @@ impl GameState {
                     picks.push(*id);
                 }
             }
+            let together = self.begin_together(picks.len());
             for id in picks {
                 self.sacrifice(id);
             }
+            self.end_together(together);
         }
         // Collect evidence, blight and the like.
         let rest = Cost {

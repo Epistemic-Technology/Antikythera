@@ -12611,6 +12611,11 @@ impl GraveRider {
         Cost {
             life: self.life,
             forage: self.forage,
+            discard: u32::from(self.retrace || self.jump_start),
+            discard_filter: self.retrace.then(|| ObjFilter {
+                types: TypeSet::of([CardType::Land]),
+                ..ObjFilter::default()
+            }),
             exile_cards: (self.exile_others > 0).then(|| {
                 Box::new(GraveExile {
                     n: self.exile_others,
@@ -12627,7 +12632,7 @@ impl GraveRider {
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
-        self.life > 0 || self.forage || self.exile_others > 0
+        self.life > 0 || self.forage || self.exile_others > 0 || self.retrace || self.jump_start
     }
 }
 
@@ -12691,6 +12696,15 @@ pub struct GraveRider {
     /// either place.
     #[serde(default)]
     pub outside: bool,
+    /// The spell is cast by a granted retrace, for a cost of its own
+    /// besides the land card discarded (CR 702.81a, 118.9d: evoke). Only
+    /// recorded on a spell, never written on a card.
+    #[serde(default)]
+    pub retrace: bool,
+    /// Likewise a granted jump-start (CR 702.133a), its card discarded;
+    /// with `exile`.
+    #[serde(default)]
+    pub jump_start: bool,
     /// "from among cards in your graveyard that were milled this turn":
     /// only the cards that arrived this way since the turn began.
     #[serde(default)]
@@ -14746,12 +14760,12 @@ pub enum TriggerSpec {
         library: Option<ObjFilter>,
     },
     /// "Whenever you or a permanent you control becomes the target of a
-    /// spell or ability an opponent controls" (`and_or`, wording only: "you
-    /// and/or at least one permanent you control"): once per spell or
-    /// ability whose controller matches `whose` that targets the controller
-    /// or a permanent they control, however many of them (CR 603.2c). The
-    /// spell or ability is the triggering object, its controller the
-    /// triggering player.
+    /// spell or ability an opponent controls": once for the controller and
+    /// for each permanent they control that a spell or ability whose
+    /// controller matches `whose` targets. `and_or` ("you and/or at least
+    /// one permanent you control"): once per spell or ability, however many
+    /// of them it targets (CR 603.2c). The spell or ability is the
+    /// triggering object, its controller the triggering player.
     YouOrYoursTargeted {
         whose: Who,
         #[serde(default)]

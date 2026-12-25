@@ -902,9 +902,7 @@ impl GameState {
         // it again.
         ctx.did = holds;
         if holds {
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 
@@ -1934,22 +1932,7 @@ impl GameState {
                         && !seen.contains(&(o.def, o.zone))
                         && enchant_host.is_none_or(|h| {
                             h.zip(self.pool.get(o.def).enchant())
-                                .is_some_and(|(h, s)| {
-                                    self.is_legal_attachment(s, h)
-                                        && self.other_aura_ok(s, *id, h)
-                                        // "can't be enchanted by" an Aura
-                                        // of a protected quality (CR
-                                        // 303.4a, 702.16c).
-                                        && !self.characteristics(h).is_some_and(|hc| {
-                                            hc.protected_from(
-                                                &c,
-                                                self.objects[h].controller != p,
-                                                &self.pool,
-                                                false,
-                                                0,
-                                            )
-                                        })
-                                })
+                                .is_some_and(|(h, s)| self.could_enchant(*id, s, h, p))
                         })
                     {
                         seen.push((o.def, o.zone));
@@ -2185,7 +2168,7 @@ impl GameState {
                                 !self.player_shielded_from_aura(q, id, p)
                             }
                             (None, _, _) => true,
-                            (Some(s), Some(h), _) => self.is_legal_attachment(s, h),
+                            (Some(s), Some(h), _) => self.could_enchant(id, s, h, p),
                             (Some(_), _, _) => false,
                         };
                         if !legal {

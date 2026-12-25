@@ -1319,7 +1319,11 @@ impl GameState {
             // Yasharn, Implacable Earth: no life paid nor nonland
             // permanent sacrificed for a mana ability either.
             || (cost.sacrifice == Some(SacCost::This) && self.cost_sac_banned(id))
-            || (cost.life > 0 && self.mana_cost_life_banned())
+            // CR 119.8: nor any by a player whose life total can't change
+            // (Platinum Emperion).
+            || (cost.life > 0
+                && self.payable_ability_life(p, ab)
+                    < i32::try_from(cost.life).unwrap_or(i32::MAX))
         {
             return None;
         }
