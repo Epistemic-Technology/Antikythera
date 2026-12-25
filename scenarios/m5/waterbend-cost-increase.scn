@@ -1,0 +1,111 @@
+# CR 701.67a-b and rulings: "Even if the cost of the spell or ability that
+# waterbend is part of increases or decreases, you still may only tap
+# artifacts or creatures to pay for costs up to the amount of the generic mana
+# in the waterbend cost." Suppression Field: {2} more.
+
+scenario "Flexible Waterbender: an increased cost isn't paid by tapping five" {
+  battlefield A: "Flexible Waterbender", 5 "Memnite", "Suppression Field"
+  illegal turn 1 A: activate "Flexible Waterbender"
+  run_to turn 1 postcombat_main
+  assert pt "Flexible Waterbender" 2 5
+}
+
+scenario "Flexible Waterbender: three by tapping and the increase by mana" {
+  battlefield A: "Flexible Waterbender", 2 "Memnite", 2 "Island", "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  run_to turn 1 begin_combat
+  assert pt "Flexible Waterbender" 5 2
+  assert tapped "Flexible Waterbender"
+  assert tapped all "Memnite"
+  assert tapped all "Island"
+}
+
+scenario "Flexible Waterbender: creatures that make mana pay the increase" {
+  battlefield A: "Flexible Waterbender", 2 "Llanowar Elves", 2 "Memnite", "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  run_to turn 1 begin_combat
+  assert pt "Flexible Waterbender" 5 2
+}
+
+scenario "Geyser Leaper: with the cost raised, only four of it may be tapped for" {
+  battlefield A: "Geyser Leaper", 7 "Ornithopter", "Island"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Geyser Leaper"
+  run_to turn 1 postcombat_main
+  assert untapped "Geyser Leaper"
+}
+
+scenario "Geyser Leaper: four tapped and two Islands pay the raised cost" {
+  battlefield A: "Geyser Leaper", 3 "Ornithopter", 2 "Island"
+  battlefield B: "Suppression Field"
+  library A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geyser Leaper"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Forest"
+  assert tapped "Geyser Leaper"
+  assert tapped all "Ornithopter"
+  assert tapped all "Island"
+}
+
+scenario "Invasion Submersible: exhaust, an increased cost isn't paid by tapping" {
+  battlefield A: "Invasion Submersible", 5 "Memnite", "Island"
+  battlefield B: "Suppression Field"
+  illegal turn 1 A: activate "Invasion Submersible"
+  run_to turn 1 postcombat_main
+  assert is not "Invasion Submersible" creature
+}
+
+scenario "Invasion Submersible: exhaust, the increase paid by mana" {
+  battlefield A: "Invasion Submersible", 2 "Memnite", 2 "Island"
+  battlefield B: "Suppression Field"
+  turn 1 A: activate "Invasion Submersible"
+  run_to turn 1 postcombat_main
+  assert power "Invasion Submersible" 3
+}
+
+scenario "Katara, Water Tribe's Hope: with X, only X may be tapped for" {
+  # {X} and {2} more, X of it by tapping: Katara and three others.
+  battlefield A: "Katara, Water Tribe's Hope", 3 "Ornithopter", 2 "Island"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Katara, Water Tribe's Hope" x 5
+  turn 1 A: activate "Katara, Water Tribe's Hope" x 4
+  run_to turn 1 begin_combat
+  assert pt all "Ornithopter" 4 4
+  assert tapped all "Ornithopter"
+  assert tapped all "Island"
+}
+
+scenario "Katara, Water Tribe's Hope: tapping doesn't pay the increase" {
+  battlefield A: "Katara, Water Tribe's Hope", 6 "Ornithopter", "Island"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Katara, Water Tribe's Hope" x 1
+  run_to turn 1 postcombat_main
+  assert pt "Katara, Water Tribe's Hope" 3 3
+}
+
+scenario "Flexible Waterbender: a reduced cost is less to tap for" {
+  battlefield A: "Flexible Waterbender", "Memnite", "Training Grounds"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  run_to turn 1 begin_combat
+  assert pt "Flexible Waterbender" 5 2
+}
+
+scenario "Heirloom Epic: its creatures do pay for an increase" {
+  # Ruling: "Effects that increase or reduce the activation cost of Heirloom
+  # Epic's ability ... will increase or decrease the total number of creatures
+  # you can tap."
+  battlefield A: "Heirloom Epic", 6 "Memnite", "Suppression Field"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert tapped all "Memnite"
+}

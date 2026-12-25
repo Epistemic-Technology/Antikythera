@@ -1,0 +1,69 @@
+# CR 107.6, 118.3: {Q} means "untap this permanent", and a cost that can't be
+# paid fully can't be paid. Blossombind's ruling: "If the cost of an ability or
+# an additional cost of a spell requires untapping or putting counters on a
+# creature enchanted with Blossombind, that cost can't be paid."
+
+scenario "Safehold Sentry: enchanted with Blossombind it can't pay {Q}" {
+  battlefield A: "Safehold Sentry" tapped, "Blossombind" on "Safehold Sentry", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Safehold Sentry"
+  run_to turn 1 postcombat_main
+  assert tapped "Safehold Sentry"
+  assert pt "Safehold Sentry" 2 2
+}
+
+scenario "Safehold Sentry: without Blossombind it pays {Q}" {
+  battlefield A: "Safehold Sentry" tapped, 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Safehold Sentry"
+  run_to turn 1 postcombat_main
+  assert untapped "Safehold Sentry"
+  assert pt "Safehold Sentry" 2 4
+}
+
+scenario "Pili-Pala: enchanted with Blossombind it makes no mana" {
+  battlefield A: "Pili-Pala" tapped, "Blossombind" on "Pili-Pala", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Pili-Pala"
+  run_to turn 1 postcombat_main
+  assert tapped "Pili-Pala"
+}
+
+scenario "Frozen in Ice: Umbral Mantle's {Q} can't be paid" {
+  # The Mantle, the later of the two, still gives its ability (CR 613.7).
+  battlefield A: "Grizzly Bears" tapped, 3 "Plains", "Frozen in Ice" on "Grizzly Bears", "Umbral Mantle" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Halo Fountain: a creature with Blossombind can't be the one untapped" {
+  battlefield A: "Halo Fountain", "Plains", "Grizzly Bears" tapped, "Blossombind" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Halo Fountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Citizen"
+  assert untapped "Halo Fountain"
+}
+
+scenario "Halo Fountain: nor one of the two" {
+  battlefield A: "Halo Fountain", 2 "Plains", "Hill Giant" tapped, "Grizzly Bears" tapped, "Blossombind" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Halo Fountain" ability 2 sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Halo Fountain: two others are untapped" {
+  battlefield A: "Halo Fountain", 2 "Plains", "Hill Giant" tapped, "Grizzly Bears" tapped, "Memnite" tapped, "Blossombind" on "Grizzly Bears"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Halo Fountain" ability 2 sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert untapped "Memnite"
+  assert tapped "Grizzly Bears"
+  assert hand A contains "Forest"
+}

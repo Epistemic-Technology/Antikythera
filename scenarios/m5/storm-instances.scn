@@ -1,0 +1,52 @@
+# CR 702.40b: "If a spell has multiple instances of storm, each triggers
+# separately." (Prismari's ruling too.) Its own and each given one count.
+
+scenario "Prismari: a spell with storm of its own triggers twice" {
+  battlefield A: "Prismari, the Inspiration", 2 "Mountain"
+  hand A: "Memnite", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: check stack count 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "without Prismari, Grapeshot triggers once" {
+  battlefield A: 2 "Mountain"
+  hand A: "Memnite", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Prismari: two sources giving storm each make a trigger" {
+  battlefield A: "Mirror Gallery", 2 "Prismari, the Inspiration", "Mountain"
+  hand A: "Memnite", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  # The spell and a copy from each instance.
+  assert life B 14
+}
+
+scenario "Ral's emblem and Prismari each give an instance of storm" {
+  battlefield A: "Ral, Crackling Wit" with 10 loyalty, "Prismari, the Inspiration", "Mountain"
+  library A: 3 "Island"
+  hand A: "Memnite", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ral, Crackling Wit" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

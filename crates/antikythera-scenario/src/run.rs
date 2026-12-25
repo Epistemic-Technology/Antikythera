@@ -2616,7 +2616,7 @@ impl Runner {
                 .ok_or_else(|| self.unexpected(d, "no NoCopy option"));
         };
         let st = self.state();
-        let mut named = (0..d.options.len()).filter(|k| match &d.options[*k] {
+        let fits = d.options.iter().enumerate().filter(|(_, c)| match c {
             Choice::CopyOf { obj, def } => {
                 st.pool.get(*def).name == r.name
                     && r.player
@@ -2624,12 +2624,20 @@ impl Runner {
             }
             _ => false,
         });
-        // The options are listed oldest first.
-        let found = if matches!(r.pick, Some(Pick::Newest)) {
-            named.last()
-        } else {
-            named.next()
+        // The state shown is the one before the action: what isn't in it
+        // yet is newer than what is.
+        let age = |c: &Choice| match c {
+            Choice::CopyOf { obj, .. } => st
+                .obj(*obj)
+                .map_or((true, None), |o| (false, Some(o.timestamp))),
+            _ => (true, None),
         };
+        let found = match r.pick {
+            Some(Pick::Newest) => fits.max_by_key(|(_, c)| age(c)),
+            Some(Pick::Oldest) => fits.min_by_key(|(_, c)| age(c)),
+            Some(Pick::Any | Pick::All) | None => fits.into_iter().next(),
+        }
+        .map(|(i, _)| i);
         found.map(idx_u32).ok_or_else(|| Failure {
             line: a.line,
             message: format!(

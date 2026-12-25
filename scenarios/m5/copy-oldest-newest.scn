@@ -1,0 +1,31 @@
+# `copy oldest "X"` and `copy newest "X"` pick by age among several of one
+# name. Phyrexian Metamorph's "it's an artifact in addition to its other types"
+# is part of what a Clone of it copies (CR 707.9a), so the two differ.
+
+scenario "copy newest: the Clone copies the Metamorph" {
+  battlefield A: 8 "Island", "Hill Giant"
+  hand A: "Phyrexian Metamorph", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Metamorph"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Hill Giant"
+  assert is newest A "Hill Giant" artifact
+}
+
+scenario "copy oldest: the Clone copies the card" {
+  battlefield A: 8 "Island", "Hill Giant"
+  hand A: "Phyrexian Metamorph", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Metamorph"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy oldest "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Hill Giant"
+  assert is not newest A "Hill Giant" artifact
+}
