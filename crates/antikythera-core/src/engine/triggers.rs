@@ -5279,6 +5279,19 @@ impl GameState {
             .collect()
     }
 
+    /// Whether the permanent is tapped, or was as it last existed on the
+    /// battlefield (CR 608.2h; the rulings of Howling Mine and Kona).
+    fn last_tapped(&self, id: ObjId) -> Option<bool> {
+        self.objects
+            .get(id)
+            .filter(|o| o.zone == Zone::Battlefield)
+            .or_else(|| {
+                let l = self.lki.get(&id)?;
+                (l.object.zone == Zone::Battlefield).then_some(&l.object)
+            })
+            .map(|o| o.tapped)
+    }
+
     /// An ability's intervening "if", evaluated against the current state.
     fn condition_holds(
         &self,
@@ -5288,14 +5301,8 @@ impl GameState {
         trigger_player: Option<PlayerId>,
     ) -> bool {
         match cond {
-            Condition::SourceUntapped => self
-                .objects
-                .get(source)
-                .is_some_and(|o| o.zone == Zone::Battlefield && !o.tapped),
-            Condition::SourceTapped => self
-                .objects
-                .get(source)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped),
+            Condition::SourceUntapped => self.last_tapped(source) == Some(false),
+            Condition::SourceTapped => self.last_tapped(source) == Some(true),
             Condition::NoCreatures => self.no_creatures(),
             Condition::Kicked => self.was_kicked(source),
             // "Whenever this or another creature you control dies, if it
