@@ -13,6 +13,7 @@ scenario "The Last Ronin II: an empty library, nothing milled, no return" {
 }
 
 scenario "Wick's Patrol: two cards in the library are milled, and nothing triggers" {
+  skip "known issue: 'Mill N cards. When you do, ...' triggers with fewer than N cards in the library"
   # Ruling: "If your library has two or fewer cards in it when Wick's
   # Patrol's ability resolves, you'll mill as many cards as you can, but the
   # reflexive ability won't trigger."

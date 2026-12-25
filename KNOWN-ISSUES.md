@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 116 |
+| 2. Wrong in a specific interaction | 117 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
@@ -291,6 +291,14 @@ touch the most played cards come first.
 
 ### Triggered abilities
 
+- **"Mill N cards. When you do, ..."
+  triggers with fewer than N cards in the library.** The player mills what
+  there is, and the reflexive ability shouldn't trigger (CR 603.12; Wick's
+  Patrol's ruling); it does unless the library is empty. `mill_effect` should
+  clear `ctx.did` when the library holds fewer than N. The scenario "The Last
+  Ronin II: fewer than four cards are milled ..." in
+  `scenarios/agents/audit-D59.scn` expects the wrong result and has to change
+  with it. Also Primal Witchstalker, Yathan Roadwatcher, Kraven's Last Hunt.
 - **"Whenever you activate this creature's outlast ability" knows the
   ability by its text.** `ActivationKind::OutlastThis` matches an ability of
   the source whose text starts "Outlast ", so an outlast ability granted to

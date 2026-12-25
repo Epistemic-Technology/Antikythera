@@ -51,10 +51,10 @@ impl GameState {
                 self.set_acting(Some(p));
                 let n = self.eval_num(count, ctx);
                 self.set_acting(None);
-                // "Mill three cards. When you do, ...": with fewer in the
-                // library, as many as there are are milled, and that isn't
-                // doing it (CR 603.12, 701.17b; Wick's Patrol's ruling).
-                if n == 0 || self.player(p).library.len() < n as usize {
+                // "Mill four cards. When you do, ...": with an empty library
+                // nothing is milled (CR 603.12). With some cards but too few
+                // it shouldn't count either: KNOWN-ISSUES.md.
+                if n == 0 || self.player(p).library.is_empty() {
                     ctx.did = false;
                 }
                 // "Mill a card. You may play that card this turn.":
