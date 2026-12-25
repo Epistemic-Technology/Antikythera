@@ -1,0 +1,67 @@
+# CR 506.5, 509.1b: a creature that can't block alone may be declared as a
+# blocker only with another; the lone block isn't offered.
+
+scenario "Craven Hulk: can't block alone" {
+  battlefield A: "Craven Hulk", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Trained Armodon"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Trained Armodon"
+  illegal turn 2 A: block "Hill Giant" with "Craven Hulk"
+  run_to turn 2 postcombat_main
+  assert life A 14
+}
+
+scenario "Jackal Familiar: a lone block isn't offered" {
+  battlefield A: "Jackal Familiar", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Jackal Familiar"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Bonded Horncrest can't block alone" {
+  battlefield A: "Bonded Horncrest"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Bonded Horncrest"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Loyal Pegasus blocks beside another creature" {
+  battlefield A: "Loyal Pegasus", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Loyal Pegasus"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Two creatures that can't block alone block together" {
+  battlefield A: 2 "Jackal Familiar"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Jackal Familiar"
+  turn 2 A: block "Hill Giant" with "Jackal Familiar"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# So many possible blocks that they are declared one at a time.
+scenario "Jackal Familiar: declared one by one, it blocks with another" {
+  battlefield A: "Jackal Familiar", 5 "Grizzly Bears"
+  battlefield B: 5 "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Hill Giant", "Hill Giant", "Hill Giant", "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Jackal Familiar"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jackal Familiar"
+}

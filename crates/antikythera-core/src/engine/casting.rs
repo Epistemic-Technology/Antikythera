@@ -6380,9 +6380,10 @@ impl GameState {
         }
     }
 
-    /// CR 702.60a: the player may reveal the top N cards (set aside in
-    /// exile while they choose); if they do, each with the source's name may be cast without
-    /// paying its mana cost; the rest go on the bottom in their order.
+    /// CR 702.60a: the player may reveal the top N cards, which stay in the
+    /// library (CR 701.20b); if they do, each with the source's name may be
+    /// cast without paying its mana cost, and the rest go on the bottom in
+    /// the order the player chooses (CR 401.4).
     fn ripple(&mut self, ctx: &EffectCtx) {
         let p = ctx.controller;
         let def = self
@@ -6411,28 +6412,19 @@ impl GameState {
         {
             return;
         }
-        let mut revealed = Vec::new();
-        for _ in 0..n {
-            let Some(top) = self.player(p).library.last().copied() else {
-                break;
-            };
-            revealed.push(self.move_object(top, Zone::Exile, true));
+        let library = &self.player(p).library;
+        let revealed: Vec<ObjId> = library.iter().rev().take(usize::from(n)).copied().collect();
+        for id in &revealed {
+            self.reveal_in_library(*id);
         }
         let mut rest = Vec::new();
         for id in revealed {
-            let same = self
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Exile && self.pool.get(o.def).name == name);
+            let same = self.pool.get(self.objects[id].def).name == name;
             if !(same && self.offer_exile_cast_by(id, AltCast::Free, p)) {
                 rest.push(id);
             }
         }
-        for id in rest {
-            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
-                self.move_object(id, Zone::Library, false);
-            }
-        }
+        self.put_on_bottom_in_order(p, rest);
     }
 
     /// CR 702.110a: the controller may sacrifice a creature; if they do,
@@ -9057,7 +9049,7 @@ impl GameState {
         if !leaving.is_empty() {
             sources = self.without_leaving(&sources, &leaving);
         }
-        if self.objects[spell].alt == AltCast::WebSlinging
+        if self.cast_web_slinging(spell)
             && let Some(c) = sacrifice
         {
             self.tap_returned_for_mana(caster, c, &req, &mut sources);
@@ -15976,9 +15968,16 @@ impl GameState {
         took
     }
 
-    /// Reveal a card where it is in a library (CR 701.20): every player
-    /// knows it until it moves or the library is shuffled
-    /// (`GameObject::revealed`, kept by `determinize`).
+    /// Every player but `p` no longer knows which of `cards` is where in a
+    /// library (`scry_order_top`).
+    pub(in crate::engine) fn known_only_to(&mut self, p: PlayerId, cards: &[ObjId]) {
+        for id in cards {
+            if let Some(o) = self.objects.get_mut(*id) {
+                o.revealed &= 1 << p.index().min(7);
+            }
+        }
+    }
+
     /// `Effect::DigSplit`: the top `count` cards of a library, one to each
     /// pile in turn, then the rest.
     #[allow(clippy::too_many_arguments)]
@@ -16022,6 +16021,12 @@ impl GameState {
             } else {
                 self.objects[*id].revealed |= bits;
             }
+        }
+        // Another player who had seen them no longer knows which one stays
+        // on top once others go to a hand or the bottom.
+        let hides = |d: &SplitDest| matches!(d, SplitDest::Hand | SplitDest::Bottom);
+        if !reveal && left.len() > 1 && piles.iter().chain(&rest).any(hides) {
+            self.known_only_to(ctx.controller, &left);
         }
         // Cards kept on top go back last, so they end up on top.
         let mut on_top: Vec<ObjId> = Vec::new();
@@ -16087,6 +16092,9 @@ impl GameState {
             }
         }
         if let Some(d) = rest {
+            if d == SplitDest::Bottom {
+                left = self.order_for_bottom(ctx.controller, left);
+            }
             for id in std::mem::take(&mut left) {
                 put(self, id, d, &mut on_top);
             }
@@ -16135,6 +16143,9 @@ impl GameState {
         }
     }
 
+    /// Reveal a card where it is in a library (CR 701.20): every player
+    /// knows it until it moves or the library is shuffled
+    /// (`GameObject::revealed`, kept by `determinize`).
     pub(super) fn reveal_in_library(&mut self, id: ObjId) {
         let Some(o) = self.objects.get_mut(id) else {
             return;
@@ -16204,6 +16215,26 @@ impl GameState {
         let mut cards = cards;
         if random {
             rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
+        }
+        if to == CardDest::LibraryBottom && cards.len() > 1 {
+            // Those moved earlier in the resolution are new objects.
+            cards.retain(|c| self.objects.contains_key(*c));
+            // "in any order": their owner's choice (CR 401.4).
+            if !random && let Some(owner) = self.objects.get(cards[0]).map(|o| o.owner) {
+                cards = self.order_for_bottom(owner, cards);
+            }
+            // Nobody else knows which of them is where any more.
+            for id in &cards {
+                if let Some(o) = self.objects.get_mut(*id)
+                    && o.zone == Zone::Library
+                {
+                    o.revealed = if random {
+                        0
+                    } else {
+                        o.revealed & (1 << o.owner.index().min(7))
+                    };
+                }
+            }
         }
         let mut last = None;
         // CR 303.4g, 614.17: a card that can't enter stays where it is.

@@ -1086,6 +1086,12 @@ impl GameState {
                 let down = self.pick_any(me, top.clone(), 5);
                 let up: Vec<ObjId> = top.into_iter().filter(|c| !down.contains(c)).collect();
                 let bit = 1u8 << me.index().min(7);
+                // Nor does the owner know which of them stayed on top.
+                if !down.is_empty() {
+                    for c in &up {
+                        self.objects[*c].revealed &= bit;
+                    }
+                }
                 for c in down {
                     let new = self.move_object(c, Zone::Library, false);
                     if let Some(o) = self.objects.get_mut(new) {
@@ -2521,12 +2527,17 @@ impl GameState {
     }
 
     /// Put `cards` on top of `p`'s library, the first of them uppermost;
-    /// `by` knows them there.
+    /// `by` knows them there, and of two or more nobody else knows which is
+    /// where (CR 401.4).
     fn stack_on_top(&mut self, by: PlayerId, p: PlayerId, cards: Vec<ObjId>) {
         let bit = 1u8 << by.index().min(7);
+        let several = cards.len() > 1;
         for c in cards.into_iter().rev() {
             if !self.objects.contains_key(c) {
                 continue;
+            }
+            if several {
+                self.objects[c].revealed &= bit;
             }
             if self.is_in(c, Zone::Library) {
                 // Reordered, not moved (CR 400.7 doesn't apply).
