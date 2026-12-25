@@ -1,0 +1,6 @@
+card "Isildur's Fateful Strike" {
+  oracle_id a43e98d1-684a-4198-bc7e-877b9f6d5357
+  cost {2}{B}{B}
+  type Legendary Instant
+  spell: destroy target creature; procedure its controller exiles hand down to four
+}

@@ -1,0 +1,6 @@
+card "Planar Birth" {
+  oracle_id 7a9d13b3-3823-463a-acd9-8b7a9d5e121f
+  cost {1}{W}
+  type Sorcery
+  spell: return all basic land card from all graveyards to battlefield tapped under owners control
+}

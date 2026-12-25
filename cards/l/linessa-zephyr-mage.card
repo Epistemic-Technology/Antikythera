@@ -1,0 +1,8 @@
+card "Linessa, Zephyr Mage" {
+  oracle_id 64337db7-a66b-42c5-89fd-c9dfc203c0dd
+  cost {3}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  activated {X}{U}{U}, {T}: return target creature with mana value x to hand
+  label "Grandeur" activated discard other named this card: target player procedure return one of each
+}

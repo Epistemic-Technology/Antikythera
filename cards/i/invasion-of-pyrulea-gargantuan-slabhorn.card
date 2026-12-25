@@ -1,0 +1,16 @@
+card "Invasion of Pyrulea // Gargantuan Slabhorn" {
+  oracle_id 323437f5-cc6c-4579-b591-499476dffb3c
+  layout transform
+  cost {G}{U}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: scry 3 then reveal top card; if it is land or dfc card, draw 1 card
+  face "Gargantuan Slabhorn" {
+    type Creature — Beast
+    pt 4/4
+    color green blue
+    keywords trample
+    ward {2}
+    static other transformed permanent you control: has trample, has ward {2}
+  }
+}

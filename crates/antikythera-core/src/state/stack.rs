@@ -209,6 +209,9 @@ pub enum AltCast {
     /// its mana value rather than paying its mana cost" (Amped Raptor; CR
     /// 118.9, 107.14): X is 0, and that much energy is paid.
     PayEnergy,
+    /// Cast by an effect "by paying {1} rather than paying its mana cost"
+    /// (Jadzi, Oracle of Arcavios; CR 118.9): X is 0, and {1} is paid.
+    PayOne,
     /// Cast for an alternative cost a static ability gives the spells its
     /// controller casts (`SpellGrant::alt`, CR 118.9: "You may pay
     /// {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
@@ -364,6 +367,32 @@ impl CastInfo {
     /// `FROM_BATTLEFIELD`, which only a card in a graveyard is asked about;
     /// a permanent's are set as it enters.
     const ENTERED_LIBRARY: u32 = Self::FROM_BATTLEFIELD;
+
+    /// A card put into a graveyard from a library, and one that was milled
+    /// (CR 701.13a). The bits of a permanent that entered from a graveyard
+    /// or from exile: only a card in a graveyard is asked about these.
+    const FROM_LIBRARY: u32 = Self::ENTERED_GRAVEYARD;
+    const MILLED: u32 = Self::ENTERED_EXILE;
+
+    /// Whether a card in a graveyard was put there from a library.
+    pub const fn from_library(self) -> bool {
+        matches!(self.0 & Self::CAST_MASK, Self::FROM_LIBRARY | Self::MILLED)
+    }
+
+    /// Whether a card in a graveyard was milled.
+    pub const fn milled(self) -> bool {
+        self.0 & Self::CAST_MASK == Self::MILLED
+    }
+
+    /// A card put into a graveyard from a library, by milling or not.
+    pub fn set_from_library(&mut self, milled: bool) {
+        let bits = if milled {
+            Self::MILLED
+        } else {
+            Self::FROM_LIBRARY
+        };
+        self.0 = (self.0 & !Self::CAST_MASK) | bits;
+    }
 
     /// The zone the spell was cast from, `None` if it wasn't cast (a copy,
     /// a permanent put onto the battlefield); zones other than the hand,

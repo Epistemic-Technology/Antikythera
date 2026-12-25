@@ -1,0 +1,8 @@
+card "Wasp, Shrinking Savior" {
+  oracle_id 002cd9b4-efce-429f-82cd-d37352d2e932
+  cost {2}{U}
+  type Legendary Creature — Human Hero
+  pt 1/3
+  keywords flying
+  triggered whenever this attacks: up to 1 target other creature gets -3/-0 until your next turn; then procedure draw per negative power
+}

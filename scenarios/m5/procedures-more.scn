@@ -1,0 +1,1006 @@
+# `procedure ...`: the rest of `card/procedures.rs`.
+
+# CR 101.4; the creature card is judged as it was discarded.
+scenario "Strongarm Tactics: only a creature card discarded saves 4 life" {
+  battlefield A: 2 "Swamp"
+  hand A: "Strongarm Tactics", "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: cast "Strongarm Tactics"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 16
+}
+
+scenario "Scythe Specter: the discarded card's mana value in life" {
+  battlefield A: "Scythe Specter"
+  hand B: "Hill Giant"
+  turn 1 A: attack "Scythe Specter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 12
+}
+
+scenario "Flux: each player replaces what they choose to discard" {
+  battlefield A: 3 "Island"
+  hand A: "Flux", "Shock", "Opt"
+  hand B: "Forest", "Hill Giant"
+  turn 1 A: cast "Flux"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  turn 1 B: choose done
+  run_to turn 1 postcombat_main
+  # One redrawn and one more drawn.
+  assert hand A count 3
+  assert hand A contains "Opt"
+  assert graveyard A contains "Shock"
+  assert hand B count 2
+  assert graveyard B count 0
+}
+
+scenario "Nature's Resurgence: each player counts their own graveyard" {
+  battlefield A: 4 "Forest"
+  hand A: "Nature's Resurgence"
+  graveyard A: "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant", "Serra Angel", "Forest"
+  turn 1 A: cast "Nature's Resurgence"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 2
+}
+
+scenario "Breakthrough: X cards are kept out of the whole hand" {
+  battlefield A: 2 "Island"
+  hand A: "Breakthrough", "Shock"
+  library A: "Forest", "Opt", "Swamp", "Hill Giant", "Plains"
+  turn 1 A: cast "Breakthrough" x 1
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+  assert graveyard A count 5
+}
+
+scenario "Dream Cache: both on the bottom" {
+  battlefield A: 3 "Island"
+  hand A: "Dream Cache", "Shock"
+  library A: "Forest", "Opt", "Swamp", "Hill Giant", "Plains"
+  turn 1 A: cast "Dream Cache"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Forest"
+  turn 1 A: decline "Dream Cache"
+  run_to turn 3 precombat_main
+  assert hand A count 3
+  assert hand A contains "Hill Giant"
+  assert hand A lacks "Shock"
+}
+
+scenario "Dream Cache: both on top, the first chosen uppermost" {
+  battlefield A: 3 "Island"
+  hand A: "Dream Cache", "Shock"
+  library A: "Forest", "Opt", "Swamp", "Hill Giant", "Plains"
+  turn 1 A: cast "Dream Cache"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Forest"
+  turn 1 A: accept "Dream Cache"
+  run_to turn 3 precombat_main
+  assert hand A count 3
+  assert hand A contains "Shock"
+  assert hand A lacks "Forest"
+}
+
+# CR 701.23c: five cards of no stated quality must be found. Half of 15,
+# rounded up, is 8.
+scenario "Doomsday: library and graveyard become five cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Doomsday"
+  life A 15
+  graveyard A: "Shock"
+  library A: "Forest", "Opt", "Island", "Hill Giant", "Plains", "Mountain", "Swamp"
+  turn 1 A: cast "Doomsday"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+  assert exile A count 3
+  assert graveyard A count 1
+  assert graveyard A contains "Doomsday"
+  assert life A 7
+  run_to turn 3 precombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "Gaea's Balance: a land card of each basic land type, a dual filling one" {
+  battlefield A: 6 "Forest", 3 "Forest"
+  hand A: "Gaea's Balance"
+  library A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Forest", "Shock"
+  turn 1 A: cast "Gaea's Balance"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Swamp"
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains 5 "Forest"
+  assert library A count 2
+}
+
+scenario "Rites of Spring: as many basics as cards discarded" {
+  battlefield A: 2 "Forest"
+  hand A: "Rites of Spring", "Shock", "Opt"
+  library A: "Plains", "Island", "Swamp", "Shock"
+  turn 1 A: cast "Rites of Spring"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Island"
+  assert hand A contains "Swamp"
+}
+
+scenario "Last Rites: a nonland card for each card discarded" {
+  battlefield A: 3 "Swamp"
+  hand A: "Last Rites", "Forest", "Island"
+  hand B: "Shock", "Opt", "Hill Giant", "Mountain"
+  turn 1 A: cast "Last Rites" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand B contains "Opt"
+  assert hand B contains "Mountain"
+}
+
+scenario "Eye of Yawgmoth: one of as many cards as the sacrificed creature's power, the rest exiled" {
+  battlefield A: "Eye of Yawgmoth", 3 "Swamp", "Hill Giant"
+  library A: "Forest", "Opt", "Island", "Shock"
+  turn 1 A: activate "Eye of Yawgmoth"
+  turn 1 A: choose "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Opt"
+  assert exile A count 2
+  assert library A count 1
+}
+
+scenario "Harper Recruiter: at most one card of each class" {
+  battlefield A: "Harper Recruiter"
+  library A: "Fugitive Wizard", "Fugitive Wizard", "Elvish Warrior", "Grizzly Bears", "Shock"
+  turn 1 A: attack "Harper Recruiter"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Fugitive Wizard"
+  assert hand A contains "Elvish Warrior"
+  assert library A count 3
+}
+
+scenario "Bounty of Skemfar: a land onto the battlefield tapped and an Elf to hand" {
+  battlefield A: 3 "Forest"
+  hand A: "Bounty of Skemfar"
+  library A: "Llanowar Elves", "Island", "Elvish Warrior", "Swamp", "Shock", "Opt", "Plains"
+  turn 1 A: cast "Bounty of Skemfar"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert hand A count 1
+  assert hand A contains "Elvish Warrior"
+  assert library A count 5
+}
+
+scenario "Wakanda Forever!: one permanent enters indestructible, another goes to hand" {
+  battlefield A: 6 "Forest"
+  hand A: "Wakanda Forever!"
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Opt", "Island", "Swamp", "Plains"
+  turn 1 A: cast "Wakanda Forever!"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" indestructible 1
+  assert has "Hill Giant" indestructible
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 5
+  assert library A count 1
+}
+
+scenario "Manabond: every land card in hand, then the rest is discarded" {
+  battlefield A: "Manabond"
+  hand A: "Forest", "Island", "Shock"
+  turn 1 end A: accept "Manabond"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+  assert hand A count 0
+  assert graveyard A count 1
+}
+
+scenario "Manabond: declined, the hand stays" {
+  battlefield A: "Manabond"
+  hand A: "Forest", "Shock"
+  turn 1 end A: decline "Manabond"
+  run_to turn 1 cleanup
+  assert hand A count 2
+}
+
+scenario "Grindstone: again while the two share a color; colorless cards share none" {
+  battlefield A: "Grindstone", 3 "Forest"
+  library B: "Shock", "Hill Giant", "Opt", "Divination", "Forest", "Forest", "Shock", "Shock"
+  turn 1 A: activate "Grindstone" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 6
+  assert library B count 2
+}
+
+scenario "Helm of Obedience: the first creature card ends it and is yours" {
+  battlefield A: "Helm of Obedience", 4 "Forest"
+  library B: "Shock", "Hill Giant", "Opt", "Divination"
+  turn 1 A: activate "Helm of Obedience" x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Helm of Obedience"
+  assert graveyard B count 1
+  assert library B count 2
+}
+
+scenario "Helm of Obedience: X cards without a creature leave it" {
+  battlefield A: "Helm of Obedience", 2 "Forest"
+  library B: "Shock", "Opt", "Hill Giant"
+  turn 1 A: activate "Helm of Obedience" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Helm of Obedience"
+  assert graveyard B count 2
+}
+
+# Only a player who shuffled in a nontoken creature reveals.
+scenario "Collision of Realms: a creature for whoever lost one" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Collision of Realms"
+  library A: "Serra Angel"
+  library B: 3 "Forest"
+  turn 1 A: cast "Collision of Realms"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Serra Angel"
+  assert library B count 4
+}
+
+scenario "Decree of Annihilation: enchantments and libraries are left" {
+  battlefield A: 10 "Mountain", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Mind Stone", "Forest"
+  hand A: "Decree of Annihilation", "Shock"
+  hand B: "Opt"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Decree of Annihilation"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 1
+  assert battlefield B count 0
+  assert hand A count 0
+  assert hand B count 0
+  assert exile B count 5
+  assert exile A count 11
+}
+
+scenario "Infernal Caretaker: Zombie cards of every graveyard to their owners" {
+  battlefield A: 4 "Swamp"
+  battlefield A: "Infernal Caretaker"
+  graveyard A: "Walking Corpse", "Grizzly Bears"
+  graveyard B: "Walking Corpse"
+  hand A: "Infernal Caretaker"
+  battlefield A: 3 "Swamp"
+  turn 1 A: cast "Infernal Caretaker" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Infernal Caretaker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Walking Corpse"
+  assert hand B contains "Walking Corpse"
+  assert graveyard A count 1
+}
+
+scenario "Saprazzan Bailiff: exiles relics from every graveyard as it enters" {
+  battlefield A: 5 "Island"
+  hand A: "Saprazzan Bailiff"
+  graveyard A: "Mind Stone", "Shock"
+  graveyard B: "Glorious Anthem"
+  turn 1 A: cast "Saprazzan Bailiff"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mind Stone"
+  assert exile B contains "Glorious Anthem"
+  assert graveyard A count 1
+}
+
+scenario "Saprazzan Bailiff: returns relics from every graveyard as it leaves" {
+  battlefield A: "Saprazzan Bailiff", "Mountain"
+  hand A: "Shock"
+  graveyard A: "Mind Stone"
+  graveyard B: "Glorious Anthem", "Opt"
+  turn 1 A: cast "Shock" targeting "Saprazzan Bailiff"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Stone"
+  assert hand B contains "Glorious Anthem"
+  assert graveyard B count 1
+}
+
+scenario "Indentured Djinn: the other player picks how many" {
+  battlefield A: 3 "Island"
+  hand A: "Indentured Djinn"
+  turn 1 A: cast "Indentured Djinn"
+  answer B: x 2
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand A count 0
+}
+
+scenario "Mind Extraction: every card of the sacrificed creature's colors" {
+  battlefield A: 3 "Swamp", "Hill Giant"
+  hand A: "Mind Extraction"
+  hand B: "Shock", "Opt", "Lightning Helix", "Mountain"
+  turn 1 A: cast "Mind Extraction" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand B contains "Opt"
+  assert hand B contains "Mountain"
+}
+
+scenario "Abandon Hope: X of your choice" {
+  battlefield A: 4 "Swamp"
+  hand A: "Abandon Hope", "Forest", "Island"
+  hand B: "Shock", "Opt", "Hill Giant"
+  turn 1 A: cast "Abandon Hope" x 2 targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 1
+  assert hand B contains "Opt"
+}
+
+scenario "Discordant Dirge: up to its verse counters, as it last existed" {
+  battlefield A: "Swamp", "Discordant Dirge" with 2 verse
+  hand B: "Shock", "Opt", "Hill Giant"
+  turn 1 upkeep A: decline "Discordant Dirge"
+  turn 1 A: activate "Discordant Dirge" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Opt"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand B contains "Hill Giant"
+}
+
+# CR 404.2: the last card put there is on top.
+scenario "Guiding Spirit: only a creature card on top of the graveyard" {
+  battlefield A: "Guiding Spirit"
+  graveyard A: "Shock", "Hill Giant"
+  library A: 3 "Forest"
+  graveyard B: "Hill Giant", "Shock"
+  turn 1 A: activate "Guiding Spirit" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+  assert library A count 4
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Bison Whistle: a creature card may be taken, anything else buried" {
+  battlefield A: "Bison Whistle", "Forest"
+  library A: "Hill Giant", "Shock", "Opt"
+  turn 1 A: activate "Bison Whistle"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A count 0
+}
+
+scenario "Bison Whistle: a noncreature card into the graveyard" {
+  battlefield A: "Bison Whistle", "Forest"
+  library A: "Shock", "Opt"
+  turn 1 A: activate "Bison Whistle"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Shock"
+}
+
+scenario "Smelting Vat: two artifacts within the sacrificed one's mana value" {
+  battlefield A: "Smelting Vat", "Forest", "Hedron Archive"
+  library A: "Mind Stone", "Sol Ring", "Mind Stone", "Ornithopter", "Shock", "Opt", "Forest", "Forest", "Island"
+  turn 1 A: activate "Smelting Vat"
+  turn 1 A: choose "Mind Stone"
+  turn 1 A: choose "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mind Stone"
+  assert battlefield A lacks "Ornithopter"
+  assert library A count 7
+}
+
+scenario "Denying Wind: up to seven cards of their library" {
+  battlefield A: 9 "Island"
+  hand A: "Denying Wind"
+  library B: 5 "Forest", "Shock", "Opt"
+  turn 1 A: cast "Denying Wind" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+  assert library B count 5
+}
+
+scenario "Tombfire: only cards with flashback" {
+  battlefield A: "Swamp"
+  hand A: "Tombfire"
+  graveyard B: "Firebolt", "Shock", "Think Twice"
+  turn 1 A: cast "Tombfire" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+  assert graveyard B count 1
+  assert graveyard B contains "Shock"
+}
+
+scenario "Pack Hunt: three more of the target's name" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pack Hunt"
+  library A: 4 "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Pack Hunt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert library A count 2
+}
+
+scenario "Verdant Succession: its controller replaces the creature that died" {
+  battlefield A: "Verdant Succession", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  library B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert library B count 1
+}
+
+scenario "Captain Kirk, Boldly Going: a basic land card, from the graveyard without a shuffle" {
+  battlefield A: "Captain Kirk, Boldly Going"
+  graveyard A: "Forest"
+  library A: "Shock", "Opt"
+  turn 1 A: attack "Captain Kirk, Boldly Going"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert library A count 2
+}
+
+scenario "Wasp, Shrinking Savior: a card for each creature with power below 0" {
+  battlefield A: "Wasp, Shrinking Savior"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  turn 1 A: attack "Wasp, Shrinking Savior"
+  turn 1 A: trigger "Wasp, Shrinking Savior" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" -1
+  assert hand A count 1
+}
+
+scenario "Corpse Augur: cards and life for the target's creature cards" {
+  battlefield A: "Corpse Augur", "Mountain"
+  hand A: "Shock"
+  graveyard B: "Hill Giant", "Grizzly Bears", "Opt"
+  turn 1 A: cast "Shock" targeting "Corpse Augur"
+  turn 1 A: trigger "Corpse Augur" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 18
+}
+
+scenario "Ransack: some on the bottom, the rest on top in the caster's order" {
+  battlefield A: 4 "Island"
+  hand A: "Ransack"
+  library B: "Forest", "Shock", "Opt", "Hill Giant", "Plains", "Swamp"
+  turn 1 A: cast "Ransack" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  turn 1 A: choose "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+  assert library B count 5
+}
+
+scenario "Ashnod's Cylix: that player keeps one on top" {
+  battlefield A: "Ashnod's Cylix", 3 "Island"
+  library B: "Forest", "Shock", "Opt", "Hill Giant"
+  turn 1 A: activate "Ashnod's Cylix" targeting player B
+  turn 1 B: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+}
+
+scenario "Druidic Ritual: one creature card and one land card" {
+  battlefield A: 3 "Forest"
+  hand A: "Druidic Ritual"
+  library A: "Hill Giant", "Island", "Shock", "Forest"
+  turn 1 A: cast "Druidic Ritual"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Island"
+}
+
+scenario "Realm Seekers: counts every hand" {
+  battlefield A: 6 "Forest"
+  hand A: "Realm Seekers", "Shock"
+  hand B: 2 "Opt"
+  turn 1 A: cast "Realm Seekers"
+  run_to turn 1 postcombat_main
+  assert counters "Realm Seekers" +1/+1 3
+}
+
+# Total 13 or less; the second card would be the last asked for.
+scenario "Dance with Calamity: spells exiled within 13 are cast free" {
+  battlefield A: 8 "Mountain"
+  hand A: "Dance with Calamity"
+  library A: 3 "Hill Giant"
+  turn 1 A: cast "Dance with Calamity"
+  answer A: yes
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert library A count 1
+}
+
+scenario "Dance with Calamity: past 13 nothing is cast" {
+  battlefield A: 8 "Mountain"
+  hand A: "Dance with Calamity"
+  library A: 4 "Hill Giant"
+  turn 1 A: cast "Dance with Calamity"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert exile A count 4
+}
+
+# Lesser than the spell that set it off; the others go back underneath.
+scenario "Codie, Vociferous Codex: a lesser instant or sorcery may be cast free" {
+  battlefield A: "Codie, Vociferous Codex", 4 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Divination", "Hill Giant", "Shock", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Codie, Vociferous Codex"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 0
+  assert hand A count 2
+  assert library A count 4
+}
+
+scenario "Codie, Vociferous Codex: you can't cast permanent spells" {
+  battlefield A: "Codie, Vociferous Codex", 4 "Mountain"
+  hand A: "Hill Giant", "Shock"
+  turn 1 A: check can_cast "Shock"
+  illegal turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Chandra, Heart of Fire: red instants from graveyard and library, and six red mana" {
+  battlefield A: "Chandra, Heart of Fire" with 9 loyalty
+  graveyard A: "Shock", "Opt"
+  library A: "Lightning Bolt", "Hill Giant", "Forest"
+  turn 1 A: activate "Chandra, Heart of Fire" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert library A count 2
+  assert graveyard A contains "Opt"
+}
+
+scenario "Conspiracy Theorist: one of the discarded nonland cards may be cast" {
+  battlefield A: "Conspiracy Theorist", 2 "Mountain"
+  hand A: "Shock"
+  library A: 3 "Forest"
+  turn 1 A: attack "Conspiracy Theorist"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert hand A contains "Forest"
+}
+
+scenario "Conspiracy Theorist: a land card discarded doesn't trigger it" {
+  battlefield A: "Conspiracy Theorist", "Mountain"
+  hand A: "Forest"
+  library A: 3 "Shock"
+  turn 1 A: attack "Conspiracy Theorist"
+  run_to turn 1 end
+  assert exile A count 0
+  assert graveyard A contains "Forest"
+}
+
+scenario "Grimoire Thief: every spell with an exiled card's name" {
+  battlefield A: "Grimoire Thief", "Island"
+  battlefield B: 3 "Mountain"
+  library B: "Lightning Bolt", "Forest", "Forest", "Hill Giant"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 A: attack "Grimoire Thief"
+  turn 1 combat_damage A: check exile B count 3
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 postcombat_main A: activate "Grimoire Thief" in response to "Shock"
+  run_to turn 1 end
+  assert life A 18
+  assert face_up "Forest"
+}
+
+scenario "Kynaios and Tiro of Meletis: a land from hand, or a card for an opponent" {
+  battlefield A: "Kynaios and Tiro of Meletis"
+  hand A: "Forest"
+  hand B: "Shock"
+  turn 1 end A: choose "Forest"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Forest"
+  assert hand A count 1
+  assert hand B count 2
+}
+
+scenario "Grenzo, Dungeon Warden: the bottom card enters if its power is no greater" {
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Mountain"
+  library A: "Shock", "Opt", "Grizzly Bears"
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Grenzo, Dungeon Warden: a greater power stays in the graveyard" {
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Mountain"
+  library A: "Shock", "Opt", "Hill Giant"
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+# The number put on the bottom, not the number looked at.
+scenario "The Temporal Anchor: as many cards as went to the bottom, playable in your turn" {
+  battlefield A: "The Temporal Anchor", "Mountain"
+  library A: "Shock", "Opt", "Swamp", "Hill Giant", "Forest"
+  turn 1 upkeep A: scry "Shock"
+  turn 1 precombat_main A: check exile A count 1
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert life B 18
+}
+
+scenario "Arbiter of the Ideal: the card enters as an enchantment too" {
+  battlefield A: "Arbiter of the Ideal" tapped
+  library A: "Hill Giant", "Shock"
+  turn 1 upkeep A: accept "Arbiter of the Ideal"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" manifestation 1
+}
+
+# Two triggers read the one card drawn; only one matches.
+scenario "Keranos, God of Storms: a land drawn first draws another card" {
+  battlefield A: "Keranos, God of Storms"
+  library A: "Forest", "Shock", "Shock"
+  turn 1 end A: wait
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life B 20
+}
+
+scenario "Keranos, God of Storms: a nonland card drawn first deals 3 damage" {
+  battlefield A: "Keranos, God of Storms"
+  library A: "Shock", "Forest", "Shock"
+  turn 3 draw A: trigger "Keranos, God of Storms" targeting player B
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert life B 17
+}
+
+# Not "on each of your turns": an opponent's turn has a first card too.
+scenario "Rowen: a basic land card, once each turn" {
+  battlefield A: "Rowen", 3 "Island"
+  hand A: "Opt"
+  library A: "Forest", "Island", "Island", "Island", "Shock", "Shock"
+  turn 2 A: cast "Opt"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+# CR 601.2h: sacrificed to pay for a spell with emerge.
+scenario "Foul Emissary: a Horror when it is sacrificed for emerge" {
+  battlefield A: "Foul Emissary", 7 "Island"
+  hand A: "Wretched Gryff"
+  library A: 3 "Forest"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Foul Emissary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert battlefield A contains "Eldrazi Horror"
+}
+
+scenario "Foul Emissary: dying another way makes no Horror" {
+  battlefield A: "Foul Emissary", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Foul Emissary"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Eldrazi Horror"
+}
+
+scenario "Grinning Totem: the card found may be played" {
+  battlefield A: "Grinning Totem", 3 "Mountain"
+  library B: "Shock", "Forest", "Hill Giant"
+  turn 1 A: activate "Grinning Totem" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library B count 2
+}
+
+scenario "Grinning Totem: unplayed, it goes to its owner's graveyard at your next upkeep" {
+  battlefield A: "Grinning Totem", 2 "Island"
+  library B: "Shock", "Forest", "Hill Giant", "Forest"
+  library A: 3 "Forest"
+  turn 1 A: activate "Grinning Totem" targeting player B
+  turn 1 A: choose "Shock"
+  run_to turn 2 end
+  assert exile B count 1
+  run_to turn 3 precombat_main
+  assert exile B count 0
+  assert graveyard B contains "Shock"
+}
+
+scenario "Dutiful Knowledge Seeker: a card put into a library from another zone" {
+  battlefield A: "Dutiful Knowledge Seeker", 3 "Island"
+  graveyard B: "Shock"
+  turn 1 A: activate "Dutiful Knowledge Seeker" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert counters "Dutiful Knowledge Seeker" +1/+1 1
+}
+
+scenario "Anje Falkenrath: untaps for a card with madness only" {
+  battlefield A: "Anje Falkenrath"
+  hand A: "Fiery Temper", "Shock"
+  library A: 5 "Forest"
+  turn 1 A: activate "Anje Falkenrath" discarding "Shock"
+  turn 1 A: wait
+  turn 1 A: check tapped "Anje Falkenrath"
+  run_to turn 1 postcombat_main
+  assert tapped "Anje Falkenrath"
+}
+
+scenario "Anje Falkenrath: a card with madness untaps it" {
+  battlefield A: "Anje Falkenrath"
+  hand A: "Fiery Temper"
+  library A: 5 "Forest"
+  turn 1 A: activate "Anje Falkenrath" discarding "Fiery Temper"
+  run_to turn 1 postcombat_main
+  assert untapped "Anje Falkenrath"
+}
+
+scenario "Voracious Bibliophile: a card for each target" {
+  battlefield A: "Voracious Bibliophile", 6 "Mountain"
+  hand A: "Shock", "Divination"
+  library A: 5 "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Wan Shi Tong, All-Knowing: the owner's choice, then two Spirits for the card put back" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Wan Shi Tong, All-Knowing"
+  library B: "Forest", "Shock"
+  turn 1 A: cast "Wan Shi Tong, All-Knowing"
+  turn 1 A: trigger "Wan Shi Tong, All-Knowing" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert library B count 3
+}
+
+# A token isn't a card (CR 111.1).
+scenario "Wan Shi Tong, All-Knowing: a token put into a library makes no Spirit" {
+  battlefield A: 5 "Island"
+  battlefield B: "Clue"
+  hand A: "Wan Shi Tong, All-Knowing"
+  turn 1 A: cast "Wan Shi Tong, All-Knowing"
+  turn 1 A: trigger "Wan Shi Tong, All-Knowing" targeting "Clue"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Clue"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "Currency Converter: a land card back into the graveyard makes a Treasure" {
+  battlefield A: "Currency Converter", 2 "Island"
+  hand A: "Forest"
+  library A: "Island", 4 "Swamp"
+  turn 1 A: activate "Currency Converter" ability 1
+  turn 1 precombat_main A: discard "Forest"
+  turn 1 A: accept "Currency Converter"
+  run_to turn 3 precombat_main
+  assert exile A contains "Forest"
+  turn 3 A: activate "Currency Converter" ability 2
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Treasure"
+}
+
+# CR 104.3h: "You can't lose the game" stops losing at 0 life.
+scenario "Lich's Mastery: you don't lose at 0 life or less" {
+  battlefield A: "Lich's Mastery", 4 "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  life A 1
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life A -1
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "Tinybones, Trinket Thief: an opponent's discard draws a card at end of turn" {
+  battlefield A: "Tinybones, Trinket Thief", 2 "Swamp"
+  hand A: "Mind Rot", "Swamp"
+  hand B: 2 "Forest"
+  turn 1 A: play "Swamp"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 cleanup
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Tinybones, Trinket Thief: only opponents with no cards in hand lose 10 life" {
+  battlefield A: "Tinybones, Trinket Thief", 6 "Swamp"
+  hand A: "Swamp"
+  turn 1 A: activate "Tinybones, Trinket Thief"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert life A 20
+}
+
+scenario "Chandra, Heart of Fire: three cards to play this turn" {
+  battlefield A: "Chandra, Heart of Fire", "Mountain"
+  hand A: "Opt"
+  library A: "Shock", "Forest", "Island", "Swamp"
+  turn 1 A: activate "Chandra, Heart of Fire" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Opt"
+  assert exile A count 2
+}
+
+scenario "Intellect Devourer: the exiled card may be played while it remains" {
+  battlefield A: 6 "Swamp"
+  hand A: "Intellect Devourer"
+  hand B: "Shock"
+  turn 1 A: cast "Intellect Devourer"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Intellect Devourer: leaving, it gives the card back" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 2 "Swamp"
+  hand A: "Intellect Devourer", "Murder"
+  hand B: "Shock"
+  turn 1 A: cast "Intellect Devourer"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  turn 3 A: cast "Murder" targeting "Intellect Devourer"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Shock"
+}
+
+scenario "Spell Crumple: both spells to the bottoms of their owners' libraries" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Shock"
+  hand B: "Spell Crumple"
+  library A: "Forest"
+  library B: "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Spell Crumple" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A count 0
+  assert graveyard B count 0
+  assert library A count 2
+  assert library B count 2
+}
+
+# The reveal doesn't depend on what the card is (CR 701.20a).
+scenario "Rowen: a card that isn't a basic land is revealed too" {
+  battlefield A: "Rowen"
+  library A: "Hill Giant", "Shock", "Forest"
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert known B "Hill Giant"
+}
+
+scenario "Keranos, God of Storms: the card is known to the opponent" {
+  battlefield A: "Keranos, God of Storms"
+  library A: "Forest", "Shock", "Opt"
+  run_to turn 3 precombat_main
+  assert known B "Forest"
+  assert unknown B "Shock"
+}
+
+scenario "Niv-Mizzet Reborn: the cards taken were revealed" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Niv-Mizzet Reborn"
+  library A: "Lightning Helix", 9 "Forest"
+  turn 1 A: cast "Niv-Mizzet Reborn"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Helix"
+  assert known B "Lightning Helix"
+}
+
+# CR 701.23a: having looked, the library is shuffled whatever is found.
+scenario "Captain Kirk, Boldly Going: declining the graveyard card searches the library" {
+  battlefield A: "Captain Kirk, Boldly Going"
+  graveyard A: "Forest"
+  library A: "Shock", "Island"
+  turn 1 A: attack "Captain Kirk, Boldly Going"
+  turn 1 A: choose decline
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert graveyard A contains "Forest"
+}
+
+# CR 709.4a: the exiled card has both halves' names.
+scenario "Grimoire Thief: a split card's halves are its names" {
+  battlefield A: "Grimoire Thief", "Island"
+  battlefield B: 2 "Mountain"
+  library B: "Fire // Ice", "Forest", "Forest", "Hill Giant"
+  hand B: "Fire // Ice"
+  turn 1 A: attack "Grimoire Thief"
+  turn 1 postcombat_main B: cast "Fire" targeting player A dividing 2
+  turn 1 postcombat_main A: activate "Grimoire Thief" in response to "Fire"
+  run_to turn 1 end
+  assert life A 20
+}
+
+# "greater than each other creature's power": a tie draws nothing, and it is
+# the entering creature's controller who draws.
+scenario "Selvala, Heart of the Wilds: only a creature stronger than every other draws a card" {
+  battlefield A: "Selvala, Heart of the Wilds", 5 "Mountain"
+  hand A: "Raging Goblin", "Hill Giant"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Selvala, Heart of the Wilds: a tie draws nothing; another player's creature draws for them" {
+  battlefield A: "Selvala, Heart of the Wilds", "Hill Giant"
+  battlefield B: 10 "Mountain"
+  hand A:
+  hand B: "Hill Giant", "Shivan Dragon"
+  library B: "Forest", "Island"
+  turn 2 B: cast "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check hand B count 2
+  turn 2 B: cast "Shivan Dragon"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert hand B count 2
+}

@@ -142,9 +142,36 @@ impl GameState {
             // "You control" filters read the controller.
             self.cbump();
             self.emit(Event::ControlChanged { obj: id, from, to });
+            // "for as long as you control this Saga" has ended, even if
+            // control comes back (CR 611.2b; The Great Synthesis).
+            if !self.player(from).no_max_hand_while.is_empty() {
+                self.player_mut(from).no_max_hand_while.retain(|s| *s != id);
+            }
             if !self.linked_exiles.is_empty() {
                 self.grant_exile_looks(id, to);
             }
+        }
+    }
+
+    /// `id` is about to leave the battlefield: what it was blocking and
+    /// blocked by, for effects that ask once it has gone (CR 608.2h).
+    pub(super) fn note_combat_left(&mut self, id: ObjId) {
+        let Some(c) = self.combat.as_mut() else {
+            return;
+        };
+        let blockers = c.attacker(id).map(|a| a.blockers.clone());
+        let blocked: SmallVec<[ObjId; 4]> = c
+            .attackers
+            .iter()
+            .filter(|a| a.blockers.contains(&id))
+            .map(|a| a.id)
+            .collect();
+        if blockers.is_some() || !blocked.is_empty() {
+            c.gone.push(crate::state::GoneFromCombat {
+                id,
+                blockers: blockers.unwrap_or_default(),
+                blocked,
+            });
         }
     }
 

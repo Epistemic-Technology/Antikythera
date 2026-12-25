@@ -1,0 +1,8 @@
+card "Guiding Spirit" {
+  oracle_id c474b52f-2f50-416e-b6c2-07043c7b339d
+  cost {1}{W}{U}
+  type Creature — Angel Spirit
+  pt 1/2
+  keywords flying
+  activated {T}: target player procedure top graveyard creature to library
+}

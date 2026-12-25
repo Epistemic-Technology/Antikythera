@@ -1,0 +1,10 @@
+card "Lich's Mastery" {
+  oracle_id 785c306c-471c-4699-8ab2-43c253d569cf
+  cost {3}{B}{B}{B}
+  type Legendary Enchantment
+  keywords hexproof
+  you can't lose the game only
+  triggered whenever you gain life: draw that much cards
+  triggered whenever you lose life: procedure exile per life lost
+  triggered when this leaves the battlefield: you lose game
+}

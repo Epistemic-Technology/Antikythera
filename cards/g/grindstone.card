@@ -1,0 +1,6 @@
+card "Grindstone" {
+  oracle_id 97560adc-814e-450c-9ca7-f9364e910a0b
+  cost {1}
+  type Artifact
+  activated {3}, {T}: target player procedure mill two repeat on color
+}

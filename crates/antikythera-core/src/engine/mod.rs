@@ -822,6 +822,7 @@ impl GameState {
                     flashback_in_graveyard: 0,
                     max_hand_size: 7,
                     no_max_hand_until: 0,
+                    no_max_hand_while: Vec::new(),
                     first_spell: None,
                     drew_from_empty_library: false,
                     lost: None,
@@ -975,6 +976,8 @@ impl GameState {
             damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
+            entered_at_once: Vec::new(),
+            worlds_at_once: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,
@@ -1246,12 +1249,13 @@ impl GameState {
                         };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
-                        // library looked at (Planetarium of Wan Shi Tong).
+                        // library looked at (Planetarium of Wan Shi Tong), or
+                        // outside the game (Spawnsire of Ulamog).
                         if self.objects.get(card).is_some_and(|o| {
                             matches!(
                                 o.zone,
                                 Zone::Exile | Zone::Hand | Zone::Graveyard | Zone::Library
-                            )
+                            ) || o.zone == Zone::Command && self.player(p).outside.contains(&card)
                         }) && !self.cast_forbidden(p)
                         {
                             // CR 712.11a: cast transformed, back face up.
@@ -1280,6 +1284,15 @@ impl GameState {
                                 }
                                 to_hand(self);
                                 continue;
+                            }
+                            // CR 400.11a: a card cast from outside the game
+                            // leaves the sideboard.
+                            if self.objects[card].zone == Zone::Command {
+                                let ps = self.player_mut(p);
+                                if let Some(i) = ps.outside.iter().position(|c| *c == card) {
+                                    ps.outside.remove(i);
+                                    ps.sideboard.remove(i);
+                                }
                             }
                             // An Adventure or Omen chosen for it (CR 715.3).
                             let adventure = face.is_some()
@@ -2873,7 +2886,7 @@ impl GameState {
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker)
+                        .damage_divisions(attacker, &assigned)
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -4485,6 +4498,7 @@ impl GameState {
         // "you may play a land ... from your graveyard" (Muldrotha):
         // its land is used, unless "You may play lands from your
         // graveyard." allows it.
+        let mut gains = None;
         if from == Zone::Graveyard
             && self.pool.card_grants
             && self.player_static_sources > 0
@@ -4494,7 +4508,7 @@ impl GameState {
             // "Once during each of your turns, you may play a
             // permanent card ... from your graveyard" (The
             // Holodeck): that permission is used.
-            self.use_grave_land_once(player, id);
+            gains = self.use_grave_land_once(player, id);
         }
         // CR 400.11a: a land played from outside the game leaves
         // the sideboard (The Holodeck).
@@ -4514,6 +4528,18 @@ impl GameState {
                 ..replace::Enter::default()
             },
         );
+        // "If you do, it gains ..." (Serra Paragon).
+        if let Some((src, a)) = gains {
+            self.spell_grants.push((
+                id,
+                crate::card::KeywordSet::NONE,
+                src,
+                player,
+                true,
+                Some(a),
+            ));
+            self.apply_spell_grants(id, new);
+        }
         self.land_played(player, new, from);
     }
 
@@ -4898,9 +4924,9 @@ impl GameState {
                 o.controller != active
                     && o.tapped
                     && self.characteristics(*id).is_some_and(|c| {
-                        c.has(Keyword::UntapsDuringOthers)
-                            && !c.has(Keyword::DoesntUntap)
-                            && !(no_creatures && c.is_creature())
+                        // "Doesn't untap during its controller's untap
+                        // step" (Meekstone) isn't about this one.
+                        c.has(Keyword::UntapsDuringOthers) && !(no_creatures && c.is_creature())
                     })
             })
             .collect();
@@ -5183,6 +5209,11 @@ impl GameState {
         // "... until your next turn", Deep Space Scan).
         if self.player(p).max_hand_size == usize::MAX
             || self.player(p).turns_begun < self.player(p).no_max_hand_until
+            || self.player(p).no_max_hand_while.iter().any(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            })
         {
             return usize::MAX;
         }

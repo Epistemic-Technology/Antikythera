@@ -1,0 +1,6 @@
+card "Last Rites" {
+  oracle_id 3196e1f4-7f94-4eb6-ae2b-ed11ba392552
+  cost {2}{B}
+  type Sorcery
+  spell: target player procedure discard any strip hand
+}

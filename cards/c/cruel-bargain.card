@@ -1,0 +1,6 @@
+card "Cruel Bargain" {
+  oracle_id dcf105c1-d37b-4e92-a420-9872a2187764
+  cost {B}{B}{B}
+  type Sorcery
+  spell: draw 4 cards; you lose half life
+}

@@ -1,0 +1,8 @@
+card "Glacial Chasm" {
+  oracle_id 73e7a2ad-d11c-4867-b97d-f971809da778
+  type Land
+  cumulative upkeep pay 2 life
+  triggered when this enters: sacrifice 1 land chosen
+  static creature you control: has can't attack
+  replace damage to you: prevent
+}

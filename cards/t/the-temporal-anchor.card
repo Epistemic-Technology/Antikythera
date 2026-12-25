@@ -1,0 +1,8 @@
+card "The Temporal Anchor" {
+  oracle_id 168f2fbb-8cf7-43e0-8bb6-5e4cc3c1e363
+  cost {3}{U}{U}{U}
+  type Legendary Artifact
+  triggered at beginning of your upkeep: scry 2
+  triggered whenever you scry one or more to bottom: procedure exile that many from bottom
+  play exiled your turn lands and spells
+}

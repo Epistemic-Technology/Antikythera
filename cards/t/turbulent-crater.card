@@ -1,0 +1,5 @@
+card "Turbulent Crater" {
+  oracle_id e86a0b64-fe4a-4ea8-99e8-35860dbac765
+  type Land — Swamp Mountain
+  enters tapped unless your opponents control 8 land
+}

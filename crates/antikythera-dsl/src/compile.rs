@@ -229,6 +229,7 @@ pub fn add_card(
             chose_target: None,
             created_tokens: false,
             after_tap_choice: false,
+            eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
             station: None,
@@ -337,6 +338,7 @@ pub fn add_card(
             unknown_subtype: None,
             created_tokens: false,
             after_tap_choice: false,
+            eot_first: false,
             choice_names: Vec::new(),
         };
         let from = c.pool.ability_count();
@@ -360,6 +362,7 @@ pub fn add_card(
                 chose_target: None,
                 created_tokens: false,
                 after_tap_choice: false,
+                eot_first: false,
                 choice_names: Vec::new(),
                 scavenge: None,
                 station: None,
@@ -408,6 +411,7 @@ pub fn add_card(
         chose_target: None,
         created_tokens: false,
         after_tap_choice: false,
+        eot_first: false,
         choice_names: Vec::new(),
         scavenge: None,
         station: None,
@@ -528,6 +532,7 @@ fn add_stages(
             chose_target: None,
             created_tokens: false,
             after_tap_choice: false,
+            eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
             station: None,
@@ -659,6 +664,9 @@ struct Compiler<'a> {
     /// Inside the "if you do" after "you may tap any number of ..."
     /// (Urge to Feed): `each of them` is the permanents tapped.
     after_tap_choice: bool,
+    /// The sentence being compiled starts "Until end of turn,": a rule in it
+    /// is a quoted ability ("creatures you control gain '...'").
+    eot_first: bool,
     /// The words of the card's named choice (`CardDef::choice_names`).
     choice_names: Vec<String>,
     /// Scavenge's count (the card's power), once added to the counts.
@@ -4295,6 +4303,9 @@ impl Compiler<'_> {
                     n: *n,
                 }),
             ),
+            StaticCond::OpponentDiscardedThisTurn => {
+                StaticCondition::happened(TurnEvent::Discarded, TurnWho::Opponent)
+            }
             StaticCond::PlayerDiscardedThisTurn => StaticCondition::Or(
                 Box::new(StaticCondition::happened(
                     TurnEvent::Discarded,
@@ -4973,6 +4984,7 @@ impl Compiler<'_> {
             StaticCond::EverExiledWith(n) => StaticCondition::EverExiledWith(*n),
             StaticCond::ExiledWithAny => StaticCondition::ExiledWith(1),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
+            StaticCond::ManaValuesExiledWith(n) => StaticCondition::ManaValuesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
             // (`Modification::ExiledKeywords`).
             StaticCond::ExiledWithShareType
@@ -6377,6 +6389,7 @@ impl Compiler<'_> {
             // power." (Luminate Primordial): "that player" is the opponent.
             let outer_per_opponent =
                 std::mem::replace(&mut self.tmap.per_opponent, s.per_opponent && !s.per_player);
+            let outer_eot_first = std::mem::replace(&mut self.eot_first, s.eot_first);
             for (i, e) in s.effects.iter().enumerate() {
                 // "exile it at end of combat, then return it to the
                 // battlefield transformed under your control" (Conqueror's
@@ -6451,6 +6464,7 @@ impl Compiler<'_> {
             }
             self.tmap.that_player = None;
             self.tmap.per_opponent = outer_per_opponent;
+            self.eot_first = outer_eot_first;
             // "Each player reveals the top card of their library, loses
             // life equal to that card's mana value, then puts it into
             // their hand." (Duskmantle Seer): each player does the whole
@@ -8214,6 +8228,10 @@ impl Compiler<'_> {
                 among: _,
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
+                // The sideboard's cards become objects as the game begins.
+                if more.from == antikythera_core::card::CastFreeFrom::Outside {
+                    self.pool.outside_play = true;
+                }
                 out.push(CoreEffect::CastFree {
                     what: what.map(r),
                     filter,
@@ -8408,6 +8426,7 @@ impl Compiler<'_> {
             // the reflexive ability goes in the flip's branch (CR 603.12),
             // the flip being the last effect so far or the last of an "if
             // you do" just before.
+            Effect::EachPlayerReturns(e) => self.effect(e, out)?,
             Effect::WhenExiledReturns(reflexive) => {
                 let mut tmp = Vec::new();
                 self.effect(reflexive, &mut tmp)?;
@@ -8753,6 +8772,7 @@ impl Compiler<'_> {
                         | antikythera_core::card::SearchTo::Graveyard
                         | antikythera_core::card::SearchTo::Exile
                         | antikythera_core::card::SearchTo::ExileFaceDown
+                        | antikythera_core::card::SearchTo::Library
                 ) || who.is_some()
                     || *may
                     || *reveal
@@ -8787,6 +8807,7 @@ impl Compiler<'_> {
             Effect::Search {
                 filter,
                 count,
+                up_to,
                 to,
                 reveal,
                 who,
@@ -8839,10 +8860,21 @@ impl Compiler<'_> {
                             && *to == antikythera_core::card::SearchTo::BattlefieldAndHand
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
+                        up_to: false,
                     })
                 });
+                let filter = self.filter(filter);
+                // "Up to three cards": of no stated quality, so the search
+                // itself has to say that fewer may be found (CR 701.23d).
+                let more = if *up_to && filter == antikythera_core::card::ObjFilter::default() {
+                    let mut m = more.unwrap_or_default();
+                    m.up_to = true;
+                    Some(m)
+                } else {
+                    more
+                };
                 out.push(CoreEffect::Search {
-                    filter: self.filter(filter),
+                    filter,
                     count: *count,
                     to: *to,
                     who: who.map_or(CoreRecipient::You, r),
@@ -8951,6 +8983,9 @@ impl Compiler<'_> {
             Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
                 filter: self.filter(f),
             }),
+            Effect::NoMaxHandSizeWhileControlled => {
+                out.push(CoreEffect::NoMaxHandSizeWhileControlled);
+            }
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,
@@ -9122,6 +9157,7 @@ impl Compiler<'_> {
                     let grant = CoreEffect::GrantAbility {
                         ability: id,
                         to: r(*to),
+                        rule: false,
                     };
                     out.push(if *indefinite {
                         CoreEffect::Lasting {
@@ -11539,6 +11575,10 @@ impl Compiler<'_> {
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
             Effect::ThreePilesRandomSacrifice => out.push(CoreEffect::ThreePilesRandomSacrifice),
             Effect::RollAgain => out.push(CoreEffect::RollAgain),
+            Effect::Procedure { what, who } => out.push(CoreEffect::Procedure {
+                what: *what,
+                who: r(*who),
+            }),
             Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
                 count: *count,
                 life: *life,
@@ -11721,6 +11761,7 @@ impl Compiler<'_> {
                     out.push(CoreEffect::GrantAbility {
                         ability: id,
                         to: r(*to),
+                        rule: false,
                     });
                 }
             }
@@ -11835,10 +11876,12 @@ impl Compiler<'_> {
                         "a player gains only protection or \"spells you cast have flash\"; other abilities granted to a player do nothing",
                     );
                 }
+                let rule = matches!(def, AbilityDef::BlockRule(_)) && !self.eot_first;
                 let id = self.pool.register_ability(def);
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
                     to: r(*to),
+                    rule,
                 });
             }
             // The loss first, then each grant: later timestamps in layer 6
@@ -11874,6 +11917,7 @@ impl Compiler<'_> {
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
                         to: r(*to),
+                        rule: false,
                     });
                 }
                 if *indefinite {
@@ -12478,6 +12522,10 @@ impl Compiler<'_> {
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::LandToGraveyardByOpponent => TriggerSpec::LandToGraveyardByOpponent,
+            Trigger::RevealsFirstDraw { filter, yours } => TriggerSpec::RevealsFirstDraw {
+                filter: self.filter(filter),
+                yours: *yours,
+            },
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -12622,6 +12670,10 @@ impl Compiler<'_> {
             },
             Trigger::ScriesOrSurveils => TriggerSpec::ScriesOrSurveils,
             Trigger::Scries => TriggerSpec::Scries,
+            Trigger::DiscardsMadness => TriggerSpec::DiscardsMadness,
+            Trigger::CastsTargeting => TriggerSpec::CastsTargeting,
+            Trigger::SacrificedCastingEmerge => TriggerSpec::SacrificedCastingEmerge,
+            Trigger::ScriesToBottom => TriggerSpec::ScriesToBottom,
             Trigger::SourceDealsDamage {
                 from, to, combat, ..
             } => TriggerSpec::SourceDealsDamage {
@@ -12675,6 +12727,7 @@ impl Compiler<'_> {
                 library: library.as_ref().map(|f| self.filter(f)),
             },
             Trigger::CardsToExile => TriggerSpec::CardsToExile,
+            Trigger::CardsToLibrary => TriggerSpec::CardsToLibrary,
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
@@ -13282,6 +13335,7 @@ impl Compiler<'_> {
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
                         to: CoreRecipient::Target(0),
+                        rule: false,
                     });
                 }
             }
@@ -16022,6 +16076,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     crate::ast::Granted::JumpStart if !hand => GrantedWay::JumpStart,
                     crate::ast::Granted::BeamMeUp if !hand => GrantedWay::BeamMeUp,
                     crate::ast::Granted::Cast(r) if !hand => GrantedWay::Cast(r.clone()),
+                    crate::ast::Granted::CastGains(r, a) if !hand => {
+                        let def = self.granted_ability(a)?;
+                        let mut r = r.clone();
+                        r.gains = Some(self.pool.register_ability(def));
+                        GrantedWay::Cast(r)
+                    }
                     crate::ast::Granted::Ability(a) => {
                         let def = self.ability(a)?;
                         match &def {
@@ -16098,10 +16158,10 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 owned: *owned,
                 look: *look,
                 more: antikythera_core::card::PlayExiledMore {
-                    spend: if more.any_type {
-                        antikythera_core::card::SpendAs::AnyType
-                    } else if more.any_color {
+                    spend: if more.any_color {
                         antikythera_core::card::SpendAs::AnyColor
+                    } else if more.any_type {
+                        antikythera_core::card::SpendAs::AnyType
                     } else {
                         antikythera_core::card::SpendAs::Normal
                     },

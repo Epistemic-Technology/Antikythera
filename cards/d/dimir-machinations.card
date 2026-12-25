@@ -1,0 +1,7 @@
+card "Dimir Machinations" {
+  oracle_id cab67380-4e1a-4210-a98b-d2a21022b4b7
+  cost {2}{B}
+  type Sorcery
+  spell: target player procedure their top three exile any
+  transmute {1}{B}{B}
+}

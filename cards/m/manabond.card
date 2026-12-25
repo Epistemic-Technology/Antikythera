@@ -1,0 +1,6 @@
+card "Manabond" {
+  oracle_id 482006a0-bb2a-4533-891b-2195da5e0f01
+  cost {G}
+  type Enchantment
+  triggered at beginning of your end step: procedure hand lands then discard
+}

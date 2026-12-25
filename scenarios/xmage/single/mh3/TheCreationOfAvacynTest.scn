@@ -1,0 +1,108 @@
+# Converted from XMage's cards/single/mh3/TheCreationOfAvacynTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheCreationOfAvacynTest.test_Creature_PutIntoPlay" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Avacyn, Angel of Hope", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  target A: "Avacyn, Angel of Hope"
+  answer A: yes
+  run_through turn 5 begin_combat
+  assert life A 12
+  assert battlefield A contains 1 "Avacyn, Angel of Hope"
+}
+
+scenario "TheCreationOfAvacynTest.test_Creature_DontPutIntoPlay" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Avacyn, Angel of Hope", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  target A: "Avacyn, Angel of Hope"
+  answer A: no
+  run_through turn 5 begin_combat
+  assert life A 12
+  assert battlefield A lacks "Avacyn, Angel of Hope"
+  assert hand A contains 1 "Avacyn, Angel of Hope"
+}
+
+scenario "TheCreationOfAvacynTest.test_NotCreature" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Helvault", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  target A: "Helvault"
+  run_through turn 5 begin_combat
+  assert life A 20
+  assert hand A contains 1 "Helvault"
+}
+
+scenario "TheCreationOfAvacynTest.test_StrionicResonator_DoubleCreature" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  lenient targets
+  battlefield A: "Strionic Resonator"
+  battlefield A: 5 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Griselbrand", "Avacyn, Angel of Hope", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate "Strionic Resonator" targeting auto
+  target A: "Avacyn, Angel of Hope"
+  target A: "Griselbrand"
+  answer A: yes
+  run_through turn 5 begin_combat
+  assert life A 4
+  assert battlefield A contains 1 "Avacyn, Angel of Hope"
+  assert battlefield A contains 1 "Griselbrand"
+}
+
+scenario "TheCreationOfAvacynTest.test_StrionicResonator_CreatureAndPermanent" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  lenient targets
+  battlefield A: "Strionic Resonator"
+  battlefield A: 5 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Helvault", "Avacyn, Angel of Hope", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate "Strionic Resonator" targeting auto
+  target A: "Avacyn, Angel of Hope"
+  target A: "Helvault"
+  answer A: yes
+  run_through turn 5 begin_combat
+  assert life A 9
+  assert battlefield A contains 1 "Avacyn, Angel of Hope"
+  assert battlefield A contains 1 "Helvault"
+}
+
+scenario "TheCreationOfAvacynTest.test_StrionicResonator_CreatureAndSpell" {
+  # from cards/single/mh3/TheCreationOfAvacynTest.java
+  lenient targets
+  battlefield A: "Strionic Resonator"
+  battlefield A: 5 "Swamp"
+  hand A: "The Creation of Avacyn"
+  library A: "Lightning Bolt", "Avacyn, Angel of Hope", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Creation of Avacyn" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: activate "Strionic Resonator" targeting auto
+  target A: "Avacyn, Angel of Hope"
+  target A: "Lightning Bolt"
+  answer A: yes
+  run_through turn 5 begin_combat
+  assert life A 11
+  assert battlefield A contains 1 "Avacyn, Angel of Hope"
+  assert hand A contains 1 "Lightning Bolt"
+}

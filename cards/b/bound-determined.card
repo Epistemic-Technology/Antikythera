@@ -1,0 +1,17 @@
+card "Bound // Determined" {
+  oracle_id df39fbee-6ddc-4733-a32e-cdaf369ecccf
+  layout split
+  face "Bound" {
+    cost {3}{B}{G}
+    type Instant
+    spell: you sacrifice 1 creature; procedure return per sacrificed color; procedure exile this card
+  }
+  face "Determined" {
+    cost {G}{U}
+    type Instant
+    spell {
+      procedure other spells uncounterable
+      draw 1 card
+    }
+  }
+}

@@ -1,0 +1,8 @@
+card "Pyre Zombie" {
+  oracle_id accb82be-4f90-4d9a-bafd-f8de3622b3a3
+  cost {1}{B}{R}
+  type Creature — Zombie
+  pt 2/1
+  triggered from graveyard at beginning of your upkeep step if in graveyard: you may pay {1}{B}{B}; if you do, return this to hand
+  activated {1}{R}{R}, sacrifice this: deal 2 damage to any target
+}

@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/acr/TheAesirEscapeValhallaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TheAesirEscapeValhallaTest.test_SimplePlay" {
+  # from cards/single/acr/TheAesirEscapeValhallaTest.java
+  hand A: "The Aesir Escape Valhalla"
+  graveyard A: "Gigantosaurus"
+  battlefield A: "Memnite"
+  battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Aesir Escape Valhalla" any_cost targeting auto
+  answer A: "Gigantosaurus"
+  turn 1 postcombat_main A: check life A 25
+  turn 1 postcombat_main A: check exile A contains 1 "Gigantosaurus"
+  target A: "Memnite"
+  turn 3 postcombat_main A: check counters A "Memnite" +1/+1 5
+  run_through turn 5 postcombat_main
+  assert hand A contains 1 "Gigantosaurus"
+  assert hand A contains 1 "The Aesir Escape Valhalla"
+  assert exile A lacks "Gigantosaurus"
+  assert exile A lacks "The Aesir Escape Valhalla"
+}

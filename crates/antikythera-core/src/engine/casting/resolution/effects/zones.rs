@@ -21,6 +21,7 @@ impl GameState {
         what: Recipient,
     ) {
         if what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+            ctx.nothing_done();
             return;
         }
         let ts = self.recipients(ctx, what);
@@ -87,6 +88,7 @@ impl GameState {
                 let o = &self.objects[id];
                 if o.zone == Zone::Stack && o.cast.copy() {
                     self.remove_from_game(id);
+                    returned += 1;
                     continue;
                 }
                 let to =
@@ -101,6 +103,11 @@ impl GameState {
             }
         }
         self.end_together(together);
+        // "You may return this to its owner's hand. If you do, ..." with
+        // it already gone (CR 608.2c).
+        if returned == 0 {
+            ctx.nothing_done();
+        }
         // "Return all cards exiled with Asmodeus to their owner's
         // hand and you lose that much life.": outside a triggered
         // ability, "that much" is the number returned.
@@ -734,7 +741,7 @@ impl GameState {
         // return her ..." (Liliana, Heretical Healer) with her gone: "if
         // you do" sees nothing done, and the return doesn't find her.
         if what == Recipient::Source && ctx.source_left && ts.is_empty() {
-            ctx.did = false;
+            ctx.nothing_done();
             return;
         }
         let mut any = false;
@@ -788,23 +795,28 @@ impl GameState {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
                 any = true;
+                // "Exile it, then return up to two target ... cards from
+                // your graveyard" (Celestial Gatekeeper) with itself among
+                // the targets: the card in exile isn't the card targeted
+                // (its ruling, CR 400.7).
+                if what == Recipient::Source {
+                    for (i, t) in ctx.targets.iter().enumerate() {
+                        if *t == Target::Object(id)
+                            && let Some(l) = ctx.legal.get_mut(i)
+                        {
+                            *l = false;
+                        }
+                    }
+                }
             }
         }
         self.end_together(together);
-        // "you may exile it. If you do, ..." (CR 608.2c) with it already
-        // gone from where it was (CR 400.7), or "Exile up to one target
-        // ... If you do, ..." (Thief of Existence) with no target chosen:
-        // nothing was exiled.
-        if !any
-            && matches!(
-                what,
-                Recipient::Source
-                    | Recipient::TriggeringObject
-                    | Recipient::Target(_)
-                    | Recipient::Targets(..)
-            )
-        {
-            ctx.did = false;
+        // "You may exile it. If you do, ..." (Arena Rector) with the card
+        // gone from the graveyard, or "exile up to one target ... If you
+        // do, ..." (Thief of Existence) with no target: nothing was exiled
+        // (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
     }
 
@@ -920,6 +932,7 @@ impl GameState {
                 // ability has done since.
                 || (ctx.source_left && self.recipients(ctx, *what).is_empty()))
         {
+            ctx.nothing_done();
             return;
         }
         // CR 303.4f: "attached to that creature": the host must
@@ -985,6 +998,7 @@ impl GameState {
         // permanents they became are the group (CR 400.7).
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
+        let mut any = false;
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1114,9 +1128,15 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
+            any = true;
             if group {
                 entered.push(new);
             }
+        }
+        // "You may return target Equipment card ... to the battlefield. If
+        // you do, ...": nothing was returned (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
         if group && let Some(log) = self.this_way.as_mut() {
             log.group = entered;

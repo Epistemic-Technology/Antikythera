@@ -1,0 +1,83 @@
+# "... If you do, ..." after an instruction that did nothing: the permanent or
+# card it names had already gone, or was tapped already (CR 608.2c, 400.7,
+# 701.21a, 701.26a).
+
+scenario "Mystery Key destroyed in response draws nothing" {
+  battlefield A: "Grizzly Bears", "Mystery Key" on "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage B: cast "Disenchant" targeting "Mystery Key"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mystery Key"
+  assert hand A count 0
+}
+
+scenario "Mystery Key sacrificed draws three cards" {
+  battlefield A: "Grizzly Bears", "Mystery Key" on "Grizzly Bears"
+  library A: "Forest", "Island", "Swamp", "Plains"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mystery Key"
+  assert hand A count 3
+}
+
+scenario "Arena Rector cremated in response finds nothing" {
+  battlefield A: "Arena Rector"
+  battlefield B: 4 "Swamp"
+  hand B: "Murder", "Cremate"
+  library A: "Shock", "Jace Beleren", "Forest"
+  turn 1 B: cast "Murder" targeting "Arena Rector"
+  turn 1 B: cast "Cremate" targeting "Arena Rector" in response to trigger "Arena Rector"
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert battlefield A lacks "Jace Beleren"
+}
+
+scenario "Academy Rector cremated in response finds nothing" {
+  battlefield A: "Academy Rector"
+  battlefield B: 4 "Swamp"
+  hand B: "Murder", "Cremate"
+  library A: "Shock", "Glorious Anthem", "Forest"
+  turn 1 B: cast "Murder" targeting "Academy Rector"
+  turn 1 B: cast "Cremate" targeting "Academy Rector" in response to trigger "Academy Rector"
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert battlefield A lacks "Glorious Anthem"
+}
+
+scenario "Arena Rector exiled finds a planeswalker" {
+  battlefield A: "Arena Rector"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Shock", "Jace Beleren", "Forest"
+  turn 1 B: cast "Murder" targeting "Arena Rector"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Arena Rector"
+  assert battlefield A contains "Jace Beleren"
+}
+
+scenario "Gitaxian Anatomist destroyed in response isn't tapped, so nothing proliferates" {
+  battlefield A: 4 "Island", "Grizzly Bears" with 1 +1/+1
+  battlefield B: 3 "Swamp"
+  hand A: "Gitaxian Anatomist"
+  hand B: "Murder"
+  turn 1 A: cast "Gitaxian Anatomist"
+  turn 1 B: cast "Murder" targeting "Gitaxian Anatomist" in response to trigger "Gitaxian Anatomist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gitaxian Anatomist"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Sphinx-Bone Wand destroyed in response deals no damage" {
+  battlefield A: "Sphinx-Bone Wand" with 2 charge, "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Shock"
+  hand B: "Disenchant"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Sphinx-Bone Wand" targeting player B
+  turn 1 B: cast "Disenchant" targeting "Sphinx-Bone Wand" in response to trigger "Sphinx-Bone Wand"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sphinx-Bone Wand"
+  assert life B 18
+}

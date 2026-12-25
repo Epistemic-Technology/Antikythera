@@ -1,0 +1,6 @@
+card "Eye of Yawgmoth" {
+  oracle_id e0af613a-05ba-438d-ba74-3f6a9958576c
+  cost {3}
+  type Artifact
+  activated {3}, {T}, sacrifice creature: procedure reveal sacrificed power keep one
+}

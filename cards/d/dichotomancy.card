@@ -1,0 +1,7 @@
+card "Dichotomancy" {
+  oracle_id 6d23f074-d84c-429b-9322-adc731f54a5b
+  cost {7}{U}{U}
+  type Sorcery
+  spell: target opponent procedure search same names as their tapped
+  suspend 3 {1}{U}{U}
+}

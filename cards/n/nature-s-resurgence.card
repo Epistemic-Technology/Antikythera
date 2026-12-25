@@ -1,0 +1,6 @@
+card "Nature's Resurgence" {
+  oracle_id 276f49ee-7cf3-4a4d-9b14-74aedcbef69f
+  cost {2}{G}{G}
+  type Sorcery
+  spell: procedure each draws per creature card in graveyard
+}
