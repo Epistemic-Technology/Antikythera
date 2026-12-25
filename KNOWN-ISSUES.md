@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 115 |
+| 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 153 |
+| 6. Card-language traps | 151 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
