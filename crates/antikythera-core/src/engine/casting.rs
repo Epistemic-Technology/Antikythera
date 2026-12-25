@@ -12242,7 +12242,7 @@ impl GameState {
             }
             // CR 506.2: the active player is the attacking player.
             Recipient::AttackingPlayer => out.push(Target::Player(self.active_player)),
-            Recipient::DefendingPlayer => {
+            Recipient::DefendingPlayer | Recipient::DefendingPlayerOnly => {
                 // CR 508.5: the player attacked, or the controller of the
                 // planeswalker (the protector of the battle) attacked.
                 out.push(Target::Player(
