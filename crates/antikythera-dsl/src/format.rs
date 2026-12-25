@@ -9464,6 +9464,10 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         g.status.put_there_this_turn = false;
         g.put_there_anywhere = false;
         g.status.from_battlefield = false;
+        // `... in a graveyard milled this turn` (Tato Farmer).
+        if std::mem::take(&mut g.status.milled) {
+            return format!("{} milled this turn", graveyard_target(&g, who, graveyards));
+        }
         let anywhere = if f.put_there_anywhere {
             " from anywhere"
         } else if f.status.from_battlefield {
@@ -14390,6 +14394,15 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Or(a, b) => format!("either {} else {}", static_cond(a), static_cond(b)),
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "didn't attack this turn".to_string()
+        }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::CreaturesAttacked,
+                    n: 1,
+                }) =>
+        {
+            "no creatures attacked this turn".to_string()
         }
         StaticCond::Not(a) if **a == StaticCond::ExertedThisTurn => {
             "not exerted this turn".to_string()
