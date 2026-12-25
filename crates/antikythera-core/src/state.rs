@@ -12442,8 +12442,20 @@ impl GameState {
                     } else {
                         filter
                     };
+                    let was = source;
                     let source = source.map(|s| self.current_object(s).unwrap_or(s));
-                    let f = self.source_filter(filter, source, x);
+                    // "with mana value equal to the number of coin counters
+                    // on this artifact" (Wishing Well): counted on the
+                    // source as it last existed, not on its card (CR
+                    // 608.2b).
+                    let counted = if filter.status.bound.is_some()
+                        && was.is_some_and(|s| self.lki.contains_key(&s))
+                    {
+                        was
+                    } else {
+                        source
+                    };
+                    let f = self.source_filter(filter, counted, x);
                     return obj.zone == Zone::Graveyard
                         && whose
                         && f.matches(id, obj.owner, &c, source, None)
