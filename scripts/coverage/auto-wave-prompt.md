@@ -28,9 +28,9 @@ next; never stop while there is budget, time and anything uncovered.
   launched at the costs above.
 - Be finished by @DEADLINE@: the session is ended then. Stop launching
   75 minutes before it and use the rest for integration and the report.
-  Keep one build agent running the whole time until then, and the
-  agents that don't build (card batches, scenario testers) beside it:
-  when the build agent reports, merge it and start the next.
+  Keep build agents waiting on both build slots (see "Running it")
+  until then, and the agents that don't build (card batches, auditors)
+  beside them: when a build agent reports, merge it and start the next.
 
 ## The work, in this order of preference
 
@@ -59,9 +59,14 @@ Opus-only wave; its lists, notes and scripts are in
    alongside the Opus agents: Modern and the Arena pool have almost
    none, Legacy has a couple of thousand. Up to ten card agents at
    once, against the frozen binaries, each in its own draft directory.
-4. **Bug agents (Opus)** on `ENGINE BUG:` and `MEANING:` lines and on
-   `KNOWN-ISSUES.md` sections 1, 2 and 6, whenever there is a list worth
-   one.
+4. **Deep audits and bug agents (Opus).** An auditor takes 40 cards that
+   see play, checks Oracle text and rulings against the scenarios, writes
+   the missing scenarios and reports the faults; it builds nothing
+   (`deep-audit.md` and `deep-audit2.md` in
+   `~/.local/state/coverage-wave/wave-2026-12-25/`). Audits are the
+   cheapest way to find engine faults. Bug agents take the audits'
+   faults, `ENGINE BUG:` and `MEANING:` lines, and `KNOWN-ISSUES.md`
+   sections 1, 2 and 6, whenever there is a list worth one.
 5. If all of that is exhausted and budget remains, widen: Vintage,
    Commander-legal cards, scenarios for corpus cards that have none
    (`aky-cards coverage --scenarios`), a sweep-fault agent on a debug
@@ -71,38 +76,52 @@ Opus-only wave; its lists, notes and scripts are in
 
 - Every Agent call names its `model`: `sonnet` for card batches, `opus`
   for everything else. Tell each Opus agent its token limit.
-- **One cargo job at a time, across this repo, its worktrees and every
-  agent** (`@REPO@/CLAUDE.md`, in the main checkout; read it first and
-  pass its path to every agent).
-  Six build agents at once ran the machine out of memory on 2026-12-17
-  and stopped the session. So: one build agent at a time, in its own
-  worktree; you build nothing while it runs; every agent checks
-  `pgrep -a cargo` before each cargo command and waits if one is
-  running. Agents that only run the frozen binaries (card batches,
-  scenario testers) never start cargo and may run beside the build
-  agent, up to ten. This is the machine's limit, not a budget limit.
+- **Every cargo command, full gate and full corpus run goes through the
+  two-slot lock**, yours included: `xcargo <args>` and `xrun <command>`,
+  which also wait while free memory is under 9 GB. Copy them from
+  `~/.local/state/coverage-wave/wave-2026-12-25/` to this wave's state
+  directory, change the directory they name, and give every agent the
+  path. Six unguarded build agents ran the machine out of memory on
+  2026-12-17 and stopped the session. `@REPO@/CLAUDE.md` (read it first
+  and pass its path to every agent) says one cargo job at a time; two,
+  through the lock only, has been on trial since 2026-12-21. Agents that
+  only run the frozen binaries (card batches, auditors) never start
+  cargo and may run beside the build agents, up to ten. This is the
+  machine's limit, not a budget limit.
+- Each agent creates and names its own worktree by absolute path (`git
+  worktree add @REPO@/.claude/worktrees/NAME -b NAME @BRANCH@`) and is
+  told never to work in the directory it started in, which is yours.
+  Each keeps its scratch files in a directory of its own under the
+  wave's state directory, not in the session scratchpad, which all
+  agents share.
+- CI tests the debug profile, so every build agent's finish checks
+  include `xcargo test -p antikythera-scenario --test cache_equivalence`
+  (debug), beside the gate, the corpus, the tests and clippy.
 - Have each build agent merge `@BRANCH@` into its branch before its
   final full test run, so the tree it tested is the one you merge. Then
-  merge it into `@BRANCH@` as it reports: if `@BRANCH@` hasn't moved
-  since (`git merge-base --is-ancestor @BRANCH@ <branch>`), its checks
-  stand and you merge without building; otherwise build, gate and run
-  the scenarios yourself before starting the next build agent. Resolve
+  merge it into `@BRANCH@` as it reports, one branch at a time: if
+  `@BRANCH@` hasn't moved since (`git merge-base --is-ancestor @BRANCH@
+  <branch>`), its checks stand and you merge without building; otherwise
+  build, gate and run the scenarios on the merged tree before it lands.
+  Feature groups all append to `card/procedures.rs` and
+  `effects/procedures.rs`: take both sides, then look for a form added
+  twice or a parser branch that shadows another's. Resolve
   conflicts yourself and keep going; where two branches disagree, pick
   one and note it. If a branch cannot be made to build or gate within
   about twenty minutes, leave it unmerged, list it in the report and
   move on.
-- With one build agent at a time, card batches and testers carry much
-  of the spend: keep them running. Testers write scenarios for real
-  Modern decks against the frozen binary and report faults, which become
-  the next bug agent's list (`scenarios/modern/` holds their scenarios;
-  `faults-open.scn` the failing ones).
+- With two build slots, card batches and auditors carry much of the
+  spend: keep them running. Their faults become the next bug agent's
+  list. Code locations in an audit report come from reading alone and
+  several have been wrong: tell bug agents to verify them.
 - Hold back a card that fails the gate, a scenario or the format round
   trip rather than weakening the check.
 - Commit with `git commit -F <file>`, writing the message file as its
   own step. Every long command gets a `timeout`.
 - At the end, with no agent building, run `cargo test --workspace
-  --release` and the release fuzz on the final tree. Leave the debug sweep and the bench for the
-  morning and say so.
+  --release`, the debug `cache_equivalence` test and the release fuzz on
+  the final tree. Leave the debug sweep and the bench for the morning
+  and say so.
 
 ## Limits
 
