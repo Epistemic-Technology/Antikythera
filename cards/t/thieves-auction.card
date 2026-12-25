@@ -1,0 +1,6 @@
+card "Thieves' Auction" {
+  oracle_id 230ee0b4-eb75-457f-b171-72d585cfb5aa
+  cost {4}{R}{R}{R}
+  type Sorcery
+  spell: procedure exile and draft permanents
+}

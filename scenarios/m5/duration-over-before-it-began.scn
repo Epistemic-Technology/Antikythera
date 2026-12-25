@@ -1,0 +1,97 @@
+# CR 611.2b: "if that duration ends before the moment the effect would first
+# be applied ... the effect does nothing."
+
+# Rubinia's ruling: "If Rubinia Soulsinger stops being tapped before its
+# ability resolves — even if it becomes tapped again right away — you won't
+# gain control of the targeted creature at all."
+scenario "Rubinia: untapped and tapped again in response" {
+  battlefield A: "Rubinia Soulsinger"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: 2 "Twiddle"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  turn 2 precombat_main B: cast "Twiddle" targeting "Rubinia Soulsinger" in response to trigger "Rubinia Soulsinger"
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main B: cast "Twiddle" targeting "Rubinia Soulsinger" in response to trigger "Rubinia Soulsinger"
+  answer B: yes
+  answer B: no
+  answer B: yes
+  answer B: yes
+  run_to turn 2 end
+  assert tapped "Rubinia Soulsinger"
+  assert battlefield B contains "Hill Giant"
+}
+
+# "for as long as this artifact remains tapped".
+scenario "Vedalken Shackles: untapped and tapped again in response" {
+  battlefield A: "Vedalken Shackles", 3 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: 2 "Twiddle"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vedalken Shackles" targeting "Hill Giant"
+  turn 2 precombat_main B: cast "Twiddle" targeting "Vedalken Shackles" in response to trigger "Vedalken Shackles"
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main B: cast "Twiddle" targeting "Vedalken Shackles" in response to trigger "Vedalken Shackles"
+  answer B: yes
+  answer B: no
+  answer B: yes
+  answer B: yes
+  run_to turn 2 end
+  assert tapped "Vedalken Shackles"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Vedalken Shackles: untapped earlier in the turn doesn't matter" {
+  battlefield A: "Vedalken Shackles" tapped, 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Twiddle"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Twiddle" targeting "Vedalken Shackles"
+  turn 2 A: wait
+  turn 2 A: activate "Vedalken Shackles" targeting "Hill Giant"
+  answer A: yes
+  answer A: no
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+}
+
+# "for as long as you control Dragonlord Silumgar": lost and regained while
+# the ability waits.
+scenario "Dragonlord Silumgar: taken and taken back in response" {
+  battlefield A: 5 "Swamp", "Island", 3 "Mountain", "Vedalken Orrery"
+  battlefield B: "Hill Giant", 3 "Mountain", "Vedalken Orrery"
+  hand A: "Dragonlord Silumgar", "Threaten"
+  hand B: "Threaten"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dragonlord Silumgar"
+  turn 2 A: trigger "Dragonlord Silumgar" targeting "Hill Giant"
+  turn 2 precombat_main B: cast "Threaten" targeting "Dragonlord Silumgar" in response to trigger "Dragonlord Silumgar"
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main A: cast "Threaten" targeting "Dragonlord Silumgar" in response to trigger "Dragonlord Silumgar"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Threaten"
+  assert graveyard B contains "Threaten"
+  assert battlefield A contains "Dragonlord Silumgar"
+  assert battlefield B contains "Hill Giant"
+}
+
+# "You may play that card for as long as you control this creature": the same
+# for a permission to play a card.
+scenario "Gwen Stacy: taken and taken back in response, the card can't be played" {
+  battlefield A: 5 "Mountain", 2 "Forest", "Vedalken Orrery"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Gwen Stacy // Ghost-Spider", "Threaten"
+  hand B: "Threaten"
+  library A: "Grizzly Bears", 5 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Gwen Stacy"
+  turn 2 precombat_main B: cast "Threaten" targeting "Gwen Stacy" in response to trigger "Gwen Stacy"
+  turn 2 precombat_main B: wait one
+  turn 2 precombat_main A: cast "Threaten" targeting "Gwen Stacy" in response to trigger "Gwen Stacy"
+  illegal turn 2 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Threaten"
+  assert graveyard B contains "Threaten"
+  assert battlefield A contains "Gwen Stacy"
+  assert exile A contains "Grizzly Bears"
+}

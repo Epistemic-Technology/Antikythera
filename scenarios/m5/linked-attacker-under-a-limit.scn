@@ -1,0 +1,57 @@
+# CR 508.1d: a declaration of attackers that obeys fewer requirements than it
+# could without disobeying a restriction is illegal. No ruling covers these
+# cards together.
+
+scenario "Ekundu Cyclops: with room for two attackers it takes one place" {
+  battlefield A: "Ekundu Cyclops", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Caverns of Despair"
+  lenient combat
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert tapped "Ekundu Cyclops"
+}
+
+scenario "Ekundu Cyclops: with either of the others" {
+  battlefield A: "Ekundu Cyclops", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Caverns of Despair"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ekundu Cyclops", "Hill Giant"
+  run_to turn 2 end
+  assert tapped "Ekundu Cyclops"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+# One that must attack itself keeps its place: with two of those, the Cyclops
+# has none, as many requirements being obeyed either way.
+scenario "Ekundu Cyclops: two that must attack fill the places" {
+  battlefield A: "Ekundu Cyclops", 2 "Juggernaut"
+  battlefield B: "Caverns of Despair"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Juggernaut", "Juggernaut"
+  run_to turn 2 end
+  assert untapped "Ekundu Cyclops"
+  assert life B 10
+}
+
+# Every creature is asked alike: any one may go with the Bey.
+scenario "Viashino Bey: any one other fills the second place" {
+  battlefield A: "Viashino Bey", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Caverns of Despair"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Viashino Bey", "Grizzly Bears"
+  run_to turn 2 end
+  assert untapped "Hill Giant"
+  assert life B 14
+}
+
+scenario "War's Toll: any two of theirs" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  battlefield B: "Caverns of Despair", "War's Toll"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert untapped "Craw Wurm"
+  assert life B 15
+}

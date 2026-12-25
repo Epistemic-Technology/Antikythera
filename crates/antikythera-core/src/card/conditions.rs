@@ -348,6 +348,11 @@ pub enum StaticCondition {
     /// Beyond), "as long as there are ten or more cards in a single
     /// graveyard": any one player's.
     AnyGraveyardAtLeast(u32),
+    /// "if this card is in your graveyard with a creature card directly
+    /// above it" (Death Spark; `0`), "with three or more creature cards
+    /// above it" (Nether Shadow): the source where it is, by the order of
+    /// the graveyard (CR 404.2).
+    CreatureCardsAbove(u32),
     /// "if each player has 10 or less life" (Cryptolith Fragment).
     EachPlayerLifeAtMost(i32),
     /// "as long as an opponent owns a card in exile" (Warden of the

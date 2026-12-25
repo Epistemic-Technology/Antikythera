@@ -227,6 +227,24 @@ impl Line {
         Ok(Some(n))
     }
 
+    /// `dividing 2, 1`: each target's share of a divided amount, if
+    /// present.
+    fn dividing(&mut self) -> Result<Vec<u32>, ParseError> {
+        let mut parts = Vec::new();
+        if self.peek_ident("dividing") {
+            self.pos += 1;
+            loop {
+                parts.push(self.unsigned()?);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+        }
+        Ok(parts)
+    }
+
     fn count(&mut self) -> Result<usize, ParseError> {
         let n = self.number()?;
         usize::try_from(n).or_else(|_| self.fail(format!("expected a count, found {n}")))
@@ -878,18 +896,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
-            let mut divide = Vec::new();
-            if line.peek_ident("dividing") {
-                line.pos += 1;
-                loop {
-                    divide.push(line.unsigned()?);
-                    if line.peek() == Some(&Tok::Comma) {
-                        line.pos += 1;
-                    } else {
-                        break;
-                    }
-                }
-            }
+            let divide = line.dividing()?;
             let respond_to = if line.peek_ident("in") {
                 line.pos += 1;
                 line.keyword("response")?;
@@ -997,18 +1004,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
-            let mut divide = Vec::new();
-            if line.peek_ident("dividing") {
-                line.pos += 1;
-                loop {
-                    divide.push(line.unsigned()?);
-                    if line.peek() == Some(&Tok::Comma) {
-                        line.pos += 1;
-                    } else {
-                        break;
-                    }
-                }
-            }
+            let divide = line.dividing()?;
             (
                 Action::Trigger {
                     source,
@@ -1153,6 +1149,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
+            let divide = line.dividing()?;
             let respond_to = if line.peek_ident("in") {
                 line.pos += 1;
                 line.keyword("response")?;
@@ -1172,6 +1169,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     sacrifice,
                     discard,
                     targets,
+                    divide,
                     respond_to,
                 },
                 Some(Step::PrecombatMain),

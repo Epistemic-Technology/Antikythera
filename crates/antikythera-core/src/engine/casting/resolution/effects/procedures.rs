@@ -2,6 +2,7 @@
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
 mod combat;
+mod graveyards;
 mod payments;
 mod permanents;
 mod phrases;
@@ -177,6 +178,30 @@ impl GameState {
             | P::ExileTwoPlayNextTurn
             | P::DeathtouchCounterOnToken
             | P::ExileAndCopySpirit => self.permanents_procedure(ctx, what, it, them),
+            // Graveyards, exile and casting from them (`graveyards.rs`).
+            P::ReturnOneTwoThree
+            | P::ReturnOtherWarriors
+            | P::ExileEveryNamesake
+            | P::TakeLandFromGraveyard
+            | P::Annihilation
+            | P::SearchOneMoreColor
+            | P::SearchPunishCasters
+            | P::ThievesAuction
+            | P::SearchThreeZones
+            | P::MayReturnCreatureCard
+            | P::UntapPerGraveyardCard
+            | P::ReturnForItsOwner
+            | P::RevealTopsCopy
+            | P::TakeTopCreatureCard
+            | P::RevealUntilCastsShuffles
+            | P::CastFromTheirSeven
+            | P::TwoFromTheirSeven
+            | P::ExileOneFromEach
+            | P::CastExiledAnyColor
+            | P::PoolSpell
+            | P::StormSpell
+            | P::CastOneMilled
+            | P::BaseSpellsYouOwn => self.graveyards_procedure(ctx, what, &named),
             P::CreaturesOutOfTime
             | P::PhaseOutUntilLeaves
             | P::CantPhaseOut
@@ -2389,7 +2414,7 @@ impl GameState {
         (seen, card)
     }
 
-    pub(super) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
+    pub(in crate::engine) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
         self.objects.get(id).is_some_and(|o| o.zone == zone)
     }
 

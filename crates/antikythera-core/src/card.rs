@@ -2364,6 +2364,11 @@ pub enum DemandWho {
     CreaturesOf(Recipient),
     /// The creatures each opponent of the controller controls.
     Opponents,
+    /// Each creature, which attacks a player other than the controller if
+    /// able ("until your next turn, each creature attacks each combat if
+    /// able and attacks a player other than you if able", Maximum
+    /// Carnage): not goaded, and one that enters later too.
+    Everyone,
 }
 
 /// What an `Effect::AttackDemand`'s creatures must attack, if able.
@@ -12993,8 +12998,8 @@ pub struct GraveRider {
     /// it is cast (`Effect::GraveCastTurn` only).
     #[serde(default)]
     pub one: bool,
-    /// "... and is a Vampire in addition to its other types": the
-    /// permanent the spell becomes has this subtype too, for as long as
+    /// "... and is a Vampire in addition to its other types": the spell
+    /// has this subtype too, and the permanent it becomes for as long as
     /// it stays on the battlefield (CR 613.1d, layer 4).
     #[serde(default)]
     pub subtype: Option<Subtype>,

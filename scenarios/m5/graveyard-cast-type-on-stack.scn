@@ -1,0 +1,14 @@
+
+scenario "The Tomb of Aclazotz: the spell is a Vampire on the stack" {
+  battlefield A: "The Tomb of Aclazotz", 2 "Forest", "Bloodlord of Vaasgoth", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "The Tomb of Aclazotz"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert counters "Grizzly Bears" finality 1
+}
