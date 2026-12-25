@@ -2081,7 +2081,13 @@ impl GameState {
             // Temple): the first such ability, each mana a unit of its own
             // (`act_unit_id`), activated as the plan is paid.
             let mut acted = false;
+            // Locus of Enlightenment: a crafted mana ability already
+            // activated this turn makes no more mana (`mana_sources`).
+            let once = self.granted_once_sources > 0 && self.flags_of(o).has_granted_once();
             for a in &c.abilities {
+                if once && self.once_used(id, *a) {
+                    continue;
+                }
                 let (manas, restriction, act) = match self.pool.ability(*a) {
                     AbilityDef::RestrictedMana { mana, restriction } => {
                         (std::slice::from_ref(mana), restriction, false)
@@ -4004,9 +4010,15 @@ impl GameState {
             } else {
                 let base = self.restricted_pool.len();
                 done.push((perm, base));
+                // The ability `restricted_sources` listed: the first one
+                // not used up this turn.
+                let once = self.granted_once_sources > 0;
                 let found = self.characteristics(perm).and_then(|c| {
                     c.abilities.iter().find_map(|a| match pool.ability(*a) {
-                        AbilityDef::Activated(ab) if ab.plain_tap_restricted().is_some() => {
+                        AbilityDef::Activated(ab)
+                            if ab.plain_tap_restricted().is_some()
+                                && !(once && self.once_used(perm, *a)) =>
+                        {
                             Some((*a, ab))
                         }
                         _ => None,
@@ -4017,6 +4029,11 @@ impl GameState {
                 {
                     let before = self.player(p).mana_pool;
                     self.tap(perm);
+                    // "You may activate each of those abilities only once
+                    // each turn." (Locus of Enlightenment): this was it.
+                    if once && self.once_granted(perm, a) {
+                        self.activated_once.push((perm, a));
+                    }
                     let mut ctx = EffectCtx {
                         counts: pool.counts_owner(a),
                         ..EffectCtx::new(perm, p)
@@ -4050,6 +4067,13 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment): whether `ability` of `id` is one of those
+    /// (`once_granted`) and was activated this turn.
+    fn once_used(&self, id: ObjId, ability: crate::card::AbilityId) -> bool {
+        self.activated_once.contains(&(id, ability)) && self.once_granted(id, ability)
     }
 
     /// "You may activate each of those abilities only once each turn."

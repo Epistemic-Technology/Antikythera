@@ -1,0 +1,38 @@
+# CR 700.2a, 601.2b: a mode that would be illegal (no legal target) can't
+# be chosen, and a modal spell with no mode to choose can't be cast: the
+# cast is not offered. (Carrying such a cast out anyway undoes it, CR
+# 733.1; crates/antikythera-scenario/tests/unoffered_modal.rs checks that
+# through the legality check, which a scenario can't.)
+
+scenario "Abrade: not castable with no creature and no artifact" {
+  battlefield A: 2 "Mountain"
+  hand A: "Abrade"
+  illegal turn 1 A: cast "Abrade"
+  run_to turn 1 end
+  assert hand A contains "Abrade"
+}
+
+scenario "Abrade: the mode with a target is cast" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Abrade"
+  turn 1 A: cast "Abrade" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# A card in a graveyard given flashback is on the stack as its targets are
+# chosen (CR 601.2a, c): it isn't there to be its own target, so with no
+# artifact, no enchantment and no other card in a graveyard, no mode of
+# Return to Nature can be chosen.
+scenario "Return to Nature with flashback: not its own target in the graveyard" {
+  battlefield A: 4 "Forest", 2 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Return to Nature"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Return to Nature"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Return to Nature" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Return to Nature"
+}

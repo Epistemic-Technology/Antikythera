@@ -1,0 +1,115 @@
+# CR 106.7: "The type of mana a permanent could produce at any time
+# includes any type of mana that an ability of that permanent would
+# produce if the ability were to resolve at that time ... Ignore whether
+# any costs of the ability could or could not be paid." Reflecting Pool:
+# "{T}: Add one mana of any type that a land you control could produce."
+# Exotic Orchard: "{T}: Add one mana of any color that a land an opponent
+# controls could produce."
+#
+# White Knight costs {W}{W} and Elvish Warrior {G}{G}: each needs both
+# lands to make the color.
+
+# The Grey Havens: "{T}: Add one mana of any color among legendary
+# creature cards in your graveyard."
+scenario "could produce: Reflecting Pool makes a color The Grey Havens finds in the graveyard" {
+  battlefield A: "Reflecting Pool", "The Grey Havens"
+  graveyard A: "Isamaru, Hound of Konda"
+  hand A: "White Knight"
+  turn 1 A: cast "White Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "White Knight"
+}
+
+scenario "could produce: with no such card The Grey Havens makes only colorless" {
+  battlefield A: "Reflecting Pool", "The Grey Havens"
+  graveyard A: "Savannah Lions"
+  hand A: "White Knight", "Ornithopter"
+  illegal turn 1 A: cast "White Knight"
+  run_to turn 1 postcombat_main
+  assert hand A contains "White Knight"
+}
+
+# Pit of Offerings: "{T}: Add one mana of any of the exiled cards'
+# colors."
+scenario "could produce: Reflecting Pool makes the color of a card exiled with Pit of Offerings" {
+  battlefield A: "Reflecting Pool"
+  graveyard B: "Savannah Lions"
+  hand A: "Pit of Offerings", "White Knight"
+  turn 1 A: play "Pit of Offerings"
+  turn 1 A: trigger "Pit of Offerings" targeting "Savannah Lions"
+  run_to turn 3 upkeep
+  turn 3 A: cast "White Knight"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "White Knight"
+}
+
+# Tarnation Vista: "{1}, {T}: For each color among monocolored permanents
+# you control, add one mana of that color." Its {1} doesn't matter.
+scenario "could produce: Reflecting Pool makes a color Tarnation Vista would, whatever that costs" {
+  battlefield A: "Reflecting Pool", "Tarnation Vista" tapped, "Savannah Lions"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert tapped "Reflecting Pool"
+}
+
+# Exotic Orchard's ruling of 2009-02-01: "if you control a Forest and an
+# Exotic Orchard, and your opponent controls an Exotic Orchard and a
+# Reflecting Pool, then each of those lands can be tapped to produce {G}.
+# ... Your Exotic Orchard and your opponent's Reflecting Pool can each
+# produce {G} because your opponent's Exotic Orchard can produce {G}."
+scenario "could produce: a Reflecting Pool makes what its controller's Exotic Orchard could" {
+  battlefield A: "Reflecting Pool", "Exotic Orchard"
+  battlefield B: "Forest", "Exotic Orchard"
+  hand A: "Elvish Warrior"
+  turn 1 A: cast "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Warrior"
+}
+
+scenario "could produce: the other player's Exotic Orchard makes it too" {
+  battlefield A: "Reflecting Pool", "Exotic Orchard"
+  battlefield B: "Forest", "Exotic Orchard"
+  hand B: "Elvish Warrior"
+  start turn 2 B
+  turn 2 B: cast "Elvish Warrior"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Elvish Warrior"
+}
+
+# The same ruling: "if you control an Exotic Orchard and your opponent
+# controls an Exotic Orchard and a Reflecting Pool, none of those lands
+# would produce mana". Reflecting Pool's of 2025-07-25: "Multiple
+# Reflecting Pools won't help each other produce mana."
+scenario "could produce: lands that only ask what others could produce make nothing" {
+  battlefield A: "Exotic Orchard"
+  battlefield B: "Exotic Orchard", "Reflecting Pool"
+  hand A: "Bonesplitter"
+  illegal turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+}
+
+# Exotic Orchard asks for colors: colorless is a type, not a color (its
+# ruling: "can't be tapped for colorless mana, even if a land an opponent
+# controls could produce colorless mana"), and that holds through a
+# Reflecting Pool, which asks for types.
+scenario "could produce: no colorless through an Exotic Orchard" {
+  battlefield A: "Reflecting Pool", "Exotic Orchard"
+  battlefield B: "Wastes"
+  hand A: "Bonesplitter"
+  illegal turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+}
+
+# Command Tower: "{T}: Add one mana of any color in your commander's color
+# identity." With no commander it makes no mana (CR 903.4f).
+scenario "could produce: Command Tower without a commander gives Reflecting Pool nothing" {
+  battlefield A: "Reflecting Pool", "Command Tower"
+  hand A: "Bonesplitter"
+  illegal turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonesplitter"
+}

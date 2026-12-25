@@ -2915,7 +2915,16 @@ impl GameState {
                     let player = self.objects[spell].controller;
                     let options = self.mode_options(spell);
                     if options.is_empty() {
-                        unreachable!("modal cast offered without a mode with targets");
+                        // No mode can be chosen (CR 700.2a): the cast is
+                        // illegal and is undone (CR 733.1), as a spell
+                        // with no legal target is; a modal triggered
+                        // ability is removed (CR 603.3c). The offer tests
+                        // for a mode with its targets, so this is a cast
+                        // that was not offered or one the move to the
+                        // stack changed.
+                        let is_ability = self.objects[spell].kind == ObjKind::Ability;
+                        self.undo_cast(spell, is_ability);
+                        continue;
                     }
                     // "choose one at random" (Outlaws' Merriment, CR 700.2):
                     // the game picks among the modes that can be chosen.

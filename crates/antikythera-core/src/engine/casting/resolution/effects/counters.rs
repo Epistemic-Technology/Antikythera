@@ -32,10 +32,19 @@ impl GameState {
         // what follows.
         let all = count == Num::N(REMOVE_ALL);
         let mut total = 0;
+        // CR 608.2h: the number is determined once, at the first
+        // permanent or card there is to remove from (none, and a
+        // number a player chooses isn't asked for), not again after
+        // counters have come off ("remove X counters from each ...,
+        // where X is the number of counters on this").
+        let mut once: Option<u32> = None;
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 let before = self.objects[id].counters(CounterKind::Any);
-                let n = self.eval_num(count, ctx);
+                let n = match once {
+                    Some(n) => n,
+                    None => *once.insert(self.eval_num(count, ctx)),
+                };
                 if kind == CounterKind::Any && !all {
                     // "Remove X counters from target permanent"
                     // (Thornmantle Striker): each of a kind the
@@ -64,7 +73,10 @@ impl GameState {
             }) {
                 // "Remove two time counters from target permanent
                 // or suspended card."
-                let n = self.eval_num(count, ctx);
+                let n = match once {
+                    Some(n) => n,
+                    None => *once.insert(self.eval_num(count, ctx)),
+                };
                 let before = self.objects[id].counters(CounterKind::Any);
                 self.remove_exiled_counters(id, kind, n);
                 removed |= self

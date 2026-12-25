@@ -1,0 +1,66 @@
+# Locus of Enlightenment: "This artifact has each activated ability of the
+# exiled cards used to craft it. You may activate each of those abilities
+# only once each turn." (CR 702.167c, 602.5b). A crafted mana ability whose
+# mana is restricted (CR 106.6) is one of them: tapped while a cost is
+# paid, it is activated (CR 605.3a), and can't be again that turn.
+#
+# Troyan, Gutsy Explorer: "{T}: Add {G}{U}. Spend this mana only to cast
+# spells with mana value 5 or greater or spells with {X} in their mana
+# costs." Only the Locus makes {G} here; Dramatic Reversal untaps it.
+# (a24-locus-mana-once.scn has the same for unrestricted mana.)
+
+scenario "Locus of Enlightenment: a crafted restricted mana ability pays once a turn" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Troyan, Gutsy Explorer", "Icy Manipulator"
+  hand A: "Dramatic Reversal", 2 "Spined Wurm", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  illegal turn 4 A: cast "Grizzly Bears"
+  turn 4 A: cast "Spined Wurm"
+  turn 4 A: wait
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: cast "Spined Wurm"
+  illegal turn 4 A: activate "Locus of Enlightenment" ability 3
+  run_to turn 4 postcombat_main
+  assert untapped "Locus of Enlightenment"
+  assert battlefield A contains 1 "Spined Wurm"
+  turn 6 A: cast "Spined Wurm"
+  run_to turn 6 postcombat_main
+  assert battlefield A contains 2 "Spined Wurm"
+}
+
+scenario "Locus of Enlightenment: a crafted restricted mana ability activated, then refused both ways" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Troyan, Gutsy Explorer", "Icy Manipulator"
+  hand A: "Dramatic Reversal", 2 "Spined Wurm"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: activate "Locus of Enlightenment" ability 3
+  turn 4 A: cast "Spined Wurm"
+  turn 4 A: wait
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: activate "Locus of Enlightenment" ability 3
+  illegal turn 4 A: cast "Spined Wurm"
+  run_to turn 4 postcombat_main
+  assert untapped "Locus of Enlightenment"
+  assert battlefield A contains 1 "Spined Wurm"
+}
+
+# With another source of restricted mana in play, payment already looked
+# at the Locus, and counted the crafted ability a second time.
+scenario "Locus of Enlightenment: once a turn beside another restricted mana source" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island", "Pit Automaton"
+  graveyard A: "Pestilence", "Prodigal Sorcerer", "Troyan, Gutsy Explorer", "Icy Manipulator"
+  hand A: "Dramatic Reversal", 2 "Spined Wurm"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel"
+  turn 4 A: cast "Spined Wurm"
+  turn 4 A: wait
+  turn 4 A: cast "Dramatic Reversal"
+  turn 4 A: wait
+  illegal turn 4 A: cast "Spined Wurm"
+  run_to turn 4 postcombat_main
+  assert battlefield A contains 1 "Spined Wurm"
+}

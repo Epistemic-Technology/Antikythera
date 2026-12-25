@@ -119,29 +119,41 @@ fn rest_ok(e: &Effect) -> bool {
     }
 }
 
-/// The kinds of mana an effect could add, however much (CR 106.7).
-fn effect_kinds(e: &Effect, chosen: Kinds) -> Kinds {
-    let of = |m: Mana| {
-        if m == Mana::Chosen {
-            chosen
-        } else {
-            kinds_of(m)
-        }
-    };
-    match e {
-        Effect::AddMana(ms) | Effect::AddManaOneOf(ms) => ms.iter().fold(0, |k, m| k | of(*m)),
-        Effect::AddManaTimes { mana, .. } => of(*mana),
-        Effect::AddManaCombination { colors, .. } => color_kinds(*colors),
-        Effect::AddManaTwoColors(_) => ANY_COLOR,
-        Effect::Instead { base, alt, .. } => base
-            .iter()
-            .chain(alt)
-            .fold(0, |k, e| k | effect_kinds(e, chosen)),
-        // CR 106.7: what the mana may be spent on doesn't matter.
-        Effect::SpendOnly { effects, .. } | Effect::SpendRider { effects, .. } => {
-            effects.iter().fold(0, |k, e| k | effect_kinds(e, chosen))
-        }
-        _ => 0,
+/// "Any type (or color) that a land ... could produce" (CR 106.7), as an
+/// ability of a permanent asks it (`Effect::AddManaLandCould`): whose
+/// lands, from that permanent's controller.
+#[derive(Copy, Clone, Debug)]
+struct Ask {
+    whose: Who,
+    basic: bool,
+    gate: bool,
+    /// Colorless too ("any type"), not colors only.
+    any_type: bool,
+}
+
+/// The asks one permanent's mana abilities make.
+type Asks = SmallVec<[Ask; 1]>;
+
+/// A land on the battlefield, for `GameState::lands_could_produce_chained`.
+struct CouldLand {
+    id: ObjId,
+    controller: PlayerId,
+    basic: bool,
+    gate: bool,
+    kinds: Kinds,
+    asks: Asks,
+}
+
+impl CouldLand {
+    /// Whether this is one of the lands `ask` names, asked by a permanent
+    /// `p` controls.
+    fn asked_by(&self, p: PlayerId, ask: Ask) -> bool {
+        (match ask.whose {
+            Who::You => self.controller == p,
+            Who::Opponents => self.controller != p,
+            Who::Any => true,
+        }) && (!ask.basic || self.basic)
+            && (!ask.gate || self.gate)
     }
 }
 
@@ -798,8 +810,9 @@ impl GameState {
 
     /// The kinds of mana lands (`whose`, from `p`; `basic`: basic lands
     /// only) could produce (CR 106.7): their mana abilities' mana, whatever
-    /// they cost and whether or not they could be activated. Abilities
-    /// that themselves ask what lands could produce add nothing.
+    /// they cost and whether or not they could be activated. A land that
+    /// itself asks what lands could produce makes what those could
+    /// (`lands_could_produce_chained`).
     pub(super) fn lands_could_produce(
         &self,
         p: PlayerId,
@@ -807,7 +820,14 @@ impl GameState {
         basic: bool,
         gate: bool,
     ) -> Kinds {
+        let ask = Ask {
+            whose,
+            basic,
+            gate,
+            any_type: true,
+        };
         let mut kinds: Kinds = 0;
+        let mut asks = Asks::new();
         for id in &self.battlefield {
             let o = &self.objects[*id];
             let theirs = match whose {
@@ -827,9 +847,73 @@ impl GameState {
             {
                 continue;
             }
-            kinds |= self.kinds_could_produce(o, &ch);
+            kinds |= self.kinds_could_produce(*id, o, &ch, &mut asks);
         }
-        kinds
+        if asks.is_empty() {
+            return kinds;
+        }
+        self.lands_could_produce_chained()
+            .iter()
+            .filter(|l| l.asked_by(p, ask))
+            .fold(0, |k, l| k | l.kinds)
+    }
+
+    /// What each land on the battlefield could produce when some of them
+    /// ask what other lands could (Reflecting Pool, Exotic Orchard): the
+    /// kinds their other abilities make, then what the asks add, until
+    /// nothing more is added. Lands that only ask one another make
+    /// nothing (Exotic Orchard's ruling of 2009-02-01: "Lands that produce
+    /// mana based only on what other lands 'could produce' won't help each
+    /// other unless some other land allows one of them to actually produce
+    /// some type of mana."); an Exotic Orchard an opponent's Forest lets
+    /// make {G} lets its controller's Reflecting Pool make {G} too.
+    #[cold]
+    #[inline(never)]
+    fn lands_could_produce_chained(&self) -> Vec<CouldLand> {
+        let mut lands: Vec<CouldLand> = Vec::new();
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            let Some(ch) = self.characteristics(*id) else {
+                continue;
+            };
+            if !ch.is_land() {
+                continue;
+            }
+            let mut asks = Asks::new();
+            let kinds = self.kinds_could_produce(*id, o, &ch, &mut asks);
+            lands.push(CouldLand {
+                id: *id,
+                controller: o.controller,
+                basic: ch.supertypes.contains(crate::card::Supertype::Basic),
+                gate: ch.subtypes.contains(&crate::card::Subtype::GATE),
+                kinds,
+                asks,
+            });
+        }
+        // Six kinds a land: this ends.
+        loop {
+            let mut grew = false;
+            for i in 0..lands.len() {
+                let mut kinds = lands[i].kinds;
+                for ask in &lands[i].asks {
+                    let mut k = lands
+                        .iter()
+                        .filter(|l| l.asked_by(lands[i].controller, *ask))
+                        .fold(0, |k, l| k | l.kinds);
+                    if !ask.any_type {
+                        k &= ANY_COLOR;
+                    }
+                    kinds |= k;
+                }
+                if kinds != lands[i].kinds {
+                    lands[i].kinds = kinds;
+                    grew = true;
+                }
+            }
+            if !grew {
+                return lands;
+            }
+        }
     }
 
     /// Whether permanent `id` could produce colorless mana (CR 106.7, "a
@@ -843,15 +927,31 @@ impl GameState {
         let Some(ch) = self.characteristics(id) else {
             return false;
         };
-        self.kinds_could_produce(o, &ch) & COLORLESS != 0
+        let mut asks = Asks::new();
+        let mut kinds = self.kinds_could_produce(id, o, &ch, &mut asks);
+        if !asks.is_empty() {
+            let lands = self.lands_could_produce_chained();
+            for ask in asks.iter().filter(|a| a.any_type) {
+                kinds |= lands
+                    .iter()
+                    .filter(|l| l.id != id && l.asked_by(o.controller, *ask))
+                    .fold(0, |k, l| k | l.kinds);
+            }
+            // A land is among them, with what its own asks add.
+            kinds |= lands.iter().find(|l| l.id == id).map_or(0, |l| l.kinds);
+        }
+        kinds & COLORLESS != 0
     }
 
     /// The kinds of mana one permanent's mana abilities could produce
-    /// (`lands_could_produce`).
+    /// (`lands_could_produce`), but for what they ask of other lands,
+    /// which is added to `asks`.
     fn kinds_could_produce(
         &self,
+        id: ObjId,
         o: &crate::state::GameObject,
         ch: &crate::state::Characteristics,
+        asks: &mut Asks,
     ) -> Kinds {
         let mut kinds: Kinds = 0;
         for s in &ch.subtypes {
@@ -875,13 +975,105 @@ impl GameState {
                 AbilityDef::RestrictedMana { mana, .. } => kinds |= of(*mana),
                 AbilityDef::Activated(ab) if ab.is_mana_ability() => {
                     for e in &ab.effects {
-                        kinds |= effect_kinds(e, chosen);
+                        kinds |= self.effect_kinds(e, (id, o.controller), chosen, asks);
                     }
                 }
                 _ => {}
             }
         }
         kinds
+    }
+
+    /// The kinds of mana an effect of a mana ability of the permanent `id`
+    /// (`p`'s) could add, however much (CR 106.7: what it would add if it
+    /// resolved now), but for what it asks of other lands, which is added
+    /// to `asks`. Every effect that adds mana (`EffectFacts::ADDS_MANA`)
+    /// is named, and the holders are those of `Effect::adds_mana`.
+    fn effect_kinds(
+        &self,
+        e: &Effect,
+        (id, p): (ObjId, PlayerId),
+        chosen: Kinds,
+        asks: &mut Asks,
+    ) -> Kinds {
+        let of = |m: Mana| {
+            if m == Mana::Chosen {
+                chosen
+            } else {
+                kinds_of(m)
+            }
+        };
+        match e {
+            Effect::AddMana(ms) | Effect::AddManaOneOf(ms) => ms.iter().fold(0, |k, m| k | of(*m)),
+            Effect::AddManaTimes { mana, .. } => of(*mana),
+            Effect::AddManaCombination { colors, .. }
+            | Effect::AddManaOneOfTimes { colors, .. } => color_kinds(*colors),
+            Effect::AddManaTwoColors(_) => ANY_COLOR,
+            // What they would find now: the colors of the cards exiled
+            // with it (Pit of Offerings), among permanents or cards in a
+            // graveyard (Plaza of Heroes, The Grey Havens, Tarnation
+            // Vista), of the permanent itself.
+            Effect::AddManaExiledColors | Effect::AddManaEachExiledColor => {
+                color_kinds(self.exiled_colors(id))
+            }
+            Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
+                color_kinds(self.color_among_choices(e, p, id))
+            }
+            Effect::AddManaColorsAmong(f) => color_kinds(self.colors_among(p, f, id)),
+            Effect::AddManaLandCould {
+                whose,
+                basic,
+                any_type,
+                gate,
+                ..
+            } => {
+                asks.push(Ask {
+                    whose: *whose,
+                    basic: *basic,
+                    gate: *gate,
+                    any_type: *any_type,
+                });
+                0
+            }
+            // "Double the amount of each type of unspent mana you have."
+            // (Doubling Cube): the types in the pool.
+            Effect::DoublePool => self.pool_kinds(p),
+            // CR 903.4f: no commander, no mana. "That much mana of that
+            // type" is of a tap for mana, which an ability resolving on
+            // its own doesn't have (CR 106.7: "no type of mana can be
+            // defined this way").
+            Effect::AddManaCommander { .. } | Effect::AddManaProduced => 0,
+            Effect::Instead { base, alt, .. } => base
+                .iter()
+                .chain(alt)
+                .fold(0, |k, e| k | self.effect_kinds(e, (id, p), chosen, asks)),
+            // CR 106.7: what the mana may be spent on doesn't matter, nor
+            // which player gets it.
+            Effect::SpendOnly { effects, .. }
+            | Effect::SpendRider { effects, .. }
+            | Effect::PlayerDoes { effects, .. } => effects
+                .iter()
+                .fold(0, |k, e| k | self.effect_kinds(e, (id, p), chosen, asks)),
+            e => {
+                debug_assert!(!e.adds_mana(), "a mana effect with no kinds: {e:?}");
+                0
+            }
+        }
+    }
+
+    /// The types of unspent mana `p` has.
+    fn pool_kinds(&self, p: PlayerId) -> Kinds {
+        let pool = &self.player(p).mana_pool;
+        let mut kinds = if pool.colorless > 0 { COLORLESS } else { 0 };
+        for (c, n) in pool.colored.iter().enumerate() {
+            if *n > 0 {
+                kinds |= 1 << c;
+            }
+        }
+        self.restricted_pool
+            .iter()
+            .filter(|u| u.player == p)
+            .fold(kinds, |k, u| k | kinds_of(u.mana))
     }
 
     /// `ab` as an `AbilityMana`, if it is a mana ability whose costs the
