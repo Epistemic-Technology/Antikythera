@@ -230,12 +230,14 @@ impl Effect {
             Effect::Counter { dest, .. } => {
                 F::ASKS.when(matches!(dest, CounteredTo::LibraryTopOrBottom))
             }
-            Effect::PutInLibrary { place, .. } => F::ASKS.when(matches!(
-                place,
-                LibraryPlace::TopOrBottom
-                    | LibraryPlace::FromTopOrBottom(_)
-                    | LibraryPlace::ChosenTopOrBottom
-            )),
+            Effect::PutInLibrary { what, place } => F::ASKS.when(
+                matches!(
+                    place,
+                    LibraryPlace::TopOrBottom
+                        | LibraryPlace::FromTopOrBottom(_)
+                        | LibraryPlace::ChosenTopOrBottom
+                ) || place.keeps_order() && what.may_be_several(),
+            ),
             // A question whenever it is applied.
             Effect::YouMay(..)
             | Effect::ChooseSkipThisTurn { .. }

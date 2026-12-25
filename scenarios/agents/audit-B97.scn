@@ -591,6 +591,8 @@ scenario "B97 Experimental Augury: one of the top three to hand, the rest at the
   library A: "Shock", "Swamp", "Forest", "Hill Giant", "Plains"
   turn 1 A: cast "Experimental Augury"
   turn 1 A: choose "Swamp"
+  # The rest on the bottom in any order.
+  turn 1 A: choose "Shock"
   turn 1 A: choose "Grizzly Bears"
   run_to turn 3 precombat_main
   assert hand A contains "Swamp"
