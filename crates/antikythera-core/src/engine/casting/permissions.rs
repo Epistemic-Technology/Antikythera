@@ -302,6 +302,24 @@ impl GameState {
                     .objects
                     .get(*id)
                     .is_some_and(|o| self.spell_banned(p, *id, o.def)),
+                // CR 708.2a, 708.4: a face-down spell is a colorless
+                // creature spell with no name and mana value 0, and is
+                // judged as that: no ban by name reaches it, while "You
+                // can't cast creature spells." (Steel Golem), a ban by
+                // mana value (Void Winnower: 0 is even) and a ban on
+                // casting from its zone (Grafdigger's Cage, off the
+                // top of the library) do.
+                Choice::CastFaceDown(id) => !self.objects.get(*id).is_some_and(|o| {
+                    let disguise = matches!(
+                        self.pool.get(o.def).morph.as_deref(),
+                        Some((_, crate::card::MorphKind::Disguise))
+                    );
+                    let face = self.pool.face_down(disguise);
+                    self.cast_from_banned_as(*id, face)
+                        || self.cast_from_hand_only(*id, p)
+                        || ((self.player_static_sources > 0 || !self.cast_bans.is_empty())
+                            && self.spell_cant_be_cast(face, p))
+                }),
                 // CR 702.146a: cast transformed, as its back face.
                 Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
                     self.cast_from_hand_only(*id, p)

@@ -1,0 +1,74 @@
+# CR 708.4: a spell cast face down is turned face down before it is put
+# on the stack, and "any effects or prohibitions that would apply to
+# casting an object with these characteristics (and not the face-up
+# object's characteristics) are applied". A face-down spell is a 2/2
+# colorless creature spell with no name and no mana cost (CR 708.2a): mana
+# value 0.
+
+# Steel Golem: "You can't cast creature spells."
+scenario "face-down bans: Steel Golem's controller can't cast a spell face down" {
+  battlefield A: 3 "Island", "Steel Golem"
+  hand A: "Coral Trickster"
+  illegal turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert hand A contains "Coral Trickster"
+}
+
+# Void Winnower: "Your opponents can't cast spells with even mana values.
+# (Zero is even.)" Ruling 2015-08-25: "The mana value of a face-down
+# creature spell or a face-down creature is 0. Void Winnower will stop
+# face-down creature spells from being cast".
+scenario "face-down bans: Void Winnower stops a face-down spell, mana value 0" {
+  battlefield A: 3 "Island"
+  battlefield B: "Void Winnower"
+  hand A: "Coral Trickster"
+  illegal turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert hand A contains "Coral Trickster"
+}
+
+# Grafdigger's Cage: "Players can't cast spells from graveyards or
+# libraries." Vizier of the Menagerie lets a creature spell be cast from
+# the top of the library, face down too.
+scenario "face-down bans: no face-down spell from the library under Grafdigger's Cage" {
+  battlefield A: "Vizier of the Menagerie", 3 "Island", "Grafdigger's Cage"
+  library A: "Coral Trickster", "Island"
+  illegal turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "face-down bans: without the Cage it is cast from the top of the library" {
+  battlefield A: "Vizier of the Menagerie", 3 "Island"
+  library A: "Coral Trickster", "Island"
+  turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+# Meddling Mage: "Spells with the chosen name can't be cast." A face-down
+# spell has no name (Voidstone Gargoyle's ruling of 2007-02-01: "The
+# named card can be cast face down.").
+scenario "face-down bans: a card with the chosen name is still cast face down" {
+  battlefield A: "Plains", "Island", 3 "Forest"
+  hand A: "Meddling Mage", "Coral Trickster"
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Coral Trickster"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Coral Trickster"
+  turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+# Llawan, Cephalid Empress: "Your opponents can't cast blue creature
+# spells." The face-down spell is colorless, though the card is blue.
+scenario "face-down bans: a blue card is cast face down past Llawan" {
+  battlefield A: 3 "Island"
+  battlefield B: "Llawan, Cephalid Empress"
+  hand A: "Coral Trickster"
+  illegal turn 1 A: cast "Coral Trickster"
+  turn 1 A: cast "Coral Trickster" face_down
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
