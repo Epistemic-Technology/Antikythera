@@ -194,6 +194,19 @@ fn unless_after_sacrifice_this_and_is_refused() {
     let r = load_card(
         "Creature — Fish\n  pt 6/6",
         "triggered at beginning of your upkeep: sacrifice this unless you sacrifice 1 Island chosen",
+fn that_card_in_a_graveyard_trigger_needs_an_antecedent() {
+    // `that card` names a card an earlier instruction moved: here nothing,
+    // so nothing was returned.
+    for line in [
+        "triggered whenever creature is put into your graveyard from battlefield: return that card to your hand",
+        "triggered whenever creature is put into your graveyard from battlefield: you may pay {1}; if you do, return that card to your hand",
+    ] {
+        let e = load_card("Enchantment", line).unwrap_err();
+        assert!(e.contains("triggering card"), "{e}");
+    }
+    let r = load_card(
+        "Enchantment",
+        "triggered whenever creature is put into your graveyard from battlefield: return triggering card to your hand",
     );
     assert!(r.is_ok(), "{r:?}");
 }

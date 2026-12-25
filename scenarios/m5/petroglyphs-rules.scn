@@ -1,0 +1,38 @@
+# Muraganda Petroglyphs' ruling: an effect that says something is true of a
+# creature ("target creature can't be blocked this turn") gives it no
+# ability.
+
+scenario "Muraganda Petroglyphs: a creature that can't be blocked this turn has no abilities" {
+  battlefield A: "Muraganda Petroglyphs", "Grizzly Bears", "Island"
+  hand A: "Distortion Strike"
+  turn 1 A: cast "Distortion Strike" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 4
+}
+
+scenario "Muraganda Petroglyphs: nor does one under Pacifism" {
+  battlefield A: "Muraganda Petroglyphs"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Muraganda Petroglyphs: a creature's own \"can't be blocked\" is an ability" {
+  battlefield A: "Muraganda Petroglyphs", "Slither Blade", "Island"
+  hand A: "Distortion Strike"
+  turn 1 A: cast "Distortion Strike" targeting "Slither Blade"
+  run_to turn 1 begin_combat
+  assert pt "Slither Blade" 2 2
+}
+
+scenario "Muraganda Petroglyphs: flying gained beside the rule is an ability, in either order" {
+  battlefield A: "Muraganda Petroglyphs", "Grizzly Bears", "Hill Giant", 4 "Island"
+  hand A: "Distortion Strike", "Distortion Strike", "Jump", "Jump"
+  turn 1 A: cast "Distortion Strike" targeting "Grizzly Bears"
+  turn 1 A: cast "Jump" targeting "Grizzly Bears"
+  turn 1 A: cast "Jump" targeting "Hill Giant"
+  turn 1 A: cast "Distortion Strike" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 4 3
+}

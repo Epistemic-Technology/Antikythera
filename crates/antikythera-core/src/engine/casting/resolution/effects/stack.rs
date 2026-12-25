@@ -332,6 +332,8 @@ impl GameState {
         if let Some(characteristics) = self.characteristics(id) {
             let object = self.objects[id].clone();
             let x = self.x_of(id);
+            let spliced = self.splices.iter().find(|s| s.spell == id);
+            let spliced = spliced.map(|s| Box::new(s.clone()));
             self.lki.insert(
                 id,
                 crate::state::LastKnown {
@@ -342,6 +344,7 @@ impl GameState {
                     blocking: false,
                     attached: SmallVec::new(),
                     x,
+                    spliced,
                     division: None,
                 },
             );

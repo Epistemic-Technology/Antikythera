@@ -972,6 +972,7 @@ impl GameState {
             counter_stamps: Vec::new(),
             spending: None,
             helped: None,
+            convoking: None,
             spent_watchers: 0,
             valiant_watchers: 0,
             player_target_watchers: 0,
@@ -1268,11 +1269,20 @@ impl GameState {
                             let i = e.discovered.iter().position(|c| *c == card);
                             i.map(|i| e.discovered.swap_remove(i)).is_some()
                         });
-                        let to_hand = |s: &mut Self| {
+                        let uncast = |s: &mut Self| {
                             if discovered
                                 && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
                             {
                                 s.move_object(card, Zone::Hand, false);
+                            }
+                            // Ripple's go on the bottom with the rest (CR
+                            // 702.60a).
+                            if s.objects.get(card).is_some_and(|o| o.zone == Zone::Library)
+                                && s.exile_casts
+                                    .as_ref()
+                                    .is_some_and(|e| e.rippled.contains(&card))
+                            {
+                                s.move_object(card, Zone::Library, false);
                             }
                         };
                         // From exile, the hand (Mad Wizard's Lair), a
@@ -1305,15 +1315,16 @@ impl GameState {
                             // Inner Sun), gone by now (CR 601.2c).
                             // Nor with a split second spell cast before
                             // it on the stack (CR 702.61a).
+                            // Nor with what it needs gone to a spell cast
+                            // before it (the only creature, sacrificed for
+                            // the first of two Village Rites).
                             if self.split_second_on_stack()
-                                || (alt == crate::state::AltCast::None
-                                    || self.pool.get(def).modes().is_some())
-                                    && !self.exile_castable_as(p, card, alt, def)
+                                || !self.exile_castable_as(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
                                 }
-                                to_hand(self);
+                                uncast(self);
                                 continue;
                             }
                             // CR 400.11a: a card cast from outside the game
@@ -1340,7 +1351,7 @@ impl GameState {
                                 },
                             );
                         } else {
-                            to_hand(self);
+                            uncast(self);
                         }
                         // The effect's rider went with the cast
                         // (`begin_way` kept it for the payment).

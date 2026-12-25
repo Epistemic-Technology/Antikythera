@@ -397,6 +397,8 @@ pub struct ExileCasts {
     /// Cards to be cast as the current resolution finishes ("you may cast
     /// it without paying its mana cost"): the caster, the card, how.
     pub pending: Vec<(PlayerId, ObjId, AltCast)>,
+    /// Pending cards ripple revealed, still in the library.
+    pub rippled: Vec<ObjId>,
     /// Pending cards to be cast transformed, with the face they are cast
     /// as (CR 712.11a: a defeated Siege).
     pub transformed: Vec<(ObjId, CardRef)>,
@@ -1274,13 +1276,19 @@ impl Characteristics {
     /// untap during its controller's untap step" given by an Aura
     /// (Dehydration) is the Aura's effect, not an ability of the creature;
     /// no creature prints it as its only ability, so it is never one here.
+    /// Nor is any other rule an effect makes about it, "target creature
+    /// can't be blocked this turn" (the Petroglyphs' ruling).
     pub fn has_no_abilities(&self) -> bool {
+        (self.supertypes.rules_only() || self.lists_no_abilities())
+            // CR 305.6: a basic land type's mana ability is one.
+            && self.land_mana().next().is_none()
+    }
+
+    fn lists_no_abilities(&self) -> bool {
         self.keywords
             .difference(crate::card::KeywordSet::of([Keyword::DoesntUntap]))
             .is_empty()
             && self.abilities.is_empty()
-            // CR 305.6: a basic land type's mana ability is one.
-            && self.land_mana().next().is_none()
     }
 
     /// The colors of mana its basic land types let it tap for (CR 305.6),
@@ -1806,6 +1814,14 @@ pub struct ExileThenOnResolve {
     pub then: crate::card::AbilityId,
 }
 
+/// `GameState::convoking`.
+#[derive(Clone, Debug, Default)]
+pub struct Convoking {
+    /// Each creature that may be tapped for it, with the mana it pays.
+    pub by: Vec<(ObjId, crate::mana::Mana)>,
+    pub tapped: SmallVec<[ObjId; 4]>,
+}
+
 /// Last-known information about an object that left its zone (CR 113.7a).
 #[derive(Clone, Debug)]
 pub struct LastKnown {
@@ -1824,6 +1840,8 @@ pub struct LastKnown {
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
+    /// What was spliced onto it there (CR 702.47c), likewise.
+    pub spliced: Option<Box<Spliced>>,
     /// The division it had there, for a copy made once it has left (CR
     /// 608.2h, 707.10).
     pub division: Option<Vec<u32>>,
@@ -3028,6 +3046,10 @@ pub struct GameState {
     /// may help pay for: what they have paid so far. It passes through the
     /// mana pool but is no mana spent (CR 702.51a, 702.126a, 702.66a).
     pub helped: Option<crate::mana::ManaPool>,
+    /// While paying for a spell that reads what convoked it
+    /// (`CardDef::reads_convoked`), what may (`GameState::helper_sources`)
+    /// and what has so far (CR 702.51c).
+    pub convoking: Option<Box<Convoking>>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
     /// nonzero, every cast records what was spent.

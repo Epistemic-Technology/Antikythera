@@ -5616,6 +5616,25 @@ impl GameState {
         out
     }
 
+    /// "{2}, Return a tapped creature you control to its owner's hand":
+    /// the untapped creatures matching `f` but for that, which may be
+    /// tapped for mana first and then returned (CR 602.2b, 601.2g-h;
+    /// `tap_returned_for_mana`).
+    #[cold]
+    pub(super) fn returns_tapped_for_mana(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+    ) -> Vec<ObjId> {
+        let mut untapped = f.clone();
+        untapped.tapped = Some(false);
+        let sources = self.mana_sources(p);
+        let mut out = self.sacrifice_candidates(p, &untapped, source);
+        out.retain(|c| sources.iter().any(|(id, _)| id == c) && !self.sacrifices_for_mana(*c));
+        out
+    }
+
     /// What `p` could behold for `b` (CR 701.69a): matching permanents
     /// they control, then matching cards in their hand, never `this` (the
     /// spell being cast). For "and exile it" the hand comes first: the
@@ -6481,11 +6500,17 @@ impl GameState {
             self.reveal_in_library(*id);
         }
         let mut rest = Vec::new();
+        let mut cast = Vec::new();
         for id in revealed {
             let same = self.pool.get(self.objects[id].def).name == name;
-            if !(same && self.offer_exile_cast_by(id, AltCast::Free, p)) {
+            if same && self.offer_exile_cast_by(id, AltCast::Free, p) {
+                cast.push(id);
+            } else {
                 rest.push(id);
             }
+        }
+        if let Some(e) = self.exile_casts.as_mut() {
+            e.rippled = cast;
         }
         self.put_on_bottom_in_order(p, rest);
     }
@@ -7014,6 +7039,9 @@ impl GameState {
                     }
                     Some(SacCost::Filter(f)) => {
                         let mut c = self.sacrifice_candidates(p, f, id);
+                        if req.total() > 0 && ab.cost.returns_tapped() {
+                            c.extend(self.returns_tapped_for_mana(p, f, id));
+                        }
                         // "{Q}, Untap two tapped blue creatures you
                         // control" (Crackleburr): the source, untapped by
                         // {Q}, isn't one of them.
@@ -8555,6 +8583,14 @@ impl GameState {
         if ab.cost.waterbend || ab.cost.convoke {
             sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
         }
+        // "Return a tapped creature you control": an untapped one chosen
+        // for it is tapped for mana first (`returns_tapped_for_mana`).
+        if req.total() > 0
+            && ab.cost.returns_tapped()
+            && let Some(c) = sacrifice
+        {
+            self.tap_returned_for_mana(controller, c, &req, &mut sources);
+        }
         // What is given up for the cost can't be sacrificed for mana first
         // (`Barred::leaving`), a Treasure for Fountainport's {2}. An offer
         // that didn't foresee this (a target that raises the cost) is paid
@@ -9267,18 +9303,18 @@ impl GameState {
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
         }
-        // CR 702.51c: a spell with convoke of its own remembers the
-        // creatures tapped for it: those untapped before the payment and
-        // tapped after it, other than creatures with mana abilities (the
-        // payment taps those for mana first).
-        let convokers: Option<SmallVec<[ObjId; 8]>> =
-            def.keywords.contains(Keyword::Convoke).then(|| {
-                let mana: SmallVec<[ObjId; 8]> =
-                    self.mana_sources(caster).iter().map(|(s, _)| *s).collect();
-                self.creatures_of(caster)
-                    .filter(|c| !self.objects[*c].tapped && !mana.contains(c))
-                    .collect()
-            });
+        // CR 702.51c: a spell that reads what convoked it remembers the
+        // creatures tapped for it.
+        if def.reads_convoked {
+            let convoke = crate::card::KeywordSet::of([Keyword::Convoke]);
+            self.convoking = Some(Box::new(crate::state::Convoking {
+                by: self
+                    .helper_sources(caster, convoke, 0)
+                    .into_iter()
+                    .collect(),
+                tapped: SmallVec::new(),
+            }));
+        }
         // CR 106.6: "Spend only mana produced by creatures to cast this
         // spell": only their mana, the pool set aside meanwhile.
         let only_from = def
@@ -9336,13 +9372,9 @@ impl GameState {
                 pool.colorless += kept.colorless;
             }
         }
-        if let Some(before) = convokers {
-            let tapped: SmallVec<[ObjId; 4]> = before
-                .into_iter()
-                .filter(|c| self.objects.get(*c).is_some_and(|o| o.tapped))
-                .collect();
+        if let Some(c) = self.convoking.take() {
             self.convoked.retain(|(s, _)| *s != spell);
-            self.convoked.push((spell, tapped));
+            self.convoked.push((spell, c.tapped));
         }
         if !self.delve_exiled.is_empty() {
             self.link_delved(spell);
@@ -11198,6 +11230,7 @@ impl GameState {
 
     /// `copy_spell_object`; with `retarget`, the copy's `n`th target is that
     /// object instead (set before it becomes targeted).
+    #[allow(clippy::too_many_lines)]
     fn copy_spell_object_with(
         &mut self,
         of: ObjId,
@@ -11303,7 +11336,12 @@ impl GameState {
             self.paid_costs.push((copy, moved));
         }
         // CR 702.47c: text spliced onto the spell is copied with it.
-        if let Some(sp) = self.splices.iter().find(|s| s.spell == of) {
+        if let Some(sp) = self
+            .splices
+            .iter()
+            .find(|s| s.spell == of)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.spliced.as_deref()))
+        {
             let sp = crate::state::Spliced {
                 spell: copy,
                 ..sp.clone()
@@ -16210,7 +16248,7 @@ impl GameState {
 
     /// `Effect::DigSplit`: the top `count` cards of a library, one to each
     /// pile in turn, then the rest.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     fn dig_split(
         &mut self,
         ctx: &mut EffectCtx,
@@ -16268,7 +16306,13 @@ impl GameState {
                 s.move_object(id, Zone::Graveyard, false);
             }
             SplitDest::Bottom => {
-                s.move_object(id, Zone::Library, false);
+                let new = s.move_object(id, Zone::Library, false);
+                // The player who looked knows it there.
+                if let Some(o) = s.objects.get_mut(new)
+                    && o.zone == Zone::Library
+                {
+                    o.revealed |= bits;
+                }
             }
             SplitDest::Exile | SplitDest::ExileMay => {
                 s.move_object(id, Zone::Exile, false);

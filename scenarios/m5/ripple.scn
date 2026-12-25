@@ -93,3 +93,18 @@ scenario "Ripple: the player orders the cards put on the bottom" {
   run_to turn 5 precombat_main
   assert hand A contains "Plains"
 }
+
+# Both may be cast, but the first takes the only creature the second could
+# sacrifice (CR 601.2h): the second isn't cast, and goes to the bottom with
+# the rest.
+scenario "ripple: a card that can no longer be cast goes to the bottom" {
+  battlefield A: "Thrumming Stone", "Grizzly Bears", "Hill Giant", "Swamp"
+  hand A: "Village Rites"
+  library A: "Village Rites", "Village Rites", "Forest", "Plains", 12 "Island"
+  turn 1 A: cast "Village Rites" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Village Rites"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains 4 "Island"
+  assert library A contains "Village Rites"
+}

@@ -1725,7 +1725,7 @@ impl GameState {
         }
         let mut abilities = self.ability_mana(p, barred);
         if !gone.is_empty() {
-            abilities.retain(|a| !(a.tap && gone.contains(&a.id)));
+            abilities.retain(|a| !((a.tap || a.sac) && gone.contains(&a.id)));
         }
         if abilities.is_empty() {
             return None;

@@ -14,6 +14,14 @@ use crate::mana::{ManaCost, ManaRequirement};
 use crate::state::{GameState, Target, Zone};
 use smallvec::SmallVec;
 
+/// What each player of a group has chosen to do, until every one of them
+/// has chosen (CR 101.4).
+#[derive(Default)]
+struct PlayerActs {
+    sacrifices: SmallVec<[ObjId; 2]>,
+    discards: SmallVec<[(PlayerId, ObjId); 2]>,
+}
+
 impl GameState {
     /// `Effect::YouMay`.
     #[allow(clippy::too_many_lines)]
@@ -333,8 +341,8 @@ impl GameState {
         // player decides (CR 608.2d) and acts as the one doing it; an
         // act they can't complete in full isn't offered (CR 101.3).
         // "Each player may discard their hand and draw seven
-        // cards": each player in turn order decides and acts
-        // (CR 101.4; an approximation of simultaneous actions).
+        // cards": each player in turn order decides, then those who do
+        // act at once, a step at a time (CR 101.4).
         let players: SmallVec<[PlayerId; 4]> = self
             .recipients(ctx, who)
             .into_iter()
@@ -354,7 +362,8 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
             .expect("a resolving spell or its last known information exists");
         let you = ctx.controller;
-        let mut any = false;
+        let together = !have_you && players.len() > 1;
+        let mut doing: SmallVec<[PlayerId; 4]> = SmallVec::new();
         // "Each player who doesn't loses 3 life."
         let mut declined: SmallVec<[PlayerId; 4]> = SmallVec::new();
         for &p in &players {
@@ -372,18 +381,23 @@ impl GameState {
                     DecisionKind::YouMay { def },
                     vec![Choice::Accept, Choice::Decline],
                 ) == 0;
-            if did {
+            if !did {
+                declined.push(p);
+                continue;
+            }
+            doing.push(p);
+            if !together {
                 ctx.did = true;
                 for e in effects {
                     self.apply_effect(ctx, e);
                 }
             }
-            any |= did;
-            if !did {
-                declined.push(p);
-            }
         }
-        ctx.did = any;
+        if together && !doing.is_empty() {
+            ctx.did = true;
+            self.each_player_steps(ctx, &doing, effects);
+        }
+        ctx.did = !doing.is_empty();
         ctx.controller = you;
         if let Some(l) = &mut self.this_way {
             l.asked.clear();
@@ -788,29 +802,28 @@ impl GameState {
             waterbend,
             discard_random,
             both,
+            each,
             effects,
         } = effect
         else {
             unreachable!("not `Effect::UnlessPays`")
         };
+        if *each {
+            self.each_unless_pays(ctx, *payer, mana, *life, *discard, effects);
+            return;
+        }
         let def = self
             .objects
             .get(ctx.source)
             .map(|o| o.def)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
             .expect("a resolving spell or its last known information exists");
-        // "unless any player pays {2}": each player in turn, from
-        // the active player (CR 101.4), may pay, until one does.
-        let payers: SmallVec<[PlayerId; 2]> = if *payer == Recipient::EachPlayer {
-            let mut p = self.active_player;
-            let mut out = SmallVec::new();
-            for _ in 0..self.num_players() {
-                if self.player(p).lost.is_none() {
-                    out.push(p);
-                }
-                p = self.next_player(p);
-            }
-            out
+        // "unless any player pays {2}", "unless any opponent pays 3 life":
+        // each of them in turn, from the active player (CR 101.4), may
+        // pay, until one does.
+        let any = matches!(payer, Recipient::EachPlayer | Recipient::EachOpponent);
+        let payers: SmallVec<[PlayerId; 2]> = if any {
+            self.players_among(ctx, *payer)
         } else {
             self.recipients(ctx, *payer)
                 .into_iter()
@@ -930,6 +943,68 @@ impl GameState {
         }
     }
 
+    /// The players among `who`, in the order they act.
+    fn players_among(&mut self, ctx: &EffectCtx, who: Recipient) -> SmallVec<[PlayerId; 2]> {
+        self.recipients(ctx, who)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Player(p) => Some(p),
+                Target::Object(_) => None,
+            })
+            .collect()
+    }
+
+    /// `Effect::UnlessPays` said of each player on their own ("each player
+    /// sacrifices a permanent of their choice unless they discard a
+    /// card"): each in turn order decides for themselves, knowing what
+    /// those before them decided; then the payments and what happens to
+    /// those who didn't pay (`Recipient::Declined`) happen (CR 101.4).
+    fn each_unless_pays(
+        &mut self,
+        ctx: &mut EffectCtx,
+        payer: Recipient,
+        mana: &ManaCost,
+        life: u32,
+        discard: u32,
+        effects: &[Effect],
+    ) {
+        let def = self.source_def(ctx);
+        let req = mana.requirements(ctx.x);
+        let life_n = i32::try_from(life).unwrap_or(i32::MAX);
+        let players = self.players_among(ctx, payer);
+        self.begin_asking();
+        let mut discards: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
+        let mut declined = false;
+        for p in players {
+            let able = (life == 0 || self.payable_life(p) >= life_n)
+                && self.can_pay(p, &req)
+                && self.player(p).hand.len() >= discard as usize;
+            let paid = able
+                && self.choose_mid(
+                    p,
+                    DecisionKind::PayOrCounter { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) == 0;
+            if paid {
+                self.pay(p, &req);
+                if life > 0 {
+                    self.pay_life(p, life_n);
+                }
+                discards.extend(self.discard_picks(p, discard).into_iter().map(|c| (p, c)));
+            }
+            declined |= !paid;
+            self.note_asked(p, !paid);
+        }
+        for (p, card) in discards {
+            self.discard_card(p, card);
+        }
+        if declined {
+            for e in effects {
+                self.apply_effect(ctx, e);
+            }
+        }
+    }
+
     /// `Effect::UnlessPaysCost`.
     pub(in crate::engine::casting) fn unless_pays_cost_effect(
         &mut self,
@@ -938,14 +1013,28 @@ impl GameState {
         alts: &[UnlessCost],
         effects: &[Effect],
     ) {
-        let payer = self
-            .recipients(ctx, payer)
-            .into_iter()
-            .find_map(|t| match t {
-                Target::Player(p) => Some(p),
-                Target::Object(_) => None,
-            });
-        let paid = payer.is_some_and(|p| self.pay_unless_cost(ctx, p, alts));
+        let each = matches!(payer, Recipient::EachPlayer | Recipient::EachOpponent);
+        let payers = self.players_among(ctx, payer);
+        if each {
+            // Each for themselves; the effects are about those who didn't
+            // (`Recipient::Declined`).
+            self.begin_asking();
+            let mut declined = false;
+            for p in payers {
+                let paid = self.pay_unless_cost(ctx, p, alts);
+                declined |= !paid;
+                self.note_asked(p, !paid);
+            }
+            if declined {
+                for e in effects {
+                    self.apply_effect(ctx, e);
+                }
+            }
+            return;
+        }
+        let paid = payers
+            .first()
+            .is_some_and(|p| self.pay_unless_cost(ctx, *p, alts));
         if !paid {
             for e in effects {
                 self.apply_effect(ctx, e);
@@ -984,14 +1073,10 @@ impl GameState {
             .map(|o| o.def)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
             .unwrap_or_default();
-        let payers: SmallVec<[PlayerId; 2]> = self
-            .recipients(ctx, *payer)
-            .into_iter()
-            .filter_map(|t| match t {
-                Target::Player(p) => Some(p),
-                Target::Object(_) => None,
-            })
-            .collect();
+        let payers = self.players_among(ctx, *payer);
+        self.begin_asking();
+        let mut acts = PlayerActs::default();
+        let mut declined = false;
         for p in payers {
             // CR 608.2d: the player chooses as it resolves: `Mode(0)`
             // sacrifices, `Mode(1)` discards, `Mode(2)` takes the
@@ -1041,18 +1126,28 @@ impl GameState {
                 Choice::Mode(0) => {
                     let k = self.choose_mid(p, DecisionKind::Edict, sacrificable.clone());
                     if let Choice::Sacrifice(id) = sacrificable[k] {
-                        self.sacrifice(id);
+                        acts.sacrifices.push(id);
                     }
                 }
-                Choice::Mode(1) => self.discard_n(p, u32::from((*discard_n).max(1))),
+                Choice::Mode(1) => {
+                    let picks = self.discard_picks(p, u32::from((*discard_n).max(1)));
+                    acts.discards.extend(picks.into_iter().map(|c| (p, c)));
+                }
                 Choice::Mode(3) => {
                     self.pay_life(p, i32::try_from(*or_life).unwrap_or(i32::MAX));
                 }
                 _ => {
-                    for e in effects {
-                        self.apply_effect(ctx, e);
-                    }
+                    declined = true;
+                    self.note_asked(p, true);
+                    continue;
                 }
+            }
+            self.note_asked(p, false);
+        }
+        self.carry_out(acts);
+        if declined {
+            for e in effects {
+                self.apply_effect(ctx, e);
             }
         }
     }
@@ -1071,15 +1166,9 @@ impl GameState {
             .map(|o| o.def)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
             .unwrap_or_default();
-        let players: SmallVec<[PlayerId; 2]> = self
-            .recipients(ctx, who)
-            .into_iter()
-            .filter_map(|t| match t {
-                Target::Player(p) => Some(p),
-                Target::Object(_) => None,
-            })
-            .collect();
+        let players = self.players_among(ctx, who);
         self.begin_asking();
+        let mut acts = PlayerActs::default();
         for p in players {
             // CR 608.2d: each player chooses as it resolves, in
             // turn order: `Mode(0)` sacrifices, `Mode(1)` discards,
@@ -1112,18 +1201,32 @@ impl GameState {
                 Choice::Mode(0) => {
                     let k = self.choose_mid(p, DecisionKind::Edict, sacrificable.clone());
                     if let Choice::Sacrifice(id) = sacrificable[k] {
-                        self.sacrifice(id);
+                        acts.sacrifices.push(id);
                     }
                     false
                 }
                 Choice::Mode(1) => {
-                    self.discard_n(p, 1);
+                    acts.discards
+                        .extend(self.discard_picks(p, 1).into_iter().map(|c| (p, c)));
                     false
                 }
                 _ => true,
             };
             self.note_asked(p, declined);
         }
+        self.carry_out(acts);
+    }
+
+    /// What each player chose, all at once (CR 101.4).
+    fn carry_out(&mut self, acts: PlayerActs) {
+        for (p, card) in acts.discards {
+            self.discard_card(p, card);
+        }
+        let together = self.begin_together(acts.sacrifices.len());
+        for id in acts.sacrifices {
+            self.sacrifice(id);
+        }
+        self.end_together(together);
     }
 
     /// `Effect::CumulativeUpkeep`.

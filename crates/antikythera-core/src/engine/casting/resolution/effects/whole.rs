@@ -653,14 +653,21 @@ impl GameState {
     /// Each player's secretly chosen number, in turn order (CR 101.4a: a
     /// player choosing doesn't learn the others').
     fn secret_numbers(&mut self, ctx: &EffectCtx) -> Vec<(PlayerId, u32)> {
+        let highest = self.highest_number();
         let players = self.in_turn_order();
         players
             .into_iter()
-            .map(|p| {
-                let life = u32::try_from(self.player(p).life.max(0)).unwrap_or(0);
-                (p, self.number_up_to(ctx, p, life.max(HIGHEST)))
-            })
+            .map(|p| (p, self.number_up_to(ctx, p, highest)))
             .collect()
+    }
+
+    /// The highest number offered where any may be chosen: one more than
+    /// any player's life total, which tops every number a player can
+    /// survive (a player may name more life than they have).
+    fn highest_number(&self) -> u32 {
+        self.players_in_game()
+            .map(|p| u32::try_from(self.player(p).life.max(0)).unwrap_or(0))
+            .fold(HIGHEST, |a, l| a.max(l.saturating_add(1)))
     }
 
     /// Wheel of Misfortune.
@@ -707,8 +714,8 @@ impl GameState {
     fn bid_life(&mut self, ctx: &EffectCtx) {
         let you = ctx.controller;
         let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
-        let life = u32::try_from(self.player(you).life.max(0)).unwrap_or(0);
-        let mut high = self.number_up_to(ctx, you, life.max(HIGHEST));
+        let highest = self.highest_number();
+        let mut high = self.number_up_to(ctx, you, highest);
         let mut bidder = you;
         let mut at = players.iter().position(|p| *p == you).unwrap_or(0);
         let def = self.source_def(ctx);
@@ -721,8 +728,7 @@ impl GameState {
             }
             // Not topping it is the first option. A bid past one's life
             // is legal, and none above this changes the outcome.
-            let life = u32::try_from(self.player(p).life.max(0)).unwrap_or(0);
-            let top = life.max(HIGHEST).max(high.saturating_add(1));
+            let top = highest.max(high.saturating_add(1));
             let mut options = vec![Choice::Decline];
             options.extend((high + 1..=top).map(Choice::X));
             let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options.clone());

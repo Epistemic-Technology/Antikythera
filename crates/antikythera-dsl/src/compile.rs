@@ -3060,6 +3060,11 @@ impl Compiler<'_> {
             b = b.cast_snapshot(self.pool.intern_condition(c));
         }
         let mut def = b.build();
+        def.reads_convoked = def
+            .keywords
+            .contains(antikythera_core::card::Keyword::Convoke)
+            && (walk::mentions(&card.abilities, "Convoked")
+                || walk::mentions(&card.counts, "Convoked"));
         def.links_target = links_target;
         def.choice_names = std::mem::take(&mut self.choice_names);
         if let (Some(a), Some(b)) = (&self.card.additional, &self.card.additional_or) {
@@ -10284,8 +10289,10 @@ impl Compiler<'_> {
                     }
                     None => None,
                 };
+                let payer = r(*payer);
+                each_unpaid(payer, &mut effects);
                 out.push(CoreEffect::UnlessSacrifices {
-                    payer: r(*payer),
+                    payer,
                     filter,
                     or_discard: *or_discard,
                     or_life: *or_life,
@@ -10317,8 +10324,10 @@ impl Compiler<'_> {
                         },
                     })
                     .collect();
+                let payer = r(*payer);
+                each_unpaid(payer, &mut effects);
                 out.push(CoreEffect::UnlessPaysCost {
-                    payer: r(*payer),
+                    payer,
                     alts,
                     effects,
                 });
@@ -10368,8 +10377,11 @@ impl Compiler<'_> {
             } => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
+                let payer = r(*payer);
+                let each = each_unpaid(payer, &mut effects);
                 let e = CoreEffect::UnlessPays {
-                    payer: r(*payer),
+                    payer,
+                    each,
                     mana: mana.clone(),
                     life: *life,
                     discard: *discard,
@@ -14215,6 +14227,16 @@ impl Compiler<'_> {
             {
                 return self.err(
                     "`is put into a graveyard` without `from the battlefield` would mean from anywhere; only `enchanted ...` may omit it",
+                );
+            }
+            // "Whenever a creature dies, return that card to your hand.":
+            // `that card` names a card an earlier instruction put somewhere,
+            // so nothing before it would name nothing.
+            Ability::Triggered {
+                trigger, effects, ..
+            } if to_graveyard_trigger(trigger) && names_card_first(effects) => {
+                return self.err(
+                    "`that card` names no card here; the card that died or was put into the graveyard is `triggering card`",
                 );
             }
             // "Do this only once each turn." limits the ability's first
@@ -18267,6 +18289,42 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     Some(separate_words(targets, effects)).filter(|b| *b != 0)
 }
 
+/// Whether what triggers it is a card going to a graveyard.
+fn to_graveyard_trigger(trigger: &Trigger) -> bool {
+    matches!(
+        trigger,
+        Trigger::Dies(_)
+            | Trigger::DiesUnderYourControl
+            | Trigger::DiesToYourGraveyard
+            | Trigger::LandToGraveyardByOpponent
+            | Trigger::PutIntoGraveyard(_)
+            | Trigger::PutIntoGraveyards(_)
+            | Trigger::PutIntoGraveyardFromBattlefield(_)
+            | Trigger::OwnedByAnotherToGraveyard(_)
+            | Trigger::PutInGraveyard { .. }
+            | Trigger::PutIntoGraveyardFrom { .. }
+    )
+}
+
+/// Whether the first thing `sentences` do, past an offer and its payment,
+/// is to move `that card`.
+fn names_card_first(sentences: &[Sentence]) -> bool {
+    fn first(sentences: &[Sentence]) -> Option<bool> {
+        sentences
+            .iter()
+            .flat_map(|s| &s.effects)
+            .find_map(|e| match e {
+                Effect::Pay { .. } => None,
+                Effect::YouMay(inner) | Effect::IfYouDo(inner) => first(inner),
+                Effect::ReturnToHand { what, .. } => Some(what.contains(&Recipient::CreatedObject)),
+                Effect::ReturnToBattlefield { what, .. } => Some(*what == Recipient::CreatedObject),
+                Effect::PutCard { what, .. } => Some(*what == crate::ast::CardWords::ThatCard),
+                _ => Some(false),
+            })
+    }
+    first(sentences) == Some(true)
+}
+
 /// The targets of a spell or ability that are a "target" word of their
 /// own, written alike by another such word ("Target creature gets +1/+1
 /// until end of turn. Target creature gets +1/+1 until end of turn.",
@@ -18643,6 +18701,30 @@ fn ward_simple(cost: &crate::ast::Cost) -> bool {
             order: cost.order.clone(),
             ..Default::default()
         }
+}
+
+/// "Each player sacrifices a permanent unless they discard a card.": what
+/// happens to each of a group unless they pay happens to those who didn't.
+/// Whether the effects are about the group that may pay.
+fn each_unpaid(payer: CoreRecipient, effects: &mut [CoreEffect]) -> bool {
+    if !matches!(
+        payer,
+        CoreRecipient::EachPlayer | CoreRecipient::EachOpponent
+    ) {
+        return false;
+    }
+    let mut each = false;
+    for e in effects {
+        if let CoreEffect::LoseLife { who, .. }
+        | CoreEffect::SacrificeChosen { who, .. }
+        | CoreEffect::Discard { who, .. } = e
+            && *who == payer
+        {
+            *who = CoreRecipient::Declined;
+            each = true;
+        }
+    }
+    each
 }
 
 /// A ward cost `Effect::UnlessPaysCost` pays in full (CR 702.21a): mana

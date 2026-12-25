@@ -32,7 +32,7 @@ it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 158 |
+| 6. Card-language traps | 161 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -595,12 +595,6 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
-- **Convoke records leave out some creatures and spells.** "Creatures that
-  convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
-  and is recorded only for spells with convoke of their own, not a granted
-  one. Every card that reads "convoked it" has convoke itself, so the granted
-  half is not reachable; the mana-ability half needs the payment plan to
-  tell a creature tapped for convoke from one tapped for its mana.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -633,6 +627,10 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
+- **"Each player sacrifices ... unless they ..." asks for the sacrifice
+  last.** Every player decides whether to pay, then each who didn't chooses
+  what to sacrifice, so the active player chooses knowing the others'
+  answers (CR 101.4: all of their choices come first). Possessed Portal.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once. Neither it nor Thassa's Oracle can make the two
@@ -1111,12 +1109,6 @@ the feature they also need.
   permanent` all name the triggering object. Write `that target 1` / `target
   1`, as Ashling, the Extinguisher, Emeria Shepherd and Frost Titan do. The
   compiler should refuse the first forms.
-- **`that card` in a dies or put-into-a-graveyard trigger does not name the
-  card that was put there.** `return that card ...` in `whenever equipped
-  creature dies` returns nothing, and `put that card onto battlefield` in
-  `whenever permanent an opponent controls is put into a graveyard` names
-  nothing. Write `triggering card` (Oathkeeper, Takeno's Daisho; Prince of
-  Thralls). The compiler should refuse the first form.
 - **`delayed this: return that card` on a dies trigger does not return the
   card that died.** Write `delayed triggering it` (Liesa, Forgotten
   Archangel).

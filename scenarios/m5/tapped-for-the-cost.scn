@@ -1,0 +1,49 @@
+# CR 602.2b, 601.2g-h: mana abilities are activated before the costs are
+# paid. So a creature tapped for mana is a tapped creature to return, and
+# one still there to be tapped for the cost wasn't sacrificed for its mana.
+
+scenario "Urban Retreat: a creature tapped for mana is then the tapped creature returned" {
+  battlefield A: "Llanowar Elves", "Forest"
+  hand A: "Urban Retreat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urban Retreat"
+  run_to turn 1 begin_combat
+  assert hand A contains "Llanowar Elves"
+  assert battlefield A contains "Urban Retreat"
+}
+
+scenario "Urban Retreat: a creature already tapped" {
+  battlefield A: "Grizzly Bears" tapped, 2 "Forest"
+  hand A: "Urban Retreat"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urban Retreat"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Urban Retreat"
+}
+
+scenario "Urban Retreat: an untapped creature that makes no mana can't be returned" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  hand A: "Urban Retreat"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Urban Retreat"
+  run_to turn 1 begin_combat
+  assert hand A contains "Urban Retreat"
+}
+
+scenario "Aura of Dominion: an Eldrazi Spawn tapped for the cost can't be sacrificed for its mana" {
+  battlefield A: "Grizzly Bears" tapped, "Aura of Dominion" on "Grizzly Bears", "Eldrazi Spawn"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Aura of Dominion"
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Aura of Dominion: one Eldrazi Spawn tapped, another sacrificed for mana" {
+  battlefield A: "Grizzly Bears" tapped, "Aura of Dominion" on "Grizzly Bears", 2 "Eldrazi Spawn"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aura of Dominion"
+  run_to turn 1 begin_combat
+  assert untapped "Grizzly Bears"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}

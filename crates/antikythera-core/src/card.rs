@@ -231,6 +231,24 @@ impl SupertypeSet {
         self.0 & Self::LAND_MANA_LOST != 0
     }
 
+    /// Not a supertype either: every keyword and listed ability the object
+    /// has is a rule an effect made about it ("can't be blocked this
+    /// turn"), so it has no abilities (`Characteristics::has_no_abilities`).
+    const RULES_ONLY: u8 = 1 << 6;
+
+    #[must_use]
+    pub const fn set_rules_only(self, on: bool) -> Self {
+        if on {
+            SupertypeSet(self.0 | Self::RULES_ONLY)
+        } else {
+            SupertypeSet(self.0 & !Self::RULES_ONLY)
+        }
+    }
+
+    pub const fn rules_only(self) -> bool {
+        self.0 & Self::RULES_ONLY != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -9219,6 +9237,13 @@ pub enum Effect {
         /// otherwise mana with life is "{1} or 1 life", either.
         #[serde(default)]
         both: bool,
+        /// "Each player sacrifices a permanent unless they discard a
+        /// card.": every player of the group `payer` decides for
+        /// themselves, and `effects` are about those who didn't pay
+        /// (`Recipient::Declined`). Otherwise a group is "unless any
+        /// player pays": one payment stops it.
+        #[serde(default)]
+        each: bool,
         effects: Vec<Effect>,
     },
     /// "For each Spirit, return it to its owner's hand unless that player
@@ -9235,7 +9260,8 @@ pub enum Effect {
     /// "Ward—Collect evidence 4.", "Ward—Discard a card or pay {2}.". The
     /// payer may pay one of the alternatives in full, chosen as it
     /// resolves (a cost can't be paid in part, CR 118.3); if they don't,
-    /// the effects happen.
+    /// the effects happen. Of a group, each decides for themselves, and
+    /// the effects are about those who didn't pay (`Recipient::Declined`).
     UnlessPaysCost {
         payer: Recipient,
         alts: Vec<UnlessCost>,
@@ -9244,7 +9270,9 @@ pub enum Effect {
     /// "... unless they sacrifice a nonland permanent of their choice or
     /// discard a card" (a punisher, CR 608.2d): the payer may sacrifice a
     /// permanent matching `filter` (or, with `or_discard`, discard a
-    /// card) to stop `effects`.
+    /// card) to stop `effects`. Of a group, each decides for themselves,
+    /// and the effects are about those who did neither
+    /// (`Recipient::Declined`).
     UnlessSacrifices {
         payer: Recipient,
         filter: ObjFilter,
@@ -9267,7 +9295,7 @@ pub enum Effect {
     },
     /// "Each opponent may discard a card or sacrifice a permanent of their
     /// choice.", "Each player may discard a card." (CR 608.2d): each
-    /// recipient player in turn may sacrifice one of their permanents
+    /// recipient player chooses in turn, then all act: they may sacrifice one of their permanents
     /// matching `sacrifice` or (with `discard`) discard a card; those who
     /// do neither are `Recipient::Declined` for what follows ("...
     /// deals 3 damage to each opponent who didn't").
@@ -17874,6 +17902,10 @@ pub struct CardDef {
     /// while there (`GameState::exile_works_cards`).
     #[serde(default)]
     pub exile_works: bool,
+    /// It counts or names the creatures that convoked it (CR 702.51c), so
+    /// its payment records them (`GameState::convoking`).
+    #[serde(default)]
+    pub reads_convoked: bool,
     /// A static ability that works while the card is in a graveyard: its
     /// condition asks for it there (`StaticCondition::SourceInGraveyard`;
     /// "As long as this card is in your graveyard and you control an
@@ -20695,6 +20727,7 @@ impl Builder {
             beam_me_up: false,
             exile_cast: false,
             exile_works: false,
+            reads_convoked: false,
             graveyard_statics: false,
             graveyard_cast: None,
             graveyard_alias: None,

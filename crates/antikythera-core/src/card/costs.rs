@@ -777,6 +777,13 @@ impl Cost {
         ) && matches!(self.sacrifice, Some(SacCost::Filter(_)))
     }
 
+    /// "Return a tapped creature you control to its owner's hand" (Urban
+    /// Retreat).
+    pub fn returns_tapped(&self) -> bool {
+        self.chosen == ChosenCost::Return
+            && matches!(&self.sacrifice, Some(SacCost::Filter(f)) if f.tapped == Some(true))
+    }
+
     /// "Tap an untapped creature you control": the chosen permanents are
     /// tapped, before any mana is paid, so they don't also tap for mana.
     pub fn taps_chosen(&self) -> bool {
