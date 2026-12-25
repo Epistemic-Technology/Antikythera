@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CopySpellTest.copyChainOfVapor" {
-  skip "unadjudicated: copies of 'Island' in B's Graveyard is 2, expected 1"
+  skip "known issue: Scenario runner: a converted `target ...: none` doesn't decline a 'may sacrifice' (ran: copies of 'Island' in B's Graveyard is 2, expected 1)"
   # from cards/copy/CopySpellTest.java
   hand A: "Chain of Vapor"
   battlefield A: 10 "Island"

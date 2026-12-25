@@ -19,7 +19,7 @@ scenario "EmbodimentOfAgoniesTest.testHybridAndPhyrexian" {
 }
 
 scenario "EmbodimentOfAgoniesTest.testSplitCards" {
-  skip "unadjudicated: power/toughness of 'Embodiment of Agonies' is [(2, 2)], expected 1/1"
+  skip "known issue: A split card's combined mana cost isn't equal to the same cost printed whole (ran: power/toughness of 'Embodiment of Agonies' is [(2, 2)], expected 1/1)"
   # from cards/single/m20/EmbodimentOfAgoniesTest.java
   battlefield A: 3 "Swamp"
   hand A: "Embodiment of Agonies"

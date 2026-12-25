@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector" {
-  skip "unadjudicated: cast 'Leatherback Baloth' is not legal for A at turn 1 precombat_main; legal options: [activate 'Seton, Krosan Protector' sacrificing 'Seton, Krosan Protector'; activate 'Seton, Krosan Protector' sacrificing 'Citanul Druid'; activate 'Seton, Krosan Protector' sacrificing 'Citanul Druid'; activate 'Seton, Krosan Protector' sacrificing 'Citanul Druid'; pass]"
+  skip "known issue: Payment never activates most restricted or rider mana abilities; the player must activate them by hand first (ran: cast 'Leatherback Baloth' is not legal for A at turn 1 precombat_main; legal options: [activate 'Seton, Krosan Protector' sacrificing 'Seton, Krosan Protector'; activate 'Seton, Krosan Protector' sacrificing 'Citanul Druid'; activate 'Seton, Krosan Protector' sacrificing "
   # from cards/mana/MultipleTimesUsableActivatedManaAbilitiesTest.java
   battlefield A: "Seton, Krosan Protector"
   battlefield A: 3 "Citanul Druid"

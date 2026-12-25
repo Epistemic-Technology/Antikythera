@@ -60,3 +60,50 @@ scenario "ReplicateTest.testReplicate_User" {
   run_through turn 1 begin_combat
   assert life B 17
 }
+
+scenario "ReplicateTest.testMultipleInstancesReplicate" {
+  skip "known issue: Only one instance of replicate can be paid (ran: untapped permanents named 'Forest' is 2, expected 0)"
+  # from cards/abilities/keywords/ReplicateTest.java
+  hand A: "Hatchery Sliver"
+  hand A: "Metallic Sliver"
+  battlefield A: 8 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hatchery Sliver" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  turn 1 postcombat_main A: cast "Metallic Sliver" any_cost targeting auto
+  answer A: yes
+  answer A: no
+  answer A: yes
+  answer A: yes
+  answer A: no
+  answer A: "Replicate"
+  run_through turn 1 end
+  assert untapped_count "Forest" 0
+  assert battlefield A contains 2 "Hatchery Sliver"
+  assert battlefield A contains 4 "Metallic Sliver"
+}
+
+scenario "ReplicateTest.testReplicateProperlyGranted" {
+  # from cards/abilities/keywords/ReplicateTest.java
+  hand A: "Hatchery Sliver"
+  hand A: "Diffusion Sliver"
+  hand B: "Disfigure"
+  battlefield A: 8 "Tropical Island"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hatchery Sliver" any_cost targeting auto
+  answer A: no
+  turn 1 postcombat_main A: cast "Diffusion Sliver" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: no
+  turn 1 postcombat_main B: cast "Disfigure" any_cost targeting any "Hatchery Sliver"
+  run_through turn 1 end
+  assert untapped_count "Tropical Island" 0
+  assert graveyard A contains 1 "Hatchery Sliver"
+  assert graveyard B contains 1 "Disfigure"
+  assert battlefield A contains 3 "Diffusion Sliver"
+}

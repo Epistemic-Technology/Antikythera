@@ -34,3 +34,43 @@ scenario "GainAbilitiesTest.testGainAbilityControlledSpells" {
   assert graveyard A contains 1 "Firesong and Sunspeaker"
   assert tapped all "Hoarding Broodlord"
 }
+
+scenario "GainAbilitiesTest.nextSpellCastHasConvoke" {
+  # from cards/abilities/other/GainAbilitiesTest.java
+  battlefield A: "Wand of the Worldsoul" tapped
+  battlefield A: "Runeclaw Bear"
+  hand A: "Elvish Mystic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Elvish Mystic" any_cost targeting auto
+  target A: "Runeclaw Bear"
+  run_through turn 1 begin_combat
+  assert tapped all "Runeclaw Bear"
+  assert battlefield A contains 1 "Elvish Mystic"
+}
+
+scenario "GainAbilitiesTest.onlyNextSpellCastHasConvoke" {
+  # from cards/abilities/other/GainAbilitiesTest.java
+  battlefield A: 2 "Wand of the Worldsoul" tapped
+  battlefield A: "Goblin Piker"
+  hand A: "Shock"
+  battlefield A: "Runeclaw Bear"
+  hand A: "Elvish Mystic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  target A: "Goblin Piker"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Elvish Mystic"
+  run_through turn 1 begin_combat
+  assert life B 18
+  assert tapped all "Goblin Piker"
+}

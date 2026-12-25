@@ -63,6 +63,47 @@ scenario "CostModificationTest.testCostReductionForPyreticRitual" {
   assert graveyard B contains 1 "Carnivorous Moss-Beast"
 }
 
+scenario "CostModificationTest.ReduceCostToCastZoeticCavern" {
+  # from cards/cost/modification/CostModificationTest.java
+  battlefield A: "Animar, Soul of Elements"
+  hand A: 2 "Silvercoat Lion"
+  battlefield A: 6 "Plains"
+  hand A: "Zoetic Cavern"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Zoetic Cavern" face_down targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 2 "Silvercoat Lion"
+  assert counters any A "Animar, Soul of Elements" +1/+1 3
+  assert hand A lacks "Zoetic Cavern"
+  assert battlefield A lacks "Zoetic Cavern"
+  assert untapped_count "Plains" 2
+}
+
+scenario "CostModificationTest.AnimarSoulOfElementsTest" {
+  # from cards/cost/modification/CostModificationTest.java
+  battlefield A: "Animar, Soul of Elements"
+  hand A: 2 "Silvercoat Lion"
+  battlefield A: 3 "Plains"
+  hand A: "Zoetic Cavern"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 2 "Silvercoat Lion"
+  assert counters any A "Animar, Soul of Elements" +1/+1 2
+  assert tapped_count "Plains" 3
+}
+
 scenario "CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CanPlayWithReduction" {
   # from cards/cost/modification/CostModificationTest.java
   battlefield B: "Accursed Witch"

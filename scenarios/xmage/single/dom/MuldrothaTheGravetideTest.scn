@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MuldrothaTheGravetideTest.test_LandThenPermanent" {
-  skip "unadjudicated: play 'Mountain' is not legal for A at turn 1 precombat_main; legal options: [play 'Island'; play 'Mountain'; play 'Swamp'; cast 'Grizzly Bears'; pass]"
+  skip "known issue: Scenario runner: `play` takes the library's top card before one of that name in a graveyard (ran: play 'Mountain' is not legal for A at turn 1 precombat_main; legal options: [play 'Island'; play 'Mountain'; play 'Swamp'; cast 'Grizzly Bears'; pass])"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
   battlefield A: "Muldrotha, the Gravetide"
   battlefield A: "Exploration"

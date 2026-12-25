@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/nem/OverlaidTerrainTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OverlaidTerrainTest.test_Trigger" {
+  # from cards/single/nem/OverlaidTerrainTest.java
+  hand A: "Overlaid Terrain"
+  battlefield A: 4 "Forest"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: 2 "Taiga"
+  battlefield B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Overlaid Terrain" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A count 3
+  assert battlefield A lacks "Forest"
+  assert graveyard A contains 4 "Forest"
+  assert battlefield B count 4
+}
+
+scenario "OverlaidTerrainTest.test_Mana" {
+  # Not asked here: payment picks which mana the source makes
+  # from cards/single/nem/OverlaidTerrainTest.java
+  battlefield A: "Overlaid Terrain"
+  hand A: "Swamp"
+  hand A: "Ajani's Sunstriker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 precombat_main A: cast "Ajani's Sunstriker" any_cost targeting auto
+  # XMage asks: answer A: "White"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Ajani's Sunstriker"
+}

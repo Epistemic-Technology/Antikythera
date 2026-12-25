@@ -239,6 +239,25 @@ scenario "PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost" {
   assert exile A contains 1 "Pest Friend"
 }
 
+scenario "PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature" {
+  skip "known issue: Scenario runner: `battlefield` setup doesn't apply 'enters with counters' or 'enters prepared' (ran: copies of 'Demonic Tutor' in A's Exile is 0, expected 1)"
+  # from cards/abilities/keywords/PrepareTest.java
+  battlefield A: "Llanowar Elves"
+  battlefield A: "Emeritus of Woe"
+  battlefield A: "Skycoach Waypoint"
+  battlefield A: 7 "Island"
+  hand A: "Nanogene Conversion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Skycoach Waypoint" targeting any "Llanowar Elves"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Nanogene Conversion" any_cost targeting any "Emeritus of Woe"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 2 "Emeritus of Woe"
+  assert exile A contains 1 "Demonic Tutor"
+}
+
 scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy" {
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Goblin Glasswright"
@@ -254,6 +273,31 @@ scenario "PrepareTest.changingPreparedPermanentCopyDoesNotChangePreparedSpellCop
   run_through turn 1 begin_combat
   assert exile A contains 1 "Craft with Pride"
   assert exile A lacks "Demonic Tutor"
+}
+
+scenario "PrepareTest.phasingPreparedCopyRecreatesSpellFromCurrentCharacteristics" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  hand A: "Infinite Reflection"
+  battlefield A: 8 "Volcanic Island"
+  battlefield B: "Dirgur Focusmage"
+  battlefield B: "Teferi, Master of Time"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Infinite Reflection" any_cost targeting any "Dirgur Focusmage"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check exile A contains 1 "Craft with Pride"
+  turn 1 precombat_main A: check exile A lacks "Braingeyser"
+  turn 2 precombat_main B: activate "Teferi, Master of Time" ability 2 targeting any "Dirgur Focusmage"
+  turn 2 postcombat_main A: check exile A lacks "Craft with Pride"
+  turn 2 postcombat_main A: check exile A lacks "Braingeyser"
+  turn 3 precombat_main A: check exile A contains 1 "Braingeyser"
+  turn 3 precombat_main A: check exile A lacks "Craft with Pride"
+  run_through turn 3 begin_combat
 }
 
 scenario "PrepareTest.canChoosePrepareSpellAsCardName" {

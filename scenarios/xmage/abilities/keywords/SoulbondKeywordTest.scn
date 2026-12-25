@@ -149,7 +149,7 @@ scenario "SoulbondKeywordTest.testChangeControllerAndGettingBack" {
 }
 
 scenario "SoulbondKeywordTest.testBothPairedCreaturesChangeControl" {
-  skip "unadjudicated: power/toughness of 'Trusted Forcemage' is [(3, 3)], expected 2/2"
+  skip "known issue: Soulbond's pair survives one player taking both creatures (ran: power/toughness of 'Trusted Forcemage' is [(3, 3)], expected 2/2)"
   # from cards/abilities/keywords/SoulbondKeywordTest.java
   battlefield A: "Elite Vanguard"
   hand A: "Trusted Forcemage"

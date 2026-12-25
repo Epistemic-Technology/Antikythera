@@ -110,7 +110,7 @@ scenario "DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason" {
 }
 
 scenario "DoublingSeasonTest.test_LoyaltyCounters_Pir" {
-  skip "unadjudicated: loyalty counters on 'Tibalt, the Fiend-Blooded' is 2, expected 3"
+  skip "adjudicated: Pir adds to the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 3 (ran: loyalty counters on 'Tibalt, the Fiend-Blooded' is 2, expected 3)"
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Pir, Imaginative Rascal"
   battlefield A: "Tibalt, the Fiend-Blooded"
@@ -125,7 +125,7 @@ scenario "DoublingSeasonTest.test_LoyaltyCounters_Pir" {
 }
 
 scenario "DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst" {
-  skip "unadjudicated: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 9"
+  skip "adjudicated: Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter (ran: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 9)"
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Doubling Season"
   battlefield A: "Pir, Imaginative Rascal"
@@ -140,7 +140,7 @@ scenario "DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst" {
 }
 
 scenario "DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst" {
-  skip "unadjudicated: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 10"
+  skip "adjudicated: Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter (ran: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 10)"
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Doubling Season"
   battlefield A: "Pir, Imaginative Rascal"

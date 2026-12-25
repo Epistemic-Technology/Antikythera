@@ -39,7 +39,7 @@ scenario "MisdirectionTest.test_MisdirectionRetargetWorks" {
 }
 
 scenario "MisdirectionTest.test_MisdirectionCantTargetToIllegal" {
-  skip "unadjudicated: queued target Player(PlayerId(1)) was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/single/mmq/MisdirectionTest.java
   hand A: "Rakshasa's Secret"
   battlefield A: 3 "Swamp"
@@ -51,7 +51,7 @@ scenario "MisdirectionTest.test_MisdirectionCantTargetToIllegal" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rakshasa's Secret" any_cost targeting player B
   turn 1 precombat_main B: cast "Misdirection" any_cost targeting any "Rakshasa's Secret" in response to "Rakshasa's Secret"
-  target B: player B
+  # XMage asks: target B: player B
   answer B: "Silvercoat Lion"
   answer B: "Silvercoat Lion"
   turn 1 postcombat_main B: check hand B lacks "Silvercoat Lion"

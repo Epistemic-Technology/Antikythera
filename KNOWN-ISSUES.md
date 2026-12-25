@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 115 |
+| 2. Wrong in a specific interaction | 116 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
@@ -402,7 +402,9 @@ touch the most played cards come first.
   Names are compared by definition, so a half on the stack ("Ready") doesn't
   match the whole card in another zone ("Ready // Willing"), which has both
   names (CR 709.4a). Test of Talents leaves the other copies, and Mindreaver
-  can't target the spell. `SearchNameExileTests`, `RoomCardTest`.
+  can't target the spell. Nor does naming one half ("Driven") for Cabal
+  Therapy match the card in a hand (CR 201.4b). `SearchNameExileTests`,
+  `RoomCardTest`, `DiscardTest`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced
@@ -480,7 +482,10 @@ touch the most played cards come first.
   not `protected_attachment`, so a black Aura is offered and attached to a
   creature with protection from black, and then goes to the graveyard. It
   should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
-  Graft; Simic Guildmage and Glamer Spinners use the same effect.
+  Graft; Simic Guildmage and Glamer Spinners use the same effect. Codsworth,
+  Handy Helper: the same with Equipment, and with an Aura whose enchant
+  ability forbids the new host for another reason than its card type ("enchant
+  creature you don't control"). `AttachmentTest`.
   `scenarios/m5/legacy-faults-open.scn`.
 - **A split card's combined mana cost isn't equal to the same cost printed
   whole.** "Different mana costs" compares symbols as they are listed, so
@@ -666,6 +671,10 @@ touch the most played cards come first.
   trigger's controller can't sacrifice what they don't control (CR 701.21a).
   Illusions of Grandeur exchanged with Puca's Mischief.
   `CumulativeUpkeepTest`.
+- **Only one instance of replicate can be paid.** The spell's own replicate
+  cost, or one granted, is asked for once; each instance should be paid and
+  should trigger separately (CR 702.56b). Two Hatchery Slivers.
+  `ReplicateTest`.
 - **Soulbond's pair survives one player taking both creatures.** `unpair`
   asks only that both have one controller, so after Insurrection the two stay
   paired; another player gaining control of either unpairs them (CR 702.95e).
@@ -1638,7 +1647,7 @@ wrong. What the runner can't express is here too, not in the backlog.
   trigger has no legal target.** The trigger is removed unasked before the
   line is checked.
 - **Scenario runner: `battlefield` setup doesn't apply "enters with
-  counters".**
+  counters" or "enters prepared".** `PrepareTest`.
 - **Scenario runner: a Saga set up on the battlefield has no lore counter and
   no first chapter.** `battlefield` setup doesn't make it enter (CR 714.3a),
   so its first chapter triggers in its controller's first precombat main

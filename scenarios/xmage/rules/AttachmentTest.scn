@@ -2,6 +2,88 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "AttachmentTest.testProtectionPreventsAttachment" {
+  skip "known issue: An effect that moves an Aura ignores protection (ran: activating 'Codsworth, Handy Helper' is not legal for A at turn 1 precombat_main; legal options: [pass])"
+  # from cards/rules/AttachmentTest.java
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield A: "Candlestick"
+  hand A: "Agoraphobia"
+  battlefield A: "Bloated Toad"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Candlestick" ability 2 targeting any "Codsworth, Handy Helper"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Agoraphobia" any_cost targeting any "Codsworth, Handy Helper"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Candlestick"
+  target A: "Bloated Toad"
+  turn 3 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Agoraphobia"
+  target A: "Bloated Toad"
+  run_through turn 3 end
+  assert attached any "Candlestick" to any "Codsworth, Handy Helper"
+  assert attached any "Agoraphobia" to any "Codsworth, Handy Helper"
+}
+
+scenario "AttachmentTest.testDeniedMoveIllegalAuraTarget" {
+  # from cards/rules/AttachmentTest.java
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield A: "Forest"
+  hand A: "Wild Growth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wild Growth" any_cost targeting any "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Wild Growth"
+  target A: "Codsworth, Handy Helper"
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Wild Growth"
+  assert attached any "Wild Growth" to any "Forest"
+}
+
+scenario "AttachmentTest.testDeniedMoveIllegalEquipmentTarget" {
+  # from cards/rules/AttachmentTest.java
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield A: "Bonesplitter"
+  battlefield A: "Bonebreaker Giant"
+  battlefield A: "Vedalken Orrery"
+  battlefield A: 5 "Island"
+  hand A: "One with the Stars"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Bonesplitter" targeting any "Codsworth, Handy Helper"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Bonesplitter"
+  target A: "Bonebreaker Giant"
+  turn 1 precombat_main A: cast "One with the Stars" any_cost targeting any "Bonebreaker Giant"
+  run_through turn 1 begin_combat
+  assert attached any "Bonesplitter" to any "Codsworth, Handy Helper"
+  assert graveyard A count 0
+}
+
+scenario "AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType" {
+  skip "known issue: An effect that moves an Aura ignores protection (ran: activating 'Codsworth, Handy Helper' is not legal for A at turn 1 precombat_main; legal options: [pass])"
+  # from cards/rules/AttachmentTest.java
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield A: 4 "Plains"
+  hand A: "Captured by the Consulate"
+  battlefield B: "Pia Nalaar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Captured by the Consulate" any_cost targeting any "Pia Nalaar"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Codsworth, Handy Helper" targeting any "Captured by the Consulate"
+  target A: "Codsworth, Handy Helper"
+  run_through turn 1 begin_combat
+  assert graveyard A count 0
+  assert attached any "Captured by the Consulate" to any "Pia Nalaar"
+}
+
 scenario "AttachmentTest.testCastAuraIllegalTarget" {
   # from cards/rules/AttachmentTest.java
   hand A: "Arcane Flight"

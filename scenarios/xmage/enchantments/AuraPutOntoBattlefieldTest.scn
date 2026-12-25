@@ -118,6 +118,20 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibu
   assert pt any A "Inkling" 4 3
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_IridescentDrake" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Iridescent Drake"
+  battlefield A: 4 "Island"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Iridescent Drake" any_cost targeting auto
+  target A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Iridescent Drake"
+  assert pt any A "Iridescent Drake" 4 4
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_LightPawsEmperorsVoice" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   battlefield A: "Light-Paws, Emperor's Voice"

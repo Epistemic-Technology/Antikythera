@@ -1380,6 +1380,16 @@ impl Conv<'_> {
                 if self.run_to.is_none() {
                     return Self::fail("execute before setStopAt");
                 }
+                // What a test asserts before it runs is about XMage's empty
+                // game: nothing is set up yet. Before a later run, it is
+                // about the stop before.
+                if !self.executed {
+                    if self.actions.iter().any(|x| x.starts_with("run_through")) {
+                        self.actions.append(&mut self.asserts);
+                    } else {
+                        self.asserts.clear();
+                    }
+                }
                 self.executed = true;
                 Ok(())
             }

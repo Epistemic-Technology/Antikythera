@@ -24,7 +24,7 @@ scenario "CumulativeUpkeepTest.basicTest" {
 }
 
 scenario "CumulativeUpkeepTest.controlChangeTest" {
-  skip "unadjudicated: B controls no 'Illusions of Grandeur'"
+  skip "known issue: Cumulative upkeep sacrifices a permanent its controller has lost (ran: B controls no 'Illusions of Grandeur')"
   # from cards/abilities/keywords/CumulativeUpkeepTest.java
   hand B: "Kor Celebrant"
   battlefield B: 3 "Plains"

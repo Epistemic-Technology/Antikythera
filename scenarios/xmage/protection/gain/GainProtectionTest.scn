@@ -21,6 +21,25 @@ scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
   assert pt any A "Elite Vanguard" 6 5
 }
 
+scenario "GainProtectionTest.testGainLooseProtectionByEnchantment" {
+  # from cards/protection/gain/GainProtectionTest.java
+  lenient combat
+  battlefield B: 3 "Plains"
+  battlefield B: "Brago, King Eternal"
+  hand B: "Pentarch Ward"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Pentarch Ward" any_cost targeting any "Brago, King Eternal"
+  answer B: "White"
+  turn 2 B: attack "Brago, King Eternal"
+  target B: "Pentarch Ward"
+  answer B: "Brago, King Eternal"
+  run_through turn 2 end_combat
+  assert life A 18
+  assert battlefield B contains 1 "Pentarch Ward"
+  assert hand B count 3
+}
+
 scenario "GainProtectionTest.testChoMannosBlessingContagion" {
   # from cards/protection/gain/GainProtectionTest.java
   battlefield A: "Soltari Visionary"
