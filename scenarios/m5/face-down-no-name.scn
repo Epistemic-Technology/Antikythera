@@ -1,0 +1,41 @@
+# A face-down permanent has no name (CR 708.2a), so it shares none with
+# another, and is not among objects "with different names" (CR 201.2b).
+
+scenario "Winnow: two face-down creatures have no name in common" {
+  battlefield A: 6 "Plains", 2 "Plains"
+  hand A: 2 "Daru Mender", "Winnow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daru Mender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Daru Mender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Winnow" targeting oldest "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 10
+  assert hand A count 1
+}
+
+scenario "Winnow: a creature with a namesake is destroyed" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Winnow"
+  turn 1 A: cast "Winnow" targeting oldest "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert hand A count 1
+}
+
+# A token copy of a face-down creature is a 2/2 with no name (CR 707.2).
+scenario "Battle for Bretagard: a token with no name isn't copied" {
+  battlefield A: "Battle for Bretagard" with 1 lore, 6 "Island"
+  hand A: "Daru Mender", "Cackling Counterpart"
+  library A: 5 "Plains"
+  turn 1 A: cast "Daru Mender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting "face-down creature"
+  turn 3 A: choose "Elf Warrior"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Elf Warrior"
+  # The Islands, the Elves, Daru Mender, and its one copy.
+  assert battlefield A count 10
+}
