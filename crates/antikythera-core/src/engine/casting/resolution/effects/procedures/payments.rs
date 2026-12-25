@@ -42,13 +42,15 @@ impl GameState {
         let src = ctx.source;
         match what {
             P::CounterIfNamedAsCard => {
-                // "that card": the one the cost took from exile.
+                // "that card": the one the cost took from exile, wherever
+                // a replacement effect sent it (Rest in Peace; the cost is
+                // paid all the same, CR 118.11).
                 let card = self
-                    .this_way_moved(|m| m.from == Zone::Exile && m.to == Zone::Graveyard)
+                    .this_way_moved(|m| m.from == Zone::Exile)
                     .first()
                     .copied();
                 if let (Some(spell), Some(card)) = (it, card)
-                    && self.name_now_or_last(spell) == self.name_now_or_last(card)
+                    && self.has_name_of(card, &self.name_now_or_last(spell))
                 {
                     self.counter_spell(spell, crate::card::CounteredTo::Graveyard, me);
                 }
@@ -412,13 +414,7 @@ impl GameState {
             }
             P::BanThatManaValue => {
                 // The spell as it is, or last was (X counts, CR 202.3e).
-                let Some(mv) = ctx.trigger_obj.and_then(|s| {
-                    let o = self
-                        .objects
-                        .get(s)
-                        .or_else(|| self.lki.get(&s).map(|l| &l.object));
-                    o.map(|o| self.mana_value(o))
-                }) else {
+                let Some(mv) = ctx.trigger_obj.and_then(|s| self.mana_value_or_lki(s)) else {
                     return;
                 };
                 let spells = crate::card::ObjFilter {
@@ -457,6 +453,18 @@ impl GameState {
             .or_else(|| self.lki.get(&id).map(|l| &l.object))
             .map(|o| self.obj_name(o).to_string())
             .unwrap_or_default()
+    }
+
+    /// Whether the card `card` has the name `name`: a split card has both
+    /// its halves' names (CR 709.4a).
+    fn has_name_of(&self, card: ObjId, name: &str) -> bool {
+        let own = self.name_now_or_last(card);
+        own == name
+            || self
+                .objects
+                .get(card)
+                .is_some_and(|o| self.pool.get(o.def).layout == crate::card::Layout::Split)
+                && own.split(" // ").any(|n| n == name)
     }
 
     /// Fade Away: each player in turn order says for how many of the

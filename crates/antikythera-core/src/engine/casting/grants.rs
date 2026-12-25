@@ -487,6 +487,17 @@ impl GameState {
         })
     }
 
+    /// Whether the card or spell `id` has flashback: printed, given to it
+    /// until end of turn (Snapcaster Mage), or by a permanent (CR 702.34a,
+    /// 613.1f).
+    pub(in crate::engine) fn has_flashback_now(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| self.pool.get(o.def).has_flashback())
+            || self.granted_flashback.contains(&id)
+            || (self.card_grants_live() && self.granted_flashback(id).is_some())
+    }
+
     /// The mayhem cost a grant gives `card`, as `granted_flashback`.
     pub(in crate::engine) fn granted_mayhem(&self, card: ObjId) -> Option<GrantCost<'_>> {
         self.granted_cost(card, |g| match g {

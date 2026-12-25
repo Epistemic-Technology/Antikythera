@@ -5910,24 +5910,22 @@ impl GameState {
             if let Some(i) = unpreventable {
                 self.unpreventable_extra.swap_remove(i);
             }
+            // "If a player would begin an extra turn, that player skips
+            // that turn instead." (Ugin's Nexus, CR 614.10).
+            let begins = self.player(p).lost.is_none() && !self.extra_turns_skipped(p);
             // "At the beginning of that turn's end step" (Chance for
-            // Glory): bound to this turn's number.
+            // Glory): bound to this turn's number; a turn that is skipped
+            // never has an end step.
             if !self.delayed_triggers.is_empty() {
                 let anchor = crate::state::extra_turn_anchor(at);
-                let now = if self.player(p).lost.is_none() {
-                    self.turn_number
-                } else {
-                    0
-                };
+                let now = if begins { self.turn_number } else { 0 };
                 for dt in &mut self.delayed_triggers {
                     if dt.turn == anchor {
                         dt.turn = now;
                     }
                 }
             }
-            // "If a player would begin an extra turn, that player skips
-            // that turn instead." (Ugin's Nexus, CR 614.10).
-            if self.player(p).lost.is_none() && !self.extra_turns_skipped(p) {
+            if begins {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
                 self.player_mut(p).began_extra_turn = true;

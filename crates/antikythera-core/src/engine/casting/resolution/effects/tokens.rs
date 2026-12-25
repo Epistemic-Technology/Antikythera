@@ -111,7 +111,10 @@ impl GameState {
                     // CR 614.1a: token-creation replacement effects.
                     for (def, k) in self.tokens_to_create(p, token, n) {
                         for _ in 0..k {
-                            let id = self.create_token_with(def, p, tapped && def == token);
+                            // Tokens created instead of these, or beside
+                            // them, enter tapped too (Jinnie Fay's and
+                            // Chatterfang's rulings).
+                            let id = self.create_token_with(def, p, tapped);
                             if def == token
                                 && let Some(h) = host
                             {
@@ -490,7 +493,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);
@@ -525,7 +528,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy(id, maker, x, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);
@@ -547,7 +550,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);

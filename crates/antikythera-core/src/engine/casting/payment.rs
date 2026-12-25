@@ -2593,7 +2593,7 @@ impl GameState {
                 // a graveyard." (Altar of the Lost): not a card cast by its
                 // own "You may cast this card from your graveyard"
                 // (Gravecrawler), which is cast as with flashback.
-                if def.has_flashback()
+                if self.has_flashback_now(id)
                     || (o.cast.flashback()
                         && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
                 {

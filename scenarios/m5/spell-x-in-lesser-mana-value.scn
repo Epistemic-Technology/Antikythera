@@ -1,0 +1,79 @@
+# A spell's mana value counts the X chosen for it (CR 202.3e) where another
+# card is compared with it: "with lesser mana value", cascade (CR 702.85a),
+# "the same mana value as that spell"; also once the spell has left the stack
+# (CR 608.2h).
+
+# Blaze with X = 2 is 3: Volcanic Hammer (2) is lesser, Divination (3) not.
+scenario "Codie: X counts in the triggering spell's mana value" {
+  battlefield A: "Codie, Vociferous Codex", 4 "Island"
+  hand A: "Blaze"
+  library A: "Divination", "Volcanic Hammer", "Plains", "Plains"
+  turn 1 A: activate "Codie, Vociferous Codex"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert library A contains "Divination"
+}
+
+scenario "Maelstrom Nexus: cascade from Blaze counts X" {
+  battlefield A: "Maelstrom Nexus", 3 "Mountain"
+  hand A: "Blaze"
+  library A: "Divination", "Shock", "Plains", "Plains"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Rashmi, Eternities Crafter: X counts" {
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Mountain"
+  hand A: "Blaze"
+  library A: "Shock", "Plains", "Plains"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# Rashmi's trigger resolves after Blaze was countered: its mana value is what
+# it last was on the stack, 3.
+scenario "Rashmi, Eternities Crafter: X counts for a spell already countered" {
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Blaze"
+  hand B: "Counterspell"
+  library A: "Shock", "Plains", "Plains"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 B: cast "Counterspell" targeting "Blaze" in response to "Blaze"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaze"
+  assert life B 18
+}
+
+# Ruling: "If that spell had an {X} in its cost, include the chosen value for
+# X when determining its mana value." Grenzo with X = 2 is 4, Kari Zev 2.
+scenario "Jodah, the Unifier: X counts in the legendary spell's mana value" {
+  battlefield A: "Jodah, the Unifier", 2 "Swamp", 2 "Mountain"
+  hand A: "Grenzo, Dungeon Warden"
+  library A: "Divination", "Kari Zev, Skyship Raider", "Plains", "Plains"
+  turn 1 A: cast "Grenzo, Dungeon Warden" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kari Zev, Skyship Raider"
+  assert battlefield A contains "Grenzo, Dungeon Warden"
+}
+
+# Blaze with X = 2 is 3, as Murder is.
+scenario "Living Breakthrough: X counts in the banned mana value" {
+  battlefield A: "Living Breakthrough", 3 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Blaze"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 end B: check cannot_cast "Murder"
+  run_to turn 1 cleanup
+  assert life B 18
+}
