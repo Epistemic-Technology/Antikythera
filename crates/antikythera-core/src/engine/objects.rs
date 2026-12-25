@@ -857,6 +857,11 @@ impl GameState {
                 attacking,
                 blocking,
                 attached,
+                x: if old.zone == Zone::Stack {
+                    self.x_of(id)
+                } else {
+                    0
+                },
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -4390,6 +4395,7 @@ impl GameState {
                     attacking,
                     blocking,
                     attached: attached.clone(),
+                    x: 0,
                 },
             );
         }

@@ -1756,6 +1756,9 @@ pub struct LastKnown {
     /// What was attached to it as it left the battlefield ("destroy all
     /// Equipment attached to that creature", CR 608.2h).
     pub attached: SmallVec<[ObjId; 2]>,
+    /// The X chosen for it if it was a spell or ability on the stack (CR
+    /// 107.3m, 202.3e; `GameState::x_of`).
+    pub x: u32,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
@@ -3700,12 +3703,14 @@ impl GameState {
         self.sba_dirty = true;
     }
 
-    /// X of a spell on the stack (CR 107.3); 0 if none was chosen.
+    /// X of a spell on the stack (CR 107.3), or as it last existed there
+    /// once it has left (CR 608.2h); 0 if none was chosen.
     pub fn x_of(&self, spell: ObjId) -> u32 {
-        self.x_values
-            .iter()
-            .find(|(id, _)| *id == spell)
-            .map_or(0, |(_, x)| *x)
+        match self.x_values.iter().find(|(id, _)| *id == spell) {
+            Some((_, x)) => *x,
+            None if self.objects.contains_key(spell) => 0,
+            None => self.lki.get(&spell).map_or(0, |l| l.x),
+        }
     }
 
     /// The division a stack object announced (CR 601.2d); empty if none.
