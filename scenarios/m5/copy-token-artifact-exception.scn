@@ -1,0 +1,28 @@
+# CR 707.9b: a token copy "except it's an artifact in addition to its other
+# types" is an artifact token being created, for effects that replace those
+# (CR 614.1a).
+
+scenario "Draconic Visitor: that token gains haste, and is sacrificed" {
+  # Same ruling: "That token gains haste," or "Exile that token at end of combat" still applies.
+  battlefield A: "Draconic Visitor", "Grizzly Bears", 2 "Mountain"
+  hand A: "Molten Duplication"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Molten Duplication" targeting "Grizzly Bears"
+  turn 1 A: attack "Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert has "Dragon" haste
+  assert is not "Dragon" artifact
+  assert life B 15
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Dragon"
+}
+
+scenario "Draconic Visitor: a copy that isn't an artifact stays a copy" {
+  battlefield A: "Draconic Visitor", "Grizzly Bears", 4 "Island"
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}

@@ -489,7 +489,7 @@ impl GameState {
                 })
             {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                for (d, k) in self.copies_to_create(maker, def, x.or(was), n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
@@ -524,7 +524,7 @@ impl GameState {
                 // CR 614.1a: token-creation replacement effects
                 // ("twice that many of those tokens").
                 let def = self.objects[id].def;
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                for (d, k) in self.copies_to_create(maker, def, x.or(self.objects[id].except), n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy(id, maker, x, *tapped)
@@ -546,7 +546,7 @@ impl GameState {
                 // (Supplant Form): the copiable values it last had
                 // on the battlefield (CR 608.2h, 707.2).
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                for (d, k) in self.copies_to_create(maker, def, x.or(was), n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)

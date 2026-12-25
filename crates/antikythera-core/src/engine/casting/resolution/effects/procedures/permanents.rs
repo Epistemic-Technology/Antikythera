@@ -686,7 +686,7 @@ impl GameState {
             return;
         };
         // CR 614.1a: token-creation replacement effects apply.
-        for (d, k) in self.tokens_to_create(maker, def, 1) {
+        for (d, k) in self.copies_to_create(maker, def, x.or(was), 1) {
             for _ in 0..k {
                 let new = if d != def {
                     self.create_token(d, maker)

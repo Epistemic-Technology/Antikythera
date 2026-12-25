@@ -4181,8 +4181,8 @@ impl GameState {
             }
         };
         // CR 614.1a: token-creation replacement effects apply.
-        let def = self.objects[of].def;
-        for (d, k) in self.tokens_to_create(p, def, 1) {
+        let (def, was) = (self.objects[of].def, self.objects[of].except);
+        for (d, k) in self.copies_to_create(p, def, was, 1) {
             for _ in 0..k {
                 let new = if d == def {
                     self.create_token_copy(of, p, None, false)

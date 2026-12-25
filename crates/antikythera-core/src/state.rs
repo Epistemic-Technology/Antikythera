@@ -7495,7 +7495,7 @@ impl GameState {
 
     #[cold]
     #[inline(never)]
-    fn printed_with_except(
+    pub(crate) fn printed_with_except(
         &self,
         def: CardRef,
         except: Option<CardRef>,

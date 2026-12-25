@@ -876,11 +876,24 @@ impl GameState {
         heads
     }
 
-    #[allow(clippy::too_many_lines)] // one arm per kind of replacement
     pub(super) fn tokens_to_create(
         &mut self,
         p: PlayerId,
         def: CardRef,
+        n: u32,
+    ) -> SmallVec<[(CardRef, u32); 2]> {
+        self.copies_to_create(p, def, None, n)
+    }
+
+    /// `tokens_to_create` for copies of `def` with the copy exceptions of
+    /// `except`: "it's an artifact in addition to its other types" makes
+    /// them artifact tokens (CR 707.9b).
+    #[allow(clippy::too_many_lines)] // one arm per kind of replacement
+    pub(super) fn copies_to_create(
+        &mut self,
+        p: PlayerId,
+        def: CardRef,
+        except: Option<CardRef>,
         n: u32,
     ) -> SmallVec<[(CardRef, u32); 2]> {
         let mut out: SmallVec<[(CardRef, u32); 2]> = smallvec![(def, n)];
@@ -959,11 +972,23 @@ impl GameState {
         if found.is_empty() {
             return out;
         }
+        let copied = except.map(|x| self.printed_with_except(def, Some(x), 0));
         let covers = |state: &GameState,
                       d: CardRef,
                       creature: bool,
                       kind: (bool, Option<crate::card::TokenKind>)| {
             let (artifact, kind) = kind;
+            if let Some(c) = &copied
+                && d == def
+            {
+                return (!creature || c.is_creature())
+                    && (!artifact || c.types.contains(crate::card::CardType::Artifact))
+                    && kind.is_none_or(|k| {
+                        c.subtypes
+                            .iter()
+                            .any(|s| state.pool.subtype_name(*s) == k.name())
+                    });
+            }
             let def = state.pool.get(d);
             (!creature || def.types.contains(crate::card::CardType::Creature))
                 && (!artifact || def.types.contains(crate::card::CardType::Artifact))
@@ -1069,9 +1094,16 @@ impl GameState {
                     let pool = &self.pool;
                     let of_kind = |d: CardRef| {
                         let subs = &pool.get(d).subtypes;
-                        tokens
-                            .iter()
-                            .any(|t| pool.get(*t).subtypes.iter().any(|s| subs.contains(s)))
+                        // "except it's a Treasure artifact".
+                        let copied = copied.as_ref().filter(|_| d == def);
+                        tokens.iter().any(|t| {
+                            pool.get(*t).subtypes.iter().any(|s| {
+                                copied.map_or_else(
+                                    || subs.contains(s),
+                                    |c| c.subtypes.iter().any(|k| pool.subtype_name(*k) == &**s),
+                                )
+                            })
+                        })
                     };
                     let n: u32 = out
                         .iter()
