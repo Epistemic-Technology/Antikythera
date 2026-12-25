@@ -104,3 +104,66 @@ scenario "Fateseal: the library's owner no longer knows where the cards are" {
   assert known A "Hill Giant"
   assert unknown B "Hill Giant"
 }
+
+scenario "Ransack: the owner no longer knows which of the cards stayed on top" {
+  battlefield A: 4 "Island"
+  battlefield B: "Island"
+  hand A: "Ransack"
+  hand B: "Ponder"
+  library B: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ponder"
+  turn 2 B: decline "Ponder"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  assert known B "Shock"
+  turn 3 A: cast "Ransack" targeting player B
+  turn 3 A: choose "Swamp"
+  turn 3 A: choose done
+  turn 3 A: choose "Shock"
+  run_to turn 3 begin_combat
+  assert known A "Shock"
+  assert unknown B "Hill Giant"
+  assert unknown B "Shock"
+}
+
+# The opponent looked at the cards first; two go back in the caster's order.
+scenario "Rowan's Grim Search: an opponent no longer knows the order of the kept cards" {
+  battlefield A: 3 "Swamp", "Ornithopter"
+  battlefield B: "Island"
+  hand A: "Rowan's Grim Search"
+  hand B: "Portent"
+  library A: "Forest", "Hill Giant", "Shock", "Plains", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Portent" targeting player A
+  turn 2 B: decline "Portent"
+  turn 2 B: wait
+  turn 2 B: check known B "Hill Giant"
+  turn 2 begin_combat A: cast "Rowan's Grim Search" sacrificing "Ornithopter"
+  turn 2 begin_combat A: choose "Hill Giant"
+  turn 2 begin_combat A: choose "Shock"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert unknown B "Shock"
+}
+
+scenario "Telling Time: an opponent no longer knows which card stayed on top" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Telling Time"
+  hand B: "Portent"
+  library A: "Forest", "Hill Giant", "Shock", "Plains", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Portent" targeting player A
+  turn 2 B: decline "Portent"
+  turn 2 B: wait
+  turn 2 B: check known B "Hill Giant"
+  turn 2 begin_combat A: cast "Telling Time"
+  turn 2 begin_combat A: choose "Shock"
+  turn 2 begin_combat A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Shock"
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}

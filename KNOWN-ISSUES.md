@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 115 |
+| 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 153 |
+| 6. Card-language traps | 151 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -253,13 +253,6 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
-- **A permanent with a tap mana ability and a sacrifice mana ability gives
-  only one of them to a spell.** Payment doesn't tap it for mana and then
-  sacrifice it for more (CR 601.2g, 605.3a): Tooth of Ramos alone can't cast
-  White Knight. `ability_plan`, `plan_with_abilities` in ability_mana.rs.
-  Tooth, Eye, Skull and Horn of Ramos. Heart of Ramos, written `activated {T}:
-  add {R}`, can be tapped and then sacrificed by hand, but payment alone still
-  uses one.
 - **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
   deals 2 damage to that player unless they pay {2}`, "they" is taken as the
   clause's subject, the enchantment (CR 118.12a). `unless that player pays
@@ -291,13 +284,6 @@ touch the most played cards come first.
   relation to the ability's source (CR 400.7; only the trigger for Jackdaw
   Savior's own death finds it, CR 400.7e).
   `JackdawSaviorTest.test_Simultaneous`.
-- **Tovolar's Packleader can choose itself as "another target Wolf or Werewolf
-  you control".** `another target <subtype> or <subtype>` loses "another", so
-  the source can be the creature that fights. `target other Wolf or Werewolf
-  you control` prints the same and works, but the formatter (format.rs) writes
-  it as the first form, and the format round-trip test wants card files as the
-  formatter writes them: the parser or the formatter has to change with the
-  card.
 
 ### Triggered abilities
 
@@ -573,11 +559,6 @@ touch the most played cards come first.
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
   509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
   Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
-- **A lone block by a creature that can't block alone is offered.**
-  `finish_blocks` then clears it, so the outcome is right, but an illegal
-  option is listed (CR 506.5, 509.1b): `blocks_alone_illegally` is used on the
-  list only when there are blocking requirements. Jackal Familiar, Bonded
-  Horncrest, Craven Hulk, Mogg Flunkies, Ember Beast, Loyal Pegasus.
 
 ### Card faces, face-down and merged permanents
 
@@ -657,10 +638,6 @@ touch the most played cards come first.
   asks only that both have one controller, so after Insurrection the two stay
   paired; another player gaining control of either unpairs them (CR 702.95e).
   Trusted Forcemage. `SoulbondKeywordTest`.
-- **Ripple moves the cards to exile and back instead of revealing them in the
-  library.** "Put into exile from your library" triggers see them (CR
-  701.20b): Laelia, the Blade Reforged gets a counter. Surging Aether, Surging
-  Dementia, Surging Flame, Surging Might, Surging Sentinels, Thrumming Stone.
 
 ### Choices and prompts
 
