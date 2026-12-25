@@ -205,8 +205,8 @@ impl GameState {
             }
             P::LoyaltyTwiceThis => {
                 // "twice", however often this resolves (CR 606.3).
-                if source_there && !self.loyalty_again.contains(&ctx.source) {
-                    self.loyalty_again.push(ctx.source);
+                if source_there && !self.loyalty_twice_walkers.contains(&ctx.source) {
+                    self.loyalty_twice_walkers.push(ctx.source);
                 }
             }
             // "one of them": of the batch it triggered on.

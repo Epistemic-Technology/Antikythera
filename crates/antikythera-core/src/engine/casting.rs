@@ -4197,6 +4197,17 @@ impl GameState {
                 let life = self.eval_num(*n, ctx);
                 self.payable_life(ctx.controller) >= i32::try_from(life).unwrap_or(i32::MAX)
             }
+            Effect::Pay { mana, life, .. } => {
+                let p = ctx.controller;
+                (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
+                    && self.can_pay(p, &mana.requirements(0))
+            }
+            // CR 701.17b: nobody can choose to mill more cards than their
+            // library has.
+            Effect::Mill {
+                who: crate::card::Recipient::You,
+                count,
+            } => self.player(ctx.controller).library.len() >= self.eval_num(*count, ctx) as usize,
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
@@ -6537,17 +6548,12 @@ impl GameState {
         }
     }
 
-    /// CR 702.34a: a spell cast with flashback is exiled instead of going
-    /// anywhere else as it leaves the stack.
-    pub(super) fn leave_stack(&mut self, spell: ObjId) {
-        // CR 704.5e: a copy of a spell ceases to exist off the stack.
-        if self.objects[spell].cast.copy() {
-            self.remove_from_game(spell);
-            return;
-        }
+    /// Whether the way `spell` was cast exiles it instead of putting it
+    /// into a graveyard as it leaves the stack.
+    fn cast_to_be_exiled(&self, spell: ObjId) -> bool {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
-        let zone = if self.flashback_exiles(o)
+        self.flashback_exiles(o)
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -6559,7 +6565,50 @@ impl GameState {
                     .grave_cast_spells
                     .iter()
                     .any(|(s, r)| *s == spell && r.exile)
-        {
+    }
+
+    /// CR 616.1: `spell`, about to be exiled by the `i`th of
+    /// `exile_then_on_resolve` (Feather, the Redeemed), would also be exiled
+    /// for the way it was cast (flashback): its controller chooses which
+    /// applies. Whether it is the latter, which leaves the other nothing to
+    /// replace.
+    #[cold]
+    #[inline(never)]
+    fn own_exile_first(&mut self, spell: ObjId, i: usize) -> bool {
+        if !self.cast_to_be_exiled(spell) {
+            return false;
+        }
+        let e = self.exile_then_on_resolve[i];
+        let Some(by) = self
+            .objects
+            .get(e.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&e.source).map(|l| l.object.def))
+        else {
+            return false;
+        };
+        let (p, own) = (self.objects[spell].controller, self.objects[spell].def);
+        let options = [by, own]
+            .into_iter()
+            .enumerate()
+            .map(|(index, def)| Choice::Replacement { index, def })
+            .collect();
+        let own_first = self.choose_mid(p, DecisionKind::ChooseReplacement, options) == 1;
+        if own_first {
+            self.exile_then_on_resolve.retain(|e| e.spell != spell);
+        }
+        own_first
+    }
+
+    /// CR 702.34a: a spell cast with flashback is exiled instead of going
+    /// anywhere else as it leaves the stack.
+    pub(super) fn leave_stack(&mut self, spell: ObjId) {
+        // CR 704.5e: a copy of a spell ceases to exist off the stack.
+        if self.objects[spell].cast.copy() {
+            self.remove_from_game(spell);
+            return;
+        }
+        let zone = if self.cast_to_be_exiled(spell) {
             Zone::Exile
         } else if self.exile_casts.as_ref().is_some_and(|e| {
             e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.bottom)
@@ -10434,6 +10483,7 @@ impl GameState {
                 .exile_then_on_resolve
                 .iter()
                 .position(|e| e.spell == spell)
+                && !self.own_exile_first(spell, i)
             {
                 // "exile that card instead of putting it into your
                 // graveyard as it resolves. If you do, return it to your

@@ -2644,6 +2644,9 @@ pub struct GameState {
     /// "as though none of its loyalty abilities have been activated this
     /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
     pub loyalty_again: Vec<ObjId>,
+    /// Planeswalkers whose own loyalty abilities may be activated twice
+    /// this turn rather than only once (Kaito, Dancing Shadow), each once.
+    pub loyalty_twice_walkers: Vec<ObjId>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,
@@ -6268,6 +6271,12 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // A spell Feather, the Redeemed is to exile, cast with
+            // flashback: which effect exiles it is asked as it resolves
+            // (CR 616.1).
+            || (!self.exile_then_on_resolve.is_empty()
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             || self.dredge_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
@@ -12343,15 +12352,22 @@ impl GameState {
                                 || c.colors.count() == 0)
                                 && (quals & crate::card::STACK_FROM_NONCREATURE == 0
                                     || !c.is_creature())
+                                // A permanent (CR 109.2), as it is or last
+                                // existed: not a card cycled from a hand.
                                 && (quals & crate::card::STACK_FROM_PERMANENT == 0
-                                    || [
-                                        CardType::Artifact,
-                                        CardType::Creature,
-                                        CardType::Enchantment,
-                                        CardType::Land,
-                                    ]
-                                    .iter()
-                                    .any(|t| c.types.contains(*t)))
+                                    || self
+                                        .objects
+                                        .get(sa.source)
+                                        .or_else(|| self.lki.get(&sa.source).map(|l| &l.object))
+                                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                                        && [
+                                            CardType::Artifact,
+                                            CardType::Creature,
+                                            CardType::Enchantment,
+                                            CardType::Land,
+                                        ]
+                                        .iter()
+                                        .any(|t| c.types.contains(*t)))
                         });
                     }
                     return kind_ok
