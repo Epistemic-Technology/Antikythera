@@ -11363,10 +11363,21 @@ impl GameState {
             o.chosen = orig.chosen;
             // CR 707.10: the copy keeps the choices made as the spell was
             // cast, an alternative cost among them (overload; blitz and
-            // prowl, cast for the card's alternative cost; dash).
+            // prowl, cast for the card's alternative cost; dash; "if this
+            // spell's mayhem cost was paid"). Not the ones cards ask about
+            // as a way of casting, which a copy wasn't: "escaped" (CR
+            // 702.138b), "foretold" (CR 702.143c), "was cast using
+            // web-slinging".
             o.alt = if matches!(
                 orig.alt,
-                AltCast::Overload | AltCast::AltCost | AltCast::Dash
+                AltCast::Overload
+                    | AltCast::AltCost
+                    | AltCast::Dash
+                    | AltCast::Mayhem
+                    | AltCast::Sneak
+                    | AltCast::Madness
+                    | AltCast::Warp
+                    | AltCast::Impending
             ) {
                 orig.alt
             } else {
@@ -11375,6 +11386,13 @@ impl GameState {
             o.targets.clone_from(&orig.targets);
         }
         self.retarget_copy(copy, retarget);
+        // CR 702.190b: what the creature returned for the sneak cost was
+        // attacking, for the copy too.
+        if orig.alt == AltCast::Sneak
+            && let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of)
+        {
+            self.ninjutsu.push((copy, at));
+        }
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
             .x_chosen(of)
@@ -16789,10 +16807,13 @@ impl GameState {
             id
         };
         // "If that creature was cast for its warp cost": the permanent
-        // still on the battlefield, kept how it was cast.
+        // still on the battlefield, kept how it was cast. (A token that was
+        // a copy of a warped spell wasn't cast, CR 707.10.)
         if filter.status.warped
             && !self.objects.get(id).is_some_and(|o| {
-                o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
+                o.zone == Zone::Battlefield
+                    && o.alt == crate::state::AltCast::Warp
+                    && o.kind != ObjKind::Token
             })
         {
             return false;
