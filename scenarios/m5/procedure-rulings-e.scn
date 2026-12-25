@@ -1,0 +1,21 @@
+# Single cards whose steps differed from their rulings (audits E04, E07, E09).
+
+scenario "Serra Paragon: no instant" {
+  battlefield A: "Serra Paragon", 4 "Mountain"
+  graveyard A: "Shock"
+  illegal turn 1 A: cast "Shock" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+}
+
+scenario "Hatchery Spider: a green instant isn't a permanent card" {
+  battlefield A: 7 "Forest"
+  hand A: "Hatchery Spider"
+  graveyard A: 3 "Grizzly Bears"
+  library A: "Giant Growth", "Llanowar Elves", 6 "Forest"
+  illegal turn 1 A: choose "Giant Growth"
+  turn 1 A: cast "Hatchery Spider"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}

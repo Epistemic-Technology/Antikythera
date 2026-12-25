@@ -4,5 +4,5 @@ card "Hatchery Spider" {
   type Creature — Spider
   pt 5/7
   keywords reach
-  label "Undergrowth" triggered when you cast this: dig count where graveyard creature reveal take green permanent with mana value X or less card may onto battlefield rest bottom random
+  label "Undergrowth" triggered when you cast this: dig count where graveyard creature reveal take noninstant nonsorcery green permanent with mana value X or less card may onto battlefield rest bottom random
 }
