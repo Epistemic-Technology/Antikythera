@@ -28,3 +28,30 @@ scenario "EchoTest.testEchoTriggerChecksIdentity" {
   assert tapped_count "Plains" 4
   assert tapped_count "Mountain" 0
 }
+
+scenario "EchoTest.testEchoTriggerClone" {
+  # from cards/abilities/keywords/EchoTest.java
+  battlefield A: 15 "Tropical Island"
+  hand A: "Deranged Hermit"
+  hand A: "Phantasmal Image"
+  hand A: "Double Major"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Deranged Hermit" any_cost targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Deranged Hermit"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
+  answer A: yes
+  answer A: "Deranged Hermit"
+  answer A: "Echo {3}{G}{G}"
+  answer A: "Echo {3}{G}{G}"
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  run_through turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 3 "Deranged Hermit"
+  assert tapped_count "Tropical Island" 15
+}

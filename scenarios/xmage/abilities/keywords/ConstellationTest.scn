@@ -1,0 +1,120 @@
+# Converted from XMage's cards/abilities/keywords/ConstellationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ConstellationTest.test_DaxosGotBoostOnEnter" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A lacks "Daxos's Torment"
+  assert battlefield A contains 1 "Daxos's Torment"
+  assert pt any A "Daxos's Torment" 5 5
+  assert is any "Daxos's Torment" creature
+  assert is any "Daxos's Torment" demon
+  assert has any A "Daxos's Torment" flying
+  assert has any A "Daxos's Torment" haste
+}
+
+scenario "ConstellationTest.test_DaxosLostBoostOnNextTurn" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert hand A lacks "Daxos's Torment"
+  assert battlefield A contains 1 "Daxos's Torment"
+  assert pt any A "Daxos's Torment" 0 0
+  assert is not any "Daxos's Torment" demon
+  assert has not any A "Daxos's Torment" flying
+  assert has not any A "Daxos's Torment" haste
+}
+
+scenario "ConstellationTest.test_DaxosGotBoostOnOtherEnchantment" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: 4 "Swamp"
+  hand A: "Absolute Grace"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  turn 3 precombat_main A: cast "Absolute Grace" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert hand A lacks "Absolute Grace"
+  assert battlefield A contains 1 "Absolute Grace"
+  assert hand A lacks "Daxos's Torment"
+  assert battlefield A contains 1 "Daxos's Torment"
+  assert pt any A "Daxos's Torment" 5 5
+  assert is any "Daxos's Torment" creature
+  assert is any "Daxos's Torment" demon
+  assert has any A "Daxos's Torment" flying
+  assert has any A "Daxos's Torment" haste
+}
+
+scenario "ConstellationTest.test_DaxosGotBoostAndWithPTLose" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: 4 "Swamp"
+  battlefield A: "Night of Souls' Betrayal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A lacks "Daxos's Torment"
+  assert battlefield A contains 1 "Daxos's Torment"
+  assert pt any A "Daxos's Torment" 4 4
+  assert is any "Daxos's Torment" creature
+  assert is any "Daxos's Torment" demon
+  assert has any A "Daxos's Torment" flying
+  assert has any A "Daxos's Torment" haste
+}
+
+scenario "ConstellationTest.test_DaxosGotBoostWithLoseFly" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: 4 "Swamp"
+  hand B: "Invert the Skies"
+  battlefield B: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check hand A count 1
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  turn 1 postcombat_main A: check hand A count 0
+  turn 1 postcombat_main A: check battlefield A contains 1 "Daxos's Torment"
+  turn 1 postcombat_main A: check power A "Daxos's Torment" 5
+  turn 1 postcombat_main A: check toughness A "Daxos's Torment" 5
+  turn 1 postcombat_main A: check has A "Daxos's Torment" flying
+  turn 1 postcombat_main B: cast "Invert the Skies" any_cost targeting auto
+  turn 1 end A: check power A "Daxos's Torment" 5
+  turn 1 end A: check toughness A "Daxos's Torment" 5
+  turn 1 end A: check has not A "Daxos's Torment" flying
+  run_through turn 1 end
+}
+
+scenario "ConstellationTest.test_DaxosGotBoostWithLoseFlyAndGotItAgain" {
+  # from cards/abilities/keywords/ConstellationTest.java
+  hand A: "Daxos's Torment"
+  battlefield A: "Swamp"
+  hand A: "Gravity Sphere"
+  battlefield A: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Daxos's Torment" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Gravity Sphere" any_cost targeting auto
+  run_through turn 1 end
+  assert hand A lacks "Daxos's Torment"
+  assert battlefield A contains 1 "Daxos's Torment"
+  assert hand A lacks "Gravity Sphere"
+  assert battlefield A contains 1 "Gravity Sphere"
+  assert pt any A "Daxos's Torment" 5 5
+  assert is any "Daxos's Torment" creature
+  assert is any "Daxos's Torment" demon
+  assert has any A "Daxos's Torment" flying
+  assert has any A "Daxos's Torment" haste
+}

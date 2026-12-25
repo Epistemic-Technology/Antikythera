@@ -1,0 +1,12 @@
+# Converted from XMage's cards/single/ice/SoldeviGolemTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoldeviGolemTest.testCantTargetSelf" {
+  # from cards/single/ice/SoldeviGolemTest.java
+  battlefield A: "Soldevi Golem" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
+  assert tapped all "Soldevi Golem"
+}

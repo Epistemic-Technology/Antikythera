@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 1197
+- A card that waits on two features is listed under each. About 1198
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -46,12 +46,12 @@ what to build next.
 | Keyword mechanics | 30 | 88 |
 | Choices and randomness | 20 | 74 |
 | Counts, conditions and one-off effects | 19 | 55 |
-| Wording families and the rest | 26 | 140 |
+| Wording families and the rest | 26 | 141 |
 
 ## The features with the most cards waiting
 
 1. Digs, searches and reveals over another player's library, or performed by another player (25; zones, digs and searches)
-2. Forms that gate with the wrong meaning (22; wording families and the rest)
+2. Forms that gate with the wrong meaning (23; wording families and the rest)
 3. One-off cost parts, each needing a cost form of its own (18; casting and costs)
 4. A trigger on a player attacking, or on a creature attacking one of your opponents (18; triggered abilities)
 5. Triggers on keyword actions and events that have no trigger (16; triggered abilities)
@@ -1934,16 +1934,18 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [22] The form that prints the
+- **Forms that gate with the wrong meaning.** [23] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
-  Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton, Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite
-  Rebellion; Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis;
-  Necropotence; Pyre Zombie; Rinoa, Angel Wing; Selfless Exorcist; Storm
-  King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The Promise
-  of Kahless; Vengeful Regrowth; Vronos, Masked Inquisitor.
+  Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton,
+  Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite Rebellion;
+  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Laquatus's Champion
+  ([section 2](../KNOWN-ISSUES.md#triggered-abilities)); Necropotence; Pyre
+  Zombie; Rinoa, Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to
+  Victory; Swashbuckler Extraordinaire; The Promise of Kahless; Vengeful
+  Regrowth; Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [3] Cards:
   Chandra's Regulator (its discard clause is not expressible); Xathrid Gorgon;
   Apple of Eden, Isu Relic.

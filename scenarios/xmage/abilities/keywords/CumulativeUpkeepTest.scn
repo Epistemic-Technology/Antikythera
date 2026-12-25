@@ -22,3 +22,30 @@ scenario "CumulativeUpkeepTest.basicTest" {
   assert life A 20
   assert life B 14
 }
+
+scenario "CumulativeUpkeepTest.controlChangeTest" {
+  skip "unadjudicated: B controls no 'Illusions of Grandeur'"
+  # from cards/abilities/keywords/CumulativeUpkeepTest.java
+  hand B: "Kor Celebrant"
+  battlefield B: 3 "Plains"
+  hand A: "Illusions of Grandeur"
+  battlefield A: 6 "Island"
+  hand A: "Puca's Mischief"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Illusions of Grandeur" any_cost targeting auto
+  turn 2 precombat_main B: cast "Kor Celebrant" any_cost targeting auto
+  answer A: yes
+  turn 3 precombat_main A: cast "Puca's Mischief" any_cost targeting auto
+  answer A: "Cumulative upkeep"
+  target A: "Illusions of Grandeur"
+  target A: "Kor Celebrant"
+  answer A: yes
+  answer A: no
+  turn 5 precombat_main B: check counters B "Illusions of Grandeur" age 2
+  run_through turn 5 begin_combat
+  assert life A 40
+  assert life B 21
+  assert battlefield A contains 1 "Kor Celebrant"
+  assert battlefield B contains 1 "Illusions of Grandeur"
+}

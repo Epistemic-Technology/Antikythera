@@ -2,6 +2,30 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "MuldrothaTheGravetideTest.test_LandThenPermanent" {
+  skip "unadjudicated: play 'Mountain' is not legal for A at turn 1 precombat_main; legal options: [play 'Island'; play 'Mountain'; play 'Swamp'; cast 'Grizzly Bears'; pass]"
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: "Exploration"
+  battlefield A: 2 "Forest"
+  graveyard A: "Mountain"
+  graveyard A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 precombat_main A: check cannot_play "Swamp"
+  turn 1 precombat_main A: check can_play "Island"
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 end
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Swamp"
+}
+
 scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature" {
   skip "adjudicated: CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later (ran: cast 'Mox Jet' is not legal for A; legal options: [cast 'Grizzly Bears'; pass])"
   # from cards/single/dom/MuldrothaTheGravetideTest.java
@@ -25,6 +49,43 @@ scenario "MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature
   assert battlefield A contains 1 "Ornithopter"
   assert battlefield A contains 1 "Mox Jet"
   assert graveyard A contains 1 "Grizzly Bears"
+}
+
+scenario "MuldrothaTheGravetideTest.test_DryadArbor_PlayedAsLand" {
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: "Exploration"
+  battlefield A: 2 "Forest"
+  graveyard A: "Dryad Arbor"
+  graveyard A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Dryad Arbor"
+  turn 1 precombat_main A: check cannot_play "Swamp"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 end
+  assert battlefield A contains 1 "Dryad Arbor"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Swamp"
+}
+
+scenario "MuldrothaTheGravetideTest.test_DryadArbor_CantBePlayedAsCreature" {
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: "Exploration"
+  graveyard A: "Swamp"
+  graveyard A: "Dryad Arbor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 precombat_main A: check cannot_play "Dryad Arbor"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Swamp"
+  assert graveyard A contains 1 "Dryad Arbor"
 }
 
 scenario "MuldrothaTheGravetideTest.test_SameCardBackInGraveyard" {
@@ -92,6 +153,31 @@ scenario "MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType
   run_through turn 1 end
   assert is not any "Heliod, God of the Sun" creature
   assert battlefield A contains 1 "Glorious Anthem"
+}
+
+scenario "MuldrothaTheGravetideTest.test_PlayedLandGainsType_MustNotFreeLandPlay" {
+  # from cards/single/dom/MuldrothaTheGravetideTest.java
+  battlefield A: "Muldrotha, the Gravetide"
+  battlefield A: "Exploration"
+  battlefield A: 3 "Forest"
+  graveyard A: "Mutavault"
+  graveyard A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Mutavault"
+  turn 1 precombat_main A: activate "Mutavault" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_play "Swamp"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 end
+  assert is any "Mutavault" creature
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Swamp"
 }
 
 scenario "MuldrothaTheGravetideTest.test_OpponentTurn_CantCast" {

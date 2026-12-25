@@ -147,3 +147,14 @@ TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set u
 LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)
 GracefulTakedownTest.twoCreaturesDealingDamage	engine	Scenario runner: queued targets are taken in the order the engine asks for them
 AshPartyCrasherTest.celebrationBearThenItself	engine	Which lands pay a cost is chosen for the player
+CumulativeUpkeepTest.controlChangeTest	engine	Cumulative upkeep sacrifices a permanent its controller has lost
+CyclingTest.cycleWithNewPerspectives	prompt	{0} instead of the cost is always taken
+SoulbondKeywordTest.testBothPairedCreaturesChangeControl	engine	Soulbond's pair survives one player taking both creatures
+CopySpellTest.copyChainOfVapor	engine	Scenario runner: a converted `target ...: none` doesn't decline a "may sacrifice"
+MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector	engine	Payment never activates most restricted or rider mana abilities; the player must activate them by hand first
+DoublingSeasonTest.test_LoyaltyCounters_Pir	rules	Pir adds to the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 3
+MuldrothaTheGravetideTest.test_LandThenPermanent	engine	Scenario runner: `play` takes the library's top card before one of that name in a graveyard
+EmbodimentOfAgoniesTest.testSplitCards	engine	A split card's combined mana cost isn't equal to the same cost printed whole
+MisdirectionTest.test_MisdirectionCantTargetToIllegal	prompt	with nothing legal to pick the engine asks nothing
+DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
+DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter

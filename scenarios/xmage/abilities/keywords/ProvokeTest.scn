@@ -1,0 +1,36 @@
+# Converted from XMage's cards/abilities/keywords/ProvokeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ProvokeTest.testProvokeTappedCreature" {
+  # from cards/abilities/keywords/ProvokeTest.java
+  lenient combat
+  battlefield A: "Brontotherium"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 3 A: attack "Brontotherium"
+  run_through turn 3 postcombat_main
+  assert life A 18
+  assert life B 17
+  assert battlefield A contains 1 "Brontotherium"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "ProvokeTest.testProvokeCreatureThatCantBlock" {
+  # from cards/abilities/keywords/ProvokeTest.java
+  lenient combat
+  battlefield A: "Brontotherium"
+  battlefield B: "Putrid Imp"
+  graveyard B: 7 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Putrid Imp"
+  turn 3 A: attack "Brontotherium"
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Brontotherium"
+  assert battlefield B contains 1 "Putrid Imp"
+  assert life A 18
+  assert life B 15
+}

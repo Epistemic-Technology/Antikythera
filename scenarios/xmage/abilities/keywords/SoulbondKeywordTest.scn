@@ -148,6 +148,25 @@ scenario "SoulbondKeywordTest.testChangeControllerAndGettingBack" {
   assert pt any A "Elite Vanguard" 2 1
 }
 
+scenario "SoulbondKeywordTest.testBothPairedCreaturesChangeControl" {
+  skip "unadjudicated: power/toughness of 'Trusted Forcemage' is [(3, 3)], expected 2/2"
+  # from cards/abilities/keywords/SoulbondKeywordTest.java
+  battlefield A: "Elite Vanguard"
+  hand A: "Trusted Forcemage"
+  battlefield A: 3 "Forest"
+  hand B: "Insurrection"
+  battlefield B: 8 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
+  answer A: yes
+  answer A: "Elite Vanguard"
+  turn 2 precombat_main B: cast "Insurrection" any_cost targeting auto
+  run_through turn 2 postcombat_main
+  assert pt any B "Trusted Forcemage" 2 2
+  assert pt any B "Elite Vanguard" 2 1
+}
+
 scenario "SoulbondKeywordTest.testSoulbondWorksOnControllerSide" {
   # from cards/abilities/keywords/SoulbondKeywordTest.java
   hand A: "Trusted Forcemage"

@@ -40,6 +40,23 @@ scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_NonArtifac
   assert life B 19
 }
 
+scenario "ManaAbilityActivationTriggersTest.test_BattlemagesBracers_EquippedCreatureAbility_Copy" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Battlemage's Bracers"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Prodigal Pyromancer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Battlemage's Bracers" targeting any "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  answer A: yes
+  answer A: no
+  run_through turn 1 postcombat_main
+  assert life B 18
+}
+
 scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureAbility_Copy" {
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Illusionist's Bracers"

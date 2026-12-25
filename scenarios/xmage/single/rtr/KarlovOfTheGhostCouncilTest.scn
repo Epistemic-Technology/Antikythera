@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/rtr/KarlovOfTheGhostCouncilTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KarlovOfTheGhostCouncilTest.test_GainLifeAddsCounters" {
+  # from cards/single/rtr/KarlovOfTheGhostCouncilTest.java
+  battlefield A: "Karlov of the Ghost Council"
+  hand A: "Chaplain's Blessing"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
+  run_through turn 1 end
+  assert life A 25
+  assert pt any A "Karlov of the Ghost Council" 4 4
+}

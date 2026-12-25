@@ -1,0 +1,38 @@
+# Converted from XMage's cards/replacement/redirect/ShamenEnKorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ShamenEnKorTest.testFirstAbilityNonCombatDamage" {
+  # from cards/replacement/redirect/ShamenEnKorTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield B: "Shaman en-Kor"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Shaman en-Kor"
+  turn 1 precombat_main B: activate "Shaman en-Kor" targeting any "Silvercoat Lion" in response to "Lightning Bolt"
+  turn 1 precombat_main B: activate "Shaman en-Kor" targeting any "Silvercoat Lion" in response to "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Shaman en-Kor"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "ShamenEnKorTest.testSecondAbilityNonCombatDamage" {
+  # from cards/replacement/redirect/ShamenEnKorTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield B: "Shaman en-Kor"
+  battlefield B: 2 "Plains"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main B: activate "Shaman en-Kor" ability 2 targeting any "Silvercoat Lion" in response to "Lightning Bolt"
+  answer B: "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert graveyard B contains 1 "Shaman en-Kor"
+}

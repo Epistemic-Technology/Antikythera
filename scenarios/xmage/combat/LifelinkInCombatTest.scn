@@ -21,3 +21,19 @@ scenario "LifelinkInCombatTest.testTwoBlockers" {
   assert life A 24
   assert life B 20
 }
+
+scenario "LifelinkInCombatTest.testDamagePrevented" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Ajani's Sunstriker"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: "Beloved Chaplain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Ajani's Sunstriker"
+  turn 1 B: block "Ajani's Sunstriker" with "Beloved Chaplain"
+  run_through turn 1 postcombat_main
+  assert pt any A "Ajani's Sunstriker" 2 2
+  assert life A 20
+  assert life B 20
+}

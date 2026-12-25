@@ -14,3 +14,23 @@ scenario "BoostAllTest.testBoostWithOther" {
   assert pt any A "Heartwood Treefolk" 4 5
   assert pt any A "Heartwood Treefolk" 4 5
 }
+
+scenario "BoostAllTest.testTribalUnity" {
+  # from cards/continuous/BoostAllTest.java
+  hand A: "Tribal Unity"
+  battlefield A: 5 "Forest"
+  battlefield A: "Akki Blizzard-Herder"
+  battlefield A: "Bloom Tender"
+  battlefield B: "Akki Blizzard-Herder"
+  battlefield B: "Bloom Tender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tribal Unity" any_cost targeting auto
+  answer A: x 2
+  answer A: "Elf"
+  run_through turn 1 begin_combat
+  assert pt any A "Akki Blizzard-Herder" 1 1
+  assert pt any A "Bloom Tender" 3 3
+  assert pt any B "Akki Blizzard-Herder" 1 1
+  assert pt any B "Bloom Tender" 3 3
+}

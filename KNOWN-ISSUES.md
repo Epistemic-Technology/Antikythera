@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 111 |
+| 2. Wrong in a specific interaction | 115 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 132 |
-| 7. Tools and performance | 62 |
+| 7. Tools and performance | 64 |
 
 ## 1. Wrong in ordinary play
 
@@ -340,6 +340,10 @@ touch the most played cards come first.
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
   condition's context has no ability id to filter by.
+- **"That player" in a leaves trigger doesn't find the player the enters
+  trigger targeted.** The form gates and does nothing: Soul Scourge's "that
+  player gains 3 life" gives no one life. Laquatus's Champion has the same
+  text; its card is not written.
 
 ### Replacement and prevention
 
@@ -478,6 +482,11 @@ touch the most played cards come first.
   should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
   Graft; Simic Guildmage and Glamer Spinners use the same effect.
   `scenarios/m5/legacy-faults-open.scn`.
+- **A split card's combined mana cost isn't equal to the same cost printed
+  whole.** "Different mana costs" compares symbols as they are listed, so
+  Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
+  (CR 709.4b makes them the same). Embodiment of Agonies.
+  `EmbodimentOfAgoniesTest`.
 
 ### Copying
 
@@ -651,6 +660,16 @@ touch the most played cards come first.
 - **A granted embalm on a card with X in its mana cost pays X as 0.** No
   card makes X above 0 useful yet; a fix needs an X question when the embalm
   cost is the card's own mana cost and it has X.
+- **Cumulative upkeep sacrifices a permanent its controller has lost.** If
+  another player gains control of it with the trigger on the stack and the
+  cost isn't paid, `cumulative_upkeep_effect` sacrifices it all the same; the
+  trigger's controller can't sacrifice what they don't control (CR 701.21a).
+  Illusions of Grandeur exchanged with Puca's Mischief.
+  `CumulativeUpkeepTest`.
+- **Soulbond's pair survives one player taking both creatures.** `unpair`
+  asks only that both have one controller, so after Insurrection the two stay
+  paired; another player gaining control of either unpairs them (CR 702.95e).
+  Trusted Forcemage. `SoulbondKeywordTest`.
 
 ### Choices and prompts
 
@@ -758,8 +777,9 @@ hand first.
   with a count; a mana ability with a rider the planner doesn't know
   (`rest_ok`: Twitching Doll, Pyramid of the Pantheon, Redshift, Rocketeer
   Chief, Temple of Cyclical Time); "Choose a player. That player adds ..."
-  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control: Add
-  {G}{G}{G}" (Heritage Druid); a granted `activated {T}: add {G}{G}`; a
+  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control:
+  Add {G}{G}{G}" (Heritage Druid) and "Tap an untapped Druid you control: Add
+  {G}" (Seton, Krosan Protector); a granted `activated {T}: add {G}{G}`; a
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
@@ -1773,6 +1793,15 @@ wrong. What the runner can't express is here too, not in the backlog.
   tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
 - **Scenario runner: a fused spell's targets can't be scripted.** `cast_needs`
   reads the split card's root definition.
+- **Scenario runner: `play` takes the library's top card before one of that
+  name in a graveyard.** With Mountain on top of the library and in the
+  graveyard, `play "Mountain"` under Muldrotha, the Gravetide names the
+  library's card, which can't be played, and the line fails.
+  `MuldrothaTheGravetideTest`.
+- **Scenario runner: a converted `target ...: none` doesn't decline a "may
+  sacrifice".** XMage declines by picking no land; the engine asks yes or no
+  first, and unscripted that is yes. With `answer B: no` the test passes
+  (Chain of Vapor). `CopySpellTest`.
 
 ### Not confirmed or not measured
 

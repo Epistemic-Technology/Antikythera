@@ -120,6 +120,25 @@ scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLook
   assert life B 17
 }
 
+scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_SourcePermanentOrLKI" {
+  # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
+  battlefield A: "Abyssal Hunter"
+  battlefield A: "Bonesplitter"
+  battlefield A: 2 "Swamp"
+  battlefield A: 3 "Island"
+  hand A: "Reality Ripple"
+  battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Bonesplitter" targeting any "Abyssal Hunter"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Abyssal Hunter" targeting any "Hill Giant"
+  turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Abyssal Hunter"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Hill Giant"
+}
+
 scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget" {
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Hamletback Goliath"

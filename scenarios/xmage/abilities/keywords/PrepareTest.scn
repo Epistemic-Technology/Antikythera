@@ -201,6 +201,22 @@ scenario "PrepareTest.prepareSpellIsIndependentOfPermanentOnceCast" {
   assert battlefield A contains 1 "Treasure"
 }
 
+scenario "PrepareTest.preparedCopyCountsAsCastFromExile" {
+  # from cards/abilities/keywords/PrepareTest.java
+  hand A: "Goblin Glasswright"
+  battlefield A: "The Thirteenth Doctor"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Goblin Glasswright" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Craft with Pride" any_cost targeting auto
+  target A: "The Thirteenth Doctor"
+  run_through turn 1 begin_combat
+  assert counters any "The Thirteenth Doctor" +1/+1 1
+}
+
 scenario "PrepareTest.alreadyPreparedPermanentCanStillPayPrepareAbilityCost" {
   # from cards/abilities/keywords/PrepareTest.java
   hand A: "Lluwen, Exchange Student"
