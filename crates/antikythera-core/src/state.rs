@@ -12283,6 +12283,17 @@ impl GameState {
             .map(|i| PlayerId(u8::try_from(i).unwrap_or(0)))
             .filter(move |p| self.player(*p).lost.is_none())
     }
+
+    /// Players still in the game, from the active player in turn order:
+    /// the order in which "each player" and "each opponent" act (CR 101.4,
+    /// 121.2c).
+    pub fn players_in_turn_order(&self) -> impl Iterator<Item = PlayerId> + '_ {
+        let n = self.num_players();
+        let first = self.active_player.index();
+        (0..n)
+            .map(move |i| PlayerId(u8::try_from((first + i) % n).unwrap_or(0)))
+            .filter(move |p| self.player(*p).lost.is_none())
+    }
 }
 
 /// The kinds of event (`replace::Proposed`) a replacement effect of `r`

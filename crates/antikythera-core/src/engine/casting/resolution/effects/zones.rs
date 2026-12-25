@@ -1392,7 +1392,7 @@ impl GameState {
                 })
                 .collect()
         });
-        let opponents: Vec<PlayerId> = self.players_in_game().filter(|p| *p != you).collect();
+        let opponents: Vec<PlayerId> = self.players_in_turn_order().filter(|p| *p != you).collect();
         for p in opponents {
             let theirs: Vec<ObjId> = exiled
                 .iter()
@@ -1494,7 +1494,7 @@ impl GameState {
         let filter = &*self.chosen_filter(filter, ctx);
         let players: SmallVec<[PlayerId; 4]> =
             if *all_graveyards || *each_player_not_this_way || *each_player {
-                self.players_in_game().collect()
+                self.players_in_turn_order().collect()
             } else {
                 smallvec::smallvec![p]
             };
