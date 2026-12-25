@@ -7288,7 +7288,7 @@ impl Compiler<'_> {
                 if_creature_way: _,
                 transformed,
                 owners,
-                front_up: _,
+                front_up,
                 first: _,
                 enters_attacking: _,
                 no_zone: _,
@@ -7314,7 +7314,27 @@ impl Compiler<'_> {
                 // says otherwise: "Put all cards exiled with Underworld
                 // Sentinel onto the battlefield." (its controller's, which
                 // differs from the owner's once control of it changed).
+                // Likewise a return whose Oracle text names no controller
+                // ("return it to the battlefield flipped", "(front face
+                // up)", "with one fewer revival counter on it", "return
+                // this card to the battlefield"; Bronzehide Lion's ruling:
+                // "you'll return it to the battlefield when it dies, not
+                // its owner").
+                let unnamed = !*put
+                    && !*owners
+                    && !*under_opponent
+                    && (*front_up
+                        || matches!(
+                            counters,
+                            Some((_, antikythera_core::card::RETURN_ONE_FEWER))
+                        )
+                        || (*transformed
+                            && self.card.layout == antikythera_core::card::Layout::Flip)
+                        || *what == Recipient::SourceCard
+                        || (*what == Recipient::Source
+                            && self.card.pronoun == Some(crate::ast::Pronoun::They)));
                 let under_you = *under_you
+                    || unnamed
                     || (*put
                         && !*owners
                         && !*under_opponent
