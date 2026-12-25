@@ -78,6 +78,24 @@ scenario "Feather: chosen over flashback, the card comes back" {
   assert hand A contains "Firebolt"
 }
 
+scenario "Magus of the Jar: two resolutions each return only their own cards" {
+  # CR 607.2a, 603.7: Rings of Brighthearth copies the ability. The copy exiles
+  # the first hand and draws seven; the original exiles those seven. "Each card
+  # they exiled this way" is the cards that resolution exiled, so whichever
+  # delayed trigger resolves last leaves seven Forests in hand.
+  battlefield A: "Magus of the Jar", "Rings of Brighthearth", 2 "Island"
+  hand A: 7 "Forest"
+  library A: 7 "Forest", 20 "Swamp"
+  library B: 40 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Jar"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 cleanup
+  assert exile A count 0
+  assert hand A count 7
+  assert hand A contains 7 "Forest"
+}
+
 scenario "Serra Paragon: no instant" {
   battlefield A: "Serra Paragon", 4 "Mountain"
   graveyard A: "Shock"

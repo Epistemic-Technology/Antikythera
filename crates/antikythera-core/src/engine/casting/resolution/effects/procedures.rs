@@ -536,7 +536,13 @@ impl GameState {
                 }
             }
             P::JarReturn => {
-                let back: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                // "each card they exiled this way": by the resolution that
+                // made this delayed trigger, not another of the same
+                // source's (CR 607.2a; a copy of the ability).
+                let back: Vec<ObjId> = (ctx.trigger_amount as usize)
+                    .checked_sub(1)
+                    .and_then(|i| self.remembered_exiles.get(i))
+                    .map_or_else(Vec::new, |g| g.to_vec());
                 for p in self.in_turn_order() {
                     for card in self.player(p).hand.clone() {
                         self.discard_card(p, card);
