@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "JackdawSaviorTest.test_Simultaneous" {
-  skip "known issue: 'Another target card' in a graveyard leaves out the source's own card when it died with the creature that triggered it (ran: cards in A's Graveyard is 3, expected 2)"
   # from cards/single/blb/JackdawSaviorTest.java
   battlefield A: "Jackdaw Savior"
   battlefield A: "Air Elemental"

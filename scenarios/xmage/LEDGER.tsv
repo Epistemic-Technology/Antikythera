@@ -3915,7 +3915,7 @@ pass	cards/single/blb/DriftgloomCoyoteTest.java	DriftgloomCoyoteTest.test_Exiled
 pass	cards/single/blb/EarlyWinterTest.java	EarlyWinterTest.test_ExileEnchantment	
 pass	cards/single/blb/EarlyWinterTest.java	EarlyWinterTest.test_ExileEnchantment_WorksOnShroud	
 pass	cards/single/blb/EarlyWinterTest.java	EarlyWinterTest.test_ExileEnchantment_CheckControlled	
-known-issue	cards/single/blb/JackdawSaviorTest.java	JackdawSaviorTest.test_Simultaneous	"Another target card" in a graveyard leaves out the source's own card when it died with the creature that triggered it (ran: cards in A's Graveyard is 3, expected 2)
+pass	cards/single/blb/JackdawSaviorTest.java	JackdawSaviorTest.test_Simultaneous	
 untranslated	cards/single/blb/JackdawSaviorTest.java	JackdawSaviorTest.test_Clones	unknown name: Air Elemental[only copy]
 pass	cards/single/blb/PawpatchRecruitTest.java	PawpatchRecruitTest.testCopiedTriggerAbility	
 pass	cards/single/blb/SalvationSwanTest.java	SalvationSwanTest.test_Simple	
