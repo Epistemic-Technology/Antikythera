@@ -3566,12 +3566,18 @@ impl GameState {
 
     /// The card a resolving spell or ability comes from, for decisions
     /// that name it.
-    /// The card whose `except` block a source's "copy ... except" effect
-    /// reads: the face it shows if that is one of its card's faces (a
-    /// transformed Fable of the Mirror-Breaker is Reflection of
-    /// Kiki-Jiki, CR 712.8e), else its card (what it is a copy of has
-    /// other exceptions or none).
-    fn except_card(&self, source: ObjId) -> Option<crate::card::CardRef> {
+    /// The card whose `except` block a "copy ... except" effect reads: the
+    /// one the resolving ability is printed on, also when another object
+    /// has the ability (Conspicuous Snoop with Kiki-Jiki on top of the
+    /// library, a Clone of Kiki-Jiki; CR 707.9a). For a spell, the face it
+    /// shows if that is one of its card's faces (CR 712.8e), else its card.
+    fn except_card(&self, ctx: &EffectCtx) -> Option<crate::card::CardRef> {
+        if let Some(d) = ctx.counts
+            && self.pool.get(d).copy_except.is_some()
+        {
+            return Some(d);
+        }
+        let source = ctx.source;
         let o = self
             .objects
             .get(source)

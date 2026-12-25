@@ -19530,7 +19530,8 @@ impl CardPool {
         // A printed ability's `Num::Count`s index its own card's counts,
         // also when another object has it ("has all activated abilities
         // of ...", `Modification::AddActivatedOf`).
-        if !def.counts.is_empty() {
+        // Its `except` block is found the same way (`except_card`).
+        if !def.counts.is_empty() || def.copy_except.is_some() {
             for a in &def.ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
@@ -19551,6 +19552,10 @@ impl CardPool {
         if let Some(x) = def.copy_except.clone() {
             def.except_subtype_ids = x.subtypes.iter().map(|s| self.subtype(s)).collect();
             def.except_ability_ids = x.abilities.into_iter().map(|a| self.register(a)).collect();
+            // "... except it has this ability" (Thespian's Stage).
+            for a in &def.except_ability_ids {
+                self.counts_owner[a.0 as usize] = Some(r);
+            }
         }
         def.spend_from = def.abilities.iter().find_map(|a| match a {
             AbilityDef::SpendOnlyFrom { from, this_way } => Some((from.clone(), *this_way)),

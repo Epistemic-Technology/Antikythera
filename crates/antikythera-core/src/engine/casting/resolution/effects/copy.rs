@@ -22,11 +22,7 @@ impl GameState {
     ) {
         use crate::card::CopyUntil;
         // The exceptions are the source card's (`except` block).
-        let x = if except {
-            self.except_card(ctx.source)
-        } else {
-            None
-        };
+        let x = if except { self.except_card(ctx) } else { None };
         let copiers: SmallVec<[ObjId; 4]> = match who {
             None => self
                 .current_object(ctx.source)
