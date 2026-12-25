@@ -1,0 +1,42 @@
+# "Sacrifice an Aura attached to this creature": one attached to another
+# creature can't pay (CR 118.3, 602.2b).
+
+scenario "Faunsbane Troll: an Aura on another creature can't pay" {
+  battlefield A: "Faunsbane Troll", "Hill Giant", "Holy Strength" on "Hill Giant", "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Faunsbane Troll" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Holy Strength"
+}
+
+scenario "Faunsbane Troll: the Aura attached to it pays" {
+  battlefield A: "Faunsbane Troll", "Hill Giant", "Holy Strength" on "Hill Giant", "Unholy Strength" on "Faunsbane Troll", "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Faunsbane Troll" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Holy Strength"
+  assert graveyard A contains "Unholy Strength"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Ronin, Shadow Stalker: an Equipment on another creature can't pay" {
+  battlefield A: "Ronin, Shadow Stalker", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ronin, Shadow Stalker" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Ronin, Shadow Stalker: the Equipment attached to it pays" {
+  battlefield A: "Ronin, Shadow Stalker", "Hill Giant", "Bonesplitter" on "Hill Giant", "Leonin Scimitar" on "Ronin, Shadow Stalker"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ronin, Shadow Stalker" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert graveyard A contains "Leonin Scimitar"
+  assert graveyard B contains "Grizzly Bears"
+}

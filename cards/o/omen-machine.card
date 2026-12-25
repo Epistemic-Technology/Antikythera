@@ -1,0 +1,7 @@
+card "Omen Machine" {
+  oracle_id dbf05c40-7274-4aaa-94d7-1f28cbe15e09
+  cost {6}
+  type Artifact
+  players can't draw cards
+  triggered at the beginning of each player's draw step: that player procedure exiles top and plays it
+}

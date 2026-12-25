@@ -33,7 +33,7 @@ mod procedures;
 mod seats;
 pub use combat_forms::CombatTrigger;
 pub use nested::Held;
-pub use procedures::Procedure;
+pub use procedures::{EnterPrice, Procedure};
 pub use seats::{SeatCond, SeatCount, SeatTrigger};
 
 mod analysis;
@@ -2364,6 +2364,11 @@ pub enum DemandWho {
     CreaturesOf(Recipient),
     /// The creatures each opponent of the controller controls.
     Opponents,
+    /// Each creature, which attacks a player other than the controller if
+    /// able ("until your next turn, each creature attacks each combat if
+    /// able and attacks a player other than you if able", Maximum
+    /// Carnage): not goaded, and one that enters later too.
+    Everyone,
 }
 
 /// What an `Effect::AttackDemand`'s creatures must attack, if able.
@@ -4507,6 +4512,10 @@ pub enum CountExpr {
     /// "Mastercraft Raptor's power is equal to the total power of the
     /// exiled cards used to craft it"); 0 with none.
     ExiledStat(Stat),
+    /// The number the source noted as it entered (`Chosen::NotedLife`): the
+    /// life paid (Phyrexian Processor), the Forests sacrificed (Wood
+    /// Elemental); 0 with none, as for a permanent that became a copy later.
+    NotedNumber,
     /// The number of colors among the cards exiled with the source still
     /// in exile, face-up ones as printed ("the number of colors among the
     /// exiled cards used to craft it", Sunbird Effigy).
@@ -5088,6 +5097,7 @@ impl CountExpr {
             | CountExpr::OpponentsHandAtMost(_)
             | CountExpr::ExiledWith(_)
             | CountExpr::ExiledStat(_)
+            | CountExpr::NotedNumber
             | CountExpr::ExiledColors
             | CountExpr::LastChosen
             | CountExpr::CardsInExile { .. }
@@ -5275,6 +5285,10 @@ pub enum CounteredTo {
     /// player's graveyard." (Hinder): the countering effect's controller
     /// chooses.
     LibraryTopOrBottom,
+    /// "If an artifact or creature spell is countered this way, put that
+    /// card onto the battlefield under your control instead of into its
+    /// owner's graveyard." (Desertion): any other goes to the graveyard.
+    BattlefieldIfArtifactOrCreature,
 }
 
 /// Which cards an `Effect::PutCard` moves.
@@ -6057,6 +6071,9 @@ pub enum TurnEvent {
     /// damage ("if a player was dealt 6 or more combat damage this turn",
     /// Sidequest: Play Blitzball).
     CombatDamageTaken,
+    /// Damage dealt to the player by sources that were artifacts as they
+    /// dealt it (Reverse Polarity), after prevention, in damage.
+    ArtifactDamageTaken,
     /// Noncombat damage (CR 120.2) red sources the player controlled
     /// dealt, after prevention, in damage, to players and permanents alike
     /// ("Activate only if red sources you controlled dealt 4 or more
@@ -6130,7 +6147,7 @@ pub enum TurnEvent {
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 70;
+    pub const COUNT: usize = 71;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -6145,6 +6162,7 @@ impl TurnEvent {
             | TurnEvent::NoncombatDamaged
             | TurnEvent::DamageTaken
             | TurnEvent::CombatDamageTaken
+            | TurnEvent::ArtifactDamageTaken
             | TurnEvent::RedNoncombatDamage
             | TurnEvent::NonlandLeft
             | TurnEvent::Warped
@@ -13022,8 +13040,8 @@ pub struct GraveRider {
     /// it is cast (`Effect::GraveCastTurn` only).
     #[serde(default)]
     pub one: bool,
-    /// "... and is a Vampire in addition to its other types": the
-    /// permanent the spell becomes has this subtype too, for as long as
+    /// "... and is a Vampire in addition to its other types": the spell
+    /// has this subtype too, and the permanent it becomes for as long as
     /// it stays on the battlefield (CR 613.1d, layer 4).
     #[serde(default)]
     pub subtype: Option<Subtype>,
@@ -13233,6 +13251,9 @@ pub enum PlayerRuleKind {
     /// "Until end of turn, your life total can't change" (Flare of
     /// Fortitude; as `PlayerStaticKind::LifeCantChange`).
     LifeCantChange,
+    /// The same "until your next turn" (Teferi's Protection): ends as that
+    /// player's next turn begins (CR 611.2b).
+    LifeCantChangeUntilYourTurn,
     /// "Spells you control can't be countered this turn." (Veil of
     /// Summer; CR 101.2): an effect that would counter a spell the player
     /// controls does nothing to it, for spells cast later this turn too.
@@ -13265,7 +13286,9 @@ impl PlayerRuleKind {
     pub fn for_game(self) -> bool {
         matches!(
             self,
-            PlayerRuleKind::CantGainLifeForGame | PlayerRuleKind::CantGetCountersWhileSource
+            PlayerRuleKind::CantGainLifeForGame
+                | PlayerRuleKind::CantGetCountersWhileSource
+                | PlayerRuleKind::LifeCantChangeUntilYourTurn
         )
     }
 }
@@ -13364,6 +13387,10 @@ pub enum RedirectTo {
     /// battlefield)." (Gideon's Sacrifice): chosen by the controller as
     /// the effect is created (stored effects only).
     ChosenCreatureOrPlaneswalker,
+    /// "it deals that damage to its controller instead" (Harsh Judgment),
+    /// "is dealt to that spell's controller instead" (Reverberation): the
+    /// controller of the source of the damage, as it is or last was.
+    SourceController,
 }
 
 /// The event a replacement or prevention effect watches for (CR 614.1,

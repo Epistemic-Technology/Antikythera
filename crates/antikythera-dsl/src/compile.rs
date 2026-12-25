@@ -4991,6 +4991,7 @@ impl Compiler<'_> {
             StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
             StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
             StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::SourceDamagedOtherCreature => StaticCondition::SourceDamagedOtherCreature,
             StaticCond::SourceDamagedThisTurn(n) => StaticCondition::SourceDamagedThisTurn(*n),
             StaticCond::HostCombatDamagedCreature { not: false } => {
                 StaticCondition::HostCombatDamagedCreature
@@ -5263,6 +5264,7 @@ impl Compiler<'_> {
             A::TargetManaValue { n, .. } => C::TargetManaValue(target_index(self.tmap, *n)),
             A::CardManaValue(_) => C::CardManaValue,
             A::ExiledCardManaValue | A::CraftCardManaValue => C::ExiledCardManaValue,
+            A::NotedEntering { .. } => C::NotedNumber,
             A::CardYouExiledStat(s) => C::MovedStat {
                 verb: antikythera_core::card::ThisWay::Exiled,
                 stat: *s,
@@ -5545,7 +5547,7 @@ impl Compiler<'_> {
             A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
             A::ColorPairsAmong(f) => C::ColorPairsAmong(self.filter(f)),
             A::OpponentsControlling(f) => C::OpponentsControlling(self.filter(f)),
-            A::TheirPermanents(f) | A::TheirPermanentsOpponent(f) => {
+            A::TheirPermanents(f) | A::TheirPermanentsOpponent(f) | A::TheirPermanentsThey(f) => {
                 C::TheirPermanents(self.filter(f))
             }
             A::UnlockedDoors => C::UnlockedDoors,
@@ -7807,6 +7809,21 @@ impl Compiler<'_> {
             }
             Effect::ExtraLandPlays(n) => out.push(CoreEffect::ExtraLandPlays(*n)),
             Effect::FaceDownSpellsLess(n) => out.push(CoreEffect::FaceDownSpellsLess(*n)),
+            // "each creature attacks each combat if able and attacks a
+            // player other than you if able": a rule for one that enters
+            // later too (Maximum Carnage's ruling).
+            Effect::Goad {
+                what,
+                spelled: true,
+            } if matches!(r(*what), CoreRecipient::Group(g)
+                if *self.pool.filter(g) == ObjFilter::creatures()) =>
+            {
+                out.push(CoreEffect::AttackDemand {
+                    who: antikythera_core::card::DemandWho::Everyone,
+                    aim: antikythera_core::card::DemandAim::Any,
+                    span: antikythera_core::card::DemandSpan::UntilYourNextTurn,
+                });
+            }
             Effect::Goad { what, .. } => out.push(CoreEffect::Goad { what: r(*what) }),
             Effect::AttackDemand {
                 who,

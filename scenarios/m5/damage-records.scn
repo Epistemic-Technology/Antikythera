@@ -1,0 +1,207 @@
+# Damage counted from what players control, and from what was dealt this
+# turn (group g06, 2026-12-25).
+
+# "They" is each player damaged, not the opponent.
+scenario "damage records: Acidic Soil counts each player's own lands" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 5 "Forest"
+  hand A: "Acidic Soil"
+  turn 1 A: cast "Acidic Soil"
+  run_to turn 1 end
+  assert life A 16
+  assert life B 15
+}
+
+scenario "damage records: Incite Rebellion counts every creature before any dies" {
+  battlefield A: 6 "Mountain", "Hill Giant"
+  battlefield B: 3 "Hill Giant", "Serra Angel"
+  hand A: "Incite Rebellion"
+  turn 1 A: cast "Incite Rebellion"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 16
+  assert battlefield A contains "Hill Giant"
+  assert damage A "Hill Giant" 1
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Serra Angel"
+}
+
+scenario "damage records: Builder's Bane counts each player's own destroyed artifacts" {
+  battlefield A: 7 "Mountain", "Rod of Ruin"
+  battlefield B: 2 "Ornithopter", "Darksteel Ingot"
+  hand A: "Builder's Bane"
+  turn 1 A: cast "Builder's Bane" x 3 targeting "Rod of Ruin", oldest "Ornithopter", "Darksteel Ingot"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 19
+  assert battlefield B contains "Darksteel Ingot"
+}
+
+# "Put into a graveyard this way": not one exiled instead.
+scenario "damage records: Builder's Bane under Rest in Peace deals none" {
+  battlefield A: 3 "Mountain", "Rest in Peace"
+  battlefield B: "Rod of Ruin"
+  hand A: "Builder's Bane"
+  turn 1 A: cast "Builder's Bane" x 1 targeting "Rod of Ruin"
+  run_to turn 1 end
+  assert life B 20
+  assert exile B contains "Rod of Ruin"
+}
+
+scenario "damage records: Dwarven Catapult divides evenly, rounded down" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Dwarven Catapult"
+  turn 1 A: cast "Dwarven Catapult" x 5 targeting player B
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "damage records: Spiteful Repossession, and a Treasure for each damage" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 8 "Forest"
+  hand A: "Spiteful Repossession"
+  turn 1 A: cast "Spiteful Repossession"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains 3 "Treasure"
+}
+
+scenario "damage records: Spiteful Repossession does nothing to a player with no more lands" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 5 "Forest"
+  hand A: "Spiteful Repossession"
+  turn 1 A: cast "Spiteful Repossession"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "damage records: Inquisition counts the white cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Inquisition"
+  hand B: 2 "Serra Angel", "Shock", "Plains"
+  turn 1 A: cast "Inquisition" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert known A "Shock"
+}
+
+scenario "damage records: Reverse Polarity counts damage from artifacts alone" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Rod of Ruin", 4 "Mountain"
+  hand A: "Reverse Polarity"
+  hand B: "Shock"
+  start turn 1 B
+  turn 1 B: activate "Rod of Ruin" targeting player A
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 end A: cast "Reverse Polarity"
+  run_to turn 2 precombat_main
+  assert life A 19
+}
+
+scenario "damage records: Brine Hag shrinks for good what dealt it damage" {
+  battlefield A: "Prodigal Sorcerer", "Serra Angel", "Mountain"
+  battlefield B: "Brine Hag"
+  hand A: "Shock"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Brine Hag"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Brine Hag"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Brine Hag"
+  assert pt "Prodigal Sorcerer" 0 2
+  assert pt "Serra Angel" 4 4
+}
+
+# Its 2 damage is lethal to a creature that becomes 0/2 (CR 704.5g).
+scenario "damage records: Brine Hag kills what it fought" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Brine Hag"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Brine Hag"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "damage records: Giant Albatross destroys, past regeneration, unless 2 life" {
+  battlefield A: "Hill Giant", 5 "Swamp"
+  battlefield B: "Giant Albatross", 2 "Island"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Giant Albatross"
+  answer B: yes
+  answer A: no
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "damage records: Giant Albatross's destruction bought off" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Giant Albatross", 2 "Island"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Giant Albatross"
+  answer B: yes
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert life A 18
+}
+
+scenario "damage records: Wolverine doubles his damage and grows after hitting a creature" {
+  battlefield A: "Wolverine, Best There Is", 2 "Forest"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Wolverine, Best There Is"
+  turn 1 B: block "Wolverine, Best There Is" with "Serra Angel"
+  turn 1 declare_blockers A: activate "Wolverine, Best There Is"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Serra Angel"
+  assert counters "Wolverine, Best There Is" +1/+1 1
+}
+
+scenario "damage records: Wolverine hitting only a player doesn't grow" {
+  battlefield A: "Wolverine, Best There Is"
+  turn 1 A: attack "Wolverine, Best There Is"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert counters "Wolverine, Best There Is" +1/+1 0
+}
+
+scenario "damage records: Orca divides its last power" {
+  battlefield A: "Orca, Siege Demon" with 1 +1/+1, 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Orca, Siege Demon"
+  turn 1 A: trigger "Orca, Siege Demon" targeting player B, "Hill Giant" dividing 3, 3
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "damage records: Selfless Exorcist is bitten by the exiled card" {
+  battlefield A: "Selfless Exorcist"
+  graveyard B: "Hill Giant"
+  turn 1 A: activate "Selfless Exorcist" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert damage "Selfless Exorcist" 3
+}
+
+scenario "damage records: Curse of the Pierced Heart may choose a planeswalker" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Curse of the Pierced Heart"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 2 upkeep A: choose "Jace Beleren"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "damage records: Curse of the Pierced Heart, no planeswalker" {
+  battlefield A: 2 "Mountain"
+  hand A: "Curse of the Pierced Heart"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 19
+}

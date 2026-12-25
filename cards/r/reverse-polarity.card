@@ -1,0 +1,6 @@
+card "Reverse Polarity" {
+  oracle_id c7076e2c-81f1-44ad-a4dd-45a01802d364
+  cost {W}{W}
+  type Instant
+  spell: procedure twice artifact damage as life
+}

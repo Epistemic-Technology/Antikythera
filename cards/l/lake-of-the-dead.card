@@ -1,0 +1,7 @@
+card "Lake of the Dead" {
+  oracle_id bdf476e5-1d57-4b17-b45b-d52fd75aadeb
+  type Land
+  as this enters: procedure enters for a Swamp
+  activated {T}: add {B}
+  activated {T}, sacrifice Swamp: add {B}{B}{B}{B}
+}

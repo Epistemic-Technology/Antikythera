@@ -73,8 +73,9 @@ pub(crate) struct Enter {
     /// Counters of other kinds ("two +1/+1 counters and a trample
     /// counter", Voidpouncer; a third kind from "enters with an additional
     /// +1/+1 counter", Dragonstorm Globe; the copied permanent's counters,
-    /// Dominion Saboteur): at most four kinds in all.
-    pub more: [Option<(CounterKind, u32)>; 3],
+    /// Dominion Saboteur): at most fourteen kinds in all, the twelve
+    /// keywords of Indominus Rex, Alpha and two more.
+    pub more: [Option<(CounterKind, u32)>; 13],
     /// Riot's haste was chosen (CR 702.136a).
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
@@ -197,7 +198,7 @@ impl Enter {
     }
 
     /// `n` more counters of `kind`: with those of the same kind already,
-    /// else in the first free slot (a fifth kind is not kept).
+    /// else in the first free slot (a fifteenth kind is not kept).
     pub(crate) fn add_counters(mut self, kind: CounterKind, n: u32) -> Self {
         if n == 0 {
             return self;
@@ -1198,6 +1199,25 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether another permanent's replacement effect (umbra armor) would
+    /// apply to an effect, or a state-based action (`by_rule`), destroying
+    /// `id`.
+    pub(super) fn destruction_replaced_by_another(
+        &self,
+        id: ObjId,
+        regenerate: bool,
+        by_rule: bool,
+    ) -> bool {
+        let ev = Proposed::Destroy {
+            obj: id,
+            regenerate,
+            by_rule,
+        };
+        self.candidates(&ev, &Applied::default())
+            .iter()
+            .any(|c| matches!(c.key, Key::Ability { source, .. } if source != id))
+    }
+
     #[allow(clippy::too_many_lines)] // one block per place a replacement can come from
     fn candidates(&self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut out = Vec::new();
@@ -2086,21 +2106,18 @@ impl GameState {
                     )
             }
             // Umbra armor (CR 702.89a) isn't regeneration: it applies to a
-            // permanent that can't be regenerated, but not to one that is
-            // indestructible (it wouldn't be destroyed).
+            // permanent that can't be regenerated. (One that is
+            // indestructible never gets here: `can_be_destroyed`.)
             (Replaces::Destroy { to }, Proposed::Destroy { obj, .. })
                 if matches!(
                     r.replacement,
                     Replacement::UmbraArmor | Replacement::ShedCountersHeal
                 ) =>
             {
-                self.characteristics(*obj)
-                    .is_some_and(|c| !c.has(Keyword::Indestructible))
-                    && self.affects(to, Target::Object(*obj), source, controller, lock)
+                self.affects(to, Target::Object(*obj), source, controller, lock)
             }
-            // A regeneration shield (or another "would be destroyed"
-            // replacement) isn't used by an indestructible permanent: it
-            // isn't destroyed (CR 702.12b, 701.15a).
+            // A regeneration shield, or another "would be destroyed"
+            // replacement.
             (
                 Replaces::Destroy { to },
                 Proposed::Destroy {
@@ -2108,11 +2125,7 @@ impl GameState {
                     regenerate: true,
                     ..
                 },
-            ) => {
-                self.characteristics(*obj)
-                    .is_some_and(|c| !c.has(Keyword::Indestructible))
-                    && self.affects(to, Target::Object(*obj), source, controller, lock)
-            }
+            ) => self.affects(to, Target::Object(*obj), source, controller, lock),
             (
                 Replaces::Dies { to },
                 Proposed::ZoneChange {
@@ -2763,6 +2776,11 @@ impl GameState {
                 let dest = match (to, c.key) {
                     (RedirectTo::This, _) => Some(Target::Object(c.source)),
                     (RedirectTo::You, _) => Some(Target::Player(c.controller)),
+                    (RedirectTo::SourceController, _) => self
+                        .objects
+                        .get(source)
+                        .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                        .map(|o| Target::Player(o.controller)),
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
                         Key::Stored(i),
@@ -2863,6 +2881,10 @@ impl GameState {
                     o.deathtouch_damage = false;
                 }
                 self.sba_touch();
+                // An indestructible Aura stays (CR 702.12b).
+                if !self.can_be_destroyed(c.source) {
+                    return Outcome::Nothing;
+                }
                 Outcome::Event(Proposed::Destroy {
                     obj: c.source,
                     regenerate: true,
@@ -4143,6 +4165,20 @@ impl GameState {
                     self.apply_effect(&mut ctx, effect);
                 }
                 self.this_way = outer;
+                // "If you don't, put it into its owner's graveyard."
+                // (Lotus Vale): it never enters.
+                if let [crate::card::Effect::Procedure { what, .. }] = c.ability.then[..]
+                    && what.instead().is_some()
+                    && !ctx.did
+                {
+                    return Outcome::Event(Proposed::ZoneChange {
+                        obj,
+                        to: Zone::Graveyard,
+                        to_top,
+                        controller: self.objects[obj].owner,
+                        enter: Enter::default(),
+                    });
+                }
                 if !self.copy_counters.is_empty() {
                     for (_, k, n) in self.copy_counters.iter().filter(|e| e.0 == obj) {
                         enter = enter.add_counters(*k, *n);

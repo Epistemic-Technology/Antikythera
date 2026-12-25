@@ -1,0 +1,7 @@
+card "Harsh Judgment" {
+  oracle_id 1fa272bf-8759-4750-b40b-8e2f6972d570
+  cost {2}{W}{W}
+  type Enchantment
+  as this enters choose color
+  replace damage instant or sorcery of chosen color would deal to you: redirect to controller of that source
+}

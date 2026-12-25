@@ -1,0 +1,22 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/DesertionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DesertionTest.testCounterKozilek" {
+  # from cards/abilities/oneshot/counterspell/DesertionTest.java
+  hand A: "Kozilek, Butcher of Truth"
+  battlefield A: 10 "Island"
+  graveyard A: "Silvercoat Lion"
+  hand B: "Desertion"
+  battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kozilek, Butcher of Truth" any_cost targeting auto
+  turn 1 precombat_main B: cast "Desertion" any_cost targeting any "Kozilek, Butcher of Truth"
+  run_through turn 1 cleanup
+  assert graveyard B contains 1 "Desertion"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A lacks "Kozilek, Butcher of Truth"
+  assert hand A lacks "Kozilek, Butcher of Truth"
+  assert battlefield B contains 1 "Kozilek, Butcher of Truth"
+}

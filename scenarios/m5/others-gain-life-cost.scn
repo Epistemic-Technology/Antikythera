@@ -1,0 +1,56 @@
+# "you may have an opponent gain 3 life" as an alternative cost.
+
+# Invigorate's ruling and CR 119.7: a cost that has a player who can't gain
+# life do so can't be paid.
+scenario "Invigorate: an opponent who can't gain life can't be made to" {
+  battlefield A: "Forest", "Grizzly Bears", "Mountain", "Mountain"
+  hand A: "Invigorate", "Skullcrack"
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Invigorate" alternative targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Invigorate: before Skullcrack it can be paid" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Invigorate"
+  turn 1 A: cast "Invigorate" alternative targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 23
+  assert pt "Grizzly Bears" 6 6
+}
+
+# Only that player matters.
+scenario "Invigorate: its caster can't gain life" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Erebos, God of the Dead"
+  hand A: "Invigorate"
+  turn 1 A: cast "Invigorate" alternative targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 23
+}
+
+# "have each other player gain 5 life".
+scenario "Skyshroud Cutter: each other player, who can't gain life" {
+  battlefield A: "Forest", "Mountain", "Mountain"
+  hand A: "Skyshroud Cutter", "Skullcrack"
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: cast "Skyshroud Cutter" alternative
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand A contains "Skyshroud Cutter"
+}
+
+# CR 119.7 and Platinum Emperion: a life total that can't change can't rise.
+scenario "Reverent Silence: an opponent whose life total can't change" {
+  battlefield A: "Forest"
+  battlefield B: "Platinum Emperion", "Glorious Anthem"
+  hand A: "Reverent Silence"
+  illegal turn 1 A: cast "Reverent Silence" alternative
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield B contains "Glorious Anthem"
+}

@@ -1,0 +1,6 @@
+card "Builder's Bane" {
+  oracle_id 814adb99-6100-4c36-96d9-763bc20dca5d
+  cost {X}{X}{R}
+  type Sorcery
+  spell: destroy X target artifact; procedure damage for own destroyed artifacts
+}

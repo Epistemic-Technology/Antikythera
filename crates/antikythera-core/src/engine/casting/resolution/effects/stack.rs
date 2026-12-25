@@ -364,6 +364,46 @@ impl GameState {
         }
     }
 
+    /// The countered artifact or creature spell `id` is put onto the
+    /// battlefield under `p`'s control (Desertion); false for any other. It
+    /// enters as a card, not as the spell: what was paid and chosen for the
+    /// spell is gone (CR 107.3m).
+    fn countered_card_enters(&mut self, id: ObjId, p: PlayerId) -> bool {
+        if !self
+            .characteristics(id)
+            .is_some_and(|c| c.is_creature() || c.types.contains(crate::card::CardType::Artifact))
+        {
+            return false;
+        }
+        let o = &mut self.objects[id];
+        o.cast = crate::state::CastInfo::default();
+        o.chosen = crate::state::Chosen::None;
+        self.x_values.retain(|(spell, _)| *spell != id);
+        self.put_onto_battlefield(id, p);
+        true
+    }
+
+    /// "If a creature spell you cast this turn was countered by a spell
+    /// or ability an opponent controlled" (Summoning Trap): countered
+    /// by the resolving spell or ability of another player.
+    fn note_creature_spell_countered(&mut self, id: ObjId, controller: PlayerId) {
+        if self.this_way.is_some()
+            && !self.objects[id].cast.copy()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != controller)
+            && self.characteristics(id).is_some_and(|c| c.is_creature())
+        {
+            self.log_event(
+                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
+                controller,
+                1,
+            );
+        }
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -420,24 +460,7 @@ impl GameState {
             return;
         }
         let flashback = self.flashback_exiles(o);
-        // "If a creature spell you cast this turn was countered by a spell
-        // or ability an opponent controlled" (Summoning Trap): countered
-        // by the resolving spell or ability of another player.
-        if self.this_way.is_some()
-            && !o.cast.copy()
-            && self
-                .stack
-                .last()
-                .and_then(|s| self.objects.get(*s))
-                .is_some_and(|s| s.controller != controller)
-            && self.characteristics(id).is_some_and(|c| c.is_creature())
-        {
-            self.log_event(
-                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
-                controller,
-                1,
-            );
-        }
+        self.note_creature_spell_countered(id, controller);
         self.emit(Event::Countered { spell: id, def });
         if !self.objects[id].cast.copy() {
             self.note_act(
@@ -462,6 +485,8 @@ impl GameState {
             {
                 self.move_object(id, Zone::Exile, true);
             }
+            CounteredTo::BattlefieldIfArtifactOrCreature
+                if !flashback && self.countered_card_enters(id, chooser) => {}
             CounteredTo::LibraryBottom if !flashback => {
                 self.move_object(id, Zone::Library, false);
             }

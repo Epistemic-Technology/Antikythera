@@ -1,0 +1,6 @@
+card "Inquisition" {
+  oracle_id 9178253e-0d89-450d-a93b-ed4765e945db
+  cost {2}{B}
+  type Sorcery
+  spell: target player procedure damage for white in hand
+}
