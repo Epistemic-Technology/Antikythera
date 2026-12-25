@@ -491,8 +491,67 @@ impl GameState {
             _ => {
                 let need = specs.iter().filter(|x| **x == s).count();
                 self.has_legal_targets(p, s, source, need)
+                    && (!self.other_than_targets(s)
+                        || self.distinct_targets_available(p, specs, source))
             }
         }
+    }
+
+    /// Whether `s` is "another target ..." after a first target, which the
+    /// source may be.
+    fn other_than_targets(&self, s: TargetSpec) -> bool {
+        match s {
+            TargetSpec::AnyOtherTarget => true,
+            TargetSpec::Filtered(f) => {
+                self.pool.filter(f).relation == crate::card::Relation::OtherTarget
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether the mandatory targets of `specs`, among them an "another
+    /// target ..." (`other_than_targets`), can all be chosen: that one is
+    /// unlike every other target, and equal specs differ (CR 115.3, 601.2c).
+    fn distinct_targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+    ) -> bool {
+        fn choose(
+            wanted: &[(TargetSpec, bool, Vec<Target>)],
+            chosen: &mut SmallVec<[Target; 4]>,
+        ) -> bool {
+            let n = chosen.len();
+            let Some((spec, other, options)) = wanted.get(n) else {
+                return true;
+            };
+            options.iter().any(|t| {
+                if (0..n).any(|i| chosen[i] == *t && (*other || wanted[i].0 == *spec)) {
+                    return false;
+                }
+                chosen.push(*t);
+                let ok = choose(wanted, chosen);
+                chosen.pop();
+                ok
+            })
+        }
+        let mandatory = |s: &&TargetSpec| !matches!(s, TargetSpec::UpTo(_) | TargetSpec::Many(_));
+        // As many options as there are targets always leave one free.
+        let enough = specs.iter().filter(mandatory).count();
+        let wanted: Vec<(TargetSpec, bool, Vec<Target>)> = specs
+            .iter()
+            .filter(mandatory)
+            .map(|s| {
+                let mut options = Vec::new();
+                self.visit_legal_targets(p, *s, source, |t| {
+                    options.push(t);
+                    options.len() < enough
+                });
+                (*s, self.other_than_targets(*s), options)
+            })
+            .collect();
+        choose(&wanted, &mut SmallVec::new())
     }
 
     /// Legal targets for `spec` chosen by `caster`, for a spell or an

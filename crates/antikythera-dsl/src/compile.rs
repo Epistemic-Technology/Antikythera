@@ -5579,6 +5579,16 @@ impl Compiler<'_> {
             }
         }
         let mut specs: Vec<TargetSpec> = ts.iter().map(|t| self.target(t)).collect();
+        // "Target creature you control fights another target creature":
+        // "another" is other than the first target, not than the source.
+        if let Some(first) = specs
+            .iter()
+            .position(|s| self.names_permanent(self.pool.base_spec(*s)))
+        {
+            for s in &mut specs[first + 1..] {
+                *s = self.other_than_first(*s);
+            }
+        }
         if let Some((m, _)) = self.tmap.group {
             let u = self.tmap.ups;
             let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
@@ -5586,6 +5596,84 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// Whether a target spec is a permanent "another target ..." after it
+    /// is compared with, and isn't itself an "another".
+    fn names_permanent(&self, s: TargetSpec) -> bool {
+        match s {
+            TargetSpec::Any
+            | TargetSpec::Permanent
+            | TargetSpec::Creature
+            | TargetSpec::TappedCreature
+            | TargetSpec::CreatureYouControl
+            | TargetSpec::NonlegendaryCreatureYouControl
+            | TargetSpec::CreatureWithSubtype(_)
+            | TargetSpec::AttackingCreature
+            | TargetSpec::BlockingCreature
+            | TargetSpec::AttackingOrBlockingCreature
+            | TargetSpec::CreatureOrPlaneswalker
+            | TargetSpec::Land
+            | TargetSpec::Artifact
+            | TargetSpec::Enchantment => true,
+            TargetSpec::Filtered(f) => {
+                self.pool.filter(f).relation == antikythera_core::card::Relation::Any
+            }
+            _ => false,
+        }
+    }
+
+    /// `s` ("another target creature") as other than an earlier target
+    /// rather than the source; any other spec as it is.
+    fn other_than_first(&mut self, s: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::{ObjFilter, Relation};
+        let filtered = |c: &mut Self, mut f: ObjFilter| {
+            let mut side = Some(&mut f);
+            while let Some(g) = side {
+                if g.relation == Relation::Other {
+                    g.relation = Relation::OtherTarget;
+                }
+                side = g.or.as_deref_mut();
+            }
+            TargetSpec::Filtered(c.pool.intern_filter(f))
+        };
+        match s {
+            TargetSpec::AnyOther => TargetSpec::AnyOtherTarget,
+            TargetSpec::OtherCreature | TargetSpec::OtherPermanent => {
+                let mut f = ObjFilter {
+                    relation: Relation::Other,
+                    ..ObjFilter::default()
+                };
+                if s == TargetSpec::OtherCreature {
+                    f.types = f.types.with(antikythera_core::card::CardType::Creature);
+                }
+                filtered(self, f)
+            }
+            TargetSpec::Filtered(f) if self.pool.filter(f).relation == Relation::Other => {
+                let f = self.pool.filter(f).clone();
+                filtered(self, f)
+            }
+            TargetSpec::UpTo(_) => {
+                let base = self.pool.base_spec(s);
+                let other = self.other_than_first(base);
+                if other == base {
+                    s
+                } else {
+                    self.pool.intern_up_to(other)
+                }
+            }
+            TargetSpec::Many(i) => {
+                let mut m = self.pool.many(i);
+                let other = self.other_than_first(m.spec);
+                if other == m.spec {
+                    s
+                } else {
+                    m.spec = other;
+                    self.pool.intern_many(m)
+                }
+            }
+            _ => s,
+        }
     }
 
     #[allow(clippy::too_many_lines)] // one field per cost part

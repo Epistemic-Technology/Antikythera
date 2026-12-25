@@ -1626,6 +1626,10 @@ pub enum Relation {
     Any,
     /// Excludes the source ("each other ...").
     Other,
+    /// "another target creature" after a first "target creature": other
+    /// than the targets chosen before it, but the source may match. Judged
+    /// as targets are chosen; matches anything elsewhere.
+    OtherTarget,
     /// Only the source itself ("~", "this creature").
     This,
 }
@@ -3204,7 +3208,7 @@ impl ObjFilter {
         }
         let is_source = source == Some(obj);
         let relation_ok = match self.relation {
-            Relation::Any => true,
+            Relation::Any | Relation::OtherTarget => true,
             Relation::Other => !is_source,
             Relation::This => is_source,
         };

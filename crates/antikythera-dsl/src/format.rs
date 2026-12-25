@@ -9710,7 +9710,8 @@ fn filter_one(f: &Filter) -> String {
         Relation::Other if f.other_than_this => {}
         Relation::Other => words.push("other".to_string()),
         Relation::This => words.push("this".to_string()),
-        Relation::Any => {}
+        // (`OtherTarget` is the compiler's reading of "other".)
+        Relation::Any | Relation::OtherTarget => {}
     }
     if f.pt_word
         && let (Some((_, p)), Some((_, t))) = (f.power, f.toughness)
