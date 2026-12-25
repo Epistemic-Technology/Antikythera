@@ -1820,6 +1820,8 @@ pub struct LastKnown {
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
+    /// What was spliced onto it there (CR 702.47c), likewise.
+    pub spliced: Option<Box<Spliced>>,
     /// The division it had there, for a copy made once it has left (CR
     /// 608.2h, 707.10).
     pub division: Option<Vec<u32>>,

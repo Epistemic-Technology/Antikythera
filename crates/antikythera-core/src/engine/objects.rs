@@ -958,6 +958,10 @@ impl GameState {
                 } else {
                     0
                 },
+                spliced: stacked
+                    .then(|| self.splices.iter().find(|s| s.spell == id))
+                    .flatten()
+                    .map(|s| Box::new(s.clone())),
                 division: stacked
                     .then(|| self.divisions.iter().find(|(s, _)| *s == id))
                     .flatten()
@@ -4723,6 +4727,7 @@ impl GameState {
                     blocking,
                     attached: attached.clone(),
                     x: 0,
+                    spliced: None,
                     division: None,
                 },
             );

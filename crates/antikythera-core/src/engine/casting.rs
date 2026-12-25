@@ -11010,6 +11010,7 @@ impl GameState {
 
     /// `copy_spell_object`; with `retarget`, the copy's `n`th target is that
     /// object instead (set before it becomes targeted).
+    #[allow(clippy::too_many_lines)]
     fn copy_spell_object_with(
         &mut self,
         of: ObjId,
@@ -11115,7 +11116,12 @@ impl GameState {
             self.paid_costs.push((copy, moved));
         }
         // CR 702.47c: text spliced onto the spell is copied with it.
-        if let Some(sp) = self.splices.iter().find(|s| s.spell == of) {
+        if let Some(sp) = self
+            .splices
+            .iter()
+            .find(|s| s.spell == of)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.spliced.as_deref()))
+        {
             let sp = crate::state::Spliced {
                 spell: copy,
                 ..sp.clone()
