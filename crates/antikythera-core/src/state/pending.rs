@@ -177,14 +177,17 @@ pub enum Flow {
         spell: ObjId,
     },
     /// Choosing whether to pay a spell's casualty cost, and what to
-    /// sacrifice (CR 702.153a), after bargain.
+    /// sacrifice (CR 702.153a), after bargain: once for each instance (CR
+    /// 702.153b), this one `Engine::spell_casualties`' `instance`.
     ChoosingCasualty {
         spell: ObjId,
+        instance: u8,
     },
     /// "Casualty X" (Ob Nixilis, the Adversary; CR 702.153a): X chosen,
     /// up to `max`, the power of the creature sacrificed for it.
     ChoosingCasualtyX {
         spell: ObjId,
+        instance: u8,
         max: u32,
     },
     /// Choosing how many times to pay a spell's multikicker cost (CR
