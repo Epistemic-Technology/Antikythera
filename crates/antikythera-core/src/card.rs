@@ -9105,9 +9105,10 @@ pub enum Effect {
         creature: CounterKind,
         other: CounterKind,
     },
-    /// Amass N (CR 701.47): put N +1/+1 counters on an Army the
-    /// controller controls, creating `token` (a 0/0 Army) first if they
-    /// control none.
+    /// Amass N (CR 701.47): put N +1/+1 counters on an Army creature the
+    /// controller controls (they choose among several), creating `token` (a
+    /// 0/0 Army) first if they control none. The Army also becomes the
+    /// token's other creature type ("amass Orcs": an Orc).
     Amass {
         count: Num,
         token: CardRef,

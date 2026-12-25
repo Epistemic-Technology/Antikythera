@@ -185,31 +185,64 @@ impl GameState {
     ) {
         let n = self.eval_num(count, ctx);
         let p = ctx.controller;
-        let army = self.pool.subtype_lookup("Army");
-        let mut target = army.and_then(|a| {
-            self.permanents_of(p).find(|id| {
-                self.characteristics(*id)
-                    .is_some_and(|c| c.is_creature() && c.has_subtype(a))
-            })
-        });
-        if target.is_none() {
+        let Some(army) = self.pool.subtype_lookup("Army") else {
+            return;
+        };
+        let armies = |s: &Self| -> SmallVec<[ObjId; 4]> {
+            s.permanents_of(p)
+                .filter(|id| {
+                    s.characteristics(*id)
+                        .is_some_and(|c| c.is_creature() && c.has_subtype(army))
+                })
+                .collect()
+        };
+        let mut found = armies(self);
+        if found.is_empty() {
             // CR 614.1a: an Army made twice is two Armies; one of
             // them gets the counters (CR 701.47a).
             for (d, k) in self.tokens_to_create(p, token, 1) {
                 for _ in 0..k {
-                    let new = self.create_token(d, p);
-                    if self.objects.contains_key(new) && d == token && target.is_none() {
-                        target = Some(new);
-                        ctx.created = Some(new);
-                    }
+                    self.create_token(d, p);
                 }
             }
+            found = armies(self);
         }
-        if let Some(id) = target {
-            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
-            // "attach this Equipment to the amassed Army".
-            ctx.created = Some(id);
+        // CR 701.47a: "Choose an Army creature you control."
+        let id = match found.as_slice() {
+            [] => return,
+            [one] => *one,
+            several => {
+                let options = several
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                several[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+            }
+        };
+        self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+        // "If it isn't a [subtype], it becomes a [subtype] in addition to
+        // its other types.": the token's own creature type.
+        let kind = self
+            .pool
+            .get(token)
+            .subtypes
+            .iter()
+            .filter_map(|s| self.pool.subtype_lookup(s))
+            .find(|s| s.is_creature_type() && *s != army);
+        if let Some(kind) = kind
+            && self
+                .characteristics(id)
+                .is_some_and(|c| !c.has_subtype(kind))
+        {
+            self.effect_on(
+                ctx,
+                id,
+                smallvec::smallvec![Modification::AddSubtype(kind)],
+                Duration::Permanent,
+            );
         }
+        // "attach this Equipment to the amassed Army".
+        ctx.created = Some(id);
     }
 
     /// `Effect::EmpowerJace`.
