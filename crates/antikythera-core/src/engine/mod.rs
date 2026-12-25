@@ -1985,6 +1985,30 @@ impl GameState {
                                     let x = self.x_of(spell);
                                     c.retain(|s| self.mana_value(&self.objects[*s]) == x);
                                 }
+                                // One that leaves the mana payable: with a
+                                // Swamp and a Treasure, not the Treasure
+                                // for Deadly Dispute.
+                                if c.len() > 1 && c.iter().any(|s| self.leaves_for_mana(*s)) {
+                                    let req = self.cast_requirements(spell, None);
+                                    let sources = self.spell_sources(spell);
+                                    let ok: Vec<ObjId> = c
+                                        .iter()
+                                        .copied()
+                                        .filter(|s| {
+                                            self.chosen_cost_leaves_mana(
+                                                caster,
+                                                add,
+                                                spell,
+                                                &sources,
+                                                &req,
+                                                Some(*s),
+                                            )
+                                        })
+                                        .collect();
+                                    if !ok.is_empty() {
+                                        c = ok;
+                                    }
+                                }
                                 c
                             }
                             .into_iter()

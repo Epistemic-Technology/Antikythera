@@ -931,6 +931,7 @@ impl GameState {
             }
         } else if !self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
             || !self.additional_payable(p, &def.additional, id)
+            || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None)
         {
             return false;
         }
