@@ -13709,10 +13709,7 @@ impl GameState {
         // CR 613.7e: it receives a new timestamp as it becomes attached.
         if self.objects[obj].zone == Zone::Battlefield {
             let t = self.tick();
-            match self.attached_at.iter_mut().find(|(o, _)| *o == obj) {
-                Some((_, at)) => *at = t,
-                None => self.attached_at.push((obj, t)),
-            }
+            self.set_effect_timestamp(obj, t);
         }
         self.cbump();
         if let Some(from) = old {

@@ -2271,7 +2271,8 @@ pub struct GameState {
     pub x_values: Vec<(ObjId, u32)>,
     /// An Aura, Equipment or Fortification on the battlefield and the
     /// timestamp it got when it last became attached (CR 613.7e): its
-    /// effects apply by that one. Its own timestamp stays the time it
+    /// effects apply by that one. Likewise a Room and the time a half with
+    /// static abilities was unlocked (`unlock`). Its own timestamp stays the time it
     /// entered ("entered this turn"). Kept off `GameObject`.
     pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
@@ -11854,6 +11855,15 @@ impl GameState {
             .iter()
             .find(|(o, _)| *o == id)
             .map_or(own, |(_, t)| (*t).max(own))
+    }
+
+    /// The effects of `id`'s static abilities apply as of `t`
+    /// (`effect_timestamp`).
+    pub(crate) fn set_effect_timestamp(&mut self, id: ObjId, t: Timestamp) {
+        match self.attached_at.iter_mut().find(|(o, _)| *o == id) {
+            Some((_, at)) => *at = t,
+            None => self.attached_at.push((id, t)),
+        }
     }
 
     /// Whether an Aura or an Equipment was attached to a permanent as it
