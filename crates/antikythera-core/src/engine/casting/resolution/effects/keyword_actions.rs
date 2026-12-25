@@ -194,6 +194,13 @@ impl GameState {
                     continue;
                 }
                 if on {
+                    if !self.objects[id].suspected() {
+                        let t = self.tick();
+                        let objects = &self.objects;
+                        self.suspect_stamps
+                            .retain(|(x, _)| *x != id && objects.contains_key(*x));
+                        self.suspect_stamps.push((id, t));
+                    }
                     self.objects[id].marks |= crate::state::OBJ_SUSPECTED;
                 } else {
                     self.objects[id].marks &= !crate::state::OBJ_SUSPECTED;

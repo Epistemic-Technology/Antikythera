@@ -3749,6 +3749,18 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
                 push(stamp, kw, if each { *n } else { 1 });
             }
         }
+        // CR 701.60c: a suspected creature has menace and "This creature
+        // can't block", from when it became suspected (CR 613.7): one that
+        // loses all abilities later loses them.
+        if o.suspected() {
+            let stamp = state
+                .suspect_stamps
+                .iter()
+                .find(|(x, _)| x == id)
+                .map_or(o.timestamp, |s| s.1);
+            push(stamp, crate::card::Keyword::Menace, 1);
+            push(stamp, crate::card::Keyword::CantBlock, 1);
+        }
         // CR 702.62a: a creature cast by suspend gains haste; CR 702.136a:
         // so does one by riot.
         if o.riot_haste() || o.alt == AltCast::Suspend {
@@ -3763,26 +3775,8 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
     }
 }
 
-/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c; a suspected
-/// creature's abilities in layer 6.
+/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c.
 fn apply_counters(work: &mut Work<'_>, layer: Layer) {
-    if layer == Layer::L6Ability {
-        for (i, id) in work.ids.iter().enumerate() {
-            let o = &work.state.objects[*id];
-            if o.zone != Zone::Battlefield {
-                continue;
-            }
-            // CR 701.60c: a suspected creature has menace and "This
-            // creature can't block."
-            if o.suspected() {
-                work.chars[i].keywords = work.chars[i]
-                    .keywords
-                    .with(crate::card::Keyword::Menace)
-                    .with(crate::card::Keyword::CantBlock);
-            }
-        }
-        return;
-    }
     if layer != Layer::L7cModifyPt {
         return;
     }

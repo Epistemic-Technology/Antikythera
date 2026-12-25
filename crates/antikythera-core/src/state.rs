@@ -3055,6 +3055,8 @@ pub struct GameState {
     /// (CR 613.7c: each of the kind then has that timestamp). One that
     /// entered with them isn't listed: they have its own timestamp.
     pub counter_stamps: Vec<(ObjId, crate::card::CounterKind, Timestamp)>,
+    /// When each suspected permanent became suspected (CR 613.7, 701.60c).
+    pub suspect_stamps: Vec<(ObjId, Timestamp)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// While paying for a spell that convoke, improvise, delve or waterbend
