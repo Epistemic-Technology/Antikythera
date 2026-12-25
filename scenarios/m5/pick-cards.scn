@@ -59,6 +59,20 @@ scenario "pick: Wake to Slaughter splits its targets" {
   assert exile A contains "Grizzly Bears"
 }
 
+scenario "pick: Wake to Slaughter gives haste to the first target when the second goes to hand" {
+  battlefield A: 6 "Mountain", 4 "Swamp"
+  hand A: "Wake to Slaughter"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Wake to Slaughter" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life B 17
+  run_to turn 2 upkeep
+  assert exile A contains "Hill Giant"
+}
+
 # Ruling: with one target, it goes to hand.
 scenario "pick: Wake to Slaughter with one target returns it to hand" {
   battlefield A: 6 "Mountain", 4 "Swamp"
