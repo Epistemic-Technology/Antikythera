@@ -3446,6 +3446,10 @@ impl P {
         } else if self.eat_words(&["if", "any", "spent", "on"]) {
             // "If any of that mana is spent on a creature spell, ..."
             Some(3)
+        } else if self.eat_words(&["if", "spent", "to", "cast"]) {
+            // "If that mana is spent to cast a non-Human creature spell,
+            // ..." (Animal Attendant).
+            Some(4)
         } else if self.eat_words(&["if", "spent", "on"]) {
             // "If that mana is spent on a creature spell, it gains haste
             // until end of turn." (Generator Servant).
@@ -3560,6 +3564,11 @@ impl P {
         let mut plural = false;
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
+            // "or a spell that has freerunning" (Brotherhood Headquarters).
+            "freerunning" if !alone => {
+                self.pos += 1;
+                r.ways.0 |= SpendWays::FREERUNNING;
+            }
             "power-up" | "equip" => {
                 self.pos += 1;
                 r.ways.0 |= if w == "equip" {
@@ -4007,6 +4016,12 @@ impl P {
         } else {
             ActivationSources::Any
         };
+        // `... that target Merfolk you control cost {2} more` (Kopala).
+        let target = if self.eat_words(&["that", "target"]) {
+            Some(Box::new(self.filter()?))
+        } else {
+            None
+        };
         self.expect_word("cost")?;
         let by = u8::try_from(self.mana_cost()?.mana_value()).unwrap_or(u8::MAX);
         let more = if self.eat_word("more") {
@@ -4030,7 +4045,18 @@ impl P {
         };
         let min_one = self.eat_words(&["min", "one"]);
         self.end_stmt()?;
+        if target.is_some()
+            && (min_one
+                || per.is_some()
+                || !matches!(
+                    sources,
+                    ActivationSources::Any | ActivationSources::Filter(_)
+                ))
+        {
+            return self.fail("a cost change by an ability's targets takes a fixed amount");
+        }
         Ok(Ability::ActivationCost {
+            target,
             sources,
             by,
             more,
@@ -4373,6 +4399,7 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::ChosenName(ban))
             }
             "activated" | "power-up" | "exhaust" | "boast" | "ninjutsu" | "equip" | "loyalty"
+            | "cycling"
                 if self.word_at(1).as_deref() == Some("abilities")
                     && matches!(
                         self.word_at(2).as_deref(),
@@ -4396,6 +4423,7 @@ impl P {
                     "ninjutsu" => C::Keyword(K::Ninjutsu),
                     "equip" => C::Equip,
                     "loyalty" => C::Loyalty,
+                    "cycling" => C::Cycling,
                     _ => C::All,
                 };
                 self.pos += 2;
@@ -6536,11 +6564,12 @@ impl P {
             }
             "cumulative"
                 if self.word_at(1).as_deref() == Some("upkeep")
-                    && !matches!(self.peek_at(2), Some(Tok::Sym(_))) =>
+                    && (!matches!(self.peek_at(2), Some(Tok::Sym(_)))
+                        || self.peek_at(3) == Some(&Tok::Comma)) =>
             {
                 self.pos += 2;
                 let c = self.cost()?;
-                if c.mana != ManaCost::default()
+                if (c.mana != ManaCost::default() && c.life == 0)
                     || c.tap
                     || c.untap
                     || !matches!(c.sacrifice, None | Some(SacCost::Filter(_)))
@@ -9057,6 +9086,7 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                colored_more: false,
                 per_caster: false,
                 per_spell: None,
                 and_abilities: false,
@@ -9103,6 +9133,7 @@ impl P {
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
                 colored_only: false,
+                colored_more: false,
                 per_caster: false,
                 per_spell: None,
                 and_abilities: false,
@@ -9123,12 +9154,14 @@ impl P {
         let generic = if less {
             -n
         } else {
-            if colored {
-                return self.fail("a cost increase may not have colored mana");
-            }
             self.expect_word("more")?;
             n
         };
+        // `spells black you cast cost {B} more` (Derelor).
+        let colored_more = colored && !less;
+        if colored_more && (first || generic != 0) {
+            return self.fail("a cost increase with colored mana takes colored mana alone");
+        }
         let less_colors = if colored {
             antikythera_core::mana::ColorSet::of(
                 antikythera_core::mana::Color::ALL
@@ -9189,7 +9222,7 @@ impl P {
             return self.fail("a cost change by targets takes no colors, `first` or condition");
         }
         // `only colored` (Morophon): no generic mana off.
-        let colored_only = colored && self.eat_words(&["only", "colored"]);
+        let colored_only = colored && less && self.eat_words(&["only", "colored"]);
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
@@ -9221,6 +9254,7 @@ impl P {
             off_turn,
             less_colors,
             colored_only,
+            colored_more,
             target,
         })
     }
@@ -30902,6 +30936,14 @@ impl P {
                 && (5..9)
                     .take_while(|&k| matches!(self.peek_at(k), Some(Tok::Word(_))))
                     .any(target))
+            // "destroy up to X target artifacts ..., where X is the number
+            // of Vampires you control" (Midnight Arsonist).
+            || (self.at_words(&["up", "to", "count", "where"])
+                && (7..11).any(|k| {
+                    target(k)
+                        && self.word_at(k - 2).as_deref() == Some("you")
+                        && self.word_at(k - 1).as_deref() == Some("control")
+                }))
             // "tap up to X target creatures, where X is the number of times
             // this creature has mutated" (Archipelagore).
             || (self.at_words(&["up", "to", "count", "where", "times", "mutated"]) && target(6))
@@ -33163,6 +33205,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         && self.word_at(ws.len() + 2).as_deref() == Some("counter"))
                     || (matches!(next.as_deref(), Some("with"))
                         && matches!(after.as_deref(), Some("power" | "toughness" | "mana" | "total")))
+                    // "target artifacts without mana abilities".
+                    || (matches!(next.as_deref(), Some("without"))
+                        && after.as_deref() == Some("mana"))
                     // "target creature that's one or more colors".
                     || (matches!(next.as_deref(), Some("that's"))
                         && matches!(after.as_deref(), Some("one" | "attacking" | "blocking")))
@@ -34918,6 +34963,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         && !f.status.has_mana_ability =>
                 {
                     f.status.has_mana_ability = true;
+                    self.pos += 3;
+                }
+                // "artifacts without mana abilities" (Midnight Arsonist).
+                "without"
+                    if self.at_words(&["without", "mana", "ability"])
+                        && !f.status.no_mana_ability =>
+                {
+                    f.status.no_mana_ability = true;
                     self.pos += 3;
                 }
                 // "a land with an activated ability that isn't a mana
@@ -41969,6 +42022,38 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             // "it produces {C} instead of any other type and amount"
             // (Damping Sphere).
             "colorless" => Outcome::ProducesColorless,
+            // `produces {B}`, `produces any color`, `produces {B} alone`:
+            // "it produces {B} instead of any other type [and amount]"
+            // (Infernal Darkness, Contamination, Pulse of Llanowar).
+            // `produces Plains {R}, Island {G}, ...` (Naked Singularity).
+            "produces" => {
+                if self.word_at(0).as_deref().and_then(basic_type).is_some() {
+                    let mut to = [None; 5];
+                    loop {
+                        let Some(c) = self.word_at(0).as_deref().and_then(basic_type) else {
+                            return self.fail("expected a basic land type");
+                        };
+                        self.pos += 1;
+                        to[c as usize] = Some(self.one_color_symbol()?);
+                        if self.word_at(0).as_deref().and_then(basic_type).is_none() {
+                            break;
+                        }
+                    }
+                    return Ok(Outcome::ProducesByType(to));
+                }
+                let kinds = if self.eat_words(&["any", "color"]) {
+                    0b1_1111
+                } else {
+                    let cost = self.mana_cost()?;
+                    match cost.symbols() {
+                        [antikythera_core::mana::ManaSymbol::Colored(c)] => 1 << (*c as u8),
+                        [antikythera_core::mana::ManaSymbol::Colorless] => 1 << 5,
+                        _ => return self.fail("`produces` takes one mana symbol"),
+                    }
+                };
+                let one = self.eat_word("alone");
+                Outcome::Produces { kinds, one }
+            }
             // `triple to that`: "it deals triple that damage to that
             // permanent or player instead" (Fiery Emancipation).
             "triple" if self.eat_words(&["to", "that"]) => Outcome::TripleToThat,
@@ -43010,6 +43095,13 @@ pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::car
         },
         _ => None,
     }
+}
+
+/// The color of the basic land type `w` names (CR 305.6).
+fn basic_type(w: &str) -> Option<antikythera_core::mana::Color> {
+    antikythera_core::mana::Color::ALL
+        .into_iter()
+        .find(|c| c.basic_land_type().eq_ignore_ascii_case(w))
 }
 
 #[cfg(test)]

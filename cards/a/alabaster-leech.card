@@ -1,0 +1,7 @@
+card "Alabaster Leech" {
+  oracle_id 8a8b032e-90b7-4782-b854-b575f316d641
+  cost {W}
+  type Creature — Leech
+  pt 1/3
+  spells white you cast cost {W} more
+}

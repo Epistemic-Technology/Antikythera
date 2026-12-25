@@ -1,0 +1,6 @@
+card "Fluctuator" {
+  oracle_id 5ed0c7cc-9969-4387-90f8-3084dd18026b
+  cost {2}
+  type Artifact
+  cycling abilities you activate cost {2} less
+}

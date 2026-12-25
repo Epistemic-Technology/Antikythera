@@ -1,0 +1,6 @@
+card "Pulse of Llanowar" {
+  oracle_id dd1ef824-4e61-4dee-a8f0-9cf459008f2c
+  cost {3}{G}
+  type Enchantment
+  replace tapped for mana basic land you control: produces any color
+}

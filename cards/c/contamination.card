@@ -1,0 +1,7 @@
+card "Contamination" {
+  oracle_id 4013b4c2-c9ed-4d14-90f0-97214ec1fded
+  cost {2}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step: sacrifice this unless you sacrifice 1 creature chosen
+  replace tapped for mana land: produces {B} alone
+}

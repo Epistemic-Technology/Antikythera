@@ -1,0 +1,6 @@
+card "War Tax" {
+  oracle_id fd5ff6ad-f3f1-470f-adef-fb4ce6536365
+  cost {2}{U}
+  type Enchantment
+  activated {X}{U}: whole attack tax this turn
+}

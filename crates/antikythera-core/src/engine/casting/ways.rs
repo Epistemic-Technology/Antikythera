@@ -392,6 +392,16 @@ impl GameState {
                 _ => b.x,
             };
             adjust_generic(&mut req, self.cost_delta(b.p, def, b.id, changers, x));
+            // The changers' colored part: "Black spells you cast cost {B}
+            // more to cast." (Derelor) before any reduction (CR 601.2f).
+            let (less, only, more) = if changers.is_empty() {
+                ([0; 5], [0; 5], [0; 5])
+            } else {
+                self.changer_less_colors(b.p, def, b.id, changers, b.x)
+            };
+            for (c, n) in more.into_iter().enumerate() {
+                req.colored[c] += n;
+            }
             // "This spell costs {2}{U} less to cast if ...": the colored
             // part, generic mana where the cost has too little of a color
             // (CR 601.2f).
@@ -406,7 +416,6 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers, b.x);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
