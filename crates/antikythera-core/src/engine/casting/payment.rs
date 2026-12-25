@@ -4304,6 +4304,7 @@ impl GameState {
     /// Tap (or, for delve, exile) the sources of a plan, adding their mana.
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
+    #[allow(clippy::too_many_lines)]
     fn tap_for_plan(&mut self, p: PlayerId, plan: &Sources) {
         let acted;
         let plan = if self.restricted_mana_sources > 0
@@ -4352,11 +4353,22 @@ impl GameState {
                 }
                 continue;
             }
+            // A creature that could tap for the same mana by an ability
+            // convokes a spell that reads what did (CR 702.51a: the player's
+            // choice, and better for each such card).
+            let convokes = self
+                .convoking
+                .as_ref()
+                .is_some_and(|c| c.by.contains(&(id, mana)));
             if let Some(makes) = &makes
-                && !makes
-                    .iter()
-                    .any(|(s, m)| *s == id && (*m == mana || *m == Mana::Any))
+                && (convokes && !late && !self.sacrifices_for_mana(id)
+                    || !makes
+                        .iter()
+                        .any(|(s, m)| *s == id && (*m == mana || *m == Mana::Any)))
             {
+                if convokes && let Some(c) = &mut self.convoking {
+                    c.tapped.push(id);
+                }
                 self.tap(id);
                 self.player_mut(p).mana_pool.add(mana);
                 if let Some(h) = &mut self.helped {

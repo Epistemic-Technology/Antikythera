@@ -9078,18 +9078,18 @@ impl GameState {
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
         }
-        // CR 702.51c: a spell with convoke of its own remembers the
-        // creatures tapped for it: those untapped before the payment and
-        // tapped after it, other than creatures with mana abilities (the
-        // payment taps those for mana first).
-        let convokers: Option<SmallVec<[ObjId; 8]>> =
-            def.keywords.contains(Keyword::Convoke).then(|| {
-                let mana: SmallVec<[ObjId; 8]> =
-                    self.mana_sources(caster).iter().map(|(s, _)| *s).collect();
-                self.creatures_of(caster)
-                    .filter(|c| !self.objects[*c].tapped && !mana.contains(c))
-                    .collect()
-            });
+        // CR 702.51c: a spell that reads what convoked it remembers the
+        // creatures tapped for it.
+        if def.reads_convoked {
+            let convoke = crate::card::KeywordSet::of([Keyword::Convoke]);
+            self.convoking = Some(Box::new(crate::state::Convoking {
+                by: self
+                    .helper_sources(caster, convoke, 0)
+                    .into_iter()
+                    .collect(),
+                tapped: SmallVec::new(),
+            }));
+        }
         // CR 106.6: "Spend only mana produced by creatures to cast this
         // spell": only their mana, the pool set aside meanwhile.
         let only_from = def
@@ -9139,13 +9139,9 @@ impl GameState {
             }
             pool.colorless += kept.colorless;
         }
-        if let Some(before) = convokers {
-            let tapped: SmallVec<[ObjId; 4]> = before
-                .into_iter()
-                .filter(|c| self.objects.get(*c).is_some_and(|o| o.tapped))
-                .collect();
+        if let Some(c) = self.convoking.take() {
             self.convoked.retain(|(s, _)| *s != spell);
-            self.convoked.push((spell, tapped));
+            self.convoked.push((spell, c.tapped));
         }
         if !self.delve_exiled.is_empty() {
             self.link_delved(spell);

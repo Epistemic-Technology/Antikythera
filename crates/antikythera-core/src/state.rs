@@ -1804,6 +1804,14 @@ pub struct ExileThenOnResolve {
     pub then: crate::card::AbilityId,
 }
 
+/// `GameState::convoking`.
+#[derive(Clone, Debug, Default)]
+pub struct Convoking {
+    /// Each creature that may be tapped for it, with the mana it pays.
+    pub by: Vec<(ObjId, crate::mana::Mana)>,
+    pub tapped: SmallVec<[ObjId; 4]>,
+}
+
 /// Last-known information about an object that left its zone (CR 113.7a).
 #[derive(Clone, Debug)]
 pub struct LastKnown {
@@ -3012,6 +3020,10 @@ pub struct GameState {
     /// may help pay for: what they have paid so far. It passes through the
     /// mana pool but is no mana spent (CR 702.51a, 702.126a, 702.66a).
     pub helped: Option<crate::mana::ManaPool>,
+    /// While paying for a spell that reads what convoked it
+    /// (`CardDef::reads_convoked`), what may (`GameState::helper_sources`)
+    /// and what has so far (CR 702.51c).
+    pub convoking: Option<Box<Convoking>>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
     /// nonzero, every cast records what was spent.

@@ -3059,6 +3059,11 @@ impl Compiler<'_> {
             b = b.cast_snapshot(self.pool.intern_condition(c));
         }
         let mut def = b.build();
+        def.reads_convoked = def
+            .keywords
+            .contains(antikythera_core::card::Keyword::Convoke)
+            && (walk::mentions(&card.abilities, "Convoked")
+                || walk::mentions(&card.counts, "Convoked"));
         def.links_target = links_target;
         def.choice_names = std::mem::take(&mut self.choice_names);
         if let (Some(a), Some(b)) = (&self.card.additional, &self.card.additional_or) {

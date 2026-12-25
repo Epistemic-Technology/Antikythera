@@ -1,0 +1,25 @@
+# CR 702.51c: "each creature that convoked it" is each creature tapped for
+# convoke. One that could tap for the same mana by an ability of its own may
+# convoke instead (CR 702.51a); one that could not pay that mana by convoke
+# taps for it.
+
+scenario "Venerated Loxodon: Llanowar Elves convoke it" {
+  battlefield A: "Plains", "Llanowar Elves", "Raging Goblin", "Savannah Lions", "Hill Giant"
+  hand A: "Venerated Loxodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert counters "Llanowar Elves" +1/+1 1
+  assert counters "Raging Goblin" +1/+1 1
+}
+
+scenario "Venerated Loxodon: a green creature's white mana is no convoke" {
+  battlefield A: "Avacyn's Pilgrim", 4 "Llanowar Elves"
+  hand A: "Venerated Loxodon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Loxodon"
+  run_to turn 1 end
+  assert counters oldest "Llanowar Elves" +1/+1 1
+  assert counters newest "Llanowar Elves" +1/+1 1
+  assert counters "Avacyn's Pilgrim" +1/+1 0
+}

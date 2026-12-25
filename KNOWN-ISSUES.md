@@ -603,12 +603,6 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
-- **Convoke records leave out some creatures and spells.** "Creatures that
-  convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
-  and is recorded only for spells with convoke of their own, not a granted
-  one. Every card that reads "convoked it" has convoke itself, so the granted
-  half is not reachable; the mana-ability half needs the payment plan to
-  tell a creature tapped for convoke from one tapped for its mana.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected

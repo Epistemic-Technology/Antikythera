@@ -966,6 +966,7 @@ impl GameState {
             counter_stamps: Vec::new(),
             spending: None,
             helped: None,
+            convoking: None,
             spent_watchers: 0,
             valiant_watchers: 0,
             player_target_watchers: 0,

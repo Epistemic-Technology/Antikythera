@@ -17797,6 +17797,10 @@ pub struct CardDef {
     /// while there (`GameState::exile_works_cards`).
     #[serde(default)]
     pub exile_works: bool,
+    /// It counts or names the creatures that convoked it (CR 702.51c), so
+    /// its payment records them (`GameState::convoking`).
+    #[serde(default)]
+    pub reads_convoked: bool,
     /// A static ability that works while the card is in a graveyard: its
     /// condition asks for it there (`StaticCondition::SourceInGraveyard`;
     /// "As long as this card is in your graveyard and you control an
@@ -20618,6 +20622,7 @@ impl Builder {
             beam_me_up: false,
             exile_cast: false,
             exile_works: false,
+            reads_convoked: false,
             graveyard_statics: false,
             graveyard_cast: None,
             graveyard_alias: None,
