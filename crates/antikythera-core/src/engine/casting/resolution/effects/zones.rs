@@ -1722,27 +1722,18 @@ impl GameState {
 
     /// `Effect::PlayOneExiledWith`.
     pub(in crate::engine::casting) fn play_one_exiled_with_effect(&mut self, ctx: &EffectCtx) {
-        let p = ctx.controller;
-        let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
-        if !cards.is_empty() {
-            let e = self.exile_casts.get_or_insert_with(Box::default);
-            for card in cards {
-                e.playable.push(crate::state::PlayableExile {
-                    one_of: false,
-                    two: false,
-                    card,
-                    player: p,
-                    until: crate::card::PlayUntil::ThisTurn,
-                    cond: None,
-                    own_ends: crate::state::ONE_OF,
-                    cast_only: false,
-                    free: false,
-                    source: ctx.source,
-                    adventure: false,
-                    faces: crate::state::PlayableExile::FACES_ALL,
-                    rider: crate::card::CastRider::default(),
-                });
-            }
+        let (p, source) = (ctx.controller, ctx.source);
+        let plays = &mut self
+            .exile_casts
+            .get_or_insert_with(Box::default)
+            .one_of_plays;
+        match plays.iter_mut().find(|(q, s, _)| (*q, *s) == (p, source)) {
+            Some((_, _, n)) => *n += 1,
+            None => plays.push((p, source, 1)),
+        }
+        let cards: Vec<ObjId> = self.exiled_with(source).collect();
+        for card in cards {
+            self.open_one_of(source, card);
         }
     }
 

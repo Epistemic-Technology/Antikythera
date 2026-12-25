@@ -6530,6 +6530,7 @@ impl GameState {
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
+                e.one_of_plays.clear();
                 if !e.playable.is_empty() {
                     // Impulse permissions end with the turn ("this turn") or
                     // with the player's next turn.
