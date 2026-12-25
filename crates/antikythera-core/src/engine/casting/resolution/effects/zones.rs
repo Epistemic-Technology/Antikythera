@@ -791,6 +791,19 @@ impl GameState {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
                 any = true;
+                // "Exile it, then return up to two target ... cards from
+                // your graveyard" (Celestial Gatekeeper) with itself among
+                // the targets: the card in exile isn't the card targeted
+                // (its ruling, CR 400.7).
+                if what == Recipient::Source {
+                    for (i, t) in ctx.targets.iter().enumerate() {
+                        if *t == Target::Object(id)
+                            && let Some(l) = ctx.legal.get_mut(i)
+                        {
+                            *l = false;
+                        }
+                    }
+                }
             }
         }
         self.end_together(together);

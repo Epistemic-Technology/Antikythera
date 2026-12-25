@@ -1,0 +1,8 @@
+card "Celestial Gatekeeper" {
+  oracle_id a7726d8c-7539-43bc-9614-418fa12c0912
+  cost {3}{W}{W}
+  type Creature — Bird Cleric
+  pt 2/2
+  keywords flying
+  triggered when this dies: exile this then return up to 2 target andor Bird or Cleric permanent card from your graveyard to battlefield
+}
