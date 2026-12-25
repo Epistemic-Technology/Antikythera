@@ -2485,7 +2485,10 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
                     | Modification::SetLandType(_)
             )
         });
-        if removes && work.on_battlefield(source) {
+        // One that began applying in an earlier layer goes on whatever
+        // becomes of its ability (CR 613.6): no dependency, so timestamps
+        // decide (Goddric, Cloaked Reveler under Mystic Subdual).
+        if removes && !a.started && work.on_battlefield(source) {
             return true;
         }
     }
