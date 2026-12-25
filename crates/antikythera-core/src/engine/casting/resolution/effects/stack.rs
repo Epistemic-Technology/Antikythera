@@ -383,6 +383,27 @@ impl GameState {
         true
     }
 
+    /// "If a creature spell you cast this turn was countered by a spell
+    /// or ability an opponent controlled" (Summoning Trap): countered
+    /// by the resolving spell or ability of another player.
+    fn note_creature_spell_countered(&mut self, id: ObjId, controller: PlayerId) {
+        if self.this_way.is_some()
+            && !self.objects[id].cast.copy()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != controller)
+            && self.characteristics(id).is_some_and(|c| c.is_creature())
+        {
+            self.log_event(
+                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
+                controller,
+                1,
+            );
+        }
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -439,24 +460,7 @@ impl GameState {
             return;
         }
         let flashback = self.flashback_exiles(o);
-        // "If a creature spell you cast this turn was countered by a spell
-        // or ability an opponent controlled" (Summoning Trap): countered
-        // by the resolving spell or ability of another player.
-        if self.this_way.is_some()
-            && !o.cast.copy()
-            && self
-                .stack
-                .last()
-                .and_then(|s| self.objects.get(*s))
-                .is_some_and(|s| s.controller != controller)
-            && self.characteristics(id).is_some_and(|c| c.is_creature())
-        {
-            self.log_event(
-                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
-                controller,
-                1,
-            );
-        }
+        self.note_creature_spell_countered(id, controller);
         self.emit(Event::Countered { spell: id, def });
         if !self.objects[id].cast.copy() {
             self.note_act(
