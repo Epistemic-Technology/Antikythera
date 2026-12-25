@@ -1,0 +1,19 @@
+# Converted from XMage's cards/enchantments/AnimateArtifactTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AnimateArtifactTest.testAnimateArtifactCreature" {
+  # from cards/enchantments/AnimateArtifactTest.java
+  battlefield A: "Juggernaut"
+  battlefield A: 4 "Island"
+  hand A: "Animate Artifact"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Animate Artifact" any_cost targeting any "Juggernaut"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Juggernaut"
+  assert battlefield A contains 1 "Animate Artifact"
+  assert is any "Juggernaut" creature
+  assert is any "Juggernaut" juggernaut
+  assert pt any A "Juggernaut" 5 3
+}

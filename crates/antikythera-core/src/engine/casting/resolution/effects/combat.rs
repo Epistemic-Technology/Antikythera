@@ -174,10 +174,14 @@ impl GameState {
         &mut self,
         ctx: &EffectCtx,
         to: Recipient,
+        yours: bool,
     ) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+                if yours {
+                    self.stays_tapped.push((id, ctx.controller));
+                }
             }
         }
         // "Creatures and lands target opponent controls", "lands you

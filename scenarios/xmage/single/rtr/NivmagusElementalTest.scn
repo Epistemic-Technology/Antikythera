@@ -1,0 +1,43 @@
+# Converted from XMage's cards/single/rtr/NivmagusElementalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NivmagusElementalTest.testNivmagusElemental" {
+  # from cards/single/rtr/NivmagusElementalTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Nivmagus Elemental"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: activate "Nivmagus Elemental" targeting auto
+  run_through turn 1 end
+  assert counters any A "Nivmagus Elemental" +1/+1 2
+  assert life B 20
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "NivmagusElementalTest.testNivmagusElementalStorm" {
+  # from cards/single/rtr/NivmagusElementalTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Nivmagus Elemental"
+  hand A: "Lightning Bolt"
+  hand A: "Grapeshot"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: activate "Nivmagus Elemental" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Grapeshot" any_cost targeting player B
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  answer A: no
+  turn 1 precombat_main A: activate "Nivmagus Elemental" targeting auto
+  turn 1 precombat_main A: activate "Nivmagus Elemental" targeting auto
+  run_through turn 1 end
+  assert counters any A "Nivmagus Elemental" +1/+1 6
+  assert life B 20
+  assert exile A contains 1 "Lightning Bolt"
+  assert exile A contains 1 "Grapeshot"
+}

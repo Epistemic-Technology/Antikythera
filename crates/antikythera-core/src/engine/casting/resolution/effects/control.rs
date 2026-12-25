@@ -28,10 +28,13 @@ impl GameState {
             // spell's controller changes; a permanent spell enters
             // under its new controller's control (CR 608.3a).
             if let Target::Object(t) = t
-                && let Some(o) = self.objects.get_mut(t)
-                && o.zone == Zone::Stack
-                && o.controller != ctx.controller
+                && self
+                    .objects
+                    .get(t)
+                    .is_some_and(|o| o.zone == Zone::Stack && o.controller != ctx.controller)
             {
+                self.note_caster(t);
+                let o = &mut self.objects[t];
                 let from = o.controller;
                 o.controller = ctx.controller;
                 // CR 702.62a: haste "until you lose control of the spell".

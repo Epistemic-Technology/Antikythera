@@ -11141,6 +11141,10 @@ pub enum Effect {
     },
     SkipNextUntap {
         to: Recipient,
+        /// "during your next untap step" (Reveka, Wizard Savant): the
+        /// controller of this effect's, whoever controls the permanent by
+        /// then; else its controller's.
+        yours: bool,
     },
     /// "that player chooses draw step, main phase, or combat phase. The
     /// player skips each instance of the chosen step or phase this turn."
@@ -13251,6 +13255,10 @@ pub enum Affects {
     /// Battlefield objects matching a filter (judged for the source and
     /// its controller).
     Objects(ObjFilter),
+    /// Of a source of damage: a permanent matching a filter, as it is or
+    /// last was ("artifacts", "a creature"; CR 109.2), where `Objects`
+    /// takes an "artifact source" in any zone (CR 609.7).
+    Permanents(ObjFilter),
     /// The controller and objects matching a filter ("you and creatures
     /// you control").
     YouAnd(ObjFilter),
@@ -13628,6 +13636,7 @@ impl Affects {
     fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
         match self {
             Affects::Objects(f)
+            | Affects::Permanents(f)
             | Affects::YouAnd(f)
             | Affects::OpponentsAnd(f)
             | Affects::PlayersAnd(f)

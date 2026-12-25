@@ -2,6 +2,34 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "OverloadTest.test_CyclonicRift_CantUseAlternativeSpellOnFreeCast" {
+  # from cards/abilities/keywords/OverloadTest.java
+  hand A: "Cyclonic Rift"
+  battlefield A: 7 "Island"
+  battlefield B: "Swamp"
+  battlefield B: "Balduvian Bears"
+  battlefield B: "Spectral Bears"
+  hand A: "Isochron Scepter"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Isochron Scepter" any_cost targeting auto
+  answer A: yes
+  answer A: "Cyclonic Rift"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Isochron Scepter" targeting auto
+  answer A: yes
+  answer A: yes
+  target A: "Balduvian Bears"
+  run_through turn 1 end
+  assert exile A contains 1 "Cyclonic Rift"
+  assert graveyard A lacks "Cyclonic Rift"
+  assert battlefield B contains 1 "Swamp"
+  assert hand B contains 1 "Balduvian Bears"
+  assert battlefield B contains 1 "Spectral Bears"
+}
+
 scenario "OverloadTest.test_OverloadTargetPlayer" {
   # from cards/abilities/keywords/OverloadTest.java
   hand A: "Mind Rake"

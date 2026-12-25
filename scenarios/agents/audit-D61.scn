@@ -677,7 +677,6 @@ scenario "United Battlefront: an Aura with nothing to enchant stays in the libra
   hand A: "United Battlefront"
   start turn 1 A precombat_main
   turn 1 A: cast "United Battlefront"
-  turn 1 A: choose "Pacifism"
   run_to turn 1 postcombat_main
   assert library A contains "Pacifism"
   assert graveyard A lacks "Pacifism"

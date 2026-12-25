@@ -1,0 +1,18 @@
+# Converted from XMage's cards/abilities/keywords/DethroneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DethroneTest.testAddingOnceACounterForEqualLife" {
+  # from cards/abilities/keywords/DethroneTest.java
+  lenient combat
+  battlefield A: "Marchesa, the Black Rose"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Marchesa, the Black Rose"
+  turn 3 A: attack "Marchesa, the Black Rose"
+  run_through turn 3 postcombat_main
+  assert life A 20
+  assert life B 12
+  assert counters any A "Marchesa, the Black Rose" +1/+1 1
+  assert pt any A "Marchesa, the Black Rose" 4 4
+}

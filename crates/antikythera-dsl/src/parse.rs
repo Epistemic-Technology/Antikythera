@@ -13991,7 +13991,13 @@ impl P {
             && !matches!(self.word_at(2).as_deref(), Some("pay" | "do"))
         {
             self.pos += 2;
-            let act = self.clause()?;
+            // "target opponent gains control of this creature unless you
+            // sacrifice a land" (Custody Battle): you do, not the player
+            // the effect is about.
+            let about = self.subject.take();
+            let act = self.clause();
+            self.subject = about;
+            let act = act?;
             // `sacrifice this and deal 6 damage to you unless you ...`:
             // "unless" would take the damage only.
             if self.sacrificed_this_before(at_unless) {
@@ -38349,9 +38355,15 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         // "Whenever you play a card" (Null Profusion): a land played or a
         // spell cast (CR 305.1, 601.2).
         if self.eat_words(&["you", "play", "a", "card"]) {
+            // "Whenever you play a card from exile" (Prosper, Tome-Bound).
+            let from = if self.eat_words(&["from", "exile"]) {
+                antikythera_core::card::SpellFrom::Exile
+            } else {
+                antikythera_core::card::SpellFrom::Anywhere
+            };
             return Ok(Trigger::PlaysLand {
                 whose: Who::You,
-                from: antikythera_core::card::SpellFrom::Anywhere,
+                from,
                 or_cast: true,
                 play_card: true,
             });
@@ -42536,6 +42548,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             if from.is_none() && self.eat_words(&["from", "source"]) {
                 from = Some(self.source()?);
                 wording = DamageWording::FromSource;
+            } else if from.is_none() && self.eat_words(&["from", "permanent", "artifact"]) {
+                self.pos -= 1;
+                from = Some(self.source()?);
+                wording = DamageWording::ByPermanents;
             } else if from.is_none() && self.eat_word("from") {
                 from = Some(self.source()?);
             } else if self.eat_word("to") {
@@ -43192,6 +43208,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 let what = self.word()?;
                 match what.as_str() {
                     "type" | "types" => {
+                        let only = set && self.eat_word("only");
                         let mut types = Vec::new();
                         while let Some(x) = self.word_at(0) {
                             let Some(t) = card_type(&x) else { break };
@@ -43201,7 +43218,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         if types.is_empty() {
                             return self.fail("expected `add type <types>`");
                         }
-                        Ok(if set {
+                        Ok(if only {
+                            Mod::SetTypesOnly(types)
+                        } else if set {
                             Mod::SetTypes(types)
                         } else {
                             Mod::AddTypes(types)

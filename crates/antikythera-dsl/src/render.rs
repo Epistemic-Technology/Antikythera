@@ -35194,6 +35194,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => crate::format::searches_words(*whose).to_string(),
         Trigger::PlaysLand {
+            play_card: true,
+            from: antikythera_core::card::SpellFrom::Exile,
+            ..
+        } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
         Trigger::PlaysLand {
@@ -37416,10 +37421,17 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
                 }
                 (
                     Some(f),
-                    DamageWording::Dealt | DamageWording::WouldBeDealt | DamageWording::FromSource,
+                    DamageWording::Dealt
+                    | DamageWording::WouldBeDealt
+                    | DamageWording::FromSource
+                    | DamageWording::ByPermanents,
                 ) => {
                     let to = to_text(ctx);
-                    let by = damage_source(f, ctx);
+                    let by = if *wording == DamageWording::ByPermanents {
+                        affects_all(f, ctx)
+                    } else {
+                        damage_source(f, ctx)
+                    };
                     format!("Prevent all {kind} that would be dealt{to} by {by}{turn}.")
                 }
             }
@@ -37587,6 +37599,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         && !f.enchanted =>
                 {
                     filter_a(f, ctx.card).sub_n("a permanent", "a source", 1)
+                }
+                // Without `permanent`, an artifact source in any zone.
+                Some(Affects::Objects(f))
+                    if *wording != DamageWording::ByPermanents
+                        && f.types == [CardType::Artifact] =>
+                {
+                    filter_a(f, ctx.card).sub_n("artifact", "artifact source", 1)
                 }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
@@ -37767,7 +37786,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // Attendants), "... to A by S this turn" (Kjeldoran Royal
                 // Guard).
                 (None, Some(f)) => {
-                    let by = damage_source(f, ctx);
+                    let by = if *wording == DamageWording::ByPermanents {
+                        affects_all(f, ctx)
+                    } else {
+                        damage_source(f, ctx)
+                    };
                     match wording {
                         DamageWording::TurnFirst => {
                             format!("All {kind} that would be dealt{turn} to {to} by {by}")
@@ -39930,6 +39953,18 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                     .join(" ")
             )
         ),
+        Mod::SetTypesOnly(types) => format!(
+            "{} {} and {} all other card types",
+            v("is", "are"),
+            with_article(
+                &types
+                    .iter()
+                    .map(|t| type_noun(*t))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
+            v("loses", "lose")
+        ),
         // "All lands are Islands in addition to their other types."
         // (Stormtide Leviathan).
         Mod::AddLandType(c) if plural_form => format!(
@@ -40708,6 +40743,30 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         return format!(
             "{subject} is {} with {ability} and loses all other card types and abilities.",
             with_article(&words.join(" "))
+        );
+    }
+    // "Enchanted creature is an Insect artifact creature with base power
+    // and toughness 0/1 and has indestructible, and it loses all other
+    // abilities, card types, and creature types." (Darksteel Mutation).
+    if let [
+        Mod::SetSubtype(sub),
+        Mod::SetTypesOnly(types),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        Mod::AddKeywords(ks),
+        Mod::RemoveAllAbilities,
+    ] = mods
+        && !plural_form
+        && let [k] = ks.as_slice()
+    {
+        let mut words = vec![sub.clone()];
+        words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+        return format!(
+            "{subject} is {} with base power and toughness {p}/{t} and has {}, and it loses all other abilities, card types, and creature types.",
+            with_article(&words.join(" ")),
+            keyword_name(*k)
         );
     }
     // "Enchanted permanent is a Treasure artifact with \"{T}, Sacrifice

@@ -1,0 +1,36 @@
+# "Destroy target artifact or land. Distribute three +1/+1 counters among up
+# to three other target creatures.": other than the creature with the ability,
+# the only one named before that could be a creature (CR 601.2c, 115.1).
+
+scenario "Rhino, Terrible Trampler isn't one of its other target creatures" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Rhino, Terrible Trampler"
+  turn 1 A: cast "Rhino, Terrible Trampler"
+  illegal turn 1 A: trigger "Rhino, Terrible Trampler" targeting "Mountain", "Rhino, Terrible Trampler"
+  run_to turn 1 begin_combat
+  assert counters "Rhino, Terrible Trampler" +1/+1 0
+}
+
+scenario "Rhino, Terrible Trampler: no other creature, no counters" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Rhino, Terrible Trampler"
+  turn 1 A: cast "Rhino, Terrible Trampler"
+  turn 1 A: trigger "Rhino, Terrible Trampler" targeting "Mountain"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mountain"
+  assert counters "Rhino, Terrible Trampler" +1/+1 0
+}
+
+scenario "Rhino, Terrible Trampler: another creature gets the counters" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Rhino, Terrible Trampler"
+  turn 1 A: cast "Rhino, Terrible Trampler"
+  turn 1 A: trigger "Rhino, Terrible Trampler" targeting "Mountain", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mountain"
+  assert counters "Hill Giant" +1/+1 3
+  assert has "Hill Giant" trample
+}

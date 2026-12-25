@@ -1022,7 +1022,6 @@ scenario "phrases: Rubinia under another's control gives the creature back" {
   battlefield A: "Rubinia Soulsinger", "Custody Battle" on "Rubinia Soulsinger"
   battlefield B: "Hill Giant"
   start turn 1 A upkeep
-  turn 1 upkeep A: decline "Rubinia Soulsinger"
   turn 1 upkeep A: activate "Rubinia Soulsinger" targeting "Hill Giant"
   run_to turn 1 precombat_main
   assert tapped "Rubinia Soulsinger"

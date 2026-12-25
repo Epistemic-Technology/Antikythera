@@ -1,0 +1,15 @@
+# Converted from XMage's cards/replacement/canttarget/DenseFoliageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DenseFoliageTest.testAbilityCanTarget" {
+  # from cards/replacement/canttarget/DenseFoliageTest.java
+  battlefield A: "Dense Foliage"
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Eager Cadet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Prodigal Sorcerer" targeting any "Eager Cadet"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Eager Cadet"
+}

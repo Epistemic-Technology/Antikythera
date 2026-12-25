@@ -2,6 +2,40 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "AttackLimitTest.test_LimitOnDeclare_Crawlspace" {
+  # from combat/AttackLimitTest.java
+  lenient combat
+  battlefield B: "Crawlspace"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 A: attack "Silvercoat Lion" at player B
+  turn 1 A: attack "Elite Vanguard" at player B
+  run_through turn 1 end_combat
+  assert life B 16
+}
+
+scenario "AttackLimitTest.test_LimitAndEnterAttacking_CavernsOfDespair" {
+  # from combat/AttackLimitTest.java
+  lenient combat
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Serra Angel"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Caverns of Despair"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Kaalia of the Vast" at player B
+  turn 1 A: attack "Grizzly Bears" at player B
+  answer A: yes
+  answer A: "Serra Angel"
+  run_through turn 1 end_combat
+  assert tapped all "Serra Angel"
+  assert life B 12
+}
+
 scenario "AttackLimitTest.test_LimitAndEnterAttacking_DuelingGrounds" {
   # from combat/AttackLimitTest.java
   lenient combat
@@ -32,6 +66,24 @@ scenario "AttackLimitTest.test_LimitAndEnterAttacking_SilentArbiter" {
   run_through turn 1 end_combat
   assert tapped all "Serra Angel"
   assert life B 14
+}
+
+scenario "AttackLimitTest.test_LimitAndEnterAttacking_Crawlspace" {
+  # from combat/AttackLimitTest.java
+  lenient combat
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Serra Angel"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Crawlspace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Kaalia of the Vast" at player B
+  turn 1 A: attack "Grizzly Bears" at player B
+  answer A: yes
+  answer A: "Serra Angel"
+  run_through turn 1 end_combat
+  assert tapped all "Serra Angel"
+  assert life B 12
 }
 
 scenario "AttackLimitTest.test_LimitAndEnterAttacking_TheEternalWanderer" {
