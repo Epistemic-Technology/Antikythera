@@ -1256,7 +1256,7 @@ impl GameState {
             return false;
         };
         // Two kickers are chosen together (`kicker2_options`).
-        if o.cast.flashback() || def.kicker2.is_some() {
+        if def.kicker2.is_some() {
             return false;
         }
         // "Kicker—Sacrifice two lands.": enough to sacrifice (or return),
@@ -1319,9 +1319,6 @@ impl GameState {
         let Some(b) = &def.buyback else {
             return false;
         };
-        if o.cast.flashback() {
-            return false;
-        }
         if let Some(f) = def.buyback_sacrifice.as_deref()
             && self.sacrifice_candidates(o.controller, f, spell).len()
                 < usize::from(def.buyback_sacrifices.max(1))
@@ -1363,9 +1360,6 @@ impl GameState {
         let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
             return Vec::new();
         };
-        if o.cast.flashback() {
-            return Vec::new();
-        }
         let base = self.spell_requirements(spell, 0);
         let mut out = vec![0];
         for mask in 1..=3u32 {
@@ -1391,9 +1385,6 @@ impl GameState {
         let Some(c) = &def.multikicker else {
             return 0;
         };
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
@@ -1416,9 +1407,6 @@ impl GameState {
             return 0;
         };
         let c = &c;
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;

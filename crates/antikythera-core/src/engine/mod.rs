@@ -4087,10 +4087,7 @@ impl GameState {
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
         let o = &self.objects[spell];
-        if self.pool.get(o.def).bargain
-            && !o.cast.flashback()
-            && !self.bargain_candidates(o.controller).is_empty()
-        {
+        if self.pool.get(o.def).bargain && !self.bargain_candidates(o.controller).is_empty() {
             Flow::ChoosingBargain { spell }
         } else {
             self.after_bargain(spell)
