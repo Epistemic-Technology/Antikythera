@@ -6098,6 +6098,21 @@ impl GameState {
                     }
                     None => {
                         d.has_mid_choice()
+                            // What a card spliced onto it asks (CR
+                            // 702.47b).
+                            || (!self.splices.is_empty()
+                                && self.splices.iter().filter(|s| s.spell == *id).any(|s| {
+                                    s.cards.iter().any(|(_, c)| {
+                                        let d = self.pool.get(*c);
+                                        d.has_mid_choice()
+                                            || ((choosers
+                                                || replacers >= 1
+                                                || self.legendary_count >= 1)
+                                                && d.ability_ids
+                                                    .iter()
+                                                    .any(|a| self.pool.ability_enters(*a)))
+                                    })
+                                }))
                             // "All nonland permanents are legendary."
                             // (Leyline of Singularity): the legend rule
                             // asks as it enters, before `renamed` is set.
