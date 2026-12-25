@@ -15,6 +15,30 @@ scenario "Invasion of Alara: neither cast, one to hand and the other stays exile
   assert library A count 3
 }
 
+scenario "Doomsday: five cards or fewer are still put in any order" {
+  battlefield A: 3 "Swamp"
+  hand A: "Doomsday"
+  graveyard A: "Shock"
+  library A: "Forest", "Opt", "Hill Giant"
+  turn 1 A: cast "Doomsday"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Dream Cache: with exactly two cards in hand the order is still asked" {
+  # Spirit of the Labyrinth lets one card be drawn, for a hand of two.
+  battlefield A: 3 "Island", "Spirit of the Labyrinth"
+  hand A: "Dream Cache", "Shock"
+  library A: "Forest", "Opt", "Swamp"
+  turn 1 A: cast "Dream Cache"
+  turn 1 A: choose "Forest"
+  turn 1 A: accept "Dream Cache"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
 scenario "Kaito: The Chain Veil's activation is on top of the two" {
   # Kaito's effect allows two activations in place of one; the Veil's "you may
   # activate one of its loyalty abilities once this turn as though none of its

@@ -662,7 +662,7 @@ impl GameState {
                 self.note_search(me, me);
                 let mut all = self.searchable(me, me);
                 all.extend(self.player(me).graveyard.iter().rev());
-                let keep = self.pick_exactly(me, all, 5);
+                let keep = self.pick_in_order(me, all, 5);
                 let rest: Vec<ObjId> = self
                     .player(me)
                     .library
@@ -870,7 +870,7 @@ impl GameState {
             P::DrawThreePutTwoSameEnd => {
                 self.draw_cards_by(me, 3);
                 let hand = self.player(me).hand.clone();
-                let two = self.pick_exactly(me, hand, 2);
+                let two = self.pick_in_order(me, hand, 2);
                 let def = self.source_def(ctx);
                 // `accept` the top.
                 let top = self.choose_mid(
@@ -2522,6 +2522,16 @@ impl GameState {
             out.push(c);
         }
         out
+    }
+
+    /// The same where the order matters: with no more than `n` cards the
+    /// player still picks it.
+    fn pick_in_order(&mut self, p: PlayerId, cands: Vec<ObjId>, n: usize) -> Vec<ObjId> {
+        if cands.len() <= n {
+            self.put_in_order(p, cands)
+        } else {
+            self.pick_exactly(p, cands, n)
+        }
     }
 
     /// `cards` in an order `p` picks, first to last.
