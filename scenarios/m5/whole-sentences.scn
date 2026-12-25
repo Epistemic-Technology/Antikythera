@@ -456,3 +456,17 @@ scenario "whole: Stadium Vendors gives the chosen player two mana" {
   run_to turn 1 postcombat_main
   assert life A 17
 }
+
+# A player may choose any number, more than either life total too.
+scenario "whole: Menacing Ogre, a number above every life total may be chosen" {
+  battlefield A: 5 "Mountain", "Platinum Angel"
+  life B 45
+  hand A: "Menacing Ogre"
+  turn 1 A: cast "Menacing Ogre"
+  turn 1 A: choose "46"
+  turn 1 B: choose "45"
+  run_to turn 1 postcombat_main
+  assert life B 45
+  assert life A -26
+  assert counters "Menacing Ogre" +1/+1 2
+}
