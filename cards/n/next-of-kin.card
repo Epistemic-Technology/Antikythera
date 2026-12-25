@@ -1,0 +1,7 @@
+card "Next of Kin" {
+  oracle_id 5b079914-1302-40b5-8060-7c3e5b6e9eae
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered when enchanted creature dies: you may put creature card with lesser mana value from hand or command zone onto battlefield; if you do, delayed that created creature: return this card to battlefield attached to that creature at beginning of the next end step
+}

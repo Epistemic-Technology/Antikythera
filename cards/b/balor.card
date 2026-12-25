@@ -1,0 +1,12 @@
+card "Balor" {
+  oracle_id 6f931c1e-f1d2-4dc7-a653-c29adfc8fb2c
+  cost {3}{R}{R}
+  type Creature — Demon
+  pt 5/5
+  keywords flying
+  triggered whenever this attacks or whenever this dies: choose one or more different players {
+    mode: target opponent draws 3 cards, then discards 3 cards at random
+    mode: target opponent sacrifices 1 nontoken artifact
+    mode: deal count equal their hand of target opponent damage to target 1
+  }
+}

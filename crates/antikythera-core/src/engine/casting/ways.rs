@@ -189,13 +189,7 @@ impl GameState {
     ) -> crate::card::PlayExiledMore {
         let mut out = crate::card::PlayExiledMore::default();
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            let Some(s) = self.objects.get(l.source) else {
-                continue;
-            };
-            if s.zone != crate::state::Zone::Battlefield || s.controller != p {
-                continue;
-            }
-            for a in self.printed_in_force(l.source) {
+            for a in &self.linked_play_abilities(p, l.source) {
                 if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
@@ -213,6 +207,33 @@ impl GameState {
         out
     }
 
+    /// The abilities that let `p` play the cards exiled with `source`: its
+    /// own while `p` controls it (CR 607.2a), and those of the emblems of
+    /// `p`'s it made that name it ("You may play cards exiled with Tibalt,
+    /// Cosmic Impostor", even once it has left).
+    #[inline]
+    pub(super) fn linked_play_abilities(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+    ) -> smallvec::SmallVec<[crate::card::AbilityId; 4]> {
+        let mut out: smallvec::SmallVec<[crate::card::AbilityId; 4]> = smallvec::SmallVec::new();
+        if self
+            .objects
+            .get(source)
+            .is_some_and(|s| s.zone == crate::state::Zone::Battlefield && s.controller == p)
+        {
+            out.extend(self.printed_in_force(source).iter().copied());
+        }
+        for (emblem, maker) in &self.play_emblems {
+            if *maker == source && self.objects[*emblem].controller == p {
+                let def = self.objects[*emblem].def;
+                out.extend(self.pool.get(def).ability_ids.iter().copied());
+            }
+        }
+        out
+    }
+
     /// The once-each-turn permission (its source and ability) that casting
     /// the exiled card `id` uses up, if only such a permission lets `p`
     /// cast it ("Once each turn, you may cast a spell ... from among cards
@@ -224,13 +245,7 @@ impl GameState {
     ) -> Option<(ObjId, crate::card::AbilityId)> {
         let mut once = None;
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            let Some(s) = self.objects.get(l.source) else {
-                continue;
-            };
-            if s.zone != crate::state::Zone::Battlefield || s.controller != p {
-                continue;
-            }
-            for a in self.printed_in_force(l.source) {
+            for a in &self.linked_play_abilities(p, l.source) {
                 // A lands-only permission ("You may play lands from among
                 // cards exiled with this enchantment.", Hedonist's Trove)
                 // casts nothing.
@@ -261,13 +276,7 @@ impl GameState {
     ) -> Option<(ObjId, crate::card::AbilityId)> {
         let mut once = None;
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
-            let Some(s) = self.objects.get(l.source) else {
-                continue;
-            };
-            if s.zone != crate::state::Zone::Battlefield || s.controller != p {
-                continue;
-            }
-            for a in self.printed_in_force(l.source) {
+            for a in &self.linked_play_abilities(p, l.source) {
                 if let AbilityDef::PlayExiled {
                     lands: true, more, ..
                 } = self.pool.ability(*a)

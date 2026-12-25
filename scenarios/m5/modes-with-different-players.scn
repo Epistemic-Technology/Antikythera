@@ -1,0 +1,192 @@
+# "Each mode must target a different player." (CR 700.2, 601.2c, 603.3d)
+
+scenario "Donnie & April: both modes, one for each player" {
+  battlefield A: 5 "Island"
+  hand A: "Donnie & April, Adorkable Duo"
+  graveyard A: "Forest", "Shock", "Grizzly Bears"
+  library B: 5 "Swamp"
+  turn 1 A: cast "Donnie & April, Adorkable Duo"
+  turn 1 A: trigger "Donnie & April, Adorkable Duo" mode 3 targeting player B, player A
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert hand A contains "Shock"
+  assert hand A count 1
+}
+
+# The same player can't be the target of both.
+scenario "Donnie & April: not the same player for both modes" {
+  battlefield A: 5 "Island"
+  hand A: "Donnie & April, Adorkable Duo"
+  graveyard A: "Shock"
+  turn 1 A: cast "Donnie & April, Adorkable Duo"
+  illegal turn 1 A: trigger "Donnie & April, Adorkable Duo" mode 3 targeting player A, player A
+  run_to turn 1 postcombat_main
+}
+
+scenario "Donnie & April: one mode alone, for either player" {
+  battlefield A: 5 "Island"
+  hand A: "Donnie & April, Adorkable Duo"
+  graveyard A: "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Donnie & April, Adorkable Duo"
+  turn 1 A: trigger "Donnie & April, Adorkable Duo" mode 1 targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Shock"
+}
+
+scenario "Mikey & Mona: each target player chooses among their own" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Mikey & Mona, Mutant Sitters"
+  graveyard A: "Shock", "Forest"
+  turn 1 A: cast "Mikey & Mona, Mutant Sitters"
+  turn 1 A: trigger "Mikey & Mona, Mutant Sitters" mode 3 targeting player B, player A
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 5 5
+  assert hand A contains "Forest"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Splinter & Leo: a Mutant for one player, counters for the other's creatures" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Splinter & Leo, Father & Son"
+  turn 1 A: cast "Splinter & Leo, Father & Son"
+  turn 1 A: trigger "Splinter & Leo, Father & Son" mode 3 targeting player B, player A
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mutant"
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Splinter & Leo, Father & Son" 2 2
+}
+
+scenario "Casey & Raph: the exiled card is cast free, the other player gets Treasures" {
+  battlefield A: 5 "Mountain"
+  hand A: "Casey & Raph, Hotheads"
+  library A: "Air Elemental", 5 "Forest"
+  turn 1 A: cast "Casey & Raph, Hotheads"
+  turn 1 A: trigger "Casey & Raph, Hotheads" mode 3 targeting player A, player B
+  turn 1 postcombat_main A: cast "Air Elemental"
+  run_to turn 1 end
+  assert battlefield A contains "Air Elemental"
+  assert battlefield B contains 2 "Treasure"
+}
+
+# "that player's next end step": theirs, so it lasts through your turn.
+scenario "Casey & Raph: an opponent may play it on their own turn, until their end step" {
+  battlefield A: 5 "Mountain"
+  hand A: "Casey & Raph, Hotheads"
+  library B: "Air Elemental", 5 "Forest"
+  turn 1 A: cast "Casey & Raph, Hotheads"
+  turn 1 A: trigger "Casey & Raph, Hotheads" mode 1 targeting player B
+  turn 2 B: cast "Air Elemental"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Air Elemental"
+}
+
+scenario "Casey & Raph: not after that player's end step" {
+  battlefield A: 5 "Mountain"
+  hand A: "Casey & Raph, Hotheads"
+  library A: "Air Elemental", 9 "Forest"
+  turn 1 A: cast "Casey & Raph, Hotheads"
+  turn 1 A: trigger "Casey & Raph, Hotheads" mode 1 targeting player A
+  illegal turn 3 A: cast "Air Elemental"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Air Elemental"
+}
+
+# Ruling: no more modes than opponents.
+scenario "Vindictive Lich: with one opponent, one mode" {
+  battlefield A: "Vindictive Lich", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Vindictive Lich"
+  turn 1 A: trigger "Vindictive Lich" mode 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Vindictive Lich: the other modes" {
+  battlefield A: "Vindictive Lich"
+  battlefield B: "Hill Giant", 3 "Swamp"
+  hand B: 3 "Forest", "Murder"
+  turn 1 B: cast "Murder" targeting "Vindictive Lich"
+  turn 1 A: trigger "Vindictive Lich" mode 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}
+
+scenario "Vindictive Lich: a creature of that opponent's choice" {
+  battlefield A: "Vindictive Lich", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Vindictive Lich"
+  turn 1 A: trigger "Vindictive Lich" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Balor: attacking, damage equal to that opponent's hand" {
+  battlefield A: "Balor"
+  hand B: 3 "Forest"
+  turn 1 A: attack "Balor"
+  turn 1 declare_attackers A: trigger "Balor" mode 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "Balor: dying, three cards drawn and three discarded at random" {
+  battlefield A: "Balor", 3 "Swamp"
+  hand A: "Murder"
+  hand B: "Shock"
+  library B: 6 "Forest"
+  turn 1 A: cast "Murder" targeting "Balor"
+  turn 1 A: trigger "Balor" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 3
+  assert library B count 3
+}
+
+scenario "Balor: a nontoken artifact" {
+  battlefield A: "Balor"
+  battlefield B: "Rod of Ruin", 2 "Treasure"
+  turn 1 A: attack "Balor"
+  turn 1 declare_attackers A: trigger "Balor" mode 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Rod of Ruin"
+  assert battlefield B contains 2 "Treasure"
+}
+
+# Rulings: zero modes or two, never one (the modes offered are the three
+# pairs and none); the third may target a player with
+# no creatures.
+scenario "Shadrix: two modes for two players" {
+  battlefield A: "Shadrix Silverquill", "Grizzly Bears"
+  library B: 5 "Forest"
+  turn 1 begin_combat A: trigger "Shadrix Silverquill" mode 3 targeting player B, player A
+  run_to turn 1 declare_attackers
+  assert hand B count 1
+  assert life B 19
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Shadrix Silverquill" 3 6
+}
+
+scenario "Shadrix: an Inkling for one, counters for a player with no creatures" {
+  battlefield A: "Shadrix Silverquill"
+  turn 1 begin_combat A: trigger "Shadrix Silverquill" mode 2 targeting player A, player B
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Inkling"
+  assert has "Inkling" flying
+  assert pt "Shadrix Silverquill" 2 5
+}
+
+scenario "Shadrix: neither" {
+  battlefield A: "Shadrix Silverquill"
+  library B: 5 "Forest"
+  turn 1 begin_combat A: trigger "Shadrix Silverquill" mode 4
+  run_to turn 1 declare_attackers
+  assert life A 20
+  assert life B 20
+  assert hand B count 0
+  assert battlefield A lacks "Inkling"
+  assert pt "Shadrix Silverquill" 2 5
+}

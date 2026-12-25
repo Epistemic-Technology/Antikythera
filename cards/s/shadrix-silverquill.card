@@ -1,0 +1,12 @@
+card "Shadrix Silverquill" {
+  oracle_id 2143f413-7baa-4fd6-a7ca-32f52bfa553f
+  cost {3}{W}{B}
+  type Legendary Creature — Elder Dragon
+  pt 2/5
+  keywords flying, double strike
+  triggered at beginning of your combat: choose none or 2 different players {
+    mode: target player creates 1 "2/1 white and black Inkling creature with flying"
+    mode: target player draws 1 card and loses 1 life
+    mode: target player procedure puts a plus counter on each creature of theirs
+  }
+}

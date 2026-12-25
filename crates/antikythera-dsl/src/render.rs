@@ -7239,6 +7239,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             " with power less than or equal to that creature's power".to_string()
         }
         Some(SameRef::ManaValueAtMostTarget(_)) => " with equal or lesser mana value".to_string(),
+        Some(SameRef::ManaValueAtMostTriggering) => {
+            " with equal or lesser mana value than that spell".to_string()
+        }
         Some(SameRef::GreaterPower) => " with greater power".to_string(),
         Some(SameRef::ItsColors) => " of its colors".to_string(),
         Some(SameRef::LesserManaValue | SameRef::LesserManaValueThanSacrificed) => {
@@ -9428,7 +9431,16 @@ fn token_description_plain(
                     .collect::<Vec<_>>(),
             )
         });
-    if that_colors.is_some() {
+    // "1/1 red, green, and white Sand Warrior creature tokens" (Desert
+    // Warfare): its key puts them before the noun.
+    let before_noun = that_colors
+        .as_ref()
+        .is_some_and(|c| name.contains(&format!("{c} ")));
+    if before_noun {
+        words.extend(that_colors.clone());
+    }
+    let that_colors = that_colors.filter(|_| !before_noun);
+    if before_noun || that_colors.is_some() {
     } else if let Some(colors) = &token.color_indicator
         && !all_colors
     {
@@ -11477,6 +11489,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{} mana symbols in {whose} mana cost", color_name(*color)),
             )
         }
+        CountExpr::RevealedSameManaValue => (
+            "of those cards that has the same mana value as another card revealed this way"
+                .to_string(),
+            "cards revealed this way with the same mana value as another".to_string(),
+        ),
         CountExpr::RevealedSymbols { color, long } => {
             let tail = if *long {
                 "the mana costs of the revealed cards"
@@ -13066,8 +13083,15 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "deals damage to target player equal to the number of
                 // cards in that player's hand" (Gaze of Adamaro): the
                 // target the count declares, printed before it.
-                if let crate::ast::CountExpr::TargetHandDeclared { opponent, .. } = &count.expr {
+                if let crate::ast::CountExpr::TargetHandDeclared {
+                    opponent, their, ..
+                } = &count.expr
+                {
                     let who = if *opponent { "opponent" } else { "player" };
+                    // "the number of cards in their hand" (Balor).
+                    if *their {
+                        phrase = phrase.sub_n(&format!("target {who}'s"), "their", 1);
+                    }
                     if c.text.has(&format!("target {who}")) {
                         phrase = phrase.sub_n(&format!("target {who}'s"), "that player's", 1);
                         // "the number of cards that player owns in exile"
@@ -18965,6 +18989,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             blocking,
             graveyard,
             attach,
+            command,
         } => {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
@@ -18990,7 +19015,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let phrase = with_article(&cards_phrase(f, ctx.card, false));
                     // "with mana value less than that creature's mana
                     // value" (Arni Metalbrow).
-                    if f.same == Some(crate::ast::SameRef::LesserManaValue) {
+                    if f.same == Some(crate::ast::SameRef::LesserManaValue) && !*command {
                         phrase.replacen(
                             " with lesser mana value",
                             " with mana value less than that creature's mana value",
@@ -19032,9 +19057,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                 )
             });
+            // "a creature card you own with lesser mana value from your
+            // hand or from the command zone" (Next of Kin).
+            let what = if *command {
+                what.sub_n(" card", " card you own", 1)
+            } else {
+                what
+            };
             Clause::imperative(format!(
                 "put {what} from your hand{} onto the battlefield{}{host}{where_x}",
-                if *graveyard { " or graveyard" } else { "" },
+                match (*graveyard, *command) {
+                    (true, _) => " or graveyard",
+                    (_, true) => " or from the command zone",
+                    _ => "",
+                },
                 match (*tapped, *attacking) {
                     // "Whenever Kaalia attacks an opponent, ... tapped and
                     // attacking that opponent": what the source attacks.
@@ -19612,6 +19648,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(format!(
                     "return {this} from your graveyard to your hand"
                 ));
+            }
+            // "When a spell or ability an opponent controls causes you to
+            // discard this card, return this card from your graveyard to
+            // your hand at the beginning of the next end step." (Pure
+            // Intentions).
+            if what.as_slice() == [Recipient::Source]
+                && matches!(ctx.trigger, Some(Trigger::When(t)) if **t == Trigger::DiscardedByOpponent)
+                || what.as_slice() == [Recipient::Source]
+                    && ctx.trigger == Some(&Trigger::DiscardedByOpponent)
+            {
+                return Clause::imperative(
+                    "return this card from your graveyard to your hand".to_string(),
+                );
             }
             // "Return two target cards from an opponent's graveyard to
             // their hand."
@@ -22432,6 +22481,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 crate::ast::CopyCastWording::ThoseExiledCards => "those exiled cards".to_string(),
                 crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
                 crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
+                crate::ast::CopyCastWording::TheExiledCard => "the exiled card".to_string(),
                 _ => ctx.obj(*what),
             };
             // "Copy that card X times" (Infinite Diversity): then "the
@@ -30988,6 +31038,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 _ => body,
             };
             let body = body.trim_end_matches('.').to_string();
+            // "..., return those cards from your graveyard to your hand."
+            // (Pure Intentions): the discarded cards.
+            let body = if *trigger == Trigger::CausedToDiscard {
+                body.sub(
+                    "eturn them to its owner's hand",
+                    "eturn those cards from your graveyard to your hand",
+                )
+                .sub(
+                    "eturn them to your hand",
+                    "eturn those cards from your graveyard to your hand",
+                )
+            } else {
+                body
+            };
             // "When target creature is put into your graveyard this turn,
             // return that card to the battlefield." (Saffi Eriksdotter):
             // its owner is you.
@@ -31835,6 +31899,13 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     }
     // "When one or more Equipment become attached to that creature this
     // way" (Thorin, Mountain-king).
+    if c.wording == ThisWayWording::ManyAre {
+        let what = c
+            .filter
+            .as_ref()
+            .map_or_else(|| "cards".to_string(), |f| cards_phrase(f, card, true));
+        return format!("one or more {what} are {verb} this way");
+    }
     if c.wording == ThisWayWording::BecomeAttached {
         let what = c.filter.as_ref().map_or_else(
             || "permanents".to_string(),
@@ -31872,7 +31943,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
                 .as_ref()
                 .map_or_else(|| "a card".to_string(), |f| card_filter_a(f, card))
         ),
-        ThisWayWording::BecomeAttached => unreachable!("returned above"),
+        ThisWayWording::BecomeAttached | ThisWayWording::ManyAre => unreachable!("returned above"),
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
             let (cmp, n) = c
@@ -33171,6 +33242,21 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // draw a card" (Intimidation Campaign).
                 Some(Join::And | Join::AndRepeat) if s.joins[..i - 1].contains(&Join::Comma) => {
                     ", and "
+                }
+                // "you gain 2 life, and you return this card from your
+                // graveyard to your hand at the beginning of the next end
+                // step" (Mangara's Blessing): both what you do, apart.
+                Some(Join::And | Join::AndRepeat)
+                    if c.subject.is_none()
+                        && clauses[i - 1]
+                            .subject
+                            .as_ref()
+                            .is_some_and(|(r, _)| *r == Recipient::You)
+                        && c.text.starts_with(
+                            "return this card from your graveyard to your hand at ",
+                        ) =>
+                {
+                    ", and you "
                 }
                 // "it can't be regenerated this turn, and if it would die
                 // this turn, exile it instead" (Carbonize).
@@ -34711,8 +34797,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 whose,
                 from,
                 not_battlefield,
+                or_hand,
             } => crate::format::graveyard_from_words(
-                f,
+                *or_hand,
                 *whose,
                 *from,
                 *not_battlefield,
@@ -35285,6 +35372,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever {} one or more cards",
             crate::format::discards_words(*whose)
         ),
+        Trigger::Mills { whose } => format!(
+            "whenever {} one or more cards",
+            crate::format::mills_words(*whose)
+        ),
+        Trigger::CausedToDiscard => {
+            "whenever a spell or ability an opponent controls causes you to discard cards"
+                .to_string()
+        }
         Trigger::SacrificesBatch(f) => format!(
             "whenever you sacrifice one or more {}",
             filter_phrase(f, ctx.card, true)
@@ -35491,8 +35586,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             whose,
             from,
             not_battlefield,
+            or_hand,
         } => crate::format::graveyard_from_words(
-            f,
+            *or_hand,
             *whose,
             *from,
             *not_battlefield,
@@ -43513,6 +43609,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("{} creatures died this turn", or_more(*n))
         }
         StaticCond::OpponentMoreLands => "an opponent controls more lands than you".to_string(),
+        StaticCond::ThatPlayerLife { life, cmp } => format!(
+            "that player has {life} or {} life",
+            if *cmp == antikythera_core::card::Cmp::AtLeast {
+                "more"
+            } else {
+                "less"
+            }
+        ),
         StaticCond::PlayerHand { who, n, at_most } => {
             let p = hand_player_text(*who);
             match (n, at_most) {
@@ -49939,7 +50043,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // Valgavoth."
             let all = spells.as_ref().is_some_and(|f| *f == Filter::default());
             let whose = if *owned { "cards you own" } else { "cards" };
-            let with = this_ref(card);
+            // "You may play cards exiled with Tibalt, Cosmic Impostor": an
+            // emblem names the permanent that made it.
+            let with = if card.kind == Kind::Emblem {
+                card.name.trim_end_matches(" emblem").to_string()
+            } else {
+                this_ref(card)
+            };
             // "During your turn, if an opponent lost life this turn, you
             // may play lands and cast spells from among cards exiled with
             // this enchantment." (Theater of Horrors).
@@ -53484,6 +53594,14 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
             "choose up to {}. Return those cards from your graveyard to your hand.",
             count_words(Num::N(u32::from(n)), "one")
         ),
+        crate::ast::ModeHead::DifferentPlayers(n) => format!(
+            "{}. Each mode must target a different player.",
+            match n {
+                crate::ast::DifferentPlayers::OneOrBoth => "choose one or both",
+                crate::ast::DifferentPlayers::OneOrMore => "choose one or more",
+                crate::ast::DifferentPlayers::NoneOrTwo => "you may choose two",
+            }
+        ),
         crate::ast::ModeHead::Repeat { n, up_to } => format!(
             "choose {}{}. You may choose the same mode more than once.",
             if up_to { "up to " } else { "" },
@@ -53508,9 +53626,9 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
 /// Trials).
 fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
     match head {
-        crate::ast::ModeHead::Repeat { .. } | crate::ast::ModeHead::ReturnTargets(_) => {
-            mode_head_text(head)
-        }
+        crate::ast::ModeHead::Repeat { .. }
+        | crate::ast::ModeHead::ReturnTargets(_)
+        | crate::ast::ModeHead::DifferentPlayers(_) => mode_head_text(head),
         crate::ast::ModeHead::UpToNum(Num::Count(i)) => {
             let phrase = ctx
                 .card

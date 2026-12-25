@@ -1,0 +1,7 @@
+card "Desert Warfare" {
+  oracle_id de301ef8-8ba0-423d-9117-a8492a58d01b
+  cost {3}{G}
+  type Enchantment
+  triggered whenever you sacrifice Desert and whenever Desert card is put into your graveyard from your hand or library: delayed triggering card: put that card onto battlefield under your control at beginning of your next end step
+  triggered at beginning of your combat if you control 5 Desert: create count that many Desert you control "1/1 red, green, and white Sand Warrior creature"; those tokens gain haste indefinitely
+}

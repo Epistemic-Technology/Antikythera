@@ -338,6 +338,10 @@ impl GameState {
         }
         if !put {
             ctx.did = false;
+            // "That creature gains haste. Sacrifice it at the beginning of
+            // the next end step." is about nothing, not about what an
+            // earlier sentence put onto the battlefield (Cauldron Dance).
+            ctx.created = None;
         }
     }
 

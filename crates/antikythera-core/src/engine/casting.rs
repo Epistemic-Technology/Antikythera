@@ -1635,6 +1635,17 @@ impl GameState {
                         .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize)
                 })
             }),
+            CountExpr::RevealedSameManaValue => {
+                // A revealed card's X is 0 (CR 202.3b).
+                let mvs: Vec<u32> = ctx
+                    .revealed
+                    .iter()
+                    .filter_map(|id| self.mana_value_or_lki(*id))
+                    .collect();
+                mvs.iter()
+                    .filter(|v| mvs.iter().filter(|w| w == v).count() > 1)
+                    .count()
+            }
             CountExpr::RevealedSymbols(colors) => ctx
                 .revealed
                 .iter()
@@ -12539,7 +12550,24 @@ impl GameState {
             Recipient::TriggeringCard => {
                 if let Some(id) = ctx
                     .trigger_obj
-                    .and_then(|o| self.lki.get(&o)?.moved_to)
+                    .and_then(|o| {
+                        // "Whenever a Desert card is put into your graveyard
+                        // from your hand or library": the event names the
+                        // card where it went.
+                        let there = self
+                            .objects
+                            .get(o)
+                            .is_some_and(|x| x.zone == Zone::Graveyard);
+                        if there {
+                            return Some(o);
+                        }
+                        // Gone from the graveyard since, that card is a new
+                        // object the ability can't find (CR 400.7).
+                        let l = self.lki.get(&o)?;
+                        (l.object.zone != Zone::Graveyard)
+                            .then_some(l.moved_to)
+                            .flatten()
+                    })
                     .map(|id| self.madness_uncast(id).unwrap_or(id))
                     .filter(|id| self.objects.contains_key(*id))
                 {
@@ -14209,6 +14237,7 @@ impl GameState {
                         crate::card::SameWhat::Name
                             | crate::card::SameWhat::TotalPowerToughness
                             | crate::card::SameWhat::LesserManaValue
+                            | crate::card::SameWhat::ManaValueAtMost
                             | crate::card::SameWhat::GreaterManaValue
                             | crate::card::SameWhat::Color
                             | crate::card::SameWhat::SharesType

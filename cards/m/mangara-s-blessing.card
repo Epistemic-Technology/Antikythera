@@ -1,0 +1,7 @@
+card "Mangara's Blessing" {
+  oracle_id 5d9431de-7cf0-43d4-9b86-e0ef4a7756f9
+  cost {2}{W}
+  type Instant
+  spell: you gain 5 life
+  triggered when a spell or ability an opponent controls causes you to discard this: you gain 2 life, and delayed this: return this to hand at beginning of the next end step
+}

@@ -1,0 +1,8 @@
+card "Saruman of Many Colors" {
+  oracle_id c2d04138-cc17-4dd0-9a4c-9c87df72ed01
+  cost {3}{W}{U}{B}
+  type Legendary Creature — Avatar Wizard
+  pt 5/4
+  ward discard enchantment or instant or sorcery card
+  triggered whenever you cast your second spell each turn: each opponent mills 2 cards; when many card milled this way, exile target enchantment or instant or sorcery with equal or lesser mana value than that spell card from an opponent's graveyard; copy the exiled card may cast free
+}

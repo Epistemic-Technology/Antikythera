@@ -1,0 +1,11 @@
+card "Vindictive Lich" {
+  oracle_id 6dc7f837-158f-4ccf-86a5-a07a20891ec5
+  cost {3}{B}
+  type Creature — Zombie Wizard
+  pt 4/1
+  triggered when this dies: choose one or more different players {
+    mode: target opponent sacrifices 1 creature
+    mode: target opponent discards 2 cards
+    mode: target opponent loses 5 life
+  }
+}

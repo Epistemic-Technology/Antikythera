@@ -1,0 +1,9 @@
+card "Arcane Denial" {
+  oracle_id ab1cc360-b9de-48d9-9983-4dfe4a7d2a37
+  cost {1}{U}
+  type Instant
+  spell {
+    counter target spell; delayed its controller: its controller procedure may draw up to two at beginning of the next turn's upkeep
+    delayed this: you draw 1 cards at beginning of the next turn's upkeep
+  }
+}

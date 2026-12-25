@@ -33,6 +33,14 @@ impl GameState {
         emblem: CardRef,
     ) {
         let id = self.create_emblem(emblem, ctx.controller);
+        if self.pool.get(emblem).ability_ids.iter().any(|a| {
+            matches!(
+                self.pool.ability(*a),
+                crate::card::AbilityDef::PlayExiled { .. }
+            )
+        }) {
+            self.play_emblems.push((id, ctx.source));
+        }
         // "Choose a creature type. You get an emblem with
         // \"Creatures you control of the chosen type get +3/+3
         // ...\"" (Oko, Shadowmoor Scion): the emblem keeps the
