@@ -469,9 +469,11 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
+                // "you may cast that card": a land face can't be played.
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
                     && pe.allows_face(Some(0))
+                    && !(pe.cast_only && self.pool.get(back).is_land())
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
                         face: 0,
