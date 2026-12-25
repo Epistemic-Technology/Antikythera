@@ -1,0 +1,36 @@
+# CR 202.3e: on the stack a spell's mana value includes the X chosen for it, in
+# "if its mana value is ..." too.
+scenario "Disrupting Shoal: a Walking Ballista for X 1 has mana value 2" {
+  battlefield B: 2 "Forest"
+  hand A: "Disrupting Shoal", "Snapcaster Mage"
+  hand B: "Walking Ballista"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Walking Ballista" x 1
+  turn 2 A: cast "Disrupting Shoal" alternative discarding "Snapcaster Mage" targeting "Walking Ballista" in response to "Walking Ballista"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Walking Ballista"
+}
+
+scenario "Prohibit doesn't counter a Blaze for X 4" {
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Prohibit"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 4 targeting player A
+  turn 2 A: cast "Prohibit" targeting "Blaze" in response to "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "Prohibit counters a Blaze for X 1" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Prohibit"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 1 targeting player A
+  turn 2 A: cast "Prohibit" targeting "Blaze" in response to "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

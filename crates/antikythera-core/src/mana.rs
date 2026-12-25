@@ -301,6 +301,16 @@ impl ManaCost {
             .sum()
     }
 
+    /// Mana value on the stack with `x` chosen for X (CR 202.3e).
+    pub fn mana_value_x(&self, x: u32) -> u32 {
+        let mv = self.mana_value();
+        if x == 0 {
+            return mv;
+        }
+        let xs = self.symbols.iter().filter(|s| **s == ManaSymbol::X).count();
+        mv.saturating_add(x.saturating_mul(u32::try_from(xs).unwrap_or(0)))
+    }
+
     /// Colors of the symbols in this cost; the object's color unless a
     /// color indicator or CDA says otherwise (CR 202.2).
     pub fn colors(&self) -> ColorSet {

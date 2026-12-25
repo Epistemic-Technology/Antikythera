@@ -439,9 +439,6 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Maximum hand size effects aren't ordered by timestamp.** A later "no
-  maximum hand size" and Inspired Idea's reduction are applied in a fixed
-  order.
 - **Assimilate makes the card a Borg artifact creature only once it is on the
   battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
   Irrelevant). It also acts on one card at a time. Same cause and fix as
@@ -579,12 +576,6 @@ touch the most played cards come first.
   permanent after it left does not (CR 730.3).
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
-
-- **A modal double-faced card's land face can't be played from exile.**
-  Valgavoth, Terror Eater's "you may play lands and cast spells from among
-  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
-  the spell; the land face should be playable too (CR 712.12).
-  `ValgavothTerrorEaterTest.testCastMDFC`.
 
 ### Turn structure
 

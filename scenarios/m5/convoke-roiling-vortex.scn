@@ -1,0 +1,31 @@
+# CR 702.51a: a creature tapped for convoke pays for mana; no mana is spent.
+scenario "Roiling Vortex: Stoke the Flames convoked entirely costs 5" {
+  battlefield A: "Roiling Vortex"
+  battlefield B: 4 "Mogg Fanatic"
+  hand B: "Stoke the Flames"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stoke the Flames" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert life B 15
+}
+
+scenario "Roiling Vortex: Stoke the Flames convoked in part had mana spent" {
+  battlefield A: "Roiling Vortex"
+  battlefield B: "Mountain", 3 "Mogg Fanatic"
+  hand B: "Stoke the Flames"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stoke the Flames" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert life B 20
+}
+scenario "Vexing Bauble: Stoke the Flames convoked entirely is countered" {
+  battlefield A: "Vexing Bauble"
+  battlefield B: 4 "Mogg Fanatic"
+  hand B: "Stoke the Flames"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stoke the Flames" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

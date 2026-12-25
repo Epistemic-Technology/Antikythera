@@ -1,0 +1,48 @@
+# Converted from XMage's cards/single/drk/DarkSphereTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DarkSphereTest.test_DamageOnCreature_NoPrevent" {
+  # from cards/single/drk/DarkSphereTest.java
+  lenient combat
+  battlefield A: "Dark Sphere"
+  battlefield B: "Goblin Piker"
+  battlefield A: "Caelorna, Coral Tyrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Dark Sphere" targeting auto
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
+  run_through turn 2 postcombat_main
+  assert damage any A "Caelorna, Coral Tyrant" 2
+}
+
+scenario "DarkSphereTest.test_DamageOnYou_Prevent" {
+  # from cards/single/drk/DarkSphereTest.java
+  lenient combat
+  battlefield A: "Dark Sphere"
+  battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Dark Sphere" targeting auto
+  answer A: "Craw Wurm"
+  turn 2 B: attack "Craw Wurm" at player A
+  run_through turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "DarkSphereTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent" {
+  # from cards/single/drk/DarkSphereTest.java
+  lenient combat
+  battlefield A: "Dark Sphere"
+  battlefield B: "Blade Historian"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Dark Sphere" targeting auto
+  answer A: "Blade Historian"
+  turn 2 B: attack "Blade Historian" at player A
+  run_through turn 2 postcombat_main
+  assert life A 17
+}

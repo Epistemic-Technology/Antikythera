@@ -149,8 +149,10 @@ impl GameState {
             self.emit(Event::ControlChanged { obj: id, from, to });
             // "for as long as you control this Saga" has ended, even if
             // control comes back (CR 611.2b; The Great Synthesis).
-            if !self.player(from).no_max_hand_while.is_empty() {
-                self.player_mut(from).no_max_hand_while.retain(|s| *s != id);
+            if !self.player(from).hand_size_effects.is_empty() {
+                self.player_mut(from)
+                    .hand_size_effects
+                    .retain(|(_, e)| *e != crate::state::HandSizeEffect::NoneWhile(id));
             }
             if !self.linked_exiles.is_empty() {
                 self.grant_exile_looks(id, to);

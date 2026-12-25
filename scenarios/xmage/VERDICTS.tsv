@@ -129,7 +129,6 @@ ThousandYearStormTest.test_GetControlNotCounts	engine	Which lands pay a cost is 
 ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	engine	Which lands pay a cost is chosen for the player
 PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cost paid as a spell or ability resolves
 JackdawSaviorTest.test_Simultaneous	engine	"Another target card" in a graveyard leaves out the source's own card when it died with the creature that triggered it
-ValgavothTerrorEaterTest.testCastMDFC	engine	A modal double-faced card's land face can't be played from exile
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
@@ -151,7 +150,6 @@ AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	engine	A sea
 LeylineOfTheVoidTest.testGrindstoneProgenius	rules	the whole library is exiled, as Helm of Obedience's ruling says; the test counts the 71 cards of XMage's default library, and the converted one has 30
 ConspiracyTheoristTest.test_ExileOneOfDiscardedAndCast	prompt	whether to exile a card and which one is a single question
 ConspiracyTheoristTest.test_CastOnlyThisTurn	prompt	whether to exile a card and which one is a single question
-DecadentDragonTest.test_MDFC_And_Split	engine	A modal double-faced card's land face can't be played from exile
 VerdantSuccessionTest.boardWipeTest	prompt	triggers of one name are ordered alike
 CumulativeUpkeepTest.controlChangeTest	engine	Cumulative upkeep sacrifices a permanent its controller has lost
 CyclingTest.cycleWithNewPerspectives	prompt	{0} instead of the cost is always taken

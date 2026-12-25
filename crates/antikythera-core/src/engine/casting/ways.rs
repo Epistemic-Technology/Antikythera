@@ -195,7 +195,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
@@ -230,7 +230,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 // A lands-only permission ("You may play lands from among
                 // cards exiled with this enchantment.", Hedonist's Trove)
                 // casts nothing.
@@ -267,7 +267,7 @@ impl GameState {
             if s.zone != crate::state::Zone::Battlefield || s.controller != p {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 if let AbilityDef::PlayExiled {
                     lands: true, more, ..
                 } = self.pool.ability(*a)
@@ -406,7 +406,7 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers);
+                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers, b.x);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
@@ -438,7 +438,7 @@ impl GameState {
         // pay 2 life. Those spells cost {W} less ..." (Defiler of Faith):
         // that symbol may be paid with life, as a Phyrexian one.
         if self.pool.life_for_mana && !changers.is_empty() {
-            self.changer_pay_life(b.p, def, b.id, changers, &mut req);
+            self.changer_pay_life(b.p, def, b.id, changers, b.x, &mut req);
         }
         // CR 702.180a: reduced by the tapped creature's power.
         if b.less > 0 {
@@ -447,7 +447,7 @@ impl GameState {
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
         let floor = if self.pool.cost_floors && !changers.is_empty() {
-            self.cost_floor(b.p, def, b.id, changers)
+            self.cost_floor(b.p, def, b.id, changers, b.x)
         } else {
             0
         };
@@ -634,7 +634,7 @@ impl GameState {
     fn dash_less(&self, p: PlayerId) -> i32 {
         let less: u32 = self
             .permanents_of(p)
-            .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+            .flat_map(|id| self.printed_in_force(id).iter())
             .map(|a| match self.pool.ability(*a) {
                 AbilityDef::DashLess(n) => *n,
                 _ => 0,
@@ -903,8 +903,7 @@ impl GameState {
             return false;
         }
         // CR 702.119a: emerge, reduced by the mana value of the creature
-        // sacrificed: some creature must leave the rest payable without
-        // its own mana.
+        // sacrificed: some creature must leave the rest payable.
         if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {

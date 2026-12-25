@@ -1,0 +1,45 @@
+# Converted from XMage's cards/single/nem/ParallaxWaveTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ParallaxWaveTest.testFirstExileHandlingOfItself" {
+  # from cards/single/nem/ParallaxWaveTest.java
+  battlefield A: "Opalescence"
+  battlefield A: 4 "Plains"
+  hand A: "Parallax Wave"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Parallax Wave" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Parallax Wave" targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Parallax Wave" targeting any "Parallax Wave"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Parallax Wave"
+  assert counters any "Parallax Wave" fade 5
+  assert exile B contains 1 "Silvercoat Lion"
+}
+
+scenario "ParallaxWaveTest.testFirstAndSecondExileHandlingOfItself" {
+  # from cards/single/nem/ParallaxWaveTest.java
+  battlefield A: "Opalescence"
+  battlefield A: 4 "Plains"
+  hand A: "Parallax Wave"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Parallax Wave" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Parallax Wave" targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Parallax Wave" targeting any "Parallax Wave"
+  turn 1 postcombat_main A: activate "Parallax Wave" targeting any "Pillarfield Ox"
+  turn 1 postcombat_main A: activate "Parallax Wave" targeting any "Parallax Wave"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Parallax Wave"
+  assert counters any "Parallax Wave" fade 5
+  assert exile B contains 1 "Silvercoat Lion"
+  assert exile B contains 1 "Pillarfield Ox"
+}

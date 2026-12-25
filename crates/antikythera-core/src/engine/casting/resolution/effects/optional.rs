@@ -1087,7 +1087,11 @@ impl GameState {
         c.life *= n;
         c.discard *= n;
         c.energy *= n;
-        if c.sacrifice.is_some() {
+        if n == 0 {
+            // No age counter could be put on it (Suncleanser, Solemnity):
+            // nothing to pay, "you may pay {0}" (its ruling).
+            c = Cost::default();
+        } else if c.sacrifice.is_some() {
             c.count = u32::try_from(c.chosen_count()).unwrap_or(1) * n;
         }
         let alts = [crate::card::UnlessCost {

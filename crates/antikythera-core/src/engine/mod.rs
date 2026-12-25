@@ -669,6 +669,7 @@ impl GameState {
             copy_counters: Vec::new(),
             trigger_again_links: Vec::new(),
             resolution_number: 0,
+            put_on_top: None,
             limited_this_turn: Vec::new(),
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
@@ -822,9 +823,7 @@ impl GameState {
                     began_extra_turn: false,
                     extra_land_plays: 0,
                     flashback_in_graveyard: 0,
-                    max_hand_size: 7,
-                    no_max_hand_until: 0,
-                    no_max_hand_while: Vec::new(),
+                    hand_size_effects: Vec::new(),
                     first_spell: None,
                     drew_from_empty_library: false,
                     lost: None,
@@ -3246,70 +3245,7 @@ impl GameState {
                     self.priority = self.next_player_in_game(player);
                 }
             }
-            (Flow::Priority, Choice::PlayLand(id)) => {
-                self.consecutive_passes = 0;
-                // CR 305.1, 110.2a: under the control of the player who
-                // played it, even a card they don't own (played from
-                // exile).
-                let from = self.objects[id].zone;
-                if from == Zone::Exile {
-                    self.use_one_of(player, id);
-                    // "Once during each of your turns, you may play a land
-                    // or cast a spell from among the cards exiled with this
-                    // permanent" (Hauken's Insight): that permission is used.
-                    if !self.linked_exiles.is_empty()
-                        && let Some(used) = self.linked_land_once_use(player, id)
-                    {
-                        self.activated_once.push(used);
-                    }
-                }
-                // "you may play a land ... from your graveyard" (Muldrotha):
-                // its land is used, unless "You may play lands from your
-                // graveyard." allows it.
-                let mut gains = None;
-                if from == Zone::Graveyard
-                    && self.pool.card_grants
-                    && self.player_static_sources > 0
-                    && !self.lands_from_graveyard(player)
-                {
-                    self.use_grave_type(player, id);
-                    // "Once during each of your turns, you may play a
-                    // permanent card ... from your graveyard" (The
-                    // Holodeck): that permission is used.
-                    gains = self.use_grave_land_once(player, id);
-                }
-                // CR 400.11a: a land played from outside the game leaves
-                // the sideboard (The Holodeck).
-                if from == Zone::Command {
-                    self.take_from_outside(player, id);
-                }
-                // "Each land played this way enters tapped." (a
-                // permission's rider, CR 614.1c).
-                let tapped = from == Zone::Exile
-                    && self.exile_casts.as_ref().is_some_and(|e| e.riders)
-                    && self.permission_rider(player, id).land_tapped;
-                let new = self.put_onto_battlefield_with(
-                    id,
-                    player,
-                    replace::Enter {
-                        tapped,
-                        ..replace::Enter::default()
-                    },
-                );
-                // "If you do, it gains ..." (Serra Paragon).
-                if let Some((src, a)) = gains {
-                    self.spell_grants.push((
-                        id,
-                        crate::card::KeywordSet::NONE,
-                        src,
-                        player,
-                        true,
-                        Some(a),
-                    ));
-                    self.apply_spell_grants(id, new);
-                }
-                self.land_played(player, new, from);
-            }
+            (Flow::Priority, Choice::PlayLand(id)) => self.play_land(player, id),
             (Flow::Priority, Choice::Unlock { obj, door }) => {
                 // CR 709.5e: a special action; the player keeps priority.
                 let half = self
@@ -3387,13 +3323,10 @@ impl GameState {
             {
                 // CR 712.12: a modal double-faced card played as its back
                 // face enters with that face up.
-                self.consecutive_passes = 0;
                 if let Some(f) = self.land_face(card, face) {
                     self.objects[card].def = f;
                 }
-                let from = self.objects[card].zone;
-                let new = self.move_object(card, Zone::Battlefield, true);
-                self.land_played(player, new, from);
+                self.play_land(player, card);
             }
             // Every way to cast a card from priority (`cast_way`): one
             // description of it, one way to begin the cast.
@@ -4595,6 +4528,72 @@ impl GameState {
         self.flow = Flow::BeginStep;
     }
 
+    /// CR 116.2a, 305.1: `player` plays the land `id`, wherever it is.
+    fn play_land(&mut self, player: PlayerId, id: ObjId) {
+        self.consecutive_passes = 0;
+        // CR 305.1, 110.2a: under the control of the player who
+        // played it, even a card they don't own (played from
+        // exile).
+        let from = self.objects[id].zone;
+        if from == Zone::Exile {
+            self.use_one_of(player, id);
+            // "Once during each of your turns, you may play a land
+            // or cast a spell from among the cards exiled with this
+            // permanent" (Hauken's Insight): that permission is used.
+            if !self.linked_exiles.is_empty()
+                && let Some(used) = self.linked_land_once_use(player, id)
+            {
+                self.activated_once.push(used);
+            }
+        }
+        // "you may play a land ... from your graveyard" (Muldrotha):
+        // its land is used, unless "You may play lands from your
+        // graveyard." allows it.
+        let mut gains = None;
+        if from == Zone::Graveyard
+            && self.pool.card_grants
+            && self.player_static_sources > 0
+            && !self.lands_from_graveyard(player)
+        {
+            self.use_grave_type(player, id);
+            // "Once during each of your turns, you may play a
+            // permanent card ... from your graveyard" (The
+            // Holodeck): that permission is used.
+            gains = self.use_grave_land_once(player, id);
+        }
+        // CR 400.11a: a land played from outside the game leaves
+        // the sideboard (The Holodeck).
+        if from == Zone::Command {
+            self.take_from_outside(player, id);
+        }
+        // "Each land played this way enters tapped." (a
+        // permission's rider, CR 614.1c).
+        let tapped = from == Zone::Exile
+            && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+            && self.permission_rider(player, id).land_tapped;
+        let new = self.put_onto_battlefield_with(
+            id,
+            player,
+            replace::Enter {
+                tapped,
+                ..replace::Enter::default()
+            },
+        );
+        // "If you do, it gains ..." (Serra Paragon).
+        if let Some((src, a)) = gains {
+            self.spell_grants.push((
+                id,
+                crate::card::KeywordSet::NONE,
+                src,
+                player,
+                true,
+                Some(a),
+            ));
+            self.apply_spell_grants(id, new);
+        }
+        self.land_played(player, new, from);
+    }
+
     /// "Restart the game" (CR 727): the game ends with no winner and a new
     /// one begins by the rules for starting a game (CR 103), its starting
     /// player the one whose ability restarted it (727.1a). Every card in
@@ -4736,8 +4735,8 @@ impl GameState {
         // Land plays are counted per turn (CR 305.2): an additional
         // beginning phase's untap step (CR 500.8) doesn't start them over.
         if self.resume_step.is_none() {
-            self.player_mut(active).lands_played_this_turn = 0;
             for p in 0..self.num_players() {
+                self.players[p].lands_played_this_turn = 0;
                 self.players[p].extra_land_plays = 0;
             }
         }
@@ -5008,8 +5007,8 @@ impl GameState {
         if self.step == Step::Untap && self.players[active.index()].skip_untap > 0 {
             self.players[active.index()].skip_untap -= 1;
             if self.resume_step.is_none() {
-                self.player_mut(active).lands_played_this_turn = 0;
                 for p in 0..self.num_players() {
+                    self.players[p].lands_played_this_turn = 0;
                     self.players[p].extra_land_plays = 0;
                 }
             }
@@ -5254,22 +5253,43 @@ impl GameState {
 
     /// CR 514.2 onward: remove damage, end "until end of turn" effects, then
     /// the 514.3a check.
-    /// CR 402.2, 514.1: the hand size `p` discards down to, after static
-    /// abilities that change it (`usize::MAX` for none).
+    /// CR 402.2, 514.1: the hand size `p` discards down to (`usize::MAX`
+    /// for none): seven, then every effect that changes it in timestamp
+    /// order (CR 613.11; Necrodominance's ruling: "if you have multiple
+    /// effects that change your maximum hand size, apply them in timestamp
+    /// order").
     fn max_hand_size(&self, p: PlayerId) -> usize {
-        // "You have no maximum hand size for the rest of the game." (or
-        // "... until your next turn", Deep Space Scan).
-        if self.player(p).max_hand_size == usize::MAX
-            || self.player(p).turns_begun < self.player(p).no_max_hand_until
-            || self.player(p).no_max_hand_while.iter().any(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
-            })
-        {
-            return usize::MAX;
+        use crate::state::HandSizeEffect;
+        /// What one effect does to it.
+        #[derive(Copy, Clone)]
+        enum Change {
+            None,
+            Set(i64),
+            Add(i64),
         }
-        let mut n = i64::try_from(self.player(p).max_hand_size).unwrap_or(7);
+        let pl = self.player(p);
+        let mut changes: smallvec::SmallVec<[(crate::ids::Timestamp, Change); 4]> = pl
+            .hand_size_effects
+            .iter()
+            .filter_map(|(at, e)| {
+                Some((
+                    *at,
+                    match e {
+                        HandSizeEffect::None => Change::None,
+                        HandSizeEffect::NoneUntil(turn) if pl.turns_begun < *turn => Change::None,
+                        HandSizeEffect::NoneUntil(_) => return None,
+                        HandSizeEffect::NoneWhile(id) => {
+                            let o = self.objects.get(*id)?;
+                            if o.zone != Zone::Battlefield || o.controller != p {
+                                return None;
+                            }
+                            Change::None
+                        }
+                        HandSizeEffect::Less(n) => Change::Add(-i64::from(*n)),
+                    },
+                ))
+            })
+            .collect();
         // An emblem's "You have no maximum hand size." (Mordenkainen,
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
@@ -5283,36 +5303,39 @@ impl GameState {
                         crate::card::Who::You => o.controller == p,
                         crate::card::Who::Opponents => o.controller != p,
                     };
-                    if applies {
-                        match delta {
-                            None => return usize::MAX,
+                    if applies && !self.abilities_lost(*id) {
+                        let change = match delta {
+                            None => Change::None,
                             // "Your maximum hand size is eight."
-                            Some(d) if *set => n = i64::from(*d),
-                            Some(d) => n += i64::from(*d),
-                        }
+                            Some(d) if *set => Change::Set(i64::from(*d)),
+                            Some(d) => Change::Add(i64::from(*d)),
+                        };
+                        changes.push((self.effect_timestamp(*id), change));
                     }
                 }
             }
         }
-        // "Your maximum hand size is equal to ..." (after the others; a
-        // player with no maximum hand size returned above).
+        // "Your maximum hand size is equal to ..."
         if self.player_static_sources > 0 {
-            let sizes: Vec<(crate::card::Num, ObjId, PlayerId)> = self
-                .player_statics_of()
-                .filter_map(|(who, kind, src)| match kind {
-                    crate::card::PlayerStaticKind::HandSizeCount { opponents, n }
-                        if (who == p) != opponents =>
-                    {
-                        Some((n, src, who))
-                    }
-                    _ => None,
-                })
-                .collect();
-            for (k, src, who) in sizes {
-                n = i64::from(self.eval_num_of(k, src, who));
+            for (who, kind, src) in self.player_statics_of() {
+                if let crate::card::PlayerStaticKind::HandSizeCount { opponents, n } = kind
+                    && (who == p) != opponents
+                {
+                    let n = i64::from(self.eval_num_of(n, src, who));
+                    changes.push((self.effect_timestamp(src), Change::Set(n)));
+                }
             }
         }
-        usize::try_from(n.max(0)).unwrap_or(0)
+        changes.sort_by_key(|(at, _)| *at);
+        let mut size = Some(7);
+        for (_, c) in changes {
+            size = match c {
+                Change::None => None,
+                Change::Set(k) => Some(k),
+                Change::Add(k) => size.map(|n| n + k),
+            };
+        }
+        size.map_or(usize::MAX, |n| usize::try_from(n.max(0)).unwrap_or(0))
     }
 
     /// CR 724.1d: after "End the turn." the current step ends and the game

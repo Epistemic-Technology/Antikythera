@@ -1,0 +1,27 @@
+# Converted from XMage's cards/single/ice/ZursWeirdingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ZursWeirdingTest.testYes" {
+  # from cards/single/ice/ZursWeirdingTest.java
+  battlefield A: "Zur's Weirding"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  run_through turn 2 end
+  assert life A 18
+  assert graveyard B count 1
+  assert hand B count 0
+}
+
+scenario "ZursWeirdingTest.testNo" {
+  # from cards/single/ice/ZursWeirdingTest.java
+  battlefield A: "Zur's Weirding"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: no
+  run_through turn 2 end
+  assert life A 20
+  assert graveyard B count 0
+  assert hand B count 1
+}

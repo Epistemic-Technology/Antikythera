@@ -488,9 +488,6 @@ impl GameState {
             // whether it can be paid is the offer's test alone.
             || !self.additional_payable(p, &def.additional, id)
             || !self.timing_ok(p, def, id, sorcery_timing)
-            || def
-                .cast_only
-                .is_some_and(|c| !self.condition_now(self.pool.condition(c), p, id))
             || self.undone_cast == Some((id, self.version))
             || self.choice_prohibited(p, &Choice::Cast(id))
     }
@@ -1087,7 +1084,7 @@ impl GameState {
             if s.controller != p || !self.flags_of(s).has_top_play() {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(*src) {
                 let AbilityDef::PlayFromTop {
                     lands,
                     spells,
@@ -1185,7 +1182,7 @@ impl GameState {
         self.battlefield.iter().chain(self.emblems.iter()).any(|src| {
             let s = &self.objects[*src];
             self.flags_of(s).has_player_static()
-                && self.pool.get(s.def).ability_ids.iter().any(|a| {
+                && self.printed_in_force(*src).iter().any(|a| {
                     matches!(self.pool.ability(*a), AbilityDef::CastFree { limit, .. }
                         if s.controller == p || *limit == crate::card::FreeCastLimit::FirstEachPlayer)
                 })
@@ -1230,7 +1227,7 @@ impl GameState {
             if !self.flags_of(s).has_player_static() {
                 continue;
             }
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(*src) {
                 let AbilityDef::CastFree {
                     spells,
                     max,
@@ -1305,7 +1302,7 @@ impl GameState {
             }
             let chars = self.card_characteristics(o);
             let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
-            for a in &self.pool.get(s.def).ability_ids {
+            for a in self.printed_in_force(l.source) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,
@@ -1384,7 +1381,7 @@ impl GameState {
             if !sdef.flags().has_counter_play() {
                 continue;
             }
-            for a in &sdef.ability_ids {
+            for a in self.printed_in_force(s) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,
@@ -1448,7 +1445,7 @@ impl GameState {
             if !sdef.flags().has_counter_play() {
                 continue;
             }
-            for a in &sdef.ability_ids {
+            for a in self.printed_in_force(s) {
                 if let AbilityDef::PlayExiled {
                     your_turn,
                     owned,
@@ -1472,7 +1469,8 @@ impl GameState {
     /// card `id`: any time they have priority for an instant or a spell
     /// with flash (`has_flash`), otherwise only when `sorcery_timing` holds
     /// (`sorcery_time`, or a permission's own "as though it had flash").
-    /// Every way of casting asks this.
+    /// Every way of casting asks this, and with it the card's own "Cast
+    /// this spell only ..." (`cast_only_ok`).
     #[inline]
     pub(in crate::engine) fn timing_ok(
         &self,
@@ -1481,7 +1479,23 @@ impl GameState {
         id: ObjId,
         sorcery_timing: bool,
     ) -> bool {
-        sorcery_timing || def.is_instant() || self.has_flash(p, def, id)
+        (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            && self.cast_only_ok(p, def, id)
+    }
+
+    /// "Cast this spell only during combat" (CR 101.2, 601.3): whether
+    /// `def`'s restriction on when it may be cast, if any, lets `p` cast
+    /// the card `id` now. It holds for a cast an effect allows too, which
+    /// ignores only the timing its card type sets.
+    #[inline]
+    pub(in crate::engine) fn cast_only_ok(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        def.cast_only
+            .is_none_or(|c| self.condition_now(self.pool.condition(c), p, id))
     }
 
     /// `timing_ok` for a way of casting that only permanent cards have
@@ -1495,7 +1509,7 @@ impl GameState {
         id: ObjId,
         sorcery_timing: bool,
     ) -> bool {
-        sorcery_timing || self.has_flash(p, def, id)
+        (sorcery_timing || self.has_flash(p, def, id)) && self.cast_only_ok(p, def, id)
     }
 
     /// Whether `p` may cast `def`'s card `id` as though it had flash: the
@@ -1553,7 +1567,7 @@ impl GameState {
             tc.grant
                 .as_ref()
                 .is_some_and(|g| g.keywords.contains(Keyword::Flash))
-                && Self::turn_change_applies(tc, p, def, id)
+                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
         })
     }
 
@@ -1962,6 +1976,7 @@ impl GameState {
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
             || self.spell_banned(p, card, face)
+            || !self.cast_only_ok(p, def, card)
         {
             return false;
         }
@@ -2001,6 +2016,8 @@ impl GameState {
                 self.payable_cost_life(p)
                     >= i32::try_from(def.mana_cost.mana_value()).unwrap_or(i32::MAX)
             }
+            // Its mana cost, which a card may lack (CR 202.1b).
+            AltCast::None => !def.no_mana_cost,
             _ => true,
         };
         // CR 601.2f-h: what payment charges, without paying its mana cost

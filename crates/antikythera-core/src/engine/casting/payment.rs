@@ -1607,7 +1607,9 @@ impl GameState {
 
     /// The creatures an emerge cost `req` (before its reduction) could be
     /// paid with by sacrificing (CR 702.119a): each lowers the generic
-    /// part by its mana value and no longer taps for mana.
+    /// part by its mana value. It may tap for mana first: mana abilities
+    /// are activated before costs are paid (CR 601.2g-h). One whose mana
+    /// ability sacrifices it pays one or the other, as `finish_cast` has it.
     pub(super) fn emerge_options(
         &self,
         p: PlayerId,
@@ -1625,12 +1627,15 @@ impl GameState {
                 }
                 let mut r = *req;
                 self.reduce_for_sacrifice(spell, &mut r, *c);
-                let left: Vec<(ObjId, Mana)> = sources
-                    .iter()
-                    .filter(|(s, _)| !source_is(*s, *c))
-                    .copied()
-                    .collect();
-                self.payable_for(p, &left, &r, spend)
+                if !self.makes_mana_once(*c) {
+                    return self.payable_for(p, sources, &r, spend);
+                }
+                let mut left = self
+                    .with_restricted(p, sources, spend)
+                    .unwrap_or_else(|| sources.iter().copied().collect());
+                left.retain(|(s, _)| !source_is(*s, *c));
+                let ps = self.player(p);
+                self.payable(p, &left, &ps.mana_pool, &r, ps.life, Some(*c))
             })
             .collect()
     }
@@ -1994,6 +1999,27 @@ impl GameState {
         sac
     }
 
+    /// Whether the permanent `id` makes mana only by being sacrificed, by a
+    /// plain mana ability (`sacrifices_for_mana`) or any other ("Sacrifice
+    /// this creature: Add {C}.", an Eldrazi Spawn): given up for a cost, it
+    /// can't also pay mana.
+    pub(in crate::engine) fn makes_mana_once(&self, id: ObjId) -> bool {
+        let mut sac = self.sacrifices_for_mana(id);
+        for a in &self.pool.get(self.objects[id].def).ability_ids {
+            match self.pool.ability(*a) {
+                AbilityDef::TapForMana(_) => return false,
+                AbilityDef::Activated(ab) if ab.is_mana_ability() => {
+                    if !matches!(ab.cost.sacrifice, Some(SacCost::This)) {
+                        return false;
+                    }
+                    sac = true;
+                }
+                _ => {}
+            }
+        }
+        sac
+    }
+
     /// Whether `p` could pay `req` with their mana sources (see `payable`).
     /// A cost that isn't a spell's or an ability's (one an effect asks
     /// for, a special action's): restricted mana pays it where its
@@ -2316,12 +2342,7 @@ impl GameState {
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
         if o.zone == Zone::Stack && cost.has_x() {
-            let xs = cost
-                .symbols()
-                .iter()
-                .filter(|s| **s == crate::mana::ManaSymbol::X)
-                .count();
-            mv += self.x_of(id) * u32::try_from(xs).unwrap_or(0);
+            mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
         }
         cmp.holds(mv, u32::from(n))
     }
@@ -3243,6 +3264,7 @@ impl GameState {
                 owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }

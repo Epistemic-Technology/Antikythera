@@ -1,0 +1,17 @@
+# Retrace is an additional cost (CR 702.81a), so the spell's own alternative cost
+# may be paid with it (CR 118.9d): Skewer for spectacle {R} and a land.
+scenario "Wrenn and Six's emblem: Skewer the Critics retraced for its spectacle cost" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Prodigal Sorcerer", "Mountain"
+  hand A: "Forest"
+  graveyard A: "Skewer the Critics"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Skewer the Critics" from graveyard alternative discarding "Forest" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Skewer the Critics"
+  assert graveyard A contains "Forest"
+}

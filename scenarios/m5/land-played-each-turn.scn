@@ -1,0 +1,11 @@
+# "If you played a land this turn" is about the turn in progress, anyone's.
+
+scenario "River of Tears: a land played on your own turn doesn't count on the opponent's turn" {
+  hand A: "River of Tears", "Fatal Push", "Opt"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: play "River of Tears"
+  turn 2 A: check cannot_cast "Fatal Push"
+  turn 2 A: check can_cast "Opt"
+  run_to turn 2 postcombat_main
+}

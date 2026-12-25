@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DecadentDragonTest.test_MDFC_And_Split" {
-  skip "known issue: A modal double-faced card's land face can't be played from exile (ran: 'Blackbloom Bog' is not in A's hand (hand: nothing))"
   # from cards/single/woe/DecadentDragonTest.java
   hand A: "Decadent Dragon"
   battlefield A: 7 "Swamp"

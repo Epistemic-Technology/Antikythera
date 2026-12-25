@@ -45,6 +45,9 @@ pub(crate) enum OwnScale {
     PlusOne,
     /// Rounded down (Vorinclex, Monstrous Raider).
     Halve,
+    /// Compleated's (CR 702.150a): two fewer loyalty counters for each
+    /// Phyrexian symbol paid with life.
+    Compleated,
 }
 
 /// One step of `Enter::own_scales`, `times` in a row.
@@ -298,6 +301,8 @@ enum Key {
     /// The shield counters on a permanent (CR 122.1c): one replacement of
     /// its destruction and one prevention of damage dealt to it.
     Shield(ObjId),
+    /// Compleated, on the planeswalker spell entering (CR 702.150a).
+    Compleated,
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -390,6 +395,7 @@ impl GameState {
             return true;
         }
         match ev {
+            // (Compleated alone needs no order: `entering_counters`.)
             Proposed::ZoneChange {
                 obj,
                 to: Zone::Battlefield,
@@ -1370,6 +1376,30 @@ impl GameState {
                 });
             }
         }
+        // CR 702.150a, 616.1: compleated is a replacement effect, ordered
+        // with others on the loyalty counters (Doubling Season).
+        if let Some(obj) = self.compleated_entering(ev)
+            && !applied.contains(&Key::Compleated)
+            && let Some(o) = self.objects.get(obj)
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::Compleated,
+                    def: o.def,
+                    source: obj,
+                    controller: o.controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::Enters,
+                        replacement: Replacement::MinusOne,
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // CR 122.1c: shield counters protect the permanent they're on.
         if let Some(obj) = Self::shield_object(ev)
             && !applied.contains(&Key::Shield(obj))
@@ -1393,6 +1423,29 @@ impl GameState {
             });
         }
         out
+    }
+
+    /// The spell `ev` puts onto the battlefield whose compleated applies: a
+    /// planeswalker for which its caster paid a Phyrexian symbol with life
+    /// (CR 702.150a).
+    fn compleated_entering(&self, ev: &Proposed) -> Option<ObjId> {
+        if self.phyrexian_life.is_empty() {
+            return None;
+        }
+        let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            ..
+        } = ev
+        else {
+            return None;
+        };
+        (self.phyrexian_life.iter().any(|(s, n)| s == obj && *n > 0)
+            && self
+                .objects
+                .get(*obj)
+                .is_some_and(|o| self.pool.get(o.def).compleated))
+        .then_some(*obj)
     }
 
     /// The permanent a shield counter would protect from `ev`: one dealt
@@ -2306,6 +2359,26 @@ impl GameState {
                 }
             };
         }
+        if c.key == Key::Compleated {
+            if let Proposed::ZoneChange {
+                obj,
+                to,
+                to_top,
+                controller,
+                mut enter,
+            } = ev
+            {
+                enter.scale_own(OwnScale::Compleated, None);
+                return Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                });
+            }
+            return Outcome::Event(ev);
+        }
         let outcome = match (c.ability.replacement, ev) {
             (
                 Replacement::Prevent,
@@ -2441,7 +2514,7 @@ impl GameState {
                     ) => self.replacements[i].redirect,
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
-                        Key::Ability { .. } | Key::Shield(_),
+                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated,
                     ) => None,
                 };
                 // CR 614.9: the effect does nothing if the new recipient has
@@ -3429,7 +3502,7 @@ impl GameState {
                             counts: other.then_some(c.def),
                             ..EffectCtx::new(if other { c.source } else { obj }, if other { c.controller } else { controller })
                         };
-                        self.eval_num(n, &ctx)
+                        self.before_entering(|st| st.eval_num(n, &ctx))
                     }
                     // "If the chosen creature has {X} in its mana cost, that
                     // X is considered to be 0. The value of X in Altered
@@ -4160,26 +4233,31 @@ impl GameState {
 
     /// Whether these candidates are all plain "enters tapped" (also
     /// conditional: the condition reads no other replacement's result)
-    /// and "enters with counters" effects, whose order changes nothing.
+    /// and "enters with counters" effects, whose order changes nothing;
+    /// nor does compleated's among them (it takes from the counters the
+    /// planeswalker's own rules give).
     fn commute(candidates: &[Candidate]) -> bool {
-        candidates.iter().all(|c| {
-            c.ability.then.is_empty()
-                && matches!(
-                    c.ability.replaces,
-                    crate::card::Replaces::Enters | crate::card::Replaces::OthersEnter { .. }
-                )
-                && matches!(
-                    c.ability.replacement,
-                    crate::card::Replacement::EnterTapped
-                        | crate::card::Replacement::EnterTappedAttacking
-                        | crate::card::Replacement::EnterTappedUnless(_)
-                        | crate::card::Replacement::EnterPrepared
-                        | crate::card::Replacement::EnterWithCounters { .. }
-                        | crate::card::Replacement::EnterWithCountersAndType { .. }
-                        | crate::card::Replacement::EnterWithCountersIf { .. }
-                        | crate::card::Replacement::EnterWithCountersMay { .. }
-                )
-        })
+        candidates
+            .iter()
+            .filter(|c| c.key != Key::Compleated)
+            .all(|c| {
+                c.ability.then.is_empty()
+                    && matches!(
+                        c.ability.replaces,
+                        crate::card::Replaces::Enters | crate::card::Replaces::OthersEnter { .. }
+                    )
+                    && matches!(
+                        c.ability.replacement,
+                        crate::card::Replacement::EnterTapped
+                            | crate::card::Replacement::EnterTappedAttacking
+                            | crate::card::Replacement::EnterTappedUnless(_)
+                            | crate::card::Replacement::EnterPrepared
+                            | crate::card::Replacement::EnterWithCounters { .. }
+                            | crate::card::Replacement::EnterWithCountersAndType { .. }
+                            | crate::card::Replacement::EnterWithCountersIf { .. }
+                            | crate::card::Replacement::EnterWithCountersMay { .. }
+                    )
+            })
     }
 
     // ----- decisions in the middle of an event ------------------------------------
@@ -4572,6 +4650,27 @@ impl GameState {
         })
         .first()
         .map(|(_, _, def, _)| *def)
+    }
+
+    /// What `f` finds as a permanent enters: what enters at the same time
+    /// isn't on the battlefield yet (CR 614.12,
+    /// `GameState::entered_together`), so it is left out meanwhile.
+    fn before_entering<T>(&mut self, f: impl FnOnce(&Self) -> T) -> T {
+        if !self.entering_together() {
+            return f(self);
+        }
+        let all = self.battlefield.clone();
+        let before = all
+            .iter()
+            .copied()
+            .filter(|id| !self.entered_together(*id))
+            .collect();
+        self.battlefield = before;
+        self.cbump();
+        let found = f(self);
+        self.battlefield = all;
+        self.cbump();
+        found
     }
 
     /// CR 614.12: the characteristics `obj` would have on the battlefield

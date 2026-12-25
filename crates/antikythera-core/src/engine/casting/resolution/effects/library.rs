@@ -53,13 +53,16 @@ impl GameState {
                 self.set_acting(None);
                 // "Mill a card. You may play that card this turn.":
                 // the one card milled is "that card".
-                let before = self.player(p).graveyard.len();
+                let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
                 self.mill(p, n);
                 if n == 1
-                    && self.player(p).graveyard.len() > before
-                    && let Some(&new) = self.player(p).graveyard.last()
+                    && let Some(m) = self
+                        .this_way
+                        .as_ref()
+                        .and_then(|l| l.moved.get(before..)?.iter().rfind(|m| m.milled))
+                    && m.is(crate::card::ThisWay::Milled)
                 {
-                    ctx.created = Some(new);
+                    ctx.created = Some(m.new);
                 }
             }
         }
@@ -164,11 +167,18 @@ impl GameState {
                 .collect()
         };
         // "Players can't search libraries." (Mindlock Orb): the
-        // library is still shuffled (its rulings).
+        // library is still shuffled (its rulings). "You may search ...,
+        // then shuffle": the player can't choose to search, so nothing is
+        // shuffled either (Shadow of Doubt's ruling).
         if !*graveyard
+            && more.as_ref().is_none_or(|m| !m.hand)
             && (self.player_static_sources > 0 || !self.rules.is_empty())
             && self.rule_in_force(crate::card::RuleKind::NoSearch)
         {
+            if *may {
+                ctx.did = false;
+                return;
+            }
             // "Then that player shuffles." (Bribery): that player's
             // library.
             let owner = more.as_ref().and_then(|m| m.library).and_then(|r| {
@@ -1549,6 +1559,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    milled: false,
                     modified: false,
                 });
             }

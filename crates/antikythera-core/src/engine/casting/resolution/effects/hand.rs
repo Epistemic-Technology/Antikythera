@@ -6,7 +6,7 @@ use crate::card::{Effect, Num, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{GameState, Target, Zone};
+use crate::state::{GameState, HandSizeEffect, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -987,14 +987,16 @@ impl GameState {
     ) {
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t {
+                let at = self.tick();
                 let pl = self.player_mut(p);
-                if until_next_turn {
+                let effect = if until_next_turn {
                     // Until that player's next turn begins (its
                     // `turns_begun` passes this one).
-                    pl.no_max_hand_until = pl.turns_begun + 1;
+                    HandSizeEffect::NoneUntil(pl.turns_begun + 1)
                 } else {
-                    pl.max_hand_size = usize::MAX;
-                }
+                    HandSizeEffect::None
+                };
+                pl.hand_size_effects.push((at, effect));
             }
         }
     }
@@ -1005,10 +1007,10 @@ impl GameState {
         ctx: &EffectCtx,
         by: u8,
     ) {
-        let pl = self.player_mut(ctx.controller);
-        if pl.max_hand_size != usize::MAX {
-            pl.max_hand_size = pl.max_hand_size.saturating_sub(usize::from(by));
-        }
+        let at = self.tick();
+        self.player_mut(ctx.controller)
+            .hand_size_effects
+            .push((at, HandSizeEffect::Less(by)));
     }
 
     /// `Effect::ExileHandOrTarget`.

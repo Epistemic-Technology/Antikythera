@@ -1,0 +1,20 @@
+# "You may search ..., then shuffle" while players can't search libraries: the
+# player can't choose to search, so there is no shuffle (Shadow of Doubt's and
+# Mindlock Orb's rulings); a search that isn't a "may" still shuffles.
+
+scenario "Shadow of Doubt: 'you may search' can't be chosen, so no shuffle" {
+  # ruling (Path to Exile: "may search ... then shuffle"); B's library keeps its order
+  seed 3
+  battlefield A: 2 "Island", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shadow of Doubt", "Path to Exile"
+  library B: "Shock", "Forest", "Island", "Swamp", "Opt", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow of Doubt"
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert battlefield B count 0
+  assert hand B contains "Shock"
+  assert hand B contains "Forest"
+}

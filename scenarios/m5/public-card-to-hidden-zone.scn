@@ -1,0 +1,48 @@
+# A card that goes from a public zone (CR 400.2) into a hand or onto the top of a
+# library was seen by everyone as it went, so every player knows it there until
+# it moves or the library is shuffled. Of several put on top at once, only the
+# library's owner knows the order (CR 401.4).
+
+scenario "Noxious Revival: the card put on top is known to its owner" {
+  hand B: "Noxious Revival"
+  graveyard B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Noxious Revival" paying_life 1 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert known A "Grizzly Bears"
+  assert known B "Grizzly Bears"
+}
+
+scenario "Unsummon: both players know the creature card in its owner's hand" {
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert known A "Grizzly Bears"
+}
+
+scenario "Time Ebb: both players know the card on top" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Time Ebb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Ebb" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert known A "Grizzly Bears"
+  assert known B "Grizzly Bears"
+}
+
+scenario "Plow Under: only their owner knows the order of the two lands" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Swamp", "Mountain"
+  hand A: "Plow Under"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plow Under" targeting "Swamp", "Mountain"
+  run_to turn 1 postcombat_main
+  assert known B "Swamp"
+  assert known B "Mountain"
+  assert unknown A "Swamp"
+  assert unknown A "Mountain"
+}

@@ -1,0 +1,40 @@
+# "You may exile it. If you do, ...": it can't be done once the card has left the
+# graveyard (CR 400.7, 608.2c).
+scenario "Academy Rector: exiled from the graveyard in response, no search" {
+  battlefield A: "Academy Rector"
+  battlefield B: "Mountain", "Tormod's Crypt"
+  hand B: "Shock"
+  library A: "Humility", "Forest"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Shock" targeting "Academy Rector"
+  turn 1 begin_combat B: wait one
+  turn 1 begin_combat B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Academy Rector"
+  assert battlefield A lacks "Humility"
+}
+
+scenario "Kozilek's Return: the graveyard exiled in response, no damage" {
+  battlefield A: 7 "Wastes"
+  graveyard A: "Kozilek's Return"
+  hand A: "Endless One"
+  battlefield B: "Hill Giant", "Tormod's Crypt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless One" x 7
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Kozilek's Return"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Academy Rector: exiled by its own ability, the search is made" {
+  battlefield A: "Academy Rector"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Humility", "Forest"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Shock" targeting "Academy Rector"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Academy Rector"
+  assert battlefield A contains "Humility"
+}

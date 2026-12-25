@@ -342,6 +342,7 @@ impl GameState {
                     blocking: false,
                     attached: SmallVec::new(),
                     x,
+                    division: None,
                 },
             );
         }

@@ -1,0 +1,45 @@
+# CR 614.12: "unless you control ..." is judged without the permanents entering at
+# the same time.
+scenario "Blackcleave Cliffs: entering with three other lands off Genesis Wave, it is untapped" {
+  battlefield A: 7 "Llanowar Elves"
+  hand A: "Genesis Wave"
+  library A: "Plains", "Island", "Swamp", "Blackcleave Cliffs", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 4
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Blackcleave Cliffs"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 11
+  assert untapped "Blackcleave Cliffs"
+}
+
+scenario "Deserted Beach: lands entering with it aren't two others, so it is tapped" {
+  battlefield A: 7 "Llanowar Elves"
+  hand A: "Genesis Wave"
+  library A: "Plains", "Island", "Swamp", "Deserted Beach", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 4
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Deserted Beach"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 11
+  assert tapped "Deserted Beach"
+}
+scenario "Glacial Fortress: a Plains entering with it doesn't count" {
+  battlefield A: 7 "Llanowar Elves"
+  hand A: "Genesis Wave"
+  library A: "Plains", "Island", "Swamp", "Glacial Fortress", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 4
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Glacial Fortress"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 11
+  assert tapped "Glacial Fortress"
+}

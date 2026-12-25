@@ -1,0 +1,45 @@
+# Compleated is a replacement effect (CR 702.150a), so the planeswalker's
+# controller orders it with others on the loyalty counters (CR 616.1).
+
+scenario "Jace, the Perfected Mind: Doubling Season applied first, then compleated" {
+  # Ruling: other replacement effects apply as normal; the controller orders them (CR 616.1): 5 doubled is 10, less 2 is 8
+  battlefield A: 3 "Island", "Doubling Season"
+  hand A: "Jace, the Perfected Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, the Perfected Mind" paying_life 1
+  turn 1 A: apply "Doubling Season"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters "Jace, the Perfected Mind" loyalty 8
+}
+
+scenario "Jace, the Perfected Mind: compleated applied first, then Doubling Season" {
+  # 5 less 2 is 3, doubled is 6
+  battlefield A: 3 "Island", "Doubling Season"
+  hand A: "Jace, the Perfected Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, the Perfected Mind" paying_life 1
+  turn 1 A: apply "Jace, the Perfected Mind"
+  run_to turn 1 postcombat_main
+  assert counters "Jace, the Perfected Mind" loyalty 6
+}
+
+scenario "Nissa, Ascended Animist: both symbols paid with life, Doubling Season first" {
+  # 7 doubled is 14, less 2 for each of the two symbols is 10
+  battlefield A: 5 "Forest", "Doubling Season"
+  hand A: "Nissa, Ascended Animist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Ascended Animist" paying_life 2
+  turn 1 A: apply "Doubling Season"
+  run_to turn 1 postcombat_main
+  assert counters "Nissa, Ascended Animist" loyalty 10
+}
+
+scenario "Jace, the Perfected Mind: paid with mana, there is nothing to order" {
+  battlefield A: 4 "Island", "Doubling Season"
+  hand A: "Jace, the Perfected Mind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, the Perfected Mind"
+  run_to turn 1 postcombat_main
+  assert counters "Jace, the Perfected Mind" loyalty 10
+}

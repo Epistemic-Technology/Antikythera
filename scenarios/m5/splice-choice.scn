@@ -1,0 +1,24 @@
+# A card spliced onto a spell adds its instructions (CR 702.47b), and the
+# choices in them are its controller's (CR 608.2d).
+
+scenario "Through the Breach: spliced, its controller still chooses the creature" {
+  battlefield A: 6 "Mountain"
+  hand A: "Glacial Ray", "Through the Breach", "Serra Angel", "Hill Giant"
+  turn 1 A: cast "Glacial Ray" splicing "Through the Breach" targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Through the Breach: spliced, putting a creature in may be declined" {
+  battlefield A: 6 "Mountain"
+  hand A: "Glacial Ray", "Through the Breach", "Serra Angel", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glacial Ray" splicing "Through the Breach" targeting player B
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+}

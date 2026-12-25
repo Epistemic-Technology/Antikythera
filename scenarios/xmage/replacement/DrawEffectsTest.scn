@@ -199,3 +199,18 @@ scenario "DrawEffectsTest.testNotionThief2" {
   assert hand A count 14
   assert hand B count 0
 }
+
+scenario "DrawEffectsTest.WordsOfWilding" {
+  # from cards/replacement/DrawEffectsTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Words of Wilding"
+  hand A: "Counsel of the Soratami"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Words of Wilding" targeting auto
+  turn 1 precombat_main A: cast "Counsel of the Soratami" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Counsel of the Soratami"
+  assert battlefield A contains 1 "Bear"
+  assert hand A count 1
+}

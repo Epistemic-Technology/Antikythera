@@ -12909,10 +12909,11 @@ impl Compiler<'_> {
                 self.groups[usize::from(*g)],
             ),
             Affects::Chosen(f) => CoreAffects::Chosen(self.filter(f)),
-            Affects::DamagedThisWay | Affects::PermanentDamagedThisWay => {
-                CoreAffects::DamagedThisWay
+            Affects::DamagedThisWay => CoreAffects::DamagedThisWay,
+            // CR 700.4: a planeswalker dies too.
+            Affects::PermanentDamagedThisWay | Affects::DamagedByThis => {
+                CoreAffects::PermanentsDamagedThisWay
             }
-            Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
             Affects::ThatPlayerAnd => CoreAffects::TriggerPlayerAnd,
             // Split by `Effect::CreateReplacement` into two shields.
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
