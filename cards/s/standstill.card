@@ -1,0 +1,6 @@
+card "Standstill" {
+  oracle_id fea4cb32-0329-4199-9abe-bff0cc45882a
+  cost {1}{U}
+  type Enchantment
+  triggered when a player casts a spell: sacrifice this; if you do, each opponent of that player draws 3 cards
+}

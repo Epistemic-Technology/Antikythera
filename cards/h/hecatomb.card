@@ -1,0 +1,7 @@
+card "Hecatomb" {
+  oracle_id 0ec153ee-2a91-4196-9105-212dd1864aea
+  cost {1}{B}{B}
+  type Enchantment
+  triggered when this enters: sacrifice this unless you sacrifice 4 creature chosen
+  activated tap untapped Swamp you control: deal 1 damage to any target
+}

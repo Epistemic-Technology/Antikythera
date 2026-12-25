@@ -1,0 +1,8 @@
+card "Nemesis Phoenix" {
+  oracle_id bd0dcb8c-d550-4034-8597-0aba6f6e3b3f
+  cost {3}{R}{R}
+  type Creature — Phoenix
+  pt 4/2
+  keywords flying
+  activated {2}{R}, from graveyard, during declare attackers, if you're attacking 2 or more opponents: return this to battlefield tapped and attacking
+}

@@ -1,0 +1,6 @@
+token "1/1 red Survivor creature" {
+  name "Survivor"
+  type Creature — Survivor
+  pt 1/1
+  color red
+}

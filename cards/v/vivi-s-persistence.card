@@ -1,0 +1,7 @@
+card "Vivi's Persistence" {
+  oracle_id fd4a1f4b-674d-41f3-a9a6-c2b65bf5c1ab
+  cost {1}{R}
+  type Instant
+  spell: create 1 "0/1 black Wizard creature that pings"
+  triggered from graveyard whenever commander you own enters or whenever commander you own attacks: you may pay {2}; if you do, return this to hand
+}

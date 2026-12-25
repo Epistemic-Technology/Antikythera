@@ -1,0 +1,8 @@
+card "Elektra, Femme Fatale" {
+  oracle_id 75f2545d-cd31-4404-953f-1110f646228b
+  cost {3}{R}
+  type Legendary Creature — Human Assassin Hero
+  pt 3/2
+  pronoun she
+  triggered when this enters: you may deal 2 damage to you; when you do, deal 4 damage to target creature
+}

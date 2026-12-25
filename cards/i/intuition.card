@@ -1,0 +1,6 @@
+card "Intuition" {
+  oracle_id 3c9faba7-f2d3-4978-be94-020dc8003dc0
+  cost {2}{U}
+  type Instant
+  spell: search 3 card reveal to graveyard except 1 chosen by target opponent to hand then
+}

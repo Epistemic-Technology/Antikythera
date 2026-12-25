@@ -1,0 +1,7 @@
+token "3/3 green Tyranid Warrior creature with trample" {
+  name "Tyranid Warrior"
+  type Creature — Tyranid Warrior
+  pt 3/3
+  color green
+  keywords trample
+}

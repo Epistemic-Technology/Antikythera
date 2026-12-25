@@ -1,0 +1,6 @@
+card "Forge of Heroes" {
+  oracle_id 77807103-bcd5-479f-bedd-f5d97aa6d3d2
+  type Land
+  activated {T}: add {C}
+  activated {T}: choose target commander that entered this turn; procedure counter by its type
+}

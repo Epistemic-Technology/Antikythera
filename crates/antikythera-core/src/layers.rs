@@ -3126,6 +3126,7 @@ fn per_count(
         | CountExpr::OtherInstantSorceryCast { .. }
         | CountExpr::InstantSorceryCastThisTurn
         | CountExpr::OpponentsAttacked
+        | CountExpr::Seat(_)
         | CountExpr::SpentColors
         | CountExpr::Convoked
         | CountExpr::KeywordsAmong(..)

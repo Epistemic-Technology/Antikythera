@@ -1,0 +1,7 @@
+card "Summons of Saruman" {
+  oracle_id aede5485-7b8c-4e29-a3a4-9a3513dc733f
+  cost {X}{U}{R}
+  type Sorcery
+  spell: amass Orcs x; mill X cards; cast free up to 1 instant or sorcery spell from among them with mana value up to x
+  flashback {3}{U}{R}, exile X cards from graveyard
+}

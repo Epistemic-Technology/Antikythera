@@ -28,11 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 115 |
+| 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 153 |
+| 6. Card-language traps | 155 |
+| 6. Card-language traps | 158 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -984,6 +985,12 @@ the feature they also need.
 
 ### Targets
 
+- **`exile 2 target ...; delayed target 1: return those cards` returns only the
+  first.** It prints "Return them ..."; write `delayed exiled them: return the
+  exiled cards ...` (Temporal Tribulation).
+- **`choose target creature you control; each other creature you control ...`
+  in a permanent's ability leaves out the source, not the target.** Write
+  `each creature you control except target 1` (Loki, Lord of Misrule).
 - **`all Aura attached to target 1` after a variable target group takes
   only the group's first target's Auras.** `AttachedTo::Target` names one
   target; write `attached to them` (`AttachedTo::Targets`), as Silence the
@@ -1070,6 +1077,9 @@ the feature they also need.
 
 ### Triggered abilities
 
+- **`triggered when this dies if enchanted` never triggers**, though it prints
+  "if it's enchanted": the condition looks at the permanent once it is gone.
+  Gunner Conscript waits for a form that looks back (CR 603.10a).
 - **`exile that card and create ...` in a card-to-graveyard trigger exiles
   nothing.** In "Whenever a creature card is put into an opponent's graveyard
   from their library, exile that card and create a 2/2 black Zombie creature
@@ -1208,6 +1218,14 @@ the feature they also need.
   `another`. The gate refuses it (it prints "Whenever equipped creature
   attacks"), but the parser should. Write `another creature you control with
   equipment` (Rhuk, Hexgold Nabber) or `creature you control with aura`.
+- **`this and deal N damage unless you sacrifice ...` puts only the damage
+  under "unless".** `sacrifice this and deal 6 damage to you unless you
+  sacrifice 1 Island` sacrifices the source at once and then asks. Write `you
+  may sacrifice 1 Island chosen; if you don't, sacrifice this and deal ...`
+  (Elder Spawn).
+- **`you and another target player each draw 1 card` makes you draw twice.**
+  The second player is compiled to you, and no target is chosen. `you and
+  target opponent each draw 1 card` works (Splinter, Aging Champion).
 
 ### Replacement and prevention
 
@@ -1276,6 +1294,9 @@ the feature they also need.
 
 ### Zones and hidden information
 
+- **`for each <permanent> destroyed this way its controller: deal 1 damage to
+  that player ...` does nothing**, and prints "its controller stenchs of Evil
+  deals ...". The block works with `create` and the like (Stench of Evil).
 - **"Exile a creature you control" as an activation cost links nothing.** The
   exiled card is not linked to the permanent whose cost exiled it, so "the
   exiled card" after such a cost would find nothing. The Soul Stone and the
@@ -1396,6 +1417,15 @@ the feature they also need.
   card found.** Savage Order gates Match, but the Dinosaur isn't
   indestructible. Close to "`it gains ...` after `if revealed creature card,
   put it onto battlefield`". The card is not in.
+- **`for each creature exiled this way its controller: reveal until creature
+  card; put that card onto battlefield` puts one card in, under your control.**
+  Every player reveals, but only the last card found moves. Chaos Mutation has
+  no file because of it.
+- **`exile target card from a graveyard and put 1 memory counter on it` puts no
+  counter on the exiled card.** The Animus has no file because of it.
+- **An overload cost on a spell that exiles a target card from your graveyard
+  does nothing when paid.** The overloaded effect finds no cards. Mizzix's
+  Mastery has no file because of it.
 
 ### Combat
 
@@ -1529,6 +1559,11 @@ the feature they also need.
 - **`them` after `tap this and all <group>` leaves out `this`.** Rohgahh of
   Kher Keep: after `then an opponent gains control of them` only the Kobolds
   change control. The card is not in.
+- **`any number of target opponents each discards hand, then draw 7 cards` has
+  the caster draw the seven.** Wheel and Deal has no file because of it.
+- **`deal 4 damage to any target unless that player pays {2}; if they do, ...`
+  never asks.** The full damage is dealt and then the "if they do" damage too.
+  Rhystic Lightning has no file because of it.
 
 ### Keyword mechanics
 

@@ -1,0 +1,8 @@
+card "Kirri, Talented Sprout" {
+  oracle_id f03bc648-08e4-4ecd-b339-ff72b00367c2
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Plant Druid
+  pt 0/3
+  static other Plant or Treefolk you control: +2/+0
+  triggered at beginning of each of your postcombat main: return target Plant or Treefolk or land card from your graveyard to hand
+}

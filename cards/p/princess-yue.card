@@ -1,0 +1,9 @@
+card "Princess Yue" {
+  oracle_id 08c59e5e-d01c-49b7-a812-8ea75e9e945d
+  cost {2}{U}
+  type Legendary Creature — Human Noble Ally
+  pt 3/2
+  pronoun she
+  triggered when this dies if this is nonland creature: return this to battlefield tapped under your control; it becomes land named "Moon" indefinitely; it gains ability { activated {T}: add {C} } indefinitely
+  activated {T}: scry 2
+}

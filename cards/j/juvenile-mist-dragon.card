@@ -1,0 +1,9 @@
+card "Juvenile Mist Dragon" {
+  oracle_id c6867301-296c-4840-aad4-1ad8345c091c
+  cost {3}{U}{U}
+  type Creature — Dragon
+  pt 4/3
+  wording each of those creatures doesn't
+  keywords flying
+  label "Confounding Clouds" triggered when this enters: for each opponent, tap up to 1 target creature that opponent controls; those targets doesn't untap next untap step
+}

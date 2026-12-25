@@ -1,0 +1,7 @@
+card "Azra Bladeseeker" {
+  oracle_id ac4d065e-7eb6-4224-8a7c-e57f2c1a2733
+  cost {2}{R}
+  type Creature — Azra Warrior
+  pt 3/2
+  triggered when this enters: procedure team rummages
+}

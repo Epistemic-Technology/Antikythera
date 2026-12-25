@@ -1,0 +1,10 @@
+card "Quintorius, History Chaser" {
+  oracle_id 5c40a8d4-6969-4d71-aba5-5c7e4109b7d5
+  cost {2}{R}{W}
+  type Legendary Planeswalker — Quintorius
+  loyalty 5
+  triggered whenever one or more cards leave your graveyard: create 1 "3/2 red and white Spirit creature"
+  loyalty +1: you may discard 1 card; if you do, draw 2 cards then mill 1 card
+  loyalty -4: each Spirit you control gains double strike, vigilance until end of turn
+  can be your commander
+}

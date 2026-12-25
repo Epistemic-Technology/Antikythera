@@ -1,0 +1,11 @@
+card "U.S.S. Defiant, Mirror Migrant" {
+  oracle_id c7c529c4-08eb-480b-a699-0d783215419b
+  cost {2}
+  type Legendary Artifact — Spacecraft
+  pt 5/5
+  wording it phases out with
+  keywords flash
+  triggered when this enters: this phases out; up to 1 target creature you control phases out
+  station
+  station 8: flying
+}

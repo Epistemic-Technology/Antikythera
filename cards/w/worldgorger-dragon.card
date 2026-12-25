@@ -1,0 +1,10 @@
+card "Worldgorger Dragon" {
+  oracle_id a628186d-b7d9-40a5-9ae2-fbc9d2a14c7c
+  cost {3}{R}{R}{R}
+  type Creature — Nightmare Dragon
+  pt 7/7
+  wording their owners'
+  keywords flying, trample
+  triggered when this enters: exile all other permanent you control
+  triggered when this leaves the battlefield: return exiled cards to battlefield
+}

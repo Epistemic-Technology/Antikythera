@@ -1,0 +1,9 @@
+card "Obscura Ascendancy" {
+  oracle_id 34ec084d-2c16-452f-8dcc-06641c80f7d1
+  cost {W}{U}{B}
+  type Enchantment
+  wording if its mana value is
+  triggered whenever you cast with mana value equal to count equal plus 1 soul counters on this spell: if that spell is with mana value equal to count equal plus 1 soul counters on this, put 1 soul counter on this, then create 1 "2/2 white Spirit creature with flying"
+  static as long as count 5 soul counters on this, Spirit you control: +3/+3
+  wording if there are five
+}

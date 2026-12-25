@@ -1,0 +1,7 @@
+card "Typhoon" {
+  oracle_id ef295a34-0325-49dd-87a6-546dde395082
+  cost {2}{G}
+  type Sorcery
+  wording Islands
+  spell: this deals count equal their Island land damage to each opponent
+}

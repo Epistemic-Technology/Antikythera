@@ -1,0 +1,8 @@
+card "Bob, Reluctant HYDRA Agent" {
+  oracle_id 9caa490e-dc28-4069-9ffb-4b1afd8fdd54
+  cost {1}{B}
+  type Legendary Creature — Human Coward Villain
+  pt 2/2
+  pronoun he
+  triggered whenever this attacks alone: return this to hand; if you do, each opponent loses 2 life and you gain 2 life
+}

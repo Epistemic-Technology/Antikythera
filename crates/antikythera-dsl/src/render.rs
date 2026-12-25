@@ -10843,6 +10843,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 ),
             )
         }
+        CountExpr::Seat(c) => return c.text()[usize::from(!each)].to_string(),
         CountExpr::OpponentsAttacked => (
             "opponent you're attacking".to_string(),
             "opponents you're attacking".to_string(),
@@ -11775,6 +11776,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the amount of damage dealt to it this turn".to_string();
         }
         CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
+        CountExpr::ThatLife => return "the amount of life you gained".to_string(),
         CountExpr::ThatExcess => return "that amount of excess damage".to_string(),
         // "where X is the amount of damage this creature dealt to that
         // player" (Venerable Warsinger) but "it dealt" after a name
@@ -25866,20 +25868,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // and put it onto the battlefield. Then each player who searched
             // their library this way shuffles." (Boldwyr Heavyweights): an
             // opponent who declines doesn't search, so doesn't shuffle.
+            // "... for a card and put that card into their hand. Then ..."
+            // (Noble Benefactor), "each other player ... and put that card
+            // onto the battlefield. Then ..." (Hired Giant).
             if *old
                 && *may
                 && !*reveal
                 && one
-                && *who == Some(Recipient::EachOpponent)
-                && let antikythera_core::card::SearchTo::Battlefield { tapped } = to
+                && let Some(
+                    who @ (Recipient::EachOpponent
+                    | Recipient::EachPlayer
+                    | Recipient::EachOtherPlayer),
+                ) = *who
+                && let Some(place) = match to {
+                    antikythera_core::card::SearchTo::Battlefield { tapped: true } => {
+                        Some("onto the battlefield tapped")
+                    }
+                    antikythera_core::card::SearchTo::Battlefield { tapped: false } => {
+                        Some("onto the battlefield")
+                    }
+                    antikythera_core::card::SearchTo::Hand => Some("into their hand"),
+                    _ => None,
+                }
             {
-                let s = ctx.subj(Recipient::EachOpponent);
+                let s = ctx.subj(who);
+                let pron = if who == Recipient::EachOpponent {
+                    pron
+                } else {
+                    "that card"
+                };
                 return Clause::with_subject(
-                    Recipient::EachOpponent,
+                    who,
                     s,
                     format!(
-                        "may search their library for {what} and put {pron} onto the battlefield{}. Then each player who searched their library this way shuffles",
-                        if *tapped { " tapped" } else { "" }
+                        "may search their library for {what} and put {pron} {place}. Then each player who searched their library this way shuffles"
                     ),
                 );
             }
@@ -27374,7 +27396,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // land." for a Desert (Hostile Desert).
                     let _ = write!(clause.tail, ". It's still a {sub} land");
                 } else {
-                    clause.tail.push_str(". It's still a land");
+                    // "any number of target lands you control become ...
+                    // They're still lands." (Kamahl's Will).
+                    clause.tail.push_str(if many_lands {
+                        ". They're still lands"
+                    } else {
+                        ". It's still a land"
+                    });
                 }
             }
             clause
@@ -32205,6 +32233,13 @@ fn card_grant_text(
             cond,
             lookup,
         );
+        // Written `noninstant nonsorcery`, the filter's own words say
+        // "permanent spell".
+        let base = base.sub_n(
+            "play a land or cast a permanent spell",
+            "play a land or cast a spell",
+            1,
+        );
         let base = base.sub_n(
             "play a land or cast a spell",
             "play a land from your graveyard or cast a permanent spell",
@@ -35155,6 +35190,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
         }
         // Mila, Crafty Companion.
+        Trigger::Seat(t) => t.text()[0].to_string(),
         Trigger::OpponentAttacksYourPlaneswalkers => {
             "whenever an opponent attacks one or more planeswalkers you control".to_string()
         }
@@ -35839,6 +35875,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::AttacksAlone(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
             format!("whenever {} attacks alone", trigger_subject(o, ctx))
         }
+        Trigger::AttacksPlayer { what, richer } => format!(
+            "whenever {} attacks a player{}",
+            trigger_subject(what, ctx),
+            if *richer { " who has more life than you" } else { "" }
+        ),
         Trigger::AttacksPlayerAlone(o) => {
             format!(
                 "whenever {} attacks a player alone",
@@ -36783,6 +36824,11 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
             }
             // "Whenever High Perfect Morcant or another Elf you control
             // enters": a legendary source by name (CR 201.5).
+            // "this creature or a commander you control" (Ironsoul
+            // Enforcer).
+            if f.status.commander.is_some() {
+                return format!("{} or a {p}", this_ref(ctx.card));
+            }
             format!("{} or another {p}", this_ref(ctx.card))
         }
     }
@@ -39242,6 +39288,33 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     crate::ast::CountExpr::SourcePower => format!("{}'s power", this_ref(ctx.card)),
                     _ => count_phrase(&count.expr, ctx.card, false),
                 }
+            )
+        }
+        // "Each other creature you control enters with a number of
+        // additional +1/+1 counters on it equal to Arwen's toughness."
+        // (Arwen, Weaver of Hope).
+        (
+            Replaces::OthersEnter { what, each: true },
+            Outcome::EnterWithCounters {
+                kind,
+                n: Num::Count(i),
+            },
+        ) if ctx.card.counts.get(usize::from(*i)).is_some_and(|c| {
+            matches!(
+                c.expr,
+                crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
+            )
+        }) =>
+        {
+            let stat = match ctx.card.counts[usize::from(*i)].expr {
+                crate::ast::CountExpr::SourcePower => "power",
+                _ => "toughness",
+            };
+            format!(
+                "Each {} enters with a number of additional {} counters on it equal to {}'s {stat}.",
+                controller_first(what, filter_phrase(what, ctx.card, false)),
+                counter_name(*kind),
+                this_ref(ctx.card)
             )
         }
         (Replaces::OthersEnter { what, each }, Outcome::EnterWithCounters { kind, n }) => {
@@ -43020,6 +43093,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }
             }
         }
+        StaticCond::Seat(c) => c.text()[0].to_string(),
         StaticCond::APlayerMoreThanEach(w) => crate::format::a_player_more_than_each(*w),
         StaticCond::MoreThanEach(w) => match w {
             antikythera_core::card::MoreWhat::Creatures => {
@@ -47619,6 +47693,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             and_abilities,
             target,
         } => {
+            // "Spells you cast but don't own cost {1} less to cast." (Gonti,
+            // Canny Acquisitor).
+            if filter.status.not_own && filter.or.is_none() && *whose == Who::You {
+                let mut owned = a.clone();
+                if let Ability::CostChange { filter, .. } = &mut owned {
+                    filter.status.not_own = false;
+                }
+                return ability_text_raw(card, &owned, lookup).sub_n(
+                    "pells you cast ",
+                    "pells you cast but don't own ",
+                    1,
+                );
+            }
             // "During your turn, spells your opponents cast cost {1} more to
             // cast and abilities your opponents activate cost {1} more to
             // activate unless they're mana abilities." (Tithe Taker).
@@ -51657,7 +51744,14 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .filter(|r| r.is_for(card, lookup))
             .and_then(|r| r.oracle.take())
     });
-    around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)))
+    let text = around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)));
+    crate::printed::reword(&card.name, crate::wording::apply(&card.wordings, text))
+}
+
+/// [`oracle_text`] before the card's own wordings (`printed::ROWS`) are
+/// put in.
+pub fn plain_text(card: &Card, lookup: &dyn Lookup) -> String {
+    around_picks(oracle_text_fresh(card, lookup))
 }
 
 /// Sentences printed otherwise beside a choice of cards by another player

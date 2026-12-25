@@ -1,0 +1,7 @@
+card "Long-Range Sensor" {
+  oracle_id 358297cd-4a9f-48e2-aaa5-131b0849f8dc
+  cost {2}{R}
+  type Artifact
+  triggered whenever you attack a player: put 1 charge counter on this
+  activated {1}, remove 2 charge counters from this, sorcery: discover 4
+}

@@ -2078,6 +2078,10 @@ pub struct GameState {
     /// player this turn ("each player this creature attacked this turn",
     /// Angel of Destiny; `Recipient::PlayersSourceAttacked`).
     pub player_attackers_this_turn: Vec<(ObjId, PlayerId)>,
+    /// Where the attacks of the latest declaration begin in
+    /// `player_attackers_this_turn` ("the number of players you attacked
+    /// this combat").
+    pub combat_attacks_from: usize,
     /// The creatures each player attacked with during their last turn
     /// ("if it attacked during your last turn").
     pub attacked_last_turn: Vec<(PlayerId, ObjId)>,
@@ -2658,6 +2662,9 @@ pub struct GameState {
     /// "as though none of its loyalty abilities have been activated this
     /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
     pub loyalty_again: Vec<ObjId>,
+    /// Planeswalkers whose own loyalty abilities may be activated twice
+    /// this turn rather than only once (Kaito, Dancing Shadow), each once.
+    pub loyalty_twice_walkers: Vec<ObjId>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,
@@ -2904,8 +2911,9 @@ pub struct GameState {
     /// priority while it stays exiled (a card leaving exile is a new
     /// object, CR 400.7, and its entries are dropped as others are added).
     pub exile_abilities: Vec<(ObjId, crate::card::AbilityId)>,
-    /// Battlefield permanents with a static ability granting abilities,
-    /// plus grants made this turn by effects: while nonzero, any permanent
+    /// Battlefield permanents, emblems and cards in graveyards whose static
+    /// abilities work there with a static ability granting abilities, plus
+    /// grants made this turn by effects: while nonzero, any permanent
     /// may have activated or triggered abilities its definition lacks.
     pub grant_sources: u32,
     /// Of `grant_sources`, those whose grant could be a triggered ability
@@ -6285,6 +6293,12 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // A spell Feather, the Redeemed is to exile, cast with
+            // flashback: which effect exiles it is asked as it resolves
+            // (CR 616.1).
+            || (!self.exile_then_on_resolve.is_empty()
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             || self.dredge_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
@@ -8057,9 +8071,9 @@ impl GameState {
         })
     }
 
-    /// `has_activated_ability` for mana abilities only (`mana`), for
-    /// activated abilities that aren't mana abilities only (`nonmana`), or
-    /// both.
+    /// For `mana`, whether it has a mana ability, activated or triggered
+    /// (CR 605.1); for `nonmana`, an activated ability that isn't a mana
+    /// ability; for both, any activated ability.
     #[cold]
     #[inline(never)]
     fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
@@ -8091,6 +8105,9 @@ impl GameState {
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => mana,
+                // A triggered mana ability (CR 605.1b; Zhur-Taa Ancient) is
+                // a mana ability, but not an activated one.
+                AbilityDef::ManaTrigger { .. } => mana && !nonmana,
                 _ => false,
             })
     }
@@ -9447,6 +9464,9 @@ impl GameState {
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
         // "attacks the player with the most life or tied for most life".
+        if let crate::card::StaticCondition::Seat(c) = cond {
+            return self.seat_cond(*c, you, source, trigger_obj);
+        }
         if *cond == crate::card::StaticCondition::DefenderMostLife {
             let defender = trigger_obj.and_then(|t| {
                 self.combat
@@ -10319,6 +10339,7 @@ impl GameState {
                 self.players_in_game()
                     .all(|p| p == you || self.more_count(*what, p) < mine)
             }
+            C::Seat(c) => self.seat_cond(*c, you, source, None),
             C::APlayerMoreThanEach(what) => self.players_in_game().any(|q| {
                 let theirs = self.more_count(*what, q);
                 self.players_in_game()
@@ -12328,15 +12349,22 @@ impl GameState {
                                 || c.colors.count() == 0)
                                 && (quals & crate::card::STACK_FROM_NONCREATURE == 0
                                     || !c.is_creature())
+                                // A permanent (CR 109.2), as it is or last
+                                // existed: not a card cycled from a hand.
                                 && (quals & crate::card::STACK_FROM_PERMANENT == 0
-                                    || [
-                                        CardType::Artifact,
-                                        CardType::Creature,
-                                        CardType::Enchantment,
-                                        CardType::Land,
-                                    ]
-                                    .iter()
-                                    .any(|t| c.types.contains(*t)))
+                                    || self
+                                        .objects
+                                        .get(sa.source)
+                                        .or_else(|| self.lki.get(&sa.source).map(|l| &l.object))
+                                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                                        && [
+                                            CardType::Artifact,
+                                            CardType::Creature,
+                                            CardType::Enchantment,
+                                            CardType::Land,
+                                        ]
+                                        .iter()
+                                        .any(|t| c.types.contains(*t)))
                         });
                     }
                     return kind_ok

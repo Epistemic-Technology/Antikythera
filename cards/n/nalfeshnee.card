@@ -1,0 +1,13 @@
+card "Nalfeshnee" {
+  oracle_id 97a85a3e-258e-49b7-8ebe-7efee808da7a
+  cost {5}{R}
+  type Creature — Beast Demon
+  pt 4/6
+  wording the copy of a permanent spell
+  keywords flying
+  triggered whenever you cast spell from exile: copy it new targets with exceptions
+  except {
+    keywords haste
+    triggered at beginning of the end step: sacrifice this
+  }
+}

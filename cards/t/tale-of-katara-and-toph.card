@@ -1,0 +1,7 @@
+card "Tale of Katara and Toph" {
+  oracle_id 7c376ea9-d50a-4cc3-ae40-7bac3a926f20
+  cost {2}{G}
+  type Enchantment
+  wording tapped for the first time
+  static creature you control: has ability { triggered whenever this becomes tapped during your turn if first time tapped this turn: put 1 +1/+1 counter on it }
+}

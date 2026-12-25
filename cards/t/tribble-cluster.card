@@ -1,0 +1,8 @@
+card "Tribble Cluster" {
+  oracle_id 1c1caf0f-9ee8-4eaa-b8e7-309ba9be9282
+  cost {2}{W}
+  type Creature — Tribble
+  pt 1/1
+  triggered at beginning of your combat: put 1 +1/+1 counter on this
+  triggered when this dies: create count where power "1/1 white Tribble creature that can't block"
+}

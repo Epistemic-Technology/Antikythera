@@ -1,0 +1,8 @@
+card "Ordruun Mentor" {
+  oracle_id 56c8b610-0753-45ce-b1cc-6a5e58538286
+  cost {2}{R/W}
+  type Creature — Minotaur Soldier
+  pt 3/2
+  mentor
+  triggered whenever you attack a player: target creature that's attacking one of your opponents procedure first strike attacking that player
+}

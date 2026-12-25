@@ -1,0 +1,8 @@
+card "Shredder, Shadow Master" {
+  oracle_id ee82947d-1cf0-4c53-84d4-81f81c6201ee
+  cost {3}{B}{B}
+  type Legendary Creature — Human Ninja
+  pt 5/5
+  triggered whenever this attacks a player: procedure copies attack each other opponent
+  triggered whenever this deals combat damage to a player: that player loses half life
+}

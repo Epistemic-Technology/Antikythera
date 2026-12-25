@@ -1,0 +1,8 @@
+card "Tobias, Doomed Conqueror" {
+  oracle_id e4544369-910a-41b4-b835-eee341bb48c6
+  cost {2}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 3/2
+  keywords flash
+  triggered when this dies: create count foreach nontoken creature you control died this turn "2/2 black Zombie creature"
+}

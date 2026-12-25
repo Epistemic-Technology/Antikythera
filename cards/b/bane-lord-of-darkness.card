@@ -1,0 +1,9 @@
+card "Bane, Lord of Darkness" {
+  oracle_id ca507eea-1b04-4488-813e-ca970640e227
+  cost {1}{W}{U}{B}
+  type Legendary Creature — God
+  pt 5/2
+  wording equal or lesser toughness
+  static as long as life at most half starting, this: has indestructible
+  triggered whenever another nontoken creature you control dies: target opponent may have you draw 1 card; if they don't, you may put creature card with toughness at most count equal toughness of that creature from hand onto battlefield
+}

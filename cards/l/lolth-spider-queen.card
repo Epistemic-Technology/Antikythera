@@ -1,0 +1,12 @@
+card "Lolth, Spider Queen" {
+  oracle_id 7a8edf45-206e-4d0e-bd69-06f1ca70d17c
+  cost {3}{B}{B}
+  type Legendary Planeswalker — Lolth
+  loyalty 4
+  wording you draw and you lose
+  wording lost less than that
+  triggered whenever creature you control dies: put 1 loyalty counter on this
+  loyalty 0: you draw 1 card and you lose 1 life
+  loyalty -3: create 2 "2/1 black Spider creature with reach and menace"
+  loyalty -8: emblem "Lolth, Spider Queen emblem"
+}

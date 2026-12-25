@@ -1,0 +1,5 @@
+token "Walker" {
+  type Creature — Zombie
+  pt 2/2
+  color black
+}

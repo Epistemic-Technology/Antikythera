@@ -1,0 +1,8 @@
+card "Mirkwood Trapper" {
+  oracle_id debbbdb2-2fa8-413f-b394-977212915c65
+  cost {1}{G}{U}
+  type Creature — Elf Scout
+  pt 1/4
+  triggered whenever a player attacks you: target attacking creature gets -2/-0 until end of turn
+  triggered whenever a player attacks if not attacking you: procedure that player boosts an attacker
+}

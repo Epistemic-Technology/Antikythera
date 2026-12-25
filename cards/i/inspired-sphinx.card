@@ -1,0 +1,9 @@
+card "Inspired Sphinx" {
+  oracle_id 61cceb14-9568-4a5e-9b56-07afa6407df2
+  cost {5}{U}{U}
+  type Creature — Sphinx
+  pt 5/5
+  keywords flying
+  triggered when this enters: draw count equal opponents you have cards
+  activated {3}{U}: create 1 "1/1 colorless Thopter artifact creature with flying"
+}

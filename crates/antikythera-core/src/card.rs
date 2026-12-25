@@ -29,8 +29,10 @@ pub use costs::{
 
 mod nested;
 mod procedures;
+mod seats;
 pub use nested::Held;
 pub use procedures::Procedure;
+pub use seats::{SeatCond, SeatCount, SeatTrigger};
 
 mod analysis;
 pub use analysis::{EffectFacts, PoolCaps};
@@ -4275,6 +4277,8 @@ pub enum CountExpr {
     /// Opponents you're attacking: those a creature you control is
     /// attacking (CR 506.2).
     OpponentsAttacked,
+    /// A count of players, or about commanders (`SeatCount`).
+    Seat(SeatCount),
     /// Converge: the number of colors of mana spent to cast the source
     /// (CR 601.2h).
     SpentColors,
@@ -5133,6 +5137,7 @@ impl CountExpr {
             | CountExpr::OtherInstantSorceryCast { .. }
             | CountExpr::InstantSorceryCastThisTurn
             | CountExpr::OpponentsAttacked
+            | CountExpr::Seat(_)
             | CountExpr::SpentColors
             | CountExpr::Convoked
             | CountExpr::KeywordsAmong(..)
@@ -14738,6 +14743,13 @@ pub enum TriggerSpec {
     /// player attacked. The player attacked (the first, without `each`) is
     /// the triggering player.
     PlayersAttacked { whose: Who, each: bool },
+    /// A player attacks, or is attacked (`SeatTrigger`).
+    Seat(SeatTrigger),
+    /// "Whenever a creature you control attacks a player" (CR 508.3a): not
+    /// a planeswalker or battle. That player is the triggering player.
+    /// `richer`: "attacks a player who has more life than you" (Namor,
+    /// Atlantean King).
+    AttacksPlayer { what: TriggerObj, richer: bool },
     /// "Whenever an opponent attacks a planeswalker you control with one
     /// or more creatures" (Oath of Kaya; CR 508.1): once for each of the
     /// controller's planeswalkers an opponent's creatures attack in one
@@ -15536,6 +15548,8 @@ impl TriggerSpec {
             | TriggerSpec::AttacksWithFilter { .. }
             | TriggerSpec::AttacksWithOthers { .. }
             | TriggerSpec::PlayersAttacked { .. }
+            | TriggerSpec::Seat(_)
+            | TriggerSpec::AttacksPlayer { .. }
             | TriggerSpec::OpponentAttacksYourPlaneswalker
             | TriggerSpec::OpponentAttacksYourPlaneswalkers
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,

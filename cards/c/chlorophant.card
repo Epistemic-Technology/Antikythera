@@ -1,0 +1,9 @@
+card "Chlorophant" {
+  oracle_id ad80d9a8-187f-4ecf-94be-e23ac3a57179
+  cost {G}{G}{G}
+  type Creature — Elemental
+  pt 1/1
+  wording another counter
+  triggered at beginning of your upkeep: you may put 1 +1/+1 counter on this
+  label "Threshold" static as long as threshold, this: has ability { triggered at beginning of your upkeep: you may put 1 +1/+1 counter on this }
+}

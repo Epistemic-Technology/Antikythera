@@ -1,0 +1,9 @@
+card "Pack Attack" {
+  oracle_id 84b385cd-9dfd-4513-af3c-20fc1cc8fea0
+  cost {2}{R}
+  type Instant
+  spell {
+    each attacking creature gets +1/+0 count where players being attacked until end of turn
+    draw 1 card
+  }
+}

@@ -1,0 +1,6 @@
+card "Worldly Tutor" {
+  oracle_id e8863518-0bfa-49c3-8c6e-6c9116a81051
+  cost {G}
+  type Instant
+  spell: search creature card reveal to top that card
+}

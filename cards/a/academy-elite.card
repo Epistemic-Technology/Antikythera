@@ -1,0 +1,8 @@
+card "Academy Elite" {
+  oracle_id ba6c3c72-c014-45c6-a0b4-59eb9a65303e
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 0/0
+  enters with count equal all graveyards instant or sorcery +1/+1 counters
+  activated {2}{U}, remove 1 +1/+1 counter from this: draw 1 card, then discard 1 card
+}

@@ -1,0 +1,304 @@
+# Cards whose Oracle text joins into one sentence what the card language says
+# in several (group g11).
+
+# CR 608.2c, 707.10: each copy is made only if its own condition holds.
+scenario "Banish into Fable is copied once for an artifact and once for an enchantment" {
+  battlefield A: 3 "Plains", 3 "Island", "Ornithopter", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  hand A: "Banish into Fable"
+  turn 1 A: cast "Banish into Fable" targeting "Hill Giant"
+  target A: "Serra Angel"
+  target A: "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Knight"
+  assert battlefield B count 0
+}
+scenario "Banish into Fable without an artifact or enchantment isn't copied" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Banish into Fable"
+  turn 1 A: cast "Banish into Fable" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Knight"
+  assert battlefield B contains "Serra Angel"
+}
+scenario "Winds of Abandon gives a basic land for the exiled creature" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  library B: "Shock", "Mountain"
+  hand A: "Winds of Abandon"
+  turn 1 A: cast "Winds of Abandon" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert tapped B "Mountain"
+}
+scenario "Winds of Abandon overloaded exiles only creatures you don't control" {
+  battlefield A: 6 "Plains", "Serra Angel"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  library B: "Mountain", "Forest", "Shock"
+  hand A: "Winds of Abandon"
+  turn 1 A: cast "Winds of Abandon" overloaded
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert exile B count 2
+  assert battlefield B contains "Mountain"
+  assert battlefield B contains "Forest"
+}
+scenario "Alibou deals damage and scries for each tapped artifact" {
+  battlefield A: "Alibou, Ancient Witness", "Ornithopter", "Bronze Sable"
+  library A: "Forest", "Island", "Swamp", "Mountain", "Plains"
+  turn 1 A: attack "Alibou, Ancient Witness", "Bronze Sable"
+  turn 1 declare_attackers A: trigger "Alibou, Ancient Witness" targeting player B
+  turn 1 declare_attackers A: scry "Forest", "Island"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  run_to turn 3 precombat_main
+  assert hand A contains "Swamp"
+}
+# CR 603.7: the delayed trigger returns it at the controller's next upkeep.
+scenario "Breathkeeper Seraph's pair returns at your next upkeep" {
+  battlefield A: "Breathkeeper Seraph", 3 "Mountain", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 3 draw
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Cataclysm leaves one permanent of each kind chosen" {
+  battlefield A: 4 "Plains", "Serra Angel"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Ornithopter", 2 "Forest", "Glorious Anthem"
+  hand A: "Cataclysm"
+  turn 1 A: cast "Cataclysm"
+  turn 1 precombat_main B: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains 1 "Forest"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Glorious Anthem"
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "Chaos Warp's owner puts a revealed permanent card onto the battlefield" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  library B: "Hill Giant", "Hill Giant"
+  hand A: "Chaos Warp"
+  turn 1 A: cast "Chaos Warp" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains 1 "Hill Giant"
+  assert library B count 2
+}
+scenario "Chaos Warp leaves a revealed nonpermanent card in the library" {
+  battlefield A: 3 "Mountain", "Soldier"
+  battlefield B: "Forest"
+  library A: "Shock", "Shock"
+  hand A: "Chaos Warp"
+  turn 1 A: cast "Chaos Warp" targeting "Soldier"
+  run_to turn 1 end
+  assert library A count 2
+  assert battlefield A count 3
+}
+scenario "Corpse Harvester finds a Zombie and a Swamp" {
+  battlefield A: "Corpse Harvester", 2 "Swamp", "Grizzly Bears"
+  library A: "Shock", "Walking Corpse", "Swamp"
+  turn 1 A: activate "Corpse Harvester" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Walking Corpse"
+  assert hand A contains "Swamp"
+  assert library A count 1
+}
+scenario "Curse of Clinging Webs gives its controller the Spider" {
+  battlefield A: 3 "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock", "Curse of Clinging Webs"
+  turn 1 A: cast "Curse of Clinging Webs" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Spider"
+}
+scenario "Dream Fighter and the creature it blocks phase out" {
+  battlefield A: "Dream Fighter"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Dream Fighter"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Dream Fighter"
+  assert battlefield B lacks "Hill Giant"
+  assert life A 20
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Dream Fighter"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Edea returns a stolen creature to its owner and draws" {
+  battlefield A: "Edea, Possessed Sorceress", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 begin_combat A: trigger "Edea, Possessed Sorceress" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield B contains "Hill Giant"
+  assert hand A count 1
+}
+scenario "Felothar draws by toughness and discards by power" {
+  battlefield A: "Felothar the Steadfast", 3 "Forest", "Hill Giant", "Wall of Wood"
+  library A: "Island", "Island", "Island", "Shock"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Felothar the Steadfast" sacrificing "Wall of Wood"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 3
+}
+scenario "From the Ashes swaps nonbasic lands for basics" {
+  battlefield A: 4 "Mountain", "Krosan Verge"
+  battlefield B: "Krosan Verge", "Forest"
+  library A: "Plains"
+  library B: "Shock", "Island"
+  hand A: "From the Ashes"
+  turn 1 A: cast "From the Ashes"
+  turn 1 A: decline "From the Ashes"
+  run_to turn 1 end
+  assert graveyard A contains "Krosan Verge"
+  assert graveyard B contains "Krosan Verge"
+  assert battlefield B contains "Island"
+  assert battlefield A lacks "Plains"
+}
+scenario "Hired Giant gives the other player a land" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hired Giant"
+  library B: "Shock", "Forest"
+  turn 1 A: cast "Hired Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Forest"
+  assert untapped "Forest"
+  assert battlefield A count 5
+}
+scenario "Noble Benefactor gives each player a card" {
+  battlefield A: "Noble Benefactor", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Serra Angel"
+  library B: "Hill Giant"
+  turn 1 A: cast "Shock" targeting "Noble Benefactor"
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+  assert hand B contains "Hill Giant"
+}
+scenario "Intuition gives the card the opponent chooses" {
+  battlefield A: 3 "Island"
+  library A: "Shock", "Serra Angel", "Hill Giant", "Forest"
+  hand A: "Intuition"
+  turn 1 A: cast "Intuition" targeting player B
+  turn 1 precombat_main A: choose "Shock"
+  turn 1 precombat_main A: choose "Serra Angel"
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main B: choose "Shock"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+scenario "Kirtar's Wrath with threshold leaves two Spirits" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  graveyard A: 7 "Shock"
+  hand A: "Kirtar's Wrath"
+  turn 1 A: cast "Kirtar's Wrath"
+  turn 1 B: activate "Drudge Skeletons"
+  run_to turn 1 end
+  assert graveyard B contains "Drudge Skeletons"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Spirit"
+}
+scenario "Kirtar's Wrath without threshold only destroys" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  hand A: "Kirtar's Wrath"
+  turn 1 A: cast "Kirtar's Wrath"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A count 6
+}
+scenario "Krosan Verge fetches a Forest and a Plains tapped" {
+  battlefield A: "Krosan Verge", 2 "Island"
+  library A: "Shock", "Forest", "Plains"
+  turn 1 A: activate "Krosan Verge"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert tapped "Plains"
+  assert graveyard A contains "Krosan Verge"
+}
+scenario "Malignant Growth draws and burns by its counters" {
+  battlefield A: "Malignant Growth" with 1 growth, 2 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand B count 2
+  assert life B 19
+  assert life A 20
+}
+scenario "Zoological Study returns a milled creature card" {
+  battlefield A: 3 "Forest"
+  library A: "Shock", "Hill Giant", "Island", "Island", "Island", "Island"
+  hand A: "Monster Manual // Zoological Study"
+  turn 1 A: cast "Zoological Study"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert graveyard A count 4
+  assert exile A contains "Monster Manual"
+}
+scenario "Octopus Umbra makes an 8/8 that taps a creature" {
+  battlefield A: "Grizzly Bears", "Octopus Umbra" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert life B 12
+}
+scenario "Persistent Constrictor drains and shrinks at the opponent's upkeep" {
+  battlefield A: "Persistent Constrictor"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 upkeep A: trigger "Persistent Constrictor" targeting "Hill Giant"
+  run_to turn 2 draw
+  assert life B 19
+  assert counters "Hill Giant" -1/-1 1
+}
+scenario "RMS Titanic sinks into Treasures" {
+  battlefield A: "RMS Titanic", "Hill Giant"
+  turn 1 A: activate "RMS Titanic"
+  turn 1 A: attack "RMS Titanic"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard A contains "RMS Titanic"
+  assert battlefield A contains 7 "Treasure"
+}
+scenario "Relic of Sauron pays for black and red" {
+  battlefield A: "Relic of Sauron"
+  hand A: "Terminate"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Terminate" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Rev exiles the top card, castable but not playable as a land" {
+  battlefield A: "Rev, Tithe Extractor", 2 "Mountain"
+  library B: "Shock", "Forest"
+  turn 1 A: attack "Rev, Tithe Extractor"
+  turn 1 declare_attackers A: trigger "Rev, Tithe Extractor" targeting "Rev, Tithe Extractor"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+  assert life B 15
+  assert graveyard B contains "Shock"
+}

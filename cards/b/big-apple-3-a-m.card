@@ -1,0 +1,8 @@
+card "Big Apple, 3 a.m." {
+  oracle_id dd01ef1f-f6be-498f-82e0-dc04833e685f
+  type Land
+  enters tapped
+  as it enters choose color
+  mana chosen
+  activated {5}, {T}: create count each opponents you have "1/1 black Rat creature"
+}

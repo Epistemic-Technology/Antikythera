@@ -14,6 +14,7 @@ mod mutate;
 mod objects;
 mod replace;
 mod sba;
+mod seats;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
@@ -683,6 +684,7 @@ impl GameState {
             attackers_this_turn: Vec::new(),
             battle_attackers_this_turn: Vec::new(),
             player_attackers_this_turn: Vec::new(),
+            combat_attacks_from: 0,
             attacked_last_turn: Vec::new(),
             blockers_this_turn: Vec::new(),
             blocks_this_turn: Vec::new(),
@@ -879,6 +881,7 @@ impl GameState {
             loyalty_any_time: Vec::new(),
             loyalty_twice: Vec::new(),
             loyalty_again: Vec::new(),
+            loyalty_twice_walkers: Vec::new(),
             replacement_sources: 0,
             drawn_before_draw_step: 0,
             set_up_in_first_draw: false,
@@ -5700,6 +5703,7 @@ impl GameState {
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
         self.loyalty_again.clear();
+        self.loyalty_twice_walkers.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         self.granted_embalm.clear();
@@ -5780,6 +5784,7 @@ impl GameState {
             self.cbump();
         }
         self.player_attackers_this_turn.clear();
+        self.combat_attacks_from = 0;
     }
 
     /// The step after the current one: the next in the turn's order,

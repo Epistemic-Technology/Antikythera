@@ -1,0 +1,10 @@
+card "Petradon" {
+  oracle_id ef2e711f-7362-4eed-8f91-f3d653e7f434
+  cost {6}{R}{R}
+  type Creature — Nightmare Beast
+  pt 5/6
+  wording their owners'
+  triggered when this enters: exile 2 target land
+  triggered when this leaves the battlefield: return exiled cards to battlefield
+  activated {R}: this gets +1/+0 until end of turn
+}

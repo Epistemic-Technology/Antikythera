@@ -630,6 +630,8 @@ pub enum StaticCond {
     MoreThanEach(antikythera_core::card::MoreWhat),
     /// `a player has more cards in hand than each other player` (Sokenzan
     /// Renegade).
+    /// Its words are in the table `SeatCond`.
+    Seat(antikythera_core::card::SeatCond),
     APlayerMoreThanEach(antikythera_core::card::MoreWhat),
     /// `this is only creature card in your graveyard`: "this card is the
     /// only creature card in your graveyard" (Nether Spirit, a trigger
