@@ -988,6 +988,7 @@ impl GameState {
             effect_controller: None,
             life_source: None,
             lifelink_batch: None,
+            wither_batch: Vec::new(),
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
