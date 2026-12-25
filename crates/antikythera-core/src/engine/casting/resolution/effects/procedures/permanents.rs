@@ -631,17 +631,19 @@ impl GameState {
     }
 
     pub(super) fn destroy_all(&mut self, ids: &[ObjId]) {
-        let together = self.begin_together(ids.len());
-        for id in ids {
-            self.destroy(*id);
-        }
-        self.end_together(together);
+        self.destroy_together(ids.iter().copied(), true);
     }
 
-    pub(super) fn sacrifice_all(&mut self, ids: &[ObjId]) {
+    /// `ids` are sacrificed at once, those that can be before any leaves.
+    pub(in crate::engine::casting) fn sacrifice_all(&mut self, ids: &[ObjId]) {
+        let ids: Vec<ObjId> = ids
+            .iter()
+            .copied()
+            .filter(|id| self.can_be_sacrificed(*id))
+            .collect();
         let together = self.begin_together(ids.len());
         for id in ids {
-            self.sacrifice(*id);
+            self.sacrifice(id);
         }
         self.end_together(together);
     }

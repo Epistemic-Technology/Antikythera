@@ -113,6 +113,15 @@ impl Target {
         Target::Object(ObjId::default())
     }
 
+    /// The object, if it isn't a player.
+    #[must_use]
+    pub fn object(&self) -> Option<ObjId> {
+        match *self {
+            Target::Object(id) => Some(id),
+            Target::Player(_) => None,
+        }
+    }
+
     /// Whether this is a declined target's placeholder.
     #[must_use]
     pub fn is_none(self) -> bool {

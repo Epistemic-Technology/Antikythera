@@ -4752,26 +4752,61 @@ impl GameState {
     }
 
     pub(super) fn destroy_with(&mut self, id: ObjId, regenerate: bool) {
-        self.destroy_inner(id, regenerate, false);
+        if self.can_be_destroyed(id) {
+            self.destroy_judged(id, regenerate, false);
+        }
+    }
+
+    /// Destroy permanents all at once ("Destroy all creatures"): which of
+    /// them can be, and what replaces the destruction of each, is judged on
+    /// the battlefield as it is before any leaves. One that another of them
+    /// makes indestructible stays ("only Knight Exemplar is destroyed", its
+    /// ruling), and one enchanted by an Aura with umbra armor that would be
+    /// destroyed too is saved (Hyena Umbra's ruling).
+    pub(super) fn destroy_together(
+        &mut self,
+        ids: impl IntoIterator<Item = ObjId>,
+        regenerate: bool,
+    ) {
+        let mut ids: SmallVec<[ObjId; 8]> = ids
+            .into_iter()
+            .filter(|id| self.is_in(*id, Zone::Battlefield) && self.can_be_destroyed(*id))
+            .collect();
+        // Those another permanent's replacement effect saves go first,
+        // while it is still there.
+        if ids.len() > 1 && self.replacement_sources > 0 {
+            ids.sort_by_cached_key(|id| {
+                !self.destruction_replaced_by_another(*id, regenerate, false)
+            });
+        }
+        let together = self.begin_together(ids.len());
+        for id in ids {
+            // An Aura may have gone in place of what it enchanted.
+            if self.is_in(id, Zone::Battlefield) {
+                self.destroy_judged(id, regenerate, false);
+            }
+        }
+        self.end_together(together);
+    }
+
+    /// CR 702.12b: an indestructible permanent can't be destroyed, so
+    /// there is no destruction for a regeneration shield or another
+    /// replacement to replace (the shield stays unused).
+    pub(super) fn can_be_destroyed(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| !c.has(Keyword::Indestructible))
     }
 
     /// Destroy a permanent by a state-based action (CR 704.5g, 704.5h):
     /// not "as the result of an effect", so shield counters don't apply
-    /// (CR 122.1c).
+    /// (CR 122.1c). The caller has judged that it can be destroyed.
     pub(super) fn destroy_by_rule(&mut self, id: ObjId) {
-        self.destroy_inner(id, true, true);
+        self.destroy_judged(id, true, true);
     }
 
-    fn destroy_inner(&mut self, id: ObjId, regenerate: bool, by_rule: bool) {
-        // CR 702.12b: an indestructible permanent can't be destroyed, so
-        // there is no destruction for a regeneration shield or another
-        // replacement to replace (the shield stays unused).
-        if self
-            .characteristics(id)
-            .is_none_or(|c| c.has(Keyword::Indestructible))
-        {
-            return;
-        }
+    /// Destroy a permanent that `can_be_destroyed`, judged before any
+    /// destroyed with it left (it may be indestructible only since).
+    fn destroy_judged(&mut self, id: ObjId, regenerate: bool, by_rule: bool) {
         // "That creature can't be regenerated this turn".
         let regenerate = regenerate && (self.no_regen.is_empty() || !self.no_regen.contains(&id));
         self.propose(Proposed::Destroy {
@@ -4962,9 +4997,6 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return;
         };
-        if c.has(Keyword::Indestructible) {
-            return;
-        }
         let def = c.def;
         // "If a noncreature permanent under your control was destroyed
         // this turn by a spell or ability an opponent controlled" (Cobra
