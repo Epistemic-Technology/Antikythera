@@ -1,0 +1,34 @@
+# "You may reveal a creature card from among them and put it into your hand":
+# every player sees the card (CR 701.20a).
+scenario "Boromir reveals the card he takes to the opponent" {
+  battlefield A: "Boromir, Gondor's Hope"
+  library A: "Grizzly Bears", "Ornithopter", "Hill Giant", "Shock", "Forest", "Mountain"
+  turn 1 A: attack "Boromir, Gondor's Hope"
+  turn 1 declare_attackers A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert known B "Ornithopter"
+}
+
+scenario "Adventurous Impulse reveals the card it takes to the opponent" {
+  battlefield A: "Forest"
+  hand A: "Adventurous Impulse"
+  library A: "Shock", "Grizzly Bears", "Lightning Bolt"
+  turn 1 A: cast "Adventurous Impulse"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert known B "Grizzly Bears"
+}
+
+# The cards only looked at stay hidden from the opponent.
+scenario "Adventurous Impulse doesn't show the opponent the other cards" {
+  battlefield A: "Forest"
+  hand A: "Adventurous Impulse"
+  library A: "Shock", "Grizzly Bears", "Lightning Bolt"
+  turn 1 A: cast "Adventurous Impulse"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert unknown B "Shock"
+  assert unknown B "Lightning Bolt"
+}

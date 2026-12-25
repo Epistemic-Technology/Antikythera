@@ -4824,6 +4824,20 @@ pub struct DigField {
     pub haste: bool,
 }
 
+/// `Effect::Dig::reveal`: which of the cards every player is shown (CR
+/// 701.20a).
+#[derive(Copy, Clone, Default, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DigReveal {
+    /// "Look at the top four cards ... Put one of them into your hand".
+    #[default]
+    None,
+    /// "You may reveal a creature card from among them and put it into
+    /// your hand": those taken.
+    Taken,
+    /// "Reveal the top four cards of your library."
+    All,
+}
+
 /// `Effect::Dig::per`: the take is at most one card for each card type or
 /// color, the player saying which one a card of several stands for.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -9279,6 +9293,9 @@ pub enum Effect {
         /// place for all the cards taken (its ruling).
         #[serde(default)]
         onto_or_hand: bool,
+        /// Which cards every player is shown.
+        #[serde(default)]
+        reveal: DigReveal,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
