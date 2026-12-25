@@ -743,6 +743,7 @@ impl GameState {
             harmonized: Vec::new(),
             conspire_taps: Vec::new(),
             exerted: Vec::new(),
+            stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
             bottomed: Vec::new(),
@@ -894,6 +895,7 @@ impl GameState {
             control_sources: 0,
             control_effects: 0,
             entered_under: Vec::new(),
+            cast_by_other: Vec::new(),
             spell_colors: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
@@ -5065,6 +5067,31 @@ impl GameState {
         })
     }
 
+    /// Marks the permanents in `list` that stay tapped in `active`'s untap
+    /// step, beginning now; those that do so in another player's stay
+    /// listed, and untap in this one.
+    fn mark_staying_tapped(
+        &mut self,
+        list: Vec<(ObjId, PlayerId)>,
+        active: PlayerId,
+    ) -> Vec<(ObjId, PlayerId)> {
+        let mut later = Vec::new();
+        for (id, p) in list {
+            let Some(o) = self.objects.get_mut(id) else {
+                continue;
+            };
+            if p == active {
+                o.marks |= crate::state::OBJ_SKIP_UNTAP;
+            } else {
+                if o.controller == active {
+                    o.marks &= !crate::state::OBJ_SKIP_UNTAP;
+                }
+                later.push((id, p));
+            }
+        }
+        later
+    }
+
     /// CR 502.1, 502.3: the active player's permanents phase (CR 702.26a),
     /// then untap, all at once: what keeps a permanent from untapping is
     /// judged before any untaps ("for as long as this creature remains
@@ -5072,20 +5099,14 @@ impl GameState {
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // CR 701.43a: an exerted permanent stays tapped through the untap
         // step of the player who exerted it, not another controller's.
+        // So for "doesn't untap during your next untap step".
         if !self.exerted.is_empty() {
-            for (id, p) in std::mem::take(&mut self.exerted) {
-                let Some(o) = self.objects.get_mut(id) else {
-                    continue;
-                };
-                if p == active {
-                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
-                } else {
-                    if o.controller == active {
-                        o.marks &= !crate::state::OBJ_SKIP_UNTAP;
-                    }
-                    self.exerted.push((id, p));
-                }
-            }
+            let list = std::mem::take(&mut self.exerted);
+            self.exerted = self.mark_staying_tapped(list, active);
+        }
+        if !self.stays_tapped.is_empty() {
+            let list = std::mem::take(&mut self.stays_tapped);
+            self.stays_tapped = self.mark_staying_tapped(list, active);
         }
         if !self.untap_locks.is_empty() {
             self.apply_untap_locks(active);
@@ -6382,6 +6403,14 @@ impl GameState {
                 let objects = &self.objects;
                 self.spent_mana
                     .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
+            }
+            if !self.cast_by_other.is_empty() {
+                let objects = &self.objects;
+                self.cast_by_other.retain(|(id, _)| {
+                    objects.get(*id).is_some_and(|o| {
+                        matches!(o.zone, Zone::Stack | Zone::Battlefield | Zone::PhasedOut)
+                    })
+                });
             }
             if !self.convoked.is_empty() {
                 let objects = &self.objects;

@@ -1,0 +1,6 @@
+card "Possibility Storm" {
+  oracle_id 8586169f-cb8c-4424-ba64-a7c1cc00680e
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever a player casts spell from their hand: that player procedure exiles it to cast its like
+}

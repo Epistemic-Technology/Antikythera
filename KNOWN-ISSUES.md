@@ -82,13 +82,6 @@ touch the most played cards come first.
   a target the spell's colour can't have (Doom Blade under Autumn's Veil or
   Display of Dominance, Murder at Karplusan Strider); and a required player
   target under Leyline of Sanctity (Searing Blaze).
-- **"Distribute ... among up to N targets" can't be activated with no
-  target.** Ajani, Sleeper Agent's −3 and Vivien, Arkbow Ranger's +1 are
-  offered with no creature to target, and the activation is reversed when
-  the counters can't be divided. With "up to", no targets is a legal choice
-  (CR 115.1b, 601.2d): the ability should go on the stack and its cost be
-  paid. Found by the legality check; scenarios/m5/compleated.scn has the
-  board.
 - **A static free cast is offered from the hand only, and not for split,
   Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
   Weftwalking.

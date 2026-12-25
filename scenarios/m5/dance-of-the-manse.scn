@@ -1,0 +1,44 @@
+# Dance of the Manse: each card within the mana value, and with X 6 or more
+# they enter as 4/4 creatures (its ruling; CR 614.12).
+
+scenario "Dance of the Manse: an enchantment card over X can't be chosen" {
+  battlefield A: 4 "Plains", "Island"
+  graveyard A: "Anointed Procession", "Bonesplitter"
+  hand A: "Dance of the Manse"
+  illegal turn 1 A: cast "Dance of the Manse" x 3 targeting "Anointed Procession"
+  run_to turn 1 begin_combat
+}
+
+scenario "Dance of the Manse: one within X can" {
+  battlefield A: 5 "Plains", "Island"
+  graveyard A: "Anointed Procession", "Bonesplitter"
+  hand A: "Dance of the Manse"
+  turn 1 A: cast "Dance of the Manse" x 4 targeting "Anointed Procession", "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Anointed Procession"
+  assert battlefield A contains "Bonesplitter"
+  assert is not "Anointed Procession" creature
+}
+
+scenario "Dance of the Manse: they enter as creatures" {
+  battlefield A: 7 "Plains", "Island", "Soul Warden"
+  graveyard A: "Bedlam", "Bonesplitter", "Ornithopter"
+  hand A: "Dance of the Manse"
+  turn 1 A: cast "Dance of the Manse" x 6 targeting "Bedlam", "Bonesplitter", "Ornithopter"
+  run_to turn 1 begin_combat
+  assert life A 23
+  assert pt "Ornithopter" 4 4
+  assert has "Ornithopter" flying
+}
+
+scenario "Dance of the Manse: what applies to creatures entering applies to them" {
+  battlefield A: 7 "Plains", "Island"
+  battlefield B: "Authority of the Consuls"
+  graveyard A: "Bedlam"
+  hand A: "Dance of the Manse"
+  turn 1 A: cast "Dance of the Manse" x 6 targeting "Bedlam"
+  run_to turn 1 begin_combat
+  assert tapped "Bedlam"
+  assert pt "Bedlam" 4 4
+  assert life B 21
+}

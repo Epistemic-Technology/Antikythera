@@ -1,0 +1,6 @@
+card "Faces of the Past" {
+  oracle_id c8cd2b52-6d32-413f-9b26-2f9d436dbeae
+  cost {2}{U}
+  type Enchantment
+  triggered whenever a creature dies: tap all untapped creature that shares creature type with it or untap all tapped creature that shares creature type with it
+}

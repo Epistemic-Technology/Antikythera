@@ -1,0 +1,79 @@
+# "If you cast it": the player who cast the spell (CR 601.2a), about the
+# permanent that entered.
+
+scenario "Cresting Mosasaurus: the opponent cast it and Gather Specimens brought it to you" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Gather Specimens"
+  battlefield B: 8 "Island"
+  hand B: "Cresting Mosasaurus"
+  start turn 2 B
+  turn 2 B: cast "Cresting Mosasaurus"
+  turn 2 A: cast "Gather Specimens" in response to "Cresting Mosasaurus"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cresting Mosasaurus"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Cresting Mosasaurus: its own caster cast it" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: "Cresting Mosasaurus"
+  turn 1 A: cast "Cresting Mosasaurus"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cresting Mosasaurus"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Cresting Mosasaurus: nor did the player who took the spell cast it" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Aethersnatch"
+  battlefield B: 8 "Island"
+  hand B: "Cresting Mosasaurus"
+  start turn 2 B
+  turn 2 B: cast "Cresting Mosasaurus"
+  turn 2 A: cast "Aethersnatch" targeting "Cresting Mosasaurus" in response to "Cresting Mosasaurus"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cresting Mosasaurus"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Alex Wilder: a creature the opponent cast from the graveyard gets nothing" {
+  battlefield A: "Alex Wilder, Runaway", 6 "Island"
+  hand A: "Gather Specimens"
+  battlefield B: 3 "Mountain"
+  graveyard B: "Alex Wilder, Runaway", "Shock", "Forest", "Island"
+  start turn 2 B
+  turn 2 B: cast "Alex Wilder, Runaway" from graveyard
+  turn 2 A: cast "Gather Specimens" in response to "Alex Wilder, Runaway"
+  turn 2 A: keep newest "Alex Wilder, Runaway"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Alex Wilder, Runaway"
+  assert pt "Alex Wilder, Runaway" 1 3
+  assert has not "Alex Wilder, Runaway" haste
+}
+
+scenario "Alex Wilder: another creature you cast from exile gets the bonus" {
+  battlefield A: "Alex Wilder, Runaway", 4 "Mountain"
+  hand A: "Reckless Impulse"
+  library A: "Goblin Piker", "Forest", "Island"
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert pt "Goblin Piker" 4 1
+  assert has "Goblin Piker" haste
+  run_to turn 2 upkeep
+  assert pt "Goblin Piker" 2 1
+  assert has not "Goblin Piker" haste
+}
+
+scenario "Alex Wilder: having escaped, he gives nothing to a creature cast from the hand" {
+  battlefield A: 5 "Mountain"
+  hand A: "Goblin Piker"
+  graveyard A: "Alex Wilder, Runaway", "Shock", "Forest", "Island"
+  turn 1 A: cast "Alex Wilder, Runaway" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert pt "Goblin Piker" 2 1
+  assert has not "Goblin Piker" haste
+}

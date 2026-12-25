@@ -1239,7 +1239,14 @@ impl GameState {
             .filter(|f| f.chosen || f.same.is_some())
             .map(|f| Some(self.chosen_filter(f, ctx).into_owned()));
         let filter = chosen_filled.as_ref().unwrap_or(filter);
+        // CR 303.4g: an Aura with nothing it could enchant can't be put onto
+        // the battlefield, so it isn't chosen for it (Knickknack Ouphe's
+        // ruling) and goes with the rest.
+        let fielded = onto.is_some() && !*onto_or_hand && sac_x != Some(None);
         let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
+            if fielded && !s.aura_has_host(id, p) {
+                return false;
+            }
             f.is_none_or(|f| {
                 let c = s.zone_characteristics(id, &s.objects[id]);
                 f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)

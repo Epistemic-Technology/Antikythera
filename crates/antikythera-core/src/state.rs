@@ -1516,6 +1516,11 @@ pub struct ThisWayLog {
     /// The mana spent to activate the resolving ability, when its
     /// activation recorded it (`StaticCondition::ActivationSpent`).
     pub activation_spent: Option<SpentMana>,
+    /// Cards this resolution puts onto the battlefield as something else
+    /// ("those permanents are 4/4 creatures", CR 614.12): the effects on
+    /// them follow them there, and end with the resolution if they don't
+    /// go.
+    pub entering_as: Vec<ObjId>,
     pub moved: Vec<Moved>,
     /// How many of `moved`, first, the stack object's costs paid (seeded
     /// by `begin_this_way`) rather than its resolution.
@@ -2357,6 +2362,9 @@ pub struct GameState {
     /// untap during that player's next untap step, whoever controls it
     /// in between), until that untap step.
     pub exerted: Vec<(ObjId, PlayerId)>,
+    /// "It doesn't untap during your next untap step.": likewise, for the
+    /// ability's controller, without exerting.
+    pub stays_tapped: Vec<(ObjId, PlayerId)>,
     /// The effect putting the next permanent onto the battlefield attaches
     /// it itself (an Aura "attached to that creature", or to a host
     /// already chosen): `put_onto_battlefield_with` asks for none.
@@ -2749,6 +2757,10 @@ pub struct GameState {
     /// "under your control", CR 110.2a): `sync_control` starts each from
     /// that player, not the owner. Stale entries are dropped there.
     pub entered_under: Vec<(ObjId, PlayerId)>,
+    /// Spells, and permanents that were spells, whose control passed from
+    /// the player who cast them before they entered, and that player
+    /// (`GameState::cast_by`).
+    pub cast_by_other: Vec<(ObjId, PlayerId)>,
     /// Spells on the stack an effect made a color ("Target instant or
     /// sorcery spell becomes the color of your choice.", Vodalian Mystic):
     /// `characteristics` reads it for a spell (effects apply only on the
@@ -8652,7 +8664,11 @@ impl GameState {
         if q.counter.is_some_and(|c| !o.counters_match(c)) {
             return false;
         }
-        q.token.is_none_or(|t| (o.kind == ObjKind::Token) == t)
+        // A copy of a card or spell on the stack is no card (CR 707.10,
+        // 707.12), as a token isn't.
+        q.token.is_none_or(|t| {
+            (o.kind == ObjKind::Token || (o.zone == Zone::Stack && o.cast.copy())) == t
+        })
     }
 
     /// Whether the spell `obj` targets what `t` asks for, judged by
@@ -8905,6 +8921,23 @@ impl GameState {
             | TargetSpec::Many(_)
             | TargetSpec::CreatureCardInYourGraveyard => false,
         }
+    }
+
+    /// Whether `card`, put onto the battlefield by `p` without being cast,
+    /// could enter: an Aura needs something on the battlefield it could
+    /// enchant (CR 303.4g). Any other card could, and an Aura that enchants
+    /// a player.
+    pub(crate) fn aura_has_host(&self, card: ObjId, p: PlayerId) -> bool {
+        let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
+            return true;
+        };
+        matches!(
+            spec,
+            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
+        ) || self
+            .battlefield
+            .iter()
+            .any(|h| self.could_enchant(card, spec, *h, p))
     }
 
     /// Whether the Aura card `card` (in any zone) could enchant the
@@ -9545,6 +9578,43 @@ impl GameState {
         self.spent_on(id).count(crate::card::SpentKind::Total) < mv
     }
 
+    /// `id` as it is, or as it last existed (CR 608.2h).
+    fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+    }
+
+    /// The player who cast `id`, a spell or the permanent it became (CR
+    /// 601.2a): the one it entered under, unless another player's spell
+    /// changed hands before (`cast_by_other`).
+    fn cast_by(&self, id: ObjId) -> Option<PlayerId> {
+        if let Some((_, p)) = self.cast_by_other.iter().find(|(o, _)| *o == id) {
+            return Some(*p);
+        }
+        if let Some((_, p)) = self.entered_under.iter().find(|(o, _)| *o == id) {
+            return Some(*p);
+        }
+        self.object_or_lki(id).map(|o| {
+            if o.zone == Zone::Battlefield {
+                o.owner
+            } else {
+                o.controller
+            }
+        })
+    }
+
+    /// `spell`'s controller is about to change from the player who cast it.
+    pub(crate) fn note_caster(&mut self, spell: ObjId) {
+        let Some(o) = self.objects.get(spell) else {
+            return;
+        };
+        if o.cast.cast_from().is_some() && !self.cast_by_other.iter().any(|(id, _)| *id == spell) {
+            let by = o.controller;
+            self.cast_by_other.push((spell, by));
+        }
+    }
+
     /// `condition_now` for an ability that `trigger_obj` triggered: "that
     /// spell" in a condition is that object (CR 603.4).
     #[allow(clippy::too_many_lines)] // one branch per kind of "that"
@@ -9717,13 +9787,17 @@ impl GameState {
                     .is_some_and(|c| f.matches(h, controller, &c, Some(source), Some(you)))
             });
         }
+        // The spell as it last existed, once it was countered (CR 603.10a).
         if *cond == crate::card::StaticCondition::ThatKicked {
             return trigger_obj
-                .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.kicked()));
+                .and_then(|t| self.object_or_lki(t))
+                .is_some_and(|o| o.cast.kicked());
         }
+        // The spell as it last existed, once it was countered (CR 603.10a).
         if *cond == crate::card::StaticCondition::ThatTeamwork {
             return trigger_obj
-                .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.teamwork()));
+                .and_then(|t| self.object_or_lki(t))
+                .is_some_and(|o| o.cast.teamwork());
         }
         // "Whenever a creature you control enters, if you cast it" (The
         // Sibsig Ceremony): "it" is the triggering object, which is the
@@ -9734,23 +9808,17 @@ impl GameState {
                 crate::card::StaticCondition::WasCast
                     | crate::card::StaticCondition::ItWasCast
                     | crate::card::StaticCondition::CastFrom(_)
+                    | crate::card::StaticCondition::NotCastFrom(_)
                     | crate::card::StaticCondition::CameFrom { .. }
                     | crate::card::StaticCondition::NoManaSpent
             )
         {
             // "Whenever a creature enters, if you cast it from your hand"
-            // (Wild Pair): cast by this player, who controls it as it
-            // enters (CR 608.3a).
-            let yours = !matches!(
-                cond,
-                crate::card::StaticCondition::WasCast | crate::card::StaticCondition::CastFrom(_)
-            ) || t == source
-                || self
-                    .objects
-                    .get(t)
-                    .map(|o| o.controller)
-                    .or_else(|| self.lki.get(&t).map(|l| l.object.controller))
-                    == Some(you);
+            // (Wild Pair): cast by this player. (`WasCast` and a cast from
+            // the hand ask that wherever they are judged.)
+            let yours = !matches!(cond, crate::card::StaticCondition::CastFrom(_))
+                || t == source
+                || self.cast_by(t) == Some(you);
             return yours && self.condition_now(cond, you, t);
         }
         // "if you cast them and there are three or more Dragon and/or
@@ -10702,11 +10770,12 @@ impl GameState {
                     .count()
                     >= 2
             }
-            C::CastFrom(zone) => self
-                .objects
-                .get(source)
-                .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .is_some_and(|o| o.cast.cast_from() == Some(*zone)),
+            // "from your hand": only the player whose hand it is casts it.
+            C::CastFrom(zone) => {
+                self.object_or_lki(source)
+                    .is_some_and(|o| o.cast.cast_from() == Some(*zone))
+                    && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
+            }
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
             C::CountAtLeastLibrary(c) => {
@@ -10748,6 +10817,22 @@ impl GameState {
             C::RingBearer { source: false } => self.ring_bearer(you).is_some(),
             C::RingBearer { source: true } => self.ring_bearer(you) == Some(source),
             C::YourLibraryAtLeast(n) => self.player(you).library.len() >= *n as usize,
+            C::CreatureCardsAbove(n) => {
+                let graveyard = &self.player(you).graveyard;
+                let Some(at) = graveyard.iter().position(|c| *c == source) else {
+                    return false;
+                };
+                let above = graveyard.get(at + 1..).unwrap_or_default();
+                let creature = |c: &ObjId| {
+                    self.zone_characteristics(*c, &self.objects[*c])
+                        .is_creature()
+                };
+                if *n == 0 {
+                    above.first().is_some_and(creature)
+                } else {
+                    above.iter().filter(|c| creature(c)).count() >= *n as usize
+                }
+            }
             C::AnyGraveyardAtLeast(n) => self
                 .players_in_game()
                 .any(|p| self.player(p).graveyard.len() >= *n as usize),
@@ -10809,7 +10894,15 @@ impl GameState {
                 Some(s) => s == source,
                 None => self.objects.get(source).is_some_and(|o| !o.is_copy()),
             },
-            C::WasCast | C::ItWasCast => self
+            // "if you cast it": not another player's spell this player
+            // took control of (Aethersnatch) or that enters under their
+            // control (Gather Specimens).
+            C::WasCast => {
+                self.object_or_lki(source)
+                    .is_some_and(|o| o.cast.cast_from().is_some())
+                    && self.cast_by(source) == Some(you)
+            }
+            C::ItWasCast => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
@@ -11325,7 +11418,11 @@ impl GameState {
         x: Option<u32>,
     ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
         let announced_x = x;
-        let x = if f.status.mana_value_x {
+        // "artifact and/or non-Aura enchantment cards each with mana value X
+        // or less" (Dance of the Manse): in each alternative.
+        let asks_x =
+            std::iter::successors(Some(f), |g| g.or.as_deref()).any(|g| g.status.mana_value_x);
+        let x = if asks_x {
             x.or_else(|| source.and_then(|s| self.x_chosen(s)))
         } else {
             None
@@ -11361,14 +11458,17 @@ impl GameState {
             Some(_) => std::borrow::Cow::Owned(self.with_same_of(f, source)),
             None => std::borrow::Cow::Borrowed(f),
         };
-        if f.status.mana_value_x
-            && let Some(x) = x
-        {
-            let g = out.to_mut();
-            g.status.mana_value_x = false;
-            g.mana_value = g
-                .mana_value
-                .map(|(cmp, n)| (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n)));
+        if asks_x && let Some(x) = x {
+            let mut side = Some(out.to_mut());
+            while let Some(g) = side {
+                if g.status.mana_value_x {
+                    g.status.mana_value_x = false;
+                    g.mana_value = g.mana_value.map(|(cmp, n)| {
+                        (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
+                    });
+                }
+                side = g.or.as_deref_mut();
+            }
         }
         if f.status.spent_colors
             && let Some(s) = source

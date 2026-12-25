@@ -1875,7 +1875,6 @@ scenario "Ajani, Outland Chaperone: -8, an Aura can't enchant a creature enterin
   start turn 1 A precombat_main
   turn 1 A: activate "Ajani, Outland Chaperone" ability 3
   turn 1 A: choose "Grizzly Bears"
-  turn 1 A: choose "Holy Strength"
   run_to turn 1 postcombat_main
   assert battlefield A contains "Grizzly Bears"
   assert battlefield A lacks "Holy Strength"

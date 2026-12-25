@@ -1,0 +1,7 @@
+card "Death Spark" {
+  oracle_id 4b23a89c-89ba-41ad-b894-ec02221689eb
+  cost {R}
+  type Instant
+  spell: deal 1 damage to any target
+  triggered from graveyard at beginning of your upkeep if creature card directly above this: you may pay {1}; if you do, return this to hand
+}
