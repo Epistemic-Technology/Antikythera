@@ -10,7 +10,7 @@ use crate::engine::casting::EffectCtx;
 use crate::engine::replace::Enter;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet, Mana, ManaSymbol};
-use crate::state::{AltCast, GameState, OBJ_DRAWN, Target, Zone};
+use crate::state::{AltCast, GameState, Target, Zone};
 
 /// A cost of one player's, asked for as an effect resolves.
 fn one(cost: Cost, text: &str) -> [UnlessCost; 1] {
@@ -220,10 +220,7 @@ impl GameState {
                     .hand
                     .iter()
                     .copied()
-                    .filter(|c| {
-                        let o = &self.objects[*c];
-                        o.marks & OBJ_DRAWN != 0 && o.timestamp >= self.turn_started_at
-                    })
+                    .filter(|c| self.drawn_this_turn.contains(c))
                     .collect();
                 for c in self.pick_exactly(me, drawn, 2) {
                     let def = self.source_def(ctx);

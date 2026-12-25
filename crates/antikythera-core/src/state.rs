@@ -175,9 +175,6 @@ pub const OBJ_REBOUND: u16 = 1 << 14;
 /// (CR 702.140e). A zone change makes a new object (CR 400.7), not
 /// merged.
 pub const OBJ_MERGED: u16 = 1 << 13;
-/// Put into its owner's hand by drawing it (CR 121.1), while it stays there
-/// ("cards in your hand drawn this turn", Sylvan Library).
-pub const OBJ_DRAWN: u16 = 1 << 15;
 
 impl GameObject {
     pub const fn renowned(&self) -> bool {
@@ -2298,6 +2295,9 @@ pub struct GameState {
     /// is an ordinary until-your-next-turn effect, this list the
     /// requirement to attack a player other than the goader (701.15b).
     pub goads: Vec<(ObjId, PlayerId)>,
+    /// The cards drawn this turn, as the objects they became in the hand
+    /// ("cards in your hand drawn this turn", Sylvan Library).
+    pub drawn_this_turn: SmallVec<[ObjId; 4]>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,

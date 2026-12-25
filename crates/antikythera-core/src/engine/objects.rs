@@ -3019,9 +3019,7 @@ impl GameState {
     fn draw_now(&mut self, p: PlayerId) {
         if let Some(top) = self.player(p).library.last().copied() {
             let new = self.move_object(top, Zone::Hand, false);
-            if let Some(o) = self.objects.get_mut(new) {
-                o.marks |= crate::state::OBJ_DRAWN;
-            }
+            self.drawn_this_turn.push(new);
             self.log_event(TurnEvent::Drew, p, 1);
             // CR 702.94a: the first card drawn this turn, with miracle, is
             // revealed (always: revealing costs nothing), and its trigger
