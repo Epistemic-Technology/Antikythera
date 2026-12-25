@@ -9211,7 +9211,9 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
+        // CR 701.68b: with no creature to put counters on, a player can't
+        // blight, X or 0 included.
+        !((c.blight > 0 || c.blight_x) && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {

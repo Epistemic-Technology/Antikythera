@@ -737,6 +737,7 @@ impl Cost {
             // which cards are collected as evidence or foraged, which
             // exiled cards a processor puts back (CR 601.2h).
             || self.blight > 0
+            || self.blight_x
             || self.behold.is_some()
             || self.evidence > 0
             || self.forage
