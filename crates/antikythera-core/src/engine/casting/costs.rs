@@ -1502,7 +1502,7 @@ impl GameState {
     /// The total mana cost `spell` pays as its casting finishes (CR
     /// 601.2f): `spell_requirements`, emerge's reduction by the creature
     /// sacrificed.
-    pub(super) fn cast_requirements(
+    pub(in crate::engine) fn cast_requirements(
         &self,
         spell: ObjId,
         sacrifice: Option<ObjId>,
