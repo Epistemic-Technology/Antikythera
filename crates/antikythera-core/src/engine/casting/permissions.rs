@@ -190,6 +190,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -239,6 +240,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -300,6 +302,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -371,6 +374,7 @@ impl GameState {
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
+                | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
@@ -401,6 +405,7 @@ impl GameState {
                 | Choice::CastEvoke(_)
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
@@ -1192,15 +1197,35 @@ impl GameState {
         })
     }
 
+    /// The ways a static permission lets `p` cast `card` without paying its
+    /// mana cost: as it is, and as a prototyped spell (CR 718.3).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn free_cast_options(&self, p: PlayerId, card: ObjId, options: &mut Vec<Choice>) {
+        if self.free_cast_permission(p, card, None).is_some()
+            && self.exile_castable(p, card, AltCast::Free)
+        {
+            options.push(Choice::CastFree(card));
+        }
+        if let Some(f) = self.pool.get(self.objects[card].def).prototype_face
+            && self.free_cast_permission(p, card, Some(f)).is_some()
+            && self.exile_castable_as(p, card, AltCast::Free, f)
+        {
+            options.push(Choice::CastFreePrototyped(card));
+        }
+    }
+
     /// The permission that lets `p` cast `card` from their hand without
     /// paying its mana cost now (CR 601.2b, 118.9): a static ability
     /// (`AbilityDef::CastFree`) or "the next ... spell you cast this turn"
     /// (`Effect::NextSpellFree`). Inside, the source and ability of a
-    /// once-each-turn permission, to be recorded as used.
+    /// once-each-turn permission, to be recorded as used. Cast as `face`
+    /// (its prototype), only that spell's characteristics count (CR 718.3a).
     pub(in crate::engine) fn free_cast_permission(
         &self,
         p: PlayerId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> Option<FreeUse> {
         use crate::card::FreeCastLimit;
         let o = self.objects.get(card)?;
@@ -1210,8 +1235,10 @@ impl GameState {
         if !(o.zone == Zone::Hand || top) || o.owner != p {
             return None;
         }
-        let chars = self.base_characteristics(o);
-        let mv = self.mana_value(o);
+        let (chars, mv) = match face {
+            Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
+            None => (self.base_characteristics(o), self.mana_value(o)),
+        };
         for (who, f, _) in &self.next_spell_free {
             if *who == p
                 && !top

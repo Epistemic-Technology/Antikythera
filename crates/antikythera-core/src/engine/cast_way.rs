@@ -78,6 +78,9 @@ impl GameState {
                 }
             }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
+            Choice::CastFreePrototyped(card) => {
+                CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
+            }
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
             Choice::CastHarmonize { card, .. } => CastWay {
@@ -419,9 +422,9 @@ impl GameState {
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
-            Choice::CastFree(card) => {
+            Choice::CastFree(card) | Choice::CastFreePrototyped(card) => {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
-                    self.free_cast_permission(player, card)
+                    self.free_cast_permission(player, card, way.face)
                 {
                     self.activated_once.push((src, a));
                 }
