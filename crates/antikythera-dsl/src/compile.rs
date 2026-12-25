@@ -1986,6 +1986,7 @@ impl Compiler<'_> {
                 filter: ObjFilter {
                     types: TypeSet::of([t]),
                     supertypes: SupertypeSet::of([antikythera_core::card::Supertype::Legendary]),
+                    who: Some(Who::You),
                     ..ObjFilter::default()
                 },
                 at_least: 1,
