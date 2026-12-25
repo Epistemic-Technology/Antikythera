@@ -32133,6 +32133,22 @@ impl P {
                 "`that creature` in a trigger on this object's own event names no creature: write `this`, `attached`, or a target",
             );
         }
+        // "Exile X target cards from target player's graveyard. ... that
+        // player loses that much life" (Suffer the Past): the player
+        // targeted, not the cards' owner, so nothing happens to one who has
+        // become an illegal target (CR 608.2b).
+        if self.at_words(&["that", "player"])
+            && let Some(Target::GraveyardCard { filter, .. }) =
+                self.targets.last().map(Target::base)
+            && let Some(antikythera_core::card::ThatPlayer::Target(n)) = filter.that_player
+            && matches!(
+                self.targets.get(usize::from(n)),
+                Some(Target::Spec(TargetSpec::Player | TargetSpec::Opponent))
+            )
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatTarget(usize::from(n)));
+        }
         // "Return target permanent to its owner's hand. Then that player
         // discards a card.": the returned card's owner.
         if let Some(i) = self.returned
