@@ -1688,8 +1688,8 @@ pub struct ObjFilter {
     pub tapped: Option<bool>,
     pub attacking: bool,
     pub blocking: bool,
-    /// "that was dealt damage this turn" (damage is marked until the
-    /// cleanup step, CR 514.2).
+    /// "that was dealt damage this turn"
+    /// (`GameState::damage_dealt_to_this_turn`), marked on it still or not.
     pub damaged: bool,
     /// More game-state qualifiers ("blocked", "enchanted", "that entered
     /// this turn", "with mana value X"), judged by `GameState::status_ok`.

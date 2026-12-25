@@ -7176,6 +7176,13 @@ impl GameState {
             .is_some_and(|c| c.has(Keyword::CantBeEquipped))
     }
 
+    /// Whether permanent `id` was dealt damage this turn: a planeswalker
+    /// or battle too (CR 120.3c, 120.3h), and a creature whose damage has
+    /// been removed since (CR 701.19a).
+    pub(crate) fn was_dealt_damage(&self, id: ObjId) -> bool {
+        self.damage_dealt_to_this_turn.iter().any(|(x, _)| *x == id)
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip
@@ -7220,7 +7227,7 @@ impl GameState {
         {
             return false;
         }
-        if f.damaged && o.damage == 0 && !o.deathtouch_damage {
+        if f.damaged && !self.was_dealt_damage(id) {
             return false;
         }
         if f.attacking

@@ -15821,22 +15821,10 @@ impl GameState {
                 return false;
             }
         }
-        // "If it was dealt damage this turn": the damage marked on it, as
-        // it last existed if it has left (CR 608.2h).
-        if filter.damaged {
-            let damaged = |o: &crate::state::GameObject| o.damage > 0 || o.deathtouch_damage;
-            let on_battlefield = self
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Battlefield);
-            let was = if on_battlefield {
-                damaged(&self.objects[id])
-            } else {
-                self.lki.get(&id).is_some_and(|l| damaged(&l.object))
-            };
-            if !was {
-                return false;
-            }
+        // "If it was dealt damage this turn": also once it has left (CR
+        // 608.2h).
+        if filter.damaged && !self.was_dealt_damage(id) {
+            return false;
         }
         // "If its mana value was 3 or less": as it last existed (CR
         // 608.2h). A copy's or a face-down permanent's isn't tracked; the
