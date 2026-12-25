@@ -737,11 +737,7 @@ impl GameState {
             ctx.did = false;
             return;
         }
-        // "Exile up to one target ... If you do, ..." (Thief of
-        // Existence) with no target chosen: nothing was exiled.
-        if ts.is_empty() && matches!(what, Recipient::Target(_) | Recipient::Targets(..)) {
-            ctx.did = false;
-        }
+        let mut any = false;
         let together = self.begin_together(ts.len());
         for t in ts {
             // A permanent, or a card in a graveyard ("exile target
@@ -785,14 +781,31 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
                 continue;
             }
             if let Some(id) = id {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
+                any = true;
             }
         }
         self.end_together(together);
+        // "you may exile it. If you do, ..." (CR 608.2c) with it already
+        // gone from where it was (CR 400.7), or "Exile up to one target
+        // ... If you do, ..." (Thief of Existence) with no target chosen:
+        // nothing was exiled.
+        if !any
+            && matches!(
+                what,
+                Recipient::Source
+                    | Recipient::TriggeringObject
+                    | Recipient::Target(_)
+                    | Recipient::Targets(..)
+            )
+        {
+            ctx.did = false;
+        }
     }
 
     /// `Effect::ExileUntilHost`.
