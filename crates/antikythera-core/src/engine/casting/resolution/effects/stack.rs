@@ -326,6 +326,8 @@ impl GameState {
     /// "They resolve even if that ability is countered." (Rings of
     /// Brighthearth, CR 707.10): a trigger that copies a countered ability
     /// reads it as it last existed on the stack (`copy_spell_object_with`).
+    /// Likewise a countered copy of a spell, for its name (Test of Talents,
+    /// CR 608.2h).
     fn remember_countered(&mut self, id: ObjId) {
         if let Some(characteristics) = self.characteristics(id) {
             let object = self.objects[id].clone();
@@ -340,6 +342,19 @@ impl GameState {
                     attached: SmallVec::new(),
                 },
             );
+        }
+    }
+
+    /// The countered ability or copy of a spell `id` ceases to exist (CR
+    /// 701.5a, 704.5e), remembered as it last was, its X too (CR 707.10,
+    /// 107.3). The key is never reused (versioned), and countering one with
+    /// X is rare, so that entry is left in place.
+    fn remove_countered(&mut self, id: ObjId) {
+        self.remember_countered(id);
+        let x = self.x_chosen(id);
+        self.remove_from_game(id);
+        if let Some(x) = x {
+            self.x_values.push((id, x));
         }
     }
 
@@ -363,16 +378,8 @@ impl GameState {
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
             let def = o.def;
-            self.remember_countered(id);
-            // Its X too (CR 707.10, 107.3). The key is never reused
-            // (versioned), and abilities with X countered are rare, so the
-            // entry is left in place.
-            let x = self.x_chosen(id);
             self.emit(Event::Countered { spell: id, def });
-            self.remove_from_game(id);
-            if let Some(x) = x {
-                self.x_values.push((id, x));
-            }
+            self.remove_countered(id);
             return;
         }
         let def = o.def;
@@ -428,14 +435,9 @@ impl GameState {
         self.emit(Event::Countered { spell: id, def });
         // CR 704.5e: a copy ceases to exist; "then search ... for all cards
         // with the same name as that spell" (Test of Talents) uses it as it
-        // last existed (CR 608.2h), its X too.
+        // last existed (CR 608.2h).
         if self.objects[id].cast.copy() {
-            self.remember_countered(id);
-            let x = self.x_chosen(id);
-            self.remove_from_game(id);
-            if let Some(x) = x {
-                self.x_values.push((id, x));
-            }
+            self.remove_countered(id);
             return;
         }
         match dest {

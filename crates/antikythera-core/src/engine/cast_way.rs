@@ -3,7 +3,7 @@
 //! same facts for each (where it was cast from, the alternative used, the
 //! face it is cast as).
 
-use crate::card::{CardRef, Layout};
+use crate::card::{CardRef, GraveRider, Layout};
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, Flow, GameState, Zone};
@@ -50,6 +50,7 @@ impl GameState {
     /// The way a priority action casts its card, or `None` if it isn't
     /// one cast from where the card is (a land played as a face, CR
     /// 712.12; a prepared permanent's copy, cast by `cast_prepared`).
+    #[allow(clippy::too_many_lines)] // one arm per way
     pub(super) fn way_of(&self, player: PlayerId, choice: &Choice) -> Option<CastWay> {
         let def_of = |card: ObjId| self.pool.get(self.objects[card].def);
         Some(match *choice {
@@ -389,6 +390,56 @@ impl GameState {
         });
     }
 
+    /// The rider of the permission `choice` casts a graveyard card by (its
+    /// added cost, a finality counter; CR 601.3), if there is one.
+    fn choice_rider(&self, player: PlayerId, choice: &Choice, way: &CastWay) -> Option<GraveRider> {
+        if self.objects[way.card].zone != Zone::Graveyard {
+            return None;
+        }
+        let card_def = self.pool.get(self.objects[way.card].def);
+        match choice {
+            Choice::Cast(_) | Choice::CastPermitted(_) | Choice::CastFace { .. }
+                if way.alt == AltCast::None && !way.flashback && self.card_grants_live() =>
+            {
+                if matches!(choice, Choice::CastPermitted(_))
+                    || self.grave_way_open(way.card, card_def)
+                {
+                    self.grave_permission_as(player, way.card, way.face)
+                        .cloned()
+                } else if matches!(choice, Choice::Cast(_))
+                    && !self.granted_graveyard_cast.contains(&way.card)
+                    && self.retraced_beside(way.card, card_def)
+                {
+                    self.discard_way_rider(way.card)
+                } else {
+                    None
+                }
+            }
+            // CR 118.9: for an alternative cost of the card's own, by
+            // the same permission or a retrace given it; not the ways
+            // the card says it may be cast from a graveyard.
+            Choice::CastEvoke(_)
+            | Choice::CastDash(_)
+            | Choice::CastImpending(_)
+            | Choice::CastWebSlinging(_)
+            | Choice::CastOverload(_)
+            | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
+            Choice::CastAlt(_) if way.alt == AltCast::AltCost && !card_def.blitz_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            Choice::CastSneak(_) if card_def.sneak.is_some() => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            Choice::CastBestow(_) if !card_def.bestow_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            Choice::CastMutate(_) if !card_def.mutate_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            _ => None,
+        }
+    }
+
     /// Cast `choice`'s card the way it names: what the choice uses up (a
     /// once-each-turn permission, the creature tapped for harmonize), then
     /// `begin_way`.
@@ -491,52 +542,7 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
-        let card_def = self.pool.get(self.objects[way.card].def);
-        let rider = if self.objects[way.card].zone != Zone::Graveyard {
-            None
-        } else {
-            match choice {
-                Choice::Cast(_) | Choice::CastPermitted(_) | Choice::CastFace { .. }
-                    if way.alt == AltCast::None && !way.flashback && self.card_grants_live() =>
-                {
-                    if matches!(choice, Choice::CastPermitted(_))
-                        || self.grave_way_open(way.card, card_def)
-                    {
-                        self.grave_permission_as(player, way.card, way.face)
-                            .cloned()
-                    } else if matches!(choice, Choice::Cast(_))
-                        && !self.granted_graveyard_cast.contains(&way.card)
-                        && self.retraced_beside(way.card, card_def)
-                    {
-                        self.discard_way_rider(way.card)
-                    } else {
-                        None
-                    }
-                }
-                // CR 118.9: for an alternative cost of the card's own, by
-                // the same permission or a retrace given it; not the ways
-                // the card says it may be cast from a graveyard.
-                Choice::CastEvoke(_)
-                | Choice::CastDash(_)
-                | Choice::CastImpending(_)
-                | Choice::CastWebSlinging(_)
-                | Choice::CastOverload(_)
-                | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
-                Choice::CastAlt(_) if way.alt == AltCast::AltCost && !card_def.blitz_graveyard => {
-                    self.alternative_permission(player, way.card, way.face)
-                }
-                Choice::CastSneak(_) if card_def.sneak.is_some() => {
-                    self.alternative_permission(player, way.card, way.face)
-                }
-                Choice::CastBestow(_) if !card_def.bestow_graveyard => {
-                    self.alternative_permission(player, way.card, way.face)
-                }
-                Choice::CastMutate(_) if !card_def.mutate_graveyard => {
-                    self.alternative_permission(player, way.card, way.face)
-                }
-                _ => None,
-            }
-        };
+        let rider = self.choice_rider(player, choice, &way);
         // "Once during each of your turns": that permission is used.
         let mut gains = None;
         if let Some(r) = &rider
