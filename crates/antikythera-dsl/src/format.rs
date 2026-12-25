@@ -14819,7 +14819,6 @@ fn static_cond(c: &StaticCond) -> String {
                 T::YourUpkeep => "during your upkeep",
                 T::AnyUpkeep => "during any upkeep step",
                 T::OpponentUpkeep => "during opponent upkeep",
-                T::AnyUpkeep => "during any upkeep",
                 T::OpponentAfterUpkeep => "during opponent turn after upkeep",
                 T::OpponentEnd => "during opponent end step",
                 T::Combat => "during combat",

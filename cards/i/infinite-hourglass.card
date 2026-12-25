@@ -4,5 +4,5 @@ card "Infinite Hourglass" {
   type Artifact
   triggered at beginning of your upkeep: put 1 time counter on this
   static all creature: +1/+0 count each time counters on this
-  activated {3}, any player, during any upkeep: remove 1 time counter from this
+  activated {3}, any player, during any upkeep step: remove 1 time counter from this
 }

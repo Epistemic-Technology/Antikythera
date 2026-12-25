@@ -1076,7 +1076,7 @@ pub enum TurnTime {
     YourUpkeep,
     /// "during an opponent's upkeep".
     OpponentUpkeep,
-    /// "during any upkeep step" (Armageddon Clock).
+    /// "during any upkeep step" (Armageddon Clock, Infinite Hourglass).
     AnyUpkeep,
     /// "during combat" (CR 506.1: the combat phase's steps).
     Combat,
@@ -1102,8 +1102,6 @@ pub enum TurnTime {
     /// "during the declare attackers step and only if you've been attacked
     /// this step": a creature attacks you (judged by the game state).
     AttackedThisStep,
-    /// "during any upkeep step" (Infinite Hourglass).
-    AnyUpkeep,
     /// "during an opponent's turn after their upkeep step" (Reset).
     OpponentAfterUpkeep,
     /// "during each opponent's end step" (Final-Word Phantom).
@@ -1128,7 +1126,6 @@ impl TurnTime {
             TurnTime::AnyUpkeep => step == Step::Upkeep,
             TurnTime::YourMain => step.is_main() && active == you,
             TurnTime::YourEnd => step == Step::End && active == you,
-            TurnTime::AnyUpkeep => step == Step::Upkeep,
             TurnTime::OpponentAfterUpkeep => {
                 active != you && !matches!(step, Step::Untap | Step::Upkeep)
             }
