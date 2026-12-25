@@ -1,0 +1,76 @@
+# CR 702.51a, 702.126a: a creature or artifact is tapped for convoke or improvise
+# "rather than pay that mana", so it isn't mana spent to cast the spell.
+
+scenario "Lavinia: a spell paid for only by convoke spent no mana" {
+  battlefield A: 3 "Grizzly Bears", 2 "Forest" tapped
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Sprout Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sprout Swarm"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Grizzly Bears" 2
+  assert graveyard A contains "Sprout Swarm"
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "Lavinia: one mana spent beside a convoking creature is enough" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest" tapped
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Sprout Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sprout Swarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saproling"
+}
+
+scenario "Exhibition Tidecaller: convoked creatures aren't mana spent" {
+  battlefield A: "Exhibition Tidecaller", 5 "Silvercoat Lion", "Plains"
+  hand A: "Triplicate Spirits"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Triplicate Spirits"
+  turn 1 A: trigger "Exhibition Tidecaller" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert graveyard B count 3
+}
+
+scenario "Exhibition Tidecaller: artifacts tapped for improvise aren't mana spent" {
+  battlefield A: "Exhibition Tidecaller", 3 "Ornithopter", 2 "Island"
+  hand A: "Reverse Engineer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse Engineer"
+  turn 1 A: trigger "Exhibition Tidecaller" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert graveyard B count 3
+}
+
+scenario "Exhibition Tidecaller: a mana creature's mana is spent, though the spell has convoke" {
+  battlefield A: "Exhibition Tidecaller", 5 "Llanowar Elves", 2 "Plains"
+  hand A: "Triplicate Spirits"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Triplicate Spirits"
+  turn 1 A: trigger "Exhibition Tidecaller" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert graveyard B count 10
+}
+
+scenario "Teapot Slinger: creatures tapped for convoke don't expend (CR 700.14)" {
+  battlefield A: "Teapot Slinger", 5 "Silvercoat Lion", "Plains"
+  hand A: "Triplicate Spirits"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Triplicate Spirits"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert life B 20
+}
+
+scenario "Teapot Slinger: the same spell paid with six mana expends 4" {
+  battlefield A: "Teapot Slinger", 6 "Plains"
+  hand A: "Triplicate Spirits"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Triplicate Spirits"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

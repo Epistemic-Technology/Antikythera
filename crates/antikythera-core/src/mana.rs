@@ -712,6 +712,17 @@ impl ManaPool {
         *self = ManaPool::default();
     }
 
+    /// This pool without the mana of `other`.
+    #[must_use]
+    pub fn less(&self, other: &ManaPool) -> ManaPool {
+        let mut out = *self;
+        for (a, b) in out.colored.iter_mut().zip(other.colored) {
+            *a = a.saturating_sub(b);
+        }
+        out.colorless = out.colorless.saturating_sub(other.colorless);
+        out
+    }
+
     /// The smaller amount of each kind of mana of the two pools.
     #[must_use]
     pub fn min_each(&self, other: &ManaPool) -> ManaPool {

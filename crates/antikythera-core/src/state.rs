@@ -2864,6 +2864,11 @@ pub struct GameState {
     pub moved_source_known: Vec<ObjId>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
+    /// While a cost that convoke, improvise, delve or waterbend helps pay
+    /// is being paid: the mana in the payer's pool that stands for what
+    /// was tapped or exiled rather than paying it. It is not mana spent
+    /// (CR 702.51a, 702.66a, 702.126a, 701.67a).
+    pub helped: Option<crate::mana::ManaPool>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
     /// nonzero, every cast records what was spent.

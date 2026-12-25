@@ -8173,7 +8173,10 @@ impl GameState {
             }
         }
         if let Some(want) = self.activation_spent_use(ab) {
+            self.helped =
+                (ab.cost.waterbend || ab.cost.convoke).then(crate::mana::ManaPool::default);
             self.pay_recorded(obj, controller, &req, &sources, want, Some(sa.source));
+            self.helped = None;
         } else {
             self.pay_from(controller, &req, &sources, Some(sa.source));
         }
@@ -8737,13 +8740,6 @@ impl GameState {
                 self.tap(c);
             }
         }
-        // Expend (CR 700.14): the mana spent to cast spells this turn,
-        // counted as the cost's mana symbols.
-        let i = caster.index().min(3);
-        let before = self.mana_spent_this_turn[i];
-        self.mana_spent_before_cast[i] = before;
-        self.mana_spent_this_turn[i] =
-            before.saturating_add(u16::try_from(req.total()).unwrap_or(u16::MAX));
         let mut sources = self.spell_sources(spell);
         if let Some(s) = kept_out {
             sources.retain(|(id, _)| *id != s);
@@ -8792,6 +8788,11 @@ impl GameState {
             ),
             None => (sources, None),
         };
+        if Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
+            || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0
+        {
+            self.helped = Some(crate::mana::ManaPool::default());
+        }
         if def.spent.record || self.spent_watchers > 0 {
             let want = if self.spent_watchers > 0 {
                 self.watched_spent_use(caster, spell, def.spent)
@@ -8802,6 +8803,19 @@ impl GameState {
         } else {
             self.pay_from(caster, &req, &sources, kept_out);
         }
+        // Expend (CR 700.14): the mana spent to cast spells this turn,
+        // counted as the cost's mana symbols, but for those paid with life
+        // (CR 107.4f) or by tapping something rather than with mana.
+        let mut spent = req.total();
+        spent = spent.saturating_sub(req.life_symbols.map_or(0, u32::from));
+        if let Some(h) = self.helped.take() {
+            spent = spent.saturating_sub(h.total());
+        }
+        let i = caster.index().min(3);
+        let before = self.mana_spent_this_turn[i];
+        self.mana_spent_before_cast[i] = before;
+        self.mana_spent_this_turn[i] =
+            before.saturating_add(u16::try_from(spent).unwrap_or(u16::MAX));
         if let Some(kept) = set_aside {
             let pool = &mut self.player_mut(caster).mana_pool;
             for (i, n) in kept.colored.iter().enumerate() {

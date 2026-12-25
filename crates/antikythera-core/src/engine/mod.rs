@@ -949,6 +949,7 @@ impl GameState {
             distributing: Vec::new(),
             moved_source_known: Vec::new(),
             spending: None,
+            helped: None,
             spent_watchers: 0,
             valiant_watchers: 0,
             player_target_watchers: 0,

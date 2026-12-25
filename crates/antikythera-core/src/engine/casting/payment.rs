@@ -3958,6 +3958,11 @@ impl GameState {
         if self.restricted_mana_sources > 0 {
             self.note_uncounterable(plan);
         }
+        let helpers = if self.helped.is_some() {
+            self.note_helpers(p, plan)
+        } else {
+            SmallVec::new()
+        };
         for &(id, mana) in plan {
             // Delve's cards are exiled; everything else is tapped.
             if self
@@ -3975,7 +3980,7 @@ impl GameState {
             if self.granted_once_sources > 0 {
                 self.note_once_mana(id, mana);
             }
-            if self.spending.is_some() {
+            if self.spending.is_some() && !helpers.contains(&id) {
                 self.note_spent_source(id, 1);
                 if let Mana::Colored(c) = mana
                     && self.is_snow(id)
@@ -4008,6 +4013,27 @@ impl GameState {
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
         }
+    }
+
+    /// The permanents and cards of `plan` that help pay the cost (convoke,
+    /// improvise, delve, waterbend) rather than make mana for it, what
+    /// each stands for added to `helped`: those `p` has no mana ability
+    /// making that mana with.
+    #[cold]
+    #[inline(never)]
+    fn note_helpers(&mut self, p: PlayerId, plan: &Sources) -> SmallVec<[ObjId; 4]> {
+        let sources = self.mana_sources(p);
+        let mut out = SmallVec::new();
+        let mut helped = self.helped.unwrap_or_default();
+        for &(id, mana) in plan {
+            let makes = |m: Mana| m == mana || matches!(m, Mana::Any | Mana::Chosen);
+            if !sources.iter().any(|&(s, m)| s == id && makes(m)) {
+                helped.add(mana);
+                out.push(id);
+            }
+        }
+        self.helped = Some(helped);
+        out
     }
 
     /// Activate the restricted mana abilities whose mana `plan` spends
@@ -4382,7 +4408,12 @@ impl GameState {
             .payment_plan(&req)
             .expect("pool covers the cost after activating mana abilities");
         if let Some(s) = &mut self.spending {
-            s.add_paid(&pool, &left);
+            // What stood for a tapped creature or artifact wasn't spent.
+            let paid = match &self.helped {
+                Some(h) => pool.less(h),
+                None => pool,
+            };
+            s.add_paid(&paid, &left);
         }
         self.player_mut(p).mana_pool = left;
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.
