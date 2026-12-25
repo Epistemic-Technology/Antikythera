@@ -99,6 +99,7 @@ scenario "Scotty: a beamed-up spell's own sacrifice is paid beside the creature 
   graveyard A: "Bone Splinters"
   start turn 1 A precombat_main
   turn 1 A: cast "Bone Splinters" from graveyard sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: choose "Hill Giant"
   run_to turn 1 postcombat_main
   assert hand A contains "Grizzly Bears"
   assert graveyard A contains "Hill Giant"
