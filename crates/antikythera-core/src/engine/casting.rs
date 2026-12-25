@@ -14362,7 +14362,9 @@ impl GameState {
                 times,
                 to,
             } => self.pump_var_effect(ctx, *power, *toughness, *times, *to),
-            Effect::GrantAbility { ability, to } => self.grant_ability_effect(ctx, *ability, *to),
+            Effect::GrantAbility { ability, to, rule } => {
+                self.grant_ability_effect(ctx, *ability, *to, *rule);
+            }
             Effect::BlocksIfAble { blocker, attacker } => {
                 self.blocks_if_able_effect(ctx, *blocker, *attacker);
             }

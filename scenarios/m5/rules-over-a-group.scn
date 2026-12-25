@@ -107,3 +107,17 @@ scenario "Falter ends with the turn" {
   run_to turn 3 postcombat_main
   assert life B 20
 }
+
+# Legion Loyalist: "can't be blocked by creature tokens this turn" changes no
+# characteristics, so it covers the Soldiers entering attacking afterwards;
+# first strike and trample don't (CR 611.2c).
+scenario "Legion Loyalist: attackers that enter later can't be blocked by tokens" {
+  battlefield A: "Hero of Bladehold", "Legion Loyalist", "Grizzly Bears"
+  battlefield B: "Beast", "Hill Giant"
+  turn 1 A: attack "Legion Loyalist", "Hero of Bladehold", "Grizzly Bears"
+  illegal turn 1 B: block "Soldier" with "Beast"
+  turn 1 B: block "Soldier" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert has "Grizzly Bears" first_strike
+  assert has not "Soldier" first_strike
+}

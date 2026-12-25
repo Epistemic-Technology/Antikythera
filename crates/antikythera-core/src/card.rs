@@ -10145,6 +10145,12 @@ pub enum Effect {
     GrantAbility {
         ability: AbilityId,
         to: Recipient,
+        /// "Creatures you control can't be blocked by creature tokens this
+        /// turn." (Legion Loyalist): no ability is gained, the rules change
+        /// (CR 611.2c). Not of a quoted ability ("creatures you control
+        /// gain '...'", Full Steam Ahead).
+        #[serde(default)]
+        rule: bool,
     },
     /// A modal triggered ability's modes ("When this creature enters,
     /// choose one —"), as its only effect: the mode is chosen as the

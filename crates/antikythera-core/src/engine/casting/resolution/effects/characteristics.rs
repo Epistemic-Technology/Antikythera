@@ -50,7 +50,9 @@ impl GameState {
         // be blocked this turn." (Glaring Spotlight): the set for each part
         // is determined independently (CR 611.2c).
         let rules = keywords.intersection(KeywordSet::RULES);
-        let keywords = if !rules.is_empty() && self.rule_over_group(ctx, rules, to) {
+        let keywords = if !rules.is_empty()
+            && self.rule_over_group(ctx, Modification::AddKeywords(rules), to)
+        {
             keywords.difference(rules)
         } else {
             keywords
@@ -83,12 +85,12 @@ impl GameState {
         }
     }
 
-    /// "Creatures without flying can't block this turn.": `rules`
-    /// (`KeywordSet::RULES`) over a group. It changes no characteristics, so
+    /// "Creatures without flying can't block this turn.": `rule`
+    /// (of `KeywordSet::RULES`, or a blocking rule) over a group. It changes no characteristics, so
     /// it modifies the rules of the game and applies to each creature that
     /// fits at the time, one that enters later too (CR 611.2c). False if the
     /// group can only be told now, and is to be locked in.
-    fn rule_over_group(&mut self, ctx: &EffectCtx, rules: KeywordSet, to: Recipient) -> bool {
+    fn rule_over_group(&mut self, ctx: &EffectCtx, rule: Modification, to: Recipient) -> bool {
         // Durations that are about each object by itself.
         if matches!(
             self.lasting,
@@ -104,8 +106,7 @@ impl GameState {
         let Some(filter) = self.lasting_group(ctx, to) else {
             return false;
         };
-        let parts: SmallVec<[Modification; 2]> =
-            smallvec::smallvec![Modification::AddKeywords(rules)];
+        let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![rule];
         let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ObjId::default());
         self.note_grants(&parts, duration);
         let timestamp = self.tick();
@@ -295,8 +296,14 @@ impl GameState {
         ctx: &EffectCtx,
         ability: AbilityId,
         to: Recipient,
+        rule: bool,
     ) {
-        for t in self.recipients(ctx, to) {
+        // Asked for even if locked in to none of them, as in `grant_effect`.
+        let recipients = self.recipients(ctx, to);
+        if rule && self.rule_over_group(ctx, Modification::AddAbility(ability), to) {
+            return;
+        }
+        for t in recipients {
             // "You gain protection from everything until your
             // next turn" (CR 702.16).
             if let Target::Player(p) = t {
