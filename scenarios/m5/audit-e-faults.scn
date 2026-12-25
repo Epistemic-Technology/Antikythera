@@ -81,3 +81,44 @@ scenario "Wheel of Potential: only those who chose to exile and draw" {
   assert exile B count 2
   assert hand B count 3
 }
+
+# ---- Abilities granted from a graveyard (CR 113.6b) ----
+
+# In the graveyard: lands you control have "{T}: Add {G} or {W}."
+scenario "Riftstone Portal: in the graveyard, lands make {G} or {W}" {
+  battlefield A: 2 "Island", "Swamp"
+  graveyard A: "Riftstone Portal"
+  hand A: "Grizzly Bears", "Swords to Plowshares"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+
+# Put there during the game, and gone from there again: only while it is in
+# its owner's graveyard, and only its owner's lands.
+scenario "Riftstone Portal: from when it is put there until it leaves" {
+  battlefield A: 3 "Island", "Tormod's Crypt", "Zuran Orb", "Riftstone Portal"
+  battlefield B: "Island"
+  hand A: 2 "Swords to Plowshares"
+  hand B: "Swords to Plowshares"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  turn 1 A: activate "Zuran Orb" sacrificing "Riftstone Portal"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 B: cast "Swords to Plowshares" targeting "Serra Angel"
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  turn 1 A: wait
+  illegal turn 1 A: cast "Swords to Plowshares" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Riftstone Portal"
+  assert battlefield B contains "Serra Angel"
+}

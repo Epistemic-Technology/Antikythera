@@ -2886,8 +2886,9 @@ pub struct GameState {
     /// priority while it stays exiled (a card leaving exile is a new
     /// object, CR 400.7, and its entries are dropped as others are added).
     pub exile_abilities: Vec<(ObjId, crate::card::AbilityId)>,
-    /// Battlefield permanents with a static ability granting abilities,
-    /// plus grants made this turn by effects: while nonzero, any permanent
+    /// Battlefield permanents, emblems and cards in graveyards whose static
+    /// abilities work there with a static ability granting abilities, plus
+    /// grants made this turn by effects: while nonzero, any permanent
     /// may have activated or triggered abilities its definition lacks.
     pub grant_sources: u32,
     /// Of `grant_sources`, those whose grant could be a triggered ability

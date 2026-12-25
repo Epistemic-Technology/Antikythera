@@ -140,6 +140,27 @@ impl GameState {
 
     // ----- objects and zones -------------------------------------------------
 
+    /// A card whose static abilities work from a graveyard (CR 113.6b) is
+    /// put into one (`enters`) or leaves it. "As long as this card is in
+    /// your graveyard, lands you control have '{T}: Add {G} or {W}.'"
+    /// (Riftstone Portal): such a grant gates the same slow paths a
+    /// permanent's does.
+    fn count_graveyard_static(&mut self, def: CardRef, enters: bool) {
+        let flags = self.pool.get(def).flags();
+        let abilities = u32::from(flags.grants_abilities());
+        let triggers = u32::from(flags.grants_triggers());
+        if enters {
+            self.graveyard_static_cards += 1;
+            self.grant_sources += abilities;
+            self.trigger_grant_sources += triggers;
+        } else {
+            self.graveyard_static_cards = self.graveyard_static_cards.saturating_sub(1);
+            self.grant_sources = self.grant_sources.saturating_sub(abilities);
+            self.trigger_grant_sources = self.trigger_grant_sources.saturating_sub(triggers);
+        }
+        self.cbump();
+    }
+
     pub(super) fn new_object(&mut self, def: CardRef, owner: PlayerId, zone: Zone) -> ObjId {
         let timestamp = self.tick();
         if zone == Zone::Graveyard && self.pool.get(def).graveyard_active() {
@@ -152,8 +173,7 @@ impl GameState {
             self.graveyard_trigger_cards += 1;
         }
         if zone == Zone::Graveyard && self.pool.get(def).graveyard_statics {
-            self.graveyard_static_cards += 1;
-            self.cbump();
+            self.count_graveyard_static(def, true);
         }
         if zone == Zone::Exile && self.pool.get(def).exile_works {
             self.exile_works_cards += 1;
@@ -1580,12 +1600,11 @@ impl GameState {
             && (old.zone == Zone::Graveyard || to == Zone::Graveyard)
         {
             if old.zone == Zone::Graveyard {
-                self.graveyard_static_cards = self.graveyard_static_cards.saturating_sub(1);
+                self.count_graveyard_static(old.card, false);
             }
             if to == Zone::Graveyard {
-                self.graveyard_static_cards += 1;
+                self.count_graveyard_static(old.card, true);
             }
-            self.cbump();
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).flags().has_graveyard_trigger() {
             if old.zone == Zone::Graveyard {
