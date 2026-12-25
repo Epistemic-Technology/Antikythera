@@ -1,0 +1,7 @@
+card "Power Leak" {
+  oracle_id dc2f0000-870b-487f-9623-618fc8eb9765
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant enchantment
+  triggered at beginning of enchanted controller's upkeep: whole pay to prevent by that player
+}

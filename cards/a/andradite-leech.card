@@ -1,0 +1,8 @@
+card "Andradite Leech" {
+  oracle_id 09bfc3b1-cc40-4cb9-87e4-86b0018caa75
+  cost {2}{B}
+  type Creature — Leech
+  pt 2/2
+  spells black you cast cost {B} more
+  activated {B}: this gets +1/+1
+}

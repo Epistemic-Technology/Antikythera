@@ -1565,7 +1565,7 @@ impl GameState {
     }
 
     /// Whether the activated ability on the stack as `obj` could be paid
-    /// for with `t` as its first target.
+    /// for with `t` as its next target.
     pub(in crate::engine) fn ability_target_payable(&self, obj: ObjId, t: Target) -> bool {
         let o = &self.objects[obj];
         let Some(sa) = o.ability else { return true };
@@ -1573,7 +1573,14 @@ impl GameState {
             return true;
         };
         let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), o.controller);
-        self.reduce_for_target(o.controller, sa.source, ab, t, &mut req);
+        // With earlier targets chosen, `t` is a later one.
+        let first = o.targets.first().copied().unwrap_or(t);
+        self.reduce_for_target(o.controller, sa.source, ab, first, &mut req);
+        if self.target_taxed(ab) {
+            let mut targets = o.targets.clone();
+            targets.push(t);
+            self.static_target_cost(o.controller, sa.source, ab, &targets, &mut req);
+        }
         let mut sources = self.ability_sources(o.controller, sa.source, ab);
         if ab.cost.tap {
             sources.retain(|(s, _)| !source_is(*s, sa.source));
@@ -1977,6 +1984,9 @@ impl GameState {
                 }
             }
         }
+        if self.mana_trigger_sources > 0 {
+            self.shift_sources(&mut out);
+        }
         out
     }
 
@@ -2183,6 +2193,17 @@ impl GameState {
                         later.push((act_unit_id(id, 0), Mana::Colorless));
                         continue;
                     }
+                    // "it produces {B} instead of any other type"
+                    // (Infernal Darkness): of one kind, the same units.
+                    if self.mana_trigger_sources > 0
+                        && let Some((kinds, one)) = self.mana_shift(id)
+                    {
+                        let n = if one { 1 } else { manas.len() };
+                        if let [m] = Self::shifted_manas(kinds).as_slice() {
+                            later.extend((0..n).map(|j| (act_unit_id(id, j), *m)));
+                        }
+                        continue;
+                    }
                     for (j, m) in manas.iter().enumerate() {
                         let m = match (*m, color) {
                             (Mana::Chosen, Some(c)) => Mana::Colored(c),
@@ -2190,6 +2211,12 @@ impl GameState {
                         };
                         later.push((act_unit_id(id, j), m));
                     }
+                    continue;
+                }
+                if self.mana_trigger_sources > 0
+                    && let Some((kinds, _)) = self.mana_shift(id)
+                {
+                    out.extend(Self::shifted_manas(kinds).into_iter().map(|m| (id, m)));
                     continue;
                 }
                 for mana in manas {
@@ -2357,6 +2384,22 @@ impl GameState {
         };
         let def = self.pool.get(o.def);
         let mut w = SpendWays::of_cost(&def.mana_cost);
+        // Freerunning is the alternative cost with its condition (CR
+        // 702.173a).
+        if def
+            .alt_cost
+            .as_ref()
+            .and_then(|a| a.condition)
+            .is_some_and(|i| {
+                *self.pool.condition(i)
+                    == crate::card::StaticCondition::happened(
+                        crate::card::TurnEvent::AssassinDamage,
+                        crate::card::TurnWho::You,
+                    )
+            })
+        {
+            w.0 |= SpendWays::FREERUNNING;
+        }
         let from = if o.zone == Zone::Stack {
             o.cast.cast_from()
         } else {
@@ -4549,6 +4592,10 @@ impl GameState {
                     && let Some(t) = self.objects[spell].targets.first().copied()
                 {
                     self.reduce_for_target(p, sa.source, ab, t, &mut req);
+                    if self.target_taxed(ab) {
+                        let targets = self.objects[spell].targets.clone();
+                        self.static_target_cost(p, sa.source, ab, &targets, &mut req);
+                    }
                 }
                 (req, self.ability_sources(p, sa.source, ab), Some(sa.source))
             }

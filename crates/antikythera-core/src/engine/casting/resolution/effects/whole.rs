@@ -12,7 +12,62 @@ use smallvec::SmallVec;
 /// life total or damage that matters.
 const HIGHEST: u32 = 20;
 
+/// `n` generic mana.
+fn generic(n: u32) -> crate::mana::ManaRequirement {
+    crate::mana::ManaRequirement {
+        generic: n,
+        ..Default::default()
+    }
+}
+
 impl GameState {
+    /// "`p` may pay any amount of mana": the amount paid, 0 for none.
+    fn pay_any_amount(&mut self, p: PlayerId, source: ObjId) -> u32 {
+        let max = (1u32..=99)
+            .take_while(|&n| self.can_pay(p, &generic(n)))
+            .last()
+            .unwrap_or(0);
+        if max == 0 {
+            return 0;
+        }
+        let pick = self.choose_mid(
+            p,
+            DecisionKind::ChooseX { spell: source },
+            (0..=max).map(Choice::X).collect(),
+        );
+        let n = u32::try_from(pick).unwrap_or(0).min(max);
+        if n > 0 {
+            self.pay(p, &generic(n));
+        }
+        n
+    }
+
+    /// `p` taps every land they control with a mana ability (Power Sink).
+    fn tap_mana_lands(&mut self, p: PlayerId) {
+        let filter = crate::card::ObjFilter {
+            types: crate::card::TypeSet::of([crate::card::CardType::Land]),
+            status: crate::card::StatusQuals {
+                has_mana_ability: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let lands: SmallVec<[ObjId; 16]> = self
+            .permanents_of(p)
+            .filter(|id| {
+                !self.objects[*id].tapped
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_land() && self.status_ok(&filter, *id))
+            })
+            .collect();
+        for id in lands {
+            self.tap(id);
+        }
+        self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
+        self.restricted_pool.retain(|r| r.player != p);
+    }
+
     /// `Effect::Whole`.
     #[allow(clippy::too_many_lines)] // one arm per act
     pub(in crate::engine::casting) fn whole_effect(
@@ -40,6 +95,35 @@ impl GameState {
                     self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
                 }
                 self.restricted_pool.clear();
+            }
+            WholeAct::TurnTax { block } => {
+                self.turn_combat_taxes.push((block, ctx.x));
+                // Looked for from now on, as `attack_you_taxes` is.
+                self.attack_rule_sources += 1;
+            }
+            WholeAct::TapManaLands => {
+                if let Some(p) = player {
+                    self.tap_mana_lands(p);
+                }
+            }
+            WholeAct::PayToPrevent => {
+                if let Some(p) = player {
+                    let paid = self.pay_any_amount(p, ctx.source);
+                    let n = if self.rule_in_force(crate::card::RuleKind::DamageCantBePrevented) {
+                        2
+                    } else {
+                        2u32.saturating_sub(paid)
+                    };
+                    if n > 0 {
+                        self.apply_effect(
+                            ctx,
+                            &Effect::DealDamage {
+                                amount: crate::card::Num::N(n),
+                                to: who.unwrap_or(Recipient::You),
+                            },
+                        );
+                    }
+                }
             }
             WholeAct::PackDamage => {
                 if let Some(Target::Object(id)) = named.and_then(|ts| ts.first().copied()) {

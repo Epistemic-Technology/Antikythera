@@ -1,0 +1,7 @@
+card "Ritual of Subdual" {
+  oracle_id e0587218-206e-41ed-af3c-f06b7a668e90
+  cost {4}{G}{G}
+  type Enchantment
+  cumulative upkeep {2}
+  replace tapped for mana land: produces {C}
+}

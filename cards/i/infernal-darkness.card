@@ -1,0 +1,7 @@
+card "Infernal Darkness" {
+  oracle_id dd821fca-79a0-48a9-b1cf-5a496bc04f65
+  cost {2}{B}{B}
+  type Enchantment
+  cumulative upkeep {B}, pay 1 life
+  replace tapped for mana land: produces {B}
+}

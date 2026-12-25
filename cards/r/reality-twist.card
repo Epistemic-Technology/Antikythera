@@ -1,0 +1,7 @@
+card "Reality Twist" {
+  oracle_id 2c6f9fdb-ee27-4cd8-9d4d-1ea8b2830f73
+  cost {U}{U}{U}
+  type Enchantment
+  cumulative upkeep {1}{U}{U}
+  replace tapped for mana land: produces Plains {R} Swamp {G} Mountain {W} Forest {B}
+}

@@ -1084,6 +1084,13 @@ impl GameState {
         let n = self.objects[id].counters(CounterKind::Age);
         // CR 702.24a: the cost once for each age counter.
         let mut c = (*cost).clone();
+        // "Pay {B} and 1 life" (Infernal Darkness).
+        if !c.mana.symbols().is_empty() && n > 0 {
+            let once = cost.mana.to_string();
+            if let Ok(all) = ManaCost::parse(&once.repeat(n as usize)) {
+                c.mana = all;
+            }
+        }
         c.life *= n;
         c.discard *= n;
         c.energy *= n;
