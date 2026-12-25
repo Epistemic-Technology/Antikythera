@@ -7793,11 +7793,18 @@ impl GameState {
             }
         }
         for c in &kept {
-            if c.side == usize::MAX {
-                self.move_object(c.obj, Zone::Hand, false);
+            let id = if c.side == usize::MAX {
+                self.move_object(c.obj, Zone::Hand, false)
             } else {
                 let id = self.new_object(c.def, p, Zone::Hand);
                 self.player_mut(p).hand.push(id);
+                id
+            };
+            // Among the cards revealed (CR 701.20a); "put a card you own
+            // from outside the game into your hand" (Mastermind's
+            // Acquisition) reveals none.
+            if reveal > 1 || library {
+                self.reveal_in_hand(id);
             }
         }
         if library {
@@ -7871,7 +7878,10 @@ impl GameState {
         };
         let (side, id) = picks[k.min(picks.len() - 1)];
         if side == usize::MAX {
-            self.move_object(id, Zone::Hand, false);
+            let new = self.move_object(id, Zone::Hand, false);
+            if filter.is_some() {
+                self.reveal_in_hand(new);
+            }
             return;
         }
         let def = self.player_mut(p).sideboard.remove(side);
@@ -7880,14 +7890,18 @@ impl GameState {
             let gone = self.player_mut(p).outside.remove(side);
             self.remove_from_game(gone);
         }
-        // CR 701.20a: revealed as it comes in.
+        // CR 701.20a: "reveal an artifact card you own from outside the
+        // game": every player has seen it. "Put a card you own from outside
+        // the game into your hand" shows it to no one.
         if top {
             let id = self.new_object(def, p, Zone::Library);
             self.player_mut(p).library.push(id);
         } else {
             let id = self.new_object(def, p, Zone::Hand);
             self.player_mut(p).hand.push(id);
-            self.emit(Event::Revealed { obj: id, def });
+            if filter.is_some() {
+                self.reveal_in_hand(id);
+            }
         }
     }
 
