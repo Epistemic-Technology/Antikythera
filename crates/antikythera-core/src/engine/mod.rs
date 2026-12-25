@@ -879,6 +879,7 @@ impl GameState {
             loyalty_any_time: Vec::new(),
             loyalty_twice: Vec::new(),
             loyalty_again: Vec::new(),
+            loyalty_twice_walkers: Vec::new(),
             replacement_sources: 0,
             drawn_before_draw_step: 0,
             set_up_in_first_draw: false,
@@ -5689,6 +5690,7 @@ impl GameState {
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
         self.loyalty_again.clear();
+        self.loyalty_twice_walkers.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         self.granted_embalm.clear();

@@ -2640,6 +2640,9 @@ pub struct GameState {
     /// "as though none of its loyalty abilities have been activated this
     /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
     pub loyalty_again: Vec<ObjId>,
+    /// Planeswalkers whose own loyalty abilities may be activated twice
+    /// this turn rather than only once (Kaito, Dancing Shadow), each once.
+    pub loyalty_twice_walkers: Vec<ObjId>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,
