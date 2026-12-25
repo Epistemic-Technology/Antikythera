@@ -1,0 +1,1059 @@
+# Audit W05: cards with a row in crates/antikythera-dsl/src/render/phrases.rs,
+# whose printed sentence the Oracle gate no longer compares with the engine's.
+# Each scenario aims at what the row could hide.
+
+# CR 608.2h: the sacrificed Aeolipile was an artifact as it last existed.
+scenario "W05 Martyrs of Korlis: a sacrificed artifact is still an artifact by last known information" {
+  battlefield A: "Martyrs of Korlis"
+  battlefield B: "Mountain", "Aeolipile"
+  start turn 2 B
+  turn 2 B: activate "Aeolipile" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert damage "Martyrs of Korlis" 2
+}
+
+# "All damage": combat damage of an artifact creature too, but not another's.
+scenario "W05 Martyrs of Korlis: combat damage from an artifact creature only" {
+  battlefield A: "Martyrs of Korlis"
+  battlefield B: "Memnite", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Memnite", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert damage "Martyrs of Korlis" 1
+}
+
+# "To you": not to another creature, nor to the opponent.
+scenario "W05 Martyrs of Korlis: damage to a creature or to the opponent stays" {
+  battlefield A: "Martyrs of Korlis", "Grizzly Bears", "Aeolipile", "Mountain"
+  battlefield B: "Aeolipile", "Mountain"
+  turn 1 A: activate "Aeolipile" targeting player B
+  turn 1 B: activate "Aeolipile" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Martyrs of Korlis" 0
+}
+
+# Combat damage isn't noncombat damage, and doesn't use the turn's trigger.
+scenario "W05 Molten Lavamancer: combat damage doesn't count, a creature's ability does" {
+  battlefield A: "Molten Lavamancer", "Hill Giant", "Prodigal Sorcerer"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: check battlefield A lacks "Elemental"
+  turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "W05 Molten Lavamancer: an opponent's source, or damage to yourself, makes nothing" {
+  battlefield A: "Molten Lavamancer", "Mountain"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Shock"
+  turn 1 B: activate "Prodigal Sorcerer" targeting player A
+  turn 1 A: cast "Shock" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert battlefield A lacks "Elemental"
+}
+
+# "During your turn": damage on the opponent's turn doesn't use up yours.
+scenario "W05 Molten Lavamancer: once in each of your turns" {
+  battlefield A: "Molten Lavamancer", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Elemental"
+}
+
+# "You take an extra turn after this one", then B's turn; own creatures untapped.
+scenario "W05 Mu Yanling: one extra turn, then the opponent's; own creatures stay untapped" {
+  battlefield A: "Mu Yanling" with 10 loyalty, "Grizzly Bears"
+  battlefield B: 2 "Hill Giant"
+  hand B: "Forest"
+  turn 1 A: activate "Mu Yanling" ability 3
+  turn 1 A: wait
+  turn 1 A: check untapped "Grizzly Bears"
+  turn 1 A: check tapped all "Hill Giant"
+  turn 2 A: attack "Grizzly Bears"
+  turn 3 B: play "Forest"
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert battlefield B contains "Forest"
+}
+
+# "That are still lands" (CR 205.1b): every earlier type, subtype and the
+# colors stay, and the lands' mana abilities.
+scenario "W05 Nature's Revolt: lands keep their other types and colors" {
+  battlefield A: "Nature's Revolt", "Darksteel Citadel", "Volcanic Island", "Dryad Arbor"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert is "Darksteel Citadel" artifact
+  assert is "Darksteel Citadel" land
+  assert is "Darksteel Citadel" creature
+  assert has "Darksteel Citadel" indestructible
+  assert is "Volcanic Island" island
+  assert is "Volcanic Island" mountain
+  assert pt "Dryad Arbor" 2 2
+  assert is "Dryad Arbor" green
+  assert is "Dryad Arbor" dryad
+  assert is "Dryad Arbor" forest
+}
+
+# Its ruling: a land just played can't be tapped for mana (CR 302.6).
+scenario "W05 Nature's Revolt: a land played this turn is summoning sick" {
+  battlefield A: "Nature's Revolt"
+  hand A: "Mountain", "Shock"
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_cast "Shock"
+  turn 3 A: attack "Mountain"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "W05 Obelisk of Undoing: a permanent you own but another controls can't be returned" {
+  battlefield A: 9 "Island", "Obelisk of Undoing", "Hill Giant"
+  hand A: "Donate"
+  turn 1 A: cast "Donate" targeting player B, "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Hill Giant"
+  illegal turn 1 A: activate "Obelisk of Undoing" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+# CR 608.2b: "both own and control" is checked again as the ability resolves.
+scenario "W05 Obelisk of Undoing: a target stolen in response isn't returned" {
+  battlefield A: 6 "Plains", "Obelisk of Undoing", "Grizzly Bears"
+  battlefield B: 4 "Island", "Vedalken Shackles"
+  turn 1 A: activate "Obelisk of Undoing" targeting "Grizzly Bears"
+  turn 1 B: activate "Vedalken Shackles" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}
+
+# "The first spell you've cast this game": the opponent's don't count.
+scenario "W05 Once Upon a Time: free after an opponent's spell" {
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  hand A: "Once Upon a Time"
+  library A: "Shock", "Hill Giant", "Bonesplitter", "Bedlam", "Shock", "Island"
+  turn 1 upkeep B: cast "Shock" targeting player A
+  turn 1 A: cast "Once Upon a Time" alternative
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert hand A contains "Hill Giant"
+}
+
+# "This game", not this turn; a countered spell was cast.
+scenario "W05 Once Upon a Time: a countered spell of an earlier turn was the first" {
+  battlefield A: "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Once Upon a Time", "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  illegal turn 3 A: cast "Once Upon a Time" alternative
+  run_to turn 3 begin_combat
+  assert life B 20
+}
+
+scenario "W05 Once Upon a Time: the second copy isn't free" {
+  hand A: 2 "Once Upon a Time"
+  turn 1 A: cast "Once Upon a Time" alternative
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Once Upon a Time"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 1 "Once Upon a Time"
+}
+
+# "Their graveyard": the controller's is not counted; "of their choice".
+scenario "W05 Origin of Black Widow: the opponent chooses, and only their graveyard counts" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  graveyard A: 3 "Hill Giant"
+  graveyard B: "Shock"
+  hand A: "Origin of Black Widow"
+  turn 1 A: cast "Origin of Black Widow"
+  turn 1 B: choose "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: check has "Grizzly Bears" deathtouch
+  turn 3 A: check has not B "Serra Angel" deathtouch
+  run_to turn 5 begin_combat
+  assert battlefield B contains "Serra Angel"
+  assert life B 19
+  assert life A 20
+}
+
+# "A nonland permanent you own to your hand": also one another player controls.
+scenario "W05 Phenomenon Investigators: a permanent you own under another's control comes back to you" {
+  battlefield A: 7 "Island", "Swamp", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Phenomenon Investigators", "Donate"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Donate" targeting player B, "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Phenomenon Investigators"
+  turn 1 A: choose "2"
+  turn 1 end A: accept "Phenomenon Investigators"
+  turn 1 end A: choose "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert hand B lacks "Hill Giant"
+}
+
+scenario "W05 Phenomenon Investigators: neither a land nor another's permanent" {
+  battlefield A: 3 "Island", "Swamp", "Bonesplitter"
+  battlefield B: "Serra Angel"
+  hand A: "Phenomenon Investigators"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Phenomenon Investigators"
+  turn 1 A: choose "2"
+  turn 1 end A: accept "Phenomenon Investigators"
+  illegal turn 1 end A: choose "Swamp"
+  illegal turn 1 end A: choose "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "W05 Phenomenon Investigators: declining draws nothing" {
+  battlefield A: 3 "Island", "Swamp", "Bonesplitter"
+  hand A: "Phenomenon Investigators"
+  turn 1 A: cast "Phenomenon Investigators"
+  turn 1 A: choose "2"
+  turn 1 end A: decline "Phenomenon Investigators"
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "W05 Phenomenon Investigators: Believe counts nontoken creatures you control" {
+  battlefield A: 3 "Island", "Swamp", 3 "Mountain", "Grizzly Bears", "Soldier"
+  battlefield B: "Memnite"
+  hand A: "Phenomenon Investigators", 3 "Shock"
+  turn 1 A: cast "Phenomenon Investigators"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Horror"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Horror"
+  assert is "Horror" enchantment
+}
+
+# "Under their owners' control": a stolen creature goes home; a token is gone.
+scenario "W05 Planar Guide: a stolen creature returns to its owner, a token doesn't return" {
+  battlefield A: 4 "Plains", "Planar Guide", "Rubinia Soulsinger", "Soldier"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: activate "Planar Guide"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Rubinia Soulsinger"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Rubinia Soulsinger"
+  assert battlefield A lacks "Soldier"
+  assert exile A contains "Planar Guide"
+}
+
+# Its ruling: activated during the end step, the return is a turn later.
+scenario "W05 Planar Guide: in the end step the creatures wait for the next one" {
+  battlefield A: 4 "Plains", "Planar Guide", "Hill Giant"
+  turn 1 end A: activate "Planar Guide"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+# Its ruling: a creature that was face down returns face up.
+scenario "W05 Planar Guide: a face-down creature returns face up" {
+  battlefield A: 7 "Plains", "Planar Guide"
+  hand A: "Spitting Gourna"
+  turn 1 A: cast "Spitting Gourna" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Planar Guide"
+  run_to turn 2 upkeep
+  assert pt "Spitting Gourna" 3 4
+}
+
+# "Can't reduce the mana in that cost to less than one mana."
+scenario "W05 Power Artifact: a cost of {1} stays {1}" {
+  battlefield A: "Staff of Domination" tapped, "Power Artifact" on "Staff of Domination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Staff of Domination" ability 1
+  run_to turn 1 begin_combat
+  assert tapped "Staff of Domination"
+}
+
+scenario "W05 Power Artifact: a cost of {5} is {3}, not less" {
+  battlefield A: 2 "Island", "Staff of Domination", "Power Artifact" on "Staff of Domination"
+  illegal turn 1 A: activate "Staff of Domination" ability 5
+  run_to turn 1 begin_combat
+}
+
+# Its ruling: only the generic part; {2}{U} is {U}.
+scenario "W05 Power Artifact: the colored part of a cost stays" {
+  battlefield A: "Island", "Surgical Skullbomb", "Power Artifact" on "Surgical Skullbomb"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Surgical Skullbomb" ability 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B contains "Hill Giant"
+}
+
+scenario "W05 Power Artifact: {2}{U} can't be paid with {R}" {
+  battlefield A: "Mountain", "Surgical Skullbomb", "Power Artifact" on "Surgical Skullbomb"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Surgical Skullbomb" ability 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+# "Enchanted artifact's": whoever controls it, and no other artifact.
+scenario "W05 Power Artifact: an opponent's artifact is cheaper for the opponent" {
+  battlefield A: "Power Artifact" on "Rod of Ruin", "Jayemdae Tome", 2 "Island"
+  battlefield B: "Rod of Ruin", "Island"
+  illegal turn 1 A: activate "Jayemdae Tome"
+  turn 1 B: activate "Rod of Ruin" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 20
+}
+
+# An opponent playing cards from exile gives you nothing.
+scenario "W05 Prosper: the opponent's plays from exile don't count" {
+  battlefield A: "Prosper, Tome-Bound"
+  battlefield B: "Prosper, Tome-Bound"
+  library B: "Forest", "Island", "Swamp", "Forest", "Island"
+  start turn 2 B
+  turn 4 B: play "Island"
+  run_to turn 4 begin_combat
+  assert battlefield A lacks "Treasure"
+  assert battlefield B contains 1 "Treasure"
+}
+
+# "Nontoken permanents of the chosen color they control".
+scenario "W05 Psychic Allergy: tokens, other colors and your own permanents don't count" {
+  battlefield A: 7 "Island", "Hill Giant"
+  battlefield B: "Raging Goblin", "Goblin", "Grizzly Bears"
+  hand A: "Psychic Allergy"
+  turn 1 A: cast "Psychic Allergy"
+  turn 1 A: choose red
+  run_to turn 2 draw
+  assert life B 19
+  turn 3 upkeep A: accept "Psychic Allergy"
+  run_to turn 3 draw
+  assert battlefield A contains "Psychic Allergy"
+  assert graveyard A contains 2 "Island"
+  assert life A 20
+}
+
+scenario "W05 Psychic Allergy: one Island isn't two" {
+  battlefield A: "Island", 4 "Swamp", "Psychic Allergy"
+  run_to turn 1 draw
+  assert graveyard A contains "Psychic Allergy"
+  assert battlefield A contains "Island"
+}
+
+# Tokens, opponents' artifacts and returns to hand don't count; exile does.
+scenario "W05 Psychomancer: which other permanents drain" {
+  battlefield A: "Psychomancer", "Memnite", "Bottle Gnomes", "0/0 colorless Thopter artifact creature with flying" with 1 +1/+1, "Grizzly Bears", 4 "Mountain", "Plains", "Island"
+  battlefield B: "Ornithopter"
+  hand A: 3 "Shock", "Swords to Plowshares", "Unsummon"
+  turn 1 A: cast "Shock" targeting "Thopter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Bottle Gnomes"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Swords to Plowshares" targeting "Memnite"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 22
+}
+
+# CR 603.10a: both leave together; one trigger for each, no more.
+scenario "W05 Psychomancer: dying with another artifact drains twice" {
+  battlefield A: "Psychomancer", "Memnite", "Grizzly Bears", 4 "Plains"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+}
+
+scenario "W05 Psychomancer: exiled itself, once" {
+  battlefield A: "Psychomancer", "Plains"
+  hand A: "Swords to Plowshares"
+  turn 1 A: cast "Swords to Plowshares" targeting "Psychomancer"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 22
+}
+
+# One instruction on one target (CR 608.2b): with it illegal nothing happens,
+# and she untaps.
+scenario "W05 Reveka: her target gone, she untaps" {
+  battlefield A: "Reveka, Wizard Savant"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Reveka, Wizard Savant" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Reveka, Wizard Savant"
+}
+
+scenario "W05 Rhino: three targets, an opponent's among them" {
+  battlefield A: 6 "Forest", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Rod of Ruin", "Serra Angel"
+  hand A: "Rhino, Terrible Trampler"
+  turn 1 A: cast "Rhino, Terrible Trampler"
+  turn 1 A: trigger "Rhino, Terrible Trampler" targeting "Rod of Ruin", "Hill Giant", "Grizzly Bears", "Serra Angel" dividing 1, 1, 1
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Rod of Ruin"
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Serra Angel" +1/+1 1
+  assert has "Serra Angel" trample
+  assert has "Hill Giant" trample
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" trample
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# CR 608.2d: the division stays as announced when one target is gone.
+scenario "W05 Rhino: a dead target's counters are lost" {
+  battlefield A: 6 "Forest", "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Rhino, Terrible Trampler"
+  hand B: "Shock"
+  turn 1 A: cast "Rhino, Terrible Trampler"
+  turn 1 A: trigger "Rhino, Terrible Trampler" targeting any "Mountain", "Hill Giant", "Grizzly Bears" dividing 1, 2
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Rhino, Terrible Trampler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 1
+  assert has "Hill Giant" trample
+}
+
+# "That's red, green, and white" is "red, green, and white"; one for two lands
+# at once and once a turn.
+scenario "W05 Sand Scout: a red, green, and white Sand Warrior, once a turn" {
+  battlefield A: "Sand Scout", "Zuran Orb", 2 "Plains"
+  battlefield B: 3 "Swamp", "Zuran Orb"
+  hand A: "Forest", "Island"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: activate "Zuran Orb" sacrificing "Swamp"
+  turn 2 B: wait
+  turn 2 B: check battlefield A lacks "Sand Warrior"
+  run_to turn 2 begin_combat
+  turn 3 upkeep A: activate "Zuran Orb" sacrificing "Plains"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: activate "Zuran Orb" sacrificing "Plains"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Sand Warrior"
+  assert is "Sand Warrior" red
+  assert is "Sand Warrior" green
+  assert is "Sand Warrior" white
+  assert is not "Sand Warrior" blue
+  assert is "Sand Warrior" sand
+  assert is "Sand Warrior" warrior
+  assert pt "Sand Warrior" 1 1
+}
+
+scenario "W05 Sand Scout: two lands discarded together make one" {
+  battlefield A: "Sand Scout"
+  battlefield B: 3 "Swamp"
+  hand A: "Forest", "Island"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains 1 "Sand Warrior"
+}
+
+scenario "W05 Sand Scout: not behind on lands, no search" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Sand Scout"
+  library A: "Island", "Desert", "Forest"
+  turn 1 A: cast "Sand Scout"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Desert"
+}
+
+# "If you sacrifice an Island this way": the land's types as it left.
+scenario "W05 Serendib Djinn: a Volcanic Island is an Island" {
+  battlefield A: "Serendib Djinn", "Volcanic Island", "Forest"
+  turn 1 upkeep A: choose "Volcanic Island"
+  run_to turn 1 draw
+  assert life A 17
+}
+
+scenario "W05 Serendib Djinn: under Blood Moon it isn't" {
+  battlefield A: "Serendib Djinn", "Volcanic Island", "Forest", "Blood Moon"
+  turn 1 upkeep A: choose "Volcanic Island"
+  run_to turn 1 draw
+  assert graveyard A contains "Volcanic Island"
+  assert life A 20
+}
+
+# "This way": an Island sacrificed to something else the same turn isn't.
+scenario "W05 Serendib Djinn: an Island sacrificed otherwise doesn't hurt" {
+  battlefield A: "Serendib Djinn", "Island", "Forest", "Plains", "Zuran Orb"
+  turn 1 upkeep A: activate "Zuran Orb" sacrificing "Island"
+  turn 1 upkeep A: choose "Forest"
+  run_to turn 1 draw
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Forest"
+  assert life A 22
+}
+
+# Its ruling: an empty hand may be discarded, and still costs 5 damage.
+scenario "W05 Snort: discarding an empty hand counts" {
+  battlefield A: 4 "Mountain"
+  hand A: "Snort"
+  turn 1 A: cast "Snort"
+  turn 1 A: decline "Snort"
+  turn 1 B: accept "Snort"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert hand B count 5
+}
+
+# "Who discarded their hand this way", not who drew: Leovold allows B one card.
+scenario "W05 Snort: an opponent who can't draw five is burned all the same" {
+  battlefield A: 4 "Mountain", "Leovold, Emissary of Trest"
+  hand A: "Snort"
+  hand B: 2 "Forest"
+  turn 1 A: cast "Snort"
+  turn 1 A: decline "Snort"
+  turn 1 B: accept "Snort"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert hand B count 1
+  assert graveyard B contains 2 "Forest"
+}
+
+# "Each opponent": the controller who discarded takes nothing.
+scenario "W05 Snort: both discard, only the opponent is burned" {
+  battlefield A: 4 "Mountain"
+  hand A: "Snort", "Forest"
+  hand B: "Forest"
+  turn 1 A: cast "Snort"
+  turn 1 A: accept "Snort"
+  turn 1 B: accept "Snort"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 15
+  assert hand A count 5
+  assert hand B count 5
+}
+
+scenario "W05 Song of Serenity: an enchanted creature can't block" {
+  battlefield A: "Song of Serenity", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Holy Strength" on "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Enchanted is by an Aura (CR 303.4); an Equipment doesn't enchant.
+scenario "W05 Song of Serenity: an equipped creature attacks and blocks" {
+  battlefield A: "Song of Serenity", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 613.4b-c: 4/4 is the base; the counter still adds.
+scenario "W05 Stature: the base is 4/4 under a counter; creature spells don't count" {
+  battlefield A: "Stature, Young Avenger" with 1 +1/+1, 2 "Mountain", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Grizzly Bears", "Memnite"
+  hand B: "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: wait
+  turn 1 A: check pt "Stature, Young Avenger" 3 3
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert pt "Stature, Young Avenger" 5 5
+}
+
+# Its ruling: a Rat Squirrel counts once. Three on A's side: -3/-3.
+scenario "W05 Swarmyard Massacre: a creature of two of the kinds counts once, B's not at all" {
+  battlefield A: 6 "Swamp", "Daggerfang Duo", "Hill Giant"
+  battlefield B: "Serra Angel", "Typhoid Rats", "Changeling Outcast"
+  hand A: "Swarmyard Massacre"
+  turn 1 A: cast "Swarmyard Massacre"
+  run_to turn 1 begin_combat
+  assert pt "Serra Angel" 1 1
+  assert graveyard A contains "Hill Giant"
+  assert pt "Daggerfang Duo" 3 2
+  assert pt "Typhoid Rats" 1 1
+  assert pt "Changeling Outcast" 1 1
+  run_to turn 2 upkeep
+  assert pt "Serra Angel" 4 4
+}
+
+# CR 608.2h: the amount is worked out once, as the spell resolves.
+scenario "W05 Swarmyard Massacre: a Squirrel dying later changes nothing" {
+  battlefield A: 6 "Swamp", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Swarmyard Massacre", "Shock"
+  turn 1 A: cast "Swarmyard Massacre"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest "Squirrel"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Squirrel"
+  assert pt "Serra Angel" 2 2
+}
+
+# CR 700.4: exiled instead of put into the graveyard, it didn't die.
+scenario "W05 Taeko: a creature exiled by Rest in Peace didn't die" {
+  battlefield A: "Taeko, the Patient Avalanche", "Rest in Peace", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert counters "Taeko, the Patient Avalanche" +1/+1 1
+}
+
+# Its ruling: leaving together with the others, it triggers once for each.
+scenario "W05 Taeko: leaving with two others scries twice" {
+  battlefield A: "Taeko, the Patient Avalanche", "Hill Giant", "Soldier", 5 "Island"
+  battlefield B: "Serra Angel"
+  library A: "Forest", "Swamp", "Mountain", "Plains"
+  hand A: "Evacuation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Evacuation"
+  turn 1 A: scry "Forest"
+  turn 1 A: scry "Swamp"
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+  assert hand A lacks "Forest"
+}
+
+scenario "W05 Taeko: an opponent's creature leaving does nothing" {
+  battlefield A: "Taeko, the Patient Avalanche", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Taeko, the Patient Avalanche" +1/+1 0
+}
+
+# The first creature spell of the turn, whenever it was cast: the Spirit
+# itself was this turn's.
+scenario "W05 The Blue Spirit: it was itself this turn's first creature spell" {
+  battlefield A: 4 "Island", 2 "Forest"
+  hand A: "The Blue Spirit", "Grizzly Bears"
+  turn 1 A: cast "The Blue Spirit"
+  illegal turn 1 end A: cast "Grizzly Bears"
+  turn 2 end A: cast "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# A noncreature spell and an opponent's creature spell don't use it up.
+scenario "W05 The Blue Spirit: other spells don't count as the first creature spell" {
+  battlefield A: "The Blue Spirit", "Mountain", 2 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Shock", "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 end A: cast "Shock" targeting player B
+  turn 2 end A: wait
+  turn 2 end A: cast "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+# "During combat", nontoken, and yours; the main phase is not combat.
+scenario "W05 The Blue Spirit: tokens in combat and creatures in the main phase draw nothing" {
+  battlefield A: "The Blue Spirit", 2 "Plains", 2 "Forest"
+  hand A: "Raise the Alarm", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 begin_combat A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert hand A count 0
+}
+
+# Both players choose the same creature; the unchosen one goes home as the
+# Saga is sacrificed.
+scenario "W05 The Horus Heresy: one creature chosen twice, the stolen one returns" {
+  battlefield A: 4 "Swamp", "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "The Horus Heresy"
+  turn 1 A: cast "The Horus Heresy"
+  turn 1 A: trigger "The Horus Heresy" targeting "Hill Giant"
+  turn 5 A: choose "Serra Angel"
+  turn 5 B: choose "Serra Angel"
+  run_to turn 5 begin_combat
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "The Horus Heresy"
+}
+
+# Choosing isn't targeting (CR 115.10a).
+scenario "W05 The Horus Heresy: a hexproof creature may be chosen" {
+  battlefield A: "The Horus Heresy" with 2 lore
+  battlefield B: "Vine Mare", "Grizzly Bears"
+  turn 1 A: choose "Vine Mare"
+  turn 1 B: choose "Vine Mare"
+  start turn 1 A draw
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Vine Mare"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# "A Pegasus, Unicorn, or Horse creature spell": all three at once is one copy.
+scenario "W05 Thurid: a changeling is copied once" {
+  battlefield A: "Swamp", "Thurid, Mare of Destiny"
+  hand A: "Changeling Outcast"
+  turn 1 A: cast "Changeling Outcast"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Changeling Outcast"
+  assert pt any "Changeling Outcast" 2 2
+}
+
+# Its ruling: noncreature kindred spells aren't copied.
+scenario "W05 Thurid: a noncreature changeling spell isn't copied" {
+  battlefield A: 3 "Plains", "Thurid, Mare of Destiny"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Crib Swap"
+  turn 1 A: cast "Crib Swap" targeting any "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 1 "Hill Giant"
+}
+
+# Its ruling: the copy is made though the spell is countered. A Horse, and
+# not for the opponent's.
+scenario "W05 Thurid: a countered Horse still leaves its copy" {
+  battlefield A: "Forest", "Thurid, Mare of Destiny"
+  battlefield B: 2 "Island", "Forest"
+  hand A: "Tarpan"
+  hand B: "Counterspell", "Tarpan"
+  turn 1 A: cast "Tarpan"
+  turn 1 B: cast "Counterspell" targeting "Tarpan" in response to trigger "Thurid, Mare of Destiny"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tarpan"
+  assert graveyard A contains "Tarpan"
+  turn 2 B: cast "Tarpan"
+  run_to turn 2 begin_combat
+  assert battlefield B contains 1 "Tarpan"
+  assert pt B "Tarpan" 1 1
+}
+
+scenario "W05 Thurid: a Unicorn too" {
+  battlefield A: 2 "Forest", 2 "Plains", "Thurid, Mare of Destiny"
+  hand A: "Zebra Unicorn"
+  turn 1 A: cast "Zebra Unicorn"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Zebra Unicorn"
+  assert pt all "Zebra Unicorn" 3 3
+}
+
+# Sentry Bot pays 3 energy at the beginning of each combat: it counts them.
+scenario "W05 Tifa: the second combat gives no third" {
+  energy A: 12
+  battlefield A: "Tifa, Martial Artist" with 3 +1/+1, "Sentry Bot"
+  life B 60
+  turn 1 A: attack "Tifa, Martial Artist"
+  turn 1 declare_attackers combat 2 A: attack "Tifa, Martial Artist"
+  run_to turn 1 end
+  assert energy A 6
+  assert untapped "Tifa, Martial Artist"
+}
+
+# Both strikes are dealt in the first combat phase: two triggers, two more
+# combats (CR 500.8).
+scenario "W05 Tifa: double strike in the first combat adds two" {
+  energy A: 15
+  battlefield A: "Tifa, Martial Artist" with 3 +1/+1, "Fireshrieker" on "Tifa, Martial Artist", "Sentry Bot"
+  life B 60
+  turn 1 A: attack "Tifa, Martial Artist"
+  run_to turn 1 end
+  assert energy A 6
+}
+
+# "Creatures with power 7 or greater": each one's own power.
+scenario "W05 Tifa: two creatures of power 5 don't add up" {
+  energy A: 12
+  battlefield A: "Tifa, Martial Artist", "Serra Angel", "Sentry Bot"
+  turn 1 A: attack "Tifa, Martial Artist", "Serra Angel"
+  run_to turn 1 end
+  assert energy A 9
+  assert tapped "Tifa, Martial Artist"
+}
+
+# "Remove a time counter. If there are no time counters on this Aura": the
+# last counter gone, it is sacrificed at once.
+scenario "W05 Tourach's Gate: the last counter removed sacrifices it" {
+  battlefield A: "Swamp", "Tourach's Gate" on "Swamp" with 2 time
+  run_to turn 1 precombat_main
+  assert counters "Tourach's Gate" time 1
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Tourach's Gate"
+}
+
+scenario "W05 Tourach's Gate: a Thrull is three counters, in response too" {
+  battlefield A: "Swamp", "Tourach's Gate" on "Swamp", "Basal Thrull", "Hill Giant"
+  turn 1 upkeep A: activate "Tourach's Gate" ability 1 sacrificing "Basal Thrull"
+  run_to turn 1 precombat_main
+  assert counters "Tourach's Gate" time 2
+  assert graveyard A contains "Basal Thrull"
+}
+
+# "Tap enchanted land", "only if enchanted land is untapped".
+scenario "W05 Tourach's Gate: not with the land tapped" {
+  battlefield A: "Swamp" tapped, "Forest", "Tourach's Gate" on "Swamp" with 3 time, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers A: activate "Tourach's Gate" ability 2
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# "Until end of turn", and only attackers you control.
+scenario "W05 Tourach's Gate: the bonus ends with the turn, and not for the opponent" {
+  battlefield A: "Swamp", "Tourach's Gate" on "Swamp" with 5 time, "Hill Giant"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: activate "Tourach's Gate" ability 2
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+  turn 2 B: attack "Serra Angel"
+  run_to turn 3 upkeep
+  assert life A 16
+}
+
+# "Dies" is put into a graveyard from the battlefield (CR 700.4), also when
+# it isn't a creature; the draw is the number discarded.
+scenario "W05 U.S.S. Enterprise-C: destroyed while no creature, it dies" {
+  battlefield A: "U.S.S. Enterprise-C, Time-Tossed", 2 "Mountain"
+  hand A: "Shatter", "Shock", "Forest", "Hill Giant"
+  library A: "Island", "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Shatter" targeting "U.S.S. Enterprise-C, Time-Tossed"
+  turn 1 A: accept "U.S.S. Enterprise-C, Time-Tossed"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "U.S.S. Enterprise-C, Time-Tossed"
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 3
+  assert hand A contains "Mountain"
+}
+
+scenario "W05 U.S.S. Enterprise-C: exiled or returned, it doesn't die" {
+  battlefield A: "U.S.S. Enterprise-C, Time-Tossed", 3 "Island"
+  hand A: "Boomerang", "Shock"
+  turn 1 A: cast "Boomerang" targeting "U.S.S. Enterprise-C, Time-Tossed"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert hand A contains "U.S.S. Enterprise-C, Time-Tossed"
+}
+
+# "If an Equipment is put onto the battlefield this way": with nothing put,
+# the earlier chapter's Equipment stays where it is.
+scenario "W05 Vault 101: declining chapter III leaves chapter II's Equipment alone" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  hand A: "Vault 101: Birthday Party", "Bonesplitter", "Darksteel Axe"
+  turn 1 A: cast "Vault 101: Birthday Party"
+  turn 3 A: choose "Bonesplitter"
+  turn 3 A: choose "Human Soldier"
+  turn 5 A: decline "Vault 101: Birthday Party"
+  run_to turn 5 begin_combat
+  assert attached "Bonesplitter" to "Human Soldier"
+  assert hand A contains "Darksteel Axe"
+}
+
+scenario "W05 Vault 101: the Equipment may enter without being attached" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  hand A: "Vault 101: Birthday Party", "Bonesplitter"
+  turn 1 A: cast "Vault 101: Birthday Party"
+  turn 3 A: accept "Vault 101: Birthday Party"
+  turn 3 A: decline "Vault 101: Birthday Party"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Hill Giant" 3 3
+  assert pt "Human Soldier" 1 1
+}
+
+# Cast without it, though it could have been; and by the opponent.
+scenario "W05 Virtual Assistant: a teamwork card cast plainly, or by the opponent" {
+  battlefield A: 4 "Island", "Virtual Assistant"
+  battlefield B: 4 "Island", "Hill Giant"
+  hand A: "Timeline Inquiry"
+  hand B: "Timeline Inquiry"
+  turn 1 A: cast "Timeline Inquiry"
+  turn 2 B: cast "Timeline Inquiry" teamwork
+  run_to turn 2 begin_combat
+  assert tapped "Hill Giant"
+  assert battlefield A lacks "Robot Hero"
+}
+
+# "A noncreature or Robot spell": a Robot creature; again next turn.
+scenario "W05 Vision: a Robot creature is free, and one spell again the next turn" {
+  battlefield A: "Vision, Spectral Synthezoid"
+  hand A: "Sentry Bot", "Shock"
+  turn 1 A: cast "Sentry Bot" any_cost
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 3 A: cast "Shock" any_cost targeting player B
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Sentry Bot"
+  assert life B 18
+}
+
+# "During each of your turns", from your hand.
+scenario "W05 Vision: nothing free on the opponent's turn or from the graveyard" {
+  battlefield A: "Vision, Spectral Synthezoid"
+  hand A: "Sentry Bot", "Shock"
+  graveyard A: "Lightning Bolt"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Shock"
+  turn 2 A: check cannot_cast "Sentry Bot"
+  turn 3 A: check cannot_cast "Lightning Bolt"
+  run_to turn 3 begin_combat
+}
+
+scenario "W05 Voq: declined, he is himself" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Voq, Torchbearer"
+  turn 1 A: cast "Voq, Torchbearer"
+  turn 1 A: copy nothing
+  run_to turn 1 begin_combat
+  assert pt "Voq, Torchbearer" 4 3
+  assert has "Voq, Torchbearer" menace
+}
+
+# Its ruling: the copied card's enters ability works.
+scenario "W05 Voq: as Elvish Visionary he draws a card" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Shock", "Elvish Visionary"
+  hand A: "Voq, Torchbearer"
+  library A: "Island"
+  turn 1 A: cast "Voq, Torchbearer"
+  run_to turn 1 begin_combat
+  assert hand A contains "Island"
+  assert pt "Elvish Visionary" 1 1
+  assert is "Elvish Visionary" spy
+  assert is "Elvish Visionary" elf
+  assert has "Elvish Visionary" menace
+}
+
+scenario "W05 Voq: no creature card in any graveyard" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Shock"
+  hand A: "Voq, Torchbearer"
+  turn 1 A: cast "Voq, Torchbearer"
+  run_to turn 1 begin_combat
+  assert pt "Voq, Torchbearer" 4 3
+}
+
+scenario "W05 Wayward Angel: six cards, or the opponent's seven, aren't threshold" {
+  battlefield A: "Wayward Angel"
+  graveyard A: 6 "Forest"
+  graveyard B: 7 "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Wayward Angel" 4 4
+  assert is "Wayward Angel" white
+  assert is not "Wayward Angel" black
+  assert has not "Wayward Angel" trample
+  assert battlefield A contains "Wayward Angel"
+}
+
+scenario "W05 Wayward Angel: alone, it is the creature sacrificed" {
+  battlefield A: "Wayward Angel"
+  battlefield B: "Hill Giant"
+  graveyard A: 7 "Forest"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Wayward Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+# "If it didn't have decayed" as it last existed (CR 603.10a): the Trickster
+# took it away.
+scenario "W05 Wilhelt: a Zombie that lost decayed didn't have it" {
+  battlefield A: "Wilhelt, the Rotcleaver", "Walking Corpse", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: 2 "Shock"
+  hand B: "Merfolk Trickster"
+  turn 1 A: cast "Shock" targeting "Walking Corpse"
+  turn 1 begin_combat B: cast "Merfolk Trickster"
+  turn 1 begin_combat B: trigger "Merfolk Trickster" targeting "Zombie"
+  turn 1 postcombat_main A: check has not "Zombie" decayed
+  turn 1 postcombat_main A: cast "Shock" targeting "Zombie"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Zombie"
+  assert has "Zombie" decayed
+}
+
+# CR 603.10a: dying together he sees the others, but isn't "another".
+scenario "W05 Wilhelt: dying with a Zombie, a decayed one and others" {
+  battlefield A: "Wilhelt, the Rotcleaver", 2 "Walking Corpse", "2/2 black Zombie creature with decayed", "Hill Giant", 4 "Plains"
+  battlefield B: "Walking Corpse"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Zombie"
+}
+
+# The cards are their owner's: under B's control as it dies, A gets them.
+scenario "W05 Wormfang Behemoth: the cards return to their owner's hand" {
+  battlefield A: 5 "Island", 3 "Swamp"
+  battlefield B: 4 "Island"
+  hand A: "Wormfang Behemoth", "Shock", "Forest"
+  library A: "Murder", "Island"
+  hand B: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wormfang Behemoth"
+  turn 2 B: cast "Control Magic" targeting "Wormfang Behemoth"
+  turn 3 A: cast "Murder" targeting "Wormfang Behemoth"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Wormfang Behemoth"
+  assert hand A contains "Shock"
+  assert hand A contains "Forest"
+  assert hand B lacks "Shock"
+  assert exile A count 0
+}
+
+# It leaves with its first ability still waiting: that one resolves later and
+# nothing brings the cards back.
+scenario "W05 Wormfang Behemoth: killed in response, the hand is gone for good" {
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Wormfang Behemoth", "Shock"
+  hand B: "Murder"
+  turn 1 A: cast "Wormfang Behemoth"
+  turn 1 B: cast "Murder" targeting "Wormfang Behemoth" in response to trigger "Wormfang Behemoth"
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert hand A count 0
+}
