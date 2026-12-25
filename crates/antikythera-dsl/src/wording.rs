@@ -166,7 +166,7 @@ pub const ROWS: &[Row] = &[
     ),
     row(
         "the first creature",
-        "If you do, enchanted creature assigns no combat damage",
+        "If you do, that creature assigns no combat damage",
         "If you do, the first creature assigns no combat damage",
     ),
     row(

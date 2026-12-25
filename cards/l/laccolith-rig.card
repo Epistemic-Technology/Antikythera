@@ -4,5 +4,5 @@ card "Laccolith Rig" {
   type Enchantment — Aura
   wording the first creature
   enchant creature
-  triggered whenever enchanted becomes blocked: you may it bites target creature; if you do, enchanted creature assigns no combat damage this turn
+  triggered whenever enchanted becomes blocked: you may it bites target creature; if you do, that creature assigns no combat damage this turn
 }

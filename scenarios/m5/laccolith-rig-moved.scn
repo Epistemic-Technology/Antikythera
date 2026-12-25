@@ -1,0 +1,17 @@
+# Ruling: moving the Aura after the ability triggers does not change which
+# creature assigns no combat damage: the one that became blocked.
+scenario "Laccolith Rig moved away still stops the first creature's damage" {
+  battlefield A: "Hill Giant", "Goblin Piker", "Laccolith Rig" on "Hill Giant", "Crown of the Ages", 4 "Mountain"
+  battlefield B: "Wall of Stone", "Trained Armodon"
+  turn 1 A: attack "Hill Giant", "Goblin Piker"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  turn 1 A: trigger "Laccolith Rig" targeting "Trained Armodon"
+  turn 1 declare_blockers A: activate "Crown of the Ages" targeting "Laccolith Rig"
+  turn 1 declare_blockers A: choose "Goblin Piker"
+  turn 1 A: accept "Laccolith Rig"
+  run_to turn 1 postcombat_main
+  assert attached "Laccolith Rig" to "Goblin Piker"
+  assert graveyard B contains "Trained Armodon"
+  assert damage "Wall of Stone" 0
+  assert life B 18
+}
