@@ -128,7 +128,6 @@ PoolingVenomTest.testOwnLand	engine	Which lands pay a cost is chosen for the pla
 ThousandYearStormTest.test_GetControlNotCounts	engine	Which lands pay a cost is chosen for the player
 ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	engine	Which lands pay a cost is chosen for the player
 PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cost paid as a spell or ability resolves
-JackdawSaviorTest.test_Simultaneous	engine	"Another target card" in a graveyard leaves out the source's own card when it died with the creature that triggered it
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either

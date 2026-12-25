@@ -28,12 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 111 |
+| 2. Wrong in a specific interaction | 110 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 155 |
-| 6. Card-language traps | 158 |
+| 6. Card-language traps | 162 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -277,14 +276,6 @@ touch the most played cards come first.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
-
-- **"Another target card" in a graveyard leaves out the source's own card
-  when it died with the creature that triggered it.** Jackdaw Savior and
-  an Air Elemental die together: the trigger for the Air Elemental can't
-  target the Jackdaw Savior card, though that card is a new object with no
-  relation to the ability's source (CR 400.7; only the trigger for Jackdaw
-  Savior's own death finds it, CR 400.7e).
-  `JackdawSaviorTest.test_Simultaneous`.
 
 ### Triggered abilities
 

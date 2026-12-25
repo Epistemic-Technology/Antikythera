@@ -5813,13 +5813,23 @@ impl Compiler<'_> {
                 who,
                 graveyards,
             } if self.pool.filter(filter).relation == Relation::Other
-                && self.pool.filter(filter).same.is_none() =>
+                && matches!(
+                    self.pool.filter(filter).same,
+                    None | Some(Same {
+                        of: SameOf::Triggering,
+                        what: SameWhat::LesserManaValue,
+                    })
+                ) =>
             {
                 let mut f = self.pool.filter(filter).clone();
                 f.relation = Relation::Any;
                 f.same = Some(Same {
                     of: SameOf::Triggering,
-                    what: SameWhat::NotIt,
+                    what: match f.same {
+                        // Jackdaw Savior.
+                        Some(_) => SameWhat::OtherLesserManaValue,
+                        None => SameWhat::NotIt,
+                    },
                 });
                 TargetSpec::GraveyardCard {
                     filter: self.pool.intern_filter(f),

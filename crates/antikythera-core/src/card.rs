@@ -3299,6 +3299,10 @@ pub enum SameWhat {
     /// Worrywort; Jackdaw Savior; than the sacrificed creature, Kethek,
     /// Crucible Goliath).
     LesserManaValue,
+    /// `LesserManaValue` and `NotIt` ("another target creature card with
+    /// lesser mana value", Jackdaw Savior): not the card of a Clone that
+    /// died as a creature with a greater mana value. Only a target's.
+    OtherLesserManaValue,
     /// Has a greater mana value ("reveal cards ... until you reveal a
     /// creature card with greater mana value", than the exiled target:
     /// Lukka, Coppercoat Outcast). Filled in by `GameState::with_same_of`.
@@ -3581,6 +3585,7 @@ impl ObjFilter {
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
+            | SameWhat::OtherLesserManaValue
             | SameWhat::GreaterManaValue
             | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
