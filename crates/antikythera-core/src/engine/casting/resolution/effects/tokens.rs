@@ -263,22 +263,23 @@ impl GameState {
     ) {
         let n = self.eval_num(count, ctx);
         let p = ctx.controller;
-        let jace = self.pool.subtype_lookup("Jace");
-        let mut target = jace.and_then(|j| {
-            self.permanents_of(p).find(|id| {
-                self.objects[*id].kind == ObjKind::Token
-                    && self
-                        .characteristics(*id)
-                        .is_some_and(|c| c.is_planeswalker() && c.has_subtype(j))
-            })
-        });
-        if target.is_none() {
+        let Some(jace) = self.pool.subtype_lookup("Jace") else {
+            return;
+        };
+        let jaces = |s: &Self| -> SmallVec<[ObjId; 4]> {
+            s.permanents_of(p)
+                .filter(|id| {
+                    s.objects[*id].kind == ObjKind::Token
+                        && s.characteristics(*id)
+                            .is_some_and(|c| c.is_planeswalker() && c.has_subtype(jace))
+                })
+                .collect()
+        };
+        let mut found = jaces(self);
+        if found.is_empty() {
             for (d, k) in self.tokens_to_create(p, token, 1) {
                 for _ in 0..k {
-                    let new = self.create_token(d, p);
-                    if self.objects.contains_key(new) && d == token && target.is_none() {
-                        target = Some(new);
-                    }
+                    self.create_token(d, p);
                 }
             }
             // It has entered before the counters are put on it (CR
@@ -286,10 +287,21 @@ impl GameState {
             if !self.held_keep {
                 self.release_enters();
             }
+            found = jaces(self);
         }
-        if let Some(id) = target {
-            self.add_counters(id, CounterKind::Loyalty, n);
-        }
+        // CR 701.71a: "Choose a Jace planeswalker token you control."
+        let id = match found.as_slice() {
+            [] => return,
+            [one] => *one,
+            several => {
+                let options = several
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                several[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+            }
+        };
+        self.add_counters(id, CounterKind::Loyalty, n);
     }
 
     /// `Effect::CreatedPt`.

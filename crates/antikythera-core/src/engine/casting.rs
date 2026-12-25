@@ -716,8 +716,9 @@ impl GameState {
                 }
                 // CR 118.9a: its own alternative costs, by a permission that
                 // leaves the cost open. (`CastAlt` of a library card is
-                // paying life when a permission says so, `way_of`.)
-                if perms.iter().all(|t| !t.life) {
+                // paying life when a permission says so, `way_of`.) X is 0
+                // then, so a permission that needs more doesn't do.
+                if perms.iter().all(|t| !t.life) && perms.iter().any(|t| t.least_x == 0) {
                     self.own_way_options(
                         p,
                         top,
@@ -9497,6 +9498,13 @@ impl GameState {
                 None
             };
             self.pay_other_costs(caster, c, spell, pick, card);
+            // Beside beam me up's creature, the spell's own cost (CR
+            // 118.9d). (Beside a discard it is chosen first, the discard a
+            // rider: `retraced_beside`.)
+            if self.objects[spell].alt == AltCast::BeamMeUp {
+                let own = self.own_additional_of(spell).clone();
+                self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
+            }
         }
         // "by paying 3 life", "by foraging" in addition to its other costs
         // (the permission it was cast from a graveyard by, CR 601.3).
@@ -9552,23 +9560,7 @@ impl GameState {
             // the cast chose paid the granted cost.
             if c.sacrifice.is_some() {
                 let own = self.additional_of(spell).clone();
-                if let Some(SacCost::Filter(f)) = &own.sacrifice
-                    && (own.sacrifice_any == 0 || x > 0)
-                {
-                    let cands = self.sacrifice_candidates(caster, f, spell);
-                    let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
-                    sacrifice = self
-                        .choose_cost_picks(caster, cands, 1, None, given_up)
-                        .first()
-                        .copied();
-                }
-                if own.discard > 0 && discard.is_none() {
-                    let cands = self.discard_candidates(caster, own.discard_filter.as_ref(), spell);
-                    discard = self
-                        .choose_cost_picks(caster, cands, 1, None, false)
-                        .first()
-                        .copied();
-                }
+                self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
             }
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
@@ -15076,7 +15068,7 @@ impl GameState {
         }
         self.batch_kind = kind;
         if !self.damage_run {
-            self.damage_from = self.next_timestamp;
+            self.new_damage();
         }
         self.shield_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
@@ -17151,7 +17143,7 @@ impl GameState {
                 && effects.get(i + 1).is_some_and(deals_damage)
             {
                 run = Some(self.begin_simultaneous_damage());
-                self.damage_from = self.next_timestamp;
+                self.new_damage();
                 self.damage_run = true;
             }
             // A spree mode's third part sees the targets from its own

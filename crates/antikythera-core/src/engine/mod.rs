@@ -1004,6 +1004,7 @@ impl GameState {
             next_timestamp: 1,
             batch_from: 0,
             damage_from: 0,
+            damage_totals: Vec::new(),
             damage_run: false,
             damage_excess: 0,
             batch_kind: 0,
@@ -1352,7 +1353,19 @@ impl GameState {
                                     self.pool.get(self.objects[card].def).layout,
                                     crate::card::Layout::Adventure | crate::card::Layout::Omen
                                 );
-                            self.begin_way(
+                            // "by discarding a card rather than paying its
+                            // mana cost" for a spell that may give up more:
+                            // its own costs are chosen as for a spell cast
+                            // without paying its mana cost, the discard
+                            // paid beside them (CR 118.9d).
+                            let beside = alt == crate::state::AltCast::DiscardCost
+                                && self.pool.get(def).may_give_up_more();
+                            let alt = if beside {
+                                crate::state::AltCast::Free
+                            } else {
+                                alt
+                            };
+                            let spell = self.begin_way(
                                 p,
                                 cast_way::CastWay {
                                     face,
@@ -1360,6 +1373,9 @@ impl GameState {
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
+                            if beside {
+                                self.cast_beside(spell, crate::card::GraveRider::a_discard());
+                            }
                         } else {
                             uncast(self);
                         }
@@ -1913,6 +1929,12 @@ impl GameState {
                     if !is_ability && self.pool.get(obj.def).x_nonzero {
                         options.retain(|o| *o != Choice::X(0));
                     }
+                    // "cast spells with mana value 4 or greater from the top
+                    // of your library" (Glarb, Calamity's Augur).
+                    if !is_ability {
+                        let least = self.top_cast_least_x(spell);
+                        options.retain(|o| !matches!(o, Choice::X(x) if *x < least));
+                    }
                     if options.is_empty() {
                         // No affordable X has a target its mana value fits
                         // ("with mana value X"): the cast or activation is
@@ -2032,8 +2054,13 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
-                            let spare = granted_rest.as_ref().map(|c| {
-                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            // Beam me up's creature likewise.
+                            let beside = granted_rest.as_ref().or_else(|| {
+                                (self.objects[spell].alt == crate::state::AltCast::BeamMeUp)
+                                    .then_some(add)
+                            });
+                            let spare = beside.map(|c| {
+                                self.picks_beside(caster, c, self.own_additional_of(spell), spell)
                             });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)

@@ -38,7 +38,8 @@ scenario "Urgent Necropsy: a target the graveyard can't pay for isn't offered" {
   graveyard A: "Grizzly Bears", "Shock"
   battlefield B: "Millstone", "Serra Angel"
   hand A: "Urgent Necropsy"
-  turn 1 A: cast "Urgent Necropsy" targeting "Millstone", "Serra Angel"
+  illegal turn 1 A: cast "Urgent Necropsy" targeting "Millstone", "Serra Angel"
+  turn 1 A: cast "Urgent Necropsy" targeting "Millstone"
   run_to turn 1 end
   assert graveyard B contains "Millstone"
   assert battlefield B contains "Serra Angel"

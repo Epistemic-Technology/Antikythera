@@ -28,7 +28,7 @@ scenario "March of Otherworldly Light: a card of another color can't be exiled" 
   battlefield A: 3 "Plains"
   hand A: "March of Otherworldly Light", "Grizzly Bears"
   battlefield B: "Hill Giant"
-  turn 1 A: cast "March of Otherworldly Light" x 2 targeting "Hill Giant"
+  illegal turn 1 A: cast "March of Otherworldly Light" x 2 targeting "Hill Giant"
   run_to turn 1 postcombat_main
   assert hand A contains "Grizzly Bears"
   assert battlefield B contains "Hill Giant"

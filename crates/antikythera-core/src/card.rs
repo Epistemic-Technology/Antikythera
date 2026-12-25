@@ -12973,6 +12973,16 @@ impl GraveRider {
         }
     }
 
+    /// A card discarded, and nothing else ("by discarding a card rather
+    /// than paying its mana cost", The Infamous Cruelclaw).
+    #[must_use]
+    pub fn a_discard() -> Self {
+        GraveRider {
+            jump_start: true,
+            ..GraveRider::default()
+        }
+    }
+
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
@@ -13046,7 +13056,8 @@ pub struct GraveRider {
     #[serde(default)]
     pub retrace: bool,
     /// Likewise a granted jump-start (CR 702.133a), its card discarded;
-    /// with `exile`.
+    /// with `exile`. Without it, a card discarded rather than paying the
+    /// mana cost (`GraveRider::a_discard`).
     #[serde(default)]
     pub jump_start: bool,
     /// "from among cards in your graveyard that were milled this turn":
@@ -13896,6 +13907,11 @@ pub enum Replacement {
         cond: u16,
         kind: CounterKind,
         n: u32,
+        /// "two +1/+1 counters and a lifelink counter": the second kind,
+        /// put on by the same effect (CR 614.1c), so what changes the
+        /// counters it enters with applies to both.
+        #[serde(default)]
+        more: Option<(CounterKind, u32)>,
     },
     /// Enters with counters.
     EnterWithCounters { kind: CounterKind, n: Num },
@@ -14511,16 +14527,16 @@ pub enum TriggerSpec {
     /// "Whenever this creature is dealt damage" (enrage); the damaged
     /// object is the triggering object.
     DealtDamage(TriggerObj),
-    /// "Whenever this creature is dealt 3 or more damage": one damage event
-    /// of at least that much (damage dealt at different times doesn't add
-    /// up).
+    /// "Whenever this creature is dealt 3 or more damage": at least that
+    /// much at once, whatever dealt it (CR 510.2; damage dealt at
+    /// different times doesn't add up).
     DealtDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature is dealt combat damage" (CR 510.2).
     DealtCombatDamage(TriggerObj),
-    /// "Whenever Spinneret and Spiderling deals 4 or more damage": one
-    /// damage event of at least that much from a matching source, to any
-    /// one recipient (damage to different recipients doesn't add up). The
-    /// recipient, a permanent or a player, is the triggering object or
+    /// "Whenever Spinneret and Spiderling deals 4 or more damage": at
+    /// least that much at once from a matching source, to however many
+    /// recipients (CR 510.2, 603.2c). The recipient whose damage makes it
+    /// that much, a permanent or a player, is the triggering object or
     /// player.
     DealsDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature deals 6 or more damage to an opponent"
@@ -18725,6 +18741,17 @@ impl CardDef {
     /// The precomputed flags of the printed abilities.
     pub fn flags(&self) -> DefFlags {
         self.flags
+    }
+
+    /// Whether a spell with this definition may give up more than mana as
+    /// it is cast: an additional cost, or a kicker, entwine, or escalate
+    /// cost that isn't mana alone, chosen as an additional cost is
+    /// (`GameState::additional_of`).
+    pub fn may_give_up_more(&self) -> bool {
+        self.additional_or.is_some()
+            || self.kicker_cost.is_some()
+            || self.mode_cost.is_some()
+            || self.additional != Cost::default()
     }
 
     /// The modes of a "choose one" spell, if it is one.

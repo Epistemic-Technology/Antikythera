@@ -92,6 +92,9 @@ impl GameState {
         let mut kept: SmallVec<[(usize, ObjId); 2]> = SmallVec::new();
         // Waiting triggers this damage has been added to (`join_damage`).
         let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
+        // The damage dealt at once to the damaged object, and by the
+        // source, with this event (`damage_at_once`).
+        let mut totals: [Option<(u32, u32)>; 2] = [None; 2];
         for w in &watchers {
             let mut abilities: SmallVec<[AbilityId; 8]> =
                 w.chars.abilities.iter().copied().collect();
@@ -253,6 +256,19 @@ impl GameState {
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
                 let per_damage = once_per_damage(&t.trigger);
+                let at_least = match (&t.trigger, event) {
+                    (
+                        TriggerSpec::DealtDamageAtLeast(_, n),
+                        Event::Damage {
+                            target: Target::Object(obj),
+                            ..
+                        },
+                    ) => Some((*obj, true, *n)),
+                    (TriggerSpec::DealsDamageAtLeast(_, n), Event::Damage { source, .. }) => {
+                        Some((*source, false, *n))
+                    }
+                    _ => None,
+                };
                 let player_batch = matches!(
                     t.trigger,
                     TriggerSpec::CreaturesDealCombatDamage(_)
@@ -308,6 +324,20 @@ impl GameState {
                     }
                     continue;
                 }
+                // "Whenever this is dealt 3 or more damage", "deals 4 or
+                // more damage": all the damage dealt at once counts,
+                // whatever dealt it or whom it was dealt to (CR 510.2,
+                // 603.2c), and the ability triggers as it reaches N.
+                let amount = if let Some((obj, to, n)) = at_least {
+                    let (before, now) = *totals[usize::from(to)]
+                        .get_or_insert_with(|| self.damage_at_once(obj, to, event_amount));
+                    if before >= n || now < n {
+                        continue;
+                    }
+                    now
+                } else {
+                    amount
+                };
                 let about = StackAbility {
                     ability,
                     source: w.source,
@@ -1373,6 +1403,29 @@ impl GameState {
             })
             .count();
         u32::try_from(n).ok()
+    }
+
+    /// The damage dealt from now on is dealt at once (`damage_from`).
+    pub(in crate::engine) fn new_damage(&mut self) {
+        self.damage_from = self.next_timestamp;
+        self.damage_totals.clear();
+    }
+
+    /// `amount` more damage dealt to `obj` (`to`) or by it: how much of the
+    /// damage dealt at once (CR 510.2) it had before, and has now.
+    #[cold]
+    fn damage_at_once(&mut self, obj: ObjId, to: bool, amount: u32) -> (u32, u32) {
+        if let Some(e) = self
+            .damage_totals
+            .iter_mut()
+            .find(|e| e.0 == obj && e.1 == to)
+        {
+            let before = e.2;
+            e.2 = before.saturating_add(amount);
+            return (before, e.2);
+        }
+        self.damage_totals.push((obj, to, amount));
+        (0, amount)
     }
 
     /// Damage dealt at once is one event for "whenever this is dealt
@@ -3194,7 +3247,9 @@ impl GameState {
             // CR 708.8: judged as the permanent is face up.
             | (TriggerSpec::TurnedFaceUp(what), Event::TurnedFaceUp { obj })
             | (
-                TriggerSpec::DealtDamage(what),
+                // "At least" how much is judged by `detect_triggers`, over
+                // all the damage dealt at once.
+                TriggerSpec::DealtDamage(what) | TriggerSpec::DealtDamageAtLeast(what, _),
                 Event::Damage {
                     target: Target::Object(obj),
                     ..
@@ -3212,17 +3267,6 @@ impl GameState {
                 Some((Some(*obj), Some(p)))
             }
             (
-                TriggerSpec::DealtDamageAtLeast(what, n),
-                Event::Damage {
-                    target: Target::Object(obj),
-                    amount,
-                    ..
-                },
-            ) if amount >= n => {
-                let p = on_battlefield(what, *obj)?;
-                Some((Some(*obj), Some(p)))
-            }
-            (
                 TriggerSpec::OpponentDealtAtLeast { this, n },
                 Event::Damage {
                     source,
@@ -3235,15 +3279,11 @@ impl GameState {
                     .then_some((Some(*source), Some(*p)))
             }
             // The source as it last existed, if it has left (CR 603.10a).
+            // How much is judged by `detect_triggers`, as above.
             (
-                TriggerSpec::DealsDamageAtLeast(what, n),
-                Event::Damage {
-                    source,
-                    target,
-                    amount,
-                    ..
-                },
-            ) if amount >= n => {
+                TriggerSpec::DealsDamageAtLeast(what, _),
+                Event::Damage { source, target, .. },
+            ) => {
                 let ok = match what {
                     TriggerObj::This => *source == w.source,
                     TriggerObj::Filter(_) => on_battlefield(what, *source).is_some(),

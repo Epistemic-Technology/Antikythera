@@ -1299,6 +1299,7 @@ impl GameState {
                     }
                 }
                 self.cost_option_payable(o.controller, c, spell, &sources, req, false)
+                    && self.spares_rider(spell, c)
             })
             .map(|(i, _)| Choice::Mode(i))
             .collect()
@@ -1394,6 +1395,37 @@ impl GameState {
         i64::from(c.life) <= i64::from(self.payable_cost_life(p))
             && c.energy <= self.player(p).energy
             && self.other_costs_payable(p, c, spell)
+            && self.spares_rider(spell, c)
+    }
+
+    /// The permanent and the card that pay `own`, `spell`'s own additional
+    /// cost, beside another cost that took what the cast chose (CR
+    /// 118.9d): the caster's choice of each.
+    pub(super) fn choose_own_picks(
+        &mut self,
+        spell: ObjId,
+        own: &Cost,
+        sacrifice: &mut Option<ObjId>,
+        discard: &mut Option<ObjId>,
+    ) {
+        let caster = self.objects[spell].controller;
+        if let Some(SacCost::Filter(f)) = &own.sacrifice
+            && (own.sacrifice_any == 0 || self.x_of(spell) > 0)
+        {
+            let cands = self.sacrifice_candidates_own(caster, f, spell);
+            let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
+            *sacrifice = self
+                .choose_cost_picks(caster, cands, 1, None, given_up)
+                .first()
+                .copied();
+        }
+        if own.discard > 0 && discard.is_none() {
+            let cands = self.discard_candidates(caster, own.discard_filter.as_ref(), spell);
+            *discard = self
+                .choose_cost_picks(caster, cands, 1, None, false)
+                .first()
+                .copied();
+        }
     }
 
     pub(in crate::engine) fn kicker_payable(&self, spell: ObjId) -> bool {
@@ -1889,6 +1921,23 @@ impl GameState {
         f: &crate::card::ObjFilter,
         source: ObjId,
     ) -> Vec<ObjId> {
+        let mut picks = self.sacrifice_candidates_own(p, f, source);
+        // Beam me up's creature (`CardDef::beam_me_up`).
+        if let Some(granted) = self.beams_up(source) {
+            picks.retain(|s| !self.cant_be_beamed_up(*s, granted));
+        }
+        picks
+    }
+
+    /// `sacrifice_candidates` for a cost of the spell's own beside the
+    /// creature returned to beam it up, which may be one that "can't be
+    /// beamed up".
+    pub(in crate::engine) fn sacrifice_candidates_own(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+    ) -> Vec<ObjId> {
         // "Sacrifice six creatures named Shadowborn Apostle": named like
         // the source.
         let filled;
@@ -1901,8 +1950,6 @@ impl GameState {
         // "Sacrifice a creature of the chosen type" (Etchings of the
         // Chosen): what the source chose as it entered.
         let f = &*self.with_source_chosen(f, source);
-        // Beam me up's creature (`CardDef::beam_me_up`).
-        let beam = self.beams_up(source);
         self.permanents_of(p)
             .filter(|s| {
                 let sc = &self.objects[*s];
@@ -1911,7 +1958,6 @@ impl GameState {
                     && self.status_ok(f, *s)
                     && self.can_be_sacrificed(*s)
                     && !self.cost_sac_banned(*s)
-                    && !beam.is_some_and(|granted| self.cant_be_beamed_up(*s, granted))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
                     && !(f.not_attached

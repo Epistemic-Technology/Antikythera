@@ -1065,11 +1065,15 @@ impl GameState {
     /// The additional cost a spell being cast pays: the second of two if
     /// that was chosen (CR 601.2b).
     pub(in crate::engine) fn additional_of(&self, spell: ObjId) -> &Cost {
-        let o = &self.objects[spell];
         // Jump-start or retrace a permanent gave it: its discard.
-        if let Some(c) = grants::granted_way_additional(o.alt) {
-            return c;
-        }
+        grants::granted_way_additional(self.objects[spell].alt)
+            .unwrap_or_else(|| self.own_additional_of(spell))
+    }
+
+    /// `additional_of` for the spell's own costs, paid beside those of the
+    /// way it is cast (CR 118.9d).
+    pub(in crate::engine) fn own_additional_of(&self, spell: ObjId) -> &Cost {
+        let o = &self.objects[spell];
         let def = self.pool.get(o.def);
         // "Flashback—Sacrifice three creatures.": the flashback cost's
         // chosen permanents are settled like an additional cost's (CR

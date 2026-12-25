@@ -431,6 +431,8 @@ impl Effect {
             Effect::Behold(..) => F::ASKS,
             // Which Army, with several (CR 701.47a).
             Effect::Amass { .. } => F::ASKS,
+            // Which Jace token, with several (CR 701.71a).
+            Effect::EmpowerJace { .. } => F::ASKS,
             // The order the cards go back in.
             Effect::LookAtTop { reorder, .. } => F::ASKS.when(*reorder),
             // Which of the cards exiled with it (Muse Vessel).
@@ -590,7 +592,6 @@ impl Effect {
             | Effect::ExileUntilTotal { .. }
             | Effect::PhaseOut { .. }
             | Effect::NoPhaseIn
-            | Effect::EmpowerJace { .. }
             | Effect::ClearEcho
             | Effect::MayCastThisFromExile
             | Effect::WarpExile
@@ -1834,8 +1835,21 @@ impl CardPool {
                     // (Underworld Breach): escape's other cards are asked
                     // as a spell is paid for.
                     || matches!(a, AbilityDef::CardGrant(g)
-                        if matches!(&g.grant, GrantedWay::Escape(_))
+                        // The cost of retrace, jump-start, or beam me up
+                        // beside the card's own (CR 118.9d) is asked too.
+                        if matches!(&g.grant, GrantedWay::Escape(_)
+                                | GrantedWay::Retrace
+                                | GrantedWay::JumpStart
+                                | GrantedWay::BeamMeUp)
                             || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.exile_others > 0))
+                    // "You may cast that card by discarding a card": the
+                    // discard beside its own costs, once they are chosen
+                    // (The Infamous Cruelclaw).
+                    || matches!(a, AbilityDef::Triggered(t)
+                        if t.effects.iter().any(|e| matches!(e, Effect::CastAmong {
+                            cost: crate::card::AmongCost::Discard,
+                            ..
+                        })))
                     // "you may cast creature spells from your graveyard by
                     // foraging" (Osteomancer Adept): the forage is asked
                     // as such a spell is paid for.
