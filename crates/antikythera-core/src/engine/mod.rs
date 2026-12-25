@@ -2746,7 +2746,10 @@ impl GameState {
                             self.set_legal(set, false) && !self.attacks_alone_illegally(set)
                         })
                         .filter(|set| self.attack_set_affordable(set))
-                        .filter(|set| self.linked_attackers(set, &eligible).is_empty())
+                        .filter(|set| {
+                            self.linked_attackers(set, &eligible).is_empty()
+                                && !self.linked_attacker_displaced(set, &eligible)
+                        })
                         .map(Choice::Attackers)
                         .collect();
                     // The creatures that must attack can't all (no legal
