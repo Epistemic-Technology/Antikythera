@@ -249,6 +249,7 @@ impl GameState {
                 let player_batch = matches!(
                     t.trigger,
                     TriggerSpec::CreaturesDealCombatDamage(_)
+                        | TriggerSpec::OpponentDealtCombatDamageBy(_)
                         | TriggerSpec::CreaturesDealDamage(_)
                         | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
                         // Life lost at once is lost once: damage from
@@ -2449,6 +2450,18 @@ impl GameState {
                     ..
                 },
             ) => {
+                filter_on_battlefield(f, *source)?;
+                Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::OpponentDealtCombatDamageBy(f),
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) if *p != w.controller => {
                 filter_on_battlefield(f, *source)?;
                 Some((None, Some(*p)))
             }

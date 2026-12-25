@@ -12861,6 +12861,9 @@ impl Compiler<'_> {
             } => TriggerSpec::AttacksWithOthers {
                 filter: self.filter(filter),
                 min: *min,
+            Trigger::OpponentDealtCombatDamageBy(f) => {
+                TriggerSpec::OpponentDealtCombatDamageBy(self.filter(f))
+            }
                 another: *another,
             },
             Trigger::AttacksWithFilter {

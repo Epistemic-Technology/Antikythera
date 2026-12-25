@@ -12758,6 +12758,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::CreaturesDealDamage(f) => {
             format!("whenever one or more {} deal damage to a player", filter(f))
         }
+        Trigger::OpponentDealtCombatDamageBy(f) => format!(
+            "whenever an opponent is dealt combat damage by one or more {}",
+            filter(f)
+        ),
         Trigger::NoncombatDamageEqualToughness => {
             "whenever a source you control deals noncombat damage to a creature equal to toughness"
                 .to_string()

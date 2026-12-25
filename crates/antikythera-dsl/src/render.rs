@@ -35068,6 +35068,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             if f.status.power_over_base { "s" } else { "" }
         ),
         Trigger::CreaturesDealDamage(f) => format!(
+        Trigger::OpponentDealtCombatDamageBy(f) => format!(
+            "whenever an opponent is dealt combat damage by one or more {}",
+            controller_first(f, filter_phrase(f, ctx.card, true))
+        ),
             "whenever one or more {} deal damage to a player",
             controller_first(f, filter_phrase(f, ctx.card, true))
         ),
@@ -37259,10 +37263,6 @@ fn bare_spell_source(f: &Filter) -> bool {
 }
 
 /// A replacement as a sentence (capitalized, terminated). `this_turn`
-/// renders the until-end-of-turn form a spell creates.
-#[allow(clippy::many_single_char_names, clippy::too_many_lines)]
-fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
-    if let Some(t) = mana_shift_text(r, ctx, this_turn) {
 /// `replace damage to target 1: prevent and { ... }`: "If damage would be
 /// dealt to that creature ..., prevent that damage and ...". It follows
 /// damage that can't be prevented too (CR 615.12), unlike "for each 1 damage
@@ -37281,6 +37281,10 @@ fn prevents_and(r: &Replacement) -> bool {
         && r.outcome == Outcome::Prevent
 }
 
+/// renders the until-end-of-turn form a spell creates.
+#[allow(clippy::many_single_char_names, clippy::too_many_lines)]
+fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
+    if let Some(t) = mana_shift_text(r, ctx, this_turn) {
         return t;
     }
     let mut out = match (&r.event, &r.outcome) {

@@ -38342,6 +38342,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         }
         // "Whenever an opponent is dealt damage by a red instant or sorcery
         // spell you control or by a red planeswalker you control"
+        // "Whenever an opponent is dealt combat damage by one or more
+        // creatures you control" (Lolth, Spider Queen's emblem).
+        if self.eat_words(&[
+            "an", "opponent", "is", "dealt", "combat", "damage", "by", "one", "or", "more",
+        ]) {
+            return Ok(Trigger::OpponentDealtCombatDamageBy(self.filter()?));
+        }
         // (Chandra's Phoenix): `deals damage to opponent` worded the other
         // way round.
         if self.eat_words(&["an", "opponent", "is", "dealt", "damage", "by"]) {
@@ -43094,6 +43101,7 @@ fn no_trigger_amount(t: &Trigger) -> bool {
                     Trigger::CreaturesDealCombatDamage(_)
                         | Trigger::CreaturesDealDamage(_)
                         | Trigger::LosesLife { .. }
+                        | Trigger::OpponentDealtCombatDamageBy(_)
                         // "Whenever you're dealt damage, put that many
                         // charge counters on this artifact."
                         | Trigger::PlayerDealtDamage { .. }
@@ -43190,6 +43198,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::CreaturesDealCombatDamage(_)
         | Trigger::CreaturesDealDamage(_)
         | Trigger::CommitsCrime { .. } => true,
+        | Trigger::OpponentDealtCombatDamageBy(_)
         _ => false,
     }
 }

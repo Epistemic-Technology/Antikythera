@@ -14116,6 +14116,10 @@ pub enum TriggerSpec {
     CreaturesDealDamage(ObjFilter),
     /// "Whenever a source you control deals noncombat damage to a creature
     /// equal to that creature's toughness" (Taii Wakeen, Perfect Shot):
+    /// "Whenever an opponent is dealt combat damage by one or more
+    /// creatures you control" (Lolth, Spider Queen's emblem): the same,
+    /// for opponents only.
+    OpponentDealtCombatDamageBy(ObjFilter),
     /// one damage event of exactly the creature's toughness as it is
     /// dealt; the creature is the triggering object.
     NoncombatDamageEqualToughness,
@@ -15539,6 +15543,7 @@ impl TriggerSpec {
             | TriggerSpec::DealtCombatDamage(_)
             | TriggerSpec::DealsDamage { .. }
             | TriggerSpec::DealsDamageTo { .. }
+            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::SourceDealsDamage { .. }
             | TriggerSpec::PlayerDealtDamage { .. } => WATCH_DAMAGE,
             TriggerSpec::BecomesTapped(_)

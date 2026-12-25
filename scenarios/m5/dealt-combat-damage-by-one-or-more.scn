@@ -1,0 +1,13 @@
+# CR 603.2c: "is dealt combat damage by one or more creatures" triggers once
+# however many creatures connect, so one Stifle answers it.
+scenario "Lolth's emblem triggers once for two creatures" {
+  battlefield A: "Lolth, Spider Queen" with 8 loyalty, "Grizzly Bears", "Hill Giant"
+  battlefield B: 1 "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Lolth, Spider Queen" ability 3
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 combat_damage B: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert life B 15
+}

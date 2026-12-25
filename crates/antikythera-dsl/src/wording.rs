@@ -387,7 +387,7 @@ pub const ROWS: &[Row] = &[
     ),
     row(
         "lost less than that",
-        "Whenever a creature you control deals combat damage to an opponent, if the life that player lost this turn is less than eight, that player loses life equal to the difference",
+        "Whenever an opponent is dealt combat damage by one or more creatures you control, if the life that player lost this turn is less than eight, that player loses life equal to the difference",
         "Whenever an opponent is dealt combat damage by one or more creatures you control, if that player lost less than 8 life this turn, they lose life equal to the difference",
     ),
 ];
