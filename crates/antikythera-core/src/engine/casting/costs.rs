@@ -1359,10 +1359,9 @@ impl GameState {
             // A copy exception's abilities too ("except it has 'This
             // Equipment's equip abilities cost {2} less to activate.'",
             // Firion, Wild Rose Warrior).
-            let none = crate::card::AbilitySet::new();
-            let except = holder
-                .except
-                .map_or(&none, |x| &self.pool.get(x).except_ability_ids);
+            let except = self
+                .excepts(holder.except)
+                .flat_map(|x| &self.pool.get(x).except_ability_ids);
             for a in self.printed_in_force(*id).iter().chain(except) {
                 // "You may pay {0} rather than pay the equip cost of the
                 // first equip ability you activate each turn."

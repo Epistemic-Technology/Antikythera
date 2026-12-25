@@ -16,7 +16,6 @@ CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature coun
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
-IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	A split card's halves aren't compared as names by "same name" effects
 RoomCardTest.testNameMatchOnStack	engine	A split card's halves aren't compared as names by "same name" effects
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value

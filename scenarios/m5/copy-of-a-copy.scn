@@ -1,0 +1,73 @@
+# CR 707.3: a copy's copiable values are the copied information as modified
+# by the copy's own exceptions, so a copy of a copy has the first copy's
+# exceptions, and its own applied over them.
+
+# Applied Geometry's token: "except it's a 0/0 Fractal creature in addition
+# to its other types", with six +1/+1 counters. Dominion Saboteur: "enter as
+# a copy of an artifact or creature, except it isn't legendary", with the
+# copied permanent's counters.
+scenario "Dominion Saboteur copying Applied Geometry's token is a 0/0 Fractal with six counters" {
+  battlefield A: 6 "Island", 3 "Forest", "Hill Giant"
+  hand A: "Applied Geometry", "Dominion Saboteur"
+  turn 1 A: cast "Applied Geometry" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dominion Saboteur"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 6
+  assert power newest A "Hill Giant" 6
+  assert toughness newest A "Hill Giant" 6
+  assert is newest A "Hill Giant" Fractal
+  assert is newest A "Hill Giant" Giant
+}
+
+scenario "Clone copying Applied Geometry's token is a 0/0 and dies" {
+  battlefield A: 6 "Island", 2 "Forest", "Hill Giant"
+  hand A: "Applied Geometry", "Clone"
+  turn 1 A: cast "Applied Geometry" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+}
+
+# The later exception wins where both set a value: Quicksilver Gargantuan
+# ("except it's 7/7") is still a Fractal.
+scenario "Quicksilver Gargantuan copying Applied Geometry's token is a 7/7 Fractal" {
+  battlefield A: 9 "Island", 2 "Forest", "Hill Giant"
+  hand A: "Applied Geometry", "Quicksilver Gargantuan"
+  turn 1 A: cast "Applied Geometry" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power newest A "Hill Giant" 7
+  assert toughness newest A "Hill Giant" 7
+  assert is newest A "Hill Giant" Fractal
+}
+
+# A copied exception's triggered ability works beside the new exceptions:
+# Phantasmal Image ("it's an Illusion in addition to its other types and it
+# has 'When this creature becomes the target of a spell or ability,
+# sacrifice it.'") copied by Spark Double (a +1/+1 counter, not legendary).
+scenario "Spark Double copying Phantasmal Image: an Illusion that is sacrificed when targeted" {
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Phantasmal Image", "Spark Double"
+  hand B: "Shock"
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert is newest A "Hill Giant" Illusion
+  assert power newest A "Hill Giant" 4
+  turn 2 B: cast "Shock" targeting newest A "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Spark Double"
+  assert battlefield A contains 1 "Hill Giant"
+}

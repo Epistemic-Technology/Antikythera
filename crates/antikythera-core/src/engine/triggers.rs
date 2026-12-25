@@ -1643,8 +1643,9 @@ impl GameState {
         if let Some(lb) = &self.lookback
             && lb.iter().any(|l| {
                 self.pool.get(l.characteristics.def).has_triggers()
-                    || l.except
-                        .is_some_and(|x| self.pool.get(x).except_flags.has_triggers())
+                    || self
+                        .excepts(l.except)
+                        .any(|x| self.pool.get(x).except_flags.has_triggers())
             })
         {
             return true;
