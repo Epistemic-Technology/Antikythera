@@ -1,0 +1,39 @@
+# CR 608.2h: a countered copy ceases to exist (CR 704.5e), and what the
+# countering spell does next uses its name as it last existed. The imprinted
+# card is in exile already, and isn't searched.
+
+scenario "Test of Talents: against a Scepter's copy" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Test of Talents"
+  hand B: "Isochron Scepter", 2 "Lightning Bolt"
+  library B: "Swamp", "Lightning Bolt", 4 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Isochron Scepter"
+  turn 2 B: wait
+  turn 2 B: activate "Isochron Scepter"
+  target B: player A
+  turn 2 A: cast "Test of Talents" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert exile B contains 3 "Lightning Bolt"
+  assert hand B count 1
+  assert hand B contains "Swamp"
+}
+
+scenario "Counterbore: against a Scepter's copy" {
+  battlefield A: 5 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Counterbore"
+  hand B: "Isochron Scepter", 2 "Lightning Bolt"
+  library B: "Swamp", "Lightning Bolt", 4 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Isochron Scepter"
+  turn 2 B: wait
+  turn 2 B: activate "Isochron Scepter"
+  target B: player A
+  turn 2 A: cast "Counterbore" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert exile B contains 3 "Lightning Bolt"
+}

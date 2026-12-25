@@ -3084,6 +3084,11 @@ pub struct GameState {
     /// lifelink source's damage gains its controller, gained once for the
     /// source's total when the damage is done (CR 120.3f, 702.15b).
     pub lifelink_batch: Option<Vec<(ObjId, PlayerId, u32)>>,
+    /// While `lifelink_batch` is open: the -1/-1 counters damage from
+    /// sources with wither or infect puts on each creature (CR 120.3d),
+    /// with the first source's controller, put together when the damage is
+    /// done.
+    pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -9005,7 +9010,7 @@ impl GameState {
             .filter(|id| *id != except)
             .filter(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 f.matches(*id, o.owner, &c, Some(except), Some(p)) && self.status_ok(f, *id)
             })
             .collect();

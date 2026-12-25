@@ -106,12 +106,6 @@ touch the most played cards come first.
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
-- **A card cast by a granted retrace or jump-start skips its own mandatory
-  additional cost.** Six granting retrace to Sparkhunter Masticore ("As an
-  additional cost, discard a card"): it is cast discarding the land alone.
-  A fix needs `additional_of` to join the two costs, but a `Cost` holds one
-  discard with one filter (a land, and another card), and the offer in
-  `grants.rs` judges only the granted one.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
@@ -682,14 +676,6 @@ hand first.
   one. CR 601.3 lets the player choose.
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
-- **A card cast by a granted retrace can't be cast for its alternative cost.**
-  Under Wrenn and Six's emblem, Skewer the Critics should be castable for its
-  spectacle cost and a discarded land: retrace is an additional cost (CR
-  702.81a, 118.9d). The engine marks the spell `AltCast::Retrace`, which takes
-  the place an alternative cost would have, so a fix keeps retrace apart from
-  `GameObject::alt` and offers each way the card has with it
-  (`card_grant_options`, `cast_way_of`, `additional_of`). Scenario:
-  `scenarios/m5/retrace-alternative-cost.scn`.
 - **Of several permanents granting an alternative cost, the first is used.**
   Leyline of Mutation with Conspiracy Unraveler: the player should choose
   which to use. `granted_alt` returns the first that applies and the

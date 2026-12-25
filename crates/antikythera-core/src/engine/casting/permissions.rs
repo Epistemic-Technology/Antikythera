@@ -1043,7 +1043,7 @@ impl GameState {
         let land = def.is_land();
         let chars = match face {
             Some(f) => self.printed(f),
-            None => self.base_characteristics(o),
+            None => self.zone_characteristics(card, o),
         };
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
@@ -1210,7 +1210,7 @@ impl GameState {
         if !(o.zone == Zone::Hand || top) || o.owner != p {
             return None;
         }
-        let chars = self.base_characteristics(o);
+        let chars = self.zone_characteristics(card, o);
         let mv = self.mana_value(o);
         for (who, f, _) in &self.next_spell_free {
             if *who == p

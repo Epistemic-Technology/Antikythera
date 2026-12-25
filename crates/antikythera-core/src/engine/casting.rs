@@ -566,9 +566,9 @@ impl GameState {
                 // CR 118.9a: the card's own alternative costs. A permission
                 // to play it that waives no cost leaves the player these
                 // (Mizzium Mortars overloaded, exiled by Chandra,
-                // Pyromaster; Mulldrifter evoked, by Ragavan).
-                if def.other_casts && !pe.adventure && pe.allows_face(None) && o.zone == Zone::Exile
-                {
+                // Pyromaster; Mulldrifter evoked, by Ragavan; a graveyard
+                // Fleshgorger prototyped, by Emry's ruling).
+                if def.other_casts && !pe.adventure && pe.allows_face(None) {
                     self.own_way_options(
                         p,
                         pe.card,
@@ -7159,6 +7159,24 @@ impl GameState {
                 })
     }
 
+    /// Whether X is announced for an additional cost of `spell` alone ("As
+    /// an additional cost to cast this spell, pay X life.", Toxic Deluge):
+    /// it is still chosen, and paid, when the mana cost isn't (CR 118.9d).
+    /// With {X} in the mana cost too, X is 0 (CR 107.3b).
+    fn x_in_additional_cost(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        if o.kind == ObjKind::Ability || self.pool.get(o.def).mana_cost.has_x() {
+            return false;
+        }
+        let add = self.additional_of(spell);
+        add.life_x
+            || add.discard_x
+            || add.blight_x
+            || add.sacrifice_any > 0
+            || add.exile_cards.as_ref().is_some_and(|g| g.x)
+            || add.sacrifice.is_some() && add.sacrifice_sets_x()
+    }
+
     /// Whether some cost change in force looks at a spell's mana value, so
     /// a greater X could make `spell`, with {X} in its cost, cheaper (CR
     /// 202.3e, 601.2f).
@@ -7192,7 +7210,8 @@ impl GameState {
                 | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
-        ) && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
+        ) && !self.x_in_additional_cost(spell)
+            && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
         {
             return vec![Choice::X(0)];
         }
@@ -7941,11 +7960,18 @@ impl GameState {
             }
         }
         for c in &kept {
-            if c.side == usize::MAX {
-                self.move_object(c.obj, Zone::Hand, false);
+            let id = if c.side == usize::MAX {
+                self.move_object(c.obj, Zone::Hand, false)
             } else {
                 let id = self.new_object(c.def, p, Zone::Hand);
                 self.player_mut(p).hand.push(id);
+                id
+            };
+            // Among the cards revealed (CR 701.20a); "put a card you own
+            // from outside the game into your hand" (Mastermind's
+            // Acquisition) reveals none.
+            if reveal > 1 || library {
+                self.reveal_in_hand(id);
             }
         }
         if library {
@@ -8021,7 +8047,10 @@ impl GameState {
         };
         let (side, id) = picks[k.min(picks.len() - 1)];
         if side == usize::MAX {
-            self.move_object(id, Zone::Hand, false);
+            let new = self.move_object(id, Zone::Hand, false);
+            if filter.is_some() {
+                self.reveal_in_hand(new);
+            }
             return;
         }
         let def = self.player_mut(p).sideboard.remove(side);
@@ -9027,7 +9056,18 @@ impl GameState {
                 .filter(|(_, r)| r.costs())
                 .map(|(_, r)| r.cost())
         {
-            self.pay_other_costs(caster, &c, spell, None, None);
+            // Retrace's or jump-start's card, beside one another cost takes
+            // (evoke's, still in hand): the caster's choice (CR 601.2h).
+            let card = if c.discard > 0 {
+                let mut cands = self.discard_candidates(caster, c.discard_filter.as_ref(), spell);
+                cands.retain(|id| discard != Some(*id));
+                self.choose_cost_picks(caster, cands, 1, None, false)
+                    .first()
+                    .copied()
+            } else {
+                None
+            };
+            self.pay_other_costs(caster, &c, spell, None, card);
         }
         // "by removing three counters from among creatures you control in
         // addition to paying their other costs" (Dawnhand Dissident).
@@ -10793,6 +10833,9 @@ impl GameState {
             o.except = except.or(orig.except);
             o.controller = controller;
             o.cast = orig.cast.copied();
+            // "the gift was also promised to the same opponent for the
+            // copy" (Into the Flood Maw).
+            o.chosen = orig.chosen;
             // CR 707.10: the copy keeps the choices made as the spell was
             // cast, an alternative cost among them (overload; blitz and
             // prowl, cast for the card's alternative cost; dash).
