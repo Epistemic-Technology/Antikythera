@@ -6832,9 +6832,10 @@ impl GameState {
 
     /// `base_characteristics` as the permanent `o` would be once on the
     /// battlefield (CR 614.12): what a card is only off the battlefield
-    /// ("it's a 1/1 Insect creature", Grist, the Hunger Tide) left out.
+    /// ("it's a 1/1 Insect creature", Grist, the Hunger Tide) left out, and
+    /// a card exiled face down as the card it is: it enters face up.
     pub fn base_characteristics_entering(&self, o: &GameObject) -> Characteristics {
-        if self.off_battlefield_cards == 0 {
+        if self.off_battlefield_cards == 0 && !o.exiled_face_down() {
             return self.base_characteristics(o);
         }
         self.base_characteristics_cold(o, false)
@@ -6846,7 +6847,7 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn base_characteristics_cold(&self, o: &GameObject, off_battlefield: bool) -> Characteristics {
-        if o.exiled_face_down() {
+        if off_battlefield && o.exiled_face_down() {
             let mut c = self.printed(self.pool.face_down(false));
             c.types = crate::card::TypeSet::default();
             c.subtypes = SubtypeSet::default();
