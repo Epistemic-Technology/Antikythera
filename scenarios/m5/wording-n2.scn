@@ -54,3 +54,28 @@ scenario "Stench of Evil: {2} paid stops 1 of the damage" {
   assert life A 20
   assert life B 19
 }
+
+scenario "Arni Metalbrow: a cheaper creature from hand attacks too" {
+  battlefield A: "Arni Metalbrow", "Hill Giant", 2 "Mountain"
+  hand A: "Grizzly Bears", "Air Elemental"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Hill Giant"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Air Elemental"
+  assert life B 15
+}
+
+scenario "Arni Metalbrow: not one of the attacker's own mana value" {
+  # "mana value less than that creature's mana value".
+  battlefield A: "Arni Metalbrow", "Hill Giant", 2 "Mountain"
+  hand A: "Grizzly Bears", "Ogre Resister"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Hill Giant"
+  answer A: yes
+  illegal turn 2 declare_attackers A: choose "Ogre Resister"
+  run_to turn 2 end
+  assert hand A contains "Ogre Resister"
+}

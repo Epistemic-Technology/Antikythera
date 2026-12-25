@@ -18969,7 +18969,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 } else {
                     // "a creature card with mana value 3 or less".
-                    with_article(&cards_phrase(f, ctx.card, false))
+                    let phrase = with_article(&cards_phrase(f, ctx.card, false));
+                    // "with mana value less than that creature's mana
+                    // value" (Arni Metalbrow).
+                    if f.same == Some(crate::ast::SameRef::LesserManaValue) {
+                        phrase.replacen(
+                            " with lesser mana value",
+                            " with mana value less than that creature's mana value",
+                            1,
+                        )
+                    } else {
+                        phrase
+                    }
                 }
             };
             // "a creature card and/or a land card".

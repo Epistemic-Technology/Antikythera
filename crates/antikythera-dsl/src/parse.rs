@@ -34032,8 +34032,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         s.bound = s.bound.or(g.status.bound);
         s.pt_total = s.pt_total.or(g.status.pt_total);
         s.mana_value_range = s.mana_value_range.or(g.status.mana_value_range);
-        if g.same == Some(SameRef::ManaValueAtMostPower) {
-            f.same = g.same;
+        // "with mana value less than that creature's" (Arni Metalbrow).
+        if g.same.is_some() {
+            f.same.clone_from(&g.same);
         }
     }
 
