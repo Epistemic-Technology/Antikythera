@@ -231,23 +231,36 @@ impl GameState {
                 }
             }
             P::MoveSomeOnto => {
-                let mut moved = 0;
-                if let Some(to) = it.filter(|c| self.is_in(*c, Zone::Battlefield)) {
+                // The counters are chosen first, then moved together (CR
+                // 122.5): Hardened Scales adds one, not one for each.
+                let mut picked: Vec<(CounterKind, u32)> = Vec::new();
+                let mut moved = false;
+                if let Some(to) = it.filter(|c| self.is_in(*c, Zone::Battlefield))
+                    && self.is_in(ctx.source, Zone::Battlefield)
+                {
                     loop {
-                        if !self.is_in(ctx.source, Zone::Battlefield) {
-                            break;
-                        }
-                        let kinds = self.counter_kinds_on(&[ctx.source]);
-                        let Some(k) = self.pick_kind(ctx, &kinds, "move a", moved > 0) else {
+                        let left: Vec<CounterKind> = self
+                            .counter_kinds_on(&[ctx.source])
+                            .into_iter()
+                            .filter(|k| {
+                                let taken = picked.iter().find(|(p, _)| p == k).map_or(0, |e| e.1);
+                                self.objects[ctx.source].counters(*k) > taken
+                            })
+                            .collect();
+                        let Some(k) = self.pick_kind(ctx, &left, "move a", !picked.is_empty())
+                        else {
                             break;
                         };
-                        if !self.move_one_counter(ctx.source, to, k) {
-                            break;
+                        match picked.iter_mut().find(|(p, _)| *p == k) {
+                            Some(e) => e.1 += 1,
+                            None => picked.push((k, 1)),
                         }
-                        moved += 1;
+                    }
+                    for (k, n) in picked {
+                        moved |= self.move_counters_of(ctx.source, to, k, n);
                     }
                 }
-                ctx.did = moved > 0;
+                ctx.did = moved;
             }
             P::ChosenKindOntoOthers => {
                 let with: Vec<ObjId> = self
@@ -328,12 +341,13 @@ impl GameState {
                     }
                 }
             }
-            P::ShareOutPlusOnes => loop {
+            P::ShareOutPlusOnes => {
+                // How many go where is chosen first (its ruling); each
+                // creature then gets its counters together (CR 122.5), so
+                // Hardened Scales adds one for it.
                 let one = CounterKind::PlusOnePlusOne;
-                if !self.is_in(ctx.source, Zone::Battlefield)
-                    || self.objects[ctx.source].counters(one) == 0
-                {
-                    break;
+                if !self.is_in(ctx.source, Zone::Battlefield) {
+                    return;
                 }
                 let others: Vec<ObjId> = self
                     .battlefield
@@ -344,11 +358,20 @@ impl GameState {
                             && self.characteristics(*c).is_some_and(|k| k.is_creature())
                     })
                     .collect();
-                let Some(to) = self.pick_or_stop(me, &others, Choice::Done) else {
-                    break;
-                };
-                self.move_one_counter(ctx.source, to, one);
-            },
+                let mut shares: Vec<(ObjId, u32)> = Vec::new();
+                for _ in 0..self.objects[ctx.source].counters(one) {
+                    let Some(to) = self.pick_or_stop(me, &others, Choice::Done) else {
+                        break;
+                    };
+                    match shares.iter_mut().find(|(c, _)| *c == to) {
+                        Some(e) => e.1 += 1,
+                        None => shares.push((to, 1)),
+                    }
+                }
+                for (to, n) in shares {
+                    self.move_counters_of(ctx.source, to, one, n);
+                }
+            }
             P::EtrataHit => {
                 if let Some(c) = it.filter(|c| self.is_in(*c, Zone::Battlefield)) {
                     let card = self.move_object(c, Zone::Exile, false);
@@ -2232,11 +2255,16 @@ impl GameState {
     /// Move one counter (CR 122.5): one that can't be put where it is
     /// moved to stays where it was. Whether it moved.
     fn move_one_counter(&mut self, from: ObjId, to: ObjId, kind: CounterKind) -> bool {
+        self.move_counters_of(from, to, kind, 1)
+    }
+
+    /// The same with `n` counters of a kind, put there together.
+    fn move_counters_of(&mut self, from: ObjId, to: ObjId, kind: CounterKind, n: u32) -> bool {
         let before = self.objects.get(to).map_or(0, |o| o.counters(kind));
-        self.add_counters(to, kind, 1);
+        self.add_counters(to, kind, n);
         let took = self.objects.get(to).map_or(0, |o| o.counters(kind)) > before;
         if took {
-            self.remove_counters(from, kind, 1);
+            self.remove_counters(from, kind, n);
         }
         took
     }
