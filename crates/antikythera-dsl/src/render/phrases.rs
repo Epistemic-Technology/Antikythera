@@ -92,7 +92,7 @@ const PRINTED: &[(&str, &str, &str)] = &[
     ),
     (
         "Doorman",
-        "Until end of turn, target creature gains \"This creature can't be blocked by creatures with power 2 or less or Walls.\"",
+        "Target creature can't be blocked by creatures with power 2 or less or Walls this turn.",
         "Until end of turn, target creature can't be blocked by creatures with power 2 or less and/or Walls.",
     ),
     (
