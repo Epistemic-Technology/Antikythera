@@ -3356,6 +3356,7 @@ impl GameState {
                 | Choice::CastAwaken(_)
                 | Choice::CastDisturb(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastFaceDown(_)
                 | Choice::CastFace { .. }
                 | Choice::Cast(_)),
@@ -4994,6 +4995,18 @@ impl GameState {
         let active = self.active_player;
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            // CR 702.30a: what came under their control since the
+            // beginning of their last upkeep.
+            for i in 0..self.battlefield.len() {
+                let o = &mut self.objects[self.battlefield[i]];
+                if o.controller == active {
+                    let due = o.marks & crate::state::OBJ_ECHO_DUE != 0;
+                    o.marks &= !(crate::state::OBJ_ECHO_DUE | crate::state::OBJ_ECHO_OWED);
+                    if due {
+                        o.marks |= crate::state::OBJ_ECHO_OWED;
+                    }
+                }
+            }
         }
         if self.step == Step::End {
             self.end_steps_this_turn = self.end_steps_this_turn.saturating_add(1);

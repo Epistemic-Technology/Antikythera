@@ -14725,12 +14725,12 @@ pub enum TriggerSpec {
         library: Option<ObjFilter>,
     },
     /// "Whenever you or a permanent you control becomes the target of a
-    /// spell or ability an opponent controls" (`and_or`, wording only: "you
-    /// and/or at least one permanent you control"): once per spell or
-    /// ability whose controller matches `whose` that targets the controller
-    /// or a permanent they control, however many of them (CR 603.2c). The
-    /// spell or ability is the triggering object, its controller the
-    /// triggering player.
+    /// spell or ability an opponent controls": once for the controller and
+    /// for each permanent they control that a spell or ability whose
+    /// controller matches `whose` targets. `and_or` ("you and/or at least
+    /// one permanent you control"): once per spell or ability, however many
+    /// of them it targets (CR 603.2c). The spell or ability is the
+    /// triggering object, its controller the triggering player.
     YouOrYoursTargeted {
         whose: Who,
         #[serde(default)]

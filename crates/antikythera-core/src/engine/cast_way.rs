@@ -128,6 +128,14 @@ impl GameState {
                 }
                 CastWay::new(card, AltCast::AltCost).face(def.prototype_face.or(def.cleave_face))
             }
+            Choice::CastFaceAlt { card, face } => {
+                let main = def_of(card);
+                CastWay {
+                    adventure: matches!(main.layout, Layout::Adventure | Layout::Omen),
+                    ..CastWay::new(card, AltCast::Granted)
+                }
+                .face(main.faces.get(usize::from(face)).copied())
+            }
             // CR 708.2a: the spell has only face-down characteristics.
             Choice::CastFaceDown(card) => {
                 let ward = matches!(
@@ -473,8 +481,10 @@ impl GameState {
             }
             // "Once each turn, you may pay {0} rather than pay the mana
             // cost ...": that permanent's grant is used.
-            Choice::CastAlt(card) if way.alt == AltCast::Granted => {
-                let def = self.pool.get(self.objects[card].def);
+            Choice::CastAlt(card) | Choice::CastFaceAlt { card, .. }
+                if way.alt == AltCast::Granted =>
+            {
+                let def = self.pool.get(way.face.unwrap_or(self.objects[card].def));
                 if let Some((src, a, _, true)) =
                     self.granted_alt(player, def, card, &self.cost_changers(), false)
                 {
@@ -495,7 +505,20 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
-        let rider = if way.alt == AltCast::None
+        let own_way = match choice {
+            Choice::CastAlt(_)
+            | Choice::CastDash(_)
+            | Choice::CastWebSlinging(_)
+            | Choice::CastImpending(_)
+            | Choice::CastBestow(_)
+            | Choice::CastMutate(_)
+            | Choice::CastOverload(_)
+            | Choice::CastAwaken(_) => true,
+            // Not by a grant that is about sneak itself (Ninja Teen).
+            Choice::CastSneak(c) => self.granted_sneak(*c).is_none(),
+            _ => way.alt == AltCast::None,
+        };
+        let rider = if own_way
             && !way.flashback
             && self.objects[way.card].zone == Zone::Graveyard
             && self.card_grants_live()

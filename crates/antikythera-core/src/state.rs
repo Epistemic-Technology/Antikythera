@@ -132,9 +132,14 @@ pub const OBJ_PREPARED: u16 = 8;
 /// Suspected (CR 701.60): it has menace and "can't block" for as long as
 /// it is suspected.
 pub const OBJ_SUSPECTED: u16 = 16;
-/// Came onto the battlefield since its echo was last dealt with (CR
-/// 702.30a): set as it enters, cleared by its echo trigger.
+/// Came under its controller's control since the beginning of their last
+/// upkeep (CR 702.30a): set as it enters and as its controller changes,
+/// and turned into `OBJ_ECHO_OWED` as their next upkeep begins.
 pub const OBJ_ECHO_DUE: u16 = 32;
+/// Had `OBJ_ECHO_DUE` as its controller's latest upkeep began, so echo
+/// triggers in that upkeep and no later one, paid or not
+/// (`Condition::EchoDue`).
+pub const OBJ_ECHO_OWED: u16 = 1 << 15;
 /// "If it would leave the battlefield, exile it instead of putting it
 /// anywhere else" (unearth, CR 702.84a; Whip of Erebos): set by
 /// `Effect::ExileOnLeave`, for this object only (CR 400.7).
@@ -190,8 +195,9 @@ impl GameObject {
     pub const fn suspected(&self) -> bool {
         self.marks & OBJ_SUSPECTED != 0
     }
+    /// `Condition::EchoDue`, from the beginning of its controller's upkeep.
     pub const fn echo_due(&self) -> bool {
-        self.marks & OBJ_ECHO_DUE != 0
+        self.marks & OBJ_ECHO_OWED != 0
     }
     pub const fn exile_on_leave(&self) -> bool {
         self.marks & OBJ_EXILE_ON_LEAVE != 0
@@ -3852,6 +3858,14 @@ impl GameState {
         None
     }
 
+    /// The counters on `id`, as it last existed if it has left (CR 608.2h).
+    fn counters_or_had(&self, id: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+            .map_or(0, |o| o.counters(kind))
+    }
+
     /// Whether the card `id` was has, since it first moved, been moved
     /// on out of a graveyard or exile (CR 400.7): a creature that died
     /// and was returned, not a card exiled from the graveyard as a cost.
@@ -6475,6 +6489,7 @@ impl GameState {
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
@@ -8336,37 +8351,64 @@ impl GameState {
     /// equipped by something with the quality.
     pub fn protected_attachment(&self, attachment: ObjId, target: ObjId) -> bool {
         self.characteristics(attachment).is_some_and(|a| {
-            self.shielded_from_aura(&a, attachment, self.objects[attachment].controller, target)
+            let controller = self.objects[attachment].controller;
+            self.protected_from_attachment(&a, Some(attachment), target, controller)
         })
     }
 
-    /// `protected_attachment` of an attachment with characteristics `a`
-    /// that `p` controls or would control, wherever it is.
-    fn shielded_from_aura(
+    /// `protected_attachment` for an Aura or Equipment with the
+    /// characteristics `a` that `controller` controls or will control;
+    /// `id` is the object, if it exists yet.
+    pub(crate) fn protected_from_attachment(
         &self,
         a: &Characteristics,
-        attachment: ObjId,
-        p: PlayerId,
+        id: Option<ObjId>,
         target: ObjId,
+        controller: PlayerId,
     ) -> bool {
         let Some(t) = self.characteristics(target) else {
             return false;
         };
         t.protected_from(
             a,
-            p != self.objects[target].controller,
+            controller != self.objects[target].controller,
             &self.pool,
             false,
             0,
-        ) || self.cast_this_turn_protected(&t, attachment)
-            // "can't be enchanted by other Auras" (Consecrate
-            // Land): another Aura so marked is attached to it.
+        ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
+            // "can't be enchanted by other Auras" (Consecrate Land):
+            // another Aura so marked is attached to it.
             || (a.has_subtype(crate::card::Subtype::AURA)
                 && self.battlefield.iter().any(|x| {
-                    *x != attachment
+                    Some(*x) != id
                         && self.objects[*x].attached_to == Some(target)
                         && self.pool.get(self.objects[*x].def).no_other_auras
                 }))
+    }
+
+    /// Whether the Aura `aura`, on the battlefield or about to be put
+    /// there, could be attached to `target` under `controller`'s control:
+    /// its enchant ability `spec` allows it and nothing else forbids it (CR
+    /// 303.4i, 701.3b, 702.16c). An Aura that couldn't stays where it is.
+    pub(crate) fn could_enchant(
+        &self,
+        aura: ObjId,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.is_legal_attachment_for(spec, target, controller)
+            && self.other_aura_ok(spec, aura, target)
+            && self.objects.get(aura).is_some_and(|o| {
+                let c = if o.zone == Zone::Battlefield {
+                    self.characteristics(aura)
+                } else {
+                    Some(self.zone_characteristics(aura, o))
+                };
+                !c.is_some_and(|c| {
+                    self.protected_from_attachment(&c, Some(aura), target, controller)
+                })
+            })
     }
 
     /// The player an "Enchant player" Aura is attached to ("enchanted
@@ -8547,9 +8589,7 @@ impl GameState {
             .get(host)
             .is_some_and(|h| h.zone == Zone::Battlefield)
         {
-            return self.is_legal_attachment_for(spec, host, p)
-                && self.other_aura_ok(spec, card, host)
-                && !self.shielded_from_aura(&a, card, p, host);
+            return self.could_enchant(card, spec, host, p);
         }
         let Some(l) = self
             .lki
@@ -9738,23 +9778,15 @@ impl GameState {
                     .any(|p| p != you && self.player(p).life < l)
             }
             C::BasicLandTypes(n) => self.basic_land_types(you) >= *n as usize,
-            C::SourceCountersHad { kind, n } => {
-                self.objects
-                    .get(source)
-                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                    .map_or(0, |o| o.counters(*kind))
-                    >= *n
-            }
+            C::SourceCountersHad { kind, n } => self.counters_or_had(source, *kind) >= *n,
             C::SourceCounters { kind, n, at_least } => {
-                let have = self.objects.get(source).map_or(0, |o| o.counters(*kind));
+                let have = self.counters_or_had(source, *kind);
                 if *at_least { have >= *n } else { have <= *n }
             }
             C::SourceCounterParity { even } => {
-                let have = self
-                    .objects
-                    .get(source)
-                    .map_or(0, |o| o.counters(crate::card::CounterKind::Any));
-                have.is_multiple_of(2) == *even
+                self.counters_or_had(source, crate::card::CounterKind::Any)
+                    .is_multiple_of(2)
+                    == *even
             }
             C::OpponentPoisonAtLeast(n) => self
                 .players_in_game()
