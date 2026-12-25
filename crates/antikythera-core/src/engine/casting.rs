@@ -11678,7 +11678,11 @@ impl GameState {
             // scenario.
             // "As this creature enters, flip a coin." (Molten Sentry).
             ChoiceKind::Coin => {
-                let heads = self.first_flips_won(p) || self.flip_one_coin(p);
+                let first = self.first_flips_won(p);
+                if first {
+                    self.uncalled_flip_won(p);
+                }
+                let heads = first || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
             // "note your life total" (Sigarda's Splendor): no decision.

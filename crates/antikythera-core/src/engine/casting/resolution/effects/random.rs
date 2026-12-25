@@ -19,6 +19,9 @@ impl GameState {
         let mut heads = 0u8;
         if self.first_flips_won(ctx.controller) {
             heads = n;
+            for _ in 0..n {
+                self.uncalled_flip_won(ctx.controller);
+            }
         } else {
             for _ in 0..n {
                 if self.flip_one_coin(ctx.controller) {
@@ -109,14 +112,21 @@ impl GameState {
     ) {
         // "flip a coin for each creature that isn't a Demon, Devil, or
         // Imp. Destroy each creature whose coin comes up tails."
-        let ts = self.recipients(ctx, to);
+        let creatures: Vec<ObjId> = self
+            .recipients(ctx, to)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        // No creature, no coin flipped.
+        if creatures.is_empty() {
+            return;
+        }
         let all_heads = self.first_flips_won(ctx.controller);
         let mut tails: Vec<ObjId> = Vec::new();
-        for t in ts {
-            if let Some(id) = on_battlefield(self, t)
-                && !all_heads
-                && !self.flip_one_coin(ctx.controller)
-            {
+        for id in creatures {
+            if all_heads {
+                self.uncalled_flip_won(ctx.controller);
+            } else if !self.flip_one_coin(ctx.controller) {
                 tails.push(id);
             }
         }
@@ -192,6 +202,11 @@ impl GameState {
         };
         let mut first = [self.first_flips_won(you), self.first_flips_won(opp)];
         let source = ctx.source;
+        for (p, won) in [(you, first[0]), (opp, first[1])] {
+            if won {
+                self.uncalled_flip_won(p);
+            }
+        }
         for _ in 0..10_000 {
             let a = first[0] || self.flip_one_coin(you);
             let b = first[1] || self.flip_one_coin(opp);
@@ -218,9 +233,11 @@ impl GameState {
     ) {
         // CR 705.2: the flipper calls heads or tails; the call
         // matches the result half the time.
-        let win = self.first_flips_won(ctx.controller) || self.flip_one_coin(ctx.controller);
-        // A flip with no call is neither won nor lost (CR 705.2).
-        if !no_call {
+        let first = self.first_flips_won(ctx.controller);
+        let win = first || self.flip_one_coin(ctx.controller);
+        // A flip with no call is neither won nor lost (CR 705.2), unless
+        // an effect says it is won (CR 705.3).
+        if !no_call || first {
             self.emit(Event::FlippedCoin {
                 player: ctx.controller,
                 won: win,
@@ -308,6 +325,17 @@ impl GameState {
 
 /// What only this family calls.
 impl GameState {
+    /// CR 705.3: a flip by `p` that only asks for heads or tails, so has
+    /// no winner of its own (CR 705.2), is won because an effect says so
+    /// ("those coins come up heads and you win those flips", Edgar, King
+    /// of Figaro).
+    pub(in crate::engine) fn uncalled_flip_won(&mut self, p: PlayerId) {
+        self.emit(Event::FlippedCoin {
+            player: p,
+            won: true,
+        });
+    }
+
     /// The creature `id` explores (CR 701.44).
     /// Clash with an opponent (CR 701.23): `p` and an opponent each reveal
     /// the top card of their library, then each, starting with the active

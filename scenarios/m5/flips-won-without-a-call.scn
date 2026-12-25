@@ -1,0 +1,54 @@
+# Some flips ask only for heads or tails, and nobody wins or loses them (CR
+# 705.2), unless an effect says so (CR 705.3): Edgar, King of Figaro's "those
+# coins come up heads and you win those flips".
+
+scenario "Edgar and Ral Zarek: five flips won that would have no winner" {
+  # Ruling: "This means Chance Encounter's first ability will trigger five times."
+  battlefield A: "Ral Zarek" with 7 loyalty, "Edgar, King of Figaro", "Chance Encounter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ral Zarek" ability 3
+  run_to turn 1 postcombat_main
+  assert counters "Chance Encounter" luck 5
+}
+
+scenario "Edgar and Rakdos: a flip won for each creature" {
+  battlefield A: "Edgar, King of Figaro", "Chance Encounter", 6 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Rakdos, the Showstopper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos, the Showstopper"
+  run_to turn 1 postcombat_main
+  # Edgar, the Bears and the Giant.
+  assert counters "Chance Encounter" luck 3
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Edgar and Mana Clash: only his controller's first flip is won" {
+  battlefield A: "Edgar, King of Figaro", "Chance Encounter", "Mountain"
+  hand A: "Mana Clash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Chance Encounter" luck 1
+}
+
+scenario "Edgar and Molten Sentry: heads, and won" {
+  battlefield A: "Edgar, King of Figaro", "Chance Encounter", 4 "Mountain"
+  hand A: "Molten Sentry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Molten Sentry"
+  run_to turn 1 postcombat_main
+  assert pt "Molten Sentry" 5 2
+  assert counters "Chance Encounter" luck 1
+}
+
+scenario "Mana Clash alone: no winner" {
+  # "This card's coin flip has no winner or loser." (ruling)
+  battlefield A: "Chance Encounter", "Mountain"
+  hand A: "Mana Clash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mana Clash"
+  assert counters "Chance Encounter" luck 0
+}
