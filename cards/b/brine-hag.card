@@ -1,0 +1,7 @@
+card "Brine Hag" {
+  oracle_id e0165326-f1a6-4fc0-94c1-4b33f24d36f5
+  cost {2}{U}{U}
+  type Creature — Hag
+  pt 2/2
+  triggered when this dies: procedure shrink damaging creatures
+}

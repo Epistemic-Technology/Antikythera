@@ -1,0 +1,6 @@
+card "Reverberation" {
+  oracle_id d3088e1d-62c9-4478-9ef7-fc3c9e5cfadb
+  cost {2}{U}{U}
+  type Instant
+  spell: this turn, replace damage target sorcery spell would deal to any: redirect to controller of that source
+}

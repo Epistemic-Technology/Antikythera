@@ -1,0 +1,6 @@
+card "Dwarven Catapult" {
+  oracle_id 2aae77ed-1a91-41f5-8dc2-e353d63a7586
+  cost {X}{R}
+  type Instant
+  spell: deal x damage divided evenly among each creature target opponent controls
+}

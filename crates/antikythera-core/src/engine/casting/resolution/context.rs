@@ -88,6 +88,10 @@ pub(in crate::engine) struct EffectCtx {
     /// has left the battlefield since: the card it became is a new object
     /// "it" doesn't name (CR 400.7).
     pub entered_left: bool,
+    /// The ability triggered on `trigger_obj` being cast (or copied), and
+    /// that spell has left the stack since: the card it became is a new
+    /// object "it" doesn't name (CR 400.7).
+    pub cast_left: bool,
     /// "You may pay {0} rather than pay the echo cost for permanents you
     /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
     /// trigger resolves for a controller with such a permanent, and the
@@ -143,6 +147,7 @@ impl EffectCtx {
             counts: None,
             source_left: false,
             entered_left: false,
+            cast_left: false,
             echo_free: false,
             idle: Idle::No,
             drew: None,

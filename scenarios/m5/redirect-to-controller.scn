@@ -1,0 +1,90 @@
+# Damage dealt to its source's controller instead (CR 614.9), prevention
+# from instant and sorcery spells, and a life total that can't change.
+
+scenario "redirect to controller: Harsh Judgment turns a spell of the color around" {
+  battlefield A: 4 "Plains"
+  hand A: "Harsh Judgment"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Harsh Judgment"
+  turn 1 A: choose red
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+  assert life B 17
+}
+
+scenario "redirect to controller: Harsh Judgment leaves abilities and other colors alone" {
+  battlefield A: 4 "Plains"
+  hand A: "Harsh Judgment"
+  battlefield B: "Mountain", "Prodigal Sorcerer"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Harsh Judgment"
+  turn 1 A: choose blue
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 end
+  assert life A 16
+  assert life B 20
+}
+
+scenario "redirect to controller: Reverberation takes all of a sorcery's damage" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 4 "Mountain"
+  hand A: "Reverberation"
+  hand B: "Acidic Soil"
+  start turn 1 B
+  turn 1 B: cast "Acidic Soil"
+  turn 1 A: cast "Reverberation" targeting "Acidic Soil"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 12
+}
+
+scenario "Energy Storm: spells deal nothing, creatures do, and fliers stay tapped" {
+  battlefield A: "Energy Storm", "Plains", "Serra Angel" tapped, "Hill Giant" tapped, "Prodigal Sorcerer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+  assert tapped "Serra Angel"
+  assert untapped "Hill Giant"
+}
+
+scenario "Teferi's Protection: phased out, protected, life unchanged until your next turn" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Teferi's Protection"
+  hand B: "Lava Spike"
+  start turn 1 B
+  turn 1 upkeep A: cast "Teferi's Protection"
+  turn 1 B: attack "Hill Giant"
+  illegal turn 1 B: cast "Lava Spike" targeting player A
+  run_to turn 1 end
+  assert life A 20
+  assert exile A contains "Teferi's Protection"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Teferi's Protection: life isn't lost either, and it ends with your turn" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Swamp"
+  hand A: "Teferi's Protection"
+  hand B: 2 "Blood Tithe"
+  start turn 1 B
+  turn 1 upkeep A: cast "Teferi's Protection"
+  turn 1 B: cast "Blood Tithe"
+  turn 3 B: cast "Blood Tithe"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  run_to turn 2 precombat_main
+  assert battlefield A contains 3 "Plains"
+  run_to turn 3 end
+  assert life A 17
+  assert life B 23
+}

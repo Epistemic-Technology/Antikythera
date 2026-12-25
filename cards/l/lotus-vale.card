@@ -1,0 +1,6 @@
+card "Lotus Vale" {
+  oracle_id 01fc5bb3-ebd7-4ab4-8aef-2ece1e1d9b7c
+  type Land
+  as this enters: procedure enters for two untapped lands
+  activated {T}: add any 3
+}

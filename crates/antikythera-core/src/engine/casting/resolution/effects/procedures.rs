@@ -2,6 +2,8 @@
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
 mod combat;
+mod damage;
+mod entering;
 mod graveyards;
 mod payments;
 mod permanents;
@@ -58,6 +60,32 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // As a permanent enters (`entering.rs`).
+            P::EnterForTwoLands
+            | P::EnterForPlains
+            | P::EnterForIsland
+            | P::EnterForSwamp
+            | P::EnterForMountain
+            | P::EnterForForest
+            | P::EnterForDiscardedLand
+            | P::PayAnyLife
+            | P::PayLifeForWhite
+            | P::SacrificeForests
+            | P::DiscardForKeywords => self.entering_procedure(ctx, what),
+            // Damage and countered spells (`damage.rs`).
+            P::DamagePerOwnArtifact
+            | P::DamagePerOwnCreature
+            | P::DamageForMoreLands
+            | P::DamageForWhiteInHand
+            | P::TwiceArtifactDamage
+            | P::DiscardUnlessTopped
+            | P::TopCardForced
+            | P::DamagersZeroTwo
+            | P::DestroyDamagersUnlessLife
+            | P::OneToPlayerOrPlaneswalker
+            | P::SacrificeSharedReturn
+            | P::CounterThenCast
+            | P::CounterAndTake => self.damage_procedure(ctx, what, it, them),
             // Seats, life totals and the command zone (`seats.rs`).
             P::ThatMuchToOthers
             | P::FourToOthers
@@ -2414,7 +2442,7 @@ impl GameState {
         (seen, card)
     }
 
-    pub(super) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
+    pub(in crate::engine) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
         self.objects.get(id).is_some_and(|o| o.zone == zone)
     }
 

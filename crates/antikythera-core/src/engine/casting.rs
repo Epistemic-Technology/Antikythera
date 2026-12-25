@@ -1300,6 +1300,7 @@ impl GameState {
                 .unwrap_or(u32::MAX);
             }
             CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::NotedNumber => return self.noted_number(ctx.source),
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
             }
@@ -9013,10 +9014,14 @@ impl GameState {
                             let o = &self.objects[*id];
                             !chosen.contains(id)
                                 && !self.pool.is_face_down(o.def)
+                                // A copy has the disguise it copied (CR
+                                // 707.2); one that lost its abilities has
+                                // none (CR 613.1f).
                                 && matches!(
-                                    self.pool.get(o.card).morph.as_deref(),
+                                    self.pool.get(o.def).morph.as_deref(),
                                     Some((_, crate::card::MorphKind::Disguise))
                                 )
+                                && !self.printed_abilities_lost(*id)
                         })
                         .map(|id| Choice::Target(Target::Object(id)))
                         .collect();
@@ -11013,7 +11018,12 @@ impl GameState {
     ) {
         let spells: SmallVec<[ObjId; 2]> = match what {
             Recipient::Source => smallvec::smallvec![ctx.source],
-            Recipient::TriggeringObject => ctx.trigger_obj.into_iter().collect(),
+            // A delayed trigger's "copy it" too: the spell as it last
+            // existed on the stack if it was countered first (CR 608.2h;
+            // Jeong Jeong's ruling).
+            Recipient::TriggeringObject | Recipient::SameObject => {
+                ctx.trigger_obj.into_iter().collect()
+            }
             other => self
                 .recipients(ctx, other)
                 .into_iter()
@@ -11023,6 +11033,13 @@ impl GameState {
                 })
                 .collect(),
         };
+        // "When you cast this spell, copy it X times" (Photon Blast
+        // Barrage): X is the spell's. Any other X is this ability's own
+        // (Gogo, Master of Mimicry; CR 107.3a, 107.3k).
+        let own_x = matches!(
+            what,
+            Recipient::Source | Recipient::TriggeringObject | Recipient::SameObject
+        );
         let x = except.then(|| self.resolving_def(ctx));
         // "The copy gains haste": not part of what it copies (CR 707.2).
         let (x, gained) = if gains { (None, x) } else { (x, None) };
@@ -11030,8 +11047,7 @@ impl GameState {
         // spells copied and their copies (`Recipient::ThoseSpells`).
         let mut those: Vec<ObjId> = spells.to_vec();
         for spell in spells {
-            // "Copy it X times": the copied spell's X.
-            let n = if times == crate::card::Num::X {
+            let n = if own_x && times == crate::card::Num::X {
                 self.x_chosen(spell).unwrap_or(ctx.x)
             } else {
                 self.eval_num(times, ctx)
@@ -12115,6 +12131,11 @@ impl GameState {
         if self.enter_banned(obj) {
             return false;
         }
+        // A Clone cloaked or manifested is a 2/2 with no such ability (CR
+        // 708.2a, 708.3).
+        if self.pool.is_face_down(self.objects[obj].def) {
+            return false;
+        }
         // The face it enters as: a back face cast transformed (Lazotep
         // Convert cast from a defeated Siege) has its own.
         let card = {
@@ -12511,6 +12532,7 @@ impl GameState {
                     && (id == o
                         || self.moved_this_way(id)
                         || !(ctx.entered_left
+                            || ctx.cast_left
                             || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
@@ -13731,10 +13753,7 @@ impl GameState {
         // CR 613.7e: it receives a new timestamp as it becomes attached.
         if self.objects[obj].zone == Zone::Battlefield {
             let t = self.tick();
-            match self.attached_at.iter_mut().find(|(o, _)| *o == obj) {
-                Some((_, at)) => *at = t,
-                None => self.attached_at.push((obj, t)),
-            }
+            self.set_effect_timestamp(obj, t);
         }
         self.cbump();
         if let Some(from) = old {
@@ -14789,6 +14808,20 @@ impl GameState {
                 .get(ctx.source)
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         };
+        // CR 611.2b: over before the effect began, even if the source is
+        // tapped or controlled again by now (Rubinia Soulsinger's ruling).
+        {
+            use crate::card::Lasting as L;
+            use crate::state::SourceBroke as B;
+            if self.source_broke_since(ctx, |how| match lasting {
+                L::SourceTapped => how == B::Untapped,
+                L::YouControlSource => how == B::Lost,
+                L::SourceTappedControlled => true,
+                _ => false,
+            }) {
+                return;
+            }
+        }
         match lasting {
             crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves
                 if !source_ok() =>

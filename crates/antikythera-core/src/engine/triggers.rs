@@ -5430,6 +5430,14 @@ impl GameState {
                 .is_some_and(|o| !self.objects.contains_key(o))
                 && matches!(self.pool.ability(sa.ability),
                     AbilityDef::Triggered(t) if t.trigger.on_entering()),
+            cast_left: sa
+                .trigger_obj
+                .filter(|o| !self.objects.contains_key(*o))
+                .and_then(|o| self.lki.get(&o))
+                .is_some_and(|l| l.object.zone == Zone::Stack)
+                && matches!(self.pool.ability(sa.ability),
+                    AbilityDef::Triggered(t)
+                        if t.trigger.watch_mask() & crate::card::WATCH_CAST != 0),
             ..EffectCtx::new(sa.source, obj.controller)
         };
         let outer = self.begin_this_way(id);

@@ -1141,7 +1141,7 @@ impl GameState {
                     // With `if_creature`, "and an additional
                     // loyalty counter on it if it's a planeswalker"
                     // (Semester's End): only on a planeswalker card.
-                    more: [more.filter(|_| walker), None, None],
+                    more: std::array::from_fn(|i| more.filter(|_| i == 0 && walker)),
                     ..crate::engine::replace::Enter::default()
                 },
             );

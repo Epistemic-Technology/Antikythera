@@ -236,6 +236,23 @@ impl GameState {
                         .is_none_or(|x| x.zone != Zone::Battlefield)
             }));
         }
+        // "Exile target creature card from a graveyard. That card deals
+        // damage equal to its power" (Selfless Exorcist): the card where it
+        // now is, a source as any object is (CR 120.1).
+        if sources.is_empty()
+            && let Recipient::Target(n) = source
+            && ctx.legal.get(n).copied().unwrap_or(false)
+            && let Some(Target::Object(id)) = ctx.targets.get(n)
+            && self
+                .lki
+                .get(id)
+                .is_some_and(|l| l.object.zone == Zone::Graveyard)
+        {
+            sources.extend(
+                self.current_object(*id)
+                    .filter(|o| self.objects[*o].zone == Zone::Exile),
+            );
+        }
         // "If the creature you control has trample, excess damage is
         // dealt to that creature's controller instead." (Ram
         // Through, CR 120.4a).
