@@ -208,6 +208,10 @@ pub enum TargetSpec {
     /// ability's "target" words chose (Boulder Dash's "2 damage to any
     /// target and 1 damage to any other target").
     AnyOther,
+    /// "any other target" after a first "any target" ("4 damage to any
+    /// target and 3 damage to each of up to two other targets", Drakuseth,
+    /// Maw of Flames): as `AnyOther`, but the source may be chosen.
+    AnyOtherTarget,
     /// "any other target" of an Aura's ability in which the enchanted
     /// creature deals the damage ("When this Aura enters, enchanted
     /// creature deals damage equal to its power to any other target",

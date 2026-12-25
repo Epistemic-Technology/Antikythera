@@ -12,7 +12,9 @@ use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
-use crate::state::{Affected, Chosen, ContinuousEffect, Duration, GameState, Target, Zone};
+use crate::state::{
+    Affected, Chosen, ContinuousEffect, Duration, GameState, SpellColor, Target, Zone,
+};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -621,8 +623,39 @@ impl GameState {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.effect_on(ctx, id, smallvec::smallvec![m.clone()], duration);
+            } else if let Target::Object(id) = t
+                && self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
+            {
+                // "Target spell or permanent becomes white." (Purelace).
+                let set = match self.characteristics(id) {
+                    Some(c) if in_addition => c.colors.union(colors),
+                    _ => colors,
+                };
+                self.color_spell(ctx, id, set, duration);
             }
         }
+    }
+
+    /// Makes the spell `spell` on the stack `colors` for `duration`
+    /// (`GameState::spell_colors`).
+    fn color_spell(&mut self, ctx: &EffectCtx, spell: ObjId, colors: ColorSet, duration: Duration) {
+        let duration = self.lasting_or(duration, ctx, spell);
+        let objects = &self.objects;
+        self.spell_colors
+            .retain(|s| objects.get(s.spell).is_some_and(|o| o.zone == Zone::Stack));
+        let timestamp = self.tick();
+        self.spell_colors.push(SpellColor {
+            spell,
+            colors,
+            source: ctx.source,
+            controller: ctx.controller,
+            timestamp,
+            duration,
+        });
+        self.cbump();
     }
 
     /// `Effect::TypeChange`.
@@ -846,13 +879,9 @@ impl GameState {
         if !spells.is_empty() && matches!(kind, ChoiceKind::Color { .. }) && !protection {
             let def = self.source_def(ctx);
             if let Chosen::Color(c) = self.choose_kind(ctx.controller, kind, def) {
-                let objects = &self.objects;
-                self.spell_colors
-                    .retain(|(s, _)| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
                 for s in spells {
-                    self.spell_colors.push((s, ColorSet::of([c])));
+                    self.color_spell(ctx, s, ColorSet::of([c]), Duration::UntilEndOfTurn);
                 }
-                self.cbump();
             }
             return;
         }

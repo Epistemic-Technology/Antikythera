@@ -1,0 +1,106 @@
+# "Look at the top N cards of your library, then put them back in any order":
+# the player who looks chooses the order.
+
+scenario "Ponder: the cards go back in the chosen order, no shuffle, then draw" {
+  battlefield A: "Island"
+  hand A: "Ponder"
+  library A: "Forest", "Hill Giant", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ponder"
+  turn 1 A: scry none top "Shock", "Forest", "Hill Giant"
+  turn 1 A: decline "Ponder"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert hand A count 1
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert hand A lacks "Hill Giant"
+}
+
+scenario "Pondering Mage: reorder, no shuffle, then draw" {
+  battlefield A: 5 "Island"
+  hand A: "Pondering Mage"
+  library A: "Forest", "Hill Giant", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pondering Mage"
+  turn 1 A: scry none top "Shock", "Hill Giant", "Forest"
+  turn 1 A: decline "Pondering Mage"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert hand A count 1
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+# Five cards: asked one at a time, from the top down.
+scenario "Index: five cards in the chosen order" {
+  battlefield A: "Island"
+  hand A: "Index"
+  library A: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Index"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Plains"
+  run_to turn 3 precombat_main
+  assert hand A contains "Swamp"
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A contains "Shock"
+}
+
+# The caster orders another player's cards.
+scenario "Portent: you order the target opponent's cards" {
+  battlefield A: "Island"
+  hand A: "Portent"
+  library B: "Forest", "Hill Giant", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent" targeting player B
+  turn 1 A: scry none top "Hill Giant", "Shock", "Forest"
+  turn 1 A: decline "Portent"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+# Hidden information: a player who had seen the cards no longer knows where
+# they are once another player has put them back in an order of their choice.
+scenario "Portent: the opponent who had seen the cards no longer knows their places" {
+  battlefield A: "Island"
+  battlefield B: "Island"
+  hand A: "Portent"
+  hand B: "Ponder"
+  library B: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ponder"
+  turn 2 B: decline "Ponder"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  assert known B "Shock"
+  turn 3 A: cast "Portent" targeting player B
+  turn 3 A: scry none top "Plains", "Shock", "Hill Giant"
+  turn 3 A: decline "Portent"
+  run_to turn 3 begin_combat
+  assert known A "Shock"
+  assert known A "Plains"
+  assert unknown B "Hill Giant"
+  assert unknown B "Shock"
+}
+
+scenario "Fateseal: the library's owner no longer knows where the cards are" {
+  battlefield A: 5 "Island"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  hand B: "Ponder"
+  library B: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ponder"
+  turn 2 B: decline "Ponder"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  turn 3 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 3 A: scry "Hill Giant"
+  run_to turn 3 begin_combat
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}

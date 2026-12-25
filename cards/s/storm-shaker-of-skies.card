@@ -4,5 +4,5 @@ card "Storm, Shaker of Skies" {
   type Legendary Creature — Mutant Hero
   pt 4/3
   keywords flying
-  triggered when this enters: destroy up to 1 target artifact, or an enchantment, or a creature with flying
+  triggered when this enters: destroy up to 1 target artifact, enchantment, or creature with flying
 }

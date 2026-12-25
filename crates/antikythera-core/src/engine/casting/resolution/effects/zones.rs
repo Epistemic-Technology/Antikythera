@@ -733,13 +733,14 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
     ) {
-        if what == Recipient::Source && self.source_left_with_trigger(ctx) {
-            ctx.did = false;
-            // "... then return her": nor does that find her.
-            ctx.source_left = true;
+        let ts = self.recipients(ctx, what);
+        // "Whenever another creature you control dies, exile this, then
+        // return her ..." (Liliana, Heretical Healer) with her gone: "if
+        // you do" sees nothing done, and the return doesn't find her.
+        if what == Recipient::Source && ctx.source_left && ts.is_empty() {
+            ctx.nothing_done();
             return;
         }
-        let ts = self.recipients(ctx, what);
         let mut any = false;
         let together = self.begin_together(ts.len());
         for t in ts {
@@ -924,7 +925,9 @@ impl GameState {
         };
         if *what == crate::card::Recipient::Source
             && (self.source_left_graveyard(ctx)
-                || (ctx.source_left && self.source_left_with_trigger(ctx)))
+                // It left before the ability resolved, and not by what the
+                // ability has done since.
+                || (ctx.source_left && self.recipients(ctx, *what).is_empty()))
         {
             ctx.nothing_done();
             return;
@@ -1766,34 +1769,6 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
-    }
-
-    /// "Whenever another creature you control dies, exile this, then
-    /// return her ..." (Liliana, Heretical Healer): an ability triggered
-    /// by something else whose source has left the battlefield since.
-    /// The source is a new object the ability can't find (CR 400.7).
-    fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
-        // A batch trigger ("whenever one or more other Cats you control
-        // die", Ajani, Nacatl Pariah) may name no one object.
-        // "When this enters, ... exile it" is about the source, but it
-        // left after the ability triggered (Archfiend's Vessel's ruling);
-        // "when this dies, exile it" follows it to the graveyard.
-        let on_entering = || {
-            self.stack
-                .last()
-                .and_then(|s| self.objects.get(*s)?.ability)
-                .is_some_and(|a| {
-                    a.source == ctx.source
-                        && matches!(self.pool.ability(a.ability), AbilityDef::Triggered(t)
-                            if matches!(t.trigger, crate::card::TriggerSpec::Enters(_)))
-                })
-        };
-        !self.objects.contains_key(ctx.source)
-            && (ctx.trigger_obj != Some(ctx.source) || on_entering())
-            && self
-                .lki
-                .get(&ctx.source)
-                .is_some_and(|l| l.object.zone == Zone::Battlefield)
     }
 
     /// Up to `cap` of the cards `cands` that a search found, chosen one

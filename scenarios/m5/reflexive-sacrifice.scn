@@ -1,0 +1,47 @@
+# "Sacrifice it. When you do, ...": a reflexive ability triggers only if the
+# permanent was sacrificed (CR 603.12), not if it left in response.
+
+scenario "Maestros Theater: returned to hand first, it isn't sacrificed" {
+  battlefield A: "Trade Routes", "Island"
+  hand A: "Maestros Theater"
+  library A: "Forest", "Plains", "Swamp", "Island"
+  turn 1 A: play "Maestros Theater"
+  turn 1 A: activate "Trade Routes" ability 1 targeting "Maestros Theater"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Maestros Theater"
+  assert life A 20
+  assert battlefield A count 2
+}
+
+scenario "Riveteers Overlook: returned to hand first, nothing is searched for" {
+  battlefield A: "Trade Routes", "Island"
+  hand A: "Riveteers Overlook"
+  library A: "Forest", "Plains", "Swamp", "Island"
+  turn 1 A: play "Riveteers Overlook"
+  turn 1 A: activate "Trade Routes" ability 1 targeting "Riveteers Overlook"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Riveteers Overlook"
+  assert life A 20
+  assert battlefield A count 2
+}
+
+scenario "Maestros Theater: sacrificed, it searches and gains 1 life" {
+  hand A: "Maestros Theater"
+  library A: "Forest", "Plains", "Swamp", "Shock"
+  turn 1 A: play "Maestros Theater"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Maestros Theater"
+  assert battlefield A contains "Swamp"
+  assert life A 21
+}
+
+# It is sacrificed even if it is exiled instead of put into the graveyard.
+scenario "Maestros Theater under Rest in Peace is still sacrificed" {
+  battlefield A: "Rest in Peace"
+  hand A: "Maestros Theater"
+  library A: "Forest", "Plains", "Swamp", "Shock"
+  turn 1 A: play "Maestros Theater"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert life A 21
+}

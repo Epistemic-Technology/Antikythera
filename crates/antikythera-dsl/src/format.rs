@@ -732,6 +732,7 @@ impl Fmt {
             Recipient::TargetHost(i) => format!("host of target {}", i + 1),
             Recipient::TargetPartner(i) => format!("partner of target {}", i + 1),
             Recipient::ChosenPlayer => "chosen player".to_string(),
+            Recipient::LinkedPlayer => "linked player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
             Recipient::Convoked => "each creature that convoked it".to_string(),
@@ -9715,14 +9716,15 @@ fn filter_one(f: &Filter) -> String {
     if f.status.same_name {
         words.push("with same name".to_string());
     }
-    if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
+    if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Plain {
         words.push("unchosen".to_string());
     }
     match f.relation {
         Relation::Other if f.other_than_this => {}
         Relation::Other => words.push("other".to_string()),
         Relation::This => words.push("this".to_string()),
-        Relation::Any => {}
+        // (`OtherTarget` is the compiler's reading of "other".)
+        Relation::Any | Relation::OtherTarget => {}
     }
     if f.pt_word
         && let (Some((_, p)), Some((_, t))) = (f.power, f.toughness)
@@ -10388,7 +10390,7 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.unchosen {
         match f.unchosen_wording {
-            crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
+            crate::ast::UnchosenWording::Plain | crate::ast::UnchosenWording::AndChosen => {}
             crate::ast::UnchosenWording::NotChosen => words.push("not chosen this way".to_string()),
             crate::ast::UnchosenWording::Except => {
                 words.push("except chosen this way".to_string());

@@ -396,6 +396,10 @@ impl Effect {
             Effect::ExileHandOrTarget { .. } => F::ASKS,
             // What is beheld or revealed (CR 701.69a).
             Effect::Behold(..) => F::ASKS,
+            // Which Army, with several (CR 701.47a).
+            Effect::Amass { .. } => F::ASKS,
+            // The order the cards go back in.
+            Effect::LookAtTop { reorder, .. } => F::ASKS.when(*reorder),
             // Which of the cards exiled with it (Muse Vessel).
             Effect::ChooseLinked(..) => F::ASKS,
             // Each clashing player puts their card on the top or
@@ -552,12 +556,10 @@ impl Effect {
             | Effect::ExileUntilTotal { .. }
             | Effect::PhaseOut { .. }
             | Effect::NoPhaseIn
-            | Effect::Amass { .. }
             | Effect::EmpowerJace { .. }
             | Effect::ClearEcho
             | Effect::MayCastThisFromExile
             | Effect::WarpExile
-            | Effect::LookAtTop { .. }
             | Effect::TopToBottom { .. }
             | Effect::RevealTop { .. }
             | Effect::ExileUntilCard { .. }

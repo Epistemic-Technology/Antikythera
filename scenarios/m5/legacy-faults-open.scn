@@ -39,7 +39,6 @@ scenario "Anurid Swarmsnapper activated twice blocks three" {
 
 # CR 400.7a and Blind Seer's ruling: the permanent keeps the color until end of turn.
 scenario "Blind Seer recolours a creature spell and the creature it becomes" {
-  skip "known issue: A creature spell given a color loses it when it becomes a permanent"
   battlefield A: "Blind Seer", 2 "Island"
   battlefield B: 2 "Forest"
   hand B: "Grizzly Bears"
@@ -68,7 +67,6 @@ scenario "Icatian Infantry gains banding and leads a band" {
 # Effect::BecomeColor applies only on the battlefield (casting.rs), so a spell is never
 # recoloured by a lace (CR 105.3, 702.16b, 608.2b). A sister of Blind Seer.
 scenario "Purelace makes a Shock white, so protection from white stops it" {
-  skip "known issue: 'Target spell or permanent becomes <color>' does nothing to a spell"
   battlefield A: "Plains", "Black Knight"
   battlefield B: "Mountain"
   hand A: "Purelace"
@@ -82,7 +80,6 @@ scenario "Purelace makes a Shock white, so protection from white stops it" {
 
 # as Purelace above.
 scenario "Eight-and-a-Half-Tails turns a Shock white, then protects from it" {
-  skip "known issue: 'Target spell or permanent becomes <color>' does nothing to a spell"
   battlefield A: "Eight-and-a-Half-Tails", "Black Knight", 1 "Plains"
   battlefield B: "Mountain"
   hand B: "Shock"
@@ -98,7 +95,6 @@ scenario "Eight-and-a-Half-Tails turns a Shock white, then protects from it" {
 # GameState::condition_now), not the defending player. CR 506.2: in the combat
 # phase the nonactive player is the defending player, whoever activates.
 scenario "Arcum's Sleigh: as the defending player, its controller's snow land counts" {
-  skip "known issue: 'If defending player controls' on an activated ability reads the activating player's opponent"
   battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Snow-Covered Forest"
   battlefield B: "Gray Ogre"
   turn 2 B: attack "Gray Ogre"
@@ -109,7 +105,6 @@ scenario "Arcum's Sleigh: as the defending player, its controller's snow land co
 
 # The converse: the attacking player's snow land doesn't allow it.
 scenario "Arcum's Sleigh: the attacking player's snow land doesn't count" {
-  skip "known issue: 'If defending player controls' on an activated ability reads the activating player's opponent"
   battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Forest"
   battlefield B: "Gray Ogre", "Snow-Covered Forest"
   turn 2 B: attack "Gray Ogre"

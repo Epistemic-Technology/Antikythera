@@ -1,0 +1,181 @@
+# "That player" in a trigger on the card's own event, which names no player:
+# the target's controller or owner, or the player its other ability targeted.
+scenario "Dong Zhou: damage equal to that creature's power, to its controller" {
+  battlefield A: 5 "Mountain", "Gray Ogre"
+  battlefield B: "Serra Angel"
+  hand A: "Dong Zhou, the Tyrant"
+  turn 1 A: cast "Dong Zhou, the Tyrant"
+  illegal turn 1 A: trigger "Dong Zhou, the Tyrant" targeting "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 16
+}
+scenario "Dong Zhou: the creature's lifelink gains its controller the life back" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Child of Night"
+  hand A: "Dong Zhou, the Tyrant"
+  life B 10
+  turn 1 A: cast "Dong Zhou, the Tyrant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 10
+}
+scenario "Dalek Drone: the destroyed creature's controller loses 3" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Dalek Drone"
+  turn 1 A: cast "Dalek Drone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+  assert life B 17
+}
+scenario "Dalek Drone: the controller loses 3 even if the creature survives" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Darksteel Myr"
+  hand A: "Dalek Drone"
+  turn 1 A: cast "Dalek Drone"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert battlefield B contains "Darksteel Myr"
+}
+scenario "Carrion Locust: the exiled creature card's owner loses 1" {
+  battlefield A: 4 "Swamp"
+  graveyard B: "Hill Giant"
+  hand A: "Carrion Locust"
+  turn 1 A: cast "Carrion Locust"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Hill Giant"
+  assert life A 20
+  assert life B 19
+}
+scenario "Vraska, the Cutting Glare: the destroyed permanent's controller gets the Treasure" {
+  battlefield A: 6 "Overgrown Tomb"
+  battlefield B: "Hill Giant"
+  hand A: "Vraska, the Cutting Glare"
+  turn 1 A: cast "Vraska, the Cutting Glare"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Treasure"
+  assert battlefield A lacks "Treasure"
+}
+# Linked abilities (CR 607): the player the enters trigger targeted.
+scenario "Laquatus's Champion: the player it drained gains the life back" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Laquatus's Champion"
+  hand B: "Murder"
+  turn 1 A: cast "Laquatus's Champion"
+  turn 1 A: trigger "Laquatus's Champion" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  turn 2 B: cast "Murder" targeting "Laquatus's Champion"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+# Its ruling: with the first ability still on the stack, that player is its
+# target.
+scenario "Laquatus's Champion killed in response: the target gains 6 first, then loses 6" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 3 "Swamp"
+  life B 5
+  hand A: "Laquatus's Champion"
+  hand B: "Murder"
+  turn 1 A: cast "Laquatus's Champion"
+  turn 1 A: trigger "Laquatus's Champion" targeting player B
+  turn 1 precombat_main B: cast "Murder" targeting "Laquatus's Champion" in response to trigger "Laquatus's Champion"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life B 5
+  assert life A 20
+}
+scenario "Soul Scourge targeting its own controller" {
+  battlefield A: 5 "Swamp", "Island"
+  hand A: "Soul Scourge", "Unsummon"
+  turn 1 A: cast "Soul Scourge"
+  turn 1 A: trigger "Soul Scourge" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Soul Scourge"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 20
+}
+scenario "Soul Scourge: the player it drained gains the life back" {
+  battlefield A: 5 "Swamp", "Island"
+  hand A: "Soul Scourge", "Unsummon"
+  turn 1 A: cast "Soul Scourge"
+  turn 1 A: trigger "Soul Scourge" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Soul Scourge"
+  run_to turn 2 upkeep
+  assert life B 20
+}
+# A new target for the ability on the stack is the player then named.
+scenario "Soul Scourge's ability turned on its controller, who then gains the life" {
+  battlefield A: 5 "Swamp", "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Soul Scourge", "Unsummon"
+  hand B: "Bolt Bend"
+  turn 1 A: cast "Soul Scourge"
+  turn 1 A: trigger "Soul Scourge" targeting player B
+  turn 1 precombat_main B: cast "Bolt Bend" targeting "Soul Scourge" in response to trigger "Soul Scourge"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+  turn 1 postcombat_main A: cast "Unsummon" targeting "Soul Scourge"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 20
+}
+# "That player" after "target spell ... its controller": the spell's
+# controller.
+scenario "Frightful Delusion counters and its victim discards" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Frightful Delusion", "Craw Wurm"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Frightful Delusion" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+  assert hand A count 1
+}
+scenario "Frightful Delusion makes its victim discard even after paying" {
+  battlefield A: 3 "Island"
+  battlefield B: 3 "Forest"
+  hand A: "Frightful Delusion", "Craw Wurm"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 B: accept "Grizzly Bears"
+  turn 2 A: cast "Frightful Delusion" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+  assert hand A count 1
+}
+# Another ability of the creature, a granted one here, names no linked player.
+scenario "Soul Scourge pinging its controller with Viridian Longbow still pays back the first target" {
+  battlefield A: 8 "Swamp", "Island", "Viridian Longbow"
+  hand A: "Soul Scourge", "Unsummon"
+  turn 1 A: cast "Soul Scourge"
+  turn 1 A: trigger "Soul Scourge" targeting player B
+  turn 3 A: activate "Viridian Longbow" targeting "Soul Scourge"
+  turn 3 A: wait
+  turn 3 A: activate "Soul Scourge" targeting player A
+  run_to turn 3 begin_combat
+  assert life A 19
+  assert life B 17
+  turn 3 postcombat_main A: cast "Unsummon" targeting "Soul Scourge"
+  run_to turn 4 upkeep
+  assert life A 19
+  assert life B 20
+}

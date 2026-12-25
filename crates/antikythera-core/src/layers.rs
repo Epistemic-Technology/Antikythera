@@ -169,6 +169,14 @@ impl Work<'_> {
         }
     }
 
+    /// Whether `source` is attached to `id`.
+    fn is_host(&self, source: Option<ObjId>, id: ObjId) -> bool {
+        source
+            .and_then(|s| self.state.objects.get(s))
+            .and_then(|o| o.attached_to)
+            == Some(id)
+    }
+
     /// Objects a filter matches, judged for an effect from `source`
     /// controlled by `controller`.
     fn matching(
@@ -294,6 +302,10 @@ impl Work<'_> {
                 };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
+                    // "Enchanted creature gets +1/+1 for each other
+                    // creature you control" (Bravado): not the source's
+                    // host.
+                    && !(filter.not_attached && self.is_host(source, *id))
                     // A creature a card is encoded on has its combat
                     // damage trigger (CR 702.99a): not one with no
                     // abilities (Muraganda Petroglyphs).
@@ -1498,12 +1510,12 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             // defending player controls an artifact land'" (Tanglewalker):
             // the source need not attack itself; the player one of your
             // attackers attacks (two players: the opponent).
-            let Some(d) = state.defending_player_of(source, you).or_else(|| {
+            let Some(d) = state.defending_player_of(source).or_else(|| {
                 state.combat.as_ref().and_then(|c| {
                     c.attackers
                         .iter()
                         .find(|a| state.objects.get(a.id).is_some_and(|o| o.controller == you))
-                        .and_then(|a| state.defending_player_of(a.id, you))
+                        .and_then(|a| state.defending_player_of(a.id))
                 })
             }) else {
                 return false;
@@ -2481,7 +2493,9 @@ fn per_count(
                     f.as_ref().is_none_or(|f| {
                         let o = &state.objects[**id];
                         let c = state.base_characteristics(o);
-                        f.matches(**id, o.owner, &c, None, Some(you))
+                        // While its card is there, the source isn't "other"
+                        // (Boneyard Mycodrax off the battlefield; CR 604.3).
+                        f.matches(**id, o.owner, &c, source, Some(you))
                             // "for each card with cycling in your
                             // graveyard": qualities of the card.
                             && GameState::card_quals_ok(&f.status, state.pool.get(o.def))

@@ -3256,6 +3256,11 @@ planeswalker.
 
 ### Filters
 
+A subtype is capitalized and singular (`Elf`, `Plains`; a plural in "s"
+is read as its singular). A word that is no subtype of CR 205.3 (`Elves`,
+`Plain`) is refused with the nearest one: `src/subtypes.rs` lists them,
+and a new set's are added there.
+
 A filter names a kind of permanent, in the singular: `creature`,
 `creature you control`, `creature an opponent controls`, `creature you
 don't control`, `white creature`, `nonblack creature`, `both white or
@@ -3682,6 +3687,17 @@ turn's next end of combat, ..." (once, and only this turn, CR 603.7c).
 `if target 1 was
 damaged, ...` prints "If it was dealt damage this turn, ..." (the damage on
 it as it last existed).
+
+A list of card types ending with `creature` and then a keyword, a power
+or a toughness (`artifact, enchantment, or creature with flying`,
+`... with power 4 or greater`) asks it of the creature only, as in Oracle
+text: Broken Wings destroys any artifact. Such a quality after a list that
+doesn't end with `creature` (`creature or artifact with flying`) is an
+error; write each side out, with an article (`artifact, or a creature with
+flying`). What follows the list otherwise is every side's: the controller
+(`artifact or creature you control`), a mana value (`creature or
+planeswalker with mana value 3 or less`), counters, a name. Before the
+list, a quality is every side's too (`tapped artifact or creature`).
 
 ### Modifications (static abilities)
 
@@ -5752,7 +5768,7 @@ whether it was paid), `add {R} or {G} or {W}` ("Add {R}, {G}, or {W}."), `adapt 
 +1/+1 counters only if it has none), `bolster 2` (CR 701.39: +1/+1 counters
 on a creature you control with the least toughness, chosen if tied),
 `support 2` (CR 701.41: a +1/+1 counter on each of up to two target
-creatures; in a triggered ability, other target creatures, as support on a
+creatures; in a triggered or activated ability, other target creatures, as support on a
 permanent means), `populate` (CR 701.36: a token copy of a creature token
 you control, chosen), `incubate 3` (CR 701.53: the token "Incubator", a
 transforming token whose back face is the 0/0 Phyrexian artifact creature,
@@ -5964,7 +5980,8 @@ player`: "... of target player's library, then put them back in any
 order"; `look at top 3 of target player only` ends at "Look at the top
 three cards of target player's library."; `that player looks at top 3 of
 you`: "That player looks at the top three cards of your library, then puts
-them back in any order": the looker knows the cards where they are),
+them back in any order": the looker chooses the order, except with `only`,
+and knows the cards where they are),
 `split top 3 into hand, top, bottom` ("Look at the top three cards of your
 library. Put one of those cards into your hand, one on top of your
 library, and one on the bottom of your library."; `into hand, graveyard,
@@ -8666,6 +8683,8 @@ Forms that change only how Oracle words what an existing form does:
 | `each player gains control of all nontoken permanent they own` | "Each player gains control of all nontoken permanents they own." (Brooding Saurian, The Fall of Lord Konda; CR 613.1b): each matching permanent goes to its owner, indefinitely. Only after `each player`. |
 | `each player returns all creature card from their graveyard to hand` | "Each player returns all creature cards from their graveyard to their hand." (Empty the Catacombs): every player's graveyard, each card to its owner's hand. |
 | `you may put 1 card you own exiled with this into hand` | "you may put a card you own exiled with this enchantment into your hand" (Endless Horizons): one of the cards the source's abilities exiled that the controller owns. |
+| `triggered when this enters: destroy target creature an opponent controls; that player loses 3 life` | "When this creature enters, destroy target creature an opponent controls. That player loses 3 life." (Dalek Drone): in a trigger on the card's own event (enters, dies, leaves, is turned face up, is cast), which names no player, `that player` is the last target's controller if an opponent's permanent was targeted, or its owner for a card in an opponent's graveyard (Carrion Locust). With no target it is a compile error. After a targeted spell it is the spell's controller, in a spell too (`counter target spell unless its controller pays {1}; that player discards 1 cards`, Frightful Delusion). In any other trigger it is the triggering player. |
+| `triggered when this leaves the battlefield: linked player gains 3 life` | "When this creature leaves the battlefield, that player gains 3 life." (Soul Scourge, Laquatus's Champion; linked abilities, CR 607): the player the card's `when this enters` trigger targeted, also while that ability is still on the stack. An error without exactly one such trigger. |
 | `choose target creature; controller of that target 1 sacrifices that target 1; that player creates ...` | "Target creature's controller sacrifices it, then that player creates ..." (Sarkhan the Mad): `that player` after a clause whose subject was `controller of that target N` is that controller (outside a trigger). |
 | `if that target 1 was Liliana planeswalker, controller of that target 1 loses 3 life` | "If that permanent was a Liliana planeswalker, her controller loses 3 life." (Liliana's Defeat). |
 | `activated remove 3 charge counters from this: this becomes 6/6 Construct artifact creature with trample until end of turn` | "Remove three charge counters from this artifact: This artifact becomes ... until end of turn." (Chimeric Egg): a noncreature's animation with the duration last names it again after a cost naming it; a noncreature's ability restricted to `if this is creature` calls it "This creature gets ..." (Chronatog Totem). |

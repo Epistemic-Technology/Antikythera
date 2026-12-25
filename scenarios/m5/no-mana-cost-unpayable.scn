@@ -1,0 +1,52 @@
+# An object with no mana cost has an unpayable one (CR 118.6, 202.1b); a cost
+# of {0} can be paid.
+scenario "Pendrell Flux: a token's missing mana cost can't be paid" {
+  battlefield A: "Pendrell Flux" on "Soldier"
+  battlefield B: "1/1 white Soldier creature", 5 "Plains"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Soldier"
+}
+
+scenario "Pendrell Flux: a land creature has no mana cost to pay" {
+  battlefield A: "Pendrell Flux" on "Dryad Arbor"
+  battlefield B: "Dryad Arbor", 5 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Dryad Arbor"
+}
+
+scenario "Pendrell Flux: a mana cost of {0} is paid" {
+  battlefield A: "Pendrell Flux" on "Memnite"
+  battlefield B: "Memnite"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Memnite"
+}
+
+scenario "Pendrell Flux: a real mana cost is paid" {
+  battlefield A: "Pendrell Flux" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 2
+}
+
+scenario "Disruption Aura: an artifact land is sacrificed" {
+  battlefield A: "Disruption Aura" on "Seat of the Synod"
+  battlefield B: "Seat of the Synod", 3 "Island"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Seat of the Synod"
+}
+
+# "The scavenge cost is equal to its mana cost."
+scenario "Varolz, the Scar-Striped: a card with no mana cost can't be scavenged" {
+  battlefield A: "Varolz, the Scar-Striped", 5 "Forest"
+  graveyard A: "Dryad Arbor", "Memnite"
+  illegal turn 1 A: activate "Dryad Arbor" targeting "Varolz, the Scar-Striped"
+  turn 1 A: activate "Memnite" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert counters "Varolz, the Scar-Striped" +1/+1 1
+}

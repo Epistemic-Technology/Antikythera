@@ -1,0 +1,54 @@
+# CR 602.2b, 601.2b: X is announced as the ability is activated, mana
+# abilities included (CR 605.3a).
+scenario "Wizard's Rockets: X mana of any colors, and a card" {
+  battlefield A: "Wizard's Rockets", 2 "Forest"
+  hand A: "Intruding Soulrager"
+  turn 1 A: activate "Wizard's Rockets" x 2
+  turn 1 A: choose blue
+  turn 1 A: choose red
+  turn 1 A: cast "Intruding Soulrager"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Intruding Soulrager"
+  assert graveyard A contains "Wizard's Rockets"
+  assert hand A count 1
+}
+
+# The starting player skips the draw step of their first turn (CR 103.8a), so
+# nothing triggers at its beginning.
+scenario "Spiteful Visions: the starting player's first turn has no draw step" {
+  battlefield A: "Spiteful Visions"
+  run_to turn 1 precombat_main
+  assert hand A count 0
+  assert life A 20
+  run_to turn 2 precombat_main
+  assert hand B count 2
+  assert life B 18
+}
+
+# Followed Footsteps' rulings, CR 608.2h: when the Aura and the creature leave
+# at the same time, the creature it was last on is copied.
+scenario "Followed Footsteps copies the creature when both leave at once" {
+  battlefield A: "Hill Giant", "Followed Footsteps" on "Hill Giant"
+  battlefield B: 7 "Island"
+  hand B: "Cyclonic Rift"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Cyclonic Rift" overloaded in response to trigger "Followed Footsteps"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Followed Footsteps"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# The Aura that goes to the graveyard because the creature left was on nothing
+# as it last existed: no copy (the same rulings).
+scenario "Followed Footsteps makes no copy when only the creature leaves" {
+  battlefield A: "Hill Giant", "Followed Footsteps" on "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Followed Footsteps"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Followed Footsteps"
+  assert battlefield A lacks "Hill Giant"
+}

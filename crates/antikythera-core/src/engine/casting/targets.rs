@@ -161,21 +161,13 @@ impl GameState {
         // Separate "target" words that may name one object (CR 115.3):
         // each needs one legal target, the others as usual.
         if def.free_targets != 0 {
-            let specs = def.cast_targets();
-            let free = |i: usize| i < 16 && def.free_targets & (1 << i) != 0;
-            let rest: Vec<TargetSpec> = specs
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| !free(*i))
-                .map(|(_, s)| *s)
-                .collect();
-            return specs.iter().enumerate().all(|(i, s)| {
-                if free(i) {
-                    self.plain_target_available(p, &[*s], *s, Some(id))
-                } else {
-                    self.plain_target_available(p, &rest, *s, Some(id))
-                }
-            }) && self.related_targets_available(p, specs, Some(id), None);
+            return self.free_targets_available(
+                p,
+                def.cast_targets(),
+                def.free_targets,
+                Some(id),
+                None,
+            );
         }
         self.targets_available(p, def.unkicked_cast_targets(), Some(id))
             || (def.gift.is_some()
@@ -204,6 +196,52 @@ impl GameState {
         source: Option<ObjId>,
     ) -> bool {
         self.targets_available_for(p, specs, source, None)
+    }
+
+    /// The targets of the spell or ability `obj` on the stack that are
+    /// "target" words of their own, written alike (`CardDef::free_targets`,
+    /// CR 115.3). None for a modal ability, whose modes have the targets.
+    pub(in crate::engine) fn free_targets_of(&self, obj: ObjId) -> u16 {
+        let o = &self.objects[obj];
+        let Some(a) = o.ability else {
+            return self.pool.get(o.def).free_targets;
+        };
+        let ab = self.pool.ability(a.ability);
+        if matches!(ab.effects(), [crate::card::Effect::Modes(_)]) {
+            0
+        } else {
+            ab.free_targets()
+        }
+    }
+
+    /// `targets_available_for` when `free`'s targets are "target" words of
+    /// their own (`CardDef::free_targets`; CR 115.3): each of those needs
+    /// one legal target, the others as usual.
+    pub(in crate::engine) fn free_targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        free: u16,
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+    ) -> bool {
+        if free == 0 {
+            return self.targets_available_for(p, specs, source, trigger_player);
+        }
+        let free = |i: usize| i < 16 && free & (1 << i) != 0;
+        let rest: SmallVec<[TargetSpec; 4]> = specs
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !free(*i))
+            .map(|(_, s)| *s)
+            .collect();
+        specs.iter().enumerate().all(|(i, s)| {
+            if free(i) {
+                self.plain_target_available(p, &[*s], *s, source)
+            } else {
+                self.plain_target_available(p, &rest, *s, source)
+            }
+        }) && self.related_targets_available(p, specs, source, trigger_player)
     }
 
     /// `targets_available` for a mode of a modal spell or ability. A
@@ -491,8 +529,67 @@ impl GameState {
             _ => {
                 let need = specs.iter().filter(|x| **x == s).count();
                 self.has_legal_targets(p, s, source, need)
+                    && (!self.other_than_targets(s)
+                        || self.distinct_targets_available(p, specs, source))
             }
         }
+    }
+
+    /// Whether `s` is "another target ..." after a first target, which the
+    /// source may be.
+    fn other_than_targets(&self, s: TargetSpec) -> bool {
+        match s {
+            TargetSpec::AnyOtherTarget => true,
+            TargetSpec::Filtered(f) => {
+                self.pool.filter(f).relation == crate::card::Relation::OtherTarget
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether the mandatory targets of `specs`, among them an "another
+    /// target ..." (`other_than_targets`), can all be chosen: that one is
+    /// unlike every other target, and equal specs differ (CR 115.3, 601.2c).
+    fn distinct_targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+    ) -> bool {
+        fn choose(
+            wanted: &[(TargetSpec, bool, Vec<Target>)],
+            chosen: &mut SmallVec<[Target; 4]>,
+        ) -> bool {
+            let n = chosen.len();
+            let Some((spec, other, options)) = wanted.get(n) else {
+                return true;
+            };
+            options.iter().any(|t| {
+                if (0..n).any(|i| chosen[i] == *t && (*other || wanted[i].0 == *spec)) {
+                    return false;
+                }
+                chosen.push(*t);
+                let ok = choose(wanted, chosen);
+                chosen.pop();
+                ok
+            })
+        }
+        let mandatory = |s: &&TargetSpec| !matches!(s, TargetSpec::UpTo(_) | TargetSpec::Many(_));
+        // As many options as there are targets always leave one free.
+        let enough = specs.iter().filter(mandatory).count();
+        let wanted: Vec<(TargetSpec, bool, Vec<Target>)> = specs
+            .iter()
+            .filter(mandatory)
+            .map(|s| {
+                let mut options = Vec::new();
+                self.visit_legal_targets(p, *s, source, |t| {
+                    options.push(t);
+                    options.len() < enough
+                });
+                (*s, self.other_than_targets(*s), options)
+            })
+            .collect();
+        choose(&wanted, &mut SmallVec::new())
     }
 
     /// Legal targets for `spec` chosen by `caster`, for a spell or an
