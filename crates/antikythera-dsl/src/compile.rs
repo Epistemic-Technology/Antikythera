@@ -1635,6 +1635,7 @@ impl Compiler<'_> {
                         stat: antikythera_core::card::Stat::Power,
                         greatest: false,
                         total: false,
+                        there: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -5219,6 +5220,7 @@ impl Compiler<'_> {
                 stat: *s,
                 greatest: false,
                 total: false,
+                there: false,
             },
             A::CraftTotal(s)
             | A::ExiledCardStat(s)
@@ -5333,12 +5335,19 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
-            A::MovedStat { verb, stat, .. } => C::MovedStat {
+            // "discard a card at random. ... equal to that card's power": read
+            // in the graveyard; "the discarded card's" (Talara's Bane reads
+            // it before the discard) in the hand.
+            A::MovedStat {
+                verb, stat, that, ..
+            } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
                 total: false,
+                there: *that && *verb == antikythera_core::card::ThisWay::Discarded,
             },
             A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => {
                 C::MovedStat {
@@ -5346,6 +5355,7 @@ impl Compiler<'_> {
                     stat: *stat,
                     greatest: true,
                     total: false,
+                    there: false,
                 }
             }
             A::TotalThisWay { verb, stat } => C::MovedStat {
@@ -5353,6 +5363,7 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
             A::TargetPoison { n, .. } => C::TargetPoison(target_index(self.tmap, *n)),
             A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
@@ -9214,8 +9225,12 @@ impl Compiler<'_> {
                     size: None,
                     // `and loses other card types`: "it loses all other
                     // card types" (Vraska, the Silencer), a land's
-                    // too (CR 205.1a).
-                    set_types: *is_word && !*in_addition && !*bare,
+                    // too (CR 205.1a). So does becoming what isn't a
+                    // creature ("become Treasure artifacts", Kitesail
+                    // Larcenist's ruling).
+                    set_types: !*in_addition
+                        && (*is_word && !*bare
+                            || !types.contains(&antikythera_core::card::CardType::Creature)),
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).

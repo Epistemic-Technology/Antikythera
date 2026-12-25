@@ -81,6 +81,21 @@ impl TypeSet {
         self.0 & (1 << (t as u16)) != 0
     }
 
+    /// Whether an object with these card types can have the subtype `s` (CR
+    /// 205.3d).
+    pub fn can_have(self, s: Subtype) -> bool {
+        match s.card_type() {
+            Some(CardType::Creature) => {
+                self.contains(CardType::Creature) || self.contains(CardType::Kindred)
+            }
+            Some(CardType::Instant) => {
+                self.contains(CardType::Instant) || self.contains(CardType::Sorcery)
+            }
+            Some(t) => self.contains(t),
+            None => true,
+        }
+    }
+
     pub const fn contains_all(self, other: TypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -3806,7 +3821,8 @@ pub enum Modification {
     /// "is an Assembly-Worker" (layer 4): gains a creature type.
     AddSubtype(Subtype),
     /// "becomes a Merfolk" (layer 4): the creature type replaces its
-    /// others (CR 205.1b), changeling's included.
+    /// others (CR 205.1b), changeling's included. An artifact type ("is a
+    /// Treasure artifact") replaces the other artifact types too.
     SetCreatureType(Subtype),
     /// "Enchanted land is the chosen type" (layer 4): `SetLandType` of the
     /// basic land type the source chose as it entered (CR 607.2a).
@@ -4288,6 +4304,11 @@ pub enum CountExpr {
         /// 107.1b).
         #[serde(default)]
         total: bool,
+        /// Read where the move put it ("this creature deals damage equal
+        /// to that card's power" after a discard, Cragganwick Cremator),
+        /// not as it last was before.
+        #[serde(default)]
+        there: bool,
     },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
@@ -5303,6 +5324,14 @@ pub enum LibraryPlace {
     /// number of Plains you control" (Quarry Colossus): `FromTop` of the
     /// count plus one, counted as the effect happens.
     BeneathTop(Num),
+}
+
+impl LibraryPlace {
+    /// Whether several objects put there at once lie in the order their
+    /// owner chooses (CR 401.4).
+    pub const fn keeps_order(self) -> bool {
+        matches!(self, LibraryPlace::Top | LibraryPlace::Bottom)
+    }
 }
 
 /// A card's physical layout (CR 709 split, 712 double-faced, 715
@@ -6711,6 +6740,23 @@ pub enum PlayerTest {
     /// ties included (`Effect::GiveControl` then has its controller choose
     /// one of them).
     LowestLife,
+}
+
+impl Recipient {
+    /// Whether it names objects of which there may be more than one, given
+    /// as a group or as several targets.
+    pub const fn may_be_several(self) -> bool {
+        matches!(
+            self,
+            Recipient::Targets(..)
+                | Recipient::TargetsWhere(..)
+                | Recipient::Group(_)
+                | Recipient::GroupExceptTarget(..)
+                | Recipient::EachCreature
+                | Recipient::EachCreatureYouControl
+                | Recipient::EachPermanentYouControl
+        )
+    }
 }
 
 /// Who or what an effect acts on.
@@ -19559,7 +19605,8 @@ impl CardPool {
         // A printed ability's `Num::Count`s index its own card's counts,
         // also when another object has it ("has all activated abilities
         // of ...", `Modification::AddActivatedOf`).
-        if !def.counts.is_empty() {
+        // Its `except` block is found the same way (`except_card`).
+        if !def.counts.is_empty() || def.copy_except.is_some() {
             for a in &def.ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
@@ -19580,6 +19627,10 @@ impl CardPool {
         if let Some(x) = def.copy_except.clone() {
             def.except_subtype_ids = x.subtypes.iter().map(|s| self.subtype(s)).collect();
             def.except_ability_ids = x.abilities.into_iter().map(|a| self.register(a)).collect();
+            // "... except it has this ability" (Thespian's Stage).
+            for a in &def.except_ability_ids {
+                self.counts_owner[a.0 as usize] = Some(r);
+            }
         }
         def.spend_from = def.abilities.iter().find_map(|a| match a {
             AbilityDef::SpendOnlyFrom { from, this_way } => Some((from.clone(), *this_way)),

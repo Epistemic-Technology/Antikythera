@@ -7210,8 +7210,11 @@ Saga, ...` prints "If it's a Saga, ..." (Esper Terra: the token just
 created, as `if the token is ...` is, worded with "it"). `if it put is Equipment, attach that token to this`
 ("If it's an Equipment, attach it to The Invincible Iron Man."): the same
 check printed with "it", then the card put attached to the source (CR
-701.3; nothing happens to a card that isn't an Equipment). `if Lesson card is milled this way late, you gain 2
-life` prints the check after the sentence ("You gain 2 life if a Lesson
+701.3; nothing happens to a card that isn't an Equipment). `if that
+creature put is Bird or Frog, draw 1 card` ("If that creature is a Bird or
+Frog, draw a card.", Splash Portal) is the same check again: after an exile
+and return, `target 1 is` would judge the creature as it was before.
+`if Lesson card is milled this way late, you gain 2 life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled
 this way into your hand" (the same cards as `milled this way cards`).

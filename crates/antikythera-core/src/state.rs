@@ -1218,18 +1218,8 @@ impl Characteristics {
     /// has (creature types without Creature or Kindred, land types without
     /// Land, an Equipment's type without Artifact, ...).
     pub fn retain_typed_subtypes(&mut self) {
-        use crate::card::CardType;
         let types = self.types;
-        self.subtypes.retain(|s| match s.card_type() {
-            Some(CardType::Creature) => {
-                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
-            }
-            Some(CardType::Instant) => {
-                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
-            }
-            Some(t) => types.contains(t),
-            None => true,
-        });
+        self.subtypes.retain(|s| types.can_have(*s));
     }
 
     /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
@@ -7295,14 +7285,19 @@ impl GameState {
         if xd.copy_except.as_ref().is_some_and(|ce| ce.colors_exactly) {
             c.colors = crate::mana::ColorSet::default();
         }
+        if let Some(ce) = &xd.copy_except {
+            c.types = c.types.union(ce.types);
+        }
+        // CR 205.3d: a copy that isn't a creature doesn't get the creature
+        // types ("except it's a Shapeshifter Rogue in addition to its other
+        // types", Glasspool Mimic's ruling), even if it becomes one later.
         for s in &xd.except_subtype_ids {
-            if !c.subtypes.contains(s) {
+            if !c.subtypes.contains(s) && c.types.can_have(*s) {
                 c.subtypes.push(*s);
             }
         }
         if let Some(ce) = &xd.copy_except {
             c.keywords = c.keywords.union(ce.keywords);
-            c.types = c.types.union(ce.types);
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }

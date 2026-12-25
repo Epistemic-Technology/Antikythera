@@ -9,7 +9,7 @@ use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCtx, dig_any_x, dig_fill_mv_x};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{AltCast, GameState, Target, Zone};
+use crate::state::{AltCast, GameState, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -55,14 +55,20 @@ impl GameState {
                 // the one card milled is "that card".
                 let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
                 self.mill(p, n);
+                ctx.milled.clear();
                 if n == 1
-                    && let Some(m) = self
-                        .this_way
-                        .as_ref()
-                        .and_then(|l| l.moved.get(before..)?.iter().rfind(|m| m.milled))
-                    && m.is(crate::card::ThisWay::Milled)
+                    && let Some(log) = self.this_way.as_ref()
                 {
-                    ctx.created = Some(m.new);
+                    ctx.milled.extend(
+                        log.moved
+                            .iter()
+                            .skip(before)
+                            .filter(|m| m.is(crate::card::ThisWay::Milled))
+                            .map(|m| m.new),
+                    );
+                    if let Some(last) = ctx.milled.last() {
+                        ctx.created = Some(*last);
+                    }
                 }
             }
         }
@@ -424,6 +430,7 @@ impl GameState {
         place: LibraryPlace,
     ) {
         let ts = self.recipients(ctx, what);
+        let ts = self.owners_order(ts, what, place);
         for t in self.with_merged_siblings(&ctx.targets, ts) {
             let Target::Object(id) = t else {
                 continue;
@@ -471,6 +478,56 @@ impl GameState {
             };
             self.put_in_library(id, place);
         }
+    }
+
+    /// `ts` in the order they are put on the top or bottom of libraries.
+    /// Several cards put there at once are ordered by their owner (CR
+    /// 401.4), who picks each next one, in turn order (CR 101.4).
+    fn owners_order(
+        &mut self,
+        ts: SmallVec<[Target; 2]>,
+        what: Recipient,
+        place: LibraryPlace,
+    ) -> SmallVec<[Target; 2]> {
+        if ts.len() < 2 || !what.may_be_several() || !place.keeps_order() {
+            return ts;
+        }
+        let mut out: SmallVec<[Target; 2]> = SmallVec::new();
+        for p in self.in_turn_order() {
+            let mut left: Vec<ObjId> = ts
+                .iter()
+                .filter_map(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                })
+                .filter(|id| {
+                    // A token isn't kept in a library (CR 111.7).
+                    self.objects
+                        .get(*id)
+                        .is_some_and(|o| o.owner == p && o.kind != ObjKind::Token)
+                })
+                .collect();
+            while !left.is_empty() {
+                let k = if left.len() == 1 || self.interchangeable(&left) {
+                    0
+                } else {
+                    let options: Vec<Choice> = left
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    self.choose_mid(p, DecisionKind::ChooseCard, options)
+                };
+                let id = left.remove(k.min(left.len() - 1));
+                out.push(Target::Object(id));
+            }
+        }
+        out.extend(
+            ts.iter()
+                .copied()
+                .filter(|t| !out.contains(t))
+                .collect::<Vec<_>>(),
+        );
+        out
     }
 
     /// `Effect::LookPayLifeEach`.
@@ -1404,15 +1461,18 @@ impl GameState {
             use rand::seq::SliceRandom;
             top.shuffle(&mut self.rng);
         }
-        for id in top {
-            if taken.contains(&id)
-                || !self
+        top.retain(|id| {
+            !taken.contains(id)
+                && self
                     .objects
-                    .get(id)
+                    .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
-            {
-                continue;
-            }
+        });
+        if !(*rest_graveyard || *rest_hand || *rest_exile || *random) {
+            // "Put the rest on the bottom of your library in any order."
+            self.put_on_bottom_in_order(p, std::mem::take(&mut top));
+        }
+        for id in top {
             if *rest_graveyard {
                 self.move_object(id, Zone::Graveyard, false);
             } else if *rest_hand {
@@ -1420,15 +1480,7 @@ impl GameState {
             } else if *rest_exile {
                 self.move_object(id, Zone::Exile, false);
             } else {
-                let new = self.move_object(id, Zone::Library, false);
-                // The player who looked knows the cards they put on
-                // the bottom, and where (not in a random order).
-                if !*random
-                    && let Some(o) = self.objects.get_mut(new)
-                    && o.zone == Zone::Library
-                {
-                    o.revealed |= 1 << p.index().min(7);
-                }
+                self.move_object(id, Zone::Library, false);
             }
         }
         // "put up to two of them back on top of your library in any
@@ -2419,6 +2471,9 @@ impl GameState {
                 }
             }
         }
+        // Which piles every player has seen, and who else has seen both.
+        let mut open = [false, false];
+        let mut seen = 0u8;
         let (first, second) = if form == PileForm::TwoFaceDown {
             // The first three exiled are one pile, the next three the other;
             // their controller turns a pile of their choice face up.
@@ -2430,6 +2485,7 @@ impl GameState {
                 vec![Choice::Mode(0), Choice::Mode(1)],
             );
             let up = if k == 0 { &cards } else { &second };
+            open[k.min(1)] = true;
             for id in up.clone() {
                 if let Some(o) = self.objects.get_mut(id) {
                     o.marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
@@ -2444,6 +2500,8 @@ impl GameState {
             let public =
                 reveal || matches!(form, PileForm::ExiledToBattlefield | PileForm::PlayFree);
             let bits = 1u8 << separator.index().min(7);
+            open = [public, public || face_down];
+            seen = bits;
             for id in &cards {
                 if public {
                     self.reveal_in_library(*id);
@@ -2493,10 +2551,15 @@ impl GameState {
         } else {
             (second, first)
         };
+        // They saw which cards those are, and which pile goes to the hand
+        // (CR 701.20a).
+        if open[k.min(1)] {
+            seen = u8::MAX;
+        }
         match form {
             PileForm::HandGraveyard | PileForm::TwoFaceDown => {
                 for id in chosen {
-                    self.move_object(id, Zone::Hand, false);
+                    self.move_to_hand_seen(id, seen);
                 }
                 for id in rest {
                     self.move_object(id, Zone::Graveyard, false);
@@ -2519,13 +2582,13 @@ impl GameState {
                     };
                     let pick = chosen[k.min(chosen.len() - 1)];
                     others.extend(chosen.iter().copied().filter(|id| *id != pick));
-                    self.move_object(pick, Zone::Hand, false);
+                    self.move_to_hand_seen(pick, seen);
                 }
                 self.put_on_bottom_in_order(me, others);
             }
             PileForm::HandBottom => {
                 for id in chosen {
-                    self.move_object(id, Zone::Hand, false);
+                    self.move_to_hand_seen(id, seen);
                 }
                 self.put_on_bottom_in_order(me, rest);
             }
@@ -2576,11 +2639,23 @@ impl GameState {
         }
     }
 
+    /// Put `id` into its owner's hand, where the players `seen` (a bit
+    /// each) know it.
+    fn move_to_hand_seen(&mut self, id: ObjId, seen: u8) {
+        let new = self.move_object(id, Zone::Hand, false);
+        if let Some(o) = self.objects.get_mut(new)
+            && o.zone == Zone::Hand
+        {
+            o.revealed |= seen;
+        }
+    }
+
     /// Put `cards` on the bottom of `p`'s library "in any order": `p`
-    /// picks each next card to go under the ones before.
+    /// picks each next card to go under the ones before (not asked among
+    /// cards that are alike).
     fn put_on_bottom_in_order(&mut self, p: PlayerId, mut cards: Vec<ObjId>) {
         while !cards.is_empty() {
-            let k = if cards.len() == 1 {
+            let k = if self.interchangeable(&cards) {
                 0
             } else {
                 let options: Vec<Choice> = cards

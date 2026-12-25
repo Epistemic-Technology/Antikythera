@@ -566,6 +566,9 @@ scenario "Glint-Nest Crane: an artifact among four, or nothing" {
   hand A: 2 "Glint-Nest Crane"
   turn 1 A: cast "Glint-Nest Crane"
   turn 1 A: choose "Mind Stone"
+  # The rest on the bottom in any order.
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Forest"
   turn 1 A: wait
   turn 1 A: check hand A contains "Mind Stone"
   turn 1 A: check library A count 7
