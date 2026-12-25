@@ -3473,7 +3473,12 @@ impl GameState {
                 Outcome::Nothing
             }
             (
-                Replacement::EnterWithCountersIf { cond, kind, n },
+                Replacement::EnterWithCountersIf {
+                    cond,
+                    kind,
+                    n,
+                    more,
+                },
                 Proposed::ZoneChange {
                     obj,
                     to,
@@ -3483,7 +3488,8 @@ impl GameState {
                 },
             ) => {
                 let enter = if self.enter_condition(cond, controller, obj) {
-                    enter.add_counters(kind, n)
+                    let enter = enter.add_counters(kind, n);
+                    more.map_or(enter, |(kind, n)| enter.add_counters(kind, n))
                 } else {
                     enter
                 };

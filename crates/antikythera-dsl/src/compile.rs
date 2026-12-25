@@ -2973,45 +2973,6 @@ impl Compiler<'_> {
             }
             // "... and with first strike": abilities the permanent has as
             // long as it was kicked (fixed as it enters, CR 702.33c).
-            // "two +1/+1 counters and a lifelink counter": a second
-            // replacement for the second kind.
-            if let Ability::EntersWithIf {
-                cond,
-                more: Some((n, kind)),
-                ..
-            } = a
-            {
-                let c = self.static_cond(cond);
-                let cond = self.pool.intern_condition(c);
-                b = b.ability(AbilityDef::Replacement(ReplacementAbility {
-                    replaces: antikythera_core::card::Replaces::Enters,
-                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
-                        cond,
-                        kind: *kind,
-                        n: *n,
-                    },
-                    then: Vec::new(),
-                    condition: None,
-                    joined: false,
-                    may: false,
-                }));
-            }
-            // "... and a trample counter": a second replacement.
-            if let Ability::Mechanic(Mechanic::KickedWith(_, Some((n, kind)), _)) = a {
-                let cond = self.pool.intern_condition(StaticCondition::Kicked);
-                b = b.ability(AbilityDef::Replacement(ReplacementAbility {
-                    replaces: antikythera_core::card::Replaces::Enters,
-                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
-                        cond,
-                        kind: *kind,
-                        n: *n,
-                    },
-                    then: Vec::new(),
-                    condition: None,
-                    joined: false,
-                    may: false,
-                }));
-            }
             if let Ability::Mechanic(Mechanic::KickedWith(_, _, ks)) = a
                 && !ks.is_empty()
             {
@@ -14609,6 +14570,7 @@ impl Compiler<'_> {
                         cond,
                         kind: *kind,
                         n: *n,
+                        more: None,
                     },
                     then: Vec::new(),
                     condition: None,
@@ -14844,7 +14806,13 @@ impl Compiler<'_> {
                     may: false,
                 })
             }
-            Ability::EntersWithIf { n, kind, cond, .. } => {
+            Ability::EntersWithIf {
+                n,
+                kind,
+                cond,
+                more,
+                ..
+            } => {
                 let c = self.static_cond(cond);
                 let cond = self.pool.intern_condition(c);
                 AbilityDef::Replacement(ReplacementAbility {
@@ -14853,6 +14821,7 @@ impl Compiler<'_> {
                         cond,
                         kind: *kind,
                         n: *n,
+                        more: more.map(|(n, kind)| (kind, n)),
                     },
                     then: Vec::new(),
                     condition: None,
@@ -15621,6 +15590,10 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                             cond,
                             kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                             n: *n,
+                            more: match m {
+                                Mechanic::KickedWith(_, Some((n, kind)), _) => Some((*kind, *n)),
+                                _ => None,
+                            },
                         },
                         then: Vec::new(),
                         condition: None,

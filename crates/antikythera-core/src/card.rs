@@ -13853,6 +13853,11 @@ pub enum Replacement {
         cond: u16,
         kind: CounterKind,
         n: u32,
+        /// "two +1/+1 counters and a lifelink counter": the second kind,
+        /// put on by the same effect (CR 614.1c), so what changes the
+        /// counters it enters with applies to both.
+        #[serde(default)]
+        more: Option<(CounterKind, u32)>,
     },
     /// Enters with counters.
     EnterWithCounters { kind: CounterKind, n: Num },
