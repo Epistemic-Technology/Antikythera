@@ -313,7 +313,7 @@ impl GameState {
                 filter.matches(
                     *id,
                     o.owner,
-                    &self.base_characteristics(o),
+                    &self.zone_characteristics(*id, o),
                     Some(ctx.source),
                     Some(p),
                 )

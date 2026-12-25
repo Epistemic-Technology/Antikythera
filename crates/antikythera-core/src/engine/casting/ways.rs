@@ -657,7 +657,10 @@ impl GameState {
                 );
         }
         match (&def.flashback, b.flashback) {
-            (Some(fb), true) => reqs(&fb.mana),
+            // Its own flashback cost, not one given to it (CR 702.34a).
+            (Some(fb), true) if !matches!(alt, AltCast::Flashback | AltCast::Free) => {
+                reqs(&fb.mana)
+            }
             // "by paying {1} rather than paying its mana cost" (Jadzi).
             _ if alt == AltCast::PayOne => ManaRequirement {
                 generic: 1,

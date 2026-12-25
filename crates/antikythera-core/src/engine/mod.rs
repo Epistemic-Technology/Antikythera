@@ -3362,6 +3362,7 @@ impl GameState {
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
@@ -4113,10 +4114,7 @@ impl GameState {
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
         let o = &self.objects[spell];
-        if self.pool.get(o.def).bargain
-            && !o.cast.flashback()
-            && !self.bargain_candidates(o.controller).is_empty()
-        {
+        if self.pool.get(o.def).bargain && !self.bargain_candidates(o.controller).is_empty() {
             Flow::ChoosingBargain { spell }
         } else {
             self.after_bargain(spell)

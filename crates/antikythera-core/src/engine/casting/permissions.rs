@@ -191,6 +191,7 @@ impl GameState {
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -239,6 +240,7 @@ impl GameState {
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -264,14 +266,22 @@ impl GameState {
                 pro.lands_banned || !self.name_rules.is_empty() && self.name_cant_be_played(def, p)
             };
             let allowed = match c {
-                Choice::PlayLand(id) => !self.objects.get(*id).is_some_and(|o| unplayable(o.def)),
+                // "Permanent cards in graveyards can't enter the battlefield."
+                // (Soulless Jailer): playing a land puts it there (CR
+                // 116.2a), so it can't be played (CR 101.2).
+                Choice::PlayLand(id) => !self
+                    .objects
+                    .get(*id)
+                    .is_some_and(|o| unplayable(o.def) || self.enter_banned(*id)),
                 Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
                     !self.objects.get(*card).is_some_and(|o| {
-                        self.pool
-                            .get(o.def)
-                            .faces
-                            .get(usize::from(*face))
-                            .is_some_and(|f| unplayable(*f))
+                        self.enter_banned(*card)
+                            || self
+                                .pool
+                                .get(o.def)
+                                .faces
+                                .get(usize::from(*face))
+                                .is_some_and(|f| unplayable(*f))
                     })
                 }
                 // CR 715.3a-b, 712.11c: judged as the face being cast.
@@ -289,6 +299,7 @@ impl GameState {
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastAlt(id)
@@ -359,6 +370,7 @@ impl GameState {
                 | Choice::CastDash(id)
                 | Choice::CastFree(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -388,6 +400,7 @@ impl GameState {
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastImpending(_)

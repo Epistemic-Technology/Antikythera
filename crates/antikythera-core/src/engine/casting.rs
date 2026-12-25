@@ -861,8 +861,17 @@ impl GameState {
                         });
                     }
                 }
-            } else if def.flashback.is_none() && castable_as(def) {
-                options.push(Choice::Cast(*id));
+            } else if castable_as(def) {
+                // A card with flashback of its own may be cast for either
+                // cost (Snapcaster Mage's ruling): its own is listed below.
+                let way = if def.flashback.is_none() {
+                    Choice::Cast(*id)
+                } else {
+                    Choice::CastFlashback(*id)
+                };
+                if !options.contains(&way) {
+                    options.push(way);
+                }
             }
         }
         // "Creature cards in your graveyard gain \"You may cast this card
@@ -1956,7 +1965,7 @@ impl GameState {
                             return false;
                         };
                         f.as_ref().is_none_or(|f| {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(id, o);
                             f.matches(id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                         })
                     })
@@ -3381,7 +3390,7 @@ impl GameState {
                             && f.matches(
                                 *id,
                                 o.owner,
-                                &self.base_characteristics(o),
+                                &self.zone_characteristics(*id, o),
                                 Some(ctx.source),
                                 Some(p),
                             )
@@ -3438,7 +3447,7 @@ impl GameState {
                 .flat_map(|ps| ps.exile.iter().copied())
                 .filter(|id| {
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     o.owner == p
                         && filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         && self.status_ok(filter, *id)
@@ -3463,7 +3472,7 @@ impl GameState {
                     {
                         return false;
                     }
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         // "a card that has an Adventure" (Memory Theft).
                         && self.status_ok(filter, *id)
@@ -3481,7 +3490,7 @@ impl GameState {
                                 && filter.matches(
                                     *id,
                                     o.owner,
-                                    &self.base_characteristics(o),
+                                    &self.zone_characteristics(*id, o),
                                     None,
                                     Some(p),
                                 )
@@ -5928,6 +5937,15 @@ impl GameState {
         };
         let a = self.move_object(source, Zone::Exile, true);
         let b = self.move_object(other, Zone::Exile, true);
+        // CR 701.42b-c: a card that isn't one of the pair (Echoing Deeps
+        // that was a copy of Hanweir Battlements) stays in exile.
+        let meld_card = self.objects.get(a).is_some_and(|o| {
+            self.pool.get(o.card).abilities.iter().any(|ab| {
+                ab.all_effects()
+                    .into_iter()
+                    .any(|e| matches!(e, Effect::Meld { partner: p, .. } if **p == *partner))
+            })
+        });
         let pair = |st: &Self, id: ObjId, name: Option<&str>| {
             st.objects.get(id).is_some_and(|o| {
                 o.zone == Zone::Exile
@@ -5935,7 +5953,7 @@ impl GameState {
                     && name.is_none_or(|n| st.pool.get(o.card).name == n)
             })
         };
-        if !pair(self, a, None) || !pair(self, b, Some(partner)) {
+        if !meld_card || !pair(self, a, None) || !pair(self, b, Some(partner)) {
             return;
         }
         self.objects[a].def = into;
@@ -6419,7 +6437,7 @@ impl GameState {
         }
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
-        let zone = if (o.cast.flashback() && !self.pool.get(o.def).retrace)
+        let zone = if self.flashback_exiles(o)
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -7113,11 +7131,8 @@ impl GameState {
         // creatures you control." (Soul Immolation).
         let max_x = if add.blight_x && ability.is_none() {
             let t = self
-                .battlefield
-                .iter()
-                .filter(|&&c| self.objects[c].controller == caster)
-                .filter_map(|&c| self.characteristics(c))
-                .filter(crate::state::Characteristics::is_creature)
+                .blight_candidates(caster)
+                .filter_map(|c| self.characteristics(c))
                 .map(|c| c.toughness.max(0))
                 .max()
                 .unwrap_or(0);
@@ -7293,12 +7308,8 @@ impl GameState {
         // "exile X cards from your graveyard": no more than there are (an
         // activated ability's cost, or a spell's additional cost).
         let flashback_exile = || {
-            let o = &self.objects[spell];
-            self.pool
-                .get(o.def)
-                .flashback
-                .as_deref()
-                .filter(|fb| o.cast.flashback() && fb.exile_cards.is_some())
+            self.own_flashback_cost(spell)
+                .filter(|fb| fb.exile_cards.is_some())
                 .map(|fb| &fb.exile_cards)
         };
         let exile = match ability {
@@ -7851,7 +7862,9 @@ impl GameState {
         if exile {
             for id in &self.player(p).exile {
                 let o = &self.objects[*id];
-                if o.owner == p && !o.exiled_face_down() && fits(*id, &self.base_characteristics(o))
+                if o.owner == p
+                    && !o.exiled_face_down()
+                    && fits(*id, &self.zone_characteristics(*id, o))
                 {
                     options.push(Choice::Discard {
                         card: *id,
@@ -8641,7 +8654,7 @@ impl GameState {
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
-        let flashback = obj.cast.flashback();
+        let own_flashback = self.own_flashback_cost(spell).is_some();
         let targets: Vec<Target> = obj.targets.iter().copied().collect();
         let pool = std::sync::Arc::clone(&self.pool);
         let def = pool.get(def_ref);
@@ -8798,7 +8811,7 @@ impl GameState {
             self.uncounterable_spells.push(spell);
         }
         let mut discard = discard;
-        if let (Some(fb), true) = (&def.flashback, flashback) {
+        if let (Some(fb), true) = (&def.flashback, own_flashback) {
             // A permanent chosen for the flashback cost (`additional_of`);
             // one to tap was tapped above. Likewise the card discarded for
             // jump-start or retrace (CR 702.133a, 702.81a).

@@ -406,7 +406,7 @@ impl GameState {
         {
             return;
         }
-        let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        let flashback = self.flashback_exiles(o);
         // "If a creature spell you cast this turn was countered by a spell
         // or ability an opponent controlled" (Summoning Trap): countered
         // by the resolving spell or ability of another player.

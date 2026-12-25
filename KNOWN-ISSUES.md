@@ -688,7 +688,8 @@ hand first.
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
   the graveyard (Lurrus of the Dream-Den) is offered beside a card's own way
-  as its own choice (`Choice::CastPermitted`); split cards with an aftermath
+  as its own choice (`Choice::CastPermitted`), and so is a flashback given to
+  a card with flashback of its own (`Choice::CastFlashback`); split cards with an aftermath
   half aren't offered through one. Among permissions
   (`GrantedWay::Cast`, `Effect::GraveCastTurn`) the one with the fewest riders
   is used (no added cost first, then no finality counter), and a

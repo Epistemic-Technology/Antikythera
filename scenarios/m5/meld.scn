@@ -130,3 +130,19 @@ scenario "meld: Bruna returns an Angel or Human creature card as it's cast" {
   assert has "Bruna, the Fading Light" vigilance
   assert graveyard A contains "Grizzly Bears"
 }
+
+# CR 701.42b-c: a permanent that isn't a meld card can't be melded: both are
+# exiled and stay in exile.
+scenario "Echoing Deeps as Hanweir Battlements can't meld: both stay exiled" {
+  battlefield A: 5 "Mountain", "Hanweir Garrison"
+  graveyard A: "Hanweir Battlements"
+  hand A: "Echoing Deeps"
+  start turn 1 A precombat_main
+  turn 1 A: play "Echoing Deeps"
+  turn 1 A: copy "Hanweir Battlements"
+  turn 3 A: activate "Hanweir Battlements" ability 2
+  run_to turn 3 begin_combat
+  assert exile A contains "Echoing Deeps"
+  assert exile A contains "Hanweir Garrison"
+  assert battlefield A lacks "Hanweir, the Writhing Township"
+}

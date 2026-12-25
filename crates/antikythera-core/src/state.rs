@@ -6302,6 +6302,7 @@ impl GameState {
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -7490,7 +7491,7 @@ impl GameState {
             g.status.greatest = None;
             g.who = None;
             let value = |x: ObjId| -> i64 {
-                let c = self.base_characteristics(&self.objects[x]);
+                let c = self.zone_characteristics(x, &self.objects[x]);
                 match stat {
                     crate::card::Stat::Power => i64::from(c.power),
                     crate::card::Stat::Toughness => i64::from(c.toughness),
@@ -7504,7 +7505,7 @@ impl GameState {
                     || !g.matches(
                         x,
                         o.owner,
-                        &self.base_characteristics(&self.objects[x]),
+                        &self.zone_characteristics(x, &self.objects[x]),
                         None,
                         None,
                     )
@@ -8596,7 +8597,7 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.creatures_of(p).next().is_none())
+        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {
@@ -9965,14 +9966,14 @@ impl GameState {
                     .graveyard
                     .iter()
                     .filter(|id| {
-                        let c = self.base_characteristics(&self.objects[**id]);
+                        let c = self.zone_characteristics(**id, &self.objects[**id]);
                         filter.matches(**id, you, &c, None, Some(you))
                     })
                     .count();
                 n >= *at_least as usize
             }
             C::NoCardInHand(filter) => !self.player(you).hand.iter().any(|id| {
-                let c = self.base_characteristics(&self.objects[*id]);
+                let c = self.zone_characteristics(*id, &self.objects[*id]);
                 filter.matches(*id, you, &c, None, Some(you))
             }),
             C::OpponentGraveyard(n) | C::DefenderGraveyard(n) => self
@@ -10052,7 +10053,7 @@ impl GameState {
                 f.matches(
                     *t,
                     o.owner,
-                    &self.base_characteristics(o),
+                    &self.zone_characteristics(*t, o),
                     Some(source),
                     Some(you),
                 )
@@ -10091,7 +10092,7 @@ impl GameState {
                 if o.exiled_face_down() {
                     return false;
                 }
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 filter.matches(*id, you, &c, None, Some(you))
                     && Self::card_quals_ok(&filter.status, self.pool.get(o.def))
             }),
@@ -11629,7 +11630,7 @@ impl GameState {
                         crate::card::Who::You => obj.owner == caster,
                         crate::card::Who::Opponents => obj.owner != caster,
                     };
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     // "another target card": the source's card after it
                     // moved to the graveyard is the source still.
                     let filter = self.pool.filter(filter);
@@ -11754,7 +11755,7 @@ impl GameState {
                     {
                         return false;
                     }
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     let source = source.map(|s| self.current_object(s).unwrap_or(s));
                     let f = self.source_filter(self.pool.filter(filter), source, x);
                     return f.matches(id, obj.owner, &c, source, None) && self.status_ok(&f, id);
@@ -11843,7 +11844,7 @@ impl GameState {
                     }
                     let mut f = self.pool.filter(f).clone();
                     f.types = crate::card::TypeSet::default();
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     return f.matches(id, obj.controller, &c, source, Some(caster));
                 }
                 if spec.is_spell() {
@@ -11857,7 +11858,7 @@ impl GameState {
                         TargetSpec::CreatureSpell => creature,
                         TargetSpec::NoncreatureSpell => !creature,
                         TargetSpec::SpellFiltered(f) => {
-                            let c = self.base_characteristics(obj);
+                            let c = self.zone_characteristics(id, obj);
                             // "counter target spell with mana value X": X
                             // of the source spell (CR 107.3).
                             let f = self.source_filter(self.pool.filter(f), source, x);
