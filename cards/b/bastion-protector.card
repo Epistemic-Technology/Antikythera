@@ -3,5 +3,5 @@ card "Bastion Protector" {
   cost {2}{W}
   type Creature — Human Soldier
   pt 3/3
-  static Commander creature you control: +2/+2, has indestructible
+  static commander creature you control: +2/+2, has indestructible
 }

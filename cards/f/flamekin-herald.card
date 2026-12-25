@@ -3,5 +3,5 @@ card "Flamekin Herald" {
   cost {2}{R}
   type Creature — Elemental Wizard
   pt 3/2
-  spells Commander you cast have cascade
+  spells commander you cast have cascade
 }

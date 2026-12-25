@@ -3,6 +3,6 @@ card "Valeria Richards, Precocious" {
   cost {3}{U}
   type Legendary Creature — Human Scientist Hero
   pt 3/3
-  spells Noncreature you cast cost {1} less
+  spells noncreature you cast cost {1} less
   triggered whenever you cast your first noncreature spell each turn: draw 1 cards
 }

@@ -4,5 +4,5 @@ card "Earthbending Student" {
   type Creature — Human Warrior Ally
   pt 1/3
   triggered when this enters: earthbend 2
-  static Land creature you control: has vigilance
+  static land creature you control: has vigilance
 }
