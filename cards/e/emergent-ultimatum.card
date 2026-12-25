@@ -1,0 +1,6 @@
+card "Emergent Ultimatum" {
+  oracle_id 0eecdfb3-3b05-4051-a660-060ff6df80ef
+  cost {B}{B}{G}{G}{G}{U}{U}
+  type Sorcery
+  spell: search up to 3 monocolored card with different names to exile; pick from exiled by opponent; picked shuffled in; whole cast others; exile this
+}

@@ -1,0 +1,7 @@
+card "Grave Sifter" {
+  oracle_id 07a26388-773e-4614-a3de-f133c6694d59
+  cost {5}{G}
+  type Creature — Elemental Beast
+  pt 5/7
+  triggered when this enters: whole types to hand
+}

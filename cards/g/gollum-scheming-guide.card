@@ -1,0 +1,7 @@
+card "Gollum, Scheming Guide" {
+  oracle_id 3fb5c9a6-3fab-4109-875b-83c92518c5eb
+  cost {1}{B}
+  type Legendary Creature — Halfling Horror
+  pt 2/1
+  triggered whenever this attacks: look at top 2 then choose land or nonland; whole guess top
+}

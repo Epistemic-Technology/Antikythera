@@ -1,0 +1,7 @@
+card "Wake to Slaughter" {
+  oracle_id 78eb5399-8c8b-4310-b585-e4ccd9d7c9cc
+  cost {3}{B}{R}
+  type Sorcery
+  spell: choose up to 2 target creature card from your graveyard; pick from targets by opponent; picked to hand; picked other onto battlefield; it gains haste indefinitely; delayed that token: exile it at beginning of the next end step
+  flashback {4}{B}{R}
+}
