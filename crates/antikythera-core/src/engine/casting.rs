@@ -5928,6 +5928,15 @@ impl GameState {
         };
         let a = self.move_object(source, Zone::Exile, true);
         let b = self.move_object(other, Zone::Exile, true);
+        // CR 701.42b-c: a card that isn't one of the pair (Echoing Deeps
+        // that was a copy of Hanweir Battlements) stays in exile.
+        let meld_card = self.objects.get(a).is_some_and(|o| {
+            self.pool.get(o.card).abilities.iter().any(|ab| {
+                ab.all_effects()
+                    .into_iter()
+                    .any(|e| matches!(e, Effect::Meld { partner: p, .. } if **p == *partner))
+            })
+        });
         let pair = |st: &Self, id: ObjId, name: Option<&str>| {
             st.objects.get(id).is_some_and(|o| {
                 o.zone == Zone::Exile
@@ -5935,7 +5944,7 @@ impl GameState {
                     && name.is_none_or(|n| st.pool.get(o.card).name == n)
             })
         };
-        if !pair(self, a, None) || !pair(self, b, Some(partner)) {
+        if !meld_card || !pair(self, a, None) || !pair(self, b, Some(partner)) {
             return;
         }
         self.objects[a].def = into;
