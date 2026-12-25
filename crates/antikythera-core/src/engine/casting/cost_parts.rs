@@ -432,7 +432,7 @@ impl GameState {
     fn untapped_creatures(&self, p: PlayerId) -> Vec<(ObjId, Characteristics)> {
         self.creatures_of(p)
             .filter(|c| !self.objects[*c].tapped)
-            .filter_map(|c| Some((c, self.characteristics(c)?.clone())))
+            .filter_map(|c| Some((c, self.characteristics(c)?)))
             .collect()
     }
 

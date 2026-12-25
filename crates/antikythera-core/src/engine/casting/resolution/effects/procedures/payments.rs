@@ -82,17 +82,13 @@ impl GameState {
                 self.bump();
             }
             P::ThreeTypesSacrificed => {
-                let types = self
-                    .this_way
-                    .as_ref()
-                    .map(|l| {
-                        l.moved
-                            .iter()
-                            .filter(|m| m.is(ThisWay::Sacrificed))
-                            .filter_map(|m| self.lki.get(&m.old))
-                            .fold(TypeSet::EMPTY, |t, l| t.union(l.characteristics.types))
-                    })
-                    .unwrap_or(TypeSet::EMPTY);
+                let types = self.this_way.as_ref().map_or(TypeSet::EMPTY, |l| {
+                    l.moved
+                        .iter()
+                        .filter(|m| m.is(ThisWay::Sacrificed))
+                        .filter_map(|m| self.lki.get(&m.old))
+                        .fold(TypeSet::EMPTY, |t, l| t.union(l.characteristics.types))
+                });
                 if types.len() >= 3 {
                     for p in self.in_turn_order() {
                         if p != me {
@@ -177,18 +173,18 @@ impl GameState {
                 }
             }
             P::TaintedPact => {
-                let mut names: Vec<String> = Vec::new();
+                let mut exiled: Vec<String> = Vec::new();
                 while let Some(top) = self.player(me).library.last().copied() {
                     let c = self.move_object(top, Zone::Exile, true);
                     let name = self.name_now_or_last(c);
-                    if names.contains(&name) {
+                    if exiled.contains(&name) {
                         break;
                     }
                     if self.is_in(c, Zone::Exile) && self.asks_may(me, ctx) {
                         self.put_in_hand(c);
                         break;
                     }
-                    names.push(name);
+                    exiled.push(name);
                 }
             }
             P::DestroyUnlessColorsDiffer => {
@@ -384,20 +380,16 @@ impl GameState {
                     return;
                 };
                 let p = self.objects[it].controller;
-                let names: Vec<String> = self
+                let spliced: Vec<String> = self
                     .splices
                     .iter()
                     .filter(|s| s.spell == it)
-                    .flat_map(|s| {
-                        s.cards
-                            .iter()
-                            .map(|(_, d)| self.pool.get(*d).name.to_string())
-                    })
+                    .flat_map(|s| s.cards.iter().map(|(_, d)| self.pool.get(*d).name.clone()))
                     .collect();
                 self.counter_spell(it, crate::card::CounteredTo::Graveyard, me);
                 self.reveal_hand(p);
                 for c in self.player(p).hand.clone() {
-                    if names.contains(&self.name_now_or_last(c)) {
+                    if spliced.contains(&self.name_now_or_last(c)) {
                         self.discard_card(p, c);
                     }
                 }
