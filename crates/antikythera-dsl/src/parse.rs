@@ -2503,6 +2503,7 @@ impl P {
                         }
                         Some("color" | "colors") => {
                             self.pos += 1;
+                            except.colors_only = self.eat_word("only");
                             except.colors = self.color_list()?;
                             self.end_stmt()?;
                         }

@@ -1,0 +1,27 @@
+# A copy's colors under "except it's ..." (CR 105.3, 707.9b): "in addition to
+# its other types" keeps only the types, and the new color replaces the old
+# ones; "in addition to its other colors and types" adds it.
+
+scenario "Kaya, Intangible Slayer: the copy is white and nothing else" {
+  battlefield A: "Kaya, Intangible Slayer"
+  battlefield B: "Ravenous Chupacabra"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaya, Intangible Slayer" ability 3 targeting "Ravenous Chupacabra"
+  run_to turn 1 begin_combat
+  assert is A "Ravenous Chupacabra" white
+  assert is not A "Ravenous Chupacabra" black
+  assert is A "Ravenous Chupacabra" Spirit
+  assert is A "Ravenous Chupacabra" Beast
+  assert power A "Ravenous Chupacabra" 1
+  assert toughness A "Ravenous Chupacabra" 1
+  assert has A "Ravenous Chupacabra" flying
+}
+
+scenario "The Jolly Balloon Man: red is added to the copy's other colors" {
+  battlefield A: "The Jolly Balloon Man", "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Jolly Balloon Man" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is newest A "Grizzly Bears" red
+  assert is newest A "Grizzly Bears" green
+}

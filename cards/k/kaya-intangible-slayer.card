@@ -9,7 +9,7 @@ card "Kaya, Intangible Slayer" {
   loyalty -3: exile target creature or enchantment; if target 1 wasnt Aura, create token copy of target 1 with exceptions
   except {
     pt 1/1
-    colors white
+    colors only white
     subtypes Spirit
     types Creature
     keywords flying

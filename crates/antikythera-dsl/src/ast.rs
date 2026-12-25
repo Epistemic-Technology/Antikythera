@@ -1710,6 +1710,10 @@ pub struct Except {
     /// `colors red`: "a ... red ... in addition to its other colors and
     /// types".
     pub colors: Vec<antikythera_core::mana::Color>,
+    /// `colors only white`: "a 1/1 white Spirit creature ... in addition to
+    /// its other types" (Kaya, Intangible Slayer): the types are added, but
+    /// the colors are these instead of its own (CR 105.3, 707.9b).
+    pub colors_only: bool,
     /// `legendary`: "it's legendary".
     pub legendary: bool,
     /// `legendary addition`: "it's legendary in addition to its other
@@ -1744,8 +1748,7 @@ pub struct Except {
     pub pt_apart: bool,
     /// `keywords with`: "it's a 1/1 white Spirit creature with flying in
     /// addition to its other types" (Kaya, Intangible Slayer): the
-    /// keywords inside the noun, and "its other types" after colors.
-    /// Wording only.
+    /// keywords inside the noun. Wording only.
     pub keywords_with: bool,
     /// `if legendary`: "except it isn't legendary if the spell is
     /// legendary" (Double Major; the same exception). Wording only.

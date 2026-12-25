@@ -387,7 +387,8 @@ fn format_inner(card: &Card) -> String {
                 .iter()
                 .map(|c| crate::render::color_name(*c))
                 .collect();
-            let _ = writeln!(out, "    colors {}", cs.join(" "));
+            let only = if x.colors_only { "only " } else { "" };
+            let _ = writeln!(out, "    colors {only}{}", cs.join(" "));
         }
         if !x.types.is_empty() {
             let ts: Vec<String> = x.types.iter().map(|t| format!("{t:?}")).collect();
