@@ -503,6 +503,7 @@ impl GameState {
             }
             return;
         }
+        let gone = self.left_permanent(ctx, *of).map(Target::Object);
         let recipients = self.recipients(ctx, *of);
         for t in recipients {
             // A permanent, or a card in a graveyard or exile ("Exile
@@ -512,9 +513,12 @@ impl GameState {
             // cards from your graveyard. For each card exiled this
             // way, create a token that's a copy of that card": a
             // target this resolution exiled is found in exile (CR
-            // 400.7).
-            let t = match t {
-                Target::Object(id) if !self.objects.contains_key(id) => self
+            // 400.7). "Exile target attacking creature. Create a token
+            // that's a copy of that creature." (Nemesis Trap): the
+            // creature as it last existed, not its card.
+            let t = match (gone, t) {
+                (Some(g), _) => g,
+                (None, Target::Object(id)) if !self.objects.contains_key(id) => self
                     .current_object(id)
                     .filter(|n| self.objects[*n].zone == Zone::Exile)
                     .map_or(t, Target::Object),

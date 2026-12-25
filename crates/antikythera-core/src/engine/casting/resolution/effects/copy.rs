@@ -61,8 +61,14 @@ impl GameState {
             return;
         }
         let of_targets = self.recipients(ctx, of);
+        // "Exile target creature. Shards you control become copies of it"
+        // (Niko, Light of Hope), "whenever a creature dies, ... becomes a
+        // copy of that creature" (Cemetery Puca): the permanent, not the
+        // card it became.
+        let gone = self.left_permanent(ctx, of).map(Target::Object);
         let of_obj = of_targets
             .iter()
+            .filter(|_| gone.is_none())
             .find_map(|t| on_battlefield(self, *t).or_else(|| self.copiable_card(*t)));
         // "Return target creature to its owner's hand. You may have
         // Shapeshifters you control become copies of that creature"
@@ -78,17 +84,20 @@ impl GameState {
             .flatten()
             .map(Target::Object);
         let left = if of_obj.is_none() {
-            triggering.iter().chain(&of_targets).find_map(|t| match t {
-                Target::Object(o) => self
-                    .lki
-                    .get(o)
-                    .filter(|l| {
-                        l.object.zone == Zone::Battlefield
-                            || (l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card)
-                    })
-                    .map(|l| (l.object.def, l.object.except, l.object.sized)),
-                Target::Player(_) => None,
-            })
+            gone.iter()
+                .chain(&triggering)
+                .chain(&of_targets)
+                .find_map(|t| match t {
+                    Target::Object(o) => self
+                        .lki
+                        .get(o)
+                        .filter(|l| {
+                            l.object.zone == Zone::Battlefield
+                                || (l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card)
+                        })
+                        .map(|l| (l.object.def, l.object.except, l.object.sized)),
+                    Target::Player(_) => None,
+                })
         } else {
             None
         };
@@ -194,6 +203,33 @@ impl GameState {
         if !self.offer_exile_cast_shown(copy, AltCast::Free, p, card) {
             self.remove_from_game(copy);
         }
+    }
+}
+
+impl GameState {
+    /// The permanent `of` names (a target, or the triggering object) that
+    /// has left the battlefield: "that creature" is the creature as it last
+    /// existed there (CR 608.2h), with the copiable values it had then (CR
+    /// 707.2). None if it is there, or its card has returned there.
+    pub(super) fn left_permanent(&self, ctx: &EffectCtx, of: Recipient) -> Option<ObjId> {
+        let id = match of {
+            Recipient::Target(i) if ctx.legal.get(i).copied().unwrap_or(false) => {
+                match ctx.targets.get(i) {
+                    Some(Target::Object(id)) => *id,
+                    _ => return None,
+                }
+            }
+            Recipient::TriggeringObject => ctx.trigger_obj?,
+            _ => return None,
+        };
+        let was = self
+            .lki
+            .get(&id)
+            .is_some_and(|l| l.object.zone == Zone::Battlefield);
+        let there = self
+            .current_object(id)
+            .is_some_and(|n| n == id || self.objects[n].zone == Zone::Battlefield);
+        (was && !there).then_some(id)
     }
 }
 
