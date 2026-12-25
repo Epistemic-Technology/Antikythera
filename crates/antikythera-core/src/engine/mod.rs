@@ -738,6 +738,7 @@ impl GameState {
             exerted: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            bottomed: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             uncounterable_answers: Vec::new(),
@@ -3370,6 +3371,7 @@ impl GameState {
                 | Choice::CastWebSlinging(_)
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)

@@ -1,0 +1,56 @@
+# Dredge is one of the effects that may replace a draw. A player who lets
+# another apply first may still dredge a draw it leaves or makes (CR
+# 616.1f, 616.2; Zur's Weirding's ruling). `choose done` declines it before.
+
+scenario "dredge: Zur's Weirding applied first, then the draw dredged" {
+  battlefield A: "Zur's Weirding"
+  graveyard B: "Greater Mossdog"
+  library B: 5 "Island"
+  start turn 2 B upkeep
+  answer A: no
+  turn 2 upkeep B: choose done
+  turn 2 upkeep B: choose "Greater Mossdog"
+  run_to turn 2 precombat_main
+  assert hand B contains "Greater Mossdog"
+}
+
+scenario "dredge: Zur's Weirding applied first and paid for, no draw is left" {
+  battlefield A: "Zur's Weirding"
+  graveyard B: "Greater Mossdog"
+  library B: 5 "Island"
+  start turn 2 B upkeep
+  answer A: yes
+  turn 2 upkeep B: choose done
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Island"
+  assert graveyard B contains "Greater Mossdog"
+  assert life A 18
+}
+
+scenario "dredge: one of the two draws Thought Reflection makes" {
+  battlefield B: "Thought Reflection"
+  graveyard B: "Greater Mossdog"
+  library B: 9 "Island"
+  start turn 2 B upkeep
+  turn 2 upkeep B: choose done
+  turn 2 upkeep B: choose "Greater Mossdog"
+  run_to turn 2 precombat_main
+  assert hand B contains "Greater Mossdog"
+  assert hand B contains 1 "Island"
+}
+
+scenario "dredge: a draw Notion Thief gives its controller" {
+  battlefield A: "Notion Thief"
+  graveyard A: "Greater Mossdog"
+  library A: 9 "Island"
+  battlefield B: 3 "Island"
+  library B: 9 "Forest"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: choose "Greater Mossdog"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Greater Mossdog"
+  assert hand A contains 1 "Island"
+  assert hand B count 0
+}

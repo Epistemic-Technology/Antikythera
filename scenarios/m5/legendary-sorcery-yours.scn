@@ -1,0 +1,51 @@
+# CR 205.4e: a legendary instant or sorcery can be cast only by a player who
+# controls a legendary creature or a legendary planeswalker; another
+# player's doesn't count.
+
+scenario "legendary sorcery: an opponent's legendary creature isn't enough" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Urza's Ruinous Blast"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 postcombat_main
+}
+
+scenario "legendary sorcery: an opponent's legendary planeswalker isn't enough" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Jace Beleren"
+  hand A: "Urza's Ruinous Blast"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 postcombat_main
+}
+
+scenario "legendary sorcery: Yawgmoth's Vile Offering with only an opponent's" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Isamaru, Hound of Konda"
+  graveyard A: "Hill Giant"
+  hand A: "Yawgmoth's Vile Offering"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Yawgmoth's Vile Offering"
+  run_to turn 1 postcombat_main
+}
+
+scenario "legendary sorcery: your own legendary creature or planeswalker is" {
+  battlefield A: 5 "Plains", "Isamaru, Hound of Konda"
+  battlefield B: "Hill Giant"
+  hand A: "Urza's Ruinous Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "legendary sorcery: your own legendary planeswalker is" {
+  battlefield A: 5 "Swamp", "Jace Beleren"
+  graveyard A: "Hill Giant"
+  hand A: "Yawgmoth's Vile Offering"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Yawgmoth's Vile Offering"
+  run_to turn 1 postcombat_main
+}

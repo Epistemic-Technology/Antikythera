@@ -203,7 +203,8 @@ impl GameState {
         if self.pool.get(def).abilities.iter().any(|a| {
             matches!(a, crate::card::AbilityDef::Replacement(r)
                 if matches!(r.replaces, crate::card::Replaces::ThisToGraveyard))
-        }) {
+        }) || self.pool.get(def).opponent_discard_enters
+        {
             self.own_graveyard_replacers += 1;
         }
         if self.pool.get(def).opponent_discard_top {
@@ -251,9 +252,10 @@ impl GameState {
     }
 
     /// CR 730.3: the cards of a merged permanent that went to a library
-    /// or graveyard together (`top`, its top card, and `siblings`), in
-    /// the order their owner chooses: asked from the top down while two
-    /// or more are left, the order they arrived in the first option.
+    /// or graveyard together (`top`, its top card, and `siblings`), or
+    /// those `order_bottomed` gives, in the order their owner chooses:
+    /// asked from the top down while two or more are left, the order they
+    /// arrived in the first option.
     #[cold]
     #[inline(never)]
     fn order_merged_cards(&mut self, top: ObjId, siblings: &[ObjId]) {
@@ -297,6 +299,29 @@ impl GameState {
             list[*i] = c;
         }
         self.cbump();
+    }
+
+    /// The cards Wheel of Sun and Moon put on the bottom of a library at
+    /// the same time (its ruling): their owner orders them. Settled as the
+    /// instruction or the pass of state-based actions that moved them ends.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn order_bottomed(&mut self) {
+        let mut cards = std::mem::take(&mut self.bottomed);
+        cards.retain(|c| {
+            self.objects
+                .get(*c)
+                .is_some_and(|o| o.zone == Zone::Library)
+        });
+        while let Some(owner) = cards.first().map(|c| self.objects[*c].owner) {
+            let (mine, rest): (Vec<ObjId>, Vec<ObjId>) = cards
+                .into_iter()
+                .partition(|c| self.objects[*c].owner == owner);
+            if !self.interchangeable(&mine) {
+                self.order_merged_cards(mine[0], &mine[1..]);
+            }
+            cards = rest;
+        }
     }
 
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
@@ -2996,10 +3021,11 @@ impl GameState {
     /// Dredge (CR 702.52a): instead of drawing, `p` may mill N cards and
     /// return a card with dredge N from their graveyard to their hand, if
     /// their library has at least N cards (CR 702.52b). Asked before other
-    /// replacement effects of the draw. Whether they did.
+    /// replacement effects of the draw, and again after each that leaves a
+    /// draw (`dredge_instead`). Whether they did.
     #[cold]
     #[inline(never)]
-    fn dredge(&mut self, p: PlayerId) -> bool {
+    pub(super) fn dredge(&mut self, p: PlayerId) -> bool {
         use crate::decision::{Choice, DecisionKind};
         let library = self.player(p).library.len();
         // "Land cards in your graveyard have dredge 2." (The Necrobloom):
@@ -4136,6 +4162,9 @@ impl GameState {
                 m.milled = true;
             }
         }
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
+        }
     }
 
     /// Create an emblem for `controller` (CR 114.1): an object in the
@@ -4198,22 +4227,20 @@ impl GameState {
         // discard this card, put it onto the battlefield instead of putting
         // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
         // discard is made by the resolving spell or ability, the top of
-        // the stack, of another player's. It is still discarded.
+        // the stack, of another player's. It is still discarded. Another
+        // effect may replace the move too (Leyline of the Void): `p`
+        // chooses (CR 616.1).
         if self.pool.get(def).opponent_discard_enters && self.discard_by_opponent(p) {
-            // "with two +1/+1 counters on it" (Dodecapod).
-            let n = self.pool.get(def).opponent_discard_counters;
-            if n > 0 {
-                self.put_onto_battlefield_with(
-                    card,
-                    p,
-                    Enter {
-                        counters: Some((crate::card::CounterKind::PlusOnePlusOne, u32::from(n))),
-                        ..Enter::default()
-                    },
-                );
-            } else {
-                self.put_onto_battlefield(card, p);
-            }
+            self.propose(Proposed::ZoneChange {
+                obj: card,
+                to: Zone::Graveyard,
+                to_top: true,
+                controller: p,
+                enter: Enter {
+                    discard_enters: true,
+                    ..Enter::default()
+                },
+            });
             return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its

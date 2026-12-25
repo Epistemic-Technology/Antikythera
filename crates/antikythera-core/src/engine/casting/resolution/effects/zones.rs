@@ -68,6 +68,9 @@ impl GameState {
                                 // "Then put all cards exiled this
                                 // way into their owners' hands."
                                 | crate::card::Recipient::ExiledThisWay
+                                // "put the exiled card into your hand"
+                                // (Ugin, the Ineffable).
+                                | crate::card::Recipient::ThoseStillExiled
                         ))
                     // "When this creature dies or is put into exile
                     // from the battlefield, return it to its owner's

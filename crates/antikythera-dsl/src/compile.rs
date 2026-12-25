@@ -1987,6 +1987,7 @@ impl Compiler<'_> {
                 filter: ObjFilter {
                     types: TypeSet::of([t]),
                     supertypes: SupertypeSet::of([antikythera_core::card::Supertype::Legendary]),
+                    who: Some(Who::You),
                     ..ObjFilter::default()
                 },
                 at_least: 1,
@@ -10476,6 +10477,24 @@ impl Compiler<'_> {
                 // is created, about the creating ability's target (CR
                 // 608.2h), and the delayed ability adds that much.
                 let mut effects = effects;
+                // "Exile the top card of your library face down ... When
+                // that token leaves the battlefield, put the exiled card
+                // into your hand." (Ugin, the Ineffable): the card the
+                // creating resolution exiled, not every card exiled with
+                // the source (its ruling).
+                if out.iter().any(|e| matches!(e, CoreEffect::ExileTop { .. })) {
+                    for e in &mut effects {
+                        if let CoreEffect::ReturnToHand { what } = e
+                            && *what == CoreRecipient::ExiledCard
+                        {
+                            *what = CoreRecipient::ThoseStillExiled;
+                            self.delayed_counts.push((
+                                usize::MAX,
+                                antikythera_core::card::CountExpr::ThoseStillExiled,
+                            ));
+                        }
+                    }
+                }
                 let mut fixed = None;
                 for e in &mut effects {
                     if let CoreEffect::AddManaTimes { count, .. } = e
@@ -17784,20 +17803,6 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
             )
         })
     }) {
-        def.links_exile = true;
-    }
-    // "When that token leaves the battlefield, put the exiled card into
-    // your hand." (Ugin, the Ineffable): in a delayed ability, what its
-    // ability exiled.
-    if def
-        .oracle_text
-        .contains("put the exiled card into your hand")
-        && def.abilities.iter().any(|a| {
-            a.all_effects()
-                .iter()
-                .any(|e| matches!(e, CoreEffect::ExileTop { .. }))
-        })
-    {
         def.links_exile = true;
     }
     // "Restart the game, leaving in exile all non-Aura permanent cards
