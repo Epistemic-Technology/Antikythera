@@ -1,0 +1,2741 @@
+# Audit G10: forty Standard-legal cards with many rulings, ruling by ruling.
+# The rulings quoted are the cards' own.
+
+# --- Jadelight Spelunker ---
+# Ruling: "If no card is revealed, most likely because that player's library
+# is empty, the exploring creature receives a +1/+1 counter."
+scenario "Jadelight Spelunker: an empty library gives a counter for each explore" {
+  battlefield A: 3 "Forest"
+  hand A: "Jadelight Spelunker"
+  library A:
+  turn 1 A: cast "Jadelight Spelunker" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Jadelight Spelunker" +1/+1 2
+}
+
+# Ruling: "If Jadelight Spelunker enters the battlefield without being cast
+# ... Jadelight Spelunker won't explore at all."
+scenario "Jadelight Spelunker: blinked, it doesn't explore again" {
+  battlefield A: 3 "Forest", "Plains"
+  hand A: "Jadelight Spelunker", "Cloudshift"
+  library A: "Forest", "Hill Giant", "Island", "Swamp"
+  turn 1 A: cast "Jadelight Spelunker" x 2
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Jadelight Spelunker"
+  run_to turn 1 postcombat_main
+  assert counters "Jadelight Spelunker" +1/+1 0
+  assert library A count 2
+}
+
+# --- Pyrotechnic Performer ---
+# Ruling: "If a creature that is turned face up leaves the battlefield before
+# Pyrotechnic Performer's triggered ability resolves, use that creature's power
+# as it last existed on the battlefield".
+scenario "Pyrotechnic Performer: killed in response, it still deals 3" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Pyrotechnic Performer"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyrotechnic Performer" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Pyrotechnic Performer"
+  turn 1 B: cast "Shock" targeting "Pyrotechnic Performer" in response to trigger "Pyrotechnic Performer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pyrotechnic Performer"
+  assert life B 17
+}
+
+# The power is read as the ability resolves.
+scenario "Pyrotechnic Performer: Giant Growth in response makes it 6" {
+  battlefield A: 4 "Mountain", "Forest"
+  hand A: "Pyrotechnic Performer", "Giant Growth"
+  turn 1 A: cast "Pyrotechnic Performer" face_down
+  turn 3 precombat_main A: unmorph "Pyrotechnic Performer"
+  turn 3 A: cast "Giant Growth" targeting "Pyrotechnic Performer" in response to trigger "Pyrotechnic Performer"
+  run_to turn 3 begin_combat
+  assert life B 14
+}
+
+# CR 708.2: a face-down creature has no abilities, so a face-down Performer
+# doesn't see another creature turned face up.
+scenario "Pyrotechnic Performer: face down, it doesn't trigger for another creature" {
+  battlefield A: 9 "Island", 6 "Swamp"
+  hand A: "Pyrotechnic Performer", "Alley Assailant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyrotechnic Performer" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Alley Assailant" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Alley Assailant"
+  run_to turn 1 postcombat_main
+  # only the Assailant's own 3
+  assert life B 17
+  assert life A 23
+}
+
+# Rulings: turned face up at any time you have priority, and "Turning a
+# permanent face up or face down doesn't change whether that permanent is
+# tapped or untapped."
+scenario "Pyrotechnic Performer: turned face up while attacking, it stays tapped and attacking" {
+  battlefield A: 4 "Mountain"
+  hand A: "Pyrotechnic Performer"
+  turn 1 A: cast "Pyrotechnic Performer" face_down
+  turn 3 A: attack "face-down creature"
+  turn 3 declare_blockers A: unmorph "Pyrotechnic Performer"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert tapped "Pyrotechnic Performer"
+}
+
+# Ruling: "If a face-down creature loses its abilities, it can't be turned
+# face up with a disguise ability".
+scenario "Pyrotechnic Performer: under Humility it can't be turned face up" {
+  battlefield A: 4 "Mountain", "Humility"
+  hand A: "Pyrotechnic Performer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyrotechnic Performer" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Pyrotechnic Performer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "face-down creature"
+}
+
+# --- Visage Bandit ---
+scenario "Visage Bandit: you may choose not to copy anything" {
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: "Visage Bandit"
+  turn 1 A: cast "Visage Bandit"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Visage Bandit"
+  assert pt "Visage Bandit" 2 2
+}
+
+# Ruling: "Any enters-the-battlefield abilities of the copied creature will
+# trigger when Visage Bandit enters the battlefield."
+scenario "Visage Bandit: a copied Gravedigger's trigger happens" {
+  battlefield A: 4 "Island", "Gravedigger"
+  graveyard A: "Hill Giant"
+  hand A: "Visage Bandit"
+  turn 1 A: cast "Visage Bandit"
+  turn 1 A: copy "Gravedigger"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert is newest "Gravedigger" Zombie
+  assert is newest "Gravedigger" Shapeshifter
+  assert is newest "Gravedigger" Rogue
+}
+
+# Ruling: "'[this creature] enters the battlefield with' abilities of the
+# copied creature will also work."
+scenario "Visage Bandit: a copied Servant of the Scale enters with its counter" {
+  battlefield A: 4 "Island", "Servant of the Scale" with 3 +1/+1
+  hand A: "Visage Bandit"
+  turn 1 A: cast "Visage Bandit"
+  turn 1 A: copy "Servant of the Scale"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Servant of the Scale"
+  # its own one counter, not the original's three
+  assert counters newest "Servant of the Scale" +1/+1 1
+}
+
+# Ruling: "If the copied creature has {X} in its mana cost, X is 0."
+scenario "Visage Bandit: a copy of Endless One has X 0 and dies" {
+  battlefield A: 4 "Island", "Endless One" with 3 +1/+1
+  hand A: "Visage Bandit"
+  turn 1 A: cast "Visage Bandit"
+  turn 1 A: copy "Endless One"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Endless One"
+  assert graveyard A contains "Visage Bandit"
+}
+
+# Ruling: copies what the copied creature is copying, "with the stated exceptions".
+scenario "Visage Bandit: a copy of a Clone copying Hill Giant" {
+  battlefield A: 8 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Visage Bandit", "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Visage Bandit"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert pt newest A "Hill Giant" 3 3
+  assert is newest A "Hill Giant" Rogue
+  assert is newest A "Hill Giant" Giant
+  assert is not oldest A "Hill Giant" Rogue
+}
+
+# Rulings: plotted for {2}{U}, not cast the same turn, cast free later.
+scenario "Visage Bandit: plotted, then cast free as a copy" {
+  battlefield A: 3 "Island", "Hill Giant"
+  hand A: "Visage Bandit"
+  turn 1 A: plot "Visage Bandit"
+  illegal turn 1 postcombat_main A: cast "Visage Bandit"
+  turn 3 A: cast "Visage Bandit"
+  turn 3 A: copy "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert untapped_count "Island" 3
+}
+
+# --- Alley Assailant ---
+scenario "Alley Assailant: cast face up it enters tapped" {
+  battlefield A: 3 "Swamp"
+  hand A: "Alley Assailant"
+  turn 1 A: cast "Alley Assailant"
+  run_to turn 1 postcombat_main
+  assert tapped "Alley Assailant"
+  assert life B 20
+}
+
+# CR 708.2: the face-down permanent has no "enters tapped"; ruling: turning it
+# face up isn't entering, so it stays untapped.
+scenario "Alley Assailant: turned face up it drains 3 and stays untapped" {
+  battlefield A: 9 "Swamp"
+  hand A: "Alley Assailant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alley Assailant" face_down
+  turn 1 begin_combat A: unmorph "Alley Assailant"
+  run_to turn 1 begin_combat
+  assert untapped "face-down creature"
+  run_to turn 1 postcombat_main
+  assert untapped "Alley Assailant"
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Alley Assailant: five lands can't pay {4}{B}{B}" {
+  battlefield A: 8 "Swamp"
+  hand A: "Alley Assailant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alley Assailant" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Alley Assailant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+# CR 603.3d: no legal target opponent, so the ability is removed from the stack.
+scenario "Alley Assailant: an opponent with hexproof can't be targeted, nothing gained" {
+  battlefield A: 9 "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Alley Assailant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alley Assailant" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Alley Assailant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Alley Assailant"
+  assert life A 20
+  assert life B 20
+}
+
+# Ruling: the face-down spell is a creature spell; countered, it goes to its owner's graveyard.
+scenario "Alley Assailant: the face-down spell is a creature spell and can be countered" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Alley Assailant"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Alley Assailant" face_down
+  turn 1 B: cast "Essence Scatter" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Alley Assailant"
+}
+
+# --- Sharp-Eyed Rookie ---
+# Ruling: two 3/3 creatures enter at once, "Sharp-Eyed Rookie's triggered
+# ability will trigger twice. The first ability will resolve ... the second
+# ... does nothing."
+scenario "Sharp-Eyed Rookie: two 3/3 Elks at once give one counter and one Clue" {
+  battlefield A: "Sharp-Eyed Rookie", "Oko, Shadowmoor Scion" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: decline "Oko, Shadowmoor Scion"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elk"
+  assert counters "Sharp-Eyed Rookie" +1/+1 1
+  assert battlefield A contains 1 "Clue"
+}
+
+# Ruling: "the stat comparison will happen again when the ability tries to resolve."
+scenario "Sharp-Eyed Rookie: grown in response, the ability does nothing" {
+  battlefield A: "Sharp-Eyed Rookie", 4 "Forest"
+  hand A: "Centaur Courser", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  turn 1 A: cast "Giant Growth" targeting "Sharp-Eyed Rookie" in response to trigger "Sharp-Eyed Rookie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Giant Growth"
+  assert counters "Sharp-Eyed Rookie" +1/+1 0
+  assert battlefield A lacks "Clue"
+}
+
+# Ruling: if the creature left, "use its power and toughness as it last existed".
+scenario "Sharp-Eyed Rookie: the bigger creature killed in response still counts" {
+  battlefield A: "Sharp-Eyed Rookie", 3 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Centaur Courser"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  turn 1 B: cast "Lightning Bolt" targeting "Centaur Courser" in response to trigger "Sharp-Eyed Rookie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Centaur Courser"
+  assert counters "Sharp-Eyed Rookie" +1/+1 1
+  assert battlefield A contains 1 "Clue"
+}
+
+# The Rookie's own last known 2/2 is compared, and investigating needs no Rookie.
+scenario "Sharp-Eyed Rookie: killed in response, you still investigate" {
+  battlefield A: "Sharp-Eyed Rookie", 3 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Centaur Courser"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Centaur Courser"
+  turn 1 B: cast "Lightning Bolt" targeting "Sharp-Eyed Rookie" in response to trigger "Sharp-Eyed Rookie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sharp-Eyed Rookie"
+  assert battlefield A contains 1 "Clue"
+}
+
+# Ruling: "If a creature enters the battlefield with +1/+1 counters on it,
+# consider those counters".
+scenario "Sharp-Eyed Rookie: a creature entering with counters is measured with them" {
+  battlefield A: "Sharp-Eyed Rookie", 3 "Forest"
+  hand A: "Endless One"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless One" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Sharp-Eyed Rookie" +1/+1 1
+}
+
+# Ruling: "it's possible that the stat that's greater changes from power to
+# toughness or vice versa ... the ability will still resolve". Wall of Stone
+# (0/8) switched to 8/0 dies; its last known power 8 is greater.
+scenario "Sharp-Eyed Rookie: greater toughness turned into greater power still counts" {
+  battlefield A: "Sharp-Eyed Rookie", 3 "Mountain", "Island"
+  hand A: "Wall of Stone", "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wall of Stone"
+  turn 1 A: cast "Twisted Image" targeting "Wall of Stone" in response to trigger "Sharp-Eyed Rookie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wall of Stone"
+  assert counters "Sharp-Eyed Rookie" +1/+1 1
+}
+
+scenario "Sharp-Eyed Rookie: an opponent's bigger creature does nothing" {
+  battlefield A: "Sharp-Eyed Rookie"
+  battlefield B: 3 "Forest"
+  hand B: "Centaur Courser"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Centaur Courser"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Centaur Courser"
+  assert counters "Sharp-Eyed Rookie" +1/+1 0
+}
+
+# --- Doc Aurlock / Beanstalk Wurm ---
+# "You may play an additional land this turn. (Then exile this card. You may
+# cast the creature later from exile.)": two lands, then the Wurm from exile
+# for {4}{G} less Doc Aurlock's {2}.
+scenario "Beanstalk Wurm: Plant Beans, two land drops, then the Wurm from exile for {2} less" {
+  battlefield A: "Doc Aurlock, Grizzled Genius", 3 "Forest"
+  hand A: "Beanstalk Wurm", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plant Beans"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Beanstalk Wurm"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Beanstalk Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beanstalk Wurm"
+  assert has "Beanstalk Wurm" reach
+  assert battlefield A contains 5 "Forest"
+}
+
+scenario "Beanstalk Wurm: only one additional land" {
+  battlefield A: 2 "Forest"
+  hand A: "Beanstalk Wurm", 3 "Forest"
+  turn 1 A: cast "Plant Beans"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# Ruling: "The effect that allows you to play an additional land that turn is
+# cumulative with other effects that do so."
+scenario "Beanstalk Wurm: cumulative with Exploration" {
+  battlefield A: 2 "Forest", "Exploration"
+  hand A: "Beanstalk Wurm", 4 "Forest"
+  turn 1 A: cast "Plant Beans"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# Ruling: a countered Adventure "won't be exiled and the spell's controller
+# won't be able to cast it as a permanent later."
+scenario "Beanstalk Wurm: Plant Beans countered goes to the graveyard, no extra land" {
+  battlefield A: 9 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Beanstalk Wurm", 2 "Forest"
+  hand B: "Counterspell"
+  turn 1 A: cast "Plant Beans"
+  turn 1 B: cast "Counterspell" targeting "Plant Beans"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  illegal turn 1 A: play "Forest"
+  illegal turn 1 postcombat_main A: cast "Beanstalk Wurm" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Beanstalk Wurm"
+}
+
+# Ruling: in the graveyard an adventurer card isn't a sorcery card.
+scenario "Beanstalk Wurm: Archaeomancer can't return it" {
+  battlefield A: 4 "Island"
+  graveyard A: "Beanstalk Wurm", "Opt"
+  hand A: "Archaeomancer"
+  turn 1 A: cast "Archaeomancer"
+  illegal turn 1 A: trigger "Archaeomancer" targeting "Beanstalk Wurm"
+  turn 1 A: trigger "Archaeomancer" targeting "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+}
+
+# Ruling: exiled "for any other reason than by exiling itself while resolving,
+# it won't give you permission to cast it".
+scenario "Beanstalk Wurm: exiled another way it can't be cast" {
+  battlefield A: 5 "Forest"
+  exile A: "Beanstalk Wurm"
+  illegal turn 1 A: cast "Beanstalk Wurm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Beanstalk Wurm"
+}
+
+# Doc Aurlock's plot reduction on another card, colored part unpaid: {2}{U} becomes {U}.
+scenario "Doc Aurlock: Visage Bandit is plotted for {U}" {
+  battlefield A: "Doc Aurlock, Grizzled Genius", "Island"
+  hand A: "Visage Bandit"
+  turn 1 A: plot "Visage Bandit"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Visage Bandit"
+}
+
+# Ruling: "can't reduce the amount of colored mana": Faithless Looting's
+# flashback {2}{R} costs {R}, which an Island can't pay.
+scenario "Doc Aurlock: flashback {2}{R} still needs {R}" {
+  battlefield A: "Doc Aurlock, Grizzled Genius", 3 "Island"
+  graveyard A: "Faithless Looting"
+  illegal turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Faithless Looting"
+}
+
+scenario "Doc Aurlock: an opponent's flashback isn't cheaper" {
+  battlefield A: "Doc Aurlock, Grizzled Genius"
+  battlefield B: 2 "Mountain"
+  graveyard B: "Faithless Looting"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Faithless Looting" from graveyard
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Faithless Looting"
+}
+
+# --- Oko ---
+# Ruling: the +2 "lasts indefinitely. It doesn't expire during the cleanup
+# step or when Oko leaves the battlefield or transforms."
+scenario "Oko, Lorwyn Liege: all creature types outlast Oko transforming" {
+  battlefield A: "Oko, Lorwyn Liege", "Grizzly Bears", "Forest"
+  turn 1 A: decline "Oko, Lorwyn Liege"
+  turn 1 A: activate "Oko, Lorwyn Liege" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oko, Lorwyn Liege"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Oko, Shadowmoor Scion"
+  # the same permanent: it keeps its loyalty
+  assert counters "Oko, Shadowmoor Scion" loyalty 5
+  assert is "Oko, Shadowmoor Scion" green
+  assert is not "Oko, Shadowmoor Scion" blue
+  assert is "Grizzly Bears" Elf
+  assert is "Grizzly Bears" Bear
+}
+
+scenario "Oko, Lorwyn Liege: all creature types outlast Oko dying" {
+  battlefield A: "Oko, Lorwyn Liege", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  turn 1 A: activate "Oko, Lorwyn Liege" ability 1 targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting "Oko, Lorwyn Liege"
+  turn 2 B: cast "Lightning Bolt" targeting "Oko, Lorwyn Liege"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Oko, Lorwyn Liege"
+  assert is "Grizzly Bears" Goblin
+}
+
+scenario "Oko, Lorwyn Liege: +2 with no target" {
+  battlefield A: "Oko, Lorwyn Liege", "Grizzly Bears"
+  turn 1 A: activate "Oko, Lorwyn Liege" ability 1 targeting none
+  run_to turn 1 postcombat_main
+  assert counters "Oko, Lorwyn Liege" loyalty 5
+  assert is not "Grizzly Bears" Elf
+}
+
+# Ruling: with the trigger on the stack twice, "even if you pay mana as the
+# triggered ability resolves, this permanent won't transform because it
+# already transformed while the triggered ability was on the stack."
+scenario "Oko, Lorwyn Liege: the trigger copied, he transforms once only" {
+  battlefield A: "Oko, Lorwyn Liege", 4 "Forest", "Sol Ring", "Strionic Resonator"
+  turn 1 precombat_main A: activate "Strionic Resonator" targeting "Oko, Lorwyn Liege"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oko, Shadowmoor Scion"
+}
+
+scenario "Oko, Shadowmoor Scion: paying {U} transforms him back, once a turn" {
+  battlefield A: "Oko, Shadowmoor Scion", "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oko, Lorwyn Liege"
+  assert untapped "Forest"
+}
+
+# "a permanent card": not an instant; "you may".
+scenario "Oko, Shadowmoor Scion: -1 can't take an instant card" {
+  battlefield A: "Oko, Shadowmoor Scion"
+  library A: "Hill Giant", "Grizzly Bears", "Shock", "Forest"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 1
+  illegal turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+}
+
+scenario "Oko, Shadowmoor Scion: -1 may take nothing" {
+  battlefield A: "Oko, Shadowmoor Scion"
+  library A: "Opt", "Grizzly Bears", "Shock", "Forest"
+  # the first is the main phase's "you may pay {U}"
+  turn 1 A: decline "Oko, Shadowmoor Scion"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 1
+  turn 1 A: decline "Oko, Shadowmoor Scion"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 3
+}
+
+scenario "Oko, Shadowmoor Scion: the emblem covers later creatures and changelings, only yours" {
+  battlefield A: "Oko, Shadowmoor Scion" with 6 loyalty, 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grizzly Bears", "Woodland Changeling"
+  turn 1 A: activate "Oko, Shadowmoor Scion" ability 3
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert pt A "Grizzly Bears" 5 5
+  assert pt "Woodland Changeling" 5 5
+  assert pt B "Grizzly Bears" 2 2
+}
+
+# --- Shady Informant ---
+scenario "Shady Informant: dying, it deals 2 damage to any target" {
+  battlefield A: "Shady Informant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Shady Informant"
+  turn 1 A: trigger "Shady Informant" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 603.10a, 708.2: a dies trigger looks back, and the face-down creature had
+# no abilities. The opponent pays its ward {2}.
+scenario "Shady Informant: dying face down does nothing; ward {2} paid" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 3 "Mountain"
+  hand A: "Shady Informant"
+  hand B: "Shock"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Shady Informant"
+  assert life B 20
+  assert tapped_count "Mountain" 3
+}
+
+# Ruling: "Spells and abilities that were targeting that permanent ... aren't
+# affected"; and it can be turned up any time you have priority, for
+# {2}{B/R}{B/R}.
+scenario "Shady Informant: turned face up in response, the Shock still kills it and it triggers" {
+  battlefield A: 4 "Mountain", 3 "Swamp"
+  battlefield B: 3 "Mountain"
+  hand A: "Shady Informant"
+  hand B: "Shock"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Shady Informant"
+  turn 2 A: trigger "Shady Informant" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Shady Informant"
+  assert life B 18
+}
+
+# Ruling: Auras attached to it stay attached.
+scenario "Shady Informant: an Aura stays on it as it is turned face up" {
+  battlefield A: 4 "Mountain", "Plains"
+  hand A: "Shady Informant", "Holy Strength"
+  turn 1 A: cast "Shady Informant" face_down
+  turn 3 A: cast "Holy Strength" targeting "face-down creature"
+  turn 3 postcombat_main A: unmorph "Shady Informant"
+  run_to turn 3 end
+  assert attached "Holy Strength" to "Shady Informant"
+  assert pt "Shady Informant" 5 4
+}
+
+# --- Throne of the Grim Captain ---
+# Ruling: "The Dinosaur, Merfolk, Pirate, and Vampire exiled ... need to be
+# separate objects. One creature with changeling is not enough."
+scenario "Throne of the Grim Captain: one changeling isn't four materials" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain", "Woodland Changeling"
+  illegal turn 1 A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Throne of the Grim Captain"
+}
+
+scenario "Throne of the Grim Captain: a changeling stands for the missing Dinosaur" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain", "Woodland Changeling"
+  graveyard A: "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Grim Captain"
+  assert exile A count 4
+}
+
+scenario "Throne of the Grim Captain: craft only as a sorcery" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  illegal turn 1 begin_combat A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Throne of the Grim Captain"
+}
+
+# Ruling: tokens may be materials, but "any abilities that refer to what you
+# 'used to craft' the back faces won't refer to anything."
+scenario "The Grim Captain: a token material can't come back" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain", "1/1 white Vampire creature with lifelink"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  turn 3 A: attack "The Grim Captain"
+  illegal turn 3 A: choose "Vampire"
+  run_to turn 3 end
+  assert battlefield A contains "Scytheclaw Raptor"
+  assert battlefield A lacks "Vampire"
+}
+
+# Ruling: "abilities that trigger whenever a creature attacks won't trigger
+# when it enters the battlefield attacking." Vicious Conquistador's drain of 1
+# doesn't happen: 7 + 1 combat damage only. A land isn't a nonland permanent,
+# and with nothing sacrificed the creature is still put in.
+scenario "The Grim Captain: the creature put in attacking wasn't declared; no nonland permanent to sacrifice" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain"
+  battlefield B: "Forest"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy", "Vicious Conquistador"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  turn 3 A: attack "The Grim Captain"
+  turn 3 A: choose "Vicious Conquistador"
+  run_to turn 3 end
+  assert battlefield B contains "Forest"
+  assert tapped "Vicious Conquistador"
+  assert life B 12
+}
+
+scenario "The Grim Captain: you may put nothing onto the battlefield" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  turn 3 A: attack "The Grim Captain"
+  turn 3 A: decline "The Grim Captain"
+  run_to turn 3 end
+  assert exile A count 4
+  assert life B 13
+}
+
+# --- Twinmaw Stormbrood ---
+scenario "Twinmaw Stormbrood: entering gains 5 life" {
+  battlefield A: 6 "Plains"
+  hand A: "Twinmaw Stormbrood"
+  turn 1 A: cast "Twinmaw Stormbrood"
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert has "Twinmaw Stormbrood" flying
+}
+
+# "(Then shuffle this card into its owner's library.)"
+scenario "Charring Bite: 5 damage, then the card is shuffled into the library" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Serra Angel"
+  hand A: "Twinmaw Stormbrood"
+  library A: 3 "Plains"
+  turn 1 A: cast "Charring Bite" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert damage "Colossal Dreadmaw" 5
+  assert library A count 4
+  assert library A contains "Twinmaw Stormbrood"
+  assert graveyard A count 0
+}
+
+scenario "Charring Bite: can't target a creature with flying" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Serra Angel"
+  hand A: "Twinmaw Stormbrood"
+  illegal turn 1 A: cast "Charring Bite" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Twinmaw Stormbrood"
+}
+
+# Ruling: with all targets illegal "it will be put into its owner's graveyard.
+# It won't be shuffled into its owner's library."
+scenario "Charring Bite: its target gone, the card goes to the graveyard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Island"
+  hand A: "Twinmaw Stormbrood"
+  hand B: "Unsummon"
+  library A: 3 "Plains"
+  turn 1 A: cast "Charring Bite" targeting "Colossal Dreadmaw"
+  turn 1 B: cast "Unsummon" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Twinmaw Stormbrood"
+  assert library A count 3
+}
+
+# Ruling: "If an Omen spell is countered ... it won't be shuffled".
+scenario "Charring Bite: countered, the card goes to the graveyard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Colossal Dreadmaw", 2 "Island"
+  hand A: "Twinmaw Stormbrood"
+  hand B: "Counterspell"
+  library A: 3 "Plains"
+  turn 1 A: cast "Charring Bite" targeting "Colossal Dreadmaw"
+  turn 1 B: cast "Counterspell" targeting "Charring Bite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Twinmaw Stormbrood"
+  assert library A count 3
+}
+
+# Ruling: a copy is an Omen too, but "the copy ceases to exist".
+scenario "Charring Bite: copied, only the card itself ends in the library" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  hand A: "Twinmaw Stormbrood", "Twincast"
+  library A: 3 "Plains"
+  turn 1 A: cast "Charring Bite" targeting "Colossal Dreadmaw"
+  turn 1 A: cast "Twincast" targeting "Charring Bite"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Colossal Dreadmaw" 5
+  assert library A count 4
+  assert graveyard A count 1
+}
+
+# Ruling: in a graveyard it isn't a sorcery card.
+scenario "Twinmaw Stormbrood: Archaeomancer can't return it" {
+  battlefield A: 4 "Island"
+  graveyard A: "Twinmaw Stormbrood", "Opt"
+  hand A: "Archaeomancer"
+  turn 1 A: cast "Archaeomancer"
+  illegal turn 1 A: trigger "Archaeomancer" targeting "Twinmaw Stormbrood"
+  turn 1 A: trigger "Archaeomancer" targeting "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+}
+
+# --- Summon: Choco/Mog ---
+# "Other creatures you control get +1/+0 until end of turn."
+scenario "Summon: Choco/Mog: the first chapter pumps your other creatures this turn" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Summon: Choco/Mog"
+  turn 1 A: cast "Summon: Choco/Mog"
+  run_to turn 1 postcombat_main
+  assert counters "Summon: Choco/Mog" lore 1
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Summon: Choco/Mog" 3 3
+  assert pt "Hill Giant" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  run_to turn 3 begin_combat
+  assert counters "Summon: Choco/Mog" lore 2
+  assert pt "Grizzly Bears" 3 2
+}
+
+# CR 611.2c: the set of creatures is fixed as the ability resolves.
+scenario "Summon: Choco/Mog: a creature entering afterwards isn't pumped" {
+  battlefield A: "Summon: Choco/Mog" with 1 lore, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Summon: Choco/Mog" lore 2
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Ruling: "the Saga's controller sacrifices it as soon as its chapter ability
+# has left the stack".
+scenario "Summon: Choco/Mog: sacrificed after chapter IV resolves" {
+  battlefield A: "Summon: Choco/Mog" with 3 lore, "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B in response to trigger "Summon: Choco/Mog"
+  turn 1 precombat_main A: check battlefield A contains "Summon: Choco/Mog"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Summon: Choco/Mog"
+  assert pt "Grizzly Bears" 3 2
+}
+
+# Ruling: a chapter ability on the stack isn't affected if the Saga leaves.
+scenario "Summon: Choco/Mog: killed in response, the chapter still resolves" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Summon: Choco/Mog"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Summon: Choco/Mog"
+  turn 1 B: cast "Lightning Bolt" targeting "Summon: Choco/Mog" in response to trigger "Summon: Choco/Mog"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Summon: Choco/Mog"
+  assert pt "Grizzly Bears" 3 2
+}
+
+# Ruling: "a Saga that somehow loses all of its chapter abilities will not be
+# sacrificed ... It will also not gain a lore counter".
+scenario "Summon: Choco/Mog: without abilities it gets no lore counter and isn't sacrificed" {
+  battlefield A: "Summon: Choco/Mog" with 4 lore, "Humility"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Summon: Choco/Mog"
+  assert counters "Summon: Choco/Mog" lore 4
+}
+
+# --- Raiding Schemes ---
+# Ruling: "A resolving copy of a permanent spell becomes a token."
+scenario "Raiding Schemes: a conspired enchantment spell's copy becomes a token" {
+  battlefield A: "Raiding Schemes", 2 "Mountain", "Raging Goblin", "Goblin Piker"
+  hand A: "Goblin Bombardment"
+  turn 1 A: cast "Goblin Bombardment" conspired
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Goblin Bombardment"
+  assert tapped "Raging Goblin"
+  assert tapped "Goblin Piker"
+}
+
+# Ruling: "the copy will have the same value of X"; "The copy is ... not
+# 'cast.'": Guttersnipe triggers once. 2 + 2 + 2.
+scenario "Raiding Schemes: the copy has the same X and isn't cast" {
+  battlefield A: "Raiding Schemes", 3 "Mountain", "Guttersnipe", "Goblin Piker"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" conspired x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# Ruling: "You may change any number of the targets".
+scenario "Raiding Schemes: the copy may have a new target" {
+  battlefield A: "Raiding Schemes", "Mountain", "Raging Goblin", "Goblin Piker"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" conspired targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 702.78a: the creatures must "each share a color with it".
+scenario "Raiding Schemes: creatures of another color can't conspire" {
+  battlefield A: "Raiding Schemes", "Mountain", "Grizzly Bears", "Raging Goblin"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" conspired targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Raiding Schemes: a colorless spell shares no color" {
+  battlefield A: "Raiding Schemes", "Mountain", 2 "Raging Goblin"
+  hand A: "Sol Ring"
+  turn 1 A: cast "Sol Ring" conspired
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sol Ring"
+}
+
+# Ruling: with two Raiding Schemes "you may choose to pay for each of those
+# abilities individually."
+scenario "Raiding Schemes: two of them, both conspire costs paid" {
+  battlefield A: 2 "Raiding Schemes", "Mountain", 4 "Raging Goblin"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  answer A: yes
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert tapped_count "Raging Goblin" 4
+}
+
+# --- Darkstar Augur ---
+# Not a draw: an empty library reveals nothing, and nothing is lost.
+scenario "Darkstar Augur: an empty library costs nothing" {
+  battlefield A: "Darkstar Augur"
+  library A:
+  run_to turn 1 precombat_main
+  assert life A 20
+  assert hand A count 0
+  assert not game_over
+}
+
+# CR 202.3d: a split card's mana value is of both halves, Fire // Ice 4.
+scenario "Darkstar Augur: a split card costs its combined mana value" {
+  battlefield A: "Darkstar Augur"
+  library A: "Fire // Ice", "Plains"
+  run_to turn 1 precombat_main
+  assert hand A contains "Fire // Ice"
+  assert life A 16
+}
+
+scenario "Darkstar Augur: only your upkeep, and X in the library is 0" {
+  battlefield A: "Darkstar Augur"
+  library A: "Blaze", "Plains", "Plains", "Plains"
+  run_to turn 2 precombat_main
+  assert life A 19
+  assert hand A count 1
+}
+
+# --- Omni-Changeling ---
+# Ruling: not copying, "it will just be a 0/0 ... put into its owner's graveyard."
+scenario "Omni-Changeling: copying nothing it dies" {
+  battlefield A: "Hill Giant", 5 "Island"
+  hand A: "Omni-Changeling"
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Omni-Changeling"
+}
+
+# Rulings: enters abilities work; counters aren't copied.
+scenario "Omni-Changeling: a copied Gravedigger without its counters" {
+  battlefield A: "Gravedigger" with 2 +1/+1, 5 "Island"
+  graveyard A: "Hill Giant"
+  hand A: "Omni-Changeling"
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy "Gravedigger"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert pt newest "Gravedigger" 2 2
+  assert is newest "Gravedigger" Goblin
+}
+
+# Ruling: "even one you haven't controlled continuously since the beginning of
+# your most recent turn."
+scenario "Omni-Changeling: convoked with a creature that just arrived" {
+  battlefield A: 2 "Forest", 4 "Island"
+  hand A: "Omni-Changeling", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped oldest "Grizzly Bears"
+}
+
+# A green creature pays {1} or {G}, never {U}: {U}{U} needs two Islands.
+scenario "Omni-Changeling: green creatures can't convoke for {U}" {
+  battlefield A: "Island", 6 "Grizzly Bears"
+  hand A: "Omni-Changeling"
+  illegal turn 1 A: cast "Omni-Changeling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Omni-Changeling"
+}
+
+# Ruling: having lost all abilities, "it will remain all creature types, even
+# though it will no longer have changeling."
+scenario "Omni-Changeling: under Humility it keeps every creature type" {
+  battlefield A: "Serra Angel", 5 "Island", 4 "Plains"
+  hand A: "Omni-Changeling", "Humility"
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy "Serra Angel"
+  turn 3 A: cast "Humility"
+  run_to turn 3 postcombat_main
+  assert no_abilities newest "Serra Angel"
+  assert pt newest "Serra Angel" 1 1
+  assert is newest "Serra Angel" Goblin
+  assert is not oldest "Serra Angel" Goblin
+}
+
+# Ruling: made a new creature type, "it will be only that new creature type".
+scenario "Omni-Changeling: turned into a Frog it is only a Frog" {
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Omni-Changeling", "Turn to Frog"
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is A "Hill Giant" Frog
+  assert is not A "Hill Giant" Goblin
+  assert is not A "Hill Giant" Giant
+}
+
+# Ruling: a copy of a copy, with the exception.
+scenario "Omni-Changeling: a Clone of it has changeling too" {
+  battlefield A: 9 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Omni-Changeling", "Clone"
+  turn 1 A: cast "Omni-Changeling"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  # CR 707.9b: the first copy's exception is copiable
+  assert is newest A "Hill Giant" Goblin
+}
+
+# --- Case of the Uneaten Feast ---
+# "at the beginning of your end step": five life gained on an opponent's turn
+# is too late by yours.
+scenario "Case of the Uneaten Feast: life gained on another turn doesn't solve it" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains"
+  hand A: "Renewed Faith"
+  turn 2 precombat_main A: cast "Renewed Faith"
+  illegal turn 5 A: activate "Case of the Uneaten Feast"
+  run_to turn 5 postcombat_main
+  assert life A 26
+}
+
+# Five creatures at one life each, the Case's own doing; four isn't enough.
+scenario "Case of the Uneaten Feast: five creatures entering solve it" {
+  battlefield A: "Case of the Uneaten Feast"
+  hand A: 5 "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 3 A: activate "Case of the Uneaten Feast"
+  run_to turn 3 postcombat_main
+  assert life A 25
+  assert graveyard A contains "Case of the Uneaten Feast"
+}
+
+scenario "Case of the Uneaten Feast: four life isn't enough" {
+  battlefield A: "Case of the Uneaten Feast"
+  hand A: 4 "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  illegal turn 3 A: activate "Case of the Uneaten Feast"
+  run_to turn 3 postcombat_main
+  assert life A 24
+}
+
+# Rulings: "Cases don't lose their other abilities when they become solved",
+# "Once a Case becomes solved, it stays solved".
+scenario "Case of the Uneaten Feast: solved, it still gains life and stays solved" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains"
+  hand A: "Renewed Faith", "Ornithopter"
+  graveyard A: "Memnite"
+  turn 1 A: cast "Renewed Faith"
+  turn 3 A: cast "Ornithopter"
+  turn 5 A: activate "Case of the Uneaten Feast"
+  turn 5 A: wait
+  turn 5 A: cast "Memnite" from graveyard
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Memnite"
+  # 6 and 1; the Case is gone before Memnite enters
+  assert life A 27
+}
+
+# Ruling: "A permanent that becomes a copy of a solved Case is not solved."
+scenario "Case of the Uneaten Feast: a copy of a solved Case isn't solved" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains", 3 "Island"
+  hand A: "Renewed Faith", "Copy Enchantment"
+  turn 1 A: cast "Renewed Faith"
+  turn 3 A: cast "Copy Enchantment"
+  turn 3 A: copy "Case of the Uneaten Feast"
+  turn 3 A: wait
+  turn 3 A: activate "Case of the Uneaten Feast"
+  illegal turn 3 postcombat_main A: activate "Case of the Uneaten Feast"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Case of the Uneaten Feast"
+  assert graveyard A contains "Case of the Uneaten Feast"
+}
+
+scenario "Case of the Uneaten Feast: an opponent's creature gains nothing" {
+  battlefield A: "Case of the Uneaten Feast"
+  hand B: "Ornithopter"
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# --- Bumi, Unleashed ---
+# Earthbend 4: a 0/0 land creature with haste and four counters, still a Forest,
+# colorless; it attacks at once and may attack in the additional combat, having
+# been untapped by Bumi's trigger.
+scenario "Bumi: the earthbent land has haste, and attacks in both combats" {
+  battlefield A: 5 "Forest", "Mountain"
+  hand A: "Bumi, Unleashed"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Mountain"
+  run_to turn 1 begin_combat
+  assert pt "Mountain" 4 4
+  assert has "Mountain" haste
+  assert is "Mountain" land
+  assert is not "Mountain" red
+  turn 3 A: attack "Bumi, Unleashed", "Mountain"
+  turn 3 declare_attackers combat 2 A: attack "Mountain"
+  run_to turn 3 end
+  # 5 + 4, then 4
+  assert life B 7
+}
+
+# Ruling: "When it dies or is exiled, return it to the battlefield tapped
+# under your control."
+scenario "Bumi: the earthbent land returns tapped when it dies" {
+  battlefield A: 5 "Forest", "Mountain", 3 "Swamp"
+  hand A: "Bumi, Unleashed", "Murder"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Mountain"
+  turn 3 A: cast "Murder" targeting "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+  assert is not "Mountain" creature
+}
+
+scenario "Bumi: the earthbent land returns tapped when it is exiled" {
+  battlefield A: 5 "Forest", "Mountain", "Plains"
+  hand A: "Bumi, Unleashed", "Swords to Plowshares"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Mountain"
+  turn 3 A: cast "Swords to Plowshares" targeting "Mountain"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+  assert life A 24
+}
+
+# Ruling: to "any zone other than the graveyard or exile, it will not be returned".
+scenario "Bumi: the earthbent land returned to hand stays there" {
+  battlefield A: 5 "Forest", "Mountain", "Island"
+  hand A: "Bumi, Unleashed", "Unsummon"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Mountain"
+  turn 3 A: cast "Unsummon" targeting "Mountain"
+  run_to turn 3 begin_combat
+  assert hand A contains "Mountain"
+}
+
+# Ruling: a land already a creature has its base power and toughness set to 0/0.
+scenario "Bumi: earthbending Dryad Arbor makes it 4/4" {
+  battlefield A: 5 "Mountain", "Forest", "Dryad Arbor"
+  hand A: "Bumi, Unleashed"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert pt "Dryad Arbor" 4 4
+  assert is "Dryad Arbor" Dryad
+}
+
+scenario "Bumi: combat damage to a planeswalker gives no additional combat" {
+  battlefield A: "Bumi, Unleashed", "Forest" tapped
+  battlefield B: "Jace Beleren" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bumi, Unleashed" at "Jace Beleren"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert life B 20
+}
+
+# --- Primordial Gnawer ---
+# "Cast it without paying its mana cost or put it into your hand."
+scenario "Primordial Gnawer: the discovered card may go to the hand" {
+  battlefield A: "Primordial Gnawer", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Hill Giant", "Grizzly Bears", "Island"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  answer A: no
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert library A count 3
+}
+
+# Ruling: "If you can't cast the discovered card (perhaps because there are no
+# legal targets for the spell), you'll put it into your hand."
+scenario "Primordial Gnawer: a card that can't be cast goes to the hand" {
+  battlefield A: "Primordial Gnawer", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Murder", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  run_to turn 1 end
+  assert hand A contains "Murder"
+  assert library A count 2
+}
+
+# Ruling: "you must choose 0 as the value of X".
+scenario "Primordial Gnawer: a discovered Endless One has X 0" {
+  battlefield A: "Primordial Gnawer", 4 "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Endless One", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  run_to turn 1 end
+  assert graveyard A contains "Endless One"
+}
+
+# Ruling: a split card's mana value is of both halves: Fire // Ice (4) is
+# passed; Wear // Tear (3) is found and either half, not both, may be cast.
+scenario "Primordial Gnawer: Fire // Ice is passed, Tear is cast" {
+  battlefield A: "Primordial Gnawer", "Mountain"
+  battlefield B: "Glorious Anthem", "Sol Ring"
+  hand A: "Lightning Bolt"
+  library A: "Fire // Ice", "Wear // Tear", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  answer A: "Tear"
+  target A: "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Sol Ring"
+  assert library A contains "Fire // Ice"
+  assert library A count 2
+}
+
+# Ruling: an adventurer card may be cast "with either set of characteristics".
+scenario "Primordial Gnawer: a discovered adventurer card cast as its Adventure" {
+  battlefield A: "Primordial Gnawer", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Bonecrusher Giant", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  answer A: "Cast Stomp"
+  target A: player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Primordial Gnawer: nothing to discover, the whole library stays" {
+  battlefield A: "Primordial Gnawer", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Island", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Lightning Bolt" targeting "Primordial Gnawer"
+  run_to turn 1 end
+  assert library A count 3
+  assert hand A count 0
+  assert exile A count 0
+}
+
+# --- Painter's Studio // Defaced Gallery ---
+# "until the end of your next turn"
+scenario "Painter's Studio: the cards may be played through your next turn, not after" {
+  battlefield A: 3 "Mountain"
+  hand A: "Painter's Studio // Defaced Gallery"
+  library A: "Shock", "Lightning Bolt", 6 "Island"
+  turn 1 A: cast "Painter's Studio"
+  turn 3 A: cast "Shock" targeting player B
+  illegal turn 5 A: cast "Lightning Bolt" targeting player B
+  run_to turn 5 postcombat_main
+  assert life B 18
+  assert exile A contains "Lightning Bolt"
+}
+
+# Ruling: "You pay all costs and follow all timing rules"; a land played this
+# way is the turn's land.
+scenario "Painter's Studio: an exiled land uses the turn's land play" {
+  battlefield A: 3 "Mountain"
+  hand A: "Painter's Studio // Defaced Gallery", "Forest"
+  library A: "Island", "Swamp", 6 "Plains"
+  turn 1 A: cast "Painter's Studio"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  illegal turn 1 A: play "Swamp"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+}
+
+# Ruling: the ability triggers when that door is unlocked on the battlefield
+# too, not when the other half is cast.
+scenario "Painter's Studio: casting Defaced Gallery exiles nothing, unlocking the Studio does" {
+  battlefield A: 5 "Mountain"
+  hand A: "Painter's Studio // Defaced Gallery"
+  library A: "Shock", "Lightning Bolt", 6 "Island"
+  turn 1 A: cast "Defaced Gallery"
+  turn 1 postcombat_main A: unlock "Painter's Studio"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  run_to turn 1 end
+  assert exile A count 2
+  assert battlefield A contains "Painter's Studio // Defaced Gallery"
+}
+
+# Ruling: unlocking is allowed "during a main phase of your turn and the stack
+# is empty".
+scenario "Painter's Studio: not unlocked in combat" {
+  battlefield A: 5 "Mountain"
+  hand A: "Painter's Studio // Defaced Gallery"
+  turn 1 A: cast "Defaced Gallery"
+  illegal turn 1 begin_combat A: unlock "Painter's Studio"
+  run_to turn 1 end
+  assert exile A count 0
+}
+
+# "attacking creatures you control": not the one at home, and only this turn.
+scenario "Defaced Gallery: only the attackers get +1/+0, once" {
+  battlefield A: "Defaced Gallery", 2 "Grizzly Bears", "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert pt all "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 3 3
+  run_to turn 4 upkeep
+  assert pt all "Grizzly Bears" 2 2
+}
+
+# Ruling: "If a Room enters from any zone other than the stack, it will enter
+# with both halves locked." and "it's a Room enchantment with no name and no
+# abilities."
+scenario "Defaced Gallery: blinked, it has no ability until a door is unlocked" {
+  battlefield A: 4 "Mountain", 2 "Plains", "Grizzly Bears"
+  hand A: "Painter's Studio // Defaced Gallery", "Flicker of Fate"
+  library A: 8 "Island"
+  turn 1 A: cast "Defaced Gallery"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Defaced Gallery"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Defaced Gallery"
+  assert battlefield A lacks "Painter's Studio"
+  turn 3 A: unlock "Defaced Gallery"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+# --- Hama ---
+scenario "Hama: \"up to one\" may be none" {
+  battlefield A: 5 "Island"
+  hand A: "Hama, the Bloodbender"
+  library B: "Lightning Bolt", "Grizzly Bears", "Island", 8 "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lightning Bolt"
+  assert exile B count 0
+}
+
+# Ruling: "If the spell has mandatory additional costs, you must pay those."
+scenario "Hama: Bone Splinters by waterbend still needs its sacrifice" {
+  battlefield A: 5 "Island", "Memnite"
+  battlefield B: "Hill Giant"
+  hand A: "Hama, the Bloodbender"
+  library B: "Bone Splinters", "Grizzly Bears", "Island", 8 "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: wait
+  turn 1 A: cast "Bone Splinters" sacrificing "Memnite" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Memnite"
+  assert graveyard B contains "Hill Giant"
+}
+
+# "For as long as you control Hama": a Hama that left and came back is another
+# object (CR 400.7).
+scenario "Hama: blinked, the first permission is over" {
+  battlefield A: 5 "Island", "Plains"
+  hand A: "Hama, the Bloodbender", "Cloudshift"
+  library B: "Lightning Bolt", "Grizzly Bears", "Island", "Forest", "Forest", "Forest", 8 "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Hama, the Bloodbender"
+  illegal turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert life B 20
+}
+
+# Ruling: "You must follow all normal timing rules".
+scenario "Hama: a sorcery only at sorcery speed" {
+  battlefield A: 5 "Island", 3 "Ornithopter"
+  hand A: "Hama, the Bloodbender"
+  library B: "Divination", "Grizzly Bears", "Island", 8 "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  illegal turn 3 upkeep A: cast "Divination"
+  run_to turn 3 draw
+  assert exile B contains "Divination"
+}
+
+# --- Sidequest: Catch a Fish ---
+# "an artifact or creature card"; "you may reveal it".
+scenario "Sidequest: Catch a Fish: a noncreature artifact, revealed" {
+  battlefield A: "Sidequest: Catch a Fish"
+  library A: "Sol Ring", "Plains"
+  run_to turn 1 precombat_main
+  assert hand A contains "Sol Ring"
+  assert known B "Sol Ring"
+  assert battlefield A contains "Cooking Campsite"
+  assert battlefield A contains 1 "Food"
+  assert is "Cooking Campsite" land
+  assert is not "Cooking Campsite" enchantment
+}
+
+# "at the beginning of your upkeep"
+scenario "Sidequest: Catch a Fish: not in an opponent's upkeep" {
+  battlefield A: "Sidequest: Catch a Fish"
+  library A: 6 "Sol Ring"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand A count 0
+  assert battlefield A contains "Sidequest: Catch a Fish"
+}
+
+# Ruling: "You may choose not to reveal it and instead leave it on top".
+scenario "Sidequest: Catch a Fish: declined, the card stays on top unrevealed" {
+  battlefield A: "Sidequest: Catch a Fish"
+  library A: "Hill Giant", "Plains"
+  turn 1 upkeep A: decline "Sidequest: Catch a Fish"
+  run_to turn 1 precombat_main
+  assert library A count 2
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+
+scenario "Cooking Campsite: any artifact, your creatures only, needs an artifact" {
+  battlefield A: "Cooking Campsite", 3 "Plains", "Sol Ring" tapped, "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cooking Campsite" sacrificing "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sol Ring"
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Serra Angel" +1/+1 0
+}
+
+scenario "Cooking Campsite: only as a sorcery" {
+  battlefield A: "Cooking Campsite", 3 "Plains", "Sol Ring", "Grizzly Bears"
+  illegal turn 1 begin_combat A: activate "Cooking Campsite" sacrificing "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Cooking Campsite: no artifact, no activation" {
+  battlefield A: "Cooking Campsite", 3 "Plains", "Grizzly Bears"
+  illegal turn 1 A: activate "Cooking Campsite"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# The Sidequest gone in response: the card is still taken and the Food made.
+scenario "Sidequest: Catch a Fish: destroyed in response, still a card and a Food" {
+  battlefield A: "Sidequest: Catch a Fish"
+  battlefield B: "Plains", "Forest"
+  hand B: "Naturalize"
+  library A: "Hill Giant", "Plains"
+  turn 1 upkeep B: cast "Naturalize" targeting "Sidequest: Catch a Fish" in response to trigger "Sidequest: Catch a Fish"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Sidequest: Catch a Fish"
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Food"
+}
+
+# --- Norman Osborn // Green Goblin ---
+scenario "Norman Osborn: conniving a land away gives no counter" {
+  battlefield A: "Norman Osborn // Green Goblin"
+  hand A: "Island"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Norman Osborn"
+  turn 1 combat_damage A: discard "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Island"
+  assert counters "Norman Osborn" +1/+1 0
+}
+
+# Ruling: "that creature has left the battlefield, the creature still connives."
+scenario "Norman Osborn: killed with the trigger on the stack, he still connives" {
+  battlefield A: "Norman Osborn // Green Goblin"
+  battlefield B: "Mountain"
+  hand A: "Island"
+  hand B: "Shock"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Norman Osborn"
+  turn 1 combat_damage B: cast "Shock" targeting "Norman Osborn" in response to trigger "Norman Osborn"
+  turn 1 combat_damage A: discard "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Norman Osborn"
+  assert graveyard A contains "Island"
+  assert hand A contains "Forest"
+}
+
+scenario "Norman Osborn: transform only as a sorcery" {
+  battlefield A: "Norman Osborn // Green Goblin", 2 "Island", "Swamp", "Mountain"
+  illegal turn 1 begin_combat A: activate "Norman Osborn"
+  run_to turn 1 end
+  assert battlefield A contains "Norman Osborn"
+}
+
+# A modal double-faced card: cast as the back face for its own cost.
+scenario "Green Goblin: cast from the hand as the back face" {
+  battlefield A: 2 "Island", "Swamp", "Mountain"
+  hand A: "Norman Osborn // Green Goblin"
+  turn 1 A: cast "Green Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Green Goblin"
+  assert has "Green Goblin" flying
+  assert has "Green Goblin" menace
+  assert pt "Green Goblin" 3 3
+}
+
+# Rulings: the reduction gives no permission by itself; mayhem needs the card
+# to have been discarded this turn.
+scenario "Green Goblin: a card in the graveyard not discarded this turn can't be cast" {
+  battlefield A: "Green Goblin", 5 "Island"
+  graveyard A: "Divination"
+  illegal turn 1 A: cast "Divination" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+}
+
+# Ruling: it reduces the cost of spells "another effect" allows: flashback
+# {2}{R} is {R}; and only the generic part.
+scenario "Green Goblin: Faithless Looting's flashback costs {R}" {
+  battlefield A: "Green Goblin", "Mountain"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+}
+
+# Ruling: "a spell from your graveyard that would normally cost {1}{B}, you
+# will have to pay {B}": Grizzly Bears' mayhem {1}{G} is {G}, not free.
+scenario "Green Goblin: mayhem {1}{G} still costs {G}" {
+  battlefield A: "Green Goblin", 2 "Mountain"
+  hand A: "Tormenting Voice", "Grizzly Bears"
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Green Goblin: a creature card has mayhem too, at sorcery speed only" {
+  battlefield A: "Green Goblin", 2 "Mountain", "Forest"
+  hand A: "Tormenting Voice", "Grizzly Bears"
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  illegal turn 1 begin_combat A: cast "Grizzly Bears" from graveyard
+  turn 1 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# --- Pizza Face ---
+scenario "Pizza Face: entering makes a Food; {10} gains 15" {
+  battlefield A: 15 "Forest", "Swamp"
+  hand A: "Pizza Face, Gastromancer"
+  turn 1 A: cast "Pizza Face, Gastromancer"
+  turn 3 A: activate "Pizza Face, Gastromancer"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Pizza Face, Gastromancer"
+  assert life A 35
+}
+
+# Ruling: a Vehicle's "base power and toughness will be set to 0/0. Crewing
+# that Vehicle will not restore its power and toughness."
+scenario "Pizza Face: a Vehicle becomes 0/0 with three counters, also when crewed" {
+  battlefield A: "Pizza Face, Gastromancer", "Sky Skiff", "Hill Giant", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end A: trigger "Pizza Face, Gastromancer" targeting "Sky Skiff"
+  run_to turn 2 upkeep
+  assert pt "Sky Skiff" 3 3
+  assert is "Sky Skiff" Vehicle
+  assert is "Sky Skiff" Mutant
+  turn 3 A: activate "Sky Skiff"
+  run_to turn 3 begin_combat
+  assert pt "Sky Skiff" 3 3
+}
+
+# Ruling: "If the target permanent is an attached Equipment, it becomes
+# unattached."
+scenario "Pizza Face: an attached Equipment becomes unattached" {
+  battlefield A: "Pizza Face, Gastromancer", "Hill Giant", "Bonesplitter" on "Hill Giant", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end A: trigger "Pizza Face, Gastromancer" targeting "Bonesplitter"
+  run_to turn 2 upkeep
+  assert pt "Bonesplitter" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+# A creature gets only the counters.
+scenario "Pizza Face: a creature isn't made a Mutant" {
+  battlefield A: "Pizza Face, Gastromancer", "Hill Giant", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end A: trigger "Pizza Face, Gastromancer" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 6 6
+  assert is not "Hill Giant" Mutant
+}
+
+# "if a permanent left the battlefield under your control this turn"
+scenario "Pizza Face: an opponent's permanent leaving doesn't count" {
+  battlefield A: "Pizza Face, Gastromancer", "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Pizza Face: \"up to one other\": not itself" {
+  battlefield A: "Pizza Face, Gastromancer", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  illegal turn 1 end A: trigger "Pizza Face, Gastromancer" targeting "Pizza Face, Gastromancer"
+  run_to turn 2 upkeep
+  assert counters "Pizza Face, Gastromancer" +1/+1 0
+}
+
+# --- Unyielding Gatekeeper ---
+# Ruling: "the permanent will return to the battlefield tapped under that
+# player's control, regardless of who its owner is."
+scenario "Unyielding Gatekeeper: a permanent you only control returns under your control" {
+  battlefield A: 5 "Plains", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Unyielding Gatekeeper", "Mind Control"
+  turn 1 A: cast "Unyielding Gatekeeper" face_down
+  turn 3 A: cast "Mind Control" targeting "Hill Giant"
+  turn 5 precombat_main A: unmorph "Unyielding Gatekeeper"
+  turn 5 A: trigger "Unyielding Gatekeeper" targeting "Hill Giant"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Mind Control"
+  assert battlefield B lacks "Detective"
+}
+
+# CR 111.8: a token that left can't return.
+scenario "Unyielding Gatekeeper: your own token is gone, with no Detective" {
+  battlefield A: 5 "Plains", "Soldier"
+  hand A: "Unyielding Gatekeeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unyielding Gatekeeper" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Unyielding Gatekeeper"
+  turn 1 A: trigger "Unyielding Gatekeeper" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soldier"
+  assert battlefield A lacks "Detective"
+}
+
+scenario "Unyielding Gatekeeper: not a land, and not itself" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Forest", "Sol Ring"
+  hand A: "Unyielding Gatekeeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unyielding Gatekeeper" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Unyielding Gatekeeper"
+  illegal turn 1 A: trigger "Unyielding Gatekeeper" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Sol Ring"
+  assert battlefield B contains "Detective"
+  assert battlefield A contains "Unyielding Gatekeeper"
+  assert pt "Detective" 2 2
+  assert is "Detective" white
+  assert is "Detective" blue
+}
+
+# --- Ashling's Command ---
+# Rulings: enters abilities of the copied permanent trigger; counters aren't
+# copied. Mulldrifter is an Elemental.
+scenario "Ashling's Command: a copy of Mulldrifter draws two; its counter isn't copied" {
+  battlefield A: 4 "Island", "Mountain", "Mulldrifter" with 1 +1/+1
+  hand A: "Ashling's Command"
+  turn 1 A: cast "Ashling's Command" mode 3 targeting "Mulldrifter", player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mulldrifter"
+  assert pt newest "Mulldrifter" 2 2
+  assert hand A count 2
+  assert battlefield B contains 2 "Treasure"
+}
+
+# Ruling: "If at least one target is still legal, it will resolve and do as
+# much as it can."
+scenario "Ashling's Command: the Elemental gone, the Treasures still come" {
+  battlefield A: 4 "Island", "Mountain", "Air Elemental"
+  battlefield B: "Island"
+  hand A: "Ashling's Command"
+  hand B: "Unsummon"
+  turn 1 A: cast "Ashling's Command" mode 3 targeting "Air Elemental", player A
+  turn 1 B: cast "Unsummon" targeting "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Air Elemental"
+  assert battlefield A contains 2 "Treasure"
+}
+
+# In printed order: the token exists when the damage is dealt.
+scenario "Ashling's Command: the new copy is dealt damage by the third mode" {
+  battlefield A: 4 "Island", "Mountain", "Mulldrifter"
+  hand A: "Ashling's Command"
+  turn 1 A: cast "Ashling's Command" mode 2 targeting "Mulldrifter", player A
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Mulldrifter"
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "Ashling's Command: two modes with different players" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Ashling's Command"
+  turn 1 A: cast "Ashling's Command" mode 5 targeting player B, player A
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Ashling's Command: only an Elemental you control" {
+  battlefield A: 4 "Island", "Mountain", "Grizzly Bears"
+  battlefield B: "Air Elemental"
+  hand A: "Ashling's Command"
+  illegal turn 1 A: cast "Ashling's Command" mode 3 targeting "Air Elemental", player A
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Air Elemental"
+}
+
+# --- Howlsquad Heavy ---
+# Max speed: {R} for each Goblin, itself included: three with the token made
+# at combat.
+scenario "Howlsquad Heavy: at speed 4 it makes {R} for each Goblin you control" {
+  battlefield A: "Howlsquad Heavy", "Goblin Piker"
+  hand A: "Centaur Courser", "Goblin Piker"
+  speed A: 4
+  turn 1 A: activate "Howlsquad Heavy"
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Goblin Piker"
+}
+
+scenario "Howlsquad Heavy: below max speed no mana" {
+  battlefield A: "Howlsquad Heavy", 3 "Goblin Piker"
+  hand A: "Goblin Piker"
+  speed A: 3
+  illegal turn 1 A: activate "Howlsquad Heavy"
+  run_to turn 1 begin_combat
+  assert speed A 3
+}
+
+# "Other Goblins you control have haste": not itself, nor a non-Goblin.
+scenario "Howlsquad Heavy: other Goblins have haste, itself not; speed starts at 1" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Howlsquad Heavy", "Goblin Piker"
+  turn 1 A: cast "Howlsquad Heavy"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: attack "Goblin Piker", "Goblin"
+  run_to turn 1 declare_attackers
+  assert speed A 1
+  assert has not "Howlsquad Heavy" haste
+  assert has not B "Goblin Piker" haste
+  run_to turn 1 postcombat_main
+  # Piker 2 and the token 1; the opponent lost life on A's turn
+  assert life B 17
+  assert speed A 2
+}
+
+# "That token attacks this combat if able": on a later turn it needn't.
+scenario "Howlsquad Heavy: last turn's token needn't attack" {
+  battlefield A: "Howlsquad Heavy"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+  assert life B 18
+  assert untapped oldest "Goblin"
+  assert tapped newest "Goblin"
+}
+
+scenario "Howlsquad Heavy: no token on an opponent's turn" {
+  battlefield A: "Howlsquad Heavy"
+  start turn 2 B
+  run_to turn 2 end
+  assert battlefield A lacks "Goblin"
+}
+
+# --- Jecht // Braska's Final Aeon ---
+scenario "Braska's Final Aeon: an opponent with no card discards nothing, you still draw" {
+  battlefield A: "Braska's Final Aeon" with 1 lore
+  library A: 4 "Forest"
+  start turn 1 A
+  run_to turn 1 begin_combat
+  assert counters "Braska's Final Aeon" lore 2
+  assert hand A count 1
+}
+
+scenario "Braska's Final Aeon: the opponent chooses the card; you discard nothing" {
+  battlefield A: "Braska's Final Aeon" with 1 lore
+  hand A: "Shock"
+  hand B: "Forest", "Island"
+  turn 1 precombat_main B: discard "Island"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Island"
+  assert hand B contains "Forest"
+  assert hand A count 2
+}
+
+# "Each opponent sacrifices two creatures of their choice"; then the Saga goes.
+scenario "Braska's Final Aeon: chapter III, then it is sacrificed" {
+  battlefield A: "Braska's Final Aeon" with 2 lore, "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Braska's Final Aeon"
+  assert graveyard A count 1
+}
+
+scenario "Braska's Final Aeon: an opponent with one creature sacrifices it" {
+  battlefield A: "Braska's Final Aeon" with 2 lore
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "return it to the battlefield transformed under its owner's control"
+scenario "Jecht: stolen, he returns under his owner's control" {
+  battlefield A: 5 "Island"
+  battlefield B: "Jecht, Reluctant Guardian"
+  hand A: "Mind Control"
+  turn 1 A: cast "Mind Control" targeting "Jecht, Reluctant Guardian"
+  turn 3 A: attack "Jecht, Reluctant Guardian"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Braska's Final Aeon"
+  assert graveyard A contains "Mind Control"
+}
+
+scenario "Jecht: dead with the trigger on the stack, he doesn't return" {
+  battlefield A: "Jecht, Reluctant Guardian"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Jecht, Reluctant Guardian"
+  turn 1 combat_damage B: cast "Lightning Bolt" targeting "Jecht, Reluctant Guardian" in response to trigger "Jecht, Reluctant Guardian"
+  run_to turn 1 end
+  assert graveyard A contains "Jecht, Reluctant Guardian"
+  assert exile A count 0
+}
+
+# --- Kindle the Inner Flame ---
+# Rulings: enters abilities trigger; counters aren't copied.
+scenario "Kindle the Inner Flame: a copy of Gravedigger triggers, without its counters" {
+  battlefield A: 4 "Mountain", "Gravedigger" with 2 +1/+1
+  graveyard A: "Hill Giant"
+  hand A: "Kindle the Inner Flame"
+  turn 1 A: cast "Kindle the Inner Flame" targeting "Gravedigger"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert pt newest "Gravedigger" 2 2
+}
+
+# CR 707.9b: the exceptions are copiable, so a Clone of the token has haste
+# and is sacrificed too.
+scenario "Kindle the Inner Flame: a Clone of the token has haste and is sacrificed as well" {
+  battlefield A: 4 "Mountain", 5 "Island", "Hill Giant"
+  hand A: "Kindle the Inner Flame", "Clone", "Unsummon"
+  turn 1 A: cast "Kindle the Inner Flame" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting oldest "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert has oldest "Hill Giant" haste
+  assert has newest "Hill Giant" haste
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A contains "Clone"
+}
+
+scenario "Kindle the Inner Flame: only your creature" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Kindle the Inner Flame"
+  illegal turn 1 A: cast "Kindle the Inner Flame" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Kindle the Inner Flame"
+}
+
+# Ruling: reveal three Elemental cards, choose three, or any combination. A
+# changeling card is an Elemental card.
+scenario "Kindle the Inner Flame: three beheld from the hand" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  hand A: "Air Elemental", "Woodland Changeling", "Mulldrifter"
+  graveyard A: "Kindle the Inner Flame"
+  turn 1 A: cast "Kindle the Inner Flame" from graveyard targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert hand A count 3
+}
+
+# Ruling: "A spell cast using flashback will always be exiled afterward,
+# whether it resolves, is countered ...".
+scenario "Kindle the Inner Flame: flashed back and countered it is exiled" {
+  battlefield A: 2 "Mountain", 3 "Air Elemental"
+  battlefield B: 2 "Island"
+  graveyard A: "Kindle the Inner Flame"
+  hand B: "Counterspell"
+  turn 1 A: cast "Kindle the Inner Flame" from graveyard targeting oldest "Air Elemental"
+  turn 1 B: cast "Counterspell" targeting "Kindle the Inner Flame"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Kindle the Inner Flame"
+  assert battlefield A contains 3 "Air Elemental"
+}
+
+scenario "Kindle the Inner Flame: flashback only at sorcery speed" {
+  battlefield A: 2 "Mountain", 3 "Air Elemental"
+  graveyard A: "Kindle the Inner Flame"
+  illegal turn 1 begin_combat A: cast "Kindle the Inner Flame" from graveyard targeting oldest "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kindle the Inner Flame"
+}
+
+# --- Archmage's Newt ---
+# Ruling: with a flashback cost equal to its mana cost "you still choose the
+# value of X".
+scenario "Archmage's Newt: Blaze flashed back with X 2" {
+  battlefield A: "Archmage's Newt", 3 "Mountain"
+  graveyard A: "Blaze"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 postcombat_main A: cast "Blaze" from graveyard x 2 targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Blaze"
+}
+
+# Ruling: "If that spell has flashback {0}, you won't be able to choose the
+# value of X; the value of X will simply be 0."
+scenario "Archmage's Newt: saddled, Blaze can only have X 0" {
+  battlefield A: "Archmage's Newt", "Hill Giant", 3 "Mountain"
+  graveyard A: "Blaze"
+  turn 1 A: activate "Archmage's Newt"
+  turn 1 A: attack "Archmage's Newt"
+  illegal turn 1 postcombat_main A: cast "Blaze" from graveyard x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+# Ruling: "If a card with no mana cost gains flashback equal to its mana cost,
+# it has no flashback cost. It can't be cast this way." Saddled, it is {0}.
+scenario "Archmage's Newt: Ancestral Vision can't be flashed back unsaddled" {
+  battlefield A: "Archmage's Newt", 3 "Island"
+  graveyard A: "Ancestral Vision"
+  turn 1 A: attack "Archmage's Newt"
+  illegal turn 1 postcombat_main A: cast "Ancestral Vision" from graveyard targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Ancestral Vision"
+}
+
+scenario "Archmage's Newt: saddled, Ancestral Vision for {0}" {
+  battlefield A: "Archmage's Newt", "Hill Giant"
+  graveyard A: "Ancestral Vision"
+  turn 1 A: activate "Archmage's Newt"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 postcombat_main A: cast "Ancestral Vision" from graveyard targeting player A
+  run_to turn 1 end
+  assert hand A count 3
+  assert exile A contains "Ancestral Vision"
+}
+
+# "Tap any number of other untapped creatures you control with total power 3":
+# neither the Newt itself nor a Grizzly Bears alone is enough.
+scenario "Archmage's Newt: saddle 3 needs power 3 from others" {
+  battlefield A: "Archmage's Newt", "Grizzly Bears"
+  illegal turn 1 A: activate "Archmage's Newt"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Archmage's Newt: only instant and sorcery cards, only yours" {
+  battlefield A: "Archmage's Newt"
+  graveyard A: "Hill Giant"
+  graveyard B: "Lava Spike"
+  turn 1 A: attack "Archmage's Newt"
+  illegal turn 1 postcombat_main A: cast "Hill Giant" from graveyard
+  run_to turn 1 end
+  assert life B 18
+}
+
+# --- Pure Energy ---
+scenario "Pure Energy: one counter on each of two creatures" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Pure Energy"
+  turn 1 A: cast "Pure Energy" targeting "Grizzly Bears", "Hill Giant" dividing 1, 1
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+  assert graveyard A contains "Pure Energy"
+}
+
+# Ruling: "the counter that would have been put on the illegal target is lost."
+scenario "Pure Energy: one target gone, its counter is lost" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Pure Energy"
+  hand B: "Shock"
+  turn 1 A: cast "Pure Energy" targeting "Grizzly Bears", "Hill Giant" dividing 1, 1
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# Ruling: cast using beam me up it "will always be exiled afterward, whether it
+# resolves, is countered".
+scenario "Pure Energy: beamed up and countered it is exiled; the creature was returned" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Island"
+  graveyard A: "Pure Energy"
+  hand B: "Counterspell"
+  turn 1 A: cast "Pure Energy" from graveyard sacrificing "Grizzly Bears" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Pure Energy"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Pure Energy"
+  assert hand A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# The targets are chosen before the cost is paid (CR 601.2c, 601.2h): the only
+# target returned to hand, the spell has no legal target and is exiled.
+scenario "Pure Energy: the target itself returned for the cost" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  graveyard A: "Pure Energy"
+  turn 1 A: cast "Pure Energy" from graveyard sacrificing "Hill Giant" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Pure Energy"
+}
+
+scenario "Pure Energy: no creature of yours to return, no beam me up" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant"
+  graveyard A: "Pure Energy"
+  illegal turn 1 A: cast "Pure Energy" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pure Energy"
+}
+
+# --- Out Cold ---
+# Ruling: "You don't have to choose any targets for Out Cold."
+scenario "Out Cold: no targets, you still investigate" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Out Cold"
+  turn 1 A: cast "Out Cold" targeting none, none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+  assert untapped "Hill Giant"
+}
+
+# Ruling: with every target illegal "it won't resolve ... You won't investigate."
+scenario "Out Cold: its only target gone, no Clue" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Out Cold"
+  hand B: "Unsummon"
+  turn 1 A: cast "Out Cold" targeting "Hill Giant", none
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Out Cold"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Out Cold: one of two targets gone" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Island"
+  hand A: "Out Cold"
+  hand B: "Unsummon"
+  turn 1 A: cast "Out Cold" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" stun 1
+  assert tapped "Grizzly Bears"
+  assert battlefield A contains "Clue"
+}
+
+# Ruling: "Out Cold won't be countered even if you don't" pay for ward; nor by
+# a counterspell, which may target it.
+scenario "Out Cold: neither ward nor Counterspell counters it" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Swamp", 5 "Island"
+  hand A: "Out Cold"
+  hand B: "Shady Informant", "Counterspell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shady Informant" face_down
+  turn 2 end A: cast "Out Cold" targeting "face-down creature", none
+  turn 2 end B: cast "Counterspell" targeting "Out Cold" in response to "Out Cold"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Counterspell"
+  assert tapped "face-down creature"
+  assert counters "face-down creature" stun 1
+  assert battlefield A contains "Clue"
+}
+
+# --- Quandrix, the Proof ---
+scenario "Quandrix: it cascades itself, below mana value 6" {
+  battlefield A: 5 "Forest", "Island"
+  hand A: "Quandrix, the Proof"
+  library A: "Quandrix, the Proof", "Craw Wurm", "Hill Giant", "Island"
+  turn 1 A: cast "Quandrix, the Proof"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Quandrix, the Proof"
+  assert battlefield A contains "Hill Giant"
+  assert library A count 3
+}
+
+# Ruling: "If a spell with cascade is countered, the cascade ability will still
+# resolve normally."
+scenario "Quandrix: countered, the cascade still happens" {
+  battlefield A: 5 "Forest", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Quandrix, the Proof"
+  hand B: "Counterspell"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Quandrix, the Proof"
+  turn 1 B: cast "Counterspell" targeting "Quandrix, the Proof" in response to trigger "Quandrix, the Proof"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Quandrix, the Proof"
+  assert battlefield A contains "Hill Giant"
+}
+
+# "Instant and sorcery spells you cast from your hand": not from a graveyard,
+# and not an opponent's.
+scenario "Quandrix: a flashback spell doesn't cascade" {
+  battlefield A: "Quandrix, the Proof", 3 "Mountain"
+  graveyard A: "Faithless Looting"
+  hand A: 2 "Forest"
+  library A: "Island", "Island", "Ornithopter", "Island"
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ornithopter"
+}
+
+scenario "Quandrix: an opponent's spell doesn't cascade" {
+  battlefield A: "Quandrix, the Proof"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  library B: "Forest", "Ornithopter", "Forest", "Forest", "Forest"
+  turn 2 B: cast "Divination"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Ornithopter"
+}
+
+# Ruling: "The only optional part of the ability is whether or not you cast the
+# last card exiled."
+scenario "Quandrix: the cascaded card not cast goes to the bottom" {
+  battlefield A: "Quandrix, the Proof", 3 "Island"
+  hand A: "Divination"
+  library A: "Plains", "Ornithopter", "Island", "Island", "Swamp"
+  turn 1 A: cast "Divination"
+  turn 1 A: decline "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ornithopter"
+  assert library A contains "Ornithopter"
+  assert hand A contains 2 "Island"
+}
+
+# --- Unfortunate Accident ---
+# Ruling: a mode with a target needs one; "Ignore the targeting requirements
+# for modes you don't choose." At least one mode.
+scenario "Unfortunate Accident: with no creature only the second mode" {
+  battlefield A: 5 "Swamp"
+  hand A: "Unfortunate Accident"
+  illegal turn 1 A: cast "Unfortunate Accident" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Unfortunate Accident"
+}
+
+scenario "Unfortunate Accident: {B} alone can't cast it" {
+  battlefield A: "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Unfortunate Accident"
+  illegal turn 1 A: cast "Unfortunate Accident"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Unfortunate Accident"
+}
+
+# Ruling: "If all targets for the chosen modes become illegal ... the spell
+# won't resolve and none of its effects will happen."
+scenario "Unfortunate Accident: both modes, the target gone, no Mercenary" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Unfortunate Accident"
+  hand B: "Unsummon"
+  turn 1 A: cast "Unfortunate Accident" mode 3 targeting "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Unfortunate Accident"
+  assert battlefield A lacks "Mercenary"
+}
+
+# Ruling: cast without paying its mana cost, "you must still choose at least
+# one mode and pay the associated additional costs."
+scenario "Unfortunate Accident: free by Omniscience, the mode's {1} is still paid" {
+  battlefield A: "Omniscience", "Forest"
+  hand A: "Unfortunate Accident"
+  turn 1 A: cast "Unfortunate Accident" free mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mercenary"
+  assert tapped "Forest"
+}
+
+scenario "Unfortunate Accident: Omniscience without mana can't cast it" {
+  battlefield A: "Omniscience"
+  hand A: "Unfortunate Accident"
+  illegal turn 1 A: cast "Unfortunate Accident" free mode 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Unfortunate Accident"
+}
+
+# Ruling: copied, "You cannot choose new modes", new targets perhaps.
+scenario "Unfortunate Accident: a copy keeps both modes" {
+  battlefield A: 5 "Swamp", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Unfortunate Accident", "Twincast"
+  turn 1 A: cast "Unfortunate Accident" mode 3 targeting "Hill Giant"
+  turn 1 A: cast "Twincast" targeting "Unfortunate Accident"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 2 "Mercenary"
+}
+
+# The token: "{T}: Target creature you control gets +1/+0 until end of turn.
+# Activate only as a sorcery."
+scenario "Unfortunate Accident: the Mercenary's ability" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  hand A: "Unfortunate Accident"
+  turn 1 A: cast "Unfortunate Accident" mode 2
+  illegal turn 3 upkeep A: activate "Mercenary" targeting "Grizzly Bears"
+  turn 3 A: activate "Mercenary" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Mercenary" 1 1
+  assert is "Mercenary" red
+}
+
+# --- Mirror Universe Intrusion ---
+# Ruling: kicked, "it targets an opponent and doesn't target any creatures."
+scenario "Mirror Universe Intrusion: kicked, a hexproof creature is copied too" {
+  battlefield A: 5 "Swamp", 4 "Island"
+  battlefield B: "Gladecover Scout", "Gravedigger" with 2 +1/+1
+  graveyard A: "Hill Giant"
+  hand A: "Mirror Universe Intrusion"
+  turn 1 A: cast "Mirror Universe Intrusion" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gladecover Scout"
+  assert has A "Gladecover Scout" menace
+  # enters abilities trigger, under your control; counters aren't copied
+  assert hand A contains "Hill Giant"
+  assert pt A "Gravedigger" 2 2
+}
+
+scenario "Mirror Universe Intrusion: unkicked it can't target a hexproof creature" {
+  battlefield A: 3 "Swamp", 4 "Island", "Hill Giant"
+  battlefield B: "Gladecover Scout"
+  hand A: "Mirror Universe Intrusion"
+  illegal turn 1 A: cast "Mirror Universe Intrusion" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Gladecover Scout"
+}
+
+# Ruling: "If you copy a kicked spell on the stack, the copy is also kicked."
+scenario "Mirror Universe Intrusion: a copy of the kicked spell is kicked" {
+  battlefield A: 5 "Swamp", 6 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Mirror Universe Intrusion", "Twincast"
+  turn 1 A: cast "Mirror Universe Intrusion" kicked targeting player B
+  turn 1 A: cast "Twincast" targeting "Mirror Universe Intrusion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# Ruling: "If a copied creature has {X} in its mana cost, X is 0."
+scenario "Mirror Universe Intrusion: a copy of Endless One is 0/0" {
+  battlefield A: 2 "Swamp", "Island"
+  battlefield B: "Endless One" with 3 +1/+1
+  hand A: "Mirror Universe Intrusion"
+  turn 1 A: cast "Mirror Universe Intrusion" targeting "Endless One"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Endless One"
+  assert battlefield B contains "Endless One"
+}
+
+# --- Grand Entryway // Elegant Rotunda ---
+# Ruling: effects that make enters abilities trigger again (Yarok) don't apply
+# to "when you unlock this door".
+scenario "Grand Entryway: Yarok doesn't double it" {
+  battlefield A: 2 "Plains", "Yarok, the Desecrated"
+  hand A: "Grand Entryway // Elegant Rotunda"
+  turn 1 A: cast "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Glimmer"
+  assert is "Glimmer" enchantment
+}
+
+# Ruling: the door can be unlocked with no legal target for its trigger.
+scenario "Elegant Rotunda: cast with no creature on the battlefield" {
+  battlefield A: 5 "Plains"
+  hand A: "Grand Entryway // Elegant Rotunda"
+  turn 1 A: cast "Elegant Rotunda"
+  turn 1 A: wait
+  turn 1 A: unlock "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Glimmer"
+  assert counters "Glimmer" +1/+1 0
+}
+
+scenario "Elegant Rotunda: up to two may be one, and an opponent's creature" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grand Entryway // Elegant Rotunda"
+  turn 1 A: cast "Elegant Rotunda"
+  turn 1 A: trigger "Elegant Rotunda" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# Ruling: from any zone but the stack it enters with both halves locked, and
+# each door may be unlocked again, triggering.
+scenario "Grand Entryway: blinked it is locked and can be unlocked again" {
+  battlefield A: 6 "Plains"
+  hand A: "Grand Entryway // Elegant Rotunda", "Flicker of Fate"
+  turn 1 A: cast "Grand Entryway"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Glimmer"
+  assert battlefield A lacks "Grand Entryway"
+  turn 3 A: unlock "Grand Entryway"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Glimmer"
+}
+
+# --- Splash Lasher ---
+scenario "Splash Lasher: up to one target may be none" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Splash Lasher"
+  turn 1 A: cast "Splash Lasher"
+  turn 1 A: trigger "Splash Lasher" targeting none
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert untapped "Splash Lasher"
+}
+
+# Ruling: "If the spell is countered, the offspring ability will not trigger".
+scenario "Splash Lasher: countered, no offspring" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Swamp", 2 "Island"
+  hand A: "Splash Lasher"
+  hand B: "Counterspell"
+  turn 1 A: cast "Splash Lasher" kicked
+  turn 1 B: cast "Counterspell" targeting "Splash Lasher"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Splash Lasher"
+}
+
+# Ruling: "If the spell resolves but the creature with offspring leaves the
+# battlefield before the offspring ability resolves, you'll still create a
+# token copy of it."
+scenario "Splash Lasher: killed with offspring on the stack, the token still comes" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain"
+  hand A: "Splash Lasher"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Splash Lasher" kicked
+  turn 1 B: cast "Lightning Bolt" targeting "Splash Lasher" in response to trigger "Splash Lasher"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Splash Lasher"
+  assert battlefield A contains 1 "Splash Lasher"
+  assert pt A "Splash Lasher" 1 1
+}
+
+# --- Pyre Rhymer // Molten Tide ---
+# Prowess: casting the copy of Molten Tide is casting a noncreature spell.
+scenario "Pyre Rhymer: casting Molten Tide triggers its prowess" {
+  battlefield A: 4 "Mountain"
+  hand A: "Pyre Rhymer"
+  turn 1 A: cast "Pyre Rhymer"
+  turn 1 A: wait
+  turn 1 A: cast "Molten Tide"
+  illegal turn 1 postcombat_main A: cast "Molten Tide"
+  run_to turn 1 end
+  assert pt "Pyre Rhymer" 4 4
+}
+
+# A token copy has "enters prepared" too. Pyre Rhymer is an Elemental.
+scenario "Pyre Rhymer: a token copy enters prepared" {
+  battlefield A: 4 "Island", 3 "Mountain", "Pyre Rhymer"
+  hand A: "Ashling's Command"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ashling's Command" mode 3 targeting "Pyre Rhymer", player B
+  turn 1 A: wait
+  turn 1 A: cast "Molten Tide"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Pyre Rhymer"
+  # the original saw both spells cast, the token the Tide only
+  assert pt oldest "Pyre Rhymer" 5 5
+  assert pt newest "Pyre Rhymer" 4 4
+}
+
+# Ruling: "Only the current controller of a prepared creature can cast the copy".
+scenario "Pyre Rhymer: its new controller casts Molten Tide" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Pyre Rhymer"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Pyre Rhymer"
+  turn 2 B: cast "Act of Treason" targeting "Pyre Rhymer"
+  turn 2 B: wait
+  turn 2 B: cast "Molten Tide"
+  run_to turn 2 begin_combat
+  assert pt "Pyre Rhymer" 4 4
+  assert battlefield B contains "Pyre Rhymer"
+}
+
+# Ruling: losing all abilities "it won't stop being prepared".
+scenario "Pyre Rhymer: under Humility it is still prepared" {
+  battlefield A: 5 "Mountain", 4 "Plains"
+  hand A: "Pyre Rhymer", "Humility"
+  library A: 9 "Swamp"
+  turn 1 A: cast "Pyre Rhymer"
+  turn 3 A: cast "Humility"
+  turn 3 A: wait
+  turn 3 A: cast "Molten Tide"
+  run_to turn 3 begin_combat
+  # 1/1 and the prowess that Humility's own cast triggered
+  assert pt "Pyre Rhymer" 2 2
+  illegal turn 3 postcombat_main A: cast "Molten Tide"
+  run_to turn 3 end
+}
+
+# Rulings: a creature card in every zone; "can be cast only with their base
+# characteristics".
+scenario "Pyre Rhymer: Molten Tide can't be cast from the hand" {
+  battlefield A: "Mountain"
+  hand A: "Pyre Rhymer"
+  illegal turn 1 A: cast "Molten Tide"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pyre Rhymer"
+}
+
+# --- Archaic's Agony ---
+# Ruling: "damage already marked on the creature is taken into account":
+# Hill Giant with 2 damage, dealt 2: 1 excess.
+scenario "Archaic's Agony: Shock first, then two colors leave 1 excess" {
+  battlefield A: 2 "Mountain", 4 "Island"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Archaic's Agony"
+  hand B: "Shock"
+  library A: "Forest", "Island", "Island"
+  turn 1 A: cast "Archaic's Agony" targeting "Hill Giant"
+  turn 1 B: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A count 1
+}
+
+# Ruling: without mana spent, "the number of colors spent to cast it will be zero."
+scenario "Archaic's Agony: free by Omniscience it deals nothing" {
+  battlefield A: "Omniscience"
+  battlefield B: "Savannah Lions"
+  hand A: "Archaic's Agony"
+  turn 1 A: cast "Archaic's Agony" free targeting "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Savannah Lions"
+  assert exile A count 0
+}
+
+# Ruling: for a copy the number of colors is zero.
+scenario "Archaic's Agony: a copy deals nothing" {
+  battlefield A: "Mountain", "Swamp", "Plains", "Forest", 5 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Archaic's Agony", "Twincast"
+  library A: 8 "Swamp"
+  turn 1 A: cast "Archaic's Agony" targeting "Hill Giant"
+  turn 1 A: cast "Twincast" targeting "Archaic's Agony"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+}
+
+# Ruling: with deathtouch 1 damage is lethal, "any amount greater than that
+# will cause excess damage". Judith gives the spell deathtouch and lifelink.
+scenario "Archaic's Agony: with deathtouch two damage has 1 excess" {
+  battlefield A: "Judith, Carnage Connoisseur", "Mountain", 4 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Archaic's Agony"
+  library A: "Forest", "Island", "Island"
+  turn 1 A: cast "Archaic's Agony" targeting "Craw Wurm"
+  turn 1 A: trigger "Judith, Carnage Connoisseur" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 22
+  assert exile A count 1
+}
+
+# "until the end of your next turn"
+scenario "Archaic's Agony: the cards may be played on your next turn, not later" {
+  battlefield A: "Mountain", "Island", "Swamp", "Forest", "Plains"
+  battlefield B: "Savannah Lions"
+  hand A: "Archaic's Agony"
+  library A: "Shock", "Lightning Bolt", "Opt", "Murder", 6 "Island"
+  turn 1 A: cast "Archaic's Agony" targeting "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert exile A count 4
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  illegal turn 5 A: cast "Shock" targeting player B
+  run_to turn 5 postcombat_main
+  assert life B 17
+}
+
+# --- Whiplash Wordsmith ---
+# "an opponent was dealt noncombat damage this turn": from any source, not
+# combat damage, not damage to you.
+scenario "Whiplash Wordsmith: combat damage doesn't count" {
+  battlefield A: "Whiplash Wordsmith", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert has not "Whiplash Wordsmith" flying
+}
+
+scenario "Whiplash Wordsmith: an opponent's own Shock at himself counts, at you doesn't" {
+  battlefield A: "Whiplash Wordsmith"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 begin_combat B: cast "Shock" targeting player B
+  run_to turn 2 begin_combat
+  assert has not "Whiplash Wordsmith" flying
+  run_to turn 2 postcombat_main
+  assert has "Whiplash Wordsmith" flying
+  assert has "Whiplash Wordsmith" haste
+  run_to turn 3 upkeep
+  assert has not "Whiplash Wordsmith" flying
+}
+
+scenario "Whiplash Wordsmith: damage to a creature doesn't count" {
+  battlefield A: "Whiplash Wordsmith", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has not "Whiplash Wordsmith" flying
+}
+
+# With haste it attacks the turn it is cast.
+scenario "Whiplash Wordsmith: the verse, then an attack in the air" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Whiplash Wordsmith"
+  turn 1 A: cast "Whiplash Wordsmith"
+  turn 1 A: wait
+  turn 1 A: cast "Vicious Verse" targeting player B
+  turn 1 A: attack "Whiplash Wordsmith"
+  illegal turn 1 B: block "Whiplash Wordsmith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# --- Earthen Ally ---
+# Ruling: "it can give it at most +5/+0 ... 'multicolor' and 'colorless' aren't
+# colors"; an opponent's Ally doesn't count, a changeling is an Ally.
+scenario "Earthen Ally: an opponent's Ally doesn't count" {
+  battlefield A: "Earthen Ally"
+  battlefield B: "Zulaport Cutthroat"
+  assert pt "Earthen Ally" 1 2
+}
+
+scenario "Earthen Ally: a two-colored Ally adds both colors, a changeling is an Ally" {
+  battlefield A: "Earthen Ally", "Bumi, Unleashed", "Changeling Outcast"
+  # green, red, black
+  assert pt "Earthen Ally" 3 2
+}
+
+scenario "Earthen Ally: earthbend 5" {
+  battlefield A: "Earthen Ally", "Plains", "Island", "Swamp", "Mountain", 3 "Forest"
+  turn 1 A: activate "Earthen Ally" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert pt "Island" 5 5
+  assert has "Island" haste
+  assert is "Island" land
+  assert is "Island" island
+}
+
+scenario "Earthen Ally: every one of the five colors is needed" {
+  battlefield A: "Earthen Ally", "Plains", "Island", "Swamp", 4 "Forest"
+  illegal turn 1 A: activate "Earthen Ally" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert is not "Island" creature
+}
+
+# Ruling: a Clone of it wasn't cast with X: it explores no times.
+scenario "Jadelight Spelunker: a Clone of it explores 0 times" {
+  battlefield A: 2 "Forest", 4 "Island", "Jadelight Spelunker"
+  hand A: "Clone"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Clone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Jadelight Spelunker"
+  assert library A count 2
+}
+
+scenario "Unyielding Gatekeeper: control changed before it resolves" {
+  battlefield A: 5 "Plains", "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand A: "Unyielding Gatekeeper"
+  hand B: "Word of Seizing"
+  turn 1 A: cast "Unyielding Gatekeeper" face_down
+  turn 3 precombat_main A: unmorph "Unyielding Gatekeeper"
+  turn 3 A: trigger "Unyielding Gatekeeper" targeting "Hill Giant"
+  turn 3 B: cast "Word of Seizing" targeting "Hill Giant" in response to trigger "Unyielding Gatekeeper"
+  run_to turn 3 begin_combat
+  # Ruling: "The player who controlled that permanent at the time it was
+  # exiled will create a Detective."
+  assert exile A contains "Hill Giant"
+  assert battlefield B contains "Detective"
+  assert battlefield A lacks "Detective"
+}
+
+scenario "Splash Lasher: offspring of a creature that lost the ability" {
+  battlefield A: 6 "Island", "Humility"
+  hand A: "Splash Lasher"
+  turn 1 A: cast "Splash Lasher" kicked
+  run_to turn 1 postcombat_main
+  # Ruling: "In the rare case where the creature doesn't have the offspring
+  # ability when it enters, the ability won't trigger even if you paid".
+  assert battlefield A contains 1 "Splash Lasher"
+}
+
+# A Clone copies the text "This creature enters prepared" and enters so itself.
+scenario "Whiplash Wordsmith: a Clone of it enters prepared" {
+  battlefield A: 4 "Island", "Swamp", "Whiplash Wordsmith"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Vicious Verse" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# Mirrorweave-like effects: becoming a copy doesn't prepare (ruling: "Being
+# prepared isn't a copiable value").
+scenario "Whiplash Wordsmith: becoming a copy of it isn't being prepared" {
+  battlefield A: 5 "Island", 2 "Plains", "Swamp", "Whiplash Wordsmith", "Grizzly Bears"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorweave" targeting "Whiplash Wordsmith"
+  illegal turn 1 postcombat_main A: cast "Vicious Verse" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+# Ruling: a countered prepare spell was cast, so the creature isn't prepared.
+scenario "Pyre Rhymer: Molten Tide countered, it stays unprepared" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Pyre Rhymer"
+  hand B: "Counterspell"
+  turn 1 A: cast "Pyre Rhymer"
+  turn 1 A: wait
+  turn 1 A: cast "Molten Tide"
+  turn 1 B: cast "Counterspell" targeting "Molten Tide" in response to "Molten Tide"
+  illegal turn 3 A: cast "Molten Tide"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Counterspell"
+  assert graveyard A count 0
+}
+
+# "whenever you tap a Mountain for mana": a nonbasic Mountain too: the two
+# Volcanic Islands left after the Tide make four mana for Hill Giant.
+scenario "Pyre Rhymer: Molten Tide counts a Volcanic Island" {
+  battlefield A: 3 "Volcanic Island"
+  hand A: "Pyre Rhymer", "Hill Giant"
+  turn 1 A: cast "Pyre Rhymer"
+  turn 3 A: cast "Molten Tide"
+  turn 3 A: wait
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+# Ruling: earthbend's target gone: "If the spell or ability didn't have other
+# targets, it won't resolve."
+scenario "Bumi: the target land bounced in response" {
+  battlefield A: 5 "Forest", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Bumi, Unleashed"
+  hand B: "Boomerang"
+  turn 1 A: cast "Bumi, Unleashed"
+  turn 1 A: trigger "Bumi, Unleashed" targeting "Mountain"
+  turn 1 B: cast "Boomerang" targeting "Mountain" in response to trigger "Bumi, Unleashed"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+  assert pt "Bumi, Unleashed" 5 4
+}
+
+scenario "The Grim Captain: menace, trample, lifelink, hexproof" {
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain // The Grim Captain"
+  battlefield B: 3 "Swamp", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand B: "Murder"
+  graveyard A: "Scytheclaw Raptor", "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  illegal turn 2 B: cast "Murder" targeting "The Grim Captain"
+  turn 3 A: attack "The Grim Captain"
+  turn 3 A: decline "The Grim Captain"
+  turn 3 B: choose "Serra Angel"
+  turn 3 B: block "The Grim Captain" with "Grizzly Bears"
+  turn 3 B: block "The Grim Captain" with "Hill Giant"
+  turn 3 combat_damage A: assign "The Grim Captain" to "Grizzly Bears" 2, "Hill Giant" 3, player B 2
+  run_to turn 3 end
+  assert graveyard B contains "Serra Angel"
+  assert life A 27
+  assert life B 18
+}
