@@ -642,6 +642,8 @@ impl GameState {
         };
         self.objects[card].alt = AltCast::None;
         if !self.offer_exile_cast(card, alt) && kind == crate::card::ExileCast::Madness {
+            // Marks the move for `madness_uncast` (CR 400.7k).
+            self.objects[card].alt = AltCast::Madness;
             self.move_object(card, Zone::Graveyard, true);
         }
     }

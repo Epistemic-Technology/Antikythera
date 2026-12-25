@@ -12293,6 +12293,7 @@ impl GameState {
                 if let Some(id) = ctx
                     .trigger_obj
                     .and_then(|o| self.lki.get(&o)?.moved_to)
+                    .map(|id| self.madness_uncast(id).unwrap_or(id))
                     .filter(|id| self.objects.contains_key(*id))
                 {
                     out.push(Target::Object(id));
@@ -16826,6 +16827,21 @@ impl GameState {
             self.end_simultaneous_damage(began);
             self.damage_run = false;
         }
+    }
+
+    /// CR 400.7k: where `exiled`, a card discarded into exile with madness,
+    /// went as its madness trigger resolved and it wasn't cast. `None` for
+    /// any other object.
+    fn madness_uncast(&self, exiled: ObjId) -> Option<ObjId> {
+        let l = self
+            .lki
+            .get(&exiled)
+            .filter(|l| l.object.zone == Zone::Exile && l.object.alt == AltCast::Madness)?;
+        l.moved_to.filter(|id| {
+            self.objects
+                .get(*id)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+        })
     }
 
     /// Whether the resolving spell or ability itself moved an object to

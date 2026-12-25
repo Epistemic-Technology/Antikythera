@@ -1,0 +1,35 @@
+# CR 400.7k: the madness trigger resolved first and the card, not cast, went to
+# the graveyard, where "the discarded card" is still found.
+scenario "Pitchstone Wall returns a madness card not cast" {
+  battlefield A: "Pitchstone Wall", 2 "Mountain"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  library A: 6 "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  turn 1 A: trigger "Pitchstone Wall"
+  turn 1 A: accept "Pitchstone Wall"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Pitchstone Wall"
+  assert hand A contains "Fiery Temper"
+}
+
+scenario "Bag of Holding exiles a madness card not cast" {
+  battlefield A: "Bag of Holding", 2 "Mountain"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  library A: 6 "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  run_to turn 1 begin_combat
+  assert exile A contains "Fiery Temper"
+}
+
+# Cast, it is another object; back in the graveyard it isn't found.
+scenario "Pitchstone Wall doesn't find a madness card that was cast" {
+  battlefield A: "Pitchstone Wall", 3 "Mountain"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  library A: 6 "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  turn 1 A: accept "Pitchstone Wall"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains "Fiery Temper"
+}
