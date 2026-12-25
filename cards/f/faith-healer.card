@@ -1,0 +1,7 @@
+card "Faith Healer" {
+  oracle_id c657e110-c204-48df-a396-9822ac48798d
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated sacrifice an enchantment: you gain count equal mana value of the sacrificed enchantment life
+}

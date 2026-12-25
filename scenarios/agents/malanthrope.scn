@@ -1,0 +1,12 @@
+scenario "counters for each creature card exiled" {
+  battlefield A: "Forest", "Island", "Island"
+  hand A: "Malanthrope"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Malanthrope"
+  turn 1 A: trigger "Malanthrope" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  assert graveyard B lacks "Grizzly Bears"
+  assert counters "Malanthrope" +1/+1 2
+  assert pt "Malanthrope" 4 4
+}

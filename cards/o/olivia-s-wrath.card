@@ -1,0 +1,6 @@
+card "Olivia's Wrath" {
+  oracle_id 9aebd891-c8c5-4309-a07b-6cab1b204172
+  cost {4}{B}
+  type Sorcery
+  spell: each single non-Vampire creature gets -1/-1 count where Vampire you control
+}

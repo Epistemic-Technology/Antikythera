@@ -1,0 +1,8 @@
+token "6/6 black and red Dragon creature with flying, menace, and artifact theft" {
+  name "Dragon"
+  type Creature — Dragon
+  pt 6/6
+  color black red
+  keywords flying, menace
+  triggered whenever this deals combat damage to a player: gain control of target artifact that player controls indefinitely
+}

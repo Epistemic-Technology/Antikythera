@@ -1,0 +1,9 @@
+scenario "Sphere Grid counters a creature that connects and gives it keywords" {
+  battlefield A: "Sphere Grid", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert power "Grizzly Bears" 3
+  assert has "Grizzly Bears" trample
+  assert has "Grizzly Bears" reach
+}

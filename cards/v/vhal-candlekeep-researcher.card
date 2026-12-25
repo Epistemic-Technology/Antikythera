@@ -1,0 +1,10 @@
+card "Vhal, Candlekeep Researcher" {
+  oracle_id 7253e7d1-b1df-4637-bf64-850be7fa5188
+  cost {3}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  short_name "Vhal"
+  keywords vigilance
+  activated {T}: add {C} count equal toughness not to cast spells from hand
+  keywords choose a background
+}

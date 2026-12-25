@@ -1,0 +1,6 @@
+card "Dominate" {
+  oracle_id 77db8db4-9fe4-478e-b919-5348b0b87b0d
+  cost {X}{1}{U}{U}
+  type Instant
+  spell: gain control of target creature with mana value X or less indefinitely
+}

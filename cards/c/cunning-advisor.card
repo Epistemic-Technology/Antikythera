@@ -1,0 +1,7 @@
+card "Cunning Advisor" {
+  oracle_id b80b6dd3-320b-4304-8073-f74c54e9a8fe
+  cost {3}{B}
+  type Creature — Human Advisor
+  pt 1/1
+  activated {T}, during your turn before attackers: target opponent discards 1 card
+}

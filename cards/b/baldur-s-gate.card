@@ -1,0 +1,6 @@
+card "Baldur's Gate" {
+  oracle_id da307ea2-4df7-4d6b-be0f-9dc6ac93db61
+  type Legendary Land — Gate
+  mana {C}
+  activated {2}, {T}: add any count where other Gate you control
+}

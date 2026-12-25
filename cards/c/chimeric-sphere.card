@@ -1,0 +1,7 @@
+card "Chimeric Sphere" {
+  oracle_id b4aae26a-44a4-4ef0-9a1d-14a07a0865a3
+  cost {3}
+  type Artifact
+  activated {2}: until end of turn, this becomes a 2/1 Construct artifact creature with flying
+  activated {2}: until end of turn, this becomes a 3/2 Construct artifact creature and loses flying
+}

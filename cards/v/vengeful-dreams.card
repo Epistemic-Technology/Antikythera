@@ -1,0 +1,7 @@
+card "Vengeful Dreams" {
+  oracle_id 55d01851-2669-4552-b580-088e445ac30c
+  cost {W}{W}
+  type Instant
+  additional cost discard X cards
+  spell: exile X target attacking creature
+}

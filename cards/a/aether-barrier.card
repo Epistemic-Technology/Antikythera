@@ -1,0 +1,6 @@
+card "Aether Barrier" {
+  oracle_id 0fe602b7-9f88-4d3d-af24-7790df867ed5
+  cost {2}{U}
+  type Enchantment
+  triggered whenever a player casts creature spell: that player sacrifices 1 permanent unless they pay {1}
+}

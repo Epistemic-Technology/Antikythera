@@ -1,0 +1,8 @@
+card "Myojin of Blooming Dawn" {
+  oracle_id bfb75b28-0e51-4829-b104-f1679e63c126
+  cost {5}{W}{W}{W}
+  type Legendary Creature — Spirit
+  pt 4/6
+  enters with 1 indestructible counter if cast from hand
+  activated remove 1 indestructible counters from this: create count each permanent you control "1/1 colorless Spirit creature"
+}

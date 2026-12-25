@@ -1,0 +1,7 @@
+card "Water Whip" {
+  oracle_id 2015f455-988e-444c-93df-23fab179ef87
+  cost {U}{U}
+  type Sorcery — Lesson
+  additional cost waterbend {5}
+  spell: return up to 2 target creatures to hand; draw 2 cards
+}

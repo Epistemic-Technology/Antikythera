@@ -552,6 +552,8 @@ pub enum StaticCondition {
     During(TurnTime),
     /// "you're the monarch" (CR 725).
     Monarch,
+    /// "you have the initiative" (CR 726.1).
+    Initiative,
     /// "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
     /// "you've completed Tomb of Annihilation" (Acererak the Archlich, CR

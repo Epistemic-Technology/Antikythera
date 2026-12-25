@@ -1,0 +1,12 @@
+card "Avengers Quinjet" {
+  oracle_id 905e4bd1-f5f2-4691-b13f-ce2628d26a38
+  cost {5}
+  type Artifact — Vehicle
+  pt 4/4
+  keywords flying
+  triggered whenever this enters or attacks: choose one {
+    mode: you may put Hero creature card from hand onto battlefield
+    mode: return target Hero creature card from your graveyard to hand
+  }
+  crew 3
+}

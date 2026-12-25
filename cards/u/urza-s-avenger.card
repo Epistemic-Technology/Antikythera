@@ -1,0 +1,7 @@
+card "Urza's Avenger" {
+  oracle_id 1cfeb5c4-a2d0-4872-a907-a6d484be85a5
+  cost {6}
+  type Artifact Creature — Shapeshifter
+  pt 4/4
+  activated {0}: this gets -1/-1 and gains choice of banding or flying or first strike or trample until end of turn
+}

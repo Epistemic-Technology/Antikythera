@@ -1,0 +1,8 @@
+card "Daredevil's Billy Club" {
+  oracle_id 654db13d-c7e4-4ee0-a87a-3635467f2f19
+  cost {1}{R}
+  type Artifact — Equipment
+  triggered when this enters: deal 2 damage to any target and deal 1 damage to you
+  static enchanted: +1/+0, has menace
+  equip {2}
+}

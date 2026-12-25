@@ -1,0 +1,6 @@
+card "Opposition" {
+  oracle_id bf0b252d-1295-44e4-bac3-113b5732a2a9
+  cost {2}{U}{U}
+  type Enchantment
+  activated tap untapped creature you control: tap target artifact, creature, or land
+}

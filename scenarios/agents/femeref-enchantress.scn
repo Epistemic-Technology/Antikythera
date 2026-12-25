@@ -1,0 +1,8 @@
+scenario "enchantress draws when an aura goes to graveyard" {
+  battlefield A: "Femeref Enchantress", "Grizzly Bears", "Pacifism" on "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+  assert hand A count 1
+}

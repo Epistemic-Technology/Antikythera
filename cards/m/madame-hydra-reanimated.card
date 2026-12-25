@@ -1,0 +1,9 @@
+card "Madame Hydra, Reanimated" {
+  oracle_id 7274f6ed-310d-4b65-8083-eedb8e885a33
+  cost {3}{B}
+  type Legendary Creature — Human Horror Villain
+  pt 2/2
+  keywords menace
+  static this: +1/+1 count each graveyard creature
+  triggered whenever this enters or attacks: mill 2 cards
+}

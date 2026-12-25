@@ -1,0 +1,9 @@
+card "Krav, the Unredeemed" {
+  oracle_id 316d49a0-620b-4942-a5e8-04cff15e6c01
+  cost {4}{B}
+  type Legendary Creature — Demon
+  pt 3/3
+  short_name "Krav"
+  partner with "Regna, the Redeemer"
+  activated {B}, sacrifice X creature: target player draws X cards and gains X life; put X +1/+1 counters on this
+}

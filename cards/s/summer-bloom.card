@@ -1,0 +1,6 @@
+card "Summer Bloom" {
+  oracle_id e5df4597-1647-4ac2-bdb3-a517598d1431
+  cost {1}{G}
+  type Sorcery
+  spell: play 3 additional land this turn
+}

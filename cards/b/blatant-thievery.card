@@ -1,0 +1,6 @@
+card "Blatant Thievery" {
+  oracle_id 8bb51dd2-cc62-48ea-ae8e-52351073a8c9
+  cost {4}{U}{U}{U}
+  type Sorcery
+  spell: for each opponent, gain control of target permanent that opponent controls indefinitely
+}

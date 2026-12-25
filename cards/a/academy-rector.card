@@ -1,0 +1,7 @@
+card "Academy Rector" {
+  oracle_id e3c85068-b4b6-40b9-a16c-5c3b2d059ec4
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 1/2
+  triggered when this dies: you may exile this; if you do, search enchantment card to battlefield that card
+}

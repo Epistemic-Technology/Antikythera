@@ -1,0 +1,8 @@
+card "Decree of Savagery" {
+  oracle_id 96a6a8d4-6077-470f-984e-b576a24557a2
+  cost {7}{G}{G}
+  type Instant
+  spell: put 4 +1/+1 counters on each creature you control
+  cycling {4}{G}{G}
+  triggered when you cycle this: you may put 4 +1/+1 counters on target creature
+}

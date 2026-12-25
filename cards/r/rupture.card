@@ -1,0 +1,6 @@
+card "Rupture" {
+  oracle_id d2179a54-4b45-4b67-a31c-aa1a7bcfda2c
+  cost {2}{R}
+  type Sorcery
+  spell: sacrifice 1 creature chosen; this deals damage equal power of that sacrificed creature to each creature without flying and each player
+}

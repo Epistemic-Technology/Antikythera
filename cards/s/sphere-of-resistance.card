@@ -1,0 +1,6 @@
+card "Sphere of Resistance" {
+  oracle_id 09c96077-3804-4f12-a613-5bebc5e0413f
+  cost {2}
+  type Artifact
+  spells cost {1} more
+}

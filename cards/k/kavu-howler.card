@@ -1,0 +1,7 @@
+card "Kavu Howler" {
+  oracle_id 635c0a7d-d832-4c10-a5f0-9cde19152cbb
+  cost {4}{G}{G}
+  type Creature — Kavu
+  pt 4/5
+  triggered when this enters: dig 4 reveal take all Kavu card rest bottom
+}

@@ -1,0 +1,11 @@
+card "Phantom Centaur" {
+  oracle_id 9bb8c54b-1228-4b7c-8651-52cb5b0f6e72
+  cost {2}{G}{G}
+  type Creature — Centaur Spirit
+  pt 2/0
+  keywords protection from black
+  enters with 3 +1/+1 counters
+  replace damage to this: prevent {
+    remove 1 +1/+1 counter from this
+  }
+}

@@ -1,0 +1,8 @@
+card "Raven Guild Master" {
+  oracle_id 1dfaa773-7cd5-4489-9790-661cef4ed6f3
+  cost {1}{U}{U}
+  type Creature — Human Wizard Mutant
+  pt 1/1
+  triggered whenever this deals combat damage to a player: that player exiles top 10 cards
+  morph {2}{U}{U}
+}

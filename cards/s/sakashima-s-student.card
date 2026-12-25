@@ -1,0 +1,12 @@
+card "Sakashima's Student" {
+  oracle_id afcc68e2-3634-43ce-ae99-dd2ec735d146
+  cost {2}{U}{U}
+  type Creature — Human Ninja
+  pt 0/0
+  ninjutsu {1}{U}
+  enters as copy of creature
+  except {
+    creature types
+    subtypes Ninja
+  }
+}

@@ -1,0 +1,38 @@
+# Converted from XMage's cards/single/uds/OpalescenceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OpalescenceTest.testOpalescenceApplies" {
+  # from cards/single/uds/OpalescenceTest.java
+  battlefield A: "Dockside Chef"
+  battlefield A: "Alms"
+  battlefield A: "Opalescence"
+  battlefield B: "Amok"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
+  assert pt any A "Dockside Chef" 1 1
+  assert is any "Alms" creature
+  assert pt any A "Alms" 1 1
+  assert is any "Amok" creature
+  assert pt any B "Amok" 2 2
+}
+
+scenario "OpalescenceTest.testOpalescenceEffectEnds" {
+  # from cards/single/uds/OpalescenceTest.java
+  battlefield A: "Dockside Chef"
+  battlefield A: "Alms"
+  hand A: "Opalescence"
+  hand A: "Vindicate"
+  battlefield A: 7 "Scrubland"
+  battlefield B: "Amok"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Opalescence" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Vindicate" any_cost targeting any "Opalescence"
+  run_through turn 1 end
+  assert is any "Dockside Chef" creature
+  assert pt any A "Dockside Chef" 1 2
+  assert is not any "Alms" creature
+  assert is not any "Amok" creature
+}

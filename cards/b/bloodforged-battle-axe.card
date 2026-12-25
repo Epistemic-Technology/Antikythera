@@ -1,0 +1,8 @@
+card "Bloodforged Battle-Axe" {
+  oracle_id 81a7f559-5edd-47ec-91f7-51e5ee998ed0
+  cost {1}
+  type Artifact — Equipment
+  static enchanted: +2/+0
+  triggered whenever equipped creature deals combat damage to a player: create token copy of this
+  equip {2}
+}

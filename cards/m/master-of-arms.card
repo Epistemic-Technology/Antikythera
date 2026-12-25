@@ -1,0 +1,8 @@
+card "Master of Arms" {
+  oracle_id 37e90cab-d904-4387-9d18-62f125c38c46
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords first strike
+  activated {1}{W}: tap target creature blocking this
+}

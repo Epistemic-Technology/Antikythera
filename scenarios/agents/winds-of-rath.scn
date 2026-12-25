@@ -1,0 +1,10 @@
+scenario "Winds of Rath spares enchanted creatures" {
+  battlefield A: 5 "Plains", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Hill Giant"
+  battlefield B: "Typhoid Rats"
+  hand A: "Winds of Rath"
+  turn 1 A: cast "Winds of Rath"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Typhoid Rats"
+}

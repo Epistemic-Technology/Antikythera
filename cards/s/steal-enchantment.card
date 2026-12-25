@@ -1,0 +1,7 @@
+card "Steal Enchantment" {
+  oracle_id 567a3fa7-5ca9-4812-b81d-4953c401c83d
+  cost {U}{U}
+  type Enchantment — Aura
+  enchant enchantment
+  static enchanted: control
+}

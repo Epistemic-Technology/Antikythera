@@ -1,0 +1,7 @@
+scenario "Dáin's attack trigger deals damage equal to Dwarves" {
+  battlefield A: "Dáin of the Ancient Halls"
+  turn 1 A: attack "Dáin of the Ancient Halls"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert untapped "Dáin of the Ancient Halls"
+}

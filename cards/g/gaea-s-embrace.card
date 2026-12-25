@@ -1,0 +1,8 @@
+card "Gaea's Embrace" {
+  oracle_id b44e3f2e-3185-40d5-b50c-d3a1e473120c
+  cost {2}{G}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +3/+3, has trample
+  activated {G}: regenerate enchanted creature
+}

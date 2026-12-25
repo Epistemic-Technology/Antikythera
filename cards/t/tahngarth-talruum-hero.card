@@ -1,0 +1,8 @@
+card "Tahngarth, Talruum Hero" {
+  oracle_id c5b4131e-13aa-4a22-b8f5-e5f9d366cb4f
+  cost {3}{R}{R}
+  type Legendary Creature — Minotaur Warrior
+  pt 4/4
+  keywords vigilance
+  activated {1}{R}, {T}: this bites target creature; that creature bites this
+}

@@ -10006,6 +10006,7 @@ impl GameState {
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
+            C::Initiative => self.desig.initiative == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
             C::CompletedDungeonNamed(i) => self.desig.completed_names(you) & (1 << (i & 7)) != 0,
             C::RingTempted(n) => self.desig.tempted(you) >= *n,

@@ -1,0 +1,8 @@
+card "Infected Vermin" {
+  oracle_id 448396b8-b691-457a-8569-1282c3fca65a
+  cost {2}{B}
+  type Creature — Rat
+  pt 1/1
+  activated {2}{B}: deal 1 damage to each creature and each player
+  label "Threshold" activated {3}{B}, if 7 cards in your graveyard: deal 3 damage to each creature and each player
+}

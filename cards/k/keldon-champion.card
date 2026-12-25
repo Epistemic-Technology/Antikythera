@@ -1,0 +1,9 @@
+card "Keldon Champion" {
+  oracle_id 1600b361-9298-49f0-8925-4c1aad363e1b
+  cost {2}{R}{R}
+  type Creature — Human Barbarian
+  pt 3/2
+  keywords haste
+  echo {2}{R}{R}
+  triggered when this enters: deal 3 damage to target player or planeswalker
+}

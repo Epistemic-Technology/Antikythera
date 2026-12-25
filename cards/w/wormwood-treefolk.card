@@ -1,0 +1,8 @@
+card "Wormwood Treefolk" {
+  oracle_id 2a014ef1-0450-4485-8a8c-8210a985be4c
+  cost {3}{G}{G}
+  type Creature — Treefolk
+  pt 4/4
+  activated {G}{G}: this gains forestwalk and deal 2 damage to you
+  activated {B}{B}: this gains swampwalk and deal 2 damage to you
+}

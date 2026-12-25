@@ -1,0 +1,13 @@
+scenario "the flesh is weak: countered creatures become artifacts, nonartifacts shrink" {
+  battlefield A: "Grizzly Bears", 3 "Plains", "Island", "Swamp"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  hand A: "The Flesh Is Weak"
+  start turn 3 A precombat_main
+  turn 3 A: cast "The Flesh Is Weak"
+  run_to turn 3 end
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert power "Hill Giant" 2
+  assert graveyard B contains "Llanowar Elves"
+}

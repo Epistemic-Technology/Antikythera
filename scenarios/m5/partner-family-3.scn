@@ -1,0 +1,151 @@
+# Cards with a partner ability (CR 702.124) that needed a new form.
+
+# CR 702.124n: "partner" is partner, "partner—[text]" and "partner with".
+scenario "your team controls: outside a team game, what you control" {
+  battlefield A: "Sylvia Brightspear", "Khorvath Brightflame"
+  battlefield B: "Shivan Dragon", "Knight Exemplar"
+  assert has "Khorvath Brightflame" double_strike
+  assert has "Sylvia Brightspear" flying
+  assert has "Sylvia Brightspear" haste
+  assert has not "Shivan Dragon" double_strike
+  assert has not "Knight Exemplar" flying
+}
+
+scenario "Pir: one more of each counter put on a permanent of yours, not an opponent's" {
+  battlefield A: "Pir, Imaginative Rascal", "Toothy, Imaginary Friend", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert counters "Toothy, Imaginary Friend" +1/+1 4
+}
+
+scenario "Regna: two Warriors if you gained life this turn" {
+  battlefield A: "Regna, the Redeemer", "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Warrior"
+}
+
+scenario "Regna: an opponent's life gain is not your team's" {
+  battlefield A: "Regna, the Redeemer"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  turn 1 B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+# CR 705.2: whoever wins it.
+scenario "Zndrsplt and Okaun: each flip won draws a card and doubles" {
+  battlefield A: "Zndrsplt, Eye of Wisdom", "Okaun, Eye of Chaos"
+  seed 1
+  run_to turn 1 declare_attackers
+  assert pt "Okaun, Eye of Chaos" 48 48
+  assert hand A count 4
+}
+
+scenario "Krark: the flip copies or returns the spell" {
+  battlefield A: "Krark, the Thumbless", "Mountain"
+  hand A: "Shock"
+  seed 1
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "Soulblade Corrupter: an attacker with a counter gains deathtouch" {
+  battlefield A: "Soulblade Corrupter", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 combat_damage
+  assert has "Grizzly Bears" deathtouch
+  assert has not "Hill Giant" deathtouch
+}
+
+scenario "Impetuous Protege: the greatest power among the opponent's tapped creatures" {
+  battlefield A: "Impetuous Protege", "Craw Wurm" tapped
+  battlefield B: "Hill Giant" tapped, "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Impetuous Protege"
+  run_to turn 1 combat_damage
+  assert pt "Impetuous Protege" 3 4
+}
+
+scenario "Owen Grady: one of four counters on a Dinosaur" {
+  battlefield A: "Owen Grady, Raptor Trainer", "Colossal Dreadmaw"
+  turn 1 A: activate "Owen Grady, Raptor Trainer" targeting "Colossal Dreadmaw"
+  turn 1 A: choose "mode 2"
+  run_to turn 1 end
+  assert has "Colossal Dreadmaw" menace
+}
+
+scenario "Thrasios: a land onto the battlefield tapped, anything else is a draw" {
+  battlefield A: "Thrasios, Triton Hero", 8 "Island"
+  library A: "Forest", "Shock", "Plains"
+  turn 1 A: activate "Thrasios, Triton Hero"
+  turn 1 A: wait
+  turn 1 A: activate "Thrasios, Triton Hero"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert hand A contains "Shock"
+}
+
+scenario "Vhal: mana for its toughness, not for spells from hand" {
+  battlefield A: "Vhal, Candlekeep Researcher"
+  hand A: "Howling Mine"
+  illegal turn 1 A: cast "Howling Mine"
+  run_to turn 1 end
+  assert untapped "Vhal, Candlekeep Researcher"
+}
+
+# CR 726: the initiative.
+scenario "Imoen: nothing without the initiative" {
+  battlefield A: "Imoen, Mystic Trickster"
+  run_to turn 1 cleanup
+  assert hand A count 0
+}
+
+scenario "Imoen: a card with the initiative" {
+  battlefield A: "Imoen, Mystic Trickster", 4 "Island"
+  hand A: "Aarakocra Sneak"
+  library A: 5 "Forest"
+  turn 1 A: cast "Aarakocra Sneak"
+  run_to turn 1 cleanup
+  assert hand A count 2
+}
+
+scenario "Rasaad: with the initiative, attacking doubles toughness only" {
+  battlefield A: "Rasaad yn Bashir", "Hill Giant", 4 "Island"
+  hand A: "Aarakocra Sneak"
+  library A: 5 "Forest"
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: attack "Rasaad yn Bashir"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 6
+  assert life B 14
+}
+
+scenario "Rasaad: without the initiative, toughness as it is" {
+  battlefield A: "Rasaad yn Bashir"
+  turn 1 A: attack "Rasaad yn Bashir"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 903.3: the game has no commanders, so these lines say nothing in it.
+scenario "commander color, can be your commander: colorless outside Commander" {
+  battlefield A: "Faceless One", "The Prismatic Piper", "Clara Oswald"
+  assert is not "Faceless One" white
+  assert is not "The Prismatic Piper" green
+  assert is "Clara Oswald" legendary
+}
+
+scenario "Anara and Esior: no commanders to protect or tax for" {
+  battlefield A: "Anara, Wolvid Familiar", "Esior, Wardwing Familiar"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Esior, Wardwing Familiar"
+  run_to turn 1 end
+  assert has not "Anara, Wolvid Familiar" indestructible
+  assert counters "Esior, Wardwing Familiar" +1/+1 0
+}

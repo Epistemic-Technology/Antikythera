@@ -1,0 +1,15 @@
+scenario "Loamcrafter Faun returns as many nonland permanent cards as lands discarded" {
+  battlefield A: 3 "Forest"
+  hand A: "Loamcrafter Faun", "Mountain", "Island"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Loamcrafter Faun"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Island"
+  turn 1 A: trigger "Loamcrafter Faun" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Island"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+}

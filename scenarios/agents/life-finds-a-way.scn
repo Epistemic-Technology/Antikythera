@@ -1,0 +1,16 @@
+scenario "a big nontoken creature entering populates" {
+  battlefield A: "Life Finds a Way", "Soldier", 4 "Plains", "Forest"
+  hand A: "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Serra Angel"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Soldier"
+}
+scenario "a small one does not" {
+  battlefield A: "Life Finds a Way", "Soldier", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Soldier"
+}

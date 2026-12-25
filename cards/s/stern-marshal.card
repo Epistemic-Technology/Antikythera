@@ -1,0 +1,7 @@
+card "Stern Marshal" {
+  oracle_id 00602959-e9a1-4706-a1cb-70156a6fc713
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  activated {T}, during your turn before attackers: target creature gets +2/+2 until end of turn
+}

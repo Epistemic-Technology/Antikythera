@@ -1,0 +1,6 @@
+card "Prismatic Boon" {
+  oracle_id aee5dda1-2181-40d5-9846-85d154e1d5da
+  cost {X}{W}{U}
+  type Instant
+  spell: choose color; X target creatures gain protection from chosen color until end of turn
+}

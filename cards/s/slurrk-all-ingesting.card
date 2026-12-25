@@ -1,0 +1,10 @@
+card "Slurrk, All-Ingesting" {
+  oracle_id a0892be5-3272-431e-bbed-fc6520b259a7
+  cost {5}{G}
+  type Legendary Creature — Ooze
+  pt 0/0
+  short_name "Slurrk"
+  enters with 5 +1/+1 counters
+  triggered whenever this or creature you control dies if it had +1/+1 counter: put 1 +1/+1 counter on each thatare creature you control with +1/+1 counter
+  keywords partner
+}

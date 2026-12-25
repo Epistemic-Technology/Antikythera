@@ -1,0 +1,11 @@
+scenario "Sydri animates an artifact and gives deathtouch lifelink" {
+  battlefield A: "Sydri, Galvanic Genius", "Mind Stone", "Island", "Plains", "Swamp"
+  turn 1 A: activate "Sydri, Galvanic Genius" ability 1 targeting "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate "Sydri, Galvanic Genius" ability 2 targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" creature
+  assert pt "Mind Stone" 2 2
+  assert has "Mind Stone" deathtouch
+  assert has "Mind Stone" lifelink
+}

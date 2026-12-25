@@ -1,0 +1,6 @@
+card "Starlight" {
+  oracle_id 6237896e-f033-41b2-9943-670f1becb582
+  cost {1}{W}
+  type Sorcery
+  spell: you gain count each 3 black creature target opponent controls life
+}

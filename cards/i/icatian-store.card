@@ -1,0 +1,8 @@
+card "Icatian Store" {
+  oracle_id 87a0e0b9-6c2d-47a4-a3ed-7e0ae62fbffc
+  type Land
+  enters tapped
+  keyword may choose not to untap
+  triggered at beginning of your upkeep step if this is tapped: put 1 storage counter on this
+  activated {T}, remove any number storage counters from this: add {W} count each storage counters removed this way
+}

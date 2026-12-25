@@ -1,0 +1,8 @@
+card "Aven Archer" {
+  oracle_id 914ce8f6-5e92-436d-8541-1c72da8577dc
+  cost {3}{W}{W}
+  type Creature — Bird Soldier Archer
+  pt 2/2
+  keywords flying
+  activated {2}{W}, {T}: deal 2 damage to target attacking or blocking creature
+}

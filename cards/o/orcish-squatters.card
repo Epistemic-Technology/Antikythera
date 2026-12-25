@@ -1,0 +1,7 @@
+card "Orcish Squatters" {
+  oracle_id ce936736-915f-44bb-a709-b3bdcf90a3be
+  cost {4}{R}
+  type Creature — Orc
+  pt 2/3
+  triggered whenever this attacks and isn't blocked: you may gain control of target land defending player controls for as long as you control this; if you do, this creature assigns no combat damage this turn
+}

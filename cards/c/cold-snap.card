@@ -1,0 +1,7 @@
+card "Cold Snap" {
+  oracle_id 3dcbcf5e-bdbe-46b3-881e-5ac4030c6e38
+  cost {2}{W}
+  type Enchantment
+  cumulative upkeep {2}
+  triggered at beginning of each player's upkeep: this deals count equal snow land they control damage to that player
+}

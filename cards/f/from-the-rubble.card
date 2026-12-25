@@ -1,0 +1,7 @@
+card "From the Rubble" {
+  oracle_id 76d07c99-8c6b-4c2c-a0f6-47541999015b
+  cost {4}{W}{W}
+  type Enchantment
+  as this enters choose creature type
+  triggered at beginning of your end step: return target creature of chosen type card from your graveyard to battlefield with 1 finality counter
+}

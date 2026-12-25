@@ -1,0 +1,6 @@
+card "Monkey Cage" {
+  oracle_id 33a11c01-89a6-446b-84da-e48fd1f27446
+  cost {5}
+  type Artifact
+  triggered when a creature enters: sacrifice this and create count where mana value of that creature "2/2 green Monkey creature"
+}

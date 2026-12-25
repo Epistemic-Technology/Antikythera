@@ -1,0 +1,7 @@
+card "Tracker" {
+  oracle_id 86260d53-a68e-43cb-88ba-6a97c0b2f4f4
+  cost {2}{G}
+  type Creature — Human
+  pt 2/2
+  activated {G}{G}, {T}: this bites target creature; that creature bites this
+}

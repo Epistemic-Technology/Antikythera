@@ -1,0 +1,6 @@
+card "Foster" {
+  oracle_id fb431500-152c-4524-b76b-de62922ff57f
+  cost {2}{G}{G}
+  type Enchantment
+  triggered whenever creature you control dies: you may pay {1}; if you do, reveal until creature card; put that card into hand and the rest into graveyard
+}

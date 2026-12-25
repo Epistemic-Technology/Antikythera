@@ -1,0 +1,7 @@
+scenario "untaps the five lands that paid for it" {
+  battlefield A: 5 "Island"
+  hand A: "Peregrine Drake"
+  turn 1 A: cast "Peregrine Drake"
+  run_to turn 1 begin_combat
+  assert untapped_count "Island" 5
+}

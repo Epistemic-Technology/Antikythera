@@ -1,0 +1,8 @@
+card "Master of the Veil" {
+  oracle_id ee9104d5-3583-4549-8dd0-5b69274f4b4f
+  cost {2}{U}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  morph {2}{U}
+  triggered when this is turned face up: you may turn face down target creature with morph
+}

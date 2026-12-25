@@ -1,0 +1,8 @@
+card "Order of Sacred Dusk" {
+  oracle_id 0cb41c3f-5e6a-4c63-80b5-c9ab84b4e4bf
+  cost {6}{W}{B}
+  type Creature — Vampire Knight
+  pt 5/5
+  keywords convoke, flying, lifelink, haste, exalted
+  static other Vampire you control: has exalted
+}

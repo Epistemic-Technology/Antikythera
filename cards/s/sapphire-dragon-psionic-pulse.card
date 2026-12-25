@@ -1,0 +1,14 @@
+card "Sapphire Dragon // Psionic Pulse" {
+  oracle_id 53015c41-af2d-43e2-a690-d8877537b8dd
+  layout adventure
+  cost {5}{U}{U}
+  type Creature — Dragon
+  pt 5/6
+  keywords flying
+  triggered whenever this attacks or blocks: scry 2
+  face "Psionic Pulse" {
+    cost {2}{U}
+    type Instant — Adventure
+    spell: counter target noncreature spell
+  }
+}

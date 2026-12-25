@@ -1,0 +1,6 @@
+card "Morningtide" {
+  oracle_id a8432372-672b-4bf7-9000-17e43356f149
+  cost {1}{W}
+  type Sorcery
+  spell: exile all graveyards
+}

@@ -1,0 +1,6 @@
+card "Rewards of Diversity" {
+  oracle_id 064c5a14-c2f2-4b7a-8e0b-01b9995e8f89
+  cost {2}{W}
+  type Enchantment
+  triggered whenever an opponent casts multicolored spell: you gains 4 life
+}

@@ -1,0 +1,7 @@
+card "Metathran Elite" {
+  oracle_id c8a1b3dd-bc36-4d97-8f93-1151446f04e2
+  cost {1}{U}{U}
+  type Creature — Metathran Soldier
+  pt 2/3
+  static this: has can't be blocked as long as enchanted
+}

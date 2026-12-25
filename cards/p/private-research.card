@@ -1,0 +1,8 @@
+card "Private Research" {
+  oracle_id e8578152-ee97-4471-bf32-77abe5ab80f1
+  cost {U}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of your upkeep step: you may put 1 page counter on this
+  triggered when enchanted creature dies: draw count each page counters on this cards
+}

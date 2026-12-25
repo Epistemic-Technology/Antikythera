@@ -1,0 +1,7 @@
+card "Breaching Leviathan" {
+  oracle_id 7d249b16-33ef-463e-9e5d-0b84d434f093
+  cost {7}{U}{U}
+  type Creature — Leviathan
+  pt 9/9
+  triggered when this enters if cast from hand: tap all nonblue creature; those creatures doesn't untap next untap steps
+}

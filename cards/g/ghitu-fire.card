@@ -1,0 +1,7 @@
+card "Ghitu Fire" {
+  oracle_id c15ae9d8-b423-4628-ad88-3f44515e0c77
+  cost {X}{R}
+  type Sorcery
+  flash if pay {2} more
+  spell: deal X damage to any target
+}

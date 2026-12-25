@@ -1,0 +1,9 @@
+card "Fell Beast of Mordor" {
+  oracle_id 3b64e0a8-7d11-41c5-b439-edec19928b7d
+  cost {2}{B}{B}
+  type Creature — Drake Beast
+  pt 3/3
+  keywords flying
+  devour 1
+  triggered whenever this enters or attacks: target opponent loses count where +1/+1 counter on it life and you gain count where +1/+1 counter on it life
+}

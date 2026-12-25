@@ -1,0 +1,8 @@
+card "Masked Gorgon" {
+  oracle_id f41b1a5b-bc99-4c51-9665-e251f04ad83f
+  cost {4}{B}
+  type Creature — Gorgon
+  pt 5/5
+  static green creature or white creature: has protection from Gorgon
+  label "Threshold" static this: has protection from green, protection from white as long as 7 cards in your graveyard
+}

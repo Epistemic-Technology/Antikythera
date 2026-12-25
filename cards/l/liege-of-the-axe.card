@@ -1,0 +1,9 @@
+card "Liege of the Axe" {
+  oracle_id d838969a-b219-4964-bc7e-df0348392bbe
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 2/3
+  keywords vigilance
+  morph {1}{W}
+  triggered when this is turned face up: untap this
+}

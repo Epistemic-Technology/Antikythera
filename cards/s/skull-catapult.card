@@ -1,0 +1,6 @@
+card "Skull Catapult" {
+  oracle_id eef931d8-4048-4c33-bd8c-0f67d1083ee6
+  cost {4}
+  type Artifact
+  activated {1}, {T}, sacrifice creature: deal 2 damage to any target
+}

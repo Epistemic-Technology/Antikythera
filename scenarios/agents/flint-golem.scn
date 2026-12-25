@@ -1,0 +1,15 @@
+scenario "flint golem mills when blocked" {
+  battlefield A: "Flint Golem"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Flint Golem"
+  turn 1 declare_blockers B: block "Flint Golem" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+}
+scenario "unblocked golem does not mill" {
+  battlefield A: "Flint Golem"
+  turn 1 A: attack "Flint Golem"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 0
+  assert life B 18
+}

@@ -1,0 +1,8 @@
+card "Research Thief" {
+  oracle_id ba5055ce-6809-47a4-bee6-fb97a5b60f8a
+  cost {4}{U}
+  type Artifact Creature — Moonfolk Wizard
+  pt 3/3
+  keywords flash, flying
+  triggered whenever artifact creature you control deals combat damage to a player: draw 1 cards
+}

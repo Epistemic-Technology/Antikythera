@@ -1,0 +1,7 @@
+card "Crypt Cobra" {
+  oracle_id 456bbc0e-a648-481f-b37e-9996029556bd
+  cost {3}{B}
+  type Creature — Snake
+  pt 3/3
+  triggered whenever this attacks and isn't blocked: defending player gets 1 poison counters
+}

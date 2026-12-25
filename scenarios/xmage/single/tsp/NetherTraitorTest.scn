@@ -59,3 +59,23 @@ scenario "NetherTraitorTest.testNetherTraitorGraveyardGhoulDies" {
   assert battlefield A contains 1 "Nether Traitor"
   assert tapped all "Swamp"
 }
+
+scenario "NetherTraitorTest.testNetherTraitorGhoulBothDie" {
+  # from cards/single/tsp/NetherTraitorTest.java
+  battlefield A: "Swamp"
+  battlefield A: "Nether Traitor"
+  battlefield A: "Tooth and Claw"
+  battlefield A: "Warpath Ghoul"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tooth and Claw" targeting auto
+  answer A: "Warpath Ghoul"
+  answer A: "Nether Traitor"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Carnivore"
+  assert graveyard A contains 1 "Warpath Ghoul"
+  assert graveyard A contains 1 "Nether Traitor"
+  assert untapped all "Swamp"
+}

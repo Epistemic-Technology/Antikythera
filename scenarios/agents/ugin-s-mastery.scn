@@ -1,0 +1,19 @@
+scenario "Ugin's Mastery manifests when a colorless creature spell is cast" {
+  battlefield A: "Ugin's Mastery", 2 "Plains"
+  hand A: "Ornithopter"
+  turn 1 precombat_main A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "face-down creature"
+}
+scenario "Ugin's Mastery may turn a face-down creature up after a big attack" {
+  battlefield A: "Ugin's Mastery", "Hill Giant", "Hill Giant", 2 "Plains"
+  library A: "Grizzly Bears", "Plains"
+  hand A: "Ornithopter"
+  turn 1 precombat_main A: cast "Ornithopter"
+  turn 1 declare_attackers A: attack "Hill Giant", "Hill Giant"
+  turn 1 declare_attackers A: accept "Ugin's Mastery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "face-down creature"
+}

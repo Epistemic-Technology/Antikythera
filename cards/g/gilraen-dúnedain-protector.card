@@ -1,0 +1,7 @@
+card "Gilraen, Dúnedain Protector" {
+  oracle_id 27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e
+  cost {2}{W}
+  type Legendary Creature — Human Noble
+  pt 2/3
+  activated {2}, {T}: exile another target creature you control; you may return that card to battlefield under its owner's control; if you don't, delayed target 1: at beginning of the next end step, return that card to battlefield under its owner's control with 1 vigilance counter and 1 lifelink counter
+}

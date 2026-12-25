@@ -1,0 +1,9 @@
+card "Perplexing Test" {
+  oracle_id 8682266c-2b0f-496e-b1c6-1fb338feac24
+  cost {3}{U}{U}
+  type Instant
+  choose one {
+    mode: return all creature token to hand
+    mode: return all nontoken creature to hand
+  }
+}

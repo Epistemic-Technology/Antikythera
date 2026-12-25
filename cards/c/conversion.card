@@ -1,0 +1,7 @@
+card "Conversion" {
+  oracle_id a24e05fb-dffb-4400-b4ca-22fdde45e7a7
+  cost {2}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: sacrifice this unless you pay {W}{W}
+  static all Mountain: set land Plains
+}

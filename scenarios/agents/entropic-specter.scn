@@ -1,0 +1,11 @@
+scenario "Specter is as big as the chosen opponent's hand and makes them discard" {
+  battlefield A: 5 "Swamp"
+  hand A: "Entropic Specter"
+  hand B: "Forest", "Island", "Plains"
+  turn 1 A: cast "Entropic Specter"
+  turn 3 A: attack "Entropic Specter"
+  run_to turn 1 postcombat_main
+  assert pt "Entropic Specter" 3 3
+  run_to turn 3 postcombat_main
+  assert graveyard B count 1
+}

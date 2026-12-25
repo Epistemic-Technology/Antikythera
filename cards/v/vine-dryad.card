@@ -1,0 +1,9 @@
+card "Vine Dryad" {
+  oracle_id 990cd7de-66a2-4def-bf00-390b2682e995
+  cost {3}{G}
+  type Creature — Dryad
+  pt 1/3
+  alternative cost exile green card from hand
+  keyword flash
+  keyword forestwalk
+}

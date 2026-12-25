@@ -1,0 +1,10 @@
+card "Summon: Kujata" {
+  oracle_id 9fe77f70-85cf-4a18-9451-2fad4c341f07
+  cost {5}{R}
+  type Enchantment Creature — Saga Ox
+  pt 7/5
+  triggered chapter 1: label "Lightning" this deals 3 damage to up to 2 target creature
+  triggered chapter 2: label "Ice" up to 3 target creature can't block this turn
+  triggered chapter 3: label "Fire" discard 1 card, then draw 2 cards; when you discard a card this way, this deals damage equal mana value of that card to each opponent
+  keywords trample, haste
+}

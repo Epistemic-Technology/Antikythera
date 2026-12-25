@@ -1,0 +1,11 @@
+scenario "Essence Pulse shrinks all creatures by life gained" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Essence Pulse"
+  turn 1 A: cast "Essence Pulse"
+  run_to turn 1 declare_attackers
+  assert life A 22
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Hill Giant" 1
+  assert toughness "Serra Angel" 2
+}

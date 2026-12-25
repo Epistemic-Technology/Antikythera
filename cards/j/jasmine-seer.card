@@ -1,0 +1,7 @@
+card "Jasmine Seer" {
+  oracle_id d934a7f0-eb46-4a2c-b0fd-e3071e23da4a
+  cost {3}{W}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{W}, {T}: reveal any number white card in hand chosen; you gain count each 2 revealed this way life
+}

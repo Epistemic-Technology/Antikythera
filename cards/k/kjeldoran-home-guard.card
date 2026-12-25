@@ -1,0 +1,7 @@
+card "Kjeldoran Home Guard" {
+  oracle_id 5f7ae611-a78d-4535-9d76-755001bda34c
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 1/6
+  triggered at end of combat if attacked or blocked this combat: put 1 -0/-1 counter on this creature and create 1 "0/1 white Deserter creature"
+}

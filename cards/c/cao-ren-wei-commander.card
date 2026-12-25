@@ -1,0 +1,8 @@
+card "Cao Ren, Wei Commander" {
+  oracle_id 99cbc054-2757-4c07-ad04-9ac67dad4abc
+  cost {2}{B}{B}
+  type Legendary Creature — Human Soldier Warrior
+  pt 3/3
+  keywords horsemanship
+  triggered when this enters: you loses 3 life
+}

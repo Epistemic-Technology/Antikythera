@@ -1,0 +1,6 @@
+card "Thalakos Lowlands" {
+  oracle_id 5a54d6a3-b1d0-42fe-9531-604b34d197f1
+  type Land
+  mana {C}
+  activated {T}: add {W} or {U}; this land doesn't untap next untap step
+}

@@ -1,0 +1,9 @@
+card "Alena, Kessig Trapper" {
+  oracle_id ca349ba9-b5ea-48e6-a617-c9b7f2708853
+  cost {4}{R}
+  type Legendary Creature — Human Scout
+  pt 4/3
+  keywords first strike
+  activated {T}: add {R} count equal greatest power creature you control that entered this turn
+  keywords partner
+}

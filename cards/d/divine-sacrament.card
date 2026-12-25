@@ -1,0 +1,7 @@
+card "Divine Sacrament" {
+  oracle_id 92bd7fe2-bb70-40fb-984b-26e461347c56
+  cost {1}{W}{W}
+  type Enchantment
+  static white creature: +1/+1
+  label "Threshold" static white creature: additional +1/+1 as long as threshold
+}

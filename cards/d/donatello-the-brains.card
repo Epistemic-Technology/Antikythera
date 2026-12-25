@@ -1,0 +1,8 @@
+card "Donatello, the Brains" {
+  oracle_id 1ba2f763-5895-4663-b38f-95591ebb2ef4
+  cost {2}{U}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 2/4
+  replace tokens created under your control: plus "Mutagen"
+  partner "Character select"
+}

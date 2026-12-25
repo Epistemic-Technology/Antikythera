@@ -1,0 +1,8 @@
+card "Ambassador K'Ehleyr" {
+  oracle_id ce60a1a4-1e53-4985-a54f-3627dd35c5f2
+  cost {2}{W}
+  type Legendary Creature — Klingon Human Advisor
+  pt 2/2
+  keywords vigilance
+  label "Parley" triggered at beginning of your combat: each player reveals top card, then each player draws a card; put count foreach nonland card revealed this way +1/+1 counters on this
+}

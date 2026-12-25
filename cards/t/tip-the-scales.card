@@ -1,0 +1,6 @@
+card "Tip the Scales" {
+  oracle_id f7cac691-960f-4e36-8eae-f24bcdc1269b
+  cost {2}{B}
+  type Sorcery
+  spell: you sacrifice 1 creature; when you do, all creatures get -1/-1 count where toughness of the sacrificed creature until end of turn
+}

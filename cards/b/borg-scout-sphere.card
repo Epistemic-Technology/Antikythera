@@ -1,0 +1,9 @@
+card "Borg Scout Sphere" {
+  oracle_id 4cfb6f06-137c-4b41-97ef-6710e899473b
+  cost {2}{U}
+  type Artifact — Spacecraft
+  pt 5/5
+  triggered when this enters: draw 1 cards
+  station
+  station 6: static artifact creature you control: has flying
+}

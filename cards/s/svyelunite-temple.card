@@ -1,0 +1,7 @@
+card "Svyelunite Temple" {
+  oracle_id 5578cf33-62f5-456c-a58c-f744a25df79b
+  type Land
+  enters tapped
+  mana {U}
+  activated {T}, sacrifice this: add {U}{U}
+}

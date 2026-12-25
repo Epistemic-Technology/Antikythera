@@ -1,0 +1,7 @@
+card "Jacques le Vert" {
+  oracle_id c030ca14-33cb-40b3-a1f5-b6d0cb0efd49
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Human Warrior
+  pt 3/2
+  static green creature you control: +0/+2
+}

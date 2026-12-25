@@ -1,0 +1,7 @@
+card "Latulla, Keldon Overseer" {
+  oracle_id 86b2879b-6c54-4d96-ab81-a3f2c87d42d9
+  cost {3}{R}{R}
+  type Legendary Creature — Human Spellshaper
+  pt 3/3
+  activated {X}{R}, {T}, discard 2 cards: deal X damage to any target
+}

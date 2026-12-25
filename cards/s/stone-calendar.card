@@ -1,0 +1,6 @@
+card "Stone Calendar" {
+  oracle_id 301a59c1-e372-4c31-a2a8-88c5ba7d822a
+  cost {5}
+  type Artifact
+  spells you cast cost {1} less
+}

@@ -1,0 +1,8 @@
+card "Caldera Pyremaw" {
+  oracle_id 3eb5ae68-7f76-4874-80a4-80058b10fc7a
+  cost {3}{R}{R}
+  type Creature — Dragon
+  pt 3/3
+  keywords flying
+  triggered whenever you cast an instant or sorcery spell: put 1 +1/+1 counter on this; then this creature deals damage equal power to target opponent
+}

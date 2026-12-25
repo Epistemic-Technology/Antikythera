@@ -1,0 +1,8 @@
+scenario "pumps before attackers only" {
+  battlefield A: "Stern Marshal", "Grizzly Bears"
+  turn 1 A: activate "Stern Marshal" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main A: activate "Stern Marshal" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 4
+  run_to turn 1 end
+}

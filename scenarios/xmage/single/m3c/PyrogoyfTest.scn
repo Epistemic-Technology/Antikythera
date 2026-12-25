@@ -1,0 +1,82 @@
+# Converted from XMage's cards/single/m3c/PyrogoyfTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PyrogoyfTest.test_Trigger_Simple" {
+  # from cards/single/m3c/PyrogoyfTest.java
+  graveyard B: "Bitterblossom"
+  graveyard A: "Swamp"
+  hand A: "Pyrogoyf"
+  hand A: "Tarmogoyf"
+  hand A: "Memnite"
+  battlefield A: 6 "Taiga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pyrogoyf" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: player B
+  turn 1 precombat_main A: cast "Tarmogoyf" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Pyrogoyf"
+  turn 1 precombat_main A: cast "Memnite" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert damage any A "Pyrogoyf" 3
+  assert life B 17
+}
+
+scenario "PyrogoyfTest.test_Trigger_FetchInResponse" {
+  # from cards/single/m3c/PyrogoyfTest.java
+  graveyard B: "Bitterblossom"
+  hand A: "Pyrogoyf"
+  battlefield A: 4 "Taiga"
+  battlefield A: "Evolving Wilds"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pyrogoyf" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  target A: player B
+  turn 1 precombat_main A: activate "Evolving Wilds" targeting auto
+  target A: "Mountain"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Evolving Wilds"
+  assert life B 17
+}
+
+scenario "PyrogoyfTest.test_Trigger_Doomblade" {
+  # from cards/single/m3c/PyrogoyfTest.java
+  graveyard B: "Bitterblossom"
+  graveyard A: "Swamp"
+  hand A: "Pyrogoyf"
+  hand A: "Doom Blade"
+  battlefield A: 6 "Badlands"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pyrogoyf" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  target A: player B
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Pyrogoyf"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Pyrogoyf"
+  assert life B 17
+}
+
+scenario "PyrogoyfTest.test_Trigger_Cloudshift" {
+  # from cards/single/m3c/PyrogoyfTest.java
+  graveyard B: "Bitterblossom"
+  graveyard A: "Swamp"
+  hand A: "Pyrogoyf"
+  hand A: "Cloudshift"
+  battlefield A: 5 "Plateau"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pyrogoyf" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  target A: player B
+  turn 1 precombat_main A: cast "Cloudshift" any_cost targeting any "Pyrogoyf"
+  target A: player B
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Pyrogoyf"
+  assert life B 13
+}

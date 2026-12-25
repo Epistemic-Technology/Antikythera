@@ -1,0 +1,138 @@
+// The cards of the draw and damage replacements that the other files leave
+// out.
+
+scenario "Damia: no draw step, and the hand is filled to seven at upkeep" {
+  battlefield A: "Damia, Sage of Stone"
+  hand A: 3 "Forest"
+  library A: 10 "Swamp"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert hand A count 7
+}
+
+scenario "Damia: seven cards in hand, nothing is drawn" {
+  battlefield A: "Damia, Sage of Stone"
+  hand A: 7 "Forest"
+  library A: 10 "Swamp"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert hand A count 7
+  assert hand A lacks "Swamp"
+}
+
+scenario "Forbidden Crypt: a draw returns a card from the graveyard instead" {
+  battlefield A: "Forbidden Crypt"
+  graveyard A: "Grizzly Bears"
+  library A: "Swamp", "Swamp"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Swamp"
+}
+
+scenario "Forbidden Crypt: a creature that would die is exiled" {
+  battlefield A: "Forbidden Crypt", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  graveyard A: "Forest"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Shock"
+}
+
+scenario "Hyperion: damage to you and to a Hero is 1, to others all of it" {
+  battlefield A: "Hyperion, Supreme Hero", "Hill Giant"
+  battlefield B: "Craw Wurm", 2 "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting "Hyperion, Supreme Hero"
+  turn 2 precombat_main B: cast "Shock" targeting "Hill Giant"
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 end
+  assert life A 19
+  assert damage "Hyperion, Supreme Hero" 1
+  assert damage "Hill Giant" 2
+}
+
+scenario "Magus of the Will: a card played from the graveyard, then exiled" {
+  battlefield A: "Magus of the Will", 4 "Mountain", "Swamp"
+  graveyard A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Magus of the Will"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: play "Forest"
+  turn 1 precombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains "Forest"
+  assert exile A contains "Shock"
+  assert exile A contains "Magus of the Will"
+}
+
+scenario "Sphere of Reason: a blue source deals 2 less, a red one all of it" {
+  battlefield A: "Sphere of Reason"
+  battlefield B: "Air Elemental", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Air Elemental", "Hill Giant"
+  run_to turn 2 end
+  assert life A 15
+}
+
+scenario "Sphere of Truth: a white source deals 2 less, a red one all of it" {
+  battlefield A: "Sphere of Truth"
+  battlefield B: "Serra Angel", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel", "Hill Giant"
+  run_to turn 2 end
+  assert life A 15
+}
+
+scenario "Words of Waste: each opponent discards instead of the draw" {
+  battlefield A: "Words of Waste", 4 "Island"
+  hand A: "Divination"
+  hand B: 2 "Forest"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Waste"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand B count 1
+  assert hand A count 1
+}
+
+scenario "Xyris: combat damage draws for both, and makes Snakes of their cards" {
+  battlefield A: "Xyris, the Writhing Storm"
+  library A: 4 "Forest"
+  library B: 4 "Forest"
+  turn 1 A: attack "Xyris, the Writhing Storm"
+  run_to turn 1 end
+  assert hand A count 3
+  assert hand B count 3
+  assert battlefield A contains 3 "Snake"
+}
+
+scenario "Circle of Affliction: a red source's damage, paid: 1 life drained" {
+  battlefield A: "Swamp", "Swamp", "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Circle of Affliction"
+  answer A: "red"
+  turn 1 precombat_main A: cast "Circle of Affliction"
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 A: trigger "Circle of Affliction" targeting player B
+  answer A: yes
+  run_to turn 2 end
+  assert life A 16
+  assert life B 19
+}
+
+scenario "Abundance: a land is found, the nonlands above it go to the bottom" {
+  battlefield A: "Abundance"
+  library A: "Grizzly Bears", "Hill Giant", "Forest", "Shock"
+  start turn 3 A upkeep
+  answer A: yes
+  answer A: "1"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert hand A count 1
+}

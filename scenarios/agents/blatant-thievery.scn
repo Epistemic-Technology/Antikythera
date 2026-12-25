@@ -1,0 +1,8 @@
+scenario "Blatant Thievery takes a permanent of the opponent" {
+  battlefield A: 7 "Island"
+  hand A: "Blatant Thievery"
+  battlefield B: "Serra Angel"
+  turn 1 A: cast "Blatant Thievery" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Serra Angel"
+}

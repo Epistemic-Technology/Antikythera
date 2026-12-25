@@ -1,0 +1,7 @@
+card "Blight" {
+  oracle_id 19066c43-eccd-461b-9695-c3fad95dc1da
+  cost {B}{B}
+  type Enchantment — Aura
+  enchant land
+  triggered when enchanted land becomes tapped: destroy it
+}

@@ -1,0 +1,7 @@
+card "Play of the Game" {
+  oracle_id 337287d6-cd22-4b70-8bbb-318e3cf91bee
+  cost {6}{W}{W}
+  type Sorcery
+  assist
+  spell: exile each nonland permanent
+}

@@ -1,0 +1,9 @@
+card "Morska, Undersea Sleuth" {
+  oracle_id 80ea3e65-946d-42c3-a26f-3d74e81d70b4
+  cost {G}{W}{U}
+  type Legendary Creature — Vedalken Fish Detective
+  pt 2/3
+  hand size none
+  triggered at beginning of your upkeep: investigate
+  triggered whenever you draw your second card each turn: put 2 +1/+1 counters on this
+}

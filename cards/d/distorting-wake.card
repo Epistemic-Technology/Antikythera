@@ -1,0 +1,6 @@
+card "Distorting Wake" {
+  oracle_id e5387fc7-c3b3-4933-bffa-580ad793c7ab
+  cost {X}{U}{U}{U}
+  type Sorcery
+  spell: return X target nonland permanents to hand
+}

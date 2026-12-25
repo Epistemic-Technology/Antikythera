@@ -1,0 +1,8 @@
+card "Dualcaster Mage" {
+  oracle_id 8eb7c0a5-6190-40de-b473-2d1daa3bbe28
+  cost {1}{R}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords flash
+  triggered when this enters: copy target instant or sorcery spell new targets
+}

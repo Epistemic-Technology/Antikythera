@@ -1,0 +1,7 @@
+card "Breeding Pit" {
+  oracle_id ddc83b35-cf7c-495b-bd30-e409b622e299
+  cost {3}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: sacrifice this unless you pay {B}{B}
+  triggered at beginning of your end step: create 1 "0/1 black Thrull creature"
+}

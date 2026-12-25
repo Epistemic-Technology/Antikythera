@@ -1,0 +1,6 @@
+card "Diversionary Tactics" {
+  oracle_id 880367e4-50b9-49d0-b596-d462d9b42855
+  cost {3}{W}
+  type Enchantment
+  activated tap 2 untapped creature you control: tap target creature
+}

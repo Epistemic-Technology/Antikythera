@@ -1,0 +1,7 @@
+card "Twigwalker" {
+  oracle_id ee90b4c5-f646-47a9-8aa8-393c86e35536
+  cost {2}{G}
+  type Creature — Insect
+  pt 2/2
+  activated {1}{G}, sacrifice this: 2 target creature each gets +2/+2
+}

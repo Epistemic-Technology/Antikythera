@@ -1,0 +1,14 @@
+scenario "griffin sacrificed with no enchantments" {
+  battlefield A: "Plains"
+  hand A: "Tethered Griffin"
+  turn 1 A: cast "Tethered Griffin"
+  run_to turn 1 end
+  assert graveyard A contains "Tethered Griffin"
+}
+scenario "griffin stays with an enchantment" {
+  battlefield A: "Plains", "Price of Knowledge"
+  hand A: "Tethered Griffin"
+  turn 1 A: cast "Tethered Griffin"
+  run_to turn 1 end
+  assert battlefield A contains "Tethered Griffin"
+}

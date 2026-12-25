@@ -1,0 +1,8 @@
+card "Gargoyle Flock" {
+  oracle_id 6d24fc3e-eaa9-4ac8-b271-7dc83b812acf
+  cost {2}{G}{U}
+  type Creature — Tyranid Gargoyle
+  pt 2/2
+  keywords flying
+  label "Skyswarm" triggered at beginning of your end step if creature entered this turn: create 1 "1/1 blue Tyranid Gargoyle creature with flying"
+}

@@ -1,0 +1,12 @@
+scenario "hatchery makes insects for its counters" {
+  battlefield A: "Eumidian Hatchery"
+  battlefield B: "Forest"
+  turn 1 A: activate "Eumidian Hatchery"
+  turn 3 A: activate "Eumidian Hatchery"
+  hand B: "Stone Rain"
+  battlefield B: "Mountain", "Mountain", "Mountain"
+  turn 4 B: cast "Stone Rain" targeting "Eumidian Hatchery"
+  run_to turn 4 postcombat_main
+  assert life A 18
+  assert battlefield A contains 2 "Insect"
+}

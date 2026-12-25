@@ -1,0 +1,23 @@
+scenario "chain of vapor bounces and may be copied back" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Chain of Vapor"
+  turn 1 A: cast "Chain of Vapor" targeting "Hill Giant"
+  answer B: yes
+  answer B: "Grizzly Bears"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert graveyard B contains "Forest"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "declined" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Chain of Vapor"
+  turn 1 A: cast "Chain of Vapor" targeting "Hill Giant"
+  answer B: no
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Forest"
+  assert battlefield A contains "Grizzly Bears"
+}

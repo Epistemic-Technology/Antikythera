@@ -1,0 +1,8 @@
+card "Sister Repentia" {
+  oracle_id 24e9a1cb-b58b-491f-9d08-3f039a86851e
+  cost {3}{W}{B}
+  type Creature — Human Warrior
+  pt 5/1
+  label "Martyrdom" triggered when this dies: you gain 2 life and draw 2 card
+  miracle {W}{B}
+}

@@ -1,0 +1,8 @@
+card "Founding of Omashu" {
+  oracle_id ea58fb10-3d70-4c25-b317-615dfb20a48d
+  cost {2}{R}
+  type Enchantment — Saga
+  triggered chapter 1: create 2 "1/1 white Ally creature"
+  triggered chapter 2: you may discard 1 cards; if you do, draw 1 cards
+  triggered chapter 3: each creature you control gets +1/+0
+}

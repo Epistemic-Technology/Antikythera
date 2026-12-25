@@ -1,0 +1,15 @@
+scenario "Cao Cao makes the opponent discard two before attackers" {
+  battlefield A: "Cao Cao, Lord of Wei"
+  hand B: "Shock", "Murder", "Divination"
+  turn 1 A: activate "Cao Cao, Lord of Wei" targeting player B
+  run_to turn 1 end
+  assert hand B count 1
+  assert tapped "Cao Cao, Lord of Wei"
+}
+scenario "Cao Cao can't be activated after attackers or on the opponent's turn" {
+  battlefield A: "Cao Cao, Lord of Wei"
+  hand B: "Shock", "Murder"
+  illegal turn 1 postcombat_main A: activate "Cao Cao, Lord of Wei" targeting player B
+  illegal turn 2 upkeep A: activate "Cao Cao, Lord of Wei" targeting player B
+  run_to turn 2 end
+}

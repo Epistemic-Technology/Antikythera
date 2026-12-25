@@ -1,0 +1,11 @@
+card "Vaevictis Asmadi" {
+  oracle_id 4d2cc2a8-e08a-420a-8922-c63e39129e23
+  cost {2}{B}{B}{R}{R}{G}{G}
+  type Legendary Creature — Elder Dragon
+  pt 7/7
+  keywords flying
+  triggered at beginning of your upkeep: sacrifice this unless you pay {B}{R}{G}
+  activated {B}: this gets +1/+0
+  activated {R}: this gets +1/+0
+  activated {G}: this gets +1/+0
+}

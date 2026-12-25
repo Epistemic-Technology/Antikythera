@@ -1,0 +1,7 @@
+card "Farmstead" {
+  oracle_id 0d71b157-09a0-4fd4-beb9-103117a784ad
+  cost {W}{W}{W}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { triggered at beginning of your upkeep: you may pay {W}{W}; if you do, you gains 1 life }
+}

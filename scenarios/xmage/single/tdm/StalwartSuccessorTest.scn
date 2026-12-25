@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/tdm/StalwartSuccessorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "StalwartSuccessorTest.testStalwartSuccessor" {
+  # from cards/single/tdm/StalwartSuccessorTest.java
+  battlefield A: "Stalwart Successor"
+  battlefield A: 3 "Forest"
+  hand A: "Purestrain Genestealer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Purestrain Genestealer" any_cost targeting auto
+  run_through turn 1 end
+  assert counters any A "Purestrain Genestealer" +1/+1 3
+}

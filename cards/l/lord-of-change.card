@@ -1,0 +1,9 @@
+card "Lord of Change" {
+  oracle_id b575fb16-c3c3-4cad-857f-122257a4b32f
+  cost {6}{U}
+  type Creature — Demon
+  pt 6/6
+  keywords flying
+  ward {3}
+  label "Architect of Deception" triggered when this enters: draw 3 cards
+}

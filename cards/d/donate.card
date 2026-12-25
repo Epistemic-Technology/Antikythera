@@ -1,0 +1,6 @@
+card "Donate" {
+  oracle_id 049d1fb2-cce7-40e7-a633-e84cf9782d89
+  cost {2}{U}
+  type Sorcery
+  spell: target player gains control of target permanent you control
+}

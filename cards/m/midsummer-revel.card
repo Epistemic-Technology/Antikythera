@@ -1,0 +1,7 @@
+card "Midsummer Revel" {
+  oracle_id d3579282-5045-4b37-9998-9a282e9932b9
+  cost {3}{G}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: you may put 1 verse counters on this
+  activated {G}, sacrifice this: create count where verse counters on this "3/3 green Beast creature"
+}

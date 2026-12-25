@@ -1,0 +1,19 @@
+scenario "Slice and Dice: 4 damage to each creature" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Slice and Dice"
+  turn 1 A: cast "Slice and Dice"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Slice and Dice: cycling deals 1 to each creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Savannah Lions", "Grizzly Bears"
+  hand A: "Slice and Dice"
+  turn 1 A: activate "Slice and Dice"
+  run_to turn 1 end
+  assert graveyard B contains "Savannah Lions"
+  assert damage "Grizzly Bears" 1
+  assert hand A count 1
+}

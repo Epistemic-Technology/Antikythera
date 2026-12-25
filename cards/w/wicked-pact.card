@@ -1,0 +1,6 @@
+card "Wicked Pact" {
+  oracle_id 39e21a5a-b278-478a-854c-17695c0f6246
+  cost {1}{B}{B}
+  type Sorcery
+  spell: destroy 2 target nonblack creature; you loses 5 life
+}

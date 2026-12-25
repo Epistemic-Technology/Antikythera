@@ -1,0 +1,8 @@
+card "Primal Whisperer" {
+  oracle_id dfe51046-12db-4be8-a4b4-ffa6359cac15
+  cost {4}{G}
+  type Creature — Elf Soldier
+  pt 2/2
+  static this: +2/+2 count each face-down creature on battlefield
+  morph {3}{G}
+}

@@ -1,0 +1,6 @@
+card "Tectonic Break" {
+  oracle_id 4a3c6d0e-6d77-4434-95f4-737879de026f
+  cost {X}{R}{R}
+  type Sorcery
+  spell: each player sacrifices x land
+}

@@ -1,0 +1,9 @@
+card "Clockwork Beast" {
+  oracle_id eb97c8db-ac6c-476c-b14d-87785e9c82f0
+  cost {6}
+  type Artifact Creature — Beast
+  pt 0/4
+  enters with 7 +1/+0 counters
+  triggered at end of combat if attacked or blocked this combat: remove 1 +1/+0 counter from this
+  activated {X}, {T}, during your upkeep: put up to X +1/+0 counters on this capped 7
+}

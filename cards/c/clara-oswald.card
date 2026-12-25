@@ -1,0 +1,9 @@
+card "Clara Oswald" {
+  oracle_id 542eae01-058d-4959-92a8-49d6b1e33ecd
+  cost {6}
+  type Legendary Creature — Human Advisor
+  pt 2/6
+  label "Impossible Girl" commander color
+  trigger again Doctor you control
+  keywords doctor's companion
+}

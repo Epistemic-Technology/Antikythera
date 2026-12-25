@@ -1,0 +1,8 @@
+card "Bounty Hunter" {
+  oracle_id 2fd1cfc5-fbcd-4d31-ba8b-759d8c41b435
+  cost {2}{B}{B}
+  type Creature — Human Archer Minion
+  pt 2/2
+  activated {T}: put 1 bounty counters on target nonblack creature
+  activated {T}: destroy target creature with bounty counter
+}

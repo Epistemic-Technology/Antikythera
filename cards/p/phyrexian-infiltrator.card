@@ -1,0 +1,7 @@
+card "Phyrexian Infiltrator" {
+  oracle_id f444a0f8-32d8-4748-af58-51a1a8ed72b4
+  cost {2}{B}
+  type Creature — Phyrexian Minion
+  pt 2/2
+  activated {2}{U}{U}: exchange control of this and target creature
+}

@@ -1,0 +1,7 @@
+card "Subterranean Hangar" {
+  oracle_id 0bbd5a04-c281-4afb-98a1-657b4eca102c
+  type Land
+  enters tapped
+  activated {T}: put 1 storage counters on this
+  activated {T}, remove any number storage counters from this: add {B} count each storage counters removed this way
+}

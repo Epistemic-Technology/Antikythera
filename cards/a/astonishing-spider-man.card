@@ -1,0 +1,8 @@
+card "Astonishing Spider-Man" {
+  oracle_id 24059283-edbd-4817-9f35-4be02f07b8f8
+  cost {2}{U/R}{U/R}
+  type Legendary Creature — Spider Human Hero
+  pt 4/4
+  keywords reach
+  triggered whenever this attacks: you may discard hand; if you do, draw count each discarded this turn cards
+}

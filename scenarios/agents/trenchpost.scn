@@ -1,0 +1,8 @@
+scenario "trenchpost 1" {
+  battlefield A: "Trenchpost", "Cloudpost", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Trenchpost" ability 2 targeting player B
+  run_to turn 2 end
+  assert library B count 38
+}
+

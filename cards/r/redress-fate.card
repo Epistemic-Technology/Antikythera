@@ -1,0 +1,7 @@
+card "Redress Fate" {
+  oracle_id e8ff6780-5f22-42fa-a7c1-7406e8203063
+  cost {6}{W}{W}
+  type Sorcery
+  spell: return all andlist artifact or enchantment card from your graveyard to battlefield
+  miracle {3}{W}
+}

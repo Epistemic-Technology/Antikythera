@@ -1,0 +1,6 @@
+card "Braidwood Sextant" {
+  oracle_id b44816b4-44ef-446d-a254-b4b7bc015a42
+  cost {1}
+  type Artifact
+  activated {2}, {T}, sacrifice this: search basic land card reveal to hand that card
+}

@@ -1,0 +1,6 @@
+card "Hidden Guerrillas" {
+  oracle_id 4337f35b-baab-4640-9e1c-05f61c49bbdd
+  cost {G}
+  type Enchantment
+  triggered when an opponent casts artifact spell if this is enchantment: this becomes 5/3 Soldier creature with trample indefinitely
+}

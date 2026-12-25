@@ -1,0 +1,7 @@
+card "Disappear" {
+  oracle_id 039e2e39-8f7f-43f2-8448-de35ef7b8dc1
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  activated {U}: return enchanted creature and this to their owners' hands
+}

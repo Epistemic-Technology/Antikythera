@@ -1,0 +1,7 @@
+card "Pendrell Flux" {
+  oracle_id fe902db2-3b1d-4266-88eb-307f878fc317
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered at beginning of your upkeep step: sacrifice this unless you pay its mana cost }
+}

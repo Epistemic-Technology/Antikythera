@@ -1,0 +1,13 @@
+scenario "blitzed from the graveyard, then sacrificed for a card" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Sabin, Master Monk"
+  hand A: "Shock"
+  turn 1 A: cast "Sabin, Master Monk" from graveyard blitzed
+  turn 1 A: wait
+  turn 1 A: check has "Sabin, Master Monk" haste
+  turn 1 A: check has "Sabin, Master Monk" double_strike
+  run_to turn 2 upkeep
+  assert graveyard A contains "Sabin, Master Monk"
+  assert graveyard A contains "Shock"
+  assert hand A count 1
+}

@@ -1,0 +1,8 @@
+card "Drinker of Sorrow" {
+  oracle_id 6208534d-e7c7-43ef-b8b2-fea1d82459e8
+  cost {2}{B}
+  type Creature — Horror
+  pt 5/3
+  keywords can't block
+  triggered whenever this deals combat damage: sacrifice 1 permanent chosen
+}

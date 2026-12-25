@@ -1,0 +1,10 @@
+scenario "Angelic Sell-Sword hires a Mercenary and draws only when big" {
+  battlefield A: 5 "Plains"
+  hand A: "Angelic Sell-Sword"
+  turn 1 A: cast "Angelic Sell-Sword"
+  turn 3 A: attack "Angelic Sell-Sword"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mercenary"
+  assert life B 16
+  assert hand A count 1
+}

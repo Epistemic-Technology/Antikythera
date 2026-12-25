@@ -1,0 +1,9 @@
+card "K'Vort-Class Raider" {
+  oracle_id a52d7ab2-a750-4c3a-9f0c-999121aa81af
+  cost {4}
+  type Artifact — Spacecraft
+  pt 5/3
+  static during your turn, this and creature you control: has hexproof
+  station
+  station 4: flying, menace, haste
+}

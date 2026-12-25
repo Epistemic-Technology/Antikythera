@@ -1,0 +1,7 @@
+card "Johtull Wurm" {
+  oracle_id ab5a8242-4e42-43e6-a6ee-eeb0a8db3d11
+  cost {5}{G}
+  type Creature — Wurm
+  pt 6/6
+  triggered whenever this becomes blocked: this gets -2/-1 count each creature blocking it beyond 1
+}

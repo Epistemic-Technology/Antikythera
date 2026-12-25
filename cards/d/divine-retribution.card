@@ -1,0 +1,6 @@
+card "Divine Retribution" {
+  oracle_id b08b348c-cf74-4aea-ab88-38201e04e42c
+  cost {1}{W}
+  type Instant
+  spell: this deals count equal attacking creature damage to target attacking creature
+}

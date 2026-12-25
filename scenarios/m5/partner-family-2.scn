@@ -1,0 +1,326 @@
+# More cards with a partner ability (CR 702.124): the rest of each card.
+
+scenario "Alena: mana for the greatest power that entered this turn, not older creatures" {
+  battlefield A: "Alena, Kessig Trapper", "Craw Wurm", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock", "Shock", "Lava Spike"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 postcombat_main A: cast "Lava Spike" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "Ardenn: Equipment moves at the beginning of combat" {
+  battlefield A: "Ardenn, Intrepid Archaeologist", "Bonesplitter", "Hill Giant"
+  turn 1 A: trigger "Ardenn, Intrepid Archaeologist" targeting "Hill Giant"
+  turn 1 begin_combat A: choose "Bonesplitter"
+  run_to turn 1 declare_attackers
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+scenario "Armix: X is artifacts you control and artifact cards in your graveyard" {
+  battlefield A: "Armix, Filigree Thrasher", "Memnite"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Ornithopter"
+  hand A: "Forest"
+  turn 1 A: attack "Armix, Filigree Thrasher"
+  turn 1 A: trigger "Armix, Filigree Thrasher" targeting "Craw Wurm"
+  run_to turn 1 combat_damage
+  assert pt "Craw Wurm" 3 1
+}
+
+scenario "Brinelin: enters and mana value 6 spells; 5 doesn't" {
+  battlefield A: "Brinelin, the Moon Kraken", 6 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Craw Wurm"
+  turn 1 A: cast "Craw Wurm"
+  turn 1 A: trigger "Brinelin, the Moon Kraken" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Brinelin: a cheaper spell doesn't trigger" {
+  battlefield A: "Brinelin, the Moon Kraken", 5 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Burakos: counts as a full party member and counts the party" {
+  battlefield A: "Burakos, Party Leader", "Grizzly Bears"
+  turn 1 A: attack "Burakos, Party Leader"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert life B 17
+  assert is "Burakos, Party Leader" wizard
+}
+
+scenario "Falthis and Keleth: a game without commanders has nothing for them" {
+  battlefield A: "Falthis, Shadowcat Familiar", "Keleth, Sunmane Familiar"
+  turn 1 A: attack "Keleth, Sunmane Familiar", "Falthis, Shadowcat Familiar"
+  run_to turn 1 postcombat_main
+  assert has not "Falthis, Shadowcat Familiar" menace
+  assert counters "Keleth, Sunmane Familiar" +1/+1 0
+  assert life B 17
+}
+
+scenario "Francisco: explores once for the Pirates' damage" {
+  battlefield A: "Francisco, Fowl Marauder", "Kitesail Freebooter"
+  library A: "Forest", "Forest"
+  turn 1 A: attack "Francisco, Fowl Marauder", "Kitesail Freebooter"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "Gilanra: a mana value 6 spell draws, a smaller one doesn't" {
+  battlefield A: "Gilanra, Caller of Wirewood", 5 "Forest"
+  hand A: "Craw Wurm"
+  turn 1 A: activate "Gilanra, Caller of Wirewood"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "Gut: the sacrifice makes an attacking Skeleton" {
+  battlefield A: "Gut, True Soul Zealot", "Memnite", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: accept "Gut, True Soul Zealot"
+  turn 1 declare_attackers A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Memnite"
+  assert life B 13
+}
+
+scenario "Halsin: a token becomes a 4/4 Bear until end of turn" {
+  battlefield A: "Halsin, Emerald Archdruid", "Forest", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: activate "Halsin, Emerald Archdruid" targeting any "Soldier"
+  run_to turn 1 end
+  assert pt any A "Soldier" 4 4
+  run_to turn 2 upkeep
+  assert pt all "Soldier" 1 1
+}
+
+scenario "Ich-Tekik: an artifact to the graveyard grows it and each Golem" {
+  battlefield A: "Ich-Tekik, Salvage Splicer", "Bottle Gnomes", "Precursor Golem"
+  turn 1 A: activate "Bottle Gnomes"
+  run_to turn 1 end
+  assert pt "Ich-Tekik, Salvage Splicer" 2 2
+  assert pt "Precursor Golem" 4 4
+}
+
+scenario "Jamie McCrimmon and Leela: historic spells; the opponent's extra draws" {
+  battlefield A: "Jamie McCrimmon", "Leela, Sevateem Warrior", 4 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Precursor Golem", "Hedron Archive"
+  hand B: "Divination"
+  start turn 1 A
+  turn 1 A: cast "Hedron Archive"
+  turn 1 A: wait
+  turn 1 A: check pt "Jamie McCrimmon" 6 6
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert counters "Leela, Sevateem Warrior" +1/+1 2
+}
+
+scenario "Jo Grant: historic cards cycle, others don't" {
+  battlefield A: "Jo Grant", 3 "Plains"
+  hand A: "Ornithopter", "Grizzly Bears"
+  illegal turn 1 A: activate "Grizzly Bears"
+  turn 1 A: activate "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Ornithopter"
+  assert counters "Jo Grant" +1/+1 1
+}
+
+scenario "K-9: ward while untapped counters the Shock its caster can't pay for" {
+  battlefield A: "K-9, Mark I", "Isamaru, Hound of Konda"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "K-9: no ward while tapped" {
+  battlefield A: "K-9, Mark I" tapped, "Isamaru, Hound of Konda"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 end
+  assert graveyard A contains "Isamaru, Hound of Konda"
+}
+
+scenario "Kamahl: combat pump, and a land comes alive" {
+  battlefield A: "Kamahl, Heart of Krosa", "Grizzly Bears", 3 "Forest"
+  turn 1 A: activate "Kamahl, Heart of Krosa" targeting any "Forest"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt any A "Forest" 4 4
+}
+
+scenario "Karlach: one additional combat, and the attackers untap" {
+  battlefield A: "Karlach, Fury of Avernus"
+  turn 1 A: attack "Karlach, Fury of Avernus"
+  run_to turn 1 combat_damage
+  assert has "Karlach, Fury of Avernus" first_strike
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Keskit: three others, two cards to hand, one to the graveyard" {
+  battlefield A: "Keskit, the Flesh Sculptor", 2 "Memnite", "Grizzly Bears"
+  library A: "Island", "Swamp", "Forest", "Plains"
+  turn 1 A: activate "Keskit, the Flesh Sculptor" sacrificing "Memnite"
+  run_to turn 1 end
+  assert hand A count 2
+  assert library A contains "Plains"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Glacian: X artifacts tapped, X cards seen" {
+  battlefield A: "Glacian, Powerstone Engineer", 2 "Memnite"
+  library A: "Island", "Swamp", "Forest"
+  turn 1 A: activate "Glacian, Powerstone Engineer" x 2
+  run_to turn 1 end
+  assert hand A count 1
+  assert graveyard A count 1
+  assert library A contains "Forest"
+}
+
+scenario "Kydele: a mana for each card drawn this turn" {
+  battlefield A: "Kydele, Chosen of Kruphix", 3 "Island"
+  hand A: "Divination", "Howling Mine"
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: activate "Kydele, Chosen of Kruphix"
+  turn 1 A: cast "Howling Mine"
+  run_to turn 1 end
+  assert battlefield A contains "Howling Mine"
+}
+
+scenario "Livaan: power equal to the noncreature spell's mana value" {
+  battlefield A: "Livaan, Cultist of Tiamat", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  turn 1 A: trigger "Livaan, Cultist of Tiamat" targeting "Livaan, Cultist of Tiamat"
+  run_to turn 1 end
+  assert pt "Livaan, Cultist of Tiamat" 4 3
+}
+
+scenario "Lulu: tapped creatures get a counter and untap if a permanent left" {
+  battlefield A: "Lulu, Loyal Hollyphant" tapped, "Hill Giant", "Memnite", "Bottle Gnomes"
+  start turn 1 A end
+  run_to turn 2 upkeep
+  assert counters "Lulu, Loyal Hollyphant" +1/+1 0
+}
+
+scenario "Lulu: with a permanent gone, the attacker grows and untaps" {
+  battlefield A: "Lulu, Loyal Hollyphant", "Hill Giant", "Bottle Gnomes"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Bottle Gnomes"
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" +1/+1 1
+  assert untapped "Hill Giant"
+  assert counters "Lulu, Loyal Hollyphant" +1/+1 0
+}
+
+scenario "Miara: pay 1 and 1 life for another Elf's death, a non-Elf doesn't ask" {
+  battlefield A: "Miara, Thorn of the Glade", "Llanowar Elves", "Grizzly Bears", 3 "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "Nardole: mana for each counter, noncreature spells only; undying" {
+  battlefield A: "Nardole, Resourceful Cyborg" with 2 +1/+1, "Island"
+  hand A: "Divination", "Coral Merfolk"
+  turn 1 A: activate "Nardole, Resourceful Cyborg"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "Prava: tokens are bigger on your turn only" {
+  battlefield A: "Prava of the Steel Legion", 4 "Plains"
+  turn 1 A: activate "Prava of the Steel Legion"
+  run_to turn 1 end
+  assert pt "Soldier" 2 5
+  run_to turn 2 upkeep
+  assert pt "Soldier" 1 1
+}
+
+scenario "Shadowheart: draws the sacrificed creature's power" {
+  battlefield A: "Shadowheart, Dark Justiciar", "Hill Giant", 2 "Swamp"
+  turn 1 A: activate "Shadowheart, Dark Justiciar" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "Siani: scry for each attacking flyer" {
+  battlefield A: "Siani, Eye of the Storm", "Wind Drake", "Hill Giant"
+  library A: "Island", "Swamp", "Forest"
+  turn 1 A: attack "Siani, Eye of the Storm", "Wind Drake", "Hill Giant"
+  turn 1 A: scry "Island", "Swamp"
+  run_to turn 3 draw
+  assert hand A contains "Forest"
+}
+
+scenario "Silas Renn: the artifact card may be cast this turn" {
+  battlefield A: "Silas Renn, Seeker Adept", 2 "Island"
+  graveyard A: "Howling Mine"
+  turn 1 A: attack "Silas Renn, Seeker Adept"
+  turn 1 postcombat_main A: cast "Howling Mine" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Howling Mine"
+}
+
+scenario "Slurrk: only a death with a counter, only creatures with counters" {
+  battlefield A: "Slurrk, All-Ingesting" with 1 +1/+1, "Grizzly Bears" with 1 +1/+1, "Memnite", "Hill Giant", 2 "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: check counters "Slurrk, All-Ingesting" +1/+1 1
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Slurrk, All-Ingesting" +1/+1 2
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Yasmin Khan: the exiled card may be played" {
+  battlefield A: "Yasmin Khan"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Yasmin Khan"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
+
+scenario "Abdel Adrian: a Soldier for each permanent exiled, back when he leaves" {
+  battlefield A: 5 "Plains", "Memnite", "Ornithopter"
+  battlefield B: 3 "Swamp"
+  hand A: "Abdel Adrian, Gorion's Ward"
+  hand B: "Murder"
+  turn 1 A: cast "Abdel Adrian, Gorion's Ward"
+  turn 1 A: choose "Memnite"
+  turn 1 A: choose "Ornithopter"
+  turn 1 postcombat_main A: check battlefield A contains 2 "Soldier"
+  turn 1 end B: cast "Murder" targeting "Abdel Adrian, Gorion's Ward"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Memnite"
+  assert battlefield A contains "Ornithopter"
+}

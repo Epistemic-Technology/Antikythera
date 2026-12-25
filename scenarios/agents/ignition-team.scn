@@ -1,0 +1,20 @@
+scenario "ignition-team 1" {
+  battlefield A: 7 "Mountain", "Forest"
+  hand A: "Ignition Team"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Ignition Team"
+  run_to turn 2 end
+  assert counters "Ignition Team" +1/+1 7
+}
+
+scenario "ignition-team 2" {
+  battlefield A: "Ignition Team" with 2 +1/+1, 3 "Mountain", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Ignition Team" targeting "Forest"
+  run_to turn 2 declare_attackers
+  assert counters "Ignition Team" +1/+1 1
+  assert pt "Forest" 4 4
+  assert is "Forest" creature
+  assert is "Forest" land
+}
+

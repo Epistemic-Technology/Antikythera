@@ -1,0 +1,8 @@
+card "Sandstone Oracle" {
+  oracle_id 850e2dbd-b904-41b9-8ffe-0aa562837bde
+  cost {7}
+  type Artifact Creature — Sphinx
+  pt 4/4
+  keywords flying
+  triggered when this enters: choose opponent; if that player has more cards in hand than you, draw count equal difference hand of chosen player minus hand cards
+}

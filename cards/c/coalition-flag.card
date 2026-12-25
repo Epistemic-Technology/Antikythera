@@ -1,0 +1,8 @@
+card "Coalition Flag" {
+  oracle_id b45a0a2f-39fd-47b9-bc9d-3d4321b377d3
+  cost {W}
+  type Enchantment — Aura
+  enchant creature you control
+  static enchanted: set subtype Flagbearer
+  flagbearer rule
+}

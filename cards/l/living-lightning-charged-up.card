@@ -1,0 +1,8 @@
+card "Living Lightning, Charged Up" {
+  oracle_id b9397684-f226-4f77-a57a-88f97fbd96a5
+  cost {4}{R}
+  type Legendary Creature — Elemental Hero
+  pt 3/3
+  keywords flying, haste
+  triggered at beginning of your combat: another target creature you control gets +1/+0 and gains haste
+}

@@ -64,6 +64,23 @@ scenario "CyclingTest.cycleFromHomingSliver" {
   assert hand A contains 1 "Horned Sliver"
 }
 
+scenario "CyclingTest.cycleWithNewPerspectives" {
+  # Not asked here: {0} instead of the cost is always taken
+  # from cards/abilities/keywords/CyclingTest.java
+  battlefield A: 6 "Island"
+  hand A: "New Perspectives"
+  hand A: "Akroma's Vengeance"
+  hand A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
+  turn 1 postcombat_main A: activate "Akroma's Vengeance" targeting auto
+  # XMage asks: answer A: yes
+  run_through turn 1 end
+  assert graveyard A contains 1 "Akroma's Vengeance"
+  assert hand A count 7
+}
+
 scenario "CyclingTest.cycleShadowOfTheGrave" {
   # from cards/abilities/keywords/CyclingTest.java
   hand A: "Darkwatch Elves"

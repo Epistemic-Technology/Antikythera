@@ -1,0 +1,12 @@
+scenario "mills seven then exiles seven at the end step" {
+  battlefield A: 2 "Island"
+  hand A: "False Memories"
+  library A: 10 "Forest"
+  graveyard A: 2 "Shock"
+  turn 1 A: cast "False Memories"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains 7 "Forest"
+  run_to turn 2 upkeep
+  assert exile A contains "Forest"
+  assert library A lacks "Shock"
+}

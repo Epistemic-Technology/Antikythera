@@ -1,0 +1,7 @@
+card "Undercover Butler" {
+  oracle_id ff135dc7-31c8-41d6-a5d5-626217844d09
+  cost {2}{U/B}
+  type Creature — Human Rogue
+  pt 2/3
+  triggered whenever this attacks if defender most life: this can't be blocked this turn
+}

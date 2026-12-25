@@ -1,0 +1,13 @@
+scenario "counter on enter stops that creature blocking" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Spitting Dilophosaurus"
+  turn 1 A: cast "Spitting Dilophosaurus"
+  turn 1 A: trigger "Spitting Dilophosaurus" targeting "Hill Giant"
+  turn 3 A: attack "Spitting Dilophosaurus"
+  turn 3 A: trigger "Spitting Dilophosaurus" targeting none
+  illegal turn 3 B: block "Spitting Dilophosaurus" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+  assert life B 17
+}

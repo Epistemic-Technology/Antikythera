@@ -1,0 +1,6 @@
+card "Living Death" {
+  oracle_id 9e6a3df4-67a3-452e-a6ef-f04dbadb21ef
+  cost {3}{B}{B}
+  type Sorcery
+  spell: each player does exile all creature card from graveyard of you then sacrifice all creature they control then put all exiled this way onto battlefield
+}

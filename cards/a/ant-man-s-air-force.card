@@ -1,0 +1,8 @@
+card "Ant-Man's Air Force" {
+  oracle_id 5d7eea87-b60f-4ab9-b485-30aadda0cd79
+  cost {1}{U}
+  type Creature — Insect
+  pt 2/1
+  keywords flying
+  triggered whenever this attacks: up to 1 target creature gets -1/-0
+}

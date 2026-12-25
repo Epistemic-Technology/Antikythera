@@ -1,0 +1,8 @@
+scenario "cage gives monkeys equal to mana value" {
+  battlefield A: "Monkey Cage", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Monkey Cage"
+  assert battlefield A contains 4 "Monkey"
+}

@@ -1,0 +1,9 @@
+card "Miara, Thorn of the Glade" {
+  oracle_id 6895d7a2-264b-4731-9294-c02e1e220384
+  cost {1}{B}
+  type Legendary Creature — Elf Scout
+  pt 1/2
+  short_name "Miara"
+  triggered whenever this or Elf you control dies: you may pay {1} and 1 life; if you do, draw 1 card
+  keywords partner
+}

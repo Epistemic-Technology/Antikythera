@@ -1,0 +1,9 @@
+scenario "bonus counts Forests, attacking makes a Forest Dryad" {
+  battlefield A: "Staff of Titania", "Grizzly Bears", 3 "Forest"
+  turn 1 A: activate "Staff of Titania" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 6
+  assert battlefield A contains "Forest Dryad"
+  assert life B 14
+}

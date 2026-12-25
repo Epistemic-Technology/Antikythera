@@ -1,0 +1,6 @@
+card "Trudge Garden" {
+  oracle_id be175e92-567a-42e3-ad54-136c0631fe0e
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you gain life: you may pay {2}; if you do, create 1 "4/4 green Fungus Beast creature with trample"
+}

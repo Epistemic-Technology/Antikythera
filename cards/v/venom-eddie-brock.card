@@ -1,0 +1,8 @@
+card "Venom, Eddie Brock" {
+  oracle_id 9132d7e6-7190-45e1-9c57-8fe2e5d0f2f2
+  cost {4}{B}{B}
+  type Legendary Creature — Symbiote Villain
+  pt 6/4
+  keywords menace
+  triggered whenever another creature dies: put 1 +1/+1 counters on this; if that creature was Villain, draw 1 card
+}

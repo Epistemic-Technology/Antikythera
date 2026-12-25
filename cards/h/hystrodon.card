@@ -1,0 +1,9 @@
+card "Hystrodon" {
+  oracle_id 17191fa9-e956-4f46-b541-465790125b6b
+  cost {4}{G}
+  type Creature — Beast
+  pt 3/4
+  keywords trample
+  triggered whenever this deals combat damage to a player: you may draw 1 cards
+  morph {1}{G}{G}
+}

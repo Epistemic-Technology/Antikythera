@@ -1,0 +1,18 @@
+scenario "spinal embrace steals, then sacrifices for toughness" {
+  battlefield A: "Island", "Island", "Island", "Island", "Swamp", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Spinal Embrace"
+  turn 1 begin_combat A: cast "Spinal Embrace" targeting "Hill Giant"
+  turn 1 declare_attackers A: attack "Hill Giant"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert life A 23
+  assert graveyard B contains "Hill Giant"
+}
+scenario "not castable outside combat" {
+  battlefield A: "Island", "Island", "Island", "Island", "Swamp", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Spinal Embrace"
+  illegal turn 1 A: cast "Spinal Embrace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}

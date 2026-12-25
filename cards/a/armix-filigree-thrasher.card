@@ -1,0 +1,9 @@
+card "Armix, Filigree Thrasher" {
+  oracle_id a1464164-fbda-43b5-988e-6e1da9bd9eef
+  cost {2}{B}
+  type Legendary Artifact Creature — Golem
+  pt 3/2
+  short_name "Armix"
+  triggered whenever this attacks: you may discard 1 card; when you do, target creature defending player controls gets -1/-1 count where artifact you control plus graveyard artifact
+  keywords partner
+}

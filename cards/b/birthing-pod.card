@@ -1,0 +1,6 @@
+card "Birthing Pod" {
+  oracle_id f8b9dd54-0837-47f4-ad14-7a0322d46d5f
+  cost {3}{G/P}
+  type Artifact
+  activated {1}{G/P}, {T}, sacrifice creature, sorcery: search creature card with mana value equal to count equal plus 1 mana value of the sacrificed creature to battlefield that card
+}

@@ -1,0 +1,8 @@
+card "Illusions of Grandeur" {
+  oracle_id d7c81b3e-8082-4aaf-8979-2717d118234c
+  cost {3}{U}
+  type Enchantment
+  cumulative upkeep {2}
+  triggered when this enters: you gains 20 life
+  triggered when this leaves the battlefield: you loses 20 life
+}

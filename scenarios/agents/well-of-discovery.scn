@@ -1,0 +1,12 @@
+scenario "Well of Discovery draws with no untapped lands" {
+  battlefield A: "Well of Discovery", "Plains" tapped
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 1
+}
+scenario "Well of Discovery: an untapped land stops it" {
+  battlefield A: "Well of Discovery", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 0
+}

@@ -1,0 +1,9 @@
+card "Bessie, the Doctor's Roadster" {
+  oracle_id 776aa036-08aa-4fa0-82bd-c09e6e3e2c5e
+  cost {2}
+  type Legendary Artifact — Vehicle
+  pt 3/4
+  keywords haste
+  triggered whenever this attacks: another target legendary creature can't be blocked
+  crew 2
+}

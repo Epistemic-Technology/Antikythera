@@ -1,0 +1,8 @@
+card "Possessed Nomad" {
+  oracle_id 9bf9870e-32a3-494c-bd42-f9f013463619
+  cost {2}{W}{W}
+  type Creature — Human Nomad Horror
+  pt 3/3
+  keywords vigilance
+  label "Threshold" static as long as 7 cards in your graveyard, this: +1/+1, set color black, has ability { activated {2}{B}, {T}: destroy target white creature }
+}

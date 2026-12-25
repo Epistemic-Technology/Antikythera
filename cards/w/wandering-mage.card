@@ -1,0 +1,9 @@
+card "Wandering Mage" {
+  oracle_id ac9c81a1-f444-4051-b309-f1af1b5df12a
+  cost {W}{U}{B}
+  type Creature — Human Cleric Wizard
+  pt 0/3
+  activated {W}, pay 1 life: prevent next 2 damage to target creature this turn
+  activated {U}: prevent next 1 damage to target Cleric or Wizard creature this turn
+  activated {B}, put 1 -1/-1 counter on creature you control: prevent next 2 damage to target player or planeswalker this turn
+}

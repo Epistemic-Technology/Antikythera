@@ -1,0 +1,7 @@
+card "Synchronized Eviction" {
+  oracle_id ad64b05a-4702-47ef-a81e-1b481e57ab55
+  cost {4}{U}
+  type Instant
+  this spell costs {2} less if you control at least 2 creature that share creature type
+  spell: put target nonland permanent into library 2 from top
+}

@@ -1,0 +1,8 @@
+card "Blizzard" {
+  oracle_id 698feaaa-2fff-4809-81d1-4caad44c6c0a
+  cost {G}{G}
+  type Enchantment
+  cast only if you control snow land
+  cumulative upkeep {2}
+  static plural creature with flying: has doesn't untap during its controller's untap step
+}

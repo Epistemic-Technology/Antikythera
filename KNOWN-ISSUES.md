@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 104 |
+| 2. Wrong in a specific interaction | 116 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 126 |
-| 7. Tools and performance | 62 |
+| 6. Card-language traps | 132 |
+| 7. Tools and performance | 64 |
 
 ## 1. Wrong in ordinary play
 
@@ -180,6 +180,11 @@ touch the most played cards come first.
   another effect lets you cast from exile or a graveyard (without an
   alternative cost of its own) could also be cast free; the engine offers
   the free cast only for cards in the hand.
+- **A "choose three, you may choose the same mode more than once" spell
+  isn't offered when one of its modes has no target.** Wretched Confluence
+  with no creature on the battlefield and no creature card in the graveyard
+  can't be cast, though its first mode three times needs only players (CR
+  700.2d). `scenarios/m5/legacy-faults-open.scn`.
 
 ### Mana and payment
 
@@ -335,6 +340,10 @@ touch the most played cards come first.
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
   condition's context has no ability id to filter by.
+- **"That player" in a leaves trigger doesn't find the player the enters
+  trigger targeted.** The form gates and does nothing: Soul Scourge's "that
+  player gains 3 life" gives no one life. Laquatus's Champion has the same
+  text; its card is not written.
 
 ### Replacement and prevention
 
@@ -393,7 +402,9 @@ touch the most played cards come first.
   Names are compared by definition, so a half on the stack ("Ready") doesn't
   match the whole card in another zone ("Ready // Willing"), which has both
   names (CR 709.4a). Test of Talents leaves the other copies, and Mindreaver
-  can't target the spell. `SearchNameExileTests`, `RoomCardTest`.
+  can't target the spell. Nor does naming one half ("Driven") for Cabal
+  Therapy match the card in a hand (CR 201.4b). `SearchNameExileTests`,
+  `RoomCardTest`, `DiscardTest`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced
@@ -455,6 +466,32 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
+- **"Target spell or permanent becomes <color>" does nothing to a spell.**
+  `Effect::BecomeColor` acts only through `on_battlefield`, so the spell
+  keeps its color (CR 105.3): Purelace on a Shock aimed at a creature with
+  protection from white doesn't stop it. Chaoslace and
+  Eight-and-a-Half-Tails fail too; Thoughtlace, Lifelace, Deathlace and
+  Moonlace share the form. `scenarios/m5/legacy-faults-open.scn`.
+- **A creature spell given a color loses it when it becomes a permanent.**
+  Blind Seer recolours a creature spell on the stack, but the permanent has
+  its printed colors; it should keep the chosen color for the effect's
+  duration (CR 400.7a and the card's ruling). Illusion // Reality shares the
+  form. `scenarios/m5/legacy-faults-open.scn`.
+- **An effect that moves an Aura ignores protection.**
+  `reattach_same_controller` and `attach` check `is_legal_attachment` but
+  not `protected_attachment`, so a black Aura is offered and attached to a
+  creature with protection from black, and then goes to the graveyard. It
+  should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
+  Graft; Simic Guildmage and Glamer Spinners use the same effect. Codsworth,
+  Handy Helper: the same with Equipment, and with an Aura whose enchant
+  ability forbids the new host for another reason than its card type ("enchant
+  creature you don't control"). `AttachmentTest`.
+  `scenarios/m5/legacy-faults-open.scn`.
+- **A split card's combined mana cost isn't equal to the same cost printed
+  whole.** "Different mana costs" compares symbols as they are listed, so
+  Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
+  (CR 709.4b makes them the same). Embodiment of Agonies.
+  `EmbodimentOfAgoniesTest`.
 
 ### Copying
 
@@ -540,6 +577,23 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
+- **Banding gained from an effect can't form a band.** `DefFlags::BANDING`
+  is set from printed keywords only, so with no printed banding on the
+  battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
+  Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
+  the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **"Can block an additional creature" doesn't add up.**
+  `Combat::block_capacity` reads the keyword once, so two activations of
+  Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
+  509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
+  Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
+- **"If defending player controls" on an activated ability reads the
+  activating player's opponent.** `StaticCondition::DefenderControls` in
+  `GameState::condition_now` tests an opponent of the activating player, so
+  Arcum's Sleigh used on an opponent's turn is refused with its controller's
+  own snow land and allowed by the attacker's. The nonactive player is the
+  defending player whoever activates (CR 506.2). Kjeldoran Guard has the
+  same condition. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 
@@ -611,6 +665,20 @@ touch the most played cards come first.
 - **A granted embalm on a card with X in its mana cost pays X as 0.** No
   card makes X above 0 useful yet; a fix needs an X question when the embalm
   cost is the card's own mana cost and it has X.
+- **Cumulative upkeep sacrifices a permanent its controller has lost.** If
+  another player gains control of it with the trigger on the stack and the
+  cost isn't paid, `cumulative_upkeep_effect` sacrifices it all the same; the
+  trigger's controller can't sacrifice what they don't control (CR 701.21a).
+  Illusions of Grandeur exchanged with Puca's Mischief.
+  `CumulativeUpkeepTest`.
+- **Only one instance of replicate can be paid.** The spell's own replicate
+  cost, or one granted, is asked for once; each instance should be paid and
+  should trigger separately (CR 702.56b). Two Hatchery Slivers.
+  `ReplicateTest`.
+- **Soulbond's pair survives one player taking both creatures.** `unpair`
+  asks only that both have one controller, so after Insurrection the two stay
+  paired; another player gaining control of either unpairs them (CR 702.95e).
+  Trusted Forcemage. `SoulbondKeywordTest`.
 
 ### Choices and prompts
 
@@ -718,8 +786,9 @@ hand first.
   with a count; a mana ability with a rider the planner doesn't know
   (`rest_ok`: Twitching Doll, Pyramid of the Pantheon, Redshift, Rocketeer
   Chief, Temple of Cyclical Time); "Choose a player. That player adds ..."
-  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control: Add
-  {G}{G}{G}" (Heritage Druid); a granted `activated {T}: add {G}{G}`; a
+  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control:
+  Add {G}{G}{G}" (Heritage Druid) and "Tap an untapped Druid you control: Add
+  {G}" (Seton, Krosan Protector); a granted `activated {T}: add {G}{G}`; a
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
@@ -925,6 +994,11 @@ the feature they also need.
   cast.** Selective Snare's type should be chosen as the spell is cast; the
   card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
   and randomness](docs/coverage-backlog.md#choices-and-randomness).
+- **`you control 3 tapped Pirate or Vehicle` applies `tapped` to the Pirates
+  only.** The Indomitable gates, but three untapped Vehicles allow the cast.
+- **`unless they sacrifice another creature` on an Aura allows the enchanted
+  creature.** "Another" is read relative to the Aura: Unnatural Hunger
+  gates, but its enchanted creature can be the one sacrificed.
 
 ### Mana and payment
 
@@ -1128,6 +1202,15 @@ the feature they also need.
 - **`you own` in a trigger's filter is ignored by enters and other trigger
   kinds.** It is honoured for returned, dies and leaves triggers only. No card
   uses it elsewhere.
+- **`delayed target 1: when that creature dies this turn, return it to
+  battlefield ...` returns nothing.** Cryptek gates, but the creature stays
+  in the graveyard. `return triggering card` works and prints "that card",
+  not "it".
+- **`that player may ... if player other than you ...` reads "you" as that
+  player.** At the beginning of each player's end step, Ludevic,
+  Necro-Alchemist gates, but the draw is offered when that player, not the
+  ability's controller, is left out of the count (CR 109.5): on an
+  opponent's turn the offer is the wrong way round. The card is not in.
 
 ### Replacement and prevention
 
@@ -1160,6 +1243,9 @@ the feature they also need.
   creature's own counters are `count each spore counters on affected`
   (Thelon of Havenwood) or `... on them` ("on them"). The compiler doesn't
   refuse `on it` in a group static.
+- **`it is black Zombie in addition` after a card returned from those put
+  into a graveyard this way changes nothing.** Necromantic Selection uses
+  `that card is ...`, which works.
 
 ### Copying
 
@@ -1291,10 +1377,9 @@ the feature they also need.
   empty hand, the reanimated creature is sacrificed. `that card` binds right
   but prints "It gains haste". Unchecked report.
 - **`return that card to your hand` has no referent in a trigger that works
-  from the graveyard.** Pyre Zombie: `if you do, return that card to your
-  hand` gates Match, but the mana is paid and the card stays in the graveyard.
-  The form that works prints "return this card to your hand", not "return it".
-  Unchecked report.
+  from the graveyard.** `if you do, return that card to your hand` gates Match
+  for Pyre Zombie, but the mana is paid and the card stays in the graveyard.
+  Its card file says `return this to hand`, which works. Unchecked report.
 - **A second independent `if it is creature card` re-checks a card the first
   branch already moved.** Bison Whistle: the form gates Match, but the second
   check sees the card already put onto the battlefield and moves it again
@@ -1325,7 +1410,8 @@ the feature they also need.
   not exclude the chosen creature.** Goblin War Cry: `target opponent chooses
   creature they control; each other creature they 1 control can't block this
   turn` passes the gate, but the chosen creature cannot block either: `other`
-  is not relative to the chosen creature. Unchecked report; card not written.
+  is not relative to the chosen creature. The card uses `each unchosen
+  creature they control gain can't block`, as Eunuchs' Intrigues does.
 - **`bites twice itself` prints "deals twice that much damage to itself"
   wherever it is written, but means twice its power.** That is "twice that
   much" only right after the `bites itself` it replaces (Cut Propulsion);
@@ -1428,6 +1514,8 @@ the feature they also need.
 - **"that player" outside a trigger, with no earlier target naming a player,
   means nobody.** It falls back to the triggering player, which does not exist
   there, so the effect applies to no one. The form still gates.
+- **`you lose X life` in an ability with a count reads the source's own X.**
+  It gates and loses 0 life. Write `lose count where ... this life`.
 
 ### Keyword mechanics
 
@@ -1558,7 +1646,7 @@ wrong. What the runner can't express is here too, not in the backlog.
   trigger has no legal target.** The trigger is removed unasked before the
   line is checked.
 - **Scenario runner: `battlefield` setup doesn't apply "enters with
-  counters".**
+  counters" or "enters prepared".** `PrepareTest`.
 - **Scenario runner: a Saga set up on the battlefield has no lore counter and
   no first chapter.** `battlefield` setup doesn't make it enter (CR 714.3a),
   so its first chapter triggers in its controller's first precombat main
@@ -1713,6 +1801,15 @@ wrong. What the runner can't express is here too, not in the backlog.
   tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
 - **Scenario runner: a fused spell's targets can't be scripted.** `cast_needs`
   reads the split card's root definition.
+- **Scenario runner: `play` takes the library's top card before one of that
+  name in a graveyard.** With Mountain on top of the library and in the
+  graveyard, `play "Mountain"` under Muldrotha, the Gravetide names the
+  library's card, which can't be played, and the line fails.
+  `MuldrothaTheGravetideTest`.
+- **Scenario runner: a converted `target ...: none` doesn't decline a "may
+  sacrifice".** XMage declines by picking no land; the engine asks yes or no
+  first, and unscripted that is yes. With `answer B: no` the test passes
+  (Chain of Vapor). `CopySpellTest`.
 
 ### Not confirmed or not measured
 

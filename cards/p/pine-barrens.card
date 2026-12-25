@@ -1,0 +1,7 @@
+card "Pine Barrens" {
+  oracle_id 603dc263-270c-4a16-9b75-41f36fd7dfde
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add {B} or {G}; deal 1 damage to you
+}

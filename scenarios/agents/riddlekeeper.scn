@@ -1,0 +1,7 @@
+scenario "riddlekeeper mills attacker's controller" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Riddlekeeper"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+}

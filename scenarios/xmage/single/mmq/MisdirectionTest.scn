@@ -17,3 +17,68 @@ scenario "MisdirectionTest.test_RakshaDiscardWorks" {
   turn 1 postcombat_main B: check hand B contains 5 "Ashcoat Bear"
   run_through turn 1 end
 }
+
+scenario "MisdirectionTest.test_MisdirectionRetargetWorks" {
+  # from cards/single/mmq/MisdirectionTest.java
+  hand A: "Boomerang"
+  battlefield A: 2 "Island"
+  battlefield A: "Ashcoat Bear"
+  hand B: "Misdirection"
+  battlefield B: 5 "Island"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Boomerang" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main B: cast "Misdirection" any_cost targeting any "Boomerang" in response to "Boomerang"
+  target B: "Ashcoat Bear"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Boomerang"
+  assert battlefield A lacks "Ashcoat Bear"
+  assert graveyard B contains 1 "Misdirection"
+  assert battlefield B contains 1 "Silvercoat Lion"
+}
+
+scenario "MisdirectionTest.test_MisdirectionCantTargetToIllegal" {
+  # Not asked here: with nothing legal to pick the engine asks nothing
+  # from cards/single/mmq/MisdirectionTest.java
+  hand A: "Rakshasa's Secret"
+  battlefield A: 3 "Swamp"
+  hand B: "Misdirection"
+  hand B: 2 "Silvercoat Lion"
+  hand B: 5 "Ashcoat Bear"
+  battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rakshasa's Secret" any_cost targeting player B
+  turn 1 precombat_main B: cast "Misdirection" any_cost targeting any "Rakshasa's Secret" in response to "Rakshasa's Secret"
+  # XMage asks: target B: player B
+  answer B: "Silvercoat Lion"
+  answer B: "Silvercoat Lion"
+  turn 1 postcombat_main B: check hand B lacks "Silvercoat Lion"
+  turn 1 postcombat_main B: check hand B contains 5 "Ashcoat Bear"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Rakshasa's Secret"
+  assert graveyard B contains 1 "Misdirection"
+  assert hand B lacks "Silvercoat Lion"
+}
+
+scenario "MisdirectionTest.test_ChangePublicExecution" {
+  # from cards/single/mmq/MisdirectionTest.java
+  hand A: "Public Execution"
+  battlefield A: 6 "Swamp"
+  hand B: "Misdirection"
+  battlefield B: "Pillarfield Ox"
+  battlefield B: "Custodian of the Trove" tapped
+  battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Public Execution" any_cost targeting any "Pillarfield Ox"
+  turn 1 precombat_main B: cast "Misdirection" any_cost targeting any "Public Execution" in response to "Public Execution"
+  target B: "Custodian of the Trove"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Public Execution"
+  assert graveyard B contains 1 "Misdirection"
+  assert graveyard B contains 1 "Custodian of the Trove"
+  assert battlefield B contains 1 "Pillarfield Ox"
+  assert pt any B "Pillarfield Ox" 0 4
+}

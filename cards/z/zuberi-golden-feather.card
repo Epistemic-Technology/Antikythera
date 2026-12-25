@@ -1,0 +1,8 @@
+card "Zuberi, Golden Feather" {
+  oracle_id 5a43b164-61a4-4dcb-9397-45356ad4260e
+  cost {4}{W}
+  type Legendary Creature — Griffin
+  pt 3/3
+  keywords flying
+  static other Griffin creature: +1/+1
+}

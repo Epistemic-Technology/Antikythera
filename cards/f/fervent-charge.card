@@ -1,0 +1,6 @@
+card "Fervent Charge" {
+  oracle_id 6226db2b-d1a8-4c41-b802-67d3f65d2ca3
+  cost {1}{R}{W}{B}
+  type Enchantment
+  triggered whenever creature you control attacks: it gets +2/+2
+}

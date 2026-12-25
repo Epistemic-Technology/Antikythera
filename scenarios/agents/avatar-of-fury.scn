@@ -1,0 +1,24 @@
+scenario "Avatar of Fury costs RR when an opponent has seven lands" {
+  hand A: "Avatar of Fury"
+  battlefield A: 2 "Mountain"
+  battlefield B: 7 "Plains"
+  turn 1 A: cast "Avatar of Fury"
+  run_to turn 1 end
+  assert battlefield A contains "Avatar of Fury"
+}
+scenario "Avatar of Fury is not reduced with six lands" {
+  hand A: "Avatar of Fury"
+  battlefield A: 2 "Mountain"
+  battlefield B: 6 "Plains"
+  illegal turn 1 A: cast "Avatar of Fury"
+  run_to turn 1 end
+  assert hand A count 1
+}
+scenario "Avatar of Fury firebreathes" {
+  battlefield A: "Avatar of Fury", "Mountain"
+  turn 1 A: activate "Avatar of Fury"
+  turn 1 A: wait
+  turn 1 A: check pt "Avatar of Fury" 7 6
+  run_to turn 2 upkeep
+  assert pt "Avatar of Fury" 6 6
+}

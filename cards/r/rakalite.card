@@ -1,0 +1,6 @@
+card "Rakalite" {
+  oracle_id 193c1671-328e-4f9c-836e-055f46c3aab0
+  cost {6}
+  type Artifact
+  activated {2}: prevent next 1 damage to any target this turn; delayed this: return this to owner's hand at beginning of the next end step
+}

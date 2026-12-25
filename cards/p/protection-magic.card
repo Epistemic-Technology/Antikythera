@@ -1,0 +1,6 @@
+card "Protection Magic" {
+  oracle_id 1380f0cc-e875-46ec-a802-c6684bf3965c
+  cost {1}{W}
+  type Instant
+  spell: put 1 shield counters on up to 3 target creatures
+}

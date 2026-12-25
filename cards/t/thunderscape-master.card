@@ -1,0 +1,8 @@
+card "Thunderscape Master" {
+  oracle_id e1db1798-17d1-4ef3-80d7-3f9115a01f7b
+  cost {2}{R}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {B}{B}, {T}: target player loses 2 life and you gains 2 life
+  activated {G}{G}, {T}: each creature you control gets +2/+2
+}

@@ -1,0 +1,6 @@
+card "Junktown" {
+  oracle_id c470a802-931f-4b63-92fd-ef9cf2e796dd
+  type Land
+  mana {C}
+  activated {4}{R}, {T}, sacrifice this: create 3 "Junk"
+}

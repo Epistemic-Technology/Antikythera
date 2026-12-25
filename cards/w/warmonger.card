@@ -1,0 +1,7 @@
+card "Warmonger" {
+  oracle_id bae92332-1a0b-476b-8719-190e8d8cc03a
+  cost {3}{R}
+  type Creature — Minotaur Monger
+  pt 3/3
+  activated {2}, any player: deal 1 damage to each creature without flying and each player
+}

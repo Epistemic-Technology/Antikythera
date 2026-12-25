@@ -1,0 +1,7 @@
+card "Toymaker" {
+  oracle_id eb80f233-76b5-4c72-8a4a-f22e56314690
+  cost {2}
+  type Artifact Creature — Spellshaper
+  pt 1/1
+  activated {1}, {T}, discard 1 card: target noncreature artifact becomes artifact creature base count equal mana value of target 1 until end of turn
+}

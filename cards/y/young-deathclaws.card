@@ -1,0 +1,8 @@
+card "Young Deathclaws" {
+  oracle_id f24fc213-6341-482c-a056-946d0f1dd76b
+  cost {2}{B}{G}
+  type Creature — Lizard Mutant
+  pt 4/2
+  keywords menace
+  static each creature card in your graveyard: has scavenge
+}

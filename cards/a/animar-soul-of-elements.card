@@ -1,0 +1,9 @@
+card "Animar, Soul of Elements" {
+  oracle_id 725880b2-1675-414f-b61b-cf6533797dbf
+  cost {G}{U}{R}
+  type Legendary Creature — Elemental
+  pt 1/1
+  keywords protection from white, protection from black
+  triggered whenever you cast a creature spell: put 1 +1/+1 counters on this
+  spells creature you cast cost {1} less count each +1/+1 counters on this
+}

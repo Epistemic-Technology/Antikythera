@@ -1,0 +1,8 @@
+card "Boneknitter" {
+  oracle_id 34b2f465-0b15-428a-a1c2-bcd41af07d01
+  cost {1}{B}
+  type Creature — Zombie Cleric
+  pt 1/1
+  activated {1}{B}: regenerate target Zombie
+  morph {2}{B}
+}

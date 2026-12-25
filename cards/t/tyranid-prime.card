@@ -1,0 +1,8 @@
+card "Tyranid Prime" {
+  oracle_id 12a43da3-57aa-4394-8cce-e53ec7e3538e
+  cost {1}{G}{U}
+  type Creature — Tyranid
+  pt 0/4
+  evolve
+  label "Synapse Creature" static other creature you control: has ability { evolve }
+}

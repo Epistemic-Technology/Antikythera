@@ -1,0 +1,9 @@
+card "Rumbleweed" {
+  oracle_id 9cfc01a7-e291-4388-bd09-94846d72e291
+  cost {10}{G}
+  type Creature — Plant Elemental
+  pt 8/8
+  this spell costs {1} less count each graveyard land
+  keyword reach, vigilance, trample
+  triggered when this enters: each other creature you control gets +3/+3 and gains trample
+}

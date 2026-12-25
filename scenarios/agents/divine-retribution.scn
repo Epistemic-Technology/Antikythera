@@ -1,0 +1,10 @@
+scenario "damage equals number of attackers" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Raging Goblin"
+  hand A: "Divine Retribution"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears", "Raging Goblin"
+  turn 2 declare_attackers A: cast "Divine Retribution" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

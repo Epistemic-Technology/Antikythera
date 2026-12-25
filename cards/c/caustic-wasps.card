@@ -1,0 +1,8 @@
+card "Caustic Wasps" {
+  oracle_id fea997a4-3ed1-4f83-b16a-56939f4b2211
+  cost {2}{G}
+  type Creature — Insect
+  pt 1/1
+  keywords flying
+  triggered whenever this deals combat damage to a player: you may destroy target artifact that player controls
+}

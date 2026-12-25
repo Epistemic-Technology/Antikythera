@@ -1,6 +1,0 @@
-card "Acidic Soil" {
-  oracle_id 4ccc1ac5-db90-4fc9-9795-7afaf7466c3e
-  cost {2}{R}
-  type Sorcery
-  spell: deal count equal land they control damage to each player
-}

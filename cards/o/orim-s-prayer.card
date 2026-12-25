@@ -1,0 +1,6 @@
+card "Orim's Prayer" {
+  oracle_id f387b1c6-25a6-4fff-90d3-fff027b247a5
+  cost {1}{W}{W}
+  type Enchantment
+  triggered whenever one or more creatures attack you: you gain count each attacking creature on battlefield life
+}

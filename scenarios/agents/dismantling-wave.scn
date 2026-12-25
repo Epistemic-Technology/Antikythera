@@ -1,0 +1,19 @@
+scenario "destroys one opposing artifact or enchantment" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Sol Ring", "Ornithopter"
+  hand A: "Dismantling Wave"
+  turn 1 A: cast "Dismantling Wave" targeting "Sol Ring"
+  run_to turn 1 end
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Ornithopter"
+}
+scenario "cycling destroys all artifacts and enchantments" {
+  battlefield A: 8 "Plains", "Sol Ring"
+  battlefield B: "Ornithopter", "Grizzly Bears"
+  hand A: "Dismantling Wave"
+  turn 1 A: activate "Dismantling Wave"
+  run_to turn 1 end
+  assert graveyard A contains "Sol Ring"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+}

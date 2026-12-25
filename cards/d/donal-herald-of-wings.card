@@ -1,0 +1,11 @@
+card "Donal, Herald of Wings" {
+  oracle_id 1c9f2b6e-a0eb-493e-8c43-3a14f6d95a53
+  cost {2}{U}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  triggered do once each turn whenever you cast nonlegendary creature with flying spell: you may copy it with exceptions
+  except {
+    pt 1/1
+    subtypes Spirit
+  }
+}

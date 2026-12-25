@@ -1,0 +1,10 @@
+card "Tor Wauki the Younger" {
+  oracle_id b44d5457-b4d6-4521-a25a-8ef96adba461
+  cost {3}{B}{R}
+  type Legendary Creature — Human Archer
+  pt 3/3
+  short_name "Tor Wauki"
+  keywords reach, lifelink
+  replace noncombat damage from source other you control to any: plus 1 to that
+  triggered whenever you cast instant or sorcery spell: this deals 2 damage to any target
+}

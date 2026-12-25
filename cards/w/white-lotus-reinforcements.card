@@ -4,5 +4,5 @@ card "White Lotus Reinforcements" {
   type Creature — Human Soldier Ally
   pt 2/3
   keywords vigilance
-  static other Allie you control: +1/+1
+  static other Ally you control: +1/+1
 }

@@ -1,0 +1,8 @@
+card "Commander Eesha" {
+  oracle_id b9b9edb2-62f5-499c-b2fc-359dc673c4b4
+  cost {2}{W}{W}
+  type Legendary Creature — Bird Soldier
+  pt 2/4
+  keywords flying
+  protection from creature
+}

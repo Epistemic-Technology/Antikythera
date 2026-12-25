@@ -1,0 +1,9 @@
+card "Tiger Shark, Abyssal Hunter" {
+  oracle_id 286be139-1ddf-4b04-86b2-cf17a06c262a
+  cost {2}{U/B}{U/B}
+  type Legendary Creature — Shark Human Villain
+  pt 2/3
+  pronoun he
+  triggered whenever this enters or attacks: this connives
+  activated {4}{U/B}: this can't be blocked
+}

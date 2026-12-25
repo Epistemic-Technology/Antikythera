@@ -1,0 +1,7 @@
+card "Thrashing Wumpus" {
+  oracle_id ef220824-fab4-4d8e-9ba4-65ff5ba1db66
+  cost {3}{B}{B}
+  type Creature — Beast
+  pt 3/3
+  activated {B}: deal 1 damage to each creature and each player
+}

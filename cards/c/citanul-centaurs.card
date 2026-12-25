@@ -1,0 +1,8 @@
+card "Citanul Centaurs" {
+  oracle_id 831487cf-a377-4c9b-920d-c5bc68f17f24
+  cost {3}{G}
+  type Creature — Centaur
+  pt 6/3
+  keywords shroud
+  echo {3}{G}
+}

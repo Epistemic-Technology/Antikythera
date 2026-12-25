@@ -1,0 +1,9 @@
+card "Crimson Hellkite" {
+  oracle_id 37a1f340-10d5-407e-bf2b-cbbbb6cab985
+  cost {6}{R}{R}{R}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying
+  activated {X}, {T}: this deals X damage to target creature
+  spend only red mana on x
+}

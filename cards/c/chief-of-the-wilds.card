@@ -1,0 +1,9 @@
+card "Chief of the Wilds" {
+  oracle_id bf06d873-08be-4a45-b8fb-fe1dfadc3a39
+  cost {2}{B}{G}
+  type Legendary Creature — Wolf
+  pt 4/4
+  keywords menace
+  triggered whenever another Wolf you control enters: put 2 +1/+1 counters on this
+  trigger again another Wolf or battle you control
+}

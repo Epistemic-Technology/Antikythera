@@ -1,0 +1,9 @@
+card "Sylvia Brightspear" {
+  oracle_id 22a93a6d-fe58-4135-8ac2-6b92e9bb75a3
+  cost {2}{W}
+  type Legendary Creature — Human Knight
+  pt 2/2
+  partner with "Khorvath Brightflame"
+  keywords double strike
+  static Dragon your team controls: has double strike
+}

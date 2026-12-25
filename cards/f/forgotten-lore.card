@@ -1,0 +1,6 @@
+card "Forgotten Lore" {
+  oracle_id ca9f538d-4191-448a-870d-f645b7c37c1b
+  cost {G}
+  type Sorcery
+  spell: target opponent chooses card in your graveyard repeating while you pay {G} then last to hand
+}

@@ -1,0 +1,11 @@
+scenario "takes the creature tapped and exiles the rest of that graveyard" {
+  battlefield A: 5 "Swamp"
+  hand A: "Nurgle's Conscription"
+  graveyard B: "Hill Giant", "Shock"
+  turn 1 A: cast "Nurgle's Conscription" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert exile B contains "Shock"
+  assert graveyard B lacks "Shock"
+}

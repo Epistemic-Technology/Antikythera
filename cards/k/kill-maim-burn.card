@@ -1,0 +1,10 @@
+card "Kill! Maim! Burn!" {
+  oracle_id 05c7d88d-c081-411b-a530-969b5816d792
+  cost {3}{B}{R}
+  type Instant
+  choose one or more {
+    mode: destroy target artifact
+    mode: destroy target creature
+    mode: deal 3 damage to target player
+  }
+}

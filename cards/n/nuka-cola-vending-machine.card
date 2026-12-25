@@ -1,0 +1,7 @@
+card "Nuka-Cola Vending Machine" {
+  oracle_id 6cfb03e5-aca6-4fe2-a3f1-93e1f0cbf9e1
+  cost {3}
+  type Artifact
+  activated {1}, {T}: create 1 "Food"
+  triggered whenever you sacrifice Food: create 1 tapped "Treasure"
+}

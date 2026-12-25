@@ -1,0 +1,7 @@
+card "Chaos Terminator Lord" {
+  oracle_id e9dfab69-7618-4d90-8bb4-cf23581d1bad
+  cost {3}{R}
+  type Creature — Astartes Warrior
+  pt 3/3
+  label "Lord of Chaos" triggered at beginning of your combat: another target creature you control gains double strike
+}

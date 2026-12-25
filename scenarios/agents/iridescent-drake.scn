@@ -1,0 +1,11 @@
+scenario "drake takes an aura from an opposing graveyard" {
+  battlefield A: 4 "Island"
+  graveyard B: "Holy Strength"
+  hand A: "Iridescent Drake"
+  turn 1 A: cast "Iridescent Drake"
+  turn 1 A: trigger "Iridescent Drake" targeting "Holy Strength"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Iridescent Drake"
+  assert battlefield A contains "Holy Strength"
+  assert pt "Iridescent Drake" 3 4
+}

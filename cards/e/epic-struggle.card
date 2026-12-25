@@ -1,0 +1,6 @@
+card "Epic Struggle" {
+  oracle_id 6f34ee2c-6e0b-4c71-9bdd-6ac55a323849
+  cost {2}{G}{G}
+  type Enchantment
+  triggered at beginning of your upkeep if you control 20 creature: you win game
+}

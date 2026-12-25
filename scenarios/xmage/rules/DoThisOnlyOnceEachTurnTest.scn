@@ -72,3 +72,17 @@ scenario "DoThisOnlyOnceEachTurnTest.testAbilityRefusedThenTriggers" {
   run_through turn 1 begin_combat
   assert pt any A "Nykthos Paragon" 9 11
 }
+
+scenario "DoThisOnlyOnceEachTurnTest.testOnduSpiritdancer" {
+  # from cards/rules/DoThisOnlyOnceEachTurnTest.java
+  battlefield A: "Plains"
+  battlefield A: "Ondu Spiritdancer"
+  hand A: "Ajani's Welcome"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ajani's Welcome" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: check stack count 0
+  run_through turn 1 begin_combat
+}

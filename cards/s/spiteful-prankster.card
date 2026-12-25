@@ -1,0 +1,8 @@
+card "Spiteful Prankster" {
+  oracle_id 58cbac5c-d58e-4794-87f3-9563fce1b53f
+  cost {2}{R}
+  type Creature — Devil
+  pt 3/2
+  static during your turn, this: has first strike
+  triggered whenever other creature dies: deal 1 damage to target player or planeswalker
+}

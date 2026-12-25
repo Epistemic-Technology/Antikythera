@@ -1,0 +1,9 @@
+card "Angel of Indemnity" {
+  oracle_id 4f57a320-b6b5-49de-af0a-f2e2649758a7
+  cost {5}{W}
+  type Creature — Angel Warrior
+  pt 5/5
+  keywords flying, lifelink
+  triggered when this enters: return target permanent card with mana value 4 or less from your graveyard to battlefield
+  encore {6}{W}{W}
+}

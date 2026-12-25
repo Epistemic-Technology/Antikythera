@@ -1,0 +1,16 @@
+scenario "Mobile Fort pumps and attacks once each turn" {
+  battlefield A: "Mobile Fort", 6 "Forest"
+  turn 1 A: activate "Mobile Fort"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Mobile Fort"
+  turn 1 declare_attackers A: attack "Mobile Fort"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert toughness A "Mobile Fort" 5
+}
+scenario "Mobile Fort has defender without activation" {
+  battlefield A: "Mobile Fort"
+  illegal turn 1 declare_attackers A: attack "Mobile Fort"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

@@ -1,0 +1,9 @@
+scenario "copies a nonlegendary flyer as a 1/1 Spirit, once a turn" {
+  battlefield A: "Donal, Herald of Wings", 10 "Island"
+  hand A: 2 "Wind Drake"
+  turn 1 A: cast "Wind Drake"
+  turn 1 A: wait
+  turn 1 A: cast "Wind Drake"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Wind Drake"
+}

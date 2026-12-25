@@ -1,0 +1,8 @@
+scenario "each player's upkeep deals damage for their snow lands" {
+  battlefield A: "Cold Snap"
+  battlefield B: 3 "Snow-Covered Forest", "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert life B 17
+  assert life A 20
+}

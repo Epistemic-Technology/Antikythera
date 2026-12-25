@@ -1,0 +1,9 @@
+card "K't'inga-Class Battle Cruiser" {
+  oracle_id 8ea8ee52-30e1-415c-af52-66b209f05f0a
+  cost {3}
+  type Artifact — Spacecraft
+  pt 5/5
+  triggered whenever this enters or attacks: 1 to 2 target andor Klingons or Warriors you control gains flying
+  station
+  station 4: flying
+}

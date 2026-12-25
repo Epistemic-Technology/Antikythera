@@ -1,0 +1,8 @@
+card "Cadira, Caller of the Small" {
+  oracle_id fcf22321-2f55-41ca-b8e1-4792540ba3ee
+  cost {1}{G}{W}
+  type Legendary Creature — Orc Ranger
+  pt 3/3
+  keywords trample
+  triggered whenever this deals combat damage to a player: create count foreach token you control "1/1 white Rabbit creature"
+}

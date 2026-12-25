@@ -1,0 +1,6 @@
+card "Jagged Lightning" {
+  oracle_id b5d5cfc0-17e0-42d1-b5bd-9f27b11191f9
+  cost {3}{R}{R}
+  type Sorcery
+  spell: deal 3 damage to 2 target creature
+}

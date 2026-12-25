@@ -1,0 +1,9 @@
+card "Chromium" {
+  oracle_id 7c91ae5d-0320-46a7-98d2-df0918202478
+  cost {2}{W}{W}{U}{U}{B}{B}
+  type Legendary Creature — Elder Dragon
+  pt 7/7
+  keywords flying
+  rampage 2
+  triggered at beginning of your upkeep: sacrifice this unless you pay {W}{U}{B}
+}

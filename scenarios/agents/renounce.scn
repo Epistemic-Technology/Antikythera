@@ -1,0 +1,12 @@
+scenario "Renounce gains 2 life per permanent sacrificed" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Renounce"
+  turn 1 A: cast "Renounce"
+  answer A: "Grizzly Bears"
+  answer A: "Plains"
+  answer A: done
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Plains"
+}

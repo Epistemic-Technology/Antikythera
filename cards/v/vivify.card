@@ -1,0 +1,9 @@
+card "Vivify" {
+  oracle_id 7b58e277-a969-4c7f-8143-ee4f6bd1e3ed
+  cost {2}{G}
+  type Instant
+  spell {
+    target land becomes 3/3 creature
+    draw 1 card
+  }
+}

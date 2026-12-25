@@ -1,0 +1,8 @@
+card "Nymris, Oona's Trickster" {
+  oracle_id 9ee50bae-47c4-4ae7-a82b-f2a0b366df35
+  cost {3}{U}{B}
+  type Legendary Creature — Faerie Knight
+  pt 1/6
+  keywords flash, flying
+  triggered whenever you cast your first spell during each opponent's turn: dig 2 take card rest graveyard reword
+}

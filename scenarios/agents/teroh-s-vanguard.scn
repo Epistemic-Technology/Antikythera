@@ -1,0 +1,21 @@
+scenario "threshold grants protection from black on entering" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Teroh's Vanguard"
+  hand B: "Murder"
+  graveyard A: 7 "Plains"
+  turn 1 A: cast "Teroh's Vanguard"
+  illegal turn 1 end B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "no ability below threshold" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Teroh's Vanguard"
+  hand B: "Murder"
+  turn 1 A: cast "Teroh's Vanguard"
+  turn 1 end B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}

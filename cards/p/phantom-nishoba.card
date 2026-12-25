@@ -1,0 +1,12 @@
+card "Phantom Nishoba" {
+  oracle_id e43e06fb-52b7-4f38-8fac-f31973b043f7
+  cost {5}{G}{W}
+  type Creature — Cat Beast Spirit
+  pt 0/0
+  keywords trample
+  enters with 7 +1/+1 counters
+  triggered whenever this deals damage: you gain that much life
+  replace damage to this: prevent {
+    remove 1 +1/+1 counter from this
+  }
+}

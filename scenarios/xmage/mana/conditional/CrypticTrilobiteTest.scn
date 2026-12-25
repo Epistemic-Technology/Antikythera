@@ -1,0 +1,19 @@
+# Converted from XMage's cards/mana/conditional/CrypticTrilobiteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CrypticTrilobiteTest.testCantUse" {
+  # from cards/mana/conditional/CrypticTrilobiteTest.java
+  hand A: "Cryptic Trilobite"
+  hand A: "Aegis Automaton"
+  battlefield A: 10 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cryptic Trilobite" any_cost targeting auto
+  answer A: x 5
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check cannot_cast "Aegis Automaton"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Cryptic Trilobite"
+  assert counters any A "Cryptic Trilobite" +1/+1 5
+}

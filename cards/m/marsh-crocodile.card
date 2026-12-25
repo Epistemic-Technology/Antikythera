@@ -1,0 +1,8 @@
+card "Marsh Crocodile" {
+  oracle_id 1d6f3934-d8f1-4758-b87a-8df8d7dc492c
+  cost {2}{U}{B}
+  type Creature — Crocodile
+  pt 4/4
+  triggered when this enters: return 1 blue or black creature you control chosen
+  triggered when this enters: each player discards 1 cards
+}

@@ -1,0 +1,9 @@
+card "Goblin Mutant" {
+  oracle_id 540e1371-baa9-412f-a17a-22ea833ea3e8
+  cost {2}{R}{R}
+  type Creature — Goblin Mutant
+  pt 5/3
+  keywords trample
+  can't attack if defending player controls untapped creature with power 3 or greater
+  can't block creature with power 3 or greater
+}

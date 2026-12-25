@@ -1,0 +1,7 @@
+card "T'Pol, Vulcan Representative" {
+  oracle_id e8a548e8-057e-4023-ac20-bac973dbce09
+  cost {4}{U}
+  type Legendary Creature — Vulcan Scientist
+  pt 4/3
+  triggered when this enters: tap target creature an opponent controls and put 2 stun counters on target 1
+}

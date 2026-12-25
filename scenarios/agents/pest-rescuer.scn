@@ -1,0 +1,9 @@
+scenario "makes a Pest once and adds one life" {
+  battlefield A: "Pest Rescuer", "Swamp", "Mountain"
+  hand A: "Shock"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Pest"
+  turn 2 precombat_main A: cast "Shock" targeting "Pest"
+  run_to turn 2 postcombat_main
+  assert life A 22
+}

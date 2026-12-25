@@ -1,0 +1,8 @@
+card "Megatherium" {
+  oracle_id b98123b2-c913-41b9-bb24-10a287d24bca
+  cost {2}{G}
+  type Creature — Beast
+  pt 4/4
+  keywords trample
+  triggered when this enters: sacrifice this unless you pay {X} count each hand
+}

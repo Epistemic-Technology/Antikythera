@@ -1,0 +1,7 @@
+card "Freyalise's Charm" {
+  oracle_id e0d638d2-2c5b-415c-95e7-74bf8d88794f
+  cost {G}{G}
+  type Enchantment
+  triggered whenever an opponent casts black spell: you may pay {G}{G}; if you do, you draws 1 cards
+  activated {G}{G}: return this to hand
+}

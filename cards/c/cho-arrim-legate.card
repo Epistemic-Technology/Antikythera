@@ -1,0 +1,8 @@
+card "Cho-Arrim Legate" {
+  oracle_id 780c9cb2-9d98-4789-87e0-cb81db477204
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 1/2
+  alternative cost if opponent controls Swamp and you control Plains
+  keywords protection from black
+}

@@ -1,0 +1,14 @@
+scenario "Nesting Dragon lays an egg that hatches a dragon" {
+  battlefield A: "Nesting Dragon", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Mountain"
+  hand B: "Shock"
+  turn 1 A: play "Mountain"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Shock" targeting "Dragon Egg"
+  run_to turn 1 end
+  assert battlefield A lacks "Dragon Egg"
+  assert battlefield A contains "Dragon"
+  assert pt "Dragon" 2 2
+  assert has "Dragon" flying
+}

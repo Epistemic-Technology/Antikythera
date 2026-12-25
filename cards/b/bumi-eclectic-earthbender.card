@@ -1,0 +1,8 @@
+card "Bumi, Eclectic Earthbender" {
+  oracle_id 301af2b2-e2f7-4220-a3f5-7702fb62664a
+  cost {3}{G}{G}
+  type Legendary Creature — Human Noble Ally
+  pt 4/4
+  triggered when this enters: earthbend 1
+  triggered whenever this attacks: put 2 +1/+1 counters on each land creature you control
+}

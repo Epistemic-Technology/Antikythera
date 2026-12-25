@@ -1,0 +1,9 @@
+card "Mist Dancer" {
+  oracle_id bf76ba01-e06f-4451-a4b4-cf548b43eafc
+  cost {4}{U}
+  type Creature — Merfolk Wizard
+  pt 3/3
+  keywords flying
+  static other Merfolk you control: +1/+0, has flying
+  encore {5}{U}{U}
+}

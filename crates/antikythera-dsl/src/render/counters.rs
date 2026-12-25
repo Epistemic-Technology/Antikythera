@@ -497,6 +497,21 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
                 ctx.obj(*to)
             ))
         }
+        // "Put your choice of a reach, menace, trample, or haste counter
+        // on target Dinosaur." (Owen Grady, Raptor Trainer).
+        CounterEffect::ChosenCounterKind {
+            kinds,
+            to,
+            short: true,
+            ..
+        } => {
+            let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
+            Clause::imperative(format!(
+                "put your choice of {} counter on {}",
+                with_article(&or_list(&names)),
+                ctx.obj(*to)
+            ))
+        }
         CounterEffect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
                 .iter()

@@ -1,0 +1,7 @@
+card "Synapse Sliver" {
+  oracle_id b76f123d-7b78-42a1-a66e-0dee6f773687
+  cost {4}{U}
+  type Creature — Sliver
+  pt 3/3
+  triggered whenever Sliver deals combat damage to a player: its controller may draw 1 card
+}

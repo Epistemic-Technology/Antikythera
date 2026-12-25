@@ -1,0 +1,7 @@
+card "Pianna, Nomad Captain" {
+  oracle_id 9cd8f7f6-0b69-466a-8f4c-d864ff682457
+  cost {1}{W}{W}
+  type Legendary Creature — Human Nomad
+  pt 2/2
+  triggered whenever this attacks: each attacking creature gets +1/+1
+}

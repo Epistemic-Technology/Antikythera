@@ -1,0 +1,9 @@
+card "Angelic Sell-Sword" {
+  oracle_id 60c77b18-c111-4e16-ad19-2ef32582cd9e
+  cost {4}{W}
+  type Creature — Angel Mercenary
+  pt 4/4
+  keywords flying, vigilance
+  triggered whenever this or nontoken creature you control enters: create 1 "Mercenary"
+  triggered whenever this attacks if its power is 6 or greater: draw 1 card
+}

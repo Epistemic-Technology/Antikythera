@@ -1,0 +1,15 @@
+scenario "Foul Rebirth sacrifices a non-Demon creature for a Vampire Demon" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  hand A: "Promise of Aclazotz"
+  turn 1 precombat_main A: cast "Foul Rebirth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Vampire Demon"
+  assert exile A contains "Promise of Aclazotz"
+}
+scenario "Promise of Aclazotz sacrifices a creature and populates" {
+  battlefield A: "Promise of Aclazotz", "Grizzly Bears", "4/3 white and black Vampire Demon creature with flying"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Vampire Demon"
+}

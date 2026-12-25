@@ -1,0 +1,9 @@
+scenario "destroys and makes Saprolings equal to mana value" {
+  battlefield A: 6 "Swamp", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Death Mutation"
+  turn 1 A: cast "Death Mutation" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 4 "Saproling"
+}

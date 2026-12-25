@@ -1,0 +1,8 @@
+card "Shadow, Mysterious Assassin" {
+  oracle_id 13ca49a2-8a78-4be4-976a-b684086864bb
+  cost {2}{B}
+  type Legendary Creature — Human Assassin
+  pt 3/3
+  keywords deathtouch
+  label "Throw" triggered whenever this deals combat damage to a player: you may sacrifice 1 another nonland permanent chosen; if you do, draw 2 cards and each opponent loses count equal mana value of the sacrificed permanent long life
+}

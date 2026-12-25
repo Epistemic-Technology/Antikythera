@@ -1,0 +1,8 @@
+token "0/2 red Dragon Egg creature with defender" {
+  name "Dragon Egg"
+  type Creature — Dragon Egg
+  pt 0/2
+  color red
+  keywords defender
+  triggered when this dies: create 1 "2/2 red Dragon creature with flying and '{R}: This token gets +1/+0'"
+}

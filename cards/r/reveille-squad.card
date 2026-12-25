@@ -1,0 +1,7 @@
+card "Reveille Squad" {
+  oracle_id 2531eb1a-ae24-450a-b8e8-dbbd65eaad64
+  cost {2}{W}{W}
+  type Creature — Human Rebel
+  pt 3/3
+  triggered whenever one or more creatures attack you if this is untapped: you may untap all creature you control
+}

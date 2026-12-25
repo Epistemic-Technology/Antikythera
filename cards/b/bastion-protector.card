@@ -1,0 +1,7 @@
+card "Bastion Protector" {
+  oracle_id 858f53ef-3fec-4aa0-867d-b7f040614b3c
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 3/3
+  static Commander creature you control: +2/+2, has indestructible
+}

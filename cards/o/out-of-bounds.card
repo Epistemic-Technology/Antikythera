@@ -1,0 +1,7 @@
+card "Out of Bounds" {
+  oracle_id 431b2e52-1290-47b1-920d-2c1817553d96
+  cost {3}{U}
+  type Instant
+  assist
+  spell: counter target spell
+}

@@ -1,0 +1,16 @@
+scenario "Elderwood Scion discounts its controller's spells that target it" {
+  battlefield A: "Elderwood Scion", 2 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Elderwood Scion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elderwood Scion"
+}
+scenario "Elderwood Scion taxes opposing spells that target it" {
+  start turn 2 B
+  battlefield A: "Elderwood Scion"
+  battlefield B: 4 "Swamp"
+  hand B: "Murder", "Swamp"
+  illegal turn 2 B: cast "Murder" targeting "Elderwood Scion"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Elderwood Scion"
+}

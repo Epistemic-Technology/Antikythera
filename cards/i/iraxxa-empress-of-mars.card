@@ -1,0 +1,9 @@
+card "Iraxxa, Empress of Mars" {
+  oracle_id 52925539-423a-42ec-91b9-0d39e7df565c
+  cost {2}{R}{R}
+  type Legendary Creature — Alien Warrior
+  pt 5/4
+  keywords trample
+  battle cry
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: create 1 "2/2 red Alien Warrior creature"
+}

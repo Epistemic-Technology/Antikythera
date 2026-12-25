@@ -1,0 +1,7 @@
+card "Rune of Protection: Artifacts" {
+  oracle_id 469c4b77-733e-472b-aeae-6015b409beb2
+  cost {1}{W}
+  type Enchantment
+  activated {W}: this turn, replace damage from chosen artifact to you: prevent next time
+  cycling {2}
+}

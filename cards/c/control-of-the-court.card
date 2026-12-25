@@ -1,0 +1,6 @@
+card "Control of the Court" {
+  oracle_id 755034b1-1859-4f18-9394-c0e1914a5b83
+  cost {1}{R}
+  type Sorcery
+  spell: draw 4 cards then discard 3 cards at random
+}

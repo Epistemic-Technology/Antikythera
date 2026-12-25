@@ -1,0 +1,7 @@
+card "We Ride at Dawn" {
+  oracle_id 5675ac63-b69b-41b9-a7ed-4085a4e431b2
+  cost {2}{W}
+  type Enchantment
+  spells legendary creature you cast have convoke
+  triggered whenever commander you own attacks: create 1 "Mercenary"
+}

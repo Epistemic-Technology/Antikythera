@@ -1,0 +1,7 @@
+card "Rising Waters" {
+  oracle_id d4cbf380-1a05-48ea-9187-de931b00866d
+  cost {3}{U}
+  type Enchantment
+  static land: has doesn't untap during its controller's untap step
+  triggered at beginning of each upkeep step: that player does untap 1 land you control chosen
+}

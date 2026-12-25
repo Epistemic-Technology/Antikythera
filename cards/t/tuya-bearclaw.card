@@ -1,0 +1,7 @@
+card "Tuya Bearclaw" {
+  oracle_id 63e8ac70-0ec3-4bef-832f-e3f4c8a692ad
+  cost {1}{R}{G}
+  type Legendary Creature — Human Warrior
+  pt 2/2
+  triggered whenever this attacks: this gets +1/+1 count where greatest power other creature you control until end of turn
+}

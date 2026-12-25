@@ -1,0 +1,14 @@
+scenario "zhuge jin makes a creature unblockable" {
+  battlefield A: "Zhuge Jin, Wu Strategist", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Zhuge Jin, Wu Strategist" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "zhuge jin not after combat" {
+  battlefield A: "Zhuge Jin, Wu Strategist"
+  illegal turn 1 postcombat_main A: activate "Zhuge Jin, Wu Strategist" targeting "Zhuge Jin, Wu Strategist"
+  run_to turn 1 end
+}

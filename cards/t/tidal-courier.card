@@ -1,0 +1,8 @@
+card "Tidal Courier" {
+  oracle_id b0a0c17b-87c8-4610-adca-5e7f5ced49f6
+  cost {3}{U}
+  type Creature — Merfolk
+  pt 1/2
+  triggered when this enters: dig 4 reveal take all Merfolk card rest bottom
+  activated {3}{U}: this gains flying
+}

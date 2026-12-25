@@ -1,0 +1,7 @@
+card "Thundering Wurm" {
+  oracle_id cdab50a8-1e02-4ba5-8c09-e2837e7652f7
+  cost {2}{G}
+  type Creature — Wurm
+  pt 4/4
+  triggered whenever this enters: sacrifice this unless you discard 1 land card chosen
+}

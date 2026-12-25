@@ -1,0 +1,6 @@
+card "Deadshot" {
+  oracle_id 711c10cb-7a85-417d-be24-79d4e4a89993
+  cost {3}{R}
+  type Sorcery
+  spell: tap target creature; target 1 bites another target creature
+}

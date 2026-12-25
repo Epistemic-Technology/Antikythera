@@ -1,0 +1,14 @@
+scenario "coven grants indestructible" {
+  battlefield A: "Stalwart Pathlighter", "Grizzly Bears", "Serra Angel", "Mountain"
+  hand A: "Shock"
+  turn 1 declare_attackers A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "two different powers is not coven" {
+  battlefield A: "Stalwart Pathlighter", "Hill Giant", "Mountain"
+  hand A: "Shock"
+  turn 1 declare_attackers A: cast "Shock" targeting "Stalwart Pathlighter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Stalwart Pathlighter"
+}

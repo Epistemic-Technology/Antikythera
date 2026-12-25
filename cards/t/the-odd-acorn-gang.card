@@ -1,0 +1,9 @@
+card "The Odd Acorn Gang" {
+  oracle_id 1d9d8028-d946-4245-ae0c-7508023f619a
+  cost {3}{B}{G}
+  type Legendary Creature — Squirrel Warrior
+  pt 5/5
+  keywords reach, menace, trample
+  static Squirrel you control: has ability { activated {T}, sorcery: target Squirrel gets +2/+2 and gains trample }
+  triggered whenever one or more Squirrel you control deal combat damage to a player: draw 1 card
+}

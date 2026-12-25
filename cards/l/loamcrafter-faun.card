@@ -1,0 +1,7 @@
+card "Loamcrafter Faun" {
+  oracle_id 2fbfdbcc-5f89-47b2-bd8d-49c797e0624f
+  cost {2}{G}
+  type Creature — Satyr Druid
+  pt 3/3
+  triggered when this enters: you may discard one or more land cards chosen; when you do, return up to that much target nonland permanent card from your graveyard to hand
+}

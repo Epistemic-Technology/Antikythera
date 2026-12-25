@@ -1,0 +1,7 @@
+card "Marchesa's Decree" {
+  oracle_id e4ab5ee4-4683-4219-9e15-31975e69efbb
+  cost {3}{B}
+  type Enchantment
+  triggered when this enters: become monarch
+  triggered whenever creature attacks you or a planeswalker you control: controller of that creature loses 1 life
+}

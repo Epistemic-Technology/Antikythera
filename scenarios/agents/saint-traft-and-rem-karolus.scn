@@ -1,0 +1,11 @@
+scenario "attacking taps it and makes a Human; a convoke spell untaps it" {
+  battlefield A: "Saint Traft and Rem Karolus", "Mountain", "Mountain", "Mountain", "Mountain"
+  hand A: "Stoke the Flames"
+  start turn 1 A
+  turn 1 A: attack "Saint Traft and Rem Karolus"
+  turn 1 postcombat_main A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Human"
+  assert battlefield A lacks "Spirit"
+  assert untapped "Saint Traft and Rem Karolus"
+}

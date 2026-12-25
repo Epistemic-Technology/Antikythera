@@ -1,0 +1,7 @@
+card "Twilight's Call" {
+  oracle_id ae0a1d9c-19cb-42ee-97c3-464e38e84615
+  cost {4}{B}{B}
+  type Sorcery
+  flash if pay {2} more
+  spell: each player returns all creature card from their graveyard to battlefield
+}

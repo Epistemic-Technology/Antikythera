@@ -4,5 +4,5 @@ card "Screams from Within" {
   type Enchantment — Aura
   enchant creature
   static enchanted: -1/-1
-  triggered from graveyard when enchanted creature dies: return this to battlefield
+  triggered when enchanted creature dies: return this to battlefield
 }

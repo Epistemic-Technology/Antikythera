@@ -1,0 +1,8 @@
+card "Voracious Cobra" {
+  oracle_id 5b2e1105-5af0-4f34-bfe9-15a2f6881edd
+  cost {2}{R}{G}
+  type Creature — Snake
+  pt 2/2
+  keywords first strike
+  triggered whenever this deals combat damage to creature: destroy that creature
+}

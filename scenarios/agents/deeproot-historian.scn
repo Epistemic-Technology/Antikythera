@@ -1,0 +1,9 @@
+scenario "merfolk in graveyard has retrace" {
+  battlefield A: "Deeproot Historian", 1 "Island"
+  graveyard A: "Merfolk of the Pearl Trident"
+  hand A: "Forest"
+  turn 1 A: cast "Merfolk of the Pearl Trident" from graveyard discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Merfolk of the Pearl Trident"
+  assert graveyard A contains "Forest"
+}

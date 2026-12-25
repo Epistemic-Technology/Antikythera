@@ -1,0 +1,5 @@
+card "Vernal Fen" {
+  oracle_id 40544d12-0391-4a61-af95-9b8ec01ed8fc
+  type Land — Swamp Forest
+  enters tapped unless you control 2 basic land
+}

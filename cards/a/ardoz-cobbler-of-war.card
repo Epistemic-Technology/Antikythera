@@ -1,0 +1,9 @@
+card "Ardoz, Cobbler of War" {
+  oracle_id bcd5e175-2ef0-48f4-b9bd-14383dd234e0
+  cost {1}{R}
+  type Legendary Creature — Goblin Shaman
+  pt 1/1
+  keywords haste
+  triggered whenever this or creature you control enters: that creature gets +2/+0
+  activated {3}{R}, sorcery: create 1 "1/1 red Goblin creature with haste"
+}

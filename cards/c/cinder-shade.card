@@ -1,0 +1,8 @@
+card "Cinder Shade" {
+  oracle_id 9e120284-0fcc-432c-9471-9106eab71025
+  cost {1}{B}{R}
+  type Creature — Shade
+  pt 1/1
+  activated {B}: this gets +1/+1
+  activated {R}, sacrifice this: this bites target creature
+}

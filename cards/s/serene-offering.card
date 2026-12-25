@@ -1,0 +1,6 @@
+card "Serene Offering" {
+  oracle_id 6cef0548-6010-4781-8e83-431d014dd1da
+  cost {1}{W}
+  type Instant
+  spell: destroy target enchantment; you gain count equal mana value of target 1 life
+}

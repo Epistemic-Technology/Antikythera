@@ -1,0 +1,9 @@
+card "Crookclaw Elder" {
+  oracle_id 9b851461-d258-41c4-bd0a-d24d5f1be6b2
+  cost {5}{U}
+  type Creature — Bird Wizard
+  pt 3/2
+  keywords flying
+  activated tap 2 untapped Bird you control: draw 1 cards
+  activated tap 2 untapped Wizard you control: target creature gains flying
+}

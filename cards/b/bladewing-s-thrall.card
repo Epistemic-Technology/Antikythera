@@ -1,0 +1,8 @@
+card "Bladewing's Thrall" {
+  oracle_id f068a0f3-48bc-4d5d-be79-c23c0be11c27
+  cost {2}{B}{B}
+  type Creature — Zombie
+  pt 3/3
+  static this: has flying as long as you control Dragon
+  triggered from graveyard when Dragon enters: you may return this to battlefield
+}

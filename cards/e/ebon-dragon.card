@@ -1,0 +1,8 @@
+card "Ebon Dragon" {
+  oracle_id 12e4d2bd-83e9-4120-a2e8-0645c0ed2387
+  cost {5}{B}{B}
+  type Creature — Dragon
+  pt 5/4
+  keywords flying
+  triggered when this enters: you may target opponent discards 1 card
+}

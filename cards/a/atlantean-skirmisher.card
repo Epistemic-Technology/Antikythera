@@ -1,0 +1,7 @@
+card "Atlantean Skirmisher" {
+  oracle_id 8f1c21d6-bf85-4e31-a978-6423c40650d2
+  cost {1}{U}
+  type Creature — Merfolk Rogue
+  pt 1/2
+  triggered whenever this attacks: this connives
+}

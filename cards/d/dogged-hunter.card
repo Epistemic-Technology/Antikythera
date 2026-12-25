@@ -1,0 +1,7 @@
+card "Dogged Hunter" {
+  oracle_id cf5b3249-619f-48f5-8885-00fd41d24825
+  cost {2}{W}
+  type Creature — Human Nomad
+  pt 1/1
+  activated {T}: destroy target creature token
+}

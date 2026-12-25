@@ -1,0 +1,9 @@
+card "Verge Rangers" {
+  oracle_id aece819e-3678-48bc-9677-d06ebfa58b4e
+  cost {2}{W}
+  type Creature — Human Scout Ranger
+  pt 3/3
+  keywords first strike
+  may look top
+  play from top lands as long as opponent controls more lands
+}

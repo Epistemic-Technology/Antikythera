@@ -1,0 +1,9 @@
+card "Moonstone Eulogist" {
+  oracle_id cf9190e0-6f53-44fb-8afa-c16f5bf9829e
+  cost {3}{B}{B}
+  type Creature — Bat Warlock
+  pt 4/4
+  keywords flying
+  triggered whenever creature an opponent controls dies: you create 1 "Blood"
+  triggered whenever you sacrifice artifact: put 1 +1/+1 counter on this and you gain 1 life
+}

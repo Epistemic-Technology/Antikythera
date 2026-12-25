@@ -1,0 +1,7 @@
+card "Geometric Nexus" {
+  oracle_id 935bcf49-ec8b-4ad6-b12d-77dc7cccf1d4
+  cost {2}
+  type Artifact
+  triggered whenever a player casts instant or sorcery spell: put count equal mana value of that spell charge counters on this
+  activated {6}, {T}, remove all charge counters from this: create 1 "0/0 green and blue Fractal creature"; put count where charge counters removed this way +1/+1 counters on that token
+}

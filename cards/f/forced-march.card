@@ -1,0 +1,6 @@
+card "Forced March" {
+  oracle_id 457dc141-bc72-42ad-b482-c78183462e34
+  cost {X}{B}{B}{B}
+  type Sorcery
+  spell: destroy each creature with mana value X or less
+}

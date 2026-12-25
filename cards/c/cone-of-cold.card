@@ -1,0 +1,11 @@
+card "Cone of Cold" {
+  oracle_id 56fd0752-9fb0-4c05-90e5-c3b268b57c6f
+  cost {3}{U}
+  type Sorcery
+  spell {
+    roll d20
+    result 1 to 9: tap all creature your opponents control
+    result 10 to 19: tap all creature your opponents control; those creatures doesn't untap next untap steps
+    result 20: tap all creature your opponents control; those creatures doesn't untap next untap steps; until your next turn, replace creature your opponents control enter: tapped
+  }
+}

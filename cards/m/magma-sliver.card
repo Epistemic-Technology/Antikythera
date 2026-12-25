@@ -1,0 +1,7 @@
+card "Magma Sliver" {
+  oracle_id 008ac258-763c-4379-bfcd-b9cc4d7296dd
+  cost {3}{R}
+  type Creature — Sliver
+  pt 3/3
+  static all Sliver: has ability { activated {T}: target Sliver creature gets +1/+0 count where Sliver until end of turn }
+}

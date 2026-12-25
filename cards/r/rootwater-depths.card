@@ -1,0 +1,6 @@
+card "Rootwater Depths" {
+  oracle_id 2d28c83a-7415-4eb0-95a6-6245f2169d17
+  type Land
+  mana {C}
+  activated {T}: add {U} or {B}; this land doesn't untap next untap step
+}

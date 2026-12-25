@@ -1,0 +1,8 @@
+card "Rescuer Chwinga" {
+  oracle_id be1f0d72-14b5-41be-a37a-7abeb52ec0e5
+  cost {1}{W}
+  type Creature — Elemental Spirit
+  pt 2/2
+  keywords flash
+  label "Natural Shelter" triggered when this enters: you may return 1 other permanent you control chosen
+}

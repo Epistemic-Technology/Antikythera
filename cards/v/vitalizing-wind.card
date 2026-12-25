@@ -1,0 +1,6 @@
+card "Vitalizing Wind" {
+  oracle_id 98b802f3-4785-41af-adfe-e77d0ae4648c
+  cost {8}{G}
+  type Instant
+  spell: each creature you control gets +7/+7
+}

@@ -1,0 +1,7 @@
+card "Ertai, the Corrupted" {
+  oracle_id 36934bd0-b275-4222-926c-b5a74cf0967d
+  cost {2}{W}{U}{B}
+  type Legendary Creature — Phyrexian Human Wizard
+  pt 3/4
+  activated {U}, {T}, sacrifice creature or enchantment: counter target spell
+}

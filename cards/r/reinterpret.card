@@ -1,0 +1,6 @@
+card "Reinterpret" {
+  oracle_id e197104f-5382-4cb2-8afe-5ca0594629c2
+  cost {2}{U}{R}
+  type Instant
+  spell: counter target spell; cast free spell from hand with mana value up to count where mana value of target 1
+}

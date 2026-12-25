@@ -1,0 +1,9 @@
+scenario "Family's Favor shields an attacker and trades the counter for a card" {
+  battlefield A: "Family's Favor", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Family's Favor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert counters "Grizzly Bears" shield 0
+}

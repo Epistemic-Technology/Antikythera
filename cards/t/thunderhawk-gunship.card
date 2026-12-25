@@ -1,0 +1,10 @@
+card "Thunderhawk Gunship" {
+  oracle_id d64a4ad2-c80e-4a7f-93f2-b702916dba07
+  cost {6}
+  type Artifact — Vehicle
+  pt 6/6
+  keywords flying
+  triggered when this enters: create 2 "2/2 white Astartes Warrior creature with vigilance"
+  triggered whenever this attacks: each attacking creature you control gains flying
+  crew 2
+}

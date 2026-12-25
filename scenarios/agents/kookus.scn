@@ -1,0 +1,8 @@
+scenario "without its keeper it hurts and must attack" {
+  battlefield A: "Kookus", "Mountain"
+  start turn 3 A untap
+  turn 3 A: activate "Kookus"
+  run_to turn 3 postcombat_main
+  assert life A 17
+  assert life B 16
+}

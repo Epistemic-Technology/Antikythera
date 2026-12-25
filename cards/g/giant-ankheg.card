@@ -1,0 +1,9 @@
+card "Giant Ankheg" {
+  oracle_id ca905672-50c2-4e19-9d08-2d3f8e3debfd
+  cost {6}{G}{G}
+  type Creature — Insect
+  pt 8/8
+  keywords trample
+  ward {2}
+  static other creature you control: has trample, has ward {2}
+}

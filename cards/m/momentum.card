@@ -1,0 +1,8 @@
+card "Momentum" {
+  oracle_id 80875914-df4c-4b05-8c4d-658ff477c956
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of your upkeep: you may put 1 growth counters on this
+  static enchanted: +1/+1 count each growth counters on this
+}

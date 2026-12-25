@@ -1,0 +1,6 @@
+card "Lurking Skirge" {
+  oracle_id 21e90420-aedb-4a84-ba57-d5eae497b09b
+  cost {1}{B}
+  type Enchantment
+  triggered when creature is put into an opponent's graveyard from battlefield if this is enchantment: this becomes 3/2 Phyrexian Imp creature with flying indefinitely
+}

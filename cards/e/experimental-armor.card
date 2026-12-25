@@ -1,0 +1,7 @@
+card "Experimental Armor" {
+  oracle_id f7ed3cd6-d138-4c12-93bb-91629492a5fa
+  cost {2}{R}
+  type Artifact — Equipment
+  static enchanted: +1/+1, has flying, haste
+  equip {2}
+}

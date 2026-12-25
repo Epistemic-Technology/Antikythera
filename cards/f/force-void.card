@@ -1,0 +1,9 @@
+card "Force Void" {
+  oracle_id 469bdca3-d373-4420-9266-921b6605f327
+  cost {2}{U}
+  type Instant
+  spell {
+    counter target spell unless its controller pays {1}
+    delayed this: draw 1 cards at beginning of the next turn's upkeep
+  }
+}

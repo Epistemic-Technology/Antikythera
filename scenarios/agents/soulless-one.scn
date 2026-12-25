@@ -1,0 +1,8 @@
+scenario "Soulless One counts Zombies on battlefield and in all graveyards" {
+  battlefield A: "Soulless One"
+  battlefield B: "Scathe Zombies"
+  graveyard A: "Scathe Zombies", "Grizzly Bears"
+  graveyard B: "Scathe Zombies"
+  run_to turn 1 precombat_main
+  assert pt "Soulless One" 4 4
+}

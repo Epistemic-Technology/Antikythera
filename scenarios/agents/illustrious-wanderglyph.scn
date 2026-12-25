@@ -1,0 +1,16 @@
+scenario "wanderglyph makes a gnome each upkeep, no blessing below ten permanents" {
+  battlefield A: "Illustrious Wanderglyph"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Gnome"
+  assert power "Gnome" 1
+}
+
+scenario "wanderglyph pumps other artifact creatures with the city's blessing" {
+  battlefield A: "Illustrious Wanderglyph", 9 "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert power "Gnome" 3
+  assert toughness "Gnome" 3
+  assert power "Illustrious Wanderglyph" 2
+}

@@ -1,0 +1,9 @@
+card "Titan of Littjara" {
+  oracle_id f62250c6-0832-46c8-a800-806589504f5f
+  cost {4}{U}{U}
+  type Creature — Illusion
+  pt 6/6
+  as this enters choose creature type
+  static this: add chosen type
+  triggered whenever this enters or attacks: you may draw count each sharing type with it other creature you control cards; if you do, discard 1 card
+}

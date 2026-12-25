@@ -1,0 +1,14 @@
+scenario "Rakalite prevents 1 damage and returns at the next end step" {
+  battlefield A: "Rakalite", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  turn 2 precombat_main A: activate "Rakalite" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert battlefield A contains "Rakalite"
+  run_to turn 3 upkeep
+  assert hand A contains "Rakalite"
+  assert battlefield A lacks "Rakalite"
+}

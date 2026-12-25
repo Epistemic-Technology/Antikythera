@@ -1,0 +1,12 @@
+scenario "every creature can tap to hit a creature with its power" {
+  battlefield A: "Hill Giant", 5 "Mountain"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Brawl"
+  turn 1 A: cast "Brawl"
+  turn 1 begin_combat A: activate "Hill Giant" targeting "Grizzly Bears"
+  turn 1 begin_combat B: activate "Serra Angel" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert tapped "Serra Angel"
+}

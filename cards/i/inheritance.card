@@ -1,0 +1,6 @@
+card "Inheritance" {
+  oracle_id 742cb752-dd20-4b1f-8d96-7e9a8f864e75
+  cost {W}
+  type Enchantment
+  triggered whenever a creature dies: you may pay {3}; if you do, draw 1 cards
+}

@@ -1,0 +1,9 @@
+scenario "Vela: leaving creatures drain, others have intimidate" {
+  battlefield A: "Vela the Night-Clad", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: check has "Grizzly Bears" intimidate
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}

@@ -1,0 +1,9 @@
+card "Mole Module" {
+  oracle_id ba64d3a9-08b4-4b12-b011-e41b00815277
+  cost {5}
+  type Artifact — Vehicle
+  pt 6/6
+  keywords menace
+  triggered whenever this deals combat damage to a player: mill 4 cards; you may put 1 permanent card from among them onto battlefield chosen
+  crew 2
+}

@@ -1,0 +1,7 @@
+card "Gauntlet of Might" {
+  oracle_id d38ad188-515e-4865-a0ed-5d0fd4c7b453
+  cost {4}
+  type Artifact
+  static red creature: +1/+1
+  triggered whenever Mountain is tapped for mana passive: add {R}
+}

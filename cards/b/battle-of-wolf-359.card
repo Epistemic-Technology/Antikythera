@@ -1,0 +1,6 @@
+card "Battle of Wolf 359" {
+  oracle_id bb203cf5-1545-43c7-8278-3720616c22f4
+  cost {3}{B}{B}
+  type Sorcery
+  spell: every nonartifact creature gets -1/-1 count where artifact creature you control
+}

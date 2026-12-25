@@ -1,0 +1,7 @@
+scenario "faith healer gains the enchantment's mana value" {
+  battlefield A: "Faith Healer", "Pacifism" on "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: activate "Faith Healer" sacrificing "Pacifism"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert graveyard A contains "Pacifism"
+}

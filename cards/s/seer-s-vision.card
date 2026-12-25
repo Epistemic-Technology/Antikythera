@@ -1,0 +1,7 @@
+card "Seer's Vision" {
+  oracle_id f5276e83-ca3f-4755-9239-e44d91a446fd
+  cost {2}{U}{B}
+  type Enchantment
+  hands revealed opponents
+  activated sacrifice this, sorcery: look at hand of target player discarding card
+}

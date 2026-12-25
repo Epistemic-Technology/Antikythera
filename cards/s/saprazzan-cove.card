@@ -1,0 +1,7 @@
+card "Saprazzan Cove" {
+  oracle_id f7dda04a-c9c6-4952-9bbc-87e3c7480347
+  type Land
+  enters tapped
+  activated {T}: put 1 storage counters on this
+  activated {T}, remove any number storage counters from this: add {U} count each storage counters removed this way
+}

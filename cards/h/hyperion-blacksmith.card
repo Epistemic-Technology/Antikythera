@@ -1,0 +1,7 @@
+card "Hyperion Blacksmith" {
+  oracle_id bafad165-c2aa-45d1-8f99-05e752450dfd
+  cost {1}{R}{R}
+  type Creature — Human Artificer
+  pt 2/2
+  activated {T}: you may tap or untap target artifact an opponent controls
+}

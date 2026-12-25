@@ -1,0 +1,8 @@
+card "Silent-Blade Oni" {
+  oracle_id 4f515250-0f1f-4fb7-aa75-b703b81ccd4a
+  cost {3}{U}{U}{B}{B}
+  type Creature — Demon Ninja
+  pt 6/5
+  ninjutsu {4}{U}{B}
+  triggered whenever this deals combat damage to player: look at hand of that player; cast free spell from hand of that player
+}

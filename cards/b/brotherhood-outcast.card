@@ -1,0 +1,10 @@
+card "Brotherhood Outcast" {
+  oracle_id 79d0cdc1-2e27-48c5-8840-430490068f68
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 3/2
+  triggered when this enters: choose one {
+    mode: return target Aura or Equipment card with mana value 3 or less from your graveyard to battlefield
+    mode: put 1 shield counters on target creature
+  }
+}

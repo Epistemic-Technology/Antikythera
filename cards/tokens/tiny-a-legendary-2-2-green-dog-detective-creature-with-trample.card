@@ -1,0 +1,7 @@
+token "Tiny, a legendary 2/2 green Dog Detective creature with trample" {
+  name "Tiny"
+  type Legendary Creature — Dog Detective
+  pt 2/2
+  color green
+  keywords trample
+}

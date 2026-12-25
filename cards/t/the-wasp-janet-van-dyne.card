@@ -1,0 +1,9 @@
+card "The Wasp, Janet Van Dyne" {
+  oracle_id 8d35c7c8-1342-40b7-82ec-2f7973ee8af8
+  cost {2}{W}
+  type Legendary Creature — Human Hero
+  pt 1/1
+  pronoun she
+  keywords flying
+  triggered when this enters: deal 4 damage to target tapped creature an opponent controls
+}

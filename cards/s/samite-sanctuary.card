@@ -1,0 +1,6 @@
+card "Samite Sanctuary" {
+  oracle_id 9e6e1ea6-4682-4056-b70e-fe45d0c9fdee
+  cost {2}{W}
+  type Enchantment
+  activated {2}, any player: prevent next 1 damage to target creature this turn
+}

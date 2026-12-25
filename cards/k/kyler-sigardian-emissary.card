@@ -1,0 +1,8 @@
+card "Kyler, Sigardian Emissary" {
+  oracle_id 726cd041-5d0b-436c-bced-9335f56c0b0d
+  cost {3}{G}{W}
+  type Legendary Creature — Human Cleric
+  pt 2/2
+  triggered whenever another Human you control enters: put 1 +1/+1 counter on this
+  static other Human you control: +1/+1 count each counters on this
+}

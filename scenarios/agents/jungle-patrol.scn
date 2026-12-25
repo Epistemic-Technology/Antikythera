@@ -1,0 +1,10 @@
+scenario "Jungle Patrol makes Wood and sacrifices it for red mana" {
+  battlefield A: "Jungle Patrol", 2 "Forest"
+  hand A: "Shock"
+  turn 1 A: activate "Jungle Patrol"
+  turn 1 postcombat_main A: activate "Jungle Patrol" ability 2
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A lacks "Wood"
+}

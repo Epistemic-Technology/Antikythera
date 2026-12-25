@@ -1,0 +1,8 @@
+card "Malanthrope" {
+  oracle_id 0f99e921-61e7-4fc8-8115-4162712b4737
+  cost {1}{G}{U}
+  type Creature — Tyranid
+  pt 2/2
+  keywords flying
+  label "Scavenge the Dead" triggered when this enters: exile graveyard of target player; put count each creature card exiled this way +1/+1 counters on this creature
+}

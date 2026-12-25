@@ -1,0 +1,8 @@
+card "Ironfist Crusher" {
+  oracle_id ba4c9337-4cdf-44d8-849b-ffd808e5407d
+  cost {4}{W}
+  type Creature — Human Soldier
+  pt 2/4
+  keywords can block any number of creatures
+  morph {3}{W}
+}

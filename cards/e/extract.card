@@ -1,0 +1,6 @@
+card "Extract" {
+  oracle_id 36e937a9-e15e-4404-bcdd-c2b0943a34ad
+  cost {U}
+  type Sorcery
+  spell: search library of target player, card to exile then
+}

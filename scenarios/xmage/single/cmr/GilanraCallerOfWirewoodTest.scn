@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/cmr/GilanraCallerOfWirewoodTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GilanraCallerOfWirewoodTest.test_EffectMustBeDiscardedOnNextTurn_SinglePlay_FromPool" {
+  # from cards/single/cmr/GilanraCallerOfWirewoodTest.java
+  battlefield A: "Gilanra, Caller of Wirewood"
+  hand A: "Angel of Deliverance"
+  battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gilanra, Caller of Wirewood" targeting auto
+  turn 1 precombat_main A: cast "Angel of Deliverance" any_cost targeting auto
+  turn 1 precombat_main A: check stack count 2
+  run_through turn 1 end
+  assert battlefield A contains 1 "Angel of Deliverance"
+  assert hand A count 1
+}
+
+scenario "GilanraCallerOfWirewoodTest.test_EffectMustBeDiscardedOnNextTurn_SinglePlay_FromAutoPay" {
+  # from cards/single/cmr/GilanraCallerOfWirewoodTest.java
+  lenient targets
+  battlefield A: "Gilanra, Caller of Wirewood"
+  hand A: "Angel of Deliverance"
+  battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Angel of Deliverance" any_cost targeting auto
+  turn 1 precombat_main A: check stack count 2
+  run_through turn 1 end
+  assert battlefield A contains 1 "Angel of Deliverance"
+  assert hand A count 1
+}
+
+scenario "GilanraCallerOfWirewoodTest.test_EffectMustBeDiscardedOnNextTurn_DoublePlay_ByTurns" {
+  # from cards/single/cmr/GilanraCallerOfWirewoodTest.java
+  battlefield A: "Gilanra, Caller of Wirewood"
+  hand A: "Angel of Deliverance"
+  battlefield A: 7 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gilanra, Caller of Wirewood" targeting auto
+  turn 3 precombat_main A: activate "Gilanra, Caller of Wirewood" targeting auto
+  turn 3 precombat_main A: cast "Angel of Deliverance" any_cost targeting auto
+  turn 3 precombat_main A: check stack count 2
+  run_through turn 3 end
+  assert battlefield A contains 1 "Angel of Deliverance"
+  assert hand A count 2
+}

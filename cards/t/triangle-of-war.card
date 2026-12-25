@@ -1,0 +1,6 @@
+card "Triangle of War" {
+  oracle_id 6d4daf9c-e2f4-4d0e-b2e4-ded04d644b11
+  cost {1}
+  type Artifact
+  activated {2}, sacrifice this: target creature you control fights target creature an opponent controls
+}

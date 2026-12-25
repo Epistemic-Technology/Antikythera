@@ -1,0 +1,7 @@
+card "Koskun Keep" {
+  oracle_id 184c5a0d-7654-4421-86e4-7f04bcf49494
+  type Land
+  mana {C}
+  activated {1}, {T}: add {R}
+  activated {2}, {T}: add {B} or {G}
+}

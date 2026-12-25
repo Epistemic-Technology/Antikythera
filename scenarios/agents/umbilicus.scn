@@ -1,0 +1,13 @@
+scenario "pay 2 life or bounce" {
+  battlefield A: "Umbilicus", "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep B: decline "Umbilicus"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert hand B contains "Grizzly Bears"
+  turn 3 upkeep A: accept "Umbilicus"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert battlefield A contains "Umbilicus"
+}

@@ -1,0 +1,8 @@
+card "Shadowheart, Dark Justiciar" {
+  oracle_id 180919a5-67b2-473a-9b90-a828bdc2477c
+  cost {3}{B}
+  type Legendary Creature — Human Elf Cleric
+  pt 3/4
+  activated {1}{B}, {T}, sacrifice another creature: draw count where power of that sacrificed creature cards
+  keywords choose a background
+}

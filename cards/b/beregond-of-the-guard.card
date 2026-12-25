@@ -1,0 +1,8 @@
+card "Beregond of the Guard" {
+  oracle_id 8ea50101-8392-471e-8523-b12045a7b95b
+  cost {3}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  short_name "Beregond"
+  triggered whenever this or Human you control enters: each creature you control gets +1/+1 and gains vigilance
+}

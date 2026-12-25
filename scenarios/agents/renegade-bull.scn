@@ -1,0 +1,11 @@
+scenario "bull copies a graveyard spell on attack and pumps" {
+  battlefield A: "Renegade Bull"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: attack "Renegade Bull"
+  turn 1 declare_attackers A: trigger "Renegade Bull" targeting "Lightning Bolt"
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Lightning Bolt"
+  assert power "Renegade Bull" 1
+}

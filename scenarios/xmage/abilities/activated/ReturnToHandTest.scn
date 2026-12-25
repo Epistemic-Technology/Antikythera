@@ -36,3 +36,17 @@ scenario "ReturnToHandTest.VeilbornGhoulTest1" {
   assert battlefield A contains 1 "Swamp"
   assert hand A contains 1 "Veilborn Ghoul"
 }
+
+scenario "ReturnToHandTest.VeilbornGhoulTest2" {
+  # from cards/abilities/activated/ReturnToHandTest.java
+  graveyard A: "Veilborn Ghoul"
+  hand A: "Flood Plain"
+  battlefield A: "Urborg, Tomb of Yawgmoth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Flood Plain"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Flood Plain"
+  assert hand A contains 1 "Veilborn Ghoul"
+}

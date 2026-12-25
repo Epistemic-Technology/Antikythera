@@ -1,0 +1,8 @@
+card "Redemption Choir" {
+  oracle_id 90c62b27-027a-44a3-8d21-3c62701b18a8
+  cost {2}{W}{W}
+  type Creature — Vampire Cleric
+  pt 3/3
+  keywords lifelink
+  label "Coven" triggered whenever this enters or attacks if 3 different powers: return target permanent card with mana value 3 or less from your graveyard to battlefield
+}

@@ -107,10 +107,11 @@ impl P {
         }))
     }
 
-    /// `put [plus] choice reach, vigilance, trample counter on <what>`: one of
+    /// `put [plus] choice [short] reach, vigilance, trample counter on <what>`: one of
     /// the kinds, the controller's choice; `plus`: a +1/+1 counter too.
     pub(super) fn put_choice_counter(&mut self, plus_one: bool) -> R<Effect> {
         self.pos += if plus_one { 3 } else { 2 };
+        let short = self.eat_word("short");
         let mut kinds = Vec::new();
         loop {
             let k = if let Some(Tok::Pt {
@@ -156,6 +157,7 @@ impl P {
             to,
             count: Num::N(1),
             plus_one,
+            short,
         }))
     }
 
@@ -226,6 +228,7 @@ impl P {
             to,
             count,
             plus_one: false,
+            short: false,
         }))
     }
 

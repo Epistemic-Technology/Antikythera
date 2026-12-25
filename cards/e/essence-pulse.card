@@ -1,0 +1,6 @@
+card "Essence Pulse" {
+  oracle_id 0d4bd5e0-8346-4025-8694-d2e1897ee0c2
+  cost {3}{B}
+  type Sorcery
+  spell: you gain 2 life; each single creature gets -1/-1 count where life you gained this turn until end of turn
+}

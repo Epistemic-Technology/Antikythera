@@ -1,0 +1,8 @@
+card "Enlistment Officer" {
+  oracle_id e9517fc3-d1bc-42f7-b052-9f629b302735
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 2/3
+  keywords first strike
+  triggered when this enters: dig 4 reveal take all Soldier card rest bottom
+}

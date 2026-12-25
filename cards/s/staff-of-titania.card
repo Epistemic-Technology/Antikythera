@@ -1,0 +1,8 @@
+card "Staff of Titania" {
+  oracle_id f99f4b52-21ae-47a2-8ae6-b0aa7386723a
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +1/+1 count where Forest you control
+  triggered whenever equipped creature attacks: create 1 "1/1 green Forest Dryad land creature"
+  equip {3}
+}

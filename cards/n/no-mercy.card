@@ -1,0 +1,6 @@
+card "No Mercy" {
+  oracle_id b9538d53-480b-481a-abbf-83ab17e1a45b
+  cost {2}{B}{B}
+  type Enchantment
+  triggered whenever creature deals damage to you: destroy triggering it
+}

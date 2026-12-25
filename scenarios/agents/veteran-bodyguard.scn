@@ -1,0 +1,17 @@
+scenario "takes unblocked damage while untapped" {
+  battlefield A: "Veteran Bodyguard"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Veteran Bodyguard" 2
+}
+scenario "tapped bodyguard does nothing" {
+  battlefield A: "Veteran Bodyguard" tapped
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

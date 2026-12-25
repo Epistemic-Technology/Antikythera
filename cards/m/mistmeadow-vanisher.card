@@ -1,0 +1,7 @@
+card "Mistmeadow Vanisher" {
+  oracle_id 5d11ada1-6459-4a91-bd10-66673dc1ad3c
+  cost {2}{W/U}
+  type Creature — Kithkin Wizard
+  pt 3/2
+  triggered whenever this becomes tapped: exile up to 1 target nonland, nontoken permanent; delayed target 1: return that card to battlefield at beginning of the next end step
+}

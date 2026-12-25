@@ -1,0 +1,8 @@
+card "Oath of Eorl" {
+  oracle_id 3f8f72d8-5c3a-4f31-8741-3c1a55d9b739
+  cost {3}{R}{W}
+  type Enchantment — Saga
+  triggered chapter 1: create 2 "1/1 white Human Soldier creature"
+  triggered chapter 2: create 2 "2/2 red Human Knight creature with trample and haste"
+  triggered chapter 3: put 1 indestructible counters on up to 1 target Human; become monarch
+}

@@ -1,0 +1,6 @@
+card "Ring of Renewal" {
+  oracle_id 45964368-ea9e-415f-9faf-870c7bf550d4
+  cost {5}
+  type Artifact
+  activated {5}, {T}: discard 1 card at random then draw 2 cards
+}

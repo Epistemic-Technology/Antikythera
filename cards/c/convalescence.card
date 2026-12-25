@@ -1,0 +1,6 @@
+card "Convalescence" {
+  oracle_id 9ad86d0e-3363-4d98-b0bb-dc491be1ddd5
+  cost {1}{W}
+  type Enchantment
+  triggered at beginning of your upkeep if your life 10 or less: you gains 1 life
+}

@@ -1,0 +1,7 @@
+card "Glademuse" {
+  oracle_id 028f2c1d-9c1d-4ac3-adf4-644b5166502b
+  cost {2}{G}
+  type Creature — Beast
+  pt 2/4
+  triggered whenever a player casts spell if not their turn: that player draws 1 card
+}

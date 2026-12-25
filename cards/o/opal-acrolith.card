@@ -1,0 +1,8 @@
+card "Opal Acrolith" {
+  oracle_id d08b8dd6-3a44-4e86-8ce8-2d0a014a9aa8
+  cost {2}{W}
+  type Enchantment
+  noun permanent
+  triggered whenever an opponent casts creature spell if this is enchantment: this becomes 2/4 Soldier creature indefinitely
+  activated {0}: this becomes enchantment indefinitely
+}

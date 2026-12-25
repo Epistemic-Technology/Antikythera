@@ -1,0 +1,11 @@
+scenario "wakes on an opponent's artifact spell" {
+  battlefield A: "Hidden Guerrillas"
+  hand B: "Ornithopter"
+  start turn 2 B
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 end
+  assert is "Hidden Guerrillas" creature
+  assert is not "Hidden Guerrillas" enchantment
+  assert pt "Hidden Guerrillas" 5 3
+  assert has "Hidden Guerrillas" trample
+}

@@ -1,0 +1,7 @@
+card "Endoskeleton" {
+  oracle_id e9ef7f8c-21ef-45f0-af64-8ffa9f0089d1
+  cost {2}
+  type Artifact
+  keywords may choose not to untap
+  activated {2}, {T}: target creature gets +0/+3 for as long as this remains tapped
+}

@@ -1,0 +1,9 @@
+scenario "pay X life in your end step, draw X" {
+  battlefield A: 5 "Swamp"
+  hand A: "Necrologia"
+  illegal turn 1 A: cast "Necrologia" x 3
+  turn 1 end A: cast "Necrologia" x 3
+  run_through turn 1 end
+  assert life A 17
+  assert hand A count 3
+}

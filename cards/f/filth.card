@@ -1,0 +1,8 @@
+card "Filth" {
+  oracle_id 411484ac-a87d-49e8-a7ef-0cd055a872b6
+  cost {3}{B}
+  type Creature — Incarnation
+  pt 2/2
+  keywords swampwalk
+  static as long as this in graveyard and you control Swamp, creature you control: has swampwalk
+}

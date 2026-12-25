@@ -1,0 +1,7 @@
+card "Sam Kirk, Xenoanthropologist" {
+  oracle_id eec55307-8525-4dae-a030-d210f3895138
+  cost {3}{U}
+  type Legendary Creature — Human Scientist
+  pt 3/3
+  triggered whenever an opponent casts creature spell: investigate
+}

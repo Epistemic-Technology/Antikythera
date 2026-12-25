@@ -1,0 +1,8 @@
+card "Mtenda Griffin" {
+  oracle_id 273f0353-4936-491b-82da-6d4d7f3259a6
+  cost {3}{W}
+  type Creature — Griffin
+  pt 2/2
+  keywords flying
+  activated {W}, {T}, during your upkeep: return this to hand and return target Griffin card from your graveyard to hand
+}

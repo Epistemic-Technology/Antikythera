@@ -1,0 +1,7 @@
+card "Aladdin" {
+  oracle_id 9a410f83-ed92-4b55-834a-c7cec8f5d1e2
+  cost {2}{R}{R}
+  type Creature — Human Rogue
+  pt 1/1
+  activated {1}{R}{R}, {T}: gain control of target artifact for as long as you control this
+}

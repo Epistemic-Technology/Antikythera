@@ -1,0 +1,9 @@
+card "Kels, Fight Fixer" {
+  oracle_id fe2e27a9-437e-4d22-aa22-982978793cff
+  cost {2}{B}{B}
+  type Legendary Creature — Azra Warlock
+  pt 4/3
+  keywords menace
+  triggered whenever you sacrifice creature: you may pay {U/B}; if you do, draw 1 card
+  activated {1}, sacrifice creature: this gains indestructible
+}

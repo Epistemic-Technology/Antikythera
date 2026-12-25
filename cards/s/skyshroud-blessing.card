@@ -1,0 +1,9 @@
+card "Skyshroud Blessing" {
+  oracle_id ffcedb73-538a-45ea-8564-7b92624537e0
+  cost {1}{G}
+  type Instant
+  spell {
+    every land gains shroud
+    draw 1 cards
+  }
+}

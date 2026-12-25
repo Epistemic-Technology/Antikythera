@@ -1,0 +1,18 @@
+scenario "turbulent-wilderness 1" {
+  hand A: "Turbulent Wilderness"
+  battlefield B: 7 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: play "Turbulent Wilderness"
+  run_to turn 2 end
+  assert tapped "Turbulent Wilderness"
+}
+
+scenario "turbulent-wilderness 2" {
+  hand A: "Turbulent Wilderness"
+  battlefield B: 8 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: play "Turbulent Wilderness"
+  run_to turn 2 end
+  assert untapped "Turbulent Wilderness"
+}
+

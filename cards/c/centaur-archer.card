@@ -1,0 +1,7 @@
+card "Centaur Archer" {
+  oracle_id d48eb6ee-d4ca-4bc7-8d7b-0e6261b88ae5
+  cost {1}{R}{G}
+  type Creature — Centaur Archer
+  pt 3/2
+  activated {T}: deal 1 damage to target creature with flying
+}

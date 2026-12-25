@@ -1,0 +1,8 @@
+card "Daughter of the Deep" {
+  oracle_id 63e0f03f-16da-4c09-ad03-8945f660942d
+  cost {1}{U}
+  type Creature — Merfolk Noble
+  pt 2/1
+  triggered whenever you draw your second card each turn: create 1 "1/1 blue Merfolk creature"
+  activated {U}, {T}: target Merfolk can't be blocked
+}

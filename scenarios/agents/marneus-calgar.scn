@@ -1,0 +1,7 @@
+scenario "making tokens draws one card per batch" {
+  battlefield A: "Marneus Calgar", 6 "Plains"
+  turn 1 A: activate "Marneus Calgar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Astartes Warrior"
+  assert hand A count 1
+}

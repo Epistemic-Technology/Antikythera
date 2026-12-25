@@ -1,0 +1,13 @@
+scenario "fell-beast-of-mordor 1" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand A: "Fell Beast of Mordor"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fell Beast of Mordor"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert counters "Fell Beast of Mordor" +1/+1 2
+  assert life B 18
+  assert life A 22
+}
+

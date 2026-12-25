@@ -1,0 +1,6 @@
+card "Dragon Arch" {
+  oracle_id fdf21a39-7392-49b1-b9c4-ee8122631cab
+  cost {5}
+  type Artifact
+  activated {2}, {T}: you may put multicolored creature card from hand onto battlefield
+}

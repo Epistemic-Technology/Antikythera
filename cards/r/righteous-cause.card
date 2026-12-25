@@ -1,0 +1,6 @@
+card "Righteous Cause" {
+  oracle_id 218f835b-4195-4ee8-a4ef-e5ba58fa5374
+  cost {3}{W}{W}
+  type Enchantment
+  triggered whenever creature attacks: you gains 1 life
+}

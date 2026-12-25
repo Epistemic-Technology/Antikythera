@@ -1,0 +1,8 @@
+scenario "celestial sword pumps then the creature is sacrificed" {
+  battlefield A: "Celestial Sword", "Plains", "Plains", "Plains", "Grizzly Bears"
+  turn 1 A: activate "Celestial Sword" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}

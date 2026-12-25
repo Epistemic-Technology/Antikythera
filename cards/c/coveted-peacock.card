@@ -1,0 +1,8 @@
+card "Coveted Peacock" {
+  oracle_id e6ad5e92-c1ab-4c91-95ca-1af295e71b23
+  cost {3}{U}{U}
+  type Creature — Bird
+  pt 3/4
+  keywords flying
+  triggered whenever this attacks: you may goad target creature defending player controls
+}

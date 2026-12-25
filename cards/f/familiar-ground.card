@@ -1,0 +1,6 @@
+card "Familiar Ground" {
+  oracle_id 3b92c4dc-2605-42f4-a374-c3be4de3279e
+  cost {2}{G}
+  type Enchantment
+  static each creature you control: has ability { can't be blocked by more than one creature }
+}

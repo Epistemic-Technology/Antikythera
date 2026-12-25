@@ -1,0 +1,7 @@
+scenario "planet killer gets a counter per land of the damaged player" {
+  battlefield A: "Planet Killer"
+  battlefield B: 3 "Forest"
+  turn 1 declare_attackers A: attack "Planet Killer"
+  run_to turn 1 postcombat_main
+  assert counters "Planet Killer" +1/+1 3
+}

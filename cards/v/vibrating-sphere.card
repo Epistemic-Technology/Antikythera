@@ -1,0 +1,7 @@
+card "Vibrating Sphere" {
+  oracle_id 8a8fe94f-81aa-4725-ace6-ed56a1e1ed91
+  cost {4}
+  type Artifact
+  static during your turn, creature you control: +2/+0
+  static during turns other than yours, creature you control: -0/-2
+}

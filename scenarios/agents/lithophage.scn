@@ -1,0 +1,14 @@
+scenario "stays by sacrificing a Mountain" {
+  battlefield A: "Lithophage", "Mountain"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Lithophage"
+  assert graveyard A contains "Mountain"
+}
+scenario "without a Mountain it is sacrificed" {
+  battlefield A: "Lithophage", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Lithophage"
+  assert battlefield A contains "Forest"
+}

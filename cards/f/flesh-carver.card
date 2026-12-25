@@ -1,0 +1,9 @@
+card "Flesh Carver" {
+  oracle_id 8fcaaf1c-c99b-4f28-bf95-7115a11e803d
+  cost {2}{B}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords intimidate
+  activated {1}{B}, sacrifice another creature: put 2 +1/+1 counters on this
+  triggered when this dies: create 1 "0/0 black Horror creature" sized count where power
+}

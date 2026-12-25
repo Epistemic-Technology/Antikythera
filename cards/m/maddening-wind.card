@@ -1,0 +1,8 @@
+card "Maddening Wind" {
+  oracle_id c9798915-3f9e-466b-bbd6-f4e126bdb67d
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  cumulative upkeep {G}
+  triggered at beginning of enchanted controller's upkeep: deal 2 damage to that player
+}

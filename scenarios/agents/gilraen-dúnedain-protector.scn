@@ -1,0 +1,20 @@
+scenario "return at once" {
+  battlefield A: "Gilraen, Dúnedain Protector", "Grizzly Bears" with 1 +1/+1, 2 "Plains"
+  turn 1 A: activate "Gilraen, Dúnedain Protector" targeting "Grizzly Bears"
+  turn 1 A: accept "Gilraen, Dúnedain Protector"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "return at the next end step with counters" {
+  battlefield A: "Gilraen, Dúnedain Protector", "Grizzly Bears", 2 "Plains"
+  turn 1 A: activate "Gilraen, Dúnedain Protector" targeting "Grizzly Bears"
+  turn 1 A: decline "Gilraen, Dúnedain Protector"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  run_through turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" lifelink
+}

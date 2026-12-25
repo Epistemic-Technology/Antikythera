@@ -1,0 +1,7 @@
+scenario "combat damage makes a Spirit token" {
+  battlefield A: "Millicent, Restless Revenant"
+  turn 1 A: attack "Millicent, Restless Revenant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains "Spirit"
+}
