@@ -6152,9 +6152,10 @@ impl GameState {
         fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
     ) -> bool {
         let main = self.objects[card].def;
+        let shown = self.before_resolution(card);
         let mut faces = self.effect_cast_faces(card);
         if faces.as_slice() == [main] {
-            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, card);
+            return fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown);
         }
         faces.retain(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f));
         if faces.is_empty() {
@@ -6162,7 +6163,7 @@ impl GameState {
         }
         let k = self.choose_mid(
             p,
-            DecisionKind::CastFromExile { card },
+            DecisionKind::CastFromExile { card: shown },
             vec![Choice::Accept, Choice::Decline],
         );
         if k != 0 {
@@ -6174,6 +6175,19 @@ impl GameState {
             .pending
             .push((p, card, alt));
         true
+    }
+
+    /// The object `card` was before the resolution under way moved it: a
+    /// decision is asked with the game as it was then, where the new object
+    /// (CR 400.7) doesn't exist yet and has no name.
+    fn before_resolution(&self, card: ObjId) -> ObjId {
+        let mut id = card;
+        for m in self.this_way.iter().flat_map(|log| log.moved.iter().rev()) {
+            if m.new == id {
+                id = m.old;
+            }
+        }
+        id
     }
 
     /// `offer_exile_cast_by`, the decision naming `shown` (the encoded card
