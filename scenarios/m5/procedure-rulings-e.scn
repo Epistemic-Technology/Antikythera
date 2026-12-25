@@ -20,6 +20,25 @@ scenario "Kaito: The Chain Veil's activation is on top of the two" {
   assert hand A count 4
 }
 
+scenario "Feather: flashback's replacement may be chosen instead" {
+  # CR 616.1 and the ruling "you may choose to apply Feather's replacement effect first": the choice is the player's; the engine never asks and always applies Feather's.
+  battlefield A: "Feather, the Redeemed", "Serra Angel", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting "Serra Angel"
+  turn 1 A: apply "Firebolt"
+  run_to turn 2 upkeep
+  assert exile A contains "Firebolt"
+}
+
+scenario "Feather: chosen over flashback, the card comes back" {
+  battlefield A: "Feather, the Redeemed", "Serra Angel", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting "Serra Angel"
+  turn 1 A: apply "Feather, the Redeemed"
+  run_to turn 2 upkeep
+  assert hand A contains "Firebolt"
+}
+
 scenario "Serra Paragon: no instant" {
   battlefield A: "Serra Paragon", 4 "Mountain"
   graveyard A: "Shock"

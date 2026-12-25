@@ -6266,6 +6266,12 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // A spell Feather, the Redeemed is to exile, cast with
+            // flashback: which effect exiles it is asked as it resolves
+            // (CR 616.1).
+            || (!self.exile_then_on_resolve.is_empty()
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             || self.dredge_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
