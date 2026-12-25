@@ -169,6 +169,14 @@ impl Work<'_> {
         }
     }
 
+    /// Whether `source` is attached to `id`.
+    fn is_host(&self, source: Option<ObjId>, id: ObjId) -> bool {
+        source
+            .and_then(|s| self.state.objects.get(s))
+            .and_then(|o| o.attached_to)
+            == Some(id)
+    }
+
     /// Objects a filter matches, judged for an effect from `source`
     /// controlled by `controller`.
     fn matching(
@@ -259,6 +267,10 @@ impl Work<'_> {
                 };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
+                    // "Enchanted creature gets +1/+1 for each other
+                    // creature you control" (Bravado): not the source's
+                    // host.
+                    && !(filter.not_attached && self.is_host(source, *id))
                     // A creature a card is encoded on has its combat
                     // damage trigger (CR 702.99a): not one with no
                     // abilities (Muraganda Petroglyphs).

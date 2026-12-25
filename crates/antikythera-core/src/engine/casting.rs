@@ -6963,9 +6963,8 @@ impl GameState {
             self.granters.push((obj, g));
         }
         // CR 602.2b, 601.2b: X in the activation cost is announced before
-        // targets are chosen. (A mana ability's X in its mana cost is paid
-        // as it is activated, Wizard's Rockets, and isn't asked; one that
-        // removes X counters, a storage land's, is: CR 107.3, 605.3b.)
+        // targets are chosen: a mana ability's too (Wizard's Rockets, a
+        // storage land's X counters: CR 107.3, 605.3b).
         let has_x = matches!(
             self.pool.ability(ability),
             AbilityDef::Activated(a) if ((a.cost.mana.has_x()
@@ -6976,7 +6975,8 @@ impl GameState {
                 || a.cost.behold.as_ref().is_some_and(|b| b.x)
                 || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
                 && !a.is_mana_ability())
-                || ((a.cost.remove_x || a.cost.sacrifice_any > 0) && a.is_mana_ability())
+                || ((a.cost.mana.has_x() || a.cost.remove_x || a.cost.sacrifice_any > 0)
+                    && a.is_mana_ability())
         );
         // CR 602.2b, 601.2b: a modal activated ability's mode is chosen
         // first.
@@ -9547,6 +9547,17 @@ impl GameState {
     /// decision (`scry_order`); of more, `p` picks each from the top down.
     /// Unscripted, they keep their order.
     fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
+        // Which of them went where, and in what order, only `p` knows: a
+        // player who had seen some of them no longer knows where they are.
+        let hidden =
+            |s: &Self, id: &ObjId| s.objects.get(*id).is_some_and(|o| o.zone == Zone::Library);
+        if top.iter().filter(|id| hidden(self, id)).count() >= 2 {
+            for id in top {
+                if hidden(self, id) {
+                    self.objects[*id].revealed &= 1 << p.index().min(7);
+                }
+            }
+        }
         let mut left: Vec<ObjId> = top
             .iter()
             .copied()
@@ -14886,8 +14897,13 @@ impl GameState {
             // 903.4f: the game has no commanders, so no mana.
             // `Effect::RollAgain` is read by the `Effect::RollDie` above.
             Effect::Modes(_) | Effect::AddManaCommander { .. } | Effect::RollAgain => {}
-            Effect::LookAtTop { count, who, looker } => {
-                self.look_at_top_effect(ctx, *count, *who, *looker);
+            Effect::LookAtTop {
+                count,
+                who,
+                looker,
+                reorder,
+            } => {
+                self.look_at_top_effect(ctx, *count, *who, *looker, *reorder);
             }
             Effect::TopToBottom { count, reveal } => {
                 self.top_to_bottom_effect(ctx, *count, *reveal);

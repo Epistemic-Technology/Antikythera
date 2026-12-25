@@ -9169,9 +9169,10 @@ pub enum Effect {
         creature: CounterKind,
         other: CounterKind,
     },
-    /// Amass N (CR 701.47): put N +1/+1 counters on an Army the
-    /// controller controls, creating `token` (a 0/0 Army) first if they
-    /// control none.
+    /// Amass N (CR 701.47): put N +1/+1 counters on an Army creature the
+    /// controller controls (they choose among several), creating `token` (a
+    /// 0/0 Army) first if they control none. The Army also becomes the
+    /// token's other creature type ("amass Orcs": an Orc).
     Amass {
         count: Num,
         token: CardRef,
@@ -9445,7 +9446,8 @@ pub enum Effect {
         dig_graveyard: bool,
     },
     /// "Look at the top three cards of your library, then put them back in
-    /// any order" (the engine keeps the order). `who` owns the library
+    /// any order" (`reorder`: the looker chooses the order; without it the
+    /// cards are only looked at). `who` owns the library
     /// ("target player's library") and `looker` looks ("That player looks
     /// at the top three cards of your library"): the looker knows those
     /// cards where they are (`GameObject::revealed`).
@@ -9453,6 +9455,8 @@ pub enum Effect {
         count: Num,
         who: Recipient,
         looker: Recipient,
+        #[serde(default)]
+        reorder: bool,
     },
     /// "You may put those cards on the bottom of your library in any
     /// order." (Petals of Insight, after a look at the top three), and with

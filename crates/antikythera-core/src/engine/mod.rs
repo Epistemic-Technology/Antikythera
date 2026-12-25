@@ -4965,7 +4965,9 @@ impl GameState {
                 self.finish_untap(active, &[], &[]);
             }
             Step::Draw => {
-                // CR 103.8a: the starting player skips their first draw.
+                // CR 103.8a: the starting player skips this step on their
+                // first turn (`end_step`); a game set up to start in it has
+                // no draw.
                 self.drawn_before_draw_step = self.tallied(crate::card::TurnEvent::Drew, active);
                 if !(self.turn_number == 1 && active == self.starting_player) {
                     self.draw_n(active, 1);
@@ -5873,6 +5875,15 @@ impl GameState {
                 };
                 self.begin_phase(after);
                 next = after;
+            }
+            // CR 103.8a: the starting player skips the draw step of their
+            // first turn; nothing triggers at its beginning.
+            if added.is_none()
+                && next == Step::Draw
+                && self.turn_number == 1
+                && self.active_player == self.starting_player
+            {
+                next = Step::PrecombatMain;
             }
             if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
                 self.players[ap].skip_draw -= 1;

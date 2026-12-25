@@ -1531,11 +1531,15 @@ impl Runner {
             if let RunTarget::Position(t) = target
                 && pos >= t
             {
+                // An `illegal` line for a step just passed is settled now:
+                // no later decision may come to do it.
+                self.check_overdue(pos)?;
                 return Ok(());
             }
             if let RunTarget::Through(t) = target
                 && pos > t
             {
+                self.check_overdue(pos)?;
                 return Ok(());
             }
             self.check_overdue(pos)?;
@@ -1673,7 +1677,7 @@ impl Runner {
             DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => self.choose_down(d, pos),
             // The order of a scry's piles: as its line gives (`in order`,
             // `top ...`); unscripted, as they are.
-            DecisionKind::ScryOrder { bottom } => self.choose_scry_order(d, bottom),
+            DecisionKind::ScryOrder { bottom } => self.choose_scry_order(d, pos, bottom),
             DecisionKind::ChooseCard
                 if self
                     .scry_script
@@ -2386,7 +2390,27 @@ impl Runner {
     /// The order of a scry's pile of up to four cards
     /// (`DecisionKind::ScryOrder`): the first order whose cards begin with
     /// those its line names for that pile; none named, as they are.
-    fn choose_scry_order(&mut self, d: &Decision, bottom: bool) -> Res<ChoiceId> {
+    fn choose_scry_order(&mut self, d: &Decision, pos: Position, bottom: bool) -> Res<ChoiceId> {
+        // "Look at the top three cards of your library, then put them back
+        // in any order" (Ponder) asks only the order: `scry none top ...`.
+        if self.scry_script.is_none()
+            && !bottom
+            && let Some(&i) = self
+                .matching(d.player, pos, true, |a| {
+                    matches!(a, Action::Down { surveil: false, cards, top, .. }
+                        if cards.is_empty() && !top.is_empty())
+                })
+                .first()
+            && let Action::Down { top, .. } = &self.actions[i].action
+        {
+            self.scry_script = Some(ScryScript {
+                line: self.actions[i].line,
+                bottom: Vec::new(),
+                top: top.clone(),
+                each: false,
+            });
+            self.fired[i] = true;
+        }
         let Some(script) = self.scry_script.clone() else {
             return Ok(0);
         };

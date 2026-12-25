@@ -243,6 +243,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
@@ -326,6 +327,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
@@ -370,6 +372,7 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
                 reveal_who: None,
@@ -416,6 +419,7 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
         reveal_who: None,
@@ -533,6 +537,7 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
             reveal_who: None,
@@ -685,6 +690,9 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling what an Aura or Equipment says of "other" creatures: other
+    /// than the one it is attached to (`ObjFilter::not_attached`).
+    other_host: bool,
     /// Counts read only by a delayed ability about one of the creating
     /// ability's targets ("At the beginning of your next upkeep, ... discard
     /// cards equal to that creature's toughness."): the count's index and
@@ -3450,7 +3458,15 @@ impl Compiler<'_> {
                     t => t,
                 }
             }),
-            not_attached: f.not_attached,
+            not_attached: f.not_attached
+                || (self.other_host
+                    && f.relation == Relation::Other
+                    && (f
+                        .types
+                        .contains(&antikythera_core::card::CardType::Creature)
+                        || f.subtypes
+                            .iter()
+                            .any(|s| self.pool.subtype(s).is_creature_type()))),
             not_granter: f.not_granter,
             enchanted_player: f.enchanted_player,
             defending: f.defending,
@@ -10847,10 +10863,16 @@ impl Compiler<'_> {
                 count: *count,
                 reveal: *reveal,
             }),
-            Effect::LookAtTop { count, of, by, .. } => out.push(CoreEffect::LookAtTop {
+            Effect::LookAtTop {
+                count,
+                of,
+                by,
+                only,
+            } => out.push(CoreEffect::LookAtTop {
                 count: *count,
                 who: r(of.unwrap_or(Recipient::You)),
                 looker: r(by.unwrap_or(Recipient::You)),
+                reorder: !*only,
             }),
             Effect::RevealTop { who, look, .. } => out.push(CoreEffect::RevealTop {
                 who: r(who.unwrap_or(Recipient::You)),
@@ -14126,8 +14148,20 @@ impl Compiler<'_> {
                         "a static ability's condition {why}: the layers would ignore it (it would hold whatever that state)"
                     ));
                 }
+                // "Enchanted creature gets +1/+1 for each other creature you
+                // control. Other creatures you control get -1/-1."
+                // (Vampirism): an Aura isn't a creature, so "other" is
+                // other than the creature it enchants.
+                self.other_host = !self.card.types.contains(&antikythera_core::card::CardType::Creature)
+                    && self
+                        .card
+                        .subtypes
+                        .iter()
+                        .any(|s| s == "Aura" || s == "Equipment");
+                let affected = self.filter(filter);
+                self.other_host = false;
                 AbilityDef::Static(StaticAbility {
-                    affected: self.filter(filter),
+                    affected,
                     parts: {
                         let mut parts = Vec::new();
                         let granting = std::mem::replace(&mut self.granting, filter.enchanted);
@@ -14186,7 +14220,11 @@ impl Compiler<'_> {
                                 }
                                 continue;
                             }
-                            parts.push(self.modification_or_grant(m)?);
+                            self.other_host =
+                                filter.enchanted && matches!(m, Mod::ModifyPtPer { .. });
+                            let part = self.modification_or_grant(m);
+                            self.other_host = false;
+                            parts.push(part?);
                         }
                         self.granting = granting;
                         parts
