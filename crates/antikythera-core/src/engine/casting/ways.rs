@@ -381,7 +381,7 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers);
+                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers, b.x);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
@@ -413,7 +413,7 @@ impl GameState {
         // pay 2 life. Those spells cost {W} less ..." (Defiler of Faith):
         // that symbol may be paid with life, as a Phyrexian one.
         if self.pool.life_for_mana && !changers.is_empty() {
-            self.changer_pay_life(b.p, def, b.id, changers, &mut req);
+            self.changer_pay_life(b.p, def, b.id, changers, b.x, &mut req);
         }
         // CR 702.180a: reduced by the tapped creature's power.
         if b.less > 0 {
@@ -422,7 +422,7 @@ impl GameState {
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
         if self.pool.cost_floors && !changers.is_empty() {
-            let floor = self.cost_floor(b.p, def, b.id, changers);
+            let floor = self.cost_floor(b.p, def, b.id, changers, b.x);
             let total = req.total();
             if total < floor {
                 req.generic += floor - total;

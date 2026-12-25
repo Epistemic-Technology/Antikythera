@@ -1430,7 +1430,7 @@ impl GameState {
             tc.grant
                 .as_ref()
                 .is_some_and(|g| g.keywords.contains(Keyword::Flash))
-                && Self::turn_change_applies(tc, p, def, id)
+                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
         })
     }
 

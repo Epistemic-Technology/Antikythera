@@ -2302,12 +2302,7 @@ impl GameState {
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
         if o.zone == Zone::Stack && cost.has_x() {
-            let xs = cost
-                .symbols()
-                .iter()
-                .filter(|s| **s == crate::mana::ManaSymbol::X)
-                .count();
-            mv += self.x_of(id) * u32::try_from(xs).unwrap_or(0);
+            mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
         }
         cmp.holds(mv, u32::from(n))
     }
