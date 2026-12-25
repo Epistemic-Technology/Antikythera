@@ -156,6 +156,15 @@ impl GameState {
                     .hand_size_effects
                     .retain(|(_, e)| *e != crate::state::HandSizeEffect::NoneWhile(id));
             }
+            // "You may play that card for as long as you control this
+            // creature" likewise (Gwen Stacy).
+            if let Some(e) = &mut self.exile_casts {
+                e.playable.retain(|pe| {
+                    pe.until != crate::card::PlayUntil::WhileYouControlSource
+                        || pe.source != id
+                        || pe.player != from
+                });
+            }
             if !self.linked_exiles.is_empty() {
                 self.grant_exile_looks(id, to);
             }
