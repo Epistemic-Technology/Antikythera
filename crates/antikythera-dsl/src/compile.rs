@@ -248,6 +248,7 @@ pub fn add_card(
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
         };
         let from = c.pool.ability_count();
         let mut def = c.card()?;
@@ -331,6 +332,7 @@ pub fn add_card(
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
             created_tokens: false,
             after_tap_choice: false,
             choice_names: Vec::new(),
@@ -375,6 +377,7 @@ pub fn add_card(
                 reveal_who: None,
                 reveal_creature: false,
                 exile_until: false,
+                unknown_subtype: None,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -421,6 +424,7 @@ pub fn add_card(
         reveal_who: None,
         reveal_creature: false,
         exile_until: false,
+        unknown_subtype: None,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -538,6 +542,7 @@ fn add_stages(
             reveal_who: None,
             reveal_creature: false,
             exile_until: false,
+            unknown_subtype: None,
             sunburst: None,
         };
         let from = c.pool.ability_count();
@@ -702,6 +707,8 @@ struct Compiler<'a> {
     /// The last dig was `exile until ... card`: "the rest" after it are
     /// the other cards exiled this way (Jodah, the Unifier).
     exile_until: bool,
+    /// The first word used as a subtype that is none (`subtype`).
+    unknown_subtype: Option<String>,
 }
 
 impl Compiler<'_> {
@@ -1317,7 +1324,7 @@ impl Compiler<'_> {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
                     let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.pool.subtype(s)).collect();
+                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
                     if types.is_empty() {
                         return self.err("prowl on a card without creature types");
                     }
@@ -2271,7 +2278,7 @@ impl Compiler<'_> {
                 subtype,
             }) = a
             {
-                let st = self.pool.subtype(subtype);
+                let st = self.subtype(subtype);
                 if !st.is_creature_type() {
                     return self.err("`off battlefield` needs a creature type");
                 }
@@ -2966,6 +2973,9 @@ impl Compiler<'_> {
                 def.counts.push(c);
             }
         }
+        if let Some(word) = &self.unknown_subtype {
+            return self.err(crate::subtypes::unknown(word));
+        }
         Ok(def)
     }
 
@@ -2983,6 +2993,15 @@ impl Compiler<'_> {
             .then_some(names)
     }
 
+    /// Intern the subtype `name`. One that doesn't exist would match
+    /// nothing: `card` fails on it.
+    fn subtype(&mut self, name: &str) -> antikythera_core::card::Subtype {
+        if self.unknown_subtype.is_none() && !crate::subtypes::is_known(name) {
+            self.unknown_subtype = Some(name.to_string());
+        }
+        self.pool.subtype(name)
+    }
+
     fn subtypes(&mut self, names: &[String]) -> SubtypeSet {
         names
             .iter()
@@ -2990,7 +3009,7 @@ impl Compiler<'_> {
                 if s == crate::ast::EVERY_CREATURE_TYPE {
                     antikythera_core::card::Subtype::ALL_CREATURE_TYPES
                 } else {
-                    self.pool.subtype(s)
+                    self.subtype(s)
                 }
             })
             .collect()
@@ -3342,7 +3361,7 @@ impl Compiler<'_> {
             damaged: f.damaged,
             status: {
                 let mut q = self.bound_x(f.status);
-                q.attached_sub = f.attached_sub.as_deref().map(|s| self.pool.subtype(s));
+                q.attached_sub = f.attached_sub.as_deref().map(|s| self.subtype(s));
                 q
             },
             // "equal to the chosen number" is filled in with the choice.
@@ -5037,7 +5056,7 @@ impl Compiler<'_> {
                 let role = |c: &mut Self, name: &str| {
                     antikythera_core::card::ObjFilter::creatures()
                         .who(Who::You)
-                        .subtype(c.pool.subtype(name))
+                        .subtype(c.subtype(name))
                 };
                 C::Party(Box::new([
                     role(self, "Cleric"),
@@ -5369,9 +5388,7 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::Filtered(self.pool.intern_filter(f))
             }
-            Target::CreatureOfSubtype(name) => {
-                TargetSpec::CreatureWithSubtype(self.pool.subtype(name))
-            }
+            Target::CreatureOfSubtype(name) => TargetSpec::CreatureWithSubtype(self.subtype(name)),
             Target::Spell(f) => {
                 let f = self.filter(f);
                 TargetSpec::SpellFiltered(self.pool.intern_filter(f))
@@ -6343,7 +6360,7 @@ impl Compiler<'_> {
             ChoiceKind::Color { except } => CoreChoiceKind::Color { except: *except },
             ChoiceKind::Colors => CoreChoiceKind::Colors,
             ChoiceKind::CreatureType { except } => CoreChoiceKind::CreatureType {
-                except: except.as_ref().map(|s| self.pool.subtype(s)),
+                except: except.as_ref().map(|s| self.subtype(s)),
             },
             ChoiceKind::LandType(lands) => {
                 CoreChoiceKind::LandType(ColorSet::of(lands.iter().copied()))
@@ -6364,7 +6381,7 @@ impl Compiler<'_> {
             ChoiceKind::CreatureTypeIn(names) => {
                 let mut types = [antikythera_core::card::Subtype::default(); 8];
                 for (t, n) in types.iter_mut().zip(names) {
-                    *t = self.pool.subtype(n);
+                    *t = self.subtype(n);
                 }
                 CoreChoiceKind::CreatureTypeIn {
                     types,
@@ -6962,7 +6979,7 @@ impl Compiler<'_> {
                     no_zone: false,
                 };
                 self.effect(&put, out)?;
-                let borg = self.pool.subtype("Borg");
+                let borg = self.subtype("Borg");
                 out.push(CoreEffect::Assimilated {
                     to: CoreRecipient::CreatedObject,
                     borg,
@@ -8673,7 +8690,7 @@ impl Compiler<'_> {
             Effect::Learn => {
                 let lesson = CoreEffect::WishCard {
                     filter: Some(Box::new(
-                        ObjFilter::default().subtype(self.pool.subtype("Lesson")),
+                        ObjFilter::default().subtype(self.subtype("Lesson")),
                     )),
                     exile: false,
                     top: false,
@@ -9942,7 +9959,7 @@ impl Compiler<'_> {
                 let Effect::Animate { to, .. } = animate.as_ref() else {
                     return self.err("`no longer <subtype>` follows a `becomes`");
                 };
-                let subtype = self.pool.subtype(subtype);
+                let subtype = self.subtype(subtype);
                 out.push(CoreEffect::LoseSubtype {
                     to: r(*to),
                     subtype,
@@ -11398,7 +11415,7 @@ impl Compiler<'_> {
             } => {
                 let cards = self.filter(cards);
                 let mut rider = rider.clone();
-                rider.subtype = subtype.as_ref().map(|s| self.pool.subtype(s));
+                rider.subtype = subtype.as_ref().map(|s| self.subtype(s));
                 out.push(CoreEffect::GraveCastTurn {
                     cards,
                     rider: Box::new(rider),
@@ -12468,7 +12485,7 @@ impl Compiler<'_> {
                 planeswalker,
             } => TriggerSpec::ActivatesOfSubtype {
                 whose: *whose,
-                sub: self.pool.subtype(sub),
+                sub: self.subtype(sub),
                 loyalty: *loyalty,
                 planeswalker: *planeswalker,
             },
@@ -12730,7 +12747,7 @@ impl Compiler<'_> {
         if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
             &mut replacement
         {
-            *subtype = self.pool.subtype(r.token.as_deref().unwrap_or_default());
+            *subtype = self.subtype(r.token.as_deref().unwrap_or_default());
         }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
         | antikythera_core::card::Replacement::TokensInstead { token } = &mut replacement
@@ -12874,11 +12891,11 @@ impl Compiler<'_> {
             Mod::AddChosenType { .. } => Modification::AddChosenType,
             Mod::SetChosenType => Modification::SetChosenCreatureType,
             Mod::AddSubtype(s) | Mod::AddCreatureSubtype(s) => {
-                Modification::AddSubtype(self.pool.subtype(s))
+                Modification::AddSubtype(self.subtype(s))
             }
             Mod::AddSupertype(s) => Modification::AddSupertype(*s),
             Mod::SetName(n) => Modification::SetName(self.pool.name_id(n)),
-            Mod::SetSubtype(s) => Modification::SetCreatureType(self.pool.subtype(s)),
+            Mod::SetSubtype(s) => Modification::SetCreatureType(self.subtype(s)),
             // A static ability compiles all five (`Ability::Static`).
             Mod::AddAllLandTypes => Modification::AddLandType(Color::White),
             Mod::Control => Modification::Control,

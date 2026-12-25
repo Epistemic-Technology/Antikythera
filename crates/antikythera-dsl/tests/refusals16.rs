@@ -96,3 +96,52 @@ fn a_delayed_ability_reads_the_values_of_the_target_it_is_about() {
     );
     assert!(r.is_ok(), "{r:?}");
 }
+
+#[test]
+fn a_subtype_that_does_not_exist_is_refused() {
+    // Emeria, the Sky Ruin's `7 Plain` printed "seven or more Plains" and
+    // counted none; `Elves` (Timberwatch Elf) likewise.
+    let kind = "Creature — Elf\n  pt 1/1";
+    for (line, word, meant) in [
+        (
+            "triggered when this enters if you control 2 Plain: you draw 1 card",
+            "Plain",
+            "Plains",
+        ),
+        ("affinity for Plain", "Plain", "Plains"),
+        (
+            "activated {T}: target creature gets +1/+1 count where Elves on battlefield",
+            "Elves",
+            "Elf",
+        ),
+        ("static other Allie you control: +1/+1", "Allie", "Ally"),
+        (
+            "static non-Humna creature you control: +1/+1",
+            "Humna",
+            "Human",
+        ),
+        // Not a filter: the compiler's own check.
+        (
+            "static other creature you control: add subtype Zombe",
+            "Zombe",
+            "Zombie",
+        ),
+    ] {
+        let e = load_card(kind, line).unwrap_err();
+        assert!(e.contains(&format!("unknown subtype `{word}`")), "{e}");
+        assert!(e.contains(&format!("`{meant}`")), "{e}");
+    }
+    // The parser's names the line.
+    let e = load_card(kind, "static other Allie you control: +1/+1").unwrap_err();
+    assert!(e.contains("line 5"), "{e}");
+    // Plurals in "s", singulars in "s", and the batches still stand.
+    for line in [
+        "static other Goblins you control: +1/+1",
+        "static other Cyclops you control: +1/+1",
+        "static other outlaw you control: +1/+1",
+        "affinity for Plains",
+    ] {
+        let r = load_card(kind, line);
+        assert!(r.is_ok(), "{line}: {r:?}");
+    }
+}

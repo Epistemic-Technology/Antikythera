@@ -480,7 +480,7 @@ pub(crate) fn listed_pair(colors: antikythera_core::mana::ColorSet) -> (char, ch
     }
 }
 
-fn pluralize(word: &str) -> String {
+pub(crate) fn pluralize(word: &str) -> String {
     // Creature types with irregular or unchanged plurals.
     match word {
         "Plains" | "Equipment" | "Kavu" | "Aurochs" | "Sheep" | "Fish" | "Moonfolk" | "Kithkin"

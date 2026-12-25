@@ -1384,7 +1384,7 @@ impl P {
                 if f.not_subtypes.is_empty() && !f.not_types.is_empty() {
                     f.except_types_first = true;
                 }
-                f.not_subtypes.push(x);
+                f.not_subtypes.push(self.subtype(&x)?);
             } else {
                 return self.fail("expected a type after `except for` or `other than`");
             }
@@ -1403,6 +1403,15 @@ impl P {
             line: self.line(),
             message: message.into(),
         })
+    }
+
+    /// The subtype `word` names, in the singular; one that doesn't exist
+    /// would match nothing, so it is refused.
+    fn subtype(&self, word: &str) -> R<String> {
+        match crate::subtypes::in_filter(word) {
+            Some(s) => Ok(s.to_string()),
+            None => self.fail(crate::subtypes::unknown(word)),
+        }
     }
 
     fn unexpected<T>(&self, wanted: &str) -> R<T> {
@@ -7140,7 +7149,7 @@ impl P {
                     if stem == "land" {
                         filter.types.push(CardType::Land);
                     } else {
-                        filter.subtypes.push(capitalize_word(stem));
+                        filter.subtypes.push(self.subtype(&capitalize_word(stem))?);
                     }
                 }
                 let mana = self.mana_cost()?;
@@ -7546,7 +7555,7 @@ impl P {
                         Target::Filter(Filter::equip_token())
                     }
                     Some(Tok::Word(w)) if w.chars().next().is_some_and(char::is_uppercase) => {
-                        let sub = w.clone();
+                        let sub = self.subtype(w)?;
                         self.pos += 1;
                         Target::Filter(Filter {
                             who: Some(Who::You),
@@ -33971,7 +33980,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     while let Some(Tok::Word(x)) = self.peek_at(0)
                         && x.chars().next().is_some_and(char::is_uppercase)
                     {
-                        let x = x.clone();
+                        let x = self.subtype(x)?;
                         f.not_subtypes.push(x);
                         self.pos += 1;
                         if !(self.at_word("or")
@@ -34833,7 +34842,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                             } else if raw.chars().next().is_some_and(char::is_uppercase)
                                 && kind.subtypes.is_empty()
                             {
-                                kind.subtypes.push(raw);
+                                kind.subtypes.push(self.subtype(&raw)?);
                             } else {
                                 return self.fail(
                                     "a blocked-by kind is supertypes, card types and one subtype",
@@ -35461,7 +35470,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                             // "non-outlaw" (CR 700.12): none of the five.
                             f.not_subtypes.push(crate::ast::OUTLAW.to_string());
                         } else if rest_raw.chars().next().is_some_and(char::is_uppercase) {
-                            f.not_subtypes.push(rest_raw.to_string());
+                            f.not_subtypes.push(self.subtype(rest_raw)?);
                         } else {
                             break;
                         }
@@ -35493,29 +35502,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         f.subtypes.push(crate::ast::HISTORIC.to_string());
                         self.pos += 1;
                     } else if raw.chars().next().is_some_and(char::is_uppercase) {
-                        // Plural subtypes are singular in a filter; a few
-                        // end in "s" in the singular (Plains, Elves are
-                        // "Elf" though).
-                        let keep = matches!(
-                            raw.as_str(),
-                            "Plains"
-                                | "Cyclops"
-                                | "Locus"
-                                | "Homunculus"
-                                | "Fungus"
-                                | "Octopus"
-                                | "Platypus"
-                                | "Walrus"
-                                | "Pegasus"
-                                | "Nautilus"
-                                | "Aurochs"
-                                | "Bolas"
-                        ) || raw.ends_with("'s");
-                        f.subtypes.push(if keep {
-                            raw.clone()
-                        } else {
-                            raw.trim_end_matches('s').to_string()
-                        });
+                        // Plural subtypes are singular in a filter.
+                        f.subtypes.push(self.subtype(&raw)?);
                         self.pos += 1;
                     } else {
                         break;

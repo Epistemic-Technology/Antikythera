@@ -3256,6 +3256,11 @@ planeswalker.
 
 ### Filters
 
+A subtype is capitalized and singular (`Elf`, `Plains`; a plural in "s"
+is read as its singular). A word that is no subtype of CR 205.3 (`Elves`,
+`Plain`) is refused with the nearest one: `src/subtypes.rs` lists them,
+and a new set's are added there.
+
 A filter names a kind of permanent, in the singular: `creature`,
 `creature you control`, `creature an opponent controls`, `creature you
 don't control`, `white creature`, `nonblack creature`, `both white or
