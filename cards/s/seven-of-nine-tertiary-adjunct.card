@@ -1,0 +1,7 @@
+card "Seven of Nine, Tertiary Adjunct" {
+  oracle_id 22c3b484-0f96-4051-807c-fc0fcb7cd1a8
+  cost {2}{U}
+  type Legendary Artifact Creature — Borg
+  pt 1/4
+  label "That Is Irrelevant" activated {T}: draw 1 cards then discard 1 card; when you discard nonland card this way, put 2 charge counter on up to 1 target artifact
+}

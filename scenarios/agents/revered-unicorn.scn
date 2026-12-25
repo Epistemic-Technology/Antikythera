@@ -1,0 +1,8 @@
+scenario "gains life for its age counters when not paid" {
+  battlefield A: "Revered Unicorn", "Plains"
+  start turn 1 A untap
+  turn 1 upkeep A: accept "Revered Unicorn"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Revered Unicorn"
+  assert life A 22
+}

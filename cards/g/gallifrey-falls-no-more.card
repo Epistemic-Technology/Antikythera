@@ -1,0 +1,16 @@
+card "Gallifrey Falls // No More" {
+  oracle_id d4424585-9564-4ec2-8267-3f5438e1f29e
+  layout split
+  face "Gallifrey Falls" {
+    cost {4}{R}{R}
+    type Instant
+    keywords fuse
+    spell: deal 4 damage to each creature; this turn, replace creature dealt damage this way dies: exile
+  }
+  face "No More" {
+    cost {2}{W}
+    type Instant
+    keywords fuse
+    spell: any number of target creature you control phases out
+  }
+}

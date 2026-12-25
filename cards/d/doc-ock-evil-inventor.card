@@ -1,0 +1,7 @@
+card "Doc Ock, Evil Inventor" {
+  oracle_id 3e0738af-00ec-4707-a56d-85b5a5ce4529
+  cost {5}{U}{B}
+  type Legendary Creature — Human Scientist Villain
+  pt 8/8
+  triggered at beginning of your combat: target noncreature artifact you control becomes 8/8 Robot Villain artifact creature in addition indefinitely
+}

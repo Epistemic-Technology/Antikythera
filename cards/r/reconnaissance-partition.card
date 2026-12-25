@@ -1,0 +1,11 @@
+card "Reconnaissance Partition" {
+  oracle_id c52e4704-6edb-477f-b80c-ea8146d4385f
+  cost {4}
+  type Artifact Creature — Borg
+  pt 3/3
+  enters with 2 charge counters
+  activated {T}, remove 1 counter from this: choose one {
+    mode: search basic land card to battlefield tapped
+    mode: draw a card
+  }
+}

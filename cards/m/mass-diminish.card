@@ -1,0 +1,7 @@
+card "Mass Diminish" {
+  oracle_id 3a3fd911-b71c-49eb-aadb-cfa80b9e3a3a
+  cost {1}{U}
+  type Sorcery
+  spell: until your next turn, all creature target player controls has base power and toughness 1/1
+  flashback {3}{U}
+}

@@ -1,0 +1,18 @@
+scenario "Mana Echoes adds C for each creature sharing a type, itself included" {
+  battlefield A: "Mana Echoes", "Walking Corpse", 2 "Swamp"
+  hand A: "Walking Corpse", "Mind Stone"
+  turn 1 A: cast "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+scenario "Mana Echoes: without the mana there is nothing to cast Mind Stone with" {
+  battlefield A: "Walking Corpse", 2 "Swamp"
+  hand A: "Walking Corpse", "Mind Stone"
+  turn 1 A: cast "Walking Corpse"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Walking Corpse"
+}

@@ -1,0 +1,7 @@
+card "Sivvi's Valor" {
+  oracle_id e02164ba-34f8-4a5f-a05b-dd3ef3f8ceae
+  cost {2}{W}
+  type Instant
+  alternative cost tap untapped creature you control, if you control Plains
+  spell: this turn, replace damage to target creature: redirect to you
+}

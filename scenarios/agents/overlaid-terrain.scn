@@ -1,0 +1,11 @@
+scenario "lands are sacrificed as it enters; later lands tap for two" {
+  battlefield A: 4 "Forest"
+  hand A: "Overlaid Terrain", "Mountain", "Grizzly Bears"
+  turn 1 A: cast "Overlaid Terrain"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains 4 "Forest"
+  assert battlefield A contains "Overlaid Terrain"
+  assert battlefield A contains "Grizzly Bears"
+}

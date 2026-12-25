@@ -1,0 +1,6 @@
+token "0/1 white Deserter creature" {
+  name "Deserter"
+  color white
+  type Creature — Deserter
+  pt 0/1
+}

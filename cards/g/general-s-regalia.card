@@ -1,0 +1,6 @@
+card "General's Regalia" {
+  oracle_id cceba6f3-b1c0-45ee-826c-b871d24c7208
+  cost {3}
+  type Artifact
+  activated {3}: this turn, replace damage from chosen source to you: redirect next time to target creature you control
+}

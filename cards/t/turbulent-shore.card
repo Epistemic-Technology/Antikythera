@@ -1,0 +1,5 @@
+card "Turbulent Shore" {
+  oracle_id c13c5f07-dac5-47d0-a088-e24b9fbec3c5
+  type Land — Plains Island
+  enters tapped unless your opponents control 8 lands
+}

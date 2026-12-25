@@ -1,0 +1,8 @@
+card "Kadena, Slinking Sorcerer" {
+  oracle_id 4da13eb8-ca18-43f1-b54b-d3ddceb980d2
+  cost {1}{B}{G}{U}
+  type Legendary Creature — Snake Wizard Sorcerer
+  pt 3/3
+  spells first face-down creature you cast cost {3} less
+  triggered whenever face-down creature you control enters: draw 1 card
+}

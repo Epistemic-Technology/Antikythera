@@ -1,0 +1,17 @@
+scenario "a cascade spell returns it from the graveyard" {
+  graveyard A: "Aurora Phoenix"
+  hand A: "Bloodbraid Elf"
+  battlefield A: "Forest", "Forest", "Mountain", "Mountain"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_through turn 1 precombat_main
+  assert hand A contains "Aurora Phoenix"
+}
+scenario "a spell without cascade does not" {
+  graveyard A: "Aurora Phoenix"
+  hand A: "Grizzly Bears"
+  battlefield A: "Forest", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_through turn 1 precombat_main
+  assert graveyard A contains "Aurora Phoenix"
+}

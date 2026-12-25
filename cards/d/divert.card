@@ -1,0 +1,6 @@
+card "Divert" {
+  oracle_id 561aed01-322b-4699-b7b0-f4416075aa9b
+  cost {U}
+  type Instant
+  spell: change target of target spell with a single target unless controller of that target 1 pays {2}
+}

@@ -1,0 +1,18 @@
+scenario "Lure of Prey after an opponent's creature spell" {
+  hand A: "Lure of Prey", "Grizzly Bears"
+  battlefield A: 4 "Forest"
+  hand B: "Hill Giant"
+  battlefield B: 4 "Mountain"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Lure of Prey"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Lure of Prey not castable otherwise" {
+  hand A: "Lure of Prey", "Grizzly Bears"
+  battlefield A: 4 "Forest"
+  illegal turn 1 A: cast "Lure of Prey"
+  run_to turn 1 end
+  assert hand A count 2
+}

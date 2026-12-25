@@ -1,0 +1,9 @@
+card "Elderwood Scion" {
+  oracle_id 99c8647f-e08d-4217-b637-3f8f2bffdaa3
+  cost {3}{G}{W}
+  type Creature — Elemental
+  pt 4/4
+  keywords trample, lifelink
+  spells you cast that target this cost {2} less
+  spells your opponents cast that target this cost {2} more
+}

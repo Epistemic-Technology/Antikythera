@@ -1,0 +1,7 @@
+card "Charisma" {
+  oracle_id d2abfcd1-c00c-43fa-a9ca-a9577b3c8a60
+  cost {U}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature deals damage to a creature: gain control of that creature for as long as this remains
+}

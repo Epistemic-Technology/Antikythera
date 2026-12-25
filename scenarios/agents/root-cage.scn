@@ -1,0 +1,10 @@
+scenario "mercenaries stay tapped, others untap" {
+  battlefield A: "Root Cage", "Cateran Brute" tapped, "Grizzly Bears" tapped
+  battlefield B: "Cactusfolk Sureshot" tapped
+  start turn 3 A
+  run_to turn 3 upkeep
+  assert tapped "Cateran Brute"
+  assert untapped "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert tapped "Cactusfolk Sureshot"
+}

@@ -1,0 +1,14 @@
+scenario "nonland card pumps" {
+  battlefield A: "Grizzly Bears", "Paroxysm" on "Grizzly Bears"
+  library A: "Hill Giant", 5 "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "land card destroys" {
+  battlefield A: "Grizzly Bears", "Paroxysm" on "Grizzly Bears"
+  library A: "Forest", "Hill Giant"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Paroxysm"
+}

@@ -1,0 +1,11 @@
+scenario "paying half life rounded up makes a flying 4/4" {
+  battlefield A: "Lurking Evil"
+  life A 15
+  turn 1 A: activate "Lurking Evil"
+  run_to turn 1 postcombat_main
+  assert life A 7
+  assert pt "Lurking Evil" 4 4
+  assert has "Lurking Evil" flying
+  assert is "Lurking Evil" creature
+  assert is not "Lurking Evil" enchantment
+}

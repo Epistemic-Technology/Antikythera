@@ -1,0 +1,7 @@
+scenario "explores when tapped by attacking" {
+  battlefield A: "Lieutenant Hikaru Sulu"
+  library A: "Forest", "Plains"
+  turn 1 A: attack "Lieutenant Hikaru Sulu"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+}

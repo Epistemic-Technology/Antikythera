@@ -4,5 +4,5 @@ card "Dina, Essence Brewer" {
   type Legendary Creature — Dryad Druid
   pt 2/3
   triggered once each turn whenever you sacrifice creature: draw 1 cards
-  activated {2}, {T}, sacrifice other creature: you gains X life and put count where power of the sacrificed creature +1/+1 counters on target creature you control
+  activated {2}, {T}, sacrifice other creature: you gain count where power of the sacrificed creature life and put count where power of the sacrificed creature +1/+1 counters on target creature you control
 }

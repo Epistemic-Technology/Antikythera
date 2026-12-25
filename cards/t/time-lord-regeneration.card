@@ -1,0 +1,6 @@
+card "Time Lord Regeneration" {
+  oracle_id a9a17d40-1675-49d9-9cbd-f6fe1b075d0c
+  cost {U}
+  type Instant
+  spell: until end of turn, target Time Lord you control gains ability { triggered when this dies: reveal until Time Lord creature card; put that card onto battlefield and the rest on bottom of library random }
+}

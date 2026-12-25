@@ -1,0 +1,7 @@
+card "Overlaid Terrain" {
+  oracle_id e5818ab3-8c37-4063-9e9d-cbe4ae0bba14
+  cost {2}{G}{G}
+  type Enchantment
+  as this enters: sacrifice all land you control
+  static land you control: has ability { activated {T}: add any 2 }
+}

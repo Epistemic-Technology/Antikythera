@@ -1,0 +1,6 @@
+card "Energy Flux" {
+  oracle_id 7a756cd1-29a8-4edf-bb74-fbb5b4020022
+  cost {2}{U}
+  type Enchantment
+  static all artifact: has ability { triggered at beginning of your upkeep step: sacrifice this unless you pay {2} }
+}

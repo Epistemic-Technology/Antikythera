@@ -1,0 +1,9 @@
+scenario "setzer brings the Blackjack" {
+  battlefield A: "Swamp", 2 "Mountain"
+  hand A: "Setzer, Wandering Gambler"
+  turn 1 A: cast "Setzer, Wandering Gambler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Blackjack"
+  assert has "The Blackjack" flying
+  assert is "The Blackjack" legendary
+}

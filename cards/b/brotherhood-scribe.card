@@ -1,0 +1,8 @@
+card "Brotherhood Scribe" {
+  oracle_id e22bb590-9c9a-4a99-8cd7-1dbe742f4cdd
+  cost {1}{W}
+  type Creature — Human Artificer
+  pt 1/3
+  label "Metalcraft" activated {T}, if you control 3 artifact: you get 1 energy
+  triggered whenever you get one or more energy during your turn: creatures you control get +1/+1 until end of turn
+}

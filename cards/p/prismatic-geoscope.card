@@ -1,0 +1,7 @@
+card "Prismatic Geoscope" {
+  oracle_id be838f57-4e74-44ad-aee1-506e63b0ff37
+  cost {5}
+  type Artifact
+  enters tapped
+  label "Domain" activated {T}: add X mana any combination count where domain
+}

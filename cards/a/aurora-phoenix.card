@@ -1,0 +1,8 @@
+card "Aurora Phoenix" {
+  oracle_id a98cc4d0-a322-4142-aee0-83f39b137616
+  cost {4}{R}{R}
+  type Creature — Phoenix
+  pt 5/3
+  keywords flying, cascade
+  triggered from graveyard whenever you cast with cascade spell: return this to hand
+}

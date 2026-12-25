@@ -1,0 +1,6 @@
+card "Urza's Guilt" {
+  oracle_id b0aeeeb6-490c-4638-a4ad-498e4d85413e
+  cost {2}{U}{B}
+  type Sorcery
+  spell: each player draws 2 cards, then discards 3 cards, then loses 4 life
+}

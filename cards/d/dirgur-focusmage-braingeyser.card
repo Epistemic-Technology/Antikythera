@@ -1,0 +1,14 @@
+card "Dirgur Focusmage // Braingeyser" {
+  oracle_id 655ee0db-1913-464f-bd06-072c6bf446bd
+  layout prepare
+  cost {2}{U}
+  type Creature — Djinn Monk
+  pt 1/4
+  spells instant or sorcery you cast cost {1} less
+  triggered whenever you cast instant or sorcery with mana value 5 or greater spell from your hand: this becomes prepared
+  face "Braingeyser" {
+    cost {X}{U}{U}
+    type Sorcery
+    spell: target player draws X cards
+  }
+}

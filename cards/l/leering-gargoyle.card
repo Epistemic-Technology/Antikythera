@@ -1,0 +1,8 @@
+card "Leering Gargoyle" {
+  oracle_id fc0907eb-a3fc-40ef-950d-b05aee9d5da7
+  cost {1}{W}{U}
+  type Creature — Gargoyle
+  pt 2/2
+  keywords flying
+  activated {T}: this gets -2/+2 and loses flying until end of turn
+}

@@ -1,0 +1,6 @@
+card "Reward the Faithful" {
+  oracle_id 7fb7c848-377c-4476-9b3f-d95d145137f1
+  cost {W}
+  type Instant
+  spell: any number of target player each gain count equal greatest mana value among permanents you control life
+}

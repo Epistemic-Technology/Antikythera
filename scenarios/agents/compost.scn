@@ -1,0 +1,20 @@
+scenario "a black card into the opponent's graveyard draws a card" {
+  battlefield A: "Compost", "Mountain"
+  hand A: "Shock"
+  library A: "Grizzly Bears"
+  battlefield B: "Typhoid Rats"
+  turn 1 A: cast "Shock" targeting "Typhoid Rats"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Typhoid Rats"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "a green card does not" {
+  battlefield A: "Compost", "Mountain"
+  hand A: "Shock"
+  library A: "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 0
+}

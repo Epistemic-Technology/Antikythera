@@ -6,5 +6,5 @@ card "Class-4 Tactical Cube" {
   triggered when this enters: create 2 "1/1 colorless Borg artifact creature"
   station
   station 7: flying
-  static artifact creature you control: +1/+1
+  station 7: static artifact creature you control: +1/+1
 }

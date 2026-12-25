@@ -1,0 +1,8 @@
+card "Angel of Fury" {
+  oracle_id 07eb70cf-e6af-4924-a00d-bdf2c6ba78e1
+  cost {4}{W}{W}
+  type Creature — Angel
+  pt 3/5
+  keywords flying
+  triggered when this dies: you may shuffle this into library
+}

@@ -1,0 +1,7 @@
+card "Suleiman's Legacy" {
+  oracle_id 9888d67d-fcad-427f-8ba7-b6d421b3d88e
+  cost {R}{W}
+  type Enchantment
+  triggered when this enters: destroy all Djinn or Efreet without regeneration
+  triggered whenever Djinn or Efreet enters: destroy it without regeneration
+}

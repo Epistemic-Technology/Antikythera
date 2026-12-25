@@ -1,0 +1,21 @@
+scenario "both kickers" {
+  battlefield A: 3 "Mountain", 2 "Swamp", 2 "Forest"
+  battlefield B: "Koskun Falls"
+  hand A: "Thunderscape Battlemage"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  turn 1 A: cast "Thunderscape Battlemage" multikicked 3
+  turn 1 A: trigger "Thunderscape Battlemage" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B count 1
+  assert graveyard B contains "Koskun Falls"
+}
+scenario "only the green kicker" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Koskun Falls"
+  hand A: "Thunderscape Battlemage"
+  hand B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Thunderscape Battlemage" multikicked 2
+  run_to turn 1 begin_combat
+  assert hand B count 2
+  assert graveyard B contains "Koskun Falls"
+}

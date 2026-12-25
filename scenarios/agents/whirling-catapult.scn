@@ -1,0 +1,12 @@
+scenario "catapult hits fliers and players" {
+  battlefield A: "Whirling Catapult", 2 "Forest", "Grizzly Bears", "Wind Drake"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Whirling Catapult"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+  assert damage "Serra Angel" 1
+  assert damage "Wind Drake" 1
+  assert damage "Grizzly Bears" 0
+  assert exile A contains 2 "Plains"
+}

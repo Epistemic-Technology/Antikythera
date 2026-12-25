@@ -1,0 +1,7 @@
+card "Promise of Tomorrow" {
+  oracle_id 26c22894-10e5-48f1-a32a-a7f1f3f7e12e
+  cost {2}{W}
+  type Enchantment
+  triggered whenever creature you control dies: exile it
+  triggered at beginning of every end step if you control no creature: sacrifice this and return all card exiled with it to battlefield under your control
+}

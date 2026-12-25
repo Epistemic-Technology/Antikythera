@@ -1,0 +1,7 @@
+card "Flint Golem" {
+  oracle_id 0993c5f1-1e8f-4871-9904-6c5a00405f36
+  cost {4}
+  type Artifact Creature — Golem
+  pt 2/3
+  triggered whenever this becomes blocked: defending player mills 3 cards
+}

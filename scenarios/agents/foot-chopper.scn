@@ -1,0 +1,13 @@
+scenario "makes a flying ninja, then sacrifice on damage to draw" {
+  battlefield A: 2 "Swamp"
+  hand A: "Foot Chopper"
+  turn 1 A: cast "Foot Chopper"
+  run_to turn 3 declare_attackers
+  assert has "Ninja" flying
+  turn 3 A: attack "Ninja"
+  turn 3 A: accept "Foot Chopper"
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert battlefield A lacks "Ninja"
+  assert hand A count 2
+}

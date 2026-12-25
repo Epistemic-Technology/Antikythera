@@ -1,0 +1,12 @@
+scenario "Well of Life: no untapped lands, gain 2" {
+  battlefield A: "Well of Life", "Forest" tapped
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A 22
+}
+scenario "Well of Life: an untapped land, nothing" {
+  battlefield A: "Well of Life", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A 20
+}

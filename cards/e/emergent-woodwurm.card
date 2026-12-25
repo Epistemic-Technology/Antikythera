@@ -1,0 +1,8 @@
+card "Emergent Woodwurm" {
+  oracle_id a74e41b4-6284-453c-a586-d575735dca65
+  cost {6}{G}
+  type Creature — Wurm
+  pt 4/4
+  backup 3
+  triggered whenever this attacks: dig count where power of it take permanent with mana value X or less card may onto battlefield rest bottom random
+}

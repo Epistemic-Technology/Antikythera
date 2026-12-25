@@ -1,0 +1,10 @@
+scenario "+3/+3 and small creatures can't block" {
+  battlefield A: "Saddle of the Cavalier", "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Saddle of the Cavalier" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}

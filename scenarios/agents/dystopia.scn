@@ -1,0 +1,9 @@
+scenario "upkeep costs life and each player sacrifices green or white" {
+  battlefield A: "Dystopia"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  run_to turn 2 precombat_main
+  assert life A 19
+  assert battlefield A contains "Dystopia"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

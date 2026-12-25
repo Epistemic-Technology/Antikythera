@@ -1,0 +1,7 @@
+card "Zoologist" {
+  oracle_id 878e4e3b-c546-4174-906e-6fe8e64d9d41
+  cost {3}{G}
+  type Creature — Human Druid
+  pt 1/2
+  activated {3}{G}, {T}: reveal top card; if it is creature card, put it onto battlefield; otherwise, put it into graveyard
+}

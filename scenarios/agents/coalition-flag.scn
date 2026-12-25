@@ -1,0 +1,11 @@
+scenario "Coalition Flag draws the opponent's targeting onto the Flagbearer" {
+  battlefield A: "Walking Corpse", "Fountain Watch", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Coalition Flag"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Coalition Flag" targeting "Walking Corpse"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Fountain Watch"
+  run_to turn 2 upkeep
+  assert is "Walking Corpse" flagbearer
+  assert is not "Walking Corpse" zombie
+}

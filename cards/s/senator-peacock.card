@@ -1,0 +1,8 @@
+card "Senator Peacock" {
+  oracle_id 10d8f29a-d483-4f06-bc13-d41d62847ffe
+  cost {3}{U}{U}
+  type Legendary Creature — Human Advisor
+  pt 3/4
+  static plural artifact you control: add subtype Clue, has ability { activated {2}, sacrifice this: draw 1 card }
+  triggered whenever you sacrifice a Clue: target creature can't be blocked this turn
+}

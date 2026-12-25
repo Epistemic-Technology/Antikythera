@@ -1,0 +1,13 @@
+scenario "other barbarians get bigger, activation pumps another" {
+  battlefield A: "Balthor the Stout", "Balduvian Barbarians", "Mountain"
+  turn 1 A: activate "Balthor the Stout" targeting "Balduvian Barbarians"
+  run_to turn 1 postcombat_main
+  assert pt "Balthor the Stout" 2 2
+  assert pt "Balduvian Barbarians" 5 3
+}
+
+scenario "cannot target itself" {
+  battlefield A: "Balthor the Stout", "Mountain"
+  illegal turn 1 A: activate "Balthor the Stout" targeting "Balthor the Stout"
+  run_to turn 1 postcombat_main
+}

@@ -1,0 +1,6 @@
+card "Damning Verdict" {
+  oracle_id 355ed7ef-bfa6-4538-99fb-a2d203eb7005
+  cost {3}{W}{W}
+  type Sorcery
+  spell: destroy each creature with no counters
+}

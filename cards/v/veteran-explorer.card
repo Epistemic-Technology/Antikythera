@@ -1,0 +1,7 @@
+card "Veteran Explorer" {
+  oracle_id fa9677d2-1535-4c57-baa8-c0408e15da47
+  cost {G}
+  type Creature — Human Soldier Scout
+  pt 1/1
+  triggered when this dies: each player may search up to 2 basic land card to battlefield
+}

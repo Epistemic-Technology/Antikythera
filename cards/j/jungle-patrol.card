@@ -1,0 +1,8 @@
+card "Jungle Patrol" {
+  oracle_id 5bc8e918-7824-4ad7-a5c0-05537ce81641
+  cost {3}{G}
+  type Creature — Human Soldier
+  pt 3/2
+  activated {1}{G}, {T}: create 1 "0/1 green Wall creature with defender named Wood"
+  activated sacrifice token named "Wood": add {R}
+}

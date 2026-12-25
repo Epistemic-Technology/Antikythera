@@ -1,0 +1,21 @@
+scenario "Retrieve Prey exiles a creature card that may be cast later" {
+  battlefield A: 4 "Forest"
+  hand A: "Tlincalli Hunter"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Retrieve Prey" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "the Hunter lets one creature spell from exile cost nothing each turn" {
+  battlefield A: "Tlincalli Hunter", 2 "Forest"
+  hand A: "Tlincalli Hunter"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Retrieve Prey" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}

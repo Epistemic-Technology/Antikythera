@@ -1,0 +1,7 @@
+card "Sinister Gnarlbark" {
+  oracle_id fcd2142e-ba84-4693-9b29-ecc43feba2b8
+  cost {2}{B}
+  type Creature — Treefolk Warlock
+  pt 0/4
+  triggered at beginning of your end step: draw a card and blight 1
+}

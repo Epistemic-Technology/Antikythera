@@ -1,0 +1,21 @@
+scenario "both kickers destroy a flyer and draw two" {
+  battlefield A: 3 "Plains", 3 "Forest", 2 "Island"
+  battlefield B: "Wind Drake"
+  hand A: "Sunscape Battlemage"
+  start turn 3 A
+  turn 3 A: cast "Sunscape Battlemage" multikicked 3
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Wind Drake"
+  assert hand A count 3
+}
+
+scenario "only the blue kicker draws without destroying" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Wind Drake"
+  hand A: "Sunscape Battlemage"
+  start turn 3 A
+  turn 3 A: cast "Sunscape Battlemage" multikicked 2
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Wind Drake"
+  assert hand A count 3
+}

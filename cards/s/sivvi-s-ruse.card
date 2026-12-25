@@ -1,0 +1,7 @@
+card "Sivvi's Ruse" {
+  oracle_id c5edfaae-3ecd-41ad-970f-8cecb09bf1e4
+  cost {2}{W}{W}
+  type Instant
+  alternative cost if opponent controls Mountain and you control Plains
+  spell: prevent all damage this turn to creature you control
+}

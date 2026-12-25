@@ -1,0 +1,9 @@
+scenario "other villains get the bonus" {
+  battlefield A: "The Squadron Sinister", "Songbird, Sonic Screamer"
+  start turn 3 A precombat_main
+  run_to turn 3 begin_combat
+  assert pt "The Squadron Sinister" 5 5
+  assert pt "Songbird, Sonic Screamer" 4 3
+  assert has "Songbird, Sonic Screamer" flying
+  assert has "Songbird, Sonic Screamer" haste
+}

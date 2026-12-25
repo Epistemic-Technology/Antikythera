@@ -1,0 +1,14 @@
+card "Tlincalli Hunter // Retrieve Prey" {
+  oracle_id 79b69b38-c01d-499a-a865-8c1cecf9fae0
+  layout adventure
+  cost {5}{G}{G}
+  type Creature — Scorpion Scout
+  pt 7/7
+  keywords trample
+  spells creature you cast from exile have once alternative cost {0}
+  face "Retrieve Prey" {
+    cost {1}{G}
+    type Sorcery — Adventure
+    spell: exile target creature card from your graveyard; may cast that card next turn first
+  }
+}

@@ -1,0 +1,9 @@
+scenario "insects equal to the sacrificed creature's power" {
+  battlefield A: 3 "Swamp", "Hill Giant"
+  hand A: "Carrion"
+  turn 1 A: cast "Carrion" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 3 "Insect"
+  assert pt all "Insect" 0 1
+}

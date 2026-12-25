@@ -1,0 +1,9 @@
+scenario "thorin makes two treasures on combat damage with double strike" {
+  battlefield A: "Thorin, Company's Leader", 10 "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Thorin, Company's Leader"
+  turn 3 A: attack "Thorin, Company's Leader"
+  run_to turn 3 postcombat_main
+  assert life B 12
+  assert battlefield A contains "Treasure"
+}

@@ -1,0 +1,7 @@
+card "Wake the Dragon" {
+  oracle_id cfa5b168-d112-4b92-ac42-8bba30f15d77
+  cost {4}{B}{R}
+  type Sorcery
+  spell: create 1 "6/6 black and red Dragon creature with flying, menace, and artifact theft"
+  flashback {6}{B}{R}
+}

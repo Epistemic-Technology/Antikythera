@@ -1,0 +1,8 @@
+scenario "makes a defender Construct and sacrifices it to ping" {
+  battlefield A: "Flamewright", "Mountain"
+  turn 1 A: activate "Flamewright"
+  turn 3 A: activate "Flamewright" sacrificing "Construct" targeting player B
+  run_to turn 3 end
+  assert life B 19
+  assert battlefield A lacks "Construct"
+}

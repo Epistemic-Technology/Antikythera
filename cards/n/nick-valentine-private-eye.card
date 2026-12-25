@@ -1,0 +1,8 @@
+card "Nick Valentine, Private Eye" {
+  oracle_id 5663288a-7300-4e1b-8fb0-43c467709fe5
+  cost {2}{U}
+  type Legendary Artifact Creature — Synth Detective
+  pt 2/2
+  can't be blocked except by artifact creature
+  triggered whenever this or artifact creature you control dies: you may investigate
+}

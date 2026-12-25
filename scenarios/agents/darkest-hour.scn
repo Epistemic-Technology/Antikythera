@@ -1,0 +1,15 @@
+scenario "Darkest Hour makes creatures black, so Terror can't target them" {
+  battlefield A: "Darkest Hour", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Doom Blade"
+  illegal turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+}
+scenario "without it the bears can be Doom Bladed" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Doom Blade"
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}

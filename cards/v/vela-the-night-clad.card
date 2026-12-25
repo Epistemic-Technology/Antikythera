@@ -1,0 +1,10 @@
+card "Vela the Night-Clad" {
+  oracle_id 185e34f0-60ae-4b07-94ac-96cef11b1604
+  cost {4}{U}{B}
+  type Legendary Creature — Human Wizard
+  pt 4/4
+  short_name "Vela"
+  keywords intimidate
+  static other creature you control: has intimidate
+  triggered whenever this or creature you control leaves the battlefield: each opponent loses 1 life
+}

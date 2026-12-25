@@ -1,0 +1,23 @@
+scenario "returns two attackers to hand when attacked" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: 3 "Island"
+  hand B: "Command of Unsummoning"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  turn 3 declare_attackers B: cast "Command of Unsummoning" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "can't be cast outside the declare attackers step" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 3 "Island"
+  hand B: "Command of Unsummoning"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 declare_blockers B: cast "Command of Unsummoning" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

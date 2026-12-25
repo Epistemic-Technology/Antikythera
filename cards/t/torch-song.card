@@ -1,0 +1,7 @@
+card "Torch Song" {
+  oracle_id 69826a0d-3ec9-47e7-b129-2fc13b41a07e
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: you may put 1 verse counters on this
+  activated {2}{R}, sacrifice this: deals count where verse counters on this damage to any target
+}

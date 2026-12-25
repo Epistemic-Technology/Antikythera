@@ -1,0 +1,12 @@
+scenario "Flatline sets base 0/1 on opponents' creatures only" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Flatline"
+  turn 1 A: cast "Flatline"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 0
+  assert toughness "Hill Giant" 1
+  assert power "Grizzly Bears" 2
+  run_to turn 2 precombat_main
+  assert power "Hill Giant" 3
+}

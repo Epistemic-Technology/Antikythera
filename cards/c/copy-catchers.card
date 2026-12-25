@@ -1,0 +1,8 @@
+card "Copy Catchers" {
+  oracle_id d8e276a8-1234-4b61-84cf-4bf231ea3129
+  cost {1}{U}
+  type Creature — Faerie
+  pt 2/1
+  keywords flying
+  triggered whenever you surveil: you may pay {1}{U}; if you do, create token copy of this creature
+}

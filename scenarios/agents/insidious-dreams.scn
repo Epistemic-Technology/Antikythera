@@ -1,0 +1,13 @@
+scenario "discard two, stack two cards on top" {
+  battlefield A: 4 "Swamp"
+  hand A: "Insidious Dreams", "Plains", "Island"
+  library A: "Forest", "Forest", "Hill Giant", "Serra Angel", "Forest"
+  turn 1 A: cast "Insidious Dreams" x 2
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Plains"
+  assert graveyard A contains "Island"
+  assert hand A contains "Serra Angel"
+  assert library A contains "Hill Giant"
+}

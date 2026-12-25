@@ -1,0 +1,12 @@
+scenario "Selvala's Charge: an Elephant for each nonland card revealed, then each player draws" {
+  battlefield A: 5 "Forest"
+  hand A: "Selvala's Charge"
+  library A: "Grizzly Bears", "Forest"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Selvala's Charge"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elephant"
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Forest"
+}

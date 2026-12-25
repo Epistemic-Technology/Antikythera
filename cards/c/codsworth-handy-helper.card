@@ -1,0 +1,9 @@
+card "Codsworth, Handy Helper" {
+  oracle_id f496ff42-3644-494a-9f21-27f781ee880b
+  cost {2}{W}
+  type Legendary Artifact Creature — Robot
+  pt 2/3
+  static commander you control: has ward {2}
+  activated {T}: add {W}{W} only to cast Aura or Equipment spells joined andor
+  activated {T}, sorcery: attach target Aura or Equipment you control to target creature you control
+}

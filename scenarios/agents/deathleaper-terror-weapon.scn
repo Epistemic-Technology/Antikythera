@@ -1,0 +1,8 @@
+scenario "creatures that entered this turn have double strike" {
+  battlefield A: "Deathleaper, Terror Weapon", "Hill Giant", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" double_strike
+  assert has not "Hill Giant" double_strike
+}

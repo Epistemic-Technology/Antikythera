@@ -1,0 +1,8 @@
+card "Balthor the Stout" {
+  oracle_id 23669721-fe9e-49d7-9504-ae6164de723a
+  cost {1}{R}{R}
+  type Legendary Creature — Dwarf Barbarian
+  pt 2/2
+  static other Barbarian creatures: +1/+1
+  activated {R}: target other Barbarian creature gets +1/+0 until end of turn
+}

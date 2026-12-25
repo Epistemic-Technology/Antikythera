@@ -1,0 +1,7 @@
+card "Inner Sanctum" {
+  oracle_id 2ae36d31-08b7-481a-bfa1-a5c65921dee0
+  cost {1}{W}{W}
+  type Enchantment
+  cumulative upkeep pay 2 life
+  replace damage to creature you control: prevent
+}

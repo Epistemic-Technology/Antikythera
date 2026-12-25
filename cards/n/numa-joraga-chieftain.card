@@ -3,6 +3,6 @@ card "Numa, Joraga Chieftain" {
   cost {2}{G}
   type Legendary Creature — Elf Warrior
   pt 2/2
-  triggered at beginning of your combat: you may pay {X}{X}; when you do, distribute X +1/+1 counters among any number of target Elves
+  triggered at beginning of your combat: you may pay {X}{X}; when you do, distribute X +1/+1 counters among any number of target Elf
   keywords partner
 }

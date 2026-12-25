@@ -1,0 +1,7 @@
+card "Black Vise" {
+  oracle_id de7839fb-7040-48ab-a6d4-d1952972943d
+  cost {1}
+  type Artifact
+  as this enters choose opponent
+  triggered at beginning of chosen player's upkeep: this deals count where their hand of chosen player minus 4 damage to that player
+}

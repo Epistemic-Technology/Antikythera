@@ -1,0 +1,6 @@
+card "Homeward Path" {
+  oracle_id cb8ec2e4-8223-4172-8f2c-37c918a573fa
+  type Land
+  activated {T}: add {C}
+  activated {T}: each player gains control of all creature they own
+}

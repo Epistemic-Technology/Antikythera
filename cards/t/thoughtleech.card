@@ -1,0 +1,6 @@
+card "Thoughtleech" {
+  oracle_id b74d3768-74bb-413c-b7c7-41028ff48225
+  cost {G}{G}
+  type Enchantment
+  triggered whenever Island an opponent controls becomes tapped: you may you gain 1 life
+}

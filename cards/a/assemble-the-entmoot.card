@@ -1,0 +1,7 @@
+card "Assemble the Entmoot" {
+  oracle_id 1f1ad44c-1811-40e3-976b-03f19866abd5
+  cost {3}{G}
+  type Enchantment
+  static creatures you control: has reach
+  activated sacrifice this: create 3 tapped "0/0 green Treefolk creature" sized count where life you gained this turn; put 1 reach counter on each of them
+}

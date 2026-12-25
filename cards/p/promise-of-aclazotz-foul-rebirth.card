@@ -1,0 +1,12 @@
+card "Promise of Aclazotz // Foul Rebirth" {
+  oracle_id 4ef4b4f9-47cd-4862-8cbb-b6e624d6e6fc
+  layout adventure
+  cost {1}{B}
+  type Enchantment
+  face "Foul Rebirth" {
+    cost {2}{B}
+    type Sorcery — Adventure
+    spell: sacrifice 1 non-Demon creature chosen; if you do, create 1 "4/3 white and black Vampire Demon creature with flying"
+  }
+  triggered at beginning of your end step: you may sacrifice 1 non-Demon creature chosen; if you do, populate
+}

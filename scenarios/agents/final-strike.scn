@@ -1,0 +1,8 @@
+scenario "sacrificed power as damage to the opponent" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  hand A: "Final Strike"
+  turn 1 A: cast "Final Strike" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+}

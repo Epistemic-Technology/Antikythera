@@ -1,0 +1,12 @@
+scenario "exchanges another attacker for the next creature card, tapped and attacking" {
+  battlefield A: "Fireflux Squad", "Grizzly Bears"
+  library A: "Plains", "Serra Angel", "Island"
+  turn 1 A: attack "Fireflux Squad", "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Fireflux Squad" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: accept "Fireflux Squad"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert tapped "Serra Angel"
+  assert life B 12
+}

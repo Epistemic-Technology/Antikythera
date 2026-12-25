@@ -1,0 +1,9 @@
+scenario "citadel-of-pain 1" {
+  battlefield A: "Citadel of Pain", 2 "Mountain"
+  battlefield B: 3 "Plains"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert life B 17
+  assert life A 20
+}
+

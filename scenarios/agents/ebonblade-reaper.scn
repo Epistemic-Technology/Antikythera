@@ -1,0 +1,10 @@
+scenario "attacking halves both life totals, rounded up" {
+  battlefield A: "Ebonblade Reaper"
+  life A 15
+  life B 15
+  start turn 3 A precombat_main
+  turn 3 A: attack "Ebonblade Reaper"
+  run_to turn 3 postcombat_main
+  assert life A 7
+  assert life B 7
+}

@@ -1,0 +1,11 @@
+scenario "regalia redirects the next damage to my creature" {
+  battlefield A: 3 "Plains", "General's Regalia", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: activate "General's Regalia" targeting "Hill Giant" in response to "Lightning Bolt"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Hill Giant"
+}

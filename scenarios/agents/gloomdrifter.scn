@@ -1,0 +1,20 @@
+scenario "Gloomdrifter shrinks nonblack creatures with threshold" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  graveyard A: 7 "Swamp"
+  hand A: "Gloomdrifter"
+  turn 1 A: cast "Gloomdrifter"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Hill Giant" 1 1
+  assert pt "Gloomdrifter" 2 2
+}
+scenario "Gloomdrifter without threshold does nothing" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: 6 "Swamp"
+  hand A: "Gloomdrifter"
+  turn 1 A: cast "Gloomdrifter"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}

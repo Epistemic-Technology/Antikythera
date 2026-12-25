@@ -1,0 +1,6 @@
+card "Planetary Annihilation" {
+  oracle_id 1d45f248-5b83-4377-a3ba-4eae48e63ca1
+  cost {3}{R}{R}
+  type Sorcery
+  spell: each player chooses 6 land they control then sacrifices the rest; this deals 6 damage to each creature
+}

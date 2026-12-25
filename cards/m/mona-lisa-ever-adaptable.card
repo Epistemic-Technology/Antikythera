@@ -1,0 +1,7 @@
+card "Mona Lisa, Ever Adaptable" {
+  oracle_id 9fa38462-57b6-4f2f-a73c-f14a66f56946
+  cost {3}{G}
+  type Legendary Creature — Lizard Mutant
+  pt 4/4
+  triggered whenever a player casts creature spell: you create 1 "Mutagen"
+}

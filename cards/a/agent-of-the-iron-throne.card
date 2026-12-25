@@ -1,0 +1,6 @@
+card "Agent of the Iron Throne" {
+  oracle_id 325032d5-c452-4454-8976-82f86fee5ab8
+  cost {2}{B}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { triggered whenever an artifact or creature you control is put into a graveyard from the battlefield: each opponent loses 1 life }
+}

@@ -1,0 +1,18 @@
+scenario "attacking costs X for each creature, X the basic land types" {
+  battlefield A: "Collective Restraint", "Island", "Forest"
+  battlefield B: "Grizzly Bears", 2 "Mountain"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped_count "Mountain" 2
+}
+
+scenario "not payable with one land" {
+  battlefield A: "Collective Restraint", "Island", "Forest"
+  battlefield B: "Grizzly Bears", "Mountain"
+  start turn 2 B
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}

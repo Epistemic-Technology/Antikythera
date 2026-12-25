@@ -1,0 +1,8 @@
+scenario "Chocobo Knights gives double strike to creatures with counters" {
+  battlefield A: "Chocobo Knights", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert has "Grizzly Bears" double_strike
+  assert has not "Hill Giant" double_strike
+}

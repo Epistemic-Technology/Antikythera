@@ -1,0 +1,7 @@
+card "Lu Su, Wu Advisor" {
+  oracle_id 59238ba1-fde4-4e43-9f24-b24125e59de0
+  cost {3}{U}{U}
+  type Legendary Creature — Human Advisor
+  pt 1/2
+  activated {T}, during your turn before attackers: draw 1 card
+}

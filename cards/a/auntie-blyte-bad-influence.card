@@ -1,0 +1,9 @@
+card "Auntie Blyte, Bad Influence" {
+  oracle_id a5e9142e-76bf-40d4-aeaa-ffe197d38f25
+  cost {2}{R}
+  type Legendary Creature — Devil Advisor
+  pt 2/2
+  keywords flying
+  triggered whenever source you control deals damage to you: put that much +1/+1 counters on this
+  activated {1}{R}, {T}, remove X +1/+1 counters from this: deal X damage to any target
+}

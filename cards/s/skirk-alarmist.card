@@ -1,0 +1,8 @@
+card "Skirk Alarmist" {
+  oracle_id a7d20fb0-005b-4bcc-9592-cdbd3fbdd43a
+  cost {1}{R}
+  type Creature — Human Wizard
+  pt 1/2
+  keywords haste
+  activated {T}: turn face up target face-down creature you control; delayed target 1: at beginning of the next end step, sacrifice it
+}

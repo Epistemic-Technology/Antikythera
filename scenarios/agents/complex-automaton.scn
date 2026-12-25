@@ -1,0 +1,10 @@
+scenario "seven permanents return it" {
+  battlefield A: "Complex Automaton", 6 "Plains"
+  run_to turn 1 precombat_main
+  assert hand A contains "Complex Automaton"
+}
+scenario "six permanents keep it" {
+  battlefield A: "Complex Automaton", 5 "Plains"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Complex Automaton"
+}

@@ -1,0 +1,12 @@
+scenario "steals the Equipment and attaches it to a new Germ" {
+  battlefield A: 3 "Island"
+  battlefield B: "Vulshok Morningstar"
+  hand A: "Grip of Phyresis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grip of Phyresis" targeting "Vulshok Morningstar"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Vulshok Morningstar"
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert power "Phyrexian Germ" 2
+  assert toughness "Phyrexian Germ" 2
+}

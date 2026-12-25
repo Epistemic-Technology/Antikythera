@@ -1,0 +1,16 @@
+scenario "blocked by a black creature it gets +2/+0" {
+  battlefield A: "Serra Inquisitors"
+  battlefield B: "Walking Corpse"
+  turn 1 A: attack "Serra Inquisitors"
+  turn 1 B: block "Serra Inquisitors" with "Walking Corpse"
+  run_to turn 1 combat_damage
+  assert pt "Serra Inquisitors" 5 3
+}
+scenario "blocked by a nonblack creature it does not" {
+  battlefield A: "Serra Inquisitors"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Serra Inquisitors"
+  turn 1 B: block "Serra Inquisitors" with "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert pt "Serra Inquisitors" 3 3
+}

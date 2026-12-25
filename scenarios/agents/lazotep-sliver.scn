@@ -1,0 +1,16 @@
+scenario "Lazotep Sliver grants afflict" {
+  battlefield A: "Lazotep Sliver"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Lazotep Sliver"
+  turn 1 B: block "Lazotep Sliver" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "a dying nontoken Sliver amasses Slivers 2" {
+  battlefield A: "Lazotep Sliver", "Metallic Sliver", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Metallic Sliver"
+  run_to turn 1 postcombat_main
+  assert counters "Sliver Army" +1/+1 2
+  assert is "Sliver Army" sliver
+}

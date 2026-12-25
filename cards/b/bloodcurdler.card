@@ -1,0 +1,9 @@
+card "Bloodcurdler" {
+  oracle_id 3f53fd3e-9116-4599-81df-a9390461b549
+  cost {1}{B}
+  type Creature — Horror
+  pt 1/1
+  keywords flying
+  triggered at beginning of your upkeep: mill 1 card
+  label "Threshold" static as long as threshold, this: +1/+1, has ability { triggered at beginning of your end step: exile 2 cards from your graveyard chosen }
+}

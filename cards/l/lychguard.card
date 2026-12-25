@@ -1,0 +1,7 @@
+card "Lychguard" {
+  oracle_id e82daa7b-d9fd-48c4-b5b2-f3b1f6ef1a24
+  cost {2}{B}
+  type Artifact Creature — Necron
+  pt 2/3
+  label "Guardian Protocols" activated {3}{B}, sacrifice this: return all legendary creature card from your graveyard to hand
+}

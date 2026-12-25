@@ -1,0 +1,21 @@
+scenario "kurbis counts all mana spent and prevents damage" {
+  battlefield A: 5 "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Kurbis, Harvest Celebrant"
+  turn 1 A: cast "Kurbis, Harvest Celebrant" x 2
+  turn 1 A: wait
+  turn 1 A: check counters "Kurbis, Harvest Celebrant" +1/+1 4
+  illegal turn 1 A: activate "Kurbis, Harvest Celebrant" targeting "Grizzly Bears"
+  run_to turn 1 end
+}
+scenario "kurbis prevents damage to a creature with a counter" {
+  battlefield A: "Kurbis, Harvest Celebrant" with 4 +1/+1, "Grizzly Bears" with 1 +1/+1, "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Kurbis, Harvest Celebrant" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert counters "Kurbis, Harvest Celebrant" +1/+1 3
+}

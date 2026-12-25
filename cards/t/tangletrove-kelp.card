@@ -1,0 +1,9 @@
+card "Tangletrove Kelp" {
+  oracle_id 1d7d9404-cad6-4c1a-bd47-7a31ebb2791c
+  cost {5}{U}{U}
+  type Artifact Creature — Clue Plant
+  pt 6/6
+  ward {2}
+  triggered at beginning of every combat: all other Clue you control become 6/6 Plant creature in addition until end of turn
+  activated {2}, sacrifice this: draw 1 card
+}

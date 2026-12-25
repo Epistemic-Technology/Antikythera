@@ -1,0 +1,22 @@
+scenario "taps for two colorless" {
+  battlefield A: "City of Traitors"
+  hand A: "Juggernaut", "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mind Stone"
+  assert tapped "City of Traitors"
+}
+scenario "another land sacrifices it" {
+  battlefield A: "City of Traitors"
+  hand A: "Plains"
+  turn 1 A: play "Plains"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "City of Traitors"
+  assert battlefield A contains "Plains"
+}
+scenario "playing itself does not sacrifice it" {
+  hand A: "City of Traitors"
+  turn 1 A: play "City of Traitors"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "City of Traitors"
+}

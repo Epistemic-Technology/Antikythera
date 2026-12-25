@@ -1,0 +1,8 @@
+card "Saint Traft and Rem Karolus" {
+  oracle_id 3a1be8b3-16e2-4fae-bea7-3a98f2f9db38
+  cost {U}{R}{W}
+  type Legendary Creature — Spirit Human
+  pt 3/4
+  triggered whenever this becomes tapped: create 1 "1/1 red Human creature" if resolution 1; if resolution 2 again, create 1 "1/1 blue Spirit creature with flying"; if resolution 3 again, create 1 "4/4 white Angel creature with flying"
+  triggered whenever you cast with convoke spell: untap this
+}

@@ -1,0 +1,8 @@
+card "Canopy Dragon" {
+  oracle_id a9e59ee4-02a6-498c-82f0-f4f2ff334d65
+  cost {4}{G}{G}
+  type Creature — Dragon
+  pt 4/4
+  keywords trample
+  activated {1}{G}: this gains flying and loses trample until end of turn
+}

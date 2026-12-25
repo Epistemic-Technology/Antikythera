@@ -1,0 +1,13 @@
+scenario "enters tapped" {
+  hand A: "Turbulent Moor"
+  turn 1 A: play "Turbulent Moor"
+  run_to turn 1 begin_combat
+  assert tapped_count "Turbulent Moor" 1
+}
+scenario "untapped with eight opposing lands" {
+  hand A: "Turbulent Moor"
+  battlefield B: 8 "Forest"
+  turn 1 A: play "Turbulent Moor"
+  run_to turn 1 begin_combat
+  assert untapped_count "Turbulent Moor" 1
+}

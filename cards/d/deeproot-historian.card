@@ -1,0 +1,7 @@
+card "Deeproot Historian" {
+  oracle_id 4b8d82fe-571d-4fd6-8d0c-77b7e5ef3e23
+  cost {3}{G}
+  type Creature — Merfolk Druid
+  pt 3/3
+  static Merfolk or Druid card in your graveyard: has retrace
+}

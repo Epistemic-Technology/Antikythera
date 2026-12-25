@@ -1,0 +1,9 @@
+scenario "cheap spells cost 2 life, expensive ones do not" {
+  battlefield A: "Pyrostatic Pillar", "Mountain", 5 "Plains"
+  hand A: "Shock", "Serra Angel"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: cast "Serra Angel"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+}

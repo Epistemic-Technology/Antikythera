@@ -1,0 +1,7 @@
+card "Soulcatchers' Aerie" {
+  oracle_id 69565f6e-2e23-4cd8-bd21-1283e06729a3
+  cost {1}{W}
+  type Enchantment
+  triggered whenever Bird is put into your graveyard from battlefield: put 1 feather counter on this
+  static Bird creature: +1/+1 count each feather counter on this
+}

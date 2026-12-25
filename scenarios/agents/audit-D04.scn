@@ -1,0 +1,2804 @@
+# Deep audit D04: 40 of the most played Modern cards; rulings and corner cases
+# not exercised elsewhere.
+# ---- Claws of Gix ----
+
+# CR 601.2g-h (602.2b): mana abilities are activated before costs are paid,
+# so the only Forest pays {1} and is then the permanent sacrificed.
+scenario "D04 Claws of Gix: the land tapped for {1} is the one sacrificed" {
+  battlefield A: "Forest", "Claws of Gix"
+  turn 1 A: activate "Claws of Gix" sacrificing "Forest"
+  run_to turn 1 end
+  assert life A 21
+  assert graveyard A contains "Forest"
+  assert battlefield A contains "Claws of Gix"
+}
+
+# CR 602.2b, 601.2h: {1} has to be paid.
+scenario "D04 Claws of Gix: no mana, no activation" {
+  battlefield A: "Claws of Gix", "Grizzly Bears"
+  illegal turn 1 A: activate "Claws of Gix" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "Sacrifice a permanent": a creature the player doesn't own but controls is
+# a permanent they control (CR 701.21a); it goes to its owner's graveyard.
+scenario "D04 Claws of Gix: a stolen creature is sacrificed to its owner's graveyard" {
+  battlefield A: 4 "Mountain", "Claws of Gix"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Claws of Gix" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert life A 21
+  assert graveyard B contains "Hill Giant"
+}
+
+# ---- Street Wraith ----
+
+# CR 702.14c: swampwalk looks for any land with the type Swamp.
+scenario "D04 Street Wraith: a Blood Crypt is a Swamp, no block" {
+  battlefield A: "Street Wraith"
+  battlefield B: "Blood Crypt", "Hill Giant"
+  turn 1 A: attack "Street Wraith"
+  illegal turn 1 B: block "Street Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# "as long as defending player controls a Swamp": the attacker's own Swamps
+# don't count.
+scenario "D04 Street Wraith: its controller's Swamp doesn't matter" {
+  battlefield A: "Street Wraith", 2 "Swamp"
+  battlefield B: "Forest", "Hill Giant"
+  turn 1 A: attack "Street Wraith"
+  turn 1 B: block "Street Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 305.7: under Blood Moon Blood Crypt is a Mountain only.
+scenario "D04 Street Wraith: under Blood Moon a Blood Crypt is no Swamp" {
+  battlefield A: "Street Wraith", "Blood Moon"
+  battlefield B: "Blood Crypt", "Hill Giant"
+  turn 1 A: attack "Street Wraith"
+  turn 1 B: block "Street Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 119.4: a player with 2 life may pay 2 life; at 0 life the player loses
+# (CR 704.5a) before the draw resolves.
+scenario "D04 Street Wraith: cycling at 2 life loses the game" {
+  life A 2
+  hand A: "Street Wraith"
+  turn 1 A: activate "Street Wraith"
+  run_to end
+  assert winner B
+}
+
+# Narset: the life and the card are the cost, paid though the draw won't
+# happen.
+scenario "D04 Street Wraith: the opponent's Narset stops the second cycling's draw" {
+  battlefield B: "Narset, Parter of Veils"
+  hand A: 2 "Street Wraith"
+  start turn 1 A upkeep
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 end
+  assert life A 16
+  assert graveyard A contains 2 "Street Wraith"
+  assert hand A count 1
+}
+
+# ---- Stern Scolding ----
+
+# CR 107.3m: on the stack X is the value chosen, but Walking Ballista's
+# printed power and toughness are 0/0 there.
+scenario "D04 Stern Scolding: a Walking Ballista for X=3 is 0/0 on the stack" {
+  battlefield A: 6 "Wastes"
+  battlefield B: "Island"
+  hand A: "Walking Ballista"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Walking Ballista" x 3
+  turn 1 B: cast "Stern Scolding" targeting "Walking Ballista"
+  run_to turn 1 end
+  assert graveyard A contains "Walking Ballista"
+}
+
+# "power or toughness 2 or less": power 5 with toughness 1 is enough, by
+# toughness alone.
+scenario "D04 Stern Scolding: a 6/1 Ball Lightning is countered for its toughness" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island"
+  hand A: "Ball Lightning"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Ball Lightning"
+  turn 1 B: cast "Stern Scolding" targeting "Ball Lightning"
+  run_to turn 1 end
+  assert graveyard A contains "Ball Lightning"
+}
+
+scenario "D04 Stern Scolding: Territorial Kavu with domain two is countered" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Island"
+  hand A: "Territorial Kavu"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Territorial Kavu"
+  turn 1 B: cast "Stern Scolding" targeting "Territorial Kavu"
+  run_to turn 1 end
+  assert graveyard A contains "Territorial Kavu"
+}
+
+# Grist is a 1/1 creature spell on the stack (its first ability).
+scenario "D04 Stern Scolding: counters Grist, a 1/1 creature spell" {
+  battlefield A: 2 "Forest", "Swamp"
+  battlefield B: "Island"
+  hand A: "Grist, the Hunger Tide"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Grist, the Hunger Tide"
+  turn 1 B: cast "Stern Scolding" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert graveyard A contains "Grist, the Hunger Tide"
+}
+
+# ---- Badgermole Cub ----
+
+# Ruling: "You may target a land that is already a creature ... The land will
+# get the +1/+1 counters". Each earthbend makes its own delayed trigger; when
+# the land dies the first returns it and the other finds a new object
+# (CR 400.7), so there is one land, tapped, with no counters.
+scenario "D04 Badgermole Cub: a second Cub earthbends the same land, one card returns" {
+  battlefield A: 4 "Forest", "Wastes", "Claws of Gix"
+  hand A: 2 "Badgermole Cub"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: check pt "Wastes" 1 1
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: check pt "Wastes" 2 2
+  turn 1 A: check counters "Wastes" +1/+1 2
+  turn 1 postcombat_main A: activate "Claws of Gix" sacrificing "Wastes"
+  run_to turn 1 end
+  assert life A 21
+  assert battlefield A contains 1 "Wastes"
+  assert tapped "Wastes"
+  assert is not "Wastes" creature
+}
+
+# "When it dies or is exiled, return it to the battlefield tapped."
+scenario "D04 Badgermole Cub: the earthbent land exiled comes back tapped" {
+  battlefield A: 2 "Forest", "Wastes"
+  battlefield B: "Plains"
+  hand A: "Badgermole Cub"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 postcombat_main B: cast "Swords to Plowshares" targeting "Wastes"
+  run_to turn 1 end
+  assert life A 21
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+  assert exile A lacks "Wastes"
+  assert is not "Wastes" creature
+}
+
+# Ruling: a land that would go to any zone other than the graveyard or exile
+# isn't returned.
+scenario "D04 Badgermole Cub: the earthbent land bounced stays in hand" {
+  battlefield A: 2 "Forest", "Wastes"
+  battlefield B: "Island"
+  hand A: "Badgermole Cub"
+  hand B: "Unsummon"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 postcombat_main B: cast "Unsummon" targeting "Wastes"
+  run_to turn 1 end
+  assert hand A contains "Wastes"
+  assert battlefield A lacks "Wastes"
+}
+
+# Ruling: if the land is an illegal target as the ability resolves, earthbend
+# does nothing (so no delayed trigger returns it).
+scenario "D04 Badgermole Cub: the land sacrificed in response doesn't return" {
+  battlefield A: 3 "Forest", "Wastes"
+  hand A: "Badgermole Cub", "Crop Rotation"
+  library A: "Island"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: cast "Crop Rotation" sacrificing "Wastes" in response to trigger "Badgermole Cub"
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+  assert is not "Island" creature
+  assert graveyard A contains "Wastes"
+}
+
+# Rulings: the land keeps its types and mana ability, has haste, and is a
+# creature tapped for mana: {C} and an additional {G} pay for Grizzly Bears.
+scenario "D04 Badgermole Cub: the earthbent Wastes taps for {C}{G}" {
+  battlefield A: 2 "Forest"
+  hand A: "Badgermole Cub", "Grizzly Bears", "Wastes"
+  turn 1 A: play "Wastes"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Wastes"
+}
+
+# Without the Cub's last ability a sixth mana doesn't exist: same board but
+# the Cub's trigger aimed at an already tapped Forest.
+scenario "D04 Badgermole Cub: an uncreatured Wastes makes only {C}" {
+  battlefield A: 2 "Forest", "Wastes"
+  hand A: "Badgermole Cub", "Grizzly Bears"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting oldest A "Forest"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# Ruling: tapping a creature to activate a mana ability of another object
+# doesn't trigger it (Springleaf Drum: "{T}, Tap an untapped creature you
+# control: Add one mana of any color").
+scenario "D04 Badgermole Cub: a creature tapped for Springleaf Drum makes no extra {G}" {
+  battlefield A: "Badgermole Cub", "Ornithopter", "Springleaf Drum"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# "Whenever you tap a creature": an opponent's creature tapped by its own
+# controller isn't.
+scenario "D04 Badgermole Cub: the opponent's Elves make one mana" {
+  battlefield A: "Badgermole Cub"
+  battlefield B: "Llanowar Elves"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert hand B contains "Grizzly Bears"
+}
+
+# ---- Formidable Speaker ----
+
+# Grist in the library is a creature card (its first ability); the card is
+# revealed, so the opponent knows it.
+scenario "D04 Formidable Speaker: finds Grist, revealed" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Shock"
+  library A: "Forest", "Island", "Grist, the Hunger Tide", "Shock"
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: choose "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A contains "Grist, the Hunger Tide"
+  assert hand A count 1
+  assert known B "Grist, the Hunger Tide"
+}
+
+# "search your library for a creature card": a planeswalker card isn't one.
+scenario "D04 Formidable Speaker: no creature card in the library, the discard is spent" {
+  battlefield A: 3 "Forest"
+  hand A: "Formidable Speaker", "Shock"
+  library A: "Forest", "Narset, Parter of Veils", "Shock"
+  turn 1 A: cast "Formidable Speaker"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A count 0
+  assert library A count 3
+}
+
+# "Untap another target permanent": any player's, a land too.
+scenario "D04 Formidable Speaker: untaps an opponent's creature" {
+  battlefield A: "Forest", "Formidable Speaker"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: activate "Formidable Speaker" targeting "Hill Giant"
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+  assert tapped "Formidable Speaker"
+}
+
+# Elesh Norn: the trigger happens twice; each asks for its own discard.
+scenario "D04 Formidable Speaker: with Elesh Norn two discards, two searches" {
+  battlefield A: 3 "Forest", "Elesh Norn, Mother of Machines"
+  hand A: "Formidable Speaker", "Shock", "Island"
+  library A: "Forest", "Hill Giant", "Serra Angel", "Shock"
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 precombat_main A: discard "Shock"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A count 2
+  assert hand A count 2
+  assert hand A contains "Serra Angel"
+}
+
+# Shang-Chi: "as though those creatures had haste" covers {T} in a cost.
+scenario "D04 Formidable Speaker: with Shang-Chi it untaps a land the turn it arrives" {
+  battlefield A: 4 "Forest", "Shang-Chi, Master of Kung Fu"
+  hand A: "Formidable Speaker"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: cast "Formidable Speaker"
+  turn 1 A: wait
+  turn 1 A: activate "Formidable Speaker" targeting "Hill Giant"
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+}
+
+# ---- Narset, Parter of Veils ----
+
+# CR 504.1 and Narset: "each opponent can't draw more than one card each
+# turn": one on A's turn (cycling), and again one on B's own turn.
+scenario "D04 Narset: an opponent draws one card on each player's turn" {
+  battlefield A: "Narset, Parter of Veils"
+  hand B: 3 "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Street Wraith"
+  turn 1 postcombat_main B: activate "Street Wraith"
+  turn 2 B: activate "Street Wraith"
+  run_to turn 1 end
+  assert hand B count 2
+  run_to turn 2 end
+  assert hand B count 2
+  assert life B 14
+}
+
+# Ruling: Narset sees cards drawn earlier in the turn she entered.
+scenario "D04 Narset: sees the card drawn before she entered" {
+  battlefield A: 3 "Island"
+  hand A: "Narset, Parter of Veils"
+  hand B: 2 "Street Wraith"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Street Wraith"
+  turn 1 A: cast "Narset, Parter of Veils"
+  turn 1 postcombat_main B: activate "Street Wraith"
+  run_to turn 1 end
+  assert life B 16
+  assert hand B count 1
+}
+
+# Ruling: told to draw several, the player draws just one; Brainstorm then
+# still puts two cards back.
+scenario "D04 Narset: an opponent's Brainstorm draws one and puts two back" {
+  battlefield A: "Narset, Parter of Veils"
+  battlefield B: "Island"
+  hand B: "Brainstorm", "Shock", "Hill Giant"
+  library B: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Brainstorm"
+  run_to turn 1 end
+  assert hand B count 1
+  assert library B count 6
+}
+
+# Each player draws seven: the opponent draws one (Narset). It is A's turn, so the
+# turn ends.
+scenario "D04 Narset and Day's Undoing: seven cards against one" {
+  battlefield A: 3 "Island", "Narset, Parter of Veils"
+  hand A: "Day's Undoing"
+  hand B: "Shock", "Shock", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day's Undoing"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert hand B count 1
+  assert exile A contains "Day's Undoing"
+}
+
+# Ruling: a replacement effect can't replace a draw Narset disallows: B has
+# drawn this turn, so no dredging.
+scenario "D04 Narset: a disallowed draw can't be dredged" {
+  battlefield A: "Narset, Parter of Veils"
+  graveyard B: "Golgari Grave-Troll"
+  hand B: "Street Wraith"
+  library B: 10 "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep B: choose done
+  turn 2 B: activate "Street Wraith"
+  illegal turn 2 precombat_main B: choose "Golgari Grave-Troll"
+  run_to turn 2 end
+  assert graveyard B contains "Golgari Grave-Troll"
+}
+
+# Ruling: a replaced first draw didn't happen, so the next draw does.
+scenario "D04 Narset: after dredging, the turn's draw is still allowed" {
+  battlefield A: "Narset, Parter of Veils"
+  graveyard B: "Golgari Grave-Troll"
+  hand B: 2 "Street Wraith"
+  library B: 20 "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep B: choose "Golgari Grave-Troll"
+  turn 2 B: activate "Street Wraith"
+  turn 2 B: wait
+  turn 2 B: activate "Street Wraith"
+  run_to turn 2 end
+  assert hand B contains "Golgari Grave-Troll"
+  assert hand B contains 1 "Forest"
+  assert hand B count 2
+  assert library B count 13
+}
+
+# "You may reveal a noncreature, nonland card": Grist is a creature card off
+# the battlefield, so it can't be taken; the choice may be declined.
+scenario "D04 Narset: -2 can't take Grist" {
+  battlefield A: "Narset, Parter of Veils" with 5 loyalty
+  library A: "Grist, the Hunger Tide", "Forest", "Shock", "Hill Giant", "Island"
+  turn 1 A: activate "Narset, Parter of Veils" ability 1
+  illegal turn 1 A: choose "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert counters "Narset, Parter of Veils" loyalty 3
+  assert library A contains "Grist, the Hunger Tide"
+}
+
+scenario "D04 Narset: -2 declined, four cards to the bottom" {
+  battlefield A: "Narset, Parter of Veils" with 5 loyalty
+  library A: "Shock", "Forest", "Shock", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Narset, Parter of Veils" ability 1
+  turn 1 A: choose done
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+
+# The static ability ends with her.
+scenario "D04 Narset: once she is destroyed the opponent draws again" {
+  battlefield A: "Narset, Parter of Veils"
+  battlefield B: "Swamp", "Forest"
+  hand B: "Street Wraith", "Abrupt Decay"
+  start turn 2 B
+  turn 2 B: cast "Abrupt Decay" targeting "Narset, Parter of Veils"
+  turn 2 B: wait
+  turn 2 B: activate "Street Wraith"
+  run_to turn 2 end
+  assert hand B count 2
+}
+
+# ---- Seasoned Pyromancer ----
+
+# Ruling: with one card in hand it is discarded, then two are drawn.
+scenario "D04 Seasoned Pyromancer: one nonland card in hand, one Elemental, two cards" {
+  battlefield A: 3 "Mountain"
+  hand A: "Seasoned Pyromancer", "Shock"
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elemental"
+  assert hand A count 2
+  assert graveyard A contains "Shock"
+}
+
+# "discard two cards": the player chooses which; Dryad Arbor is a land card,
+# so only the Shock makes an Elemental.
+scenario "D04 Seasoned Pyromancer: Dryad Arbor is a land card, no Elemental for it" {
+  battlefield A: 3 "Mountain"
+  hand A: "Seasoned Pyromancer", "Hill Giant", "Dryad Arbor", "Shock"
+  turn 1 A: cast "Seasoned Pyromancer"
+  turn 1 precombat_main A: discard "Dryad Arbor"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elemental"
+  assert hand A contains "Hill Giant"
+  assert hand A count 3
+  assert pt "Elemental" 1 1
+  assert is "Elemental" red
+}
+
+# Elesh Norn: the ability resolves twice. The first discards two lands and
+# draws two Shocks, the second discards those Shocks: two Elementals.
+scenario "D04 Seasoned Pyromancer: with Elesh Norn, twice, one after the other" {
+  battlefield A: 3 "Mountain", "Elesh Norn, Mother of Machines"
+  hand A: "Seasoned Pyromancer", 2 "Forest"
+  library A: 2 "Shock", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Elemental"
+  assert graveyard A contains 2 "Shock"
+  assert hand A count 2
+}
+
+# The graveyard ability works at instant speed, and only from the graveyard.
+scenario "D04 Seasoned Pyromancer: the graveyard ability on the opponent's turn" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Seasoned Pyromancer"
+  start turn 2 B
+  turn 2 A: activate "Seasoned Pyromancer"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Elemental"
+  assert exile A contains "Seasoned Pyromancer"
+}
+
+scenario "D04 Seasoned Pyromancer: on the battlefield it can't exile itself" {
+  battlefield A: 5 "Mountain", "Seasoned Pyromancer"
+  illegal turn 1 A: activate "Seasoned Pyromancer"
+  run_to turn 1 end
+  assert battlefield A lacks "Elemental"
+}
+
+# Narset stops the second draw; the discards and the token don't change.
+scenario "D04 Seasoned Pyromancer: under the opponent's Narset only one card is drawn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Seasoned Pyromancer", 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Elemental"
+  assert hand A count 1
+}
+
+# ---- Elesh Norn, Mother of Machines ----
+
+# Ruling: a permanent entering at the same time, Elesh Norn itself too: her
+# controller's Soul Warden triggers twice, the opponent's not at all.
+scenario "D04 Elesh Norn: her own arrival counts for both abilities" {
+  battlefield A: 5 "Plains", "Soul Warden"
+  battlefield B: "Soul Warden"
+  hand A: "Elesh Norn, Mother of Machines"
+  turn 1 A: cast "Elesh Norn, Mother of Machines"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 20
+}
+
+# Ruling: who controls the entering permanent doesn't matter.
+scenario "D04 Elesh Norn: an opponent's creature triggers your Soul Warden twice" {
+  battlefield A: "Elesh Norn, Mother of Machines", "Soul Warden"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 22
+}
+
+# Ruling: with two Elesh Norns abilities trigger three times, not four.
+scenario "D04 Elesh Norn: two of them, three triggers" {
+  battlefield A: "Mirror Gallery", 2 "Elesh Norn, Mother of Machines", "Soul Warden", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 23
+}
+
+# Each player controls one: each one's last ability stops the other's
+# permanents from triggering.
+scenario "D04 Elesh Norn: one on each side, nobody's Soul Warden triggers" {
+  battlefield A: "Elesh Norn, Mother of Machines", "Soul Warden", 2 "Forest"
+  battlefield B: "Elesh Norn, Mother of Machines", "Soul Warden"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+}
+
+# Ruling: replacement effects aren't doubled (enters with X +1/+1 counters).
+scenario "D04 Elesh Norn: Walking Ballista enters with X counters, not twice X" {
+  battlefield A: "Elesh Norn, Mother of Machines", 4 "Wastes"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 end
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+# "When you cast this spell" isn't an enters trigger: Ulamog exiles two, not
+# four, permanents.
+scenario "D04 Elesh Norn: a cast trigger isn't doubled" {
+  battlefield A: "Elesh Norn, Mother of Machines", 10 "Wastes"
+  battlefield B: 4 "Island"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting any B "Island", any B "Island"
+  run_to turn 1 end
+  assert battlefield B count 2
+}
+
+# Ruling: targets are chosen separately for each instance.
+scenario "D04 Elesh Norn: White Orchid Phantom destroys two lands" {
+  battlefield A: "Elesh Norn, Mother of Machines", 2 "Plains"
+  battlefield B: "Blood Crypt", "Shivan Reef"
+  hand A: "White Orchid Phantom"
+  library B: "Swamp", "Mountain", "Island"
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Blood Crypt"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Shivan Reef"
+  run_to turn 1 end
+  assert graveyard B contains "Blood Crypt"
+  assert graveyard B contains "Shivan Reef"
+  assert battlefield B count 2
+}
+
+# CR 702.74a: evoke's sacrifice is an enters trigger, so the opponent's Elesh
+# Norn stops both of Solitude's triggers and it stays.
+scenario "D04 Elesh Norn: the opponent's stops an evoked Solitude's sacrifice too" {
+  battlefield A: "Plains"
+  battlefield B: "Elesh Norn, Mother of Machines"
+  hand A: "Solitude", "Swords to Plowshares"
+  turn 1 A: cast "Solitude" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Solitude"
+  assert battlefield B contains "Elesh Norn, Mother of Machines"
+  assert exile A contains "Swords to Plowshares"
+}
+
+# A land's enters trigger is one too.
+scenario "D04 Elesh Norn: the opponent's Bojuka Bog exiles nothing" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  graveyard A: "Hill Giant"
+  hand B: "Bojuka Bog"
+  start turn 2 B
+  turn 2 B: play "Bojuka Bog"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert tapped "Bojuka Bog"
+}
+
+# ---- Day's Undoing ----
+
+# "If it's your turn": cast on the opponent's turn (Leyline of Anticipation)
+# the turn goes on and the card goes to the graveyard, after the shuffle.
+scenario "D04 Day's Undoing: on the opponent's turn the turn doesn't end" {
+  battlefield A: 3 "Island", "Leyline of Anticipation"
+  hand A: "Day's Undoing", "Shock"
+  graveyard A: "Hill Giant"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Day's Undoing"
+  run_to turn 2 postcombat_main
+  assert turn 2
+  assert hand A count 7
+  assert hand B count 7
+  assert graveyard A contains "Day's Undoing"
+  assert graveyard A count 1
+}
+
+# Reminder text and CR 724.1a: every spell on the stack is exiled, also one
+# that can't be countered.
+scenario "D04 Day's Undoing: a Lightning Bolt below it is exiled" {
+  battlefield A: 3 "Island", "Mountain", "Leyline of Anticipation"
+  hand A: "Day's Undoing", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Day's Undoing" in response to "Lightning Bolt"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Day's Undoing"
+  assert graveyard A count 0
+}
+
+# CR 724.1e, 514.2: damage wears off and "until end of turn" effects end; the
+# end step is skipped, so Ball Lightning isn't sacrificed until the next one.
+scenario "D04 Day's Undoing: the end step is skipped" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Day's Undoing", "Ball Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ball Lightning"
+  turn 1 postcombat_main A: cast "Day's Undoing"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert battlefield A contains "Ball Lightning"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Ball Lightning"
+}
+
+# Ending the turn: state-based actions are checked (ruling, step 3): B drew
+# from an empty library and loses.
+scenario "D04 Day's Undoing: an opponent with fewer than seven cards loses" {
+  battlefield A: 3 "Island"
+  hand A: "Day's Undoing"
+  hand B: "Shock"
+  graveyard B: "Shock"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day's Undoing"
+  run_to end
+  assert winner A
+}
+
+# ---- White Orchid Phantom ----
+
+# Ruling: if the land is an illegal target on resolution, no search. It is
+# sacrificed in response for Crop Rotation, which finds a Forest.
+scenario "D04 White Orchid Phantom: the land gone in response, no search" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Blood Crypt", "Forest"
+  hand A: "White Orchid Phantom"
+  hand B: "Crop Rotation"
+  library B: "Mountain", "Swamp", "Island"
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Blood Crypt"
+  turn 1 B: cast "Crop Rotation" sacrificing "Blood Crypt" in response to trigger "White Orchid Phantom"
+  turn 1 B: choose "Mountain"
+  run_to turn 1 end
+  assert graveyard B contains "Blood Crypt"
+  assert battlefield B count 2
+  assert library B count 2
+}
+
+# "up to one target": it may have none; "may search": the controller may not.
+scenario "D04 White Orchid Phantom: no target chosen" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Blood Crypt"
+  hand A: "White Orchid Phantom"
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting none
+  run_to turn 1 end
+  assert battlefield B contains "Blood Crypt"
+}
+
+scenario "D04 White Orchid Phantom: the land's controller declines to search" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Blood Crypt"
+  hand A: "White Orchid Phantom"
+  library B: "Mountain", "Swamp"
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Blood Crypt"
+  turn 1 B: choose done
+  run_to turn 1 end
+  assert battlefield B count 0
+  assert library B count 2
+}
+
+# A basic land card has the supertype basic: a Triome isn't one, a
+# Snow-Covered Island is.
+scenario "D04 White Orchid Phantom: finds a Snow-Covered Island, not a Triome" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Blood Crypt"
+  hand A: "White Orchid Phantom"
+  library B: "Indatha Triome", "Snow-Covered Island", "Hill Giant"
+  turn 1 A: cast "White Orchid Phantom"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Blood Crypt"
+  illegal turn 1 B: choose "Indatha Triome"
+  run_to turn 1 end
+  assert battlefield B contains "Snow-Covered Island"
+  assert tapped "Snow-Covered Island"
+}
+
+# Leyline of the Guildpact doesn't make a land basic (its ruling), and a land
+# of your own may be the target.
+scenario "D04 White Orchid Phantom: your own land under Leyline of the Guildpact" {
+  battlefield A: "Shivan Reef", "Plains", "Leyline of the Guildpact"
+  hand A: "White Orchid Phantom"
+  library A: "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "White Orchid Phantom"
+  illegal turn 1 A: trigger "White Orchid Phantom" targeting "Plains"
+  turn 1 A: trigger "White Orchid Phantom" targeting "Shivan Reef"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Shivan Reef"
+  assert battlefield A contains "Island"
+}
+
+# ---- Geier Reach Sanitarium ----
+
+# "Each player draws a card, then discards a card": each chooses their own.
+scenario "D04 Geier Reach Sanitarium: each player chooses their discard" {
+  battlefield A: "Geier Reach Sanitarium", 2 "Island"
+  hand A: "Shock", "Hill Giant"
+  hand B: "Murder", "Divination"
+  library A: "Forest", "Swamp"
+  library B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geier Reach Sanitarium"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 precombat_main B: discard "Divination"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Divination"
+  assert graveyard A count 1
+  assert graveyard B count 1
+  assert hand A contains "Forest"
+  assert hand B contains "Island"
+}
+
+# With Narset, on the opponent's own turn after the draw step: the opponent
+# draws nothing and discards the last card.
+scenario "D04 Geier Reach Sanitarium and Narset: the opponent only discards" {
+  battlefield A: "Geier Reach Sanitarium", 2 "Island", "Narset, Parter of Veils"
+  library B: "Shock", "Hill Giant"
+  start turn 2 B upkeep
+  turn 2 draw A: activate "Geier Reach Sanitarium"
+  run_to turn 2 precombat_main
+  assert hand B count 0
+  assert graveyard B contains "Shock"
+  assert library B count 1
+}
+
+# Legendary: the legend rule applies to a second one.
+scenario "D04 Geier Reach Sanitarium: a second one, the legend rule" {
+  battlefield A: "Geier Reach Sanitarium" tapped
+  hand A: "Geier Reach Sanitarium"
+  start turn 1 A precombat_main
+  turn 1 A: play "Geier Reach Sanitarium"
+  turn 1 A: keep newest "Geier Reach Sanitarium"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Geier Reach Sanitarium"
+  assert untapped "Geier Reach Sanitarium"
+}
+
+# Ruling: the last madness trigger put onto the stack, the nonactive
+# player's, resolves first; Fiery Temper {R} hits for 3.
+scenario "D04 Geier Reach Sanitarium: a madness card discarded to it is cast" {
+  battlefield A: "Geier Reach Sanitarium", 2 "Island", "Mountain"
+  hand A: "Fiery Temper"
+  library A: "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geier Reach Sanitarium"
+  turn 1 precombat_main A: discard "Fiery Temper"
+  target A: player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+# ---- Isochron Scepter ----
+
+# "an instant card with mana value 2 or less": Fire // Ice has mana value 4
+# (CR 202.3d), Divination is a sorcery; only Shock can be imprinted.
+scenario "D04 Isochron Scepter: a split card with mana value 4 can't be imprinted" {
+  battlefield A: 2 "Island"
+  hand A: "Isochron Scepter", "Fire // Ice", "Bone Splinters"
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 end
+  assert exile A count 0
+  assert hand A count 2
+}
+
+# Ruling: if the Scepter leaves the battlefield with the ability on the
+# stack, the copy is still made (Abrupt Decay in response).
+scenario "D04 Isochron Scepter: destroyed in response, the copy is still cast" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Swamp", "Forest"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  hand B: "Abrupt Decay"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 postcombat_main A: activate "Isochron Scepter"
+  turn 1 postcombat_main B: cast "Abrupt Decay" targeting "Isochron Scepter" in response to trigger "Isochron Scepter"
+  target A: player B
+  run_to turn 1 end
+  assert graveyard A contains "Isochron Scepter"
+  assert life B 17
+}
+
+# Elesh Norn's ruling on linked abilities: two cards are exiled, and the
+# activated ability copies both; each copy may be cast.
+scenario "D04 Isochron Scepter: with Elesh Norn two cards are imprinted and both copied" {
+  battlefield A: 4 "Mountain", "Elesh Norn, Mother of Machines"
+  hand A: "Isochron Scepter", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: activate "Isochron Scepter"
+  target A: player B
+  target A: player B
+  run_to turn 1 end
+  assert life B 15
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+}
+
+# Ruling: mandatory additional costs must be paid. Altar's Reap: "As an
+# additional cost to cast this spell, sacrifice a creature."
+scenario "D04 Isochron Scepter: the copy's additional cost is paid" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Isochron Scepter", "Altar's Reap"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+# The same with nothing to sacrifice: the copy can't be cast.
+scenario "D04 Isochron Scepter: the copy's additional cost can't be paid" {
+  battlefield A: 4 "Swamp"
+  hand A: "Isochron Scepter", "Altar's Reap"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert hand A count 0
+  assert exile A contains "Altar's Reap"
+}
+
+# CR 607.2a, 400.7: a Scepter that returned is a new object and has no
+# exiled card.
+scenario "D04 Isochron Scepter: bounced and recast, the old card isn't linked" {
+  battlefield A: 6 "Island"
+  hand A: "Isochron Scepter", "Shock", "Boomerang"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  run_to turn 3 end
+  assert life B 20
+  assert exile A contains "Shock"
+}
+
+# The copy is cast (CR 707.12), so an opponent's Veil of Summer sees a blue
+# spell cast this turn.
+scenario "D04 Isochron Scepter: the cast copy is a blue spell cast this turn for Veil of Summer" {
+  battlefield A: 4 "Island"
+  battlefield B: "Forest"
+  hand A: "Isochron Scepter", "Opt"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 postcombat_main B: cast "Veil of Summer"
+  run_to turn 1 end
+  assert hand B count 1
+}
+
+# Karn stops the opponent's Scepter.
+scenario "D04 Isochron Scepter: the opponent's Karn stops it, not its enters trigger" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Karn, the Great Creator"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+  assert life B 20
+}
+
+# ---- Abrupt Decay ----
+
+# Ruling: a token that isn't a copy has mana value 0.
+scenario "D04 Abrupt Decay: a token has mana value 0" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Soldier"
+  hand A: "Abrupt Decay"
+  turn 1 A: cast "Abrupt Decay" targeting "Soldier"
+  run_to turn 1 end
+  assert battlefield B count 0
+}
+
+# Ruling: "you may still pay the ward cost, but Abrupt Decay won't be
+# countered even if you don't".
+scenario "D04 Abrupt Decay: an unpaid ward doesn't counter it" {
+  battlefield A: "Swamp", "Forest", 2 "Wastes"
+  battlefield B: "Abuelo, Ancestral Echo"
+  hand A: "Abrupt Decay"
+  turn 1 A: cast "Abrupt Decay" targeting "Abuelo, Ancestral Echo"
+  answer A: no
+  run_to turn 1 end
+  assert graveyard B contains "Abuelo, Ancestral Echo"
+  assert untapped all "Wastes"
+}
+
+# Ruling: a counterspell may target it; it isn't countered, but the other
+# effects happen: Test of Talents exiles the copies in the graveyard, hand
+# and library, and B draws one card for the one from the hand.
+scenario "D04 Abrupt Decay: Test of Talents doesn't counter it but takes the other copies" {
+  battlefield A: 2 "Island", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Swamp", "Forest"
+  hand A: "Test of Talents"
+  hand B: 2 "Abrupt Decay"
+  graveyard B: "Abrupt Decay"
+  library B: 3 "Forest", "Abrupt Decay"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Abrupt Decay" targeting "Grizzly Bears"
+  turn 1 A: cast "Test of Talents" targeting "Abrupt Decay" in response to "Abrupt Decay"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert exile B contains 3 "Abrupt Decay"
+  assert graveyard B contains 1 "Abrupt Decay"
+  assert hand B count 1
+  assert hand B contains "Forest"
+}
+
+# CR 608.2b: "can't be countered" doesn't help against a target made illegal:
+# Veil of Summer gives the creature hexproof from black.
+scenario "D04 Abrupt Decay: Veil of Summer makes its target illegal" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Abrupt Decay"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrupt Decay" targeting "Grizzly Bears"
+  turn 1 B: cast "Veil of Summer"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Abrupt Decay"
+  assert hand B count 1
+}
+
+# Chalice of the Void's trigger counters nothing here.
+scenario "D04 Abrupt Decay: destroys a Chalice of the Void set on two" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Abrupt Decay"
+  turn 1 A: cast "Abrupt Decay" targeting "Chalice of the Void"
+  run_to turn 1 end
+  assert graveyard B contains "Chalice of the Void"
+}
+
+# A copy cast with Isochron Scepter can't be countered either.
+scenario "D04 Abrupt Decay: a Scepter's copy can't be countered" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Isochron Scepter", "Abrupt Decay"
+  hand B: "Counterspell"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  target A: "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Abrupt Decay" in response to "Abrupt Decay"
+  run_to turn 1 end
+  assert graveyard B contains "Counterspell"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# ---- Karn, the Great Creator ----
+
+# "Until your next turn": still a creature on the opponent's turn, not on
+# Karn's controller's next.
+scenario "D04 Karn: +1 lasts through the opponent's turn and ends as yours begins" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Isochron Scepter"
+  run_to turn 2 end
+  assert is "Isochron Scepter" creature
+  assert pt "Isochron Scepter" 2 2
+  assert counters "Karn, the Great Creator" loyalty 6
+  run_to turn 3 upkeep
+  assert is not "Isochron Scepter" creature
+  assert is "Isochron Scepter" artifact
+}
+
+# "up to one target": the +1 works with no target at all.
+scenario "D04 Karn: +1 without a target" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1
+  run_to turn 1 end
+  assert counters "Karn, the Great Creator" loyalty 6
+}
+
+# "noncreature artifact": Ornithopter isn't one.
+scenario "D04 Karn: +1 can't target an artifact creature" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Ornithopter"
+  illegal turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Ornithopter"
+  run_to turn 1 end
+  assert pt "Ornithopter" 0 2
+}
+
+# Ruling: the animated permanent can attack only if controlled since the turn
+# began.
+scenario "D04 Karn: an artifact cast this turn and animated can't attack" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, 2 "Wastes"
+  hand A: "Liquimetal Coating"
+  turn 1 A: cast "Liquimetal Coating"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Liquimetal Coating"
+  illegal turn 1 A: attack "Liquimetal Coating"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "D04 Karn: an artifact controlled since the turn began attacks" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Ensnaring Bridge"
+  hand A: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Ensnaring Bridge"
+  turn 1 A: attack "Ensnaring Bridge"
+  run_to turn 1 end
+  assert life B 17
+}
+
+# Ruling: abilities that work in other zones can still be activated
+# (Sojourner's Companion's artifact landcycling from the hand).
+scenario "D04 Karn: an artifact card in the opponent's hand can be cycled" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Karn, the Great Creator"
+  hand A: "Sojourner's Companion"
+  library A: "Forest", "Darksteel Citadel", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sojourner's Companion"
+  run_to turn 1 end
+  assert hand A contains "Darksteel Citadel"
+}
+
+# Equip is an activated ability (ruling).
+scenario "D04 Karn: the opponent's Equipment can't be equipped" {
+  battlefield A: 2 "Mountain", "Bonesplitter", "Grizzly Bears"
+  battlefield B: "Karn, the Great Creator"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Karn with his controller's Liquimetal Coating: an opponent's planeswalker
+# that is an artifact until end of turn can't activate loyalty abilities, a
+# land can't be tapped for mana.
+scenario "D04 Karn and Liquimetal Coating: the opponent's planeswalker can't activate" {
+  battlefield A: "Karn, the Great Creator", "Liquimetal Coating"
+  battlefield B: "Narset, Parter of Veils"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Liquimetal Coating" targeting "Narset, Parter of Veils"
+  illegal turn 2 B: activate "Narset, Parter of Veils" ability 1
+  run_to turn 2 end
+  assert counters "Narset, Parter of Veils" loyalty 5
+  assert is "Narset, Parter of Veils" planeswalker
+}
+
+scenario "D04 Karn and Liquimetal Coating: the opponent's only land makes no mana" {
+  battlefield A: "Karn, the Great Creator", "Liquimetal Coating"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Liquimetal Coating" targeting "Mountain"
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+
+# "an artifact card": a nonartifact card in exile isn't offered; "you may".
+scenario "D04 Karn: -2 with no artifact card anywhere" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  exile A: "Hill Giant"
+  sideboard A: "Lightning Bolt"
+  exile B: "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 end
+  assert hand A count 0
+  assert counters "Karn, the Great Creator" loyalty 3
+  assert exile B contains "Isochron Scepter"
+}
+
+# ---- Monumental Henge ----
+
+# "a Plains": the land type, not the name: Indatha Triome is one.
+scenario "D04 Monumental Henge: a Triome is a Plains" {
+  battlefield A: "Indatha Triome"
+  hand A: "Monumental Henge"
+  turn 1 A: play "Monumental Henge"
+  run_to turn 1 end
+  assert untapped "Monumental Henge"
+}
+
+scenario "D04 Monumental Henge: an opponent's Plains doesn't count" {
+  battlefield B: "Plains"
+  hand A: "Monumental Henge"
+  turn 1 A: play "Monumental Henge"
+  run_to turn 1 end
+  assert tapped "Monumental Henge"
+}
+
+# CR 700.6: historic is legendary, artifact, or Saga. Grist is legendary; a
+# plain creature isn't historic.
+scenario "D04 Monumental Henge: takes a legendary planeswalker, not a creature" {
+  battlefield A: "Monumental Henge", 4 "Plains"
+  library A: "Hill Giant", "Serra Angel", "Grist, the Hunger Tide", "Forest", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Monumental Henge"
+  illegal turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Grist, the Hunger Tide"
+  assert hand A count 1
+  assert library A count 5
+}
+
+scenario "D04 Monumental Henge: a Saga is historic, and the player may take nothing" {
+  battlefield A: "Monumental Henge", 4 "Plains"
+  library A: "Urza's Saga", "Hill Giant", "Shock", "Forest", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Monumental Henge"
+  turn 1 A: choose done
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A count 1
+}
+
+scenario "D04 Monumental Henge: takes Urza's Saga" {
+  battlefield A: "Monumental Henge", 4 "Plains"
+  library A: "Shock", "Hill Giant", "Shock", "Forest", "Urza's Saga", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Monumental Henge"
+  turn 1 A: choose "Urza's Saga"
+  run_to turn 1 end
+  assert hand A contains "Urza's Saga"
+}
+
+# ---- Scion of Draco ----
+
+# Mana value stays 12 whatever was paid (CR 202.3).
+scenario "D04 Scion of Draco: mana value 12, no target for Abrupt Decay" {
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Scion of Draco"
+  hand A: "Abrupt Decay"
+  illegal turn 1 A: cast "Abrupt Decay" targeting "Scion of Draco"
+  run_to turn 1 end
+  assert battlefield B contains "Scion of Draco"
+}
+
+# "Each creature you control": the opponent's blue creature has no hexproof,
+# its controller's has.
+scenario "D04 Scion of Draco: only its controller's creatures gain anything" {
+  battlefield A: "Scion of Draco", "Prodigal Sorcerer", "Serra Angel", "Raging Goblin"
+  battlefield B: "Prodigal Sorcerer", "Raging Goblin", "Hill Giant"
+  run_to turn 1 precombat_main
+  assert has A "Prodigal Sorcerer" hexproof
+  assert has not B "Prodigal Sorcerer" hexproof
+  assert has A "Raging Goblin" first_strike
+  assert has not B "Raging Goblin" first_strike
+  assert has not "Scion of Draco" vigilance
+}
+
+# Hexproof (CR 702.11b): the opponent's Bolt can't, the controller's own can.
+scenario "D04 Scion of Draco: a blue creature can't be the opponent's target" {
+  battlefield A: "Scion of Draco", "Prodigal Sorcerer"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  illegal turn 1 B: cast "Lightning Bolt" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert battlefield A contains "Prodigal Sorcerer"
+}
+
+scenario "D04 Scion of Draco: its controller may target the blue creature" {
+  battlefield A: "Scion of Draco", "Prodigal Sorcerer", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert graveyard A contains "Prodigal Sorcerer"
+}
+
+# A black creature's combat damage gains life; Street Wraith is black.
+scenario "D04 Scion of Draco: a black creature has lifelink in combat" {
+  battlefield A: "Scion of Draco", "Street Wraith"
+  turn 1 A: attack "Street Wraith"
+  run_to turn 1 end
+  assert life B 17
+  assert life A 23
+}
+
+# Leyline of the Guildpact colors tokens too: a new Elemental token has every
+# keyword.
+scenario "D04 Scion of Draco: with Leyline of the Guildpact a token has them all" {
+  battlefield A: "Scion of Draco", "Leyline of the Guildpact", "Goblin"
+  run_to turn 1 precombat_main
+  assert has "Goblin" hexproof
+  assert has "Goblin" lifelink
+  assert has "Goblin" vigilance
+  assert has "Goblin" first_strike
+  assert has "Goblin" trample
+  assert has not "Goblin" flying
+}
+
+# ---- Leyline of the Guildpact ----
+
+# CR 103.6a: beginning the game with it is optional.
+scenario "D04 Leyline of the Guildpact: kept in the opening hand" {
+  opening hand
+  hand A: "Leyline of the Guildpact"
+  start turn 1 A
+  turn 1 A: decline "Leyline of the Guildpact"
+  run_to turn 1 end
+  assert hand A contains "Leyline of the Guildpact"
+  assert battlefield A count 0
+}
+
+# "Each nonland permanent": a land creature keeps no color (Badgermole Cub's
+# ruling: the land is colorless), so Scion of Draco gives it nothing.
+scenario "D04 Leyline of the Guildpact: an earthbent land isn't colored" {
+  battlefield A: 2 "Forest", "Leyline of the Guildpact", "Scion of Draco"
+  hand A: "Badgermole Cub"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting oldest A "Forest"
+  run_to turn 1 end
+  assert is oldest A "Forest" creature
+  assert is not oldest A "Forest" green
+  assert has not oldest A "Forest" hexproof
+  assert has "Badgermole Cub" hexproof
+}
+
+# The opponent's permanents aren't touched.
+scenario "D04 Leyline of the Guildpact: the opponent's lands and creatures are unchanged" {
+  battlefield A: "Leyline of the Guildpact"
+  battlefield B: "Forest", "Hill Giant"
+  run_to turn 1 precombat_main
+  assert is not "Hill Giant" white
+  assert is not "Forest" island
+}
+
+# Ruling: the lands keep their other subtypes and abilities, so Tron is on
+# and Urza's Tower still makes {C}{C}{C}: Tower, Mine, Power Plant pay {7}.
+scenario "D04 Leyline of the Guildpact: Urza's lands still assemble" {
+  battlefield A: "Leyline of the Guildpact", "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  hand A: "Ugin, Eye of the Storms"
+  turn 1 A: cast "Ugin, Eye of the Storms"
+  run_to turn 1 end
+  assert battlefield A contains "Ugin, Eye of the Storms"
+}
+
+# and they make any color: Urza's Tower as a Mountain casts Lightning Bolt.
+scenario "D04 Leyline of the Guildpact: Urza's Tower taps for {R}" {
+  battlefield A: "Leyline of the Guildpact", "Urza's Tower"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+# Under it Liquimetal Coating is blue and black too, so its ability can't
+# target a permanent protected by Veil of Summer (hexproof from blue).
+scenario "D04 Leyline of the Guildpact: a Coating of all colors is stopped by Veil of Summer" {
+  battlefield A: "Leyline of the Guildpact", "Liquimetal Coating"
+  battlefield B: "Forest", "Hill Giant"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Veil of Summer"
+  illegal turn 1 postcombat_main A: activate "Liquimetal Coating" targeting "Hill Giant"
+  run_to turn 1 end
+  assert is not "Hill Giant" artifact
+}
+
+scenario "D04 Veil of Summer: a colorless Coating may still target" {
+  battlefield A: "Liquimetal Coating"
+  battlefield B: "Forest", "Hill Giant"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Veil of Summer"
+  turn 1 postcombat_main A: activate "Liquimetal Coating" targeting "Hill Giant"
+  run_to turn 1 end
+  assert is "Hill Giant" artifact
+}
+
+# ---- Expedition Map ----
+
+# Ruling: any land card. A modal double-faced card with a land back has only
+# its front face's characteristics in the library (CR 712.8a).
+scenario "D04 Expedition Map: Bojuka Bog yes, Valakut Awakening no" {
+  battlefield A: "Expedition Map", 2 "Wastes"
+  library A: "Hill Giant", "Valakut Awakening // Valakut Stoneforge", "Bojuka Bog", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Expedition Map"
+  illegal turn 1 A: choose "Valakut Awakening // Valakut Stoneforge"
+  run_to turn 1 end
+  assert hand A contains "Bojuka Bog"
+  assert known B "Bojuka Bog"
+  assert graveyard A contains "Expedition Map"
+  assert library A count 3
+}
+
+# Dryad Arbor is a land card.
+scenario "D04 Expedition Map: finds Dryad Arbor" {
+  battlefield A: "Expedition Map", 2 "Wastes"
+  library A: "Hill Giant", "Dryad Arbor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Expedition Map"
+  run_to turn 1 end
+  assert hand A contains "Dryad Arbor"
+}
+
+# It has {T} in its cost but is no creature: usable the turn it arrives.
+scenario "D04 Expedition Map: cast and used in one turn" {
+  battlefield A: 3 "Wastes"
+  hand A: "Expedition Map"
+  library A: "Urza's Tower", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expedition Map"
+  turn 1 A: wait
+  turn 1 A: activate "Expedition Map"
+  run_to turn 1 end
+  assert hand A contains "Urza's Tower"
+}
+
+# ---- Mystic Gate (filter lands) ----
+
+# {W/U} is paid with white or blue mana only (CR 107.4e): colorless mana from
+# a Wastes can't, so {U}{U} isn't there.
+scenario "D04 Mystic Gate: {C} can't pay the hybrid cost" {
+  battlefield A: "Mystic Gate", 2 "Wastes"
+  hand A: "Narset, Parter of Veils"
+  illegal turn 1 A: cast "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert hand A contains "Narset, Parter of Veils"
+}
+
+# Two mana, a third from a Plains: {1}{U}{U} for Narset.
+scenario "D04 Mystic Gate: Plains, Gate and Wastes cast Narset" {
+  battlefield A: "Mystic Gate", "Plains", "Wastes"
+  hand A: "Narset, Parter of Veils"
+  turn 1 A: cast "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert battlefield A contains "Narset, Parter of Veils"
+}
+
+# ---- Stubborn Denial ----
+
+# Ruling: ferocious looks at power as the spell resolves. Giant Growth in
+# response makes the Bears 5/5: a hard counter though {1} could be paid.
+scenario "D04 Stubborn Denial: a creature grown in response turns ferocious on" {
+  battlefield A: "Island", "Forest", "Grizzly Bears"
+  battlefield B: "Mountain", 3 "Wastes"
+  hand A: "Stubborn Denial", "Giant Growth"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Stubborn Denial" targeting "Lightning Bolt"
+  turn 2 A: cast "Giant Growth" targeting "Grizzly Bears" in response to "Stubborn Denial"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+  assert untapped all "Wastes"
+}
+
+# "If you control a creature with power 4 or greater": the opponent's
+# doesn't count.
+scenario "D04 Stubborn Denial: the opponent's big creature isn't yours" {
+  battlefield A: "Island"
+  battlefield B: "Mountain", "Wastes", "Serra Angel"
+  hand A: "Stubborn Denial"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Stubborn Denial" targeting "Lightning Bolt"
+  answer B: yes
+  run_to turn 2 end
+  assert life A 17
+  assert tapped "Wastes"
+}
+
+# "unless its controller pays {1}": they may choose not to.
+scenario "D04 Stubborn Denial: the controller may refuse to pay" {
+  battlefield A: "Island"
+  battlefield B: "Mountain", "Wastes"
+  hand A: "Stubborn Denial"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Stubborn Denial" targeting "Lightning Bolt"
+  answer B: no
+  run_to turn 2 end
+  assert life A 20
+  assert untapped "Wastes"
+}
+
+# A spell that can't be countered is a legal target, and resolves even with
+# ferocious.
+scenario "D04 Stubborn Denial: Abrupt Decay resolves against ferocious" {
+  battlefield A: "Island", "Serra Angel", "Grizzly Bears"
+  battlefield B: "Swamp", "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Abrupt Decay"
+  start turn 2 B
+  turn 2 B: cast "Abrupt Decay" targeting "Grizzly Bears"
+  turn 2 A: cast "Stubborn Denial" targeting "Abrupt Decay"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Stubborn Denial"
+}
+
+# Grist is a creature spell; Narset is a noncreature spell.
+scenario "D04 Stubborn Denial: Grist is no target" {
+  battlefield A: "Island", "Serra Angel"
+  battlefield B: "Swamp", 2 "Forest"
+  hand A: "Stubborn Denial"
+  hand B: "Grist, the Hunger Tide"
+  start turn 2 B
+  turn 2 B: cast "Grist, the Hunger Tide"
+  illegal turn 2 A: cast "Stubborn Denial" targeting "Grist, the Hunger Tide"
+  run_to turn 2 end
+  assert battlefield B contains "Grist, the Hunger Tide"
+}
+
+scenario "D04 Stubborn Denial: a planeswalker spell is" {
+  battlefield A: "Island", "Serra Angel"
+  battlefield B: 3 "Island"
+  hand A: "Stubborn Denial"
+  hand B: "Narset, Parter of Veils"
+  start turn 2 B
+  turn 2 B: cast "Narset, Parter of Veils"
+  turn 2 A: cast "Stubborn Denial" targeting "Narset, Parter of Veils"
+  run_to turn 2 end
+  assert graveyard B contains "Narset, Parter of Veils"
+}
+
+# ---- Test of Talents ----
+
+# "any number of cards": the caster may stop. Offered graveyard first.
+scenario "D04 Test of Talents: the caster may leave copies behind" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Test of Talents"
+  hand B: 2 "Lightning Bolt"
+  graveyard B: "Lightning Bolt"
+  library B: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Test of Talents" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert life A 20
+  assert exile B count 0
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert hand B contains 1 "Lightning Bolt"
+  assert hand B count 1
+}
+
+# "its controller's graveyard, hand, and library": the caster's own copies
+# stay.
+scenario "D04 Test of Talents: its caster's own Bolts aren't touched" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Test of Talents", "Lightning Bolt"
+  graveyard A: "Lightning Bolt"
+  hand B: 1 "Lightning Bolt"
+  library B: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Test of Talents" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert exile B contains 1 "Lightning Bolt"
+  assert hand A contains "Lightning Bolt"
+  assert graveyard A contains "Lightning Bolt"
+  assert hand B count 0
+}
+
+# "draws a card for each card exiled from their hand": one draw at most under
+# Narset.
+scenario "D04 Test of Talents: under Narset two cards from hand give one draw" {
+  battlefield A: 2 "Island", "Narset, Parter of Veils"
+  battlefield B: "Mountain"
+  hand A: "Test of Talents"
+  hand B: 3 "Lightning Bolt"
+  library B: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Test of Talents" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert exile B contains 3 "Lightning Bolt"
+  assert hand B count 1
+}
+
+# "instant or sorcery spell".
+scenario "D04 Test of Talents: an artifact spell is no target" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Wastes"
+  hand A: "Test of Talents"
+  hand B: "Isochron Scepter"
+  start turn 2 B
+  turn 2 B: cast "Isochron Scepter"
+  illegal turn 2 A: cast "Test of Talents" targeting "Isochron Scepter"
+  run_to turn 2 end
+  assert battlefield B contains "Isochron Scepter"
+}
+
+# ---- Ensnaring Bridge ----
+
+# "can't attack" a planeswalker either, and the hand counted is the Bridge's
+# controller's: B holds two cards, so a Giant (3) can't.
+scenario "D04 Ensnaring Bridge: no attack at a planeswalker" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Ensnaring Bridge", "Narset, Parter of Veils"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Hill Giant" at "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert counters "Narset, Parter of Veils" loyalty 5
+}
+
+# Ruling: once attacking, a bigger power changes nothing.
+scenario "D04 Ensnaring Bridge: pumped after attacking it stays in combat" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Ensnaring Bridge"
+  hand A: "Giant Growth"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 15
+}
+
+# Pumped before attackers it can't attack.
+scenario "D04 Ensnaring Bridge: pumped before attackers it can't attack" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Ensnaring Bridge"
+  hand A: "Giant Growth"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 20
+}
+
+# Two Bridges: each counts its own controller's hand, both apply.
+scenario "D04 Ensnaring Bridge: one on each side, the smaller hand decides" {
+  battlefield A: "Ensnaring Bridge", "Grizzly Bears"
+  battlefield B: "Ensnaring Bridge"
+  hand A: 5 "Shock"
+  hand B: 1 "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 20
+}
+
+# ---- Inquisition of Kozilek ----
+
+# Everything is revealed even if nothing can be discarded.
+scenario "D04 Inquisition of Kozilek: no card fits, the hand is still seen" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Scion of Draco", "Karn, the Great Creator", "Forest"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 end
+  assert hand B count 3
+  assert known A "Scion of Draco"
+  assert known A "Forest"
+}
+
+# The caster chooses, and the choice isn't optional; mana value 4 isn't
+# offered.
+scenario "D04 Inquisition of Kozilek: Karn can't be taken" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Karn, the Great Creator", "Shock", "Narset, Parter of Veils"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  illegal turn 1 precombat_main A: discard "Karn, the Great Creator"
+  run_to turn 1 end
+  assert hand B count 2
+  assert hand B contains "Karn, the Great Creator"
+}
+
+scenario "D04 Inquisition of Kozilek: takes Narset with mana value 3" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Karn, the Great Creator", "Shock", "Narset, Parter of Veils"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  turn 1 precombat_main A: discard "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert graveyard B contains "Narset, Parter of Veils"
+  assert hand B contains "Shock"
+}
+
+# Ruling: you may target yourself, and reveal your hand to the others.
+scenario "D04 Inquisition of Kozilek: targeting yourself" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek", "Shock", "Forest"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert known B "Forest"
+}
+
+# ---- Bojuka Bog ----
+
+# "target player": with an opponent with hexproof (Leyline of Sanctity) the
+# only legal target is its controller.
+scenario "D04 Bojuka Bog: the opponent has hexproof, so your own graveyard goes" {
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Bojuka Bog"
+  graveyard A: "Hill Giant"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: play "Bojuka Bog"
+  run_to turn 1 end
+  assert graveyard A count 0
+  assert exile A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# A land is colorless: Veil of Summer's hexproof from black doesn't stop it.
+scenario "D04 Bojuka Bog: Veil of Summer doesn't protect the graveyard" {
+  battlefield B: "Forest"
+  hand A: "Bojuka Bog"
+  hand B: "Veil of Summer"
+  graveyard B: "Grizzly Bears"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Veil of Summer"
+  turn 1 A: play "Bojuka Bog"
+  turn 1 A: trigger "Bojuka Bog" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 0
+  assert exile B count 2
+}
+
+# It triggers entering any way, and what is in the graveyard on resolution is
+# exiled: a card cast in response goes too.
+scenario "D04 Bojuka Bog: an instant cast in response is exiled as well" {
+  battlefield B: "Mountain"
+  hand A: "Bojuka Bog"
+  hand B: "Lightning Bolt"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: play "Bojuka Bog"
+  turn 1 A: trigger "Bojuka Bog" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to trigger "Bojuka Bog"
+  run_to turn 1 end
+  assert life A 17
+  assert exile B contains "Lightning Bolt"
+  assert exile B contains "Grizzly Bears"
+}
+
+# ---- Territorial Kavu ----
+
+# "exile up to one target card": the mode can be chosen with no target.
+scenario "D04 Territorial Kavu: the exile mode with no target" {
+  battlefield A: "Territorial Kavu", "Mountain", "Forest"
+  graveyard B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 A: trigger "Territorial Kavu" mode 2 targeting none
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A contains "Shock"
+}
+
+# "target card from a graveyard": your own too.
+
+scenario "D04 Territorial Kavu: exiles a card of its controller's graveyard" {
+  battlefield A: "Territorial Kavu", "Mountain", "Forest"
+  graveyard A: "Hill Giant"
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 A: trigger "Territorial Kavu" mode 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+}
+
+# "each ... number of basic land types among lands you control": with none it
+# is a 0/0 and dies (CR 704.5f).
+scenario "D04 Territorial Kavu: no basic land types, it dies" {
+  battlefield A: "Shivan Reef", "Mana Confluence"
+  hand A: "Territorial Kavu"
+  turn 1 A: cast "Territorial Kavu"
+  run_to turn 1 end
+  assert graveyard A contains "Territorial Kavu"
+}
+
+# The discard isn't optional: "Discard a card. If you do, draw a card."
+scenario "D04 Territorial Kavu: the last card in hand has to go" {
+  battlefield A: "Territorial Kavu", "Mountain", "Forest"
+  hand A: "Shock"
+  library A: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 A: trigger "Territorial Kavu" mode 1
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert hand A contains "Island"
+}
+
+# ---- Veil of Summer ----
+
+# "has cast a blue or black spell this turn": earlier, already resolved.
+scenario "D04 Veil of Summer: a blue spell that resolved earlier counts" {
+  battlefield A: "Island"
+  battlefield B: "Forest"
+  hand A: "Opt"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 postcombat_main B: cast "Veil of Summer"
+  run_to turn 1 end
+  assert hand B count 1
+}
+
+# Ruling: only one card, however many were cast.
+scenario "D04 Veil of Summer: two such spells, one card" {
+  battlefield A: 2 "Island", 2 "Swamp", "Mountain"
+  battlefield B: "Forest", "Hill Giant"
+  hand A: 2 "Opt", "Fatal Push"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 postcombat_main B: cast "Veil of Summer"
+  run_to turn 1 end
+  assert hand B count 1
+}
+
+# Your own blue spell doesn't count.
+scenario "D04 Veil of Summer: its controller's own blue spell draws nothing" {
+  battlefield B: "Forest", "Island"
+  hand B: "Veil of Summer", "Opt"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Opt"
+  turn 1 postcombat_main B: cast "Veil of Summer"
+  run_to turn 1 end
+  assert hand B count 1
+}
+
+# "blue or black spells or abilities": a blue creature's ability can't target
+# the player.
+scenario "D04 Veil of Summer: Prodigal Sorcerer can't ping the player" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Forest"
+  hand B: "Veil of Summer"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Veil of Summer"
+  illegal turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+# Hexproof from a color stops opponents only (CR 702.11d): your own black
+# spell may target your creature.
+scenario "D04 Veil of Summer: its controller's own Fatal Push may target" {
+  battlefield B: "Forest", "Swamp", "Grizzly Bears"
+  hand B: "Veil of Summer", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Veil of Summer"
+  turn 1 postcombat_main B: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 611.2c: the permanents that gain hexproof are fixed as Veil resolves; a
+# creature that enters later has none.
+scenario "D04 Veil of Summer: a creature that enters later isn't protected" {
+  battlefield A: "Swamp"
+  battlefield B: 3 "Forest"
+  hand A: "Fatal Push"
+  hand B: "Veil of Summer", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Veil of Summer"
+  turn 2 B: wait
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# ---- Liquimetal Coating ----
+
+# Until end of turn an opponent's creature is an artifact: Shatter kills it.
+scenario "D04 Liquimetal Coating: Shatter destroys the coated creature" {
+  battlefield A: "Liquimetal Coating", 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Shatter"
+  turn 1 A: activate "Liquimetal Coating" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+}
+
+# "in addition to its other types", no color change (ruling).
+scenario "D04 Liquimetal Coating: the creature keeps type and color, for a turn" {
+  battlefield A: "Liquimetal Coating"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Liquimetal Coating" targeting "Serra Angel"
+  run_to turn 1 end
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" creature
+  assert is "Serra Angel" white
+  assert has "Serra Angel" flying
+  run_to turn 2 upkeep
+  assert is not "Serra Angel" artifact
+}
+
+# Ruling: any permanent, an artifact included, itself as well.
+scenario "D04 Liquimetal Coating: may target itself" {
+  battlefield A: "Liquimetal Coating"
+  turn 1 A: activate "Liquimetal Coating" targeting "Liquimetal Coating"
+  run_to turn 1 end
+  assert is "Liquimetal Coating" artifact
+  assert tapped "Liquimetal Coating"
+}
+
+# ---- Shivan Reef (pain lands) ----
+
+scenario "D04 Shivan Reef: {R} costs 1 damage, {C} none" {
+  battlefield A: "Shivan Reef"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 19
+}
+
+scenario "D04 Shivan Reef: colorless mana without damage" {
+  battlefield A: "Shivan Reef"
+  hand A: "Expedition Map"
+  turn 1 A: cast "Expedition Map"
+  run_to turn 1 end
+  assert battlefield A contains "Expedition Map"
+  assert life A 20
+}
+
+# The payment is damage, not a cost: at 1 life the land may be tapped and the
+# player loses as state-based actions are next checked (CR 704.5a).
+scenario "D04 Shivan Reef: colored mana at 1 life is deadly" {
+  life A 1
+  battlefield A: "Shivan Reef"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to end
+  assert winner B
+  assert life B 20
+}
+
+# With an Island beside it the damage isn't needed for {1}{U}.
+scenario "D04 Shivan Reef: pays the generic part without damage" {
+  battlefield A: "Shivan Reef", 2 "Island"
+  hand A: "Narset, Parter of Veils"
+  turn 1 A: cast "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert battlefield A contains "Narset, Parter of Veils"
+  assert life A 20
+}
+
+# ---- Grist, the Hunger Tide ----
+
+# Ruling: if Grist is gone as the +1 resolves, the token is made, a card is
+# milled, and with an Insect card milled the process repeats all the same.
+scenario "D04 Grist: destroyed in response to +1, it still repeats" {
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty
+  battlefield B: "Swamp", "Forest"
+  hand B: "Abrupt Decay"
+  library A: "Grist, the Hunger Tide", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  turn 1 B: cast "Abrupt Decay" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Insect"
+  assert graveyard A contains 2 "Grist, the Hunger Tide"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+}
+
+# Two Insect cards in a row: three tokens, loyalty 3 + 1 + 2.
+scenario "D04 Grist: +1 repeats as long as Insect cards are milled" {
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty
+  library A: 2 "Grist, the Hunger Tide", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 end
+  assert battlefield A contains 3 "Insect"
+  assert counters "Grist, the Hunger Tide" loyalty 6
+  assert library A count 1
+  assert is any "Insect" black
+  assert is any "Insect" green
+}
+
+# An empty library: a token, nothing milled, no repeat.
+scenario "D04 Grist: +1 with an empty library" {
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grist, the Hunger Tide" ability 1
+  run_to turn 1 end
+  assert battlefield A contains 1 "Insect"
+  assert counters "Grist, the Hunger Tide" loyalty 4
+}
+
+# Ruling: the reflexive trigger happens even if Grist isn't on the
+# battlefield as the -2 resolves; "creature or planeswalker".
+scenario "D04 Grist: gone in response to -2, a planeswalker still dies" {
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty, "Goblin"
+  battlefield B: "Swamp", "Forest", "Narset, Parter of Veils"
+  hand B: "Abrupt Decay"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 B: cast "Abrupt Decay" targeting "Grist, the Hunger Tide"
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert graveyard B contains "Narset, Parter of Veils"
+  assert battlefield A lacks "Goblin"
+}
+
+# Grist on the battlefield is no creature: with nothing to sacrifice the -2
+# does nothing.
+scenario "D04 Grist: -2 with no creature to sacrifice" {
+  battlefield A: "Grist, the Hunger Tide" with 3 loyalty
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert counters "Grist, the Hunger Tide" loyalty 1
+}
+
+# Ruling: opponents couldn't make you discard it with Duress.
+scenario "D04 Grist: Duress can't take it, Inquisition of Kozilek can" {
+  battlefield A: 2 "Swamp"
+  hand A: "Duress", "Inquisition of Kozilek"
+  hand B: "Grist, the Hunger Tide"
+  turn 1 A: cast "Duress" targeting player B
+  turn 1 A: wait
+  turn 1 A: check hand B contains "Grist, the Hunger Tide"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Grist, the Hunger Tide"
+}
+
+# -5 counts as the ability resolves; each creature card once, and it is loss
+# of life, not damage.
+scenario "D04 Grist: -5 counts only your graveyard" {
+  battlefield A: "Grist, the Hunger Tide" with 6 loyalty
+  graveyard A: "Hill Giant", "Shock", "Dryad Arbor"
+  graveyard B: "Hill Giant"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 3
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Grist, the Hunger Tide" loyalty 1
+}
+
+# Nature's Rhythm searches for a creature card: Grist, mana value 3, entering
+# as a planeswalker with three loyalty.
+scenario "D04 Nature's Rhythm: X=3 puts Grist onto the battlefield" {
+  battlefield A: 5 "Forest"
+  hand A: "Nature's Rhythm"
+  library A: "Forest", "Grist, the Hunger Tide", "Forest"
+  turn 1 A: cast "Nature's Rhythm" x 3
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert counters "Grist, the Hunger Tide" loyalty 3
+  assert is not "Grist, the Hunger Tide" creature
+  assert graveyard A contains "Nature's Rhythm"
+}
+
+# ---- Nature's Rhythm ----
+
+# "with mana value X or less".
+scenario "D04 Nature's Rhythm: X=2 can't find a mana value 4 creature" {
+  battlefield A: 4 "Forest"
+  hand A: "Nature's Rhythm"
+  library A: "Hill Giant", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Nature's Rhythm" x 2
+  illegal turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+}
+
+# X may be 0: Dryad Arbor is a creature card with mana value 0.
+scenario "D04 Nature's Rhythm: X=0 finds Dryad Arbor" {
+  battlefield A: 2 "Forest"
+  hand A: "Nature's Rhythm"
+  library A: "Grizzly Bears", "Dryad Arbor"
+  turn 1 A: cast "Nature's Rhythm" x 0
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert library A count 1
+}
+
+# Harmonize without tapping a creature: {X}{G}{G}{G}{G}, then exile.
+scenario "D04 Nature's Rhythm: harmonized for full mana" {
+  battlefield A: 6 "Forest"
+  graveyard A: "Nature's Rhythm"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Nature's Rhythm" harmonized x 2
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Nature's Rhythm"
+}
+
+# CR 702.180a: only the generic part is reduced; three Forests can't pay
+# {G}{G}{G}{G} whatever is tapped.
+scenario "D04 Nature's Rhythm: harmonize doesn't reduce the green mana" {
+  battlefield A: 3 "Forest", "Serra Angel"
+  graveyard A: "Nature's Rhythm"
+  illegal turn 1 A: cast "Nature's Rhythm" harmonized tapping "Serra Angel" x 0
+  run_to turn 1 end
+  assert graveyard A contains "Nature's Rhythm"
+}
+
+# The creature put onto the battlefield triggers as it enters.
+scenario "D04 Nature's Rhythm: White Orchid Phantom enters and destroys a land" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Bojuka Bog"
+  hand A: "Nature's Rhythm"
+  library A: "White Orchid Phantom", "Forest"
+  library B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nature's Rhythm" x 2
+  turn 1 A: trigger "White Orchid Phantom" targeting "Bojuka Bog"
+  run_to turn 1 end
+  assert graveyard B contains "Bojuka Bog"
+}
+
+# ---- Leyline of Abundance ----
+
+# Each Leyline triggers.
+scenario "D04 Leyline of Abundance: two of them, Elves tap for three" {
+  battlefield A: 2 "Leyline of Abundance", "Llanowar Elves"
+  hand A: "Formidable Speaker"
+  turn 1 A: cast "Formidable Speaker"
+  run_to turn 1 end
+  assert battlefield A contains "Formidable Speaker"
+}
+
+# "Whenever you tap a creature": Dryad Arbor is one, tapped for {G}.
+scenario "D04 Leyline of Abundance: Dryad Arbor taps for {G}{G}" {
+  battlefield A: "Leyline of Abundance", "Dryad Arbor"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Ruling: tapping a creature for another object's mana ability doesn't.
+scenario "D04 Leyline of Abundance: Springleaf Drum makes one mana" {
+  battlefield A: "Leyline of Abundance", "Ornithopter", "Springleaf Drum"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# A mana ability without {T} (Eldrazi Spawn: sacrifice, add {C}).
+scenario "D04 Leyline of Abundance: a sacrificed Spawn makes no extra {G}" {
+  battlefield A: "Leyline of Abundance", "Eldrazi Spawn"
+  hand A: "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Eldrazi Spawn"
+}
+
+# "each creature you control", as it resolves; the opponent's get none.
+scenario "D04 Leyline of Abundance: counters on your creatures only" {
+  battlefield A: "Leyline of Abundance", 8 "Forest", "Grizzly Bears", "Birds of Paradise"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Leyline of Abundance"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Birds of Paradise" 1 2
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "D04 Leyline of Abundance: may be kept in the opening hand" {
+  opening hand
+  hand A: "Leyline of Abundance"
+  start turn 1 A
+  turn 1 A: decline "Leyline of Abundance"
+  run_to turn 1 end
+  assert hand A contains "Leyline of Abundance"
+}
+
+# ---- Birds of Paradise ----
+
+scenario "D04 Birds of Paradise: summoning sick, no mana" {
+  battlefield A: "Forest"
+  hand A: "Birds of Paradise", "Lightning Bolt"
+  turn 1 A: cast "Birds of Paradise"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "D04 Birds of Paradise: any color, next turn" {
+  battlefield A: "Forest"
+  hand A: "Birds of Paradise", "Lightning Bolt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birds of Paradise"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert tapped "Birds of Paradise"
+}
+
+# CR 702.9b: it blocks a flyer.
+scenario "D04 Birds of Paradise: blocks Serra Angel" {
+  battlefield A: "Birds of Paradise"
+  battlefield B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  turn 2 A: block "Serra Angel" with "Birds of Paradise"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard A contains "Birds of Paradise"
+}
+
+# With Leyline of Abundance: red from the Birds and an additional {G}.
+scenario "D04 Birds of Paradise: with Leyline of Abundance it casts Territorial Kavu" {
+  battlefield A: "Birds of Paradise", "Leyline of Abundance", "Indatha Triome" tapped
+  hand A: "Territorial Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Territorial Kavu"
+  run_to turn 1 end
+  assert pt "Territorial Kavu" 3 3
+}
+
+# ---- Ulamog, the Ceaseless Hunger ----
+
+# "exile two target permanents": exactly two, so your own if there is only
+# one other.
+scenario "D04 Ulamog: one opposing permanent, the other target is your own" {
+  battlefield A: 10 "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Hill Giant", any A "Wastes"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Wastes"
+  assert battlefield A count 10
+}
+
+# CR 608.2b: one target gone, the other is exiled still.
+scenario "D04 Ulamog: one target sacrificed in response, the other goes" {
+  battlefield A: 10 "Wastes"
+  battlefield B: "Hill Giant", "Blood Crypt", "Forest"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  hand B: "Crop Rotation"
+  library B: "Island"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Hill Giant", "Blood Crypt"
+  turn 1 B: cast "Crop Rotation" sacrificing "Blood Crypt" in response to trigger "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile B lacks "Blood Crypt"
+  assert graveyard B contains "Blood Crypt"
+  assert battlefield B contains "Island"
+}
+
+# Ruling: with fewer than twenty cards all are exiled, face up, and the
+# player doesn't lose until the next draw.
+scenario "D04 Ulamog: a small library exiled, the loss comes with the draw" {
+  battlefield A: "Ulamog, the Ceaseless Hunger"
+  battlefield B: "Birds of Paradise"
+  library B: 5 "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ulamog, the Ceaseless Hunger"
+  turn 1 B: block "Ulamog, the Ceaseless Hunger" with "Birds of Paradise"
+  run_to turn 2 upkeep
+  assert not game_over
+  assert exile B count 6
+  assert face_up "Shock"
+  run_to end
+  assert winner A
+}
+
+# CR 508.5: attacking a planeswalker, the defending player is its controller.
+scenario "D04 Ulamog: attacking a planeswalker exiles its controller's cards" {
+  battlefield A: "Ulamog, the Ceaseless Hunger"
+  battlefield B: "Narset, Parter of Veils"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ulamog, the Ceaseless Hunger" at "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert exile B count 20
+  assert library B count 20
+  assert life B 20
+  assert graveyard B contains "Narset, Parter of Veils"
+}
+
+# Indestructible: 10 damage and "destroy" do nothing.
+scenario "D04 Ulamog: indestructible" {
+  battlefield A: "Swamp", 2 "Forest", "Grist, the Hunger Tide" with 3 loyalty, "Goblin"
+  battlefield B: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: activate "Grist, the Hunger Tide" ability 2
+  turn 1 A: trigger "Grist, the Hunger Tide" targeting "Ulamog, the Ceaseless Hunger"
+  run_to turn 1 end
+  assert battlefield B contains "Ulamog, the Ceaseless Hunger"
+}
+
+# ---- Indatha Triome ----
+
+# Cycling {3} from the hand at instant speed.
+scenario "D04 Indatha Triome: cycled for {3}" {
+  battlefield A: 3 "Wastes"
+  hand A: "Indatha Triome"
+  library A: "Shock", "Forest"
+  start turn 2 B
+  turn 2 A: activate "Indatha Triome"
+  run_to turn 2 end
+  assert graveyard A contains "Indatha Triome"
+  assert hand A contains "Shock"
+}
+
+# The mana of its three types only: {B}{G} works from two, {R} doesn't.
+scenario "D04 Indatha Triome: black and green for Abrupt Decay" {
+  battlefield A: 2 "Indatha Triome"
+  battlefield B: "Hill Giant" , "Grizzly Bears"
+  hand A: "Abrupt Decay"
+  turn 1 A: cast "Abrupt Decay" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "D04 Indatha Triome: makes no red mana" {
+  battlefield A: 2 "Indatha Triome"
+  hand A: "Lightning Bolt"
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+# Fetch lands look for land types: Flooded Strand (Plains or Island) finds
+# the Triome for 1 life, not a Mountain or a typeless dual.
+scenario "D04 Flooded Strand: Triome or Lush Portico, not Shivan Reef" {
+  battlefield A: "Flooded Strand"
+  library A: "Shivan Reef", "Mountain", "Indatha Triome", "Lush Portico"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flooded Strand"
+  illegal turn 1 A: choose "Shivan Reef"
+  turn 1 A: choose "Lush Portico"
+  run_to turn 1 end
+  assert life A 19
+  assert battlefield A contains "Lush Portico"
+  assert tapped "Lush Portico"
+  assert graveyard A contains "Flooded Strand"
+}
+
+# ---- Lush Portico (surveil lands) ----
+
+scenario "D04 Lush Portico: the card surveilled away" {
+  hand A: "Lush Portico"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lush Portico"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert tapped "Lush Portico"
+}
+
+scenario "D04 Lush Portico: the card kept" {
+  hand A: "Lush Portico"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lush Portico"
+  turn 1 A: surveil none
+  run_to turn 1 end
+  assert graveyard A count 0
+  assert library A count 2
+}
+
+# A trigger, so the opponent's Elesh Norn stops it; entering tapped isn't.
+scenario "D04 Lush Portico: no surveil under the opponent's Elesh Norn" {
+  battlefield B: "Elesh Norn, Mother of Machines"
+  hand A: "Lush Portico"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lush Portico"
+  run_to turn 1 end
+  assert tapped "Lush Portico"
+  assert stack count 0
+  assert is "Lush Portico" forest
+  assert is "Lush Portico" plains
+}
+
+# With your own, two surveils in a row.
+scenario "D04 Lush Portico: two surveils with your Elesh Norn" {
+  battlefield A: "Elesh Norn, Mother of Machines"
+  hand A: "Lush Portico"
+  library A: "Hill Giant", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lush Portico"
+  turn 1 A: surveil "Hill Giant"
+  turn 1 A: surveil "Shock"
+  run_to turn 1 end
+  assert graveyard A count 2
+}
+
+# ---- Shang-Chi, Master of Kung Fu ----
+
+# "as though those creatures had haste" is for abilities only: no attack.
+scenario "D04 Shang-Chi: a new creature can't attack" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 20
+}
+
+# "creatures you control".
+scenario "D04 Shang-Chi: the opponent's new Sorcerer still waits" {
+  battlefield A: "Shang-Chi, Master of Kung Fu"
+  battlefield B: 3 "Island"
+  hand B: "Prodigal Sorcerer"
+  start turn 2 B
+  turn 2 B: cast "Prodigal Sorcerer"
+  illegal turn 2 postcombat_main B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+
+# Birds of Paradise cast this turn makes mana at once.
+scenario "D04 Shang-Chi: Birds of Paradise tap for mana at once" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", "Forest"
+  hand A: "Birds of Paradise", "Lightning Bolt"
+  turn 1 A: cast "Birds of Paradise"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+# "Spend this mana only to activate abilities of creature sources": not an
+# artifact's ability.
+scenario "D04 Shang-Chi: its mana can't pay for Claws of Gix" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", "Claws of Gix", "Hill Giant"
+  turn 1 A: activate "Shang-Chi, Master of Kung Fu"
+  illegal turn 1 A: activate "Claws of Gix" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert life A 20
+}
+
+# Seasoned Pyromancer in the graveyard is a creature card: its ability is of
+# a creature source, so {R}{R} from Shang-Chi and three Wastes pay for it.
+scenario "D04 Shang-Chi: pays for Seasoned Pyromancer's graveyard ability" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", 3 "Wastes"
+  graveyard A: "Seasoned Pyromancer"
+  turn 1 A: activate "Shang-Chi, Master of Kung Fu"
+  turn 1 A: choose red
+  turn 1 A: activate "Seasoned Pyromancer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Elemental"
+}
+
+# Formidable Speaker's {1}: a creature's ability.
+scenario "D04 Shang-Chi: pays for Formidable Speaker, which untaps Shang-Chi" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", "Formidable Speaker"
+  turn 1 A: activate "Shang-Chi, Master of Kung Fu"
+  turn 1 A: choose green
+  turn 1 A: activate "Formidable Speaker" targeting "Shang-Chi, Master of Kung Fu"
+  run_to turn 1 end
+  assert untapped "Shang-Chi, Master of Kung Fu"
+  assert tapped "Formidable Speaker"
+}
+
+# ---- Devoted Druid ----
+
+# The untap ability has no {T} in its cost, so summoning sickness doesn't
+# stop it (CR 302.6).
+scenario "D04 Devoted Druid: the untap ability works the turn it arrives" {
+  battlefield A: 2 "Forest"
+  hand A: "Devoted Druid"
+  turn 1 A: cast "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid"
+  run_to turn 1 end
+  assert counters "Devoted Druid" -1/-1 1
+  assert pt "Devoted Druid" -1 1
+}
+
+# With Shang-Chi it makes two mana at once: {G}, untap, {G}.
+scenario "D04 Devoted Druid: with Shang-Chi two mana the turn it arrives" {
+  battlefield A: "Shang-Chi, Master of Kung Fu" tapped, 2 "Forest"
+  hand A: "Devoted Druid", "Birds of Paradise", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: cast "Birds of Paradise"
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Birds of Paradise"
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Devoted Druid"
+  assert counters "Devoted Druid" -1/-1 1
+}
+
+# CR 704.5q: a +1/+1 counter and the -1/-1 counter cancel.
+scenario "D04 Devoted Druid: a +1/+1 counter pays for the untap" {
+  battlefield A: "Devoted Druid" tapped with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid"
+  run_to turn 1 end
+  assert untapped "Devoted Druid"
+  assert pt "Devoted Druid" 0 2
+  assert counters "Devoted Druid" -1/-1 0
+}
+
+# Ruling: the counter is a cost. In response to the untap ability the Druid
+# is already -1/1, so Shock kills it.
+scenario "D04 Devoted Druid: killed in response, the counter already paid" {
+  battlefield A: "Devoted Druid" tapped
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid"
+  turn 1 B: cast "Shock" targeting "Devoted Druid" in response to trigger "Devoted Druid"
+  run_to turn 1 end
+  assert graveyard A contains "Devoted Druid"
+}
+
+# Badgermole Cub's {G} comes with each tapping: Druid pays {G}{G}, then again
+# after the untap.
+scenario "D04 Devoted Druid: with Badgermole Cub four mana" {
+  battlefield A: "Devoted Druid", "Badgermole Cub"
+  hand A: 2 "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# ---- Urza's lands ----
+
+# "If you control": the opponent's Power Plant doesn't help.
+scenario "D04 Urza's Tower: the opponent's Power Plant doesn't count" {
+  battlefield A: "Urza's Tower", "Urza's Mine"
+  battlefield B: "Urza's Power Plant"
+  hand A: "Ensnaring Bridge"
+  illegal turn 1 A: cast "Ensnaring Bridge"
+  run_to turn 1 end
+  assert hand A contains "Ensnaring Bridge"
+}
+
+# Two Towers each make three: 3 + 3 + 2 + 2.
+scenario "D04 Urza's Tower: two Towers with Mine and Power Plant cast Ulamog" {
+  battlefield A: 2 "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  battlefield B: 3 "Forest"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting any B "Forest", any B "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Ulamog, the Ceaseless Hunger"
+}
+
+# The other lands count tapped too: Mine alone with a tapped Tower and Power
+# Plant makes {C}{C}.
+scenario "D04 Urza's Mine: the others tapped, still two mana" {
+  battlefield A: "Urza's Mine", "Urza's Tower" tapped, "Urza's Power Plant" tapped
+  hand A: "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 end
+  assert battlefield A contains "Isochron Scepter"
+}
+
+scenario "D04 Urza's Power Plant: the others tapped, still two mana" {
+  battlefield A: "Urza's Power Plant", "Urza's Tower" tapped, "Urza's Mine" tapped
+  hand A: "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 end
+  assert battlefield A contains "Isochron Scepter"
+}
+
+# Colorless mana only.
+scenario "D04 Urza's lands: no colored mana" {
+  battlefield A: "Urza's Power Plant", "Urza's Tower", "Urza's Mine"
+  hand A: "Narset, Parter of Veils"
+  illegal turn 1 A: cast "Narset, Parter of Veils"
+  run_to turn 1 end
+  assert hand A contains "Narset, Parter of Veils"
+}
+
+# CR 708.2a: a face-down creature spell is 2/2 with no name.
+scenario "D04 Stern Scolding: counters a face-down spell" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Island"
+  hand A: "Exalted Angel"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Exalted Angel" face_down
+  turn 1 B: cast "Stern Scolding" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Exalted Angel"
+}
+
+# Elesh Norn: earthbend 1 twice, on two lands or one: two counters here, and
+# only one land comes back.
+scenario "D04 Badgermole Cub: with Elesh Norn earthbend 1 twice" {
+  battlefield A: 2 "Forest", "Wastes", "Elesh Norn, Mother of Machines"
+  hand A: "Badgermole Cub"
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  run_to turn 1 end
+  assert pt "Wastes" 2 2
+  assert has "Wastes" haste
+}
+
+# Earthbend's return is a delayed trigger on dying, not an enters trigger of
+# a permanent: the opponent's Elesh Norn doesn't stop it.
+scenario "D04 Badgermole Cub: the opponent's later Elesh Norn doesn't stop the return" {
+  battlefield A: 3 "Forest", "Wastes", "Claws of Gix"
+  battlefield B: 5 "Plains"
+  hand A: "Badgermole Cub"
+  hand B: "Elesh Norn, Mother of Machines"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 2 B: cast "Elesh Norn, Mother of Machines"
+  turn 3 A: activate "Claws of Gix" sacrificing "Wastes"
+  run_to turn 3 end
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+}
+
+# The lock ends with Karn.
+scenario "D04 Karn: attacked down to nothing, the artifacts work again" {
+  battlefield A: "Expedition Map", 2 "Wastes", "Serra Angel"
+  battlefield B: "Karn, the Great Creator" with 4 loyalty
+  library A: "Urza's Tower", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Expedition Map"
+  turn 1 A: attack "Serra Angel" at "Karn, the Great Creator"
+  turn 1 postcombat_main A: activate "Expedition Map"
+  run_to turn 1 end
+  assert graveyard B contains "Karn, the Great Creator"
+  assert hand A contains "Urza's Tower"
+}
+
+# "You may": the -2 declined.
+scenario "D04 Karn: -2 declined" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  exile A: "Ensnaring Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  turn 1 A: decline "Karn, the Great Creator"
+  run_to turn 1 end
+  assert exile A contains "Ensnaring Bridge"
+  assert hand A count 0
+}
+
+# A Vehicle is a noncreature artifact: +1 gives it power and toughness equal
+# to its mana value (2), whatever is printed.
+scenario "D04 Karn: +1 on a Vehicle, base power its mana value" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty, "Smuggler's Copter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 1 targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert is "Smuggler's Copter" creature
+  assert pt "Smuggler's Copter" 2 2
+}
+
+# CR 715.3b, 715.4: Stomp on the stack has only the Adventure's name; in the
+# graveyard and hand the cards are named Bonecrusher Giant. Nothing is found
+# (the same reasoning as the ruling on modal double-faced cards).
+scenario "D04 Test of Talents: Stomp countered, no Bonecrusher Giant is exiled" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Test of Talents"
+  hand B: 2 "Bonecrusher Giant // Stomp"
+  library B: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Stomp" targeting player A
+  turn 1 A: cast "Test of Talents" targeting "Stomp" in response to "Stomp"
+  run_to turn 1 end
+  assert life A 20
+  assert exile B count 0
+  assert graveyard B count 1
+  assert hand B count 1
+}
+
+# CR 702.34a: a countered flashback spell is exiled; the copies in the hand
+# still go, one draw for it.
+scenario "D04 Test of Talents: a flashback spell countered" {
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Test of Talents"
+  hand B: "Firebolt"
+  graveyard B: "Firebolt"
+  library B: 4 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Firebolt" from graveyard targeting player A
+  turn 2 A: cast "Test of Talents" targeting "Firebolt" in response to "Firebolt"
+  run_to turn 2 end
+  assert life A 20
+  assert exile B contains 2 "Firebolt"
+  assert hand B count 1
+  assert hand B contains "Swamp"
+}
+
+# CR 702.35a: a card with madness is discarded into exile; it was discarded
+# all the same and isn't a land card, and may be cast for {R}.
+scenario "D04 Seasoned Pyromancer: a madness card discarded still makes an Elemental" {
+  battlefield A: 4 "Mountain"
+  hand A: "Seasoned Pyromancer", "Fiery Temper", "Forest"
+  library A: 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Pyromancer"
+  target A: player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elemental"
+  assert life B 17
+  assert hand A count 2
+}
+
+# Every player shuffles even with nothing in hand and graveyard, then draws
+# seven (ruling).
+scenario "D04 Day's Undoing: an empty-handed opponent draws seven" {
+  battlefield A: 3 "Island"
+  hand A: "Day's Undoing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day's Undoing"
+  run_to turn 2 upkeep
+  assert hand B count 7
+  assert library B count 33
+  assert library A count 33
+}
+
+# "until end of turn" effects end as the turn does: Hill Giant stolen with Act of
+# Treason goes back.
+scenario "D04 Day's Undoing: Act of Treason ends with the turn" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Day's Undoing", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Day's Undoing"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert battlefield B contains "Hill Giant"
+}
+
+# CR 118.9 and Scepter ruling: "without paying its mana cost" X is 0.
+scenario "D04 Isochron Scepter: an X spell's copy has X = 0" {
+  battlefield A: 4 "Mountain"
+  hand A: "Isochron Scepter", "Electrolyze", "Fault Line"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert exile A contains "Fault Line"
+  assert hand A contains "Electrolyze"
+  assert tapped "Isochron Scepter"
+  assert life B 20
+}
+
+# CR 508.1c: Bridge checks power as attackers are declared; a hand emptied
+# later (Territorial Kavu discards) changes nothing for creatures attacking.
+scenario "D04 Territorial Kavu: under its own Ensnaring Bridge it attacks, then discards" {
+  battlefield A: "Ensnaring Bridge", "Territorial Kavu", "Forest", "Mountain"
+  hand A: 2 "Shock"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Territorial Kavu"
+  turn 1 A: trigger "Territorial Kavu" mode 1
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Shock"
+}
+
+# Its own trigger: Shang-Chi is a creature tapped for mana, so Badgermole
+# Cub adds an unrestricted {G}, which casts Llanowar Elves.
+scenario "D04 Shang-Chi: with Badgermole Cub the extra {G} casts a spell" {
+  battlefield A: "Shang-Chi, Master of Kung Fu", "Badgermole Cub"
+  hand A: "Llanowar Elves"
+  turn 1 A: activate "Shang-Chi, Master of Kung Fu"
+  turn 1 A: choose red
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# Inquisition of Kozilek: an adventurer card has only its creature's mana
+# value, 3, in the hand (CR 715.4).
+scenario "D04 Inquisition of Kozilek: takes Bonecrusher Giant" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Bonecrusher Giant // Stomp"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 1
+}
+
+# CR 702.11b: a player with hexproof can't be the target.
+scenario "D04 Inquisition of Kozilek: not a player with hexproof" {
+  battlefield A: "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Shock"
+  illegal turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 end
+  assert hand B contains "Shock"
+}

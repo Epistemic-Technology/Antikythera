@@ -1,0 +1,8 @@
+# Commander creatures don't exist in scenarios: the grant matches nothing.
+scenario "Acolyte of Bahamut grants nothing to noncommander creatures" {
+  battlefield A: "Acolyte of Bahamut", "Grizzly Bears", 4 "Mountain"
+  hand A: "Shivan Dragon"
+  illegal turn 1 A: cast "Shivan Dragon"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}

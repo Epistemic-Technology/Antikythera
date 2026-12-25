@@ -1,0 +1,17 @@
+scenario "shrinks by the revealed card's mana value" {
+  battlefield A: "Planeswalker's Scorn", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Planeswalker's Scorn" targeting player B, "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+  assert hand B contains "Grizzly Bears"
+}
+scenario "only as a sorcery" {
+  battlefield A: "Planeswalker's Scorn", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  illegal turn 1 begin_combat A: activate "Planeswalker's Scorn" targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+}

@@ -1,0 +1,9 @@
+scenario "a dying bird feathers the aerie and pumps birds" {
+  battlefield A: "Soulcatchers' Aerie", "Storm Crow", "Birds of Paradise", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Birds of Paradise"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Birds of Paradise"
+  assert pt "Storm Crow" 2 3
+}

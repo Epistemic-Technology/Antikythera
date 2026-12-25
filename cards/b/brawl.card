@@ -1,0 +1,6 @@
+card "Brawl" {
+  oracle_id 6d53f58c-6cf3-4ecc-8227-8c264fecc836
+  cost {3}{R}{R}
+  type Instant
+  spell: until end of turn, all creatures gain ability { activated {T}: this bites target creature }
+}

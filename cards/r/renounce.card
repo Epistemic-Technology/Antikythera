@@ -1,0 +1,6 @@
+card "Renounce" {
+  oracle_id 72f9a6f7-ea26-438d-aafa-758239fd3681
+  cost {1}{W}
+  type Instant
+  spell: sacrifice any number permanent chosen; you gain count each 2 permanents sacrificed this way life
+}

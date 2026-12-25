@@ -1,0 +1,6 @@
+card "Rain of Daggers" {
+  oracle_id e2048201-6dc9-4cf5-916f-1d867ae8dbdd
+  cost {4}{B}{B}
+  type Sorcery
+  spell: destroy all creature target opponent controls; you lose count each 2 creature destroyed this way life
+}

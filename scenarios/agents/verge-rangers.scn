@@ -1,0 +1,14 @@
+scenario "plays a land from the top while behind on lands" {
+  battlefield A: "Verge Rangers"
+  battlefield B: 2 "Forest"
+  library A: "Forest", "Plains"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
+scenario "not when lands are equal" {
+  battlefield A: "Verge Rangers"
+  library A: "Forest", "Plains"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 end
+}

@@ -1,0 +1,6 @@
+card "Assembly Hall" {
+  oracle_id 8da9f975-519d-455a-80c1-2b468cad79a1
+  cost {5}
+  type Artifact
+  activated {4}, {T}: reveal 1 creature card in hand chosen; search card with same name as that revealed card reveal to hand
+}

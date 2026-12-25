@@ -1,0 +1,15 @@
+scenario "enters with X counters and pays {1} per counter to attack" {
+  battlefield A: 4 "Mountain"
+  hand A: "Phyrexian Marauder"
+  turn 1 A: cast "Phyrexian Marauder" x 2
+  turn 3 A: attack "Phyrexian Marauder"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 2
+}
+scenario "without mana it can't attack" {
+  battlefield A: "Phyrexian Marauder" with 1 +1/+1
+  illegal turn 1 A: attack "Phyrexian Marauder"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

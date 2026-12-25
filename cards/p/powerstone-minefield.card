@@ -1,0 +1,6 @@
+card "Powerstone Minefield" {
+  oracle_id 3a8a67ad-e4ff-4b55-9976-a2f13cc9b41b
+  cost {2}{R}{W}
+  type Enchantment
+  triggered whenever creature attacks or blocks: this deals 2 damage to it
+}

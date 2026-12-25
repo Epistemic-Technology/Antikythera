@@ -1,0 +1,17 @@
+scenario "enters creating X Vampires" {
+  battlefield A: 4 "Plains"
+  hand A: "March of the Canonized"
+  turn 1 A: cast "March of the Canonized" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vampire"
+}
+scenario "devotion seven makes a Vampire Demon at upkeep" {
+  battlefield A: "March of the Canonized", 3 "Savannah Lions", 2 "Black Knight"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Vampire Demon"
+}
+scenario "devotion below seven makes nothing" {
+  battlefield A: "March of the Canonized", 2 "Savannah Lions", "Black Knight"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Vampire Demon"
+}

@@ -1,0 +1,8 @@
+card "Avatar of Will" {
+  oracle_id 13aa88a0-4b47-4012-ba50-002e51e637cf
+  cost {6}{U}{U}
+  type Creature — Avatar
+  pt 5/6
+  this spell costs {6} less first if opponent hand 0 or less
+  keywords flying
+}

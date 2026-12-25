@@ -1,0 +1,10 @@
+scenario "deals 2 to each entering creature" {
+  battlefield A: "Aether Flash", 2 "Forest", 5 "Plains"
+  hand A: "Grizzly Bears", "Serra Angel"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Serra Angel" 2
+}

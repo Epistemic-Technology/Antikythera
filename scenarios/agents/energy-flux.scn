@@ -1,0 +1,18 @@
+scenario "an artifact is sacrificed in upkeep unless its controller pays {2}" {
+  battlefield A: "Energy Flux"
+  battlefield B: "Ornithopter", "Mountain", "Mountain"
+  start turn 2 B
+  turn 2 upkeep B: decline "Ornithopter"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "paying keeps the artifact" {
+  battlefield A: "Energy Flux"
+  battlefield B: "Ornithopter", "Mountain", "Mountain"
+  start turn 2 B
+  turn 2 upkeep B: accept "Ornithopter"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Ornithopter"
+  assert tapped_count "Mountain" 2
+}

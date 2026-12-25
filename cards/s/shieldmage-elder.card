@@ -1,0 +1,8 @@
+card "Shieldmage Elder" {
+  oracle_id 943bbe5b-76cd-478d-a1fe-d4e557df3469
+  cost {5}{W}
+  type Creature — Human Cleric Wizard
+  pt 2/3
+  activated tap 2 untapped Cleric you control: prevent all damage target creature would deal this turn
+  activated tap 2 untapped Wizard you control: prevent all damage target spell would deal this turn
+}

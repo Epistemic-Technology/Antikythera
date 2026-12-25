@@ -1,0 +1,6 @@
+card "Mana Echoes" {
+  oracle_id 369e90e5-a31b-49cc-b594-8a853f244be1
+  cost {2}{R}{R}
+  type Enchantment
+  triggered whenever creature enters: you may add {C} count equal creature you control that shares creature type with it
+}

@@ -1,0 +1,8 @@
+scenario "Favor pumps by the revealed card's mana value" {
+  battlefield A: "Planeswalker's Favor", "Grizzly Bears", 4 "Forest"
+  hand B: "Hill Giant"
+  turn 1 A: activate "Planeswalker's Favor" targeting player B, "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert power "Grizzly Bears" 6
+  assert toughness "Grizzly Bears" 6
+}

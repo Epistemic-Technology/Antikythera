@@ -1,0 +1,6 @@
+card "Occult Epiphany" {
+  oracle_id 6df1c314-b97b-4bbc-8b7e-a07785347a49
+  cost {X}{U}
+  type Instant
+  spell: draw x cards then discard x cards; create count each card types among discarded this way "1/1 white Spirit creature with flying"
+}

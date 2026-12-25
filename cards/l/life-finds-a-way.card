@@ -1,0 +1,6 @@
+card "Life Finds a Way" {
+  oracle_id fa4f22b2-7fe4-4f7f-8afd-32add76d740d
+  cost {2}{G}
+  type Enchantment
+  triggered whenever nontoken creature you control with power 4 or greater enters: populate
+}
