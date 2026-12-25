@@ -12374,6 +12374,12 @@ impl GameState {
                     }
                 }
             }
+            // CR 608.2b: "If part of the effect requires information about
+            // an illegal target, it fails to determine any such
+            // information." One that was legal as the resolution began
+            // still has its controller once the resolution has moved it.
+            Recipient::ControllerOf(i) | Recipient::OwnerOf(i)
+                if ctx.legal.get(i) == Some(&false) => {}
             Recipient::ControllerOf(i) | Recipient::OwnerOf(i) => {
                 // "that player or that permanent's controller" (Chain
                 // Lightning): a player target is that player.
