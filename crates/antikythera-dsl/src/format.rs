@@ -6682,14 +6682,15 @@ impl Fmt {
                 then,
                 wording,
             } => format!(
-                "{} {}spent on {} spell: {}",
+                "{} {}spent {} {} spell: {}",
                 self.line(inner, t),
                 match wording {
                     1 => "when ",
-                    2 => "if ",
+                    2 | 4 => "if ",
                     3 => "if any ",
                     _ => "",
                 },
+                if *wording == 4 { "to cast" } else { "on" },
                 filter(spells),
                 self.line(then, t)
             ),
@@ -9243,6 +9244,7 @@ pub fn colored_amount(generic: u32, colors: antikythera_core::mana::ColorSet) ->
     s
 }
 
+#[allow(clippy::too_many_lines)] // one arm per outcome
 fn outcome(o: &Outcome) -> String {
     match o {
         Outcome::Prevent => "prevent".to_string(),
@@ -9250,6 +9252,27 @@ fn outcome(o: &Outcome) -> String {
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
         Outcome::ProducesColorless => "colorless".to_string(),
+        Outcome::Produces { kinds, one } => format!(
+            "produces {}{}",
+            match antikythera_core::mana::Color::ALL
+                .into_iter()
+                .find(|c| *kinds == 1 << (*c as u8))
+            {
+                Some(c) => format!("{{{}}}", c.letter()),
+                None if *kinds == 1 << 5 => "{C}".to_string(),
+                None => "any color".to_string(),
+            },
+            if *one { " alone" } else { "" }
+        ),
+        Outcome::ProducesByType(to) => {
+            let mut s = "produces".to_string();
+            for (c, m) in antikythera_core::mana::Color::ALL.into_iter().zip(to) {
+                if let Some(m) = m {
+                    let _ = write!(s, " {} {{{}}}", c.basic_land_type(), m.letter());
+                }
+            }
+            s
+        }
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
         Outcome::PreventHalfDownNextTime => "prevent half rounded down next time".to_string(),
@@ -10291,6 +10314,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_mana_ability {
         words.push("with mana ability".to_string());
+    }
+    if f.status.no_mana_ability {
+        words.push("without mana ability".to_string());
     }
     if f.status.has_nonmana_activated {
         words.push("with nonmana ability".to_string());
@@ -14869,6 +14895,9 @@ fn spend_way_words(w: antikythera_core::card::SpendWays, plural: bool) -> Vec<St
             pl("face up", "permanents")
         });
     }
+    if w.has(SpendWays::FREERUNNING) {
+        out.push("freerunning".to_string());
+    }
     if w.has(SpendWays::COST_C) {
         out.push("cost with c".to_string());
     }
@@ -15999,6 +16028,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             off_turn,
             less_colors,
             colored_only,
+            colored_more,
             per_caster,
             per_spell,
             and_abilities,
@@ -16058,7 +16088,11 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 Who::Any if enchanted => " enchanted player casts",
                 Who::Any => "",
             };
-            let more = if *generic > 0 { "more" } else { "less" };
+            let more = if *generic > 0 || *colored_more {
+                "more"
+            } else {
+                "less"
+            };
             let first = if *first { " first" } else { "" };
             let per = match per_spell {
                 Some(antikythera_core::card::PerSpell::SameNameInGraveyard) => {
@@ -17475,6 +17509,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             per,
             pay,
             cond,
+            target,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
             let lead = cond.as_ref().map_or_else(String::new, |c| {
@@ -17505,6 +17540,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 },
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
+                AbilityClass::Cycling => "cycling abilities",
             };
             let who = match activator {
                 Some(RulePlayers::You) => " you activate",
@@ -17521,9 +17557,12 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     " of sources with chosen name".to_string()
                 }
             };
+            let that = target
+                .as_ref()
+                .map_or_else(String::new, |f| format!(" that target {}", filter(f)));
             let _ = writeln!(
                 out,
-                "{indent}{lead}{head}{who}{of} cost {{{by}}} {}{}{}{}",
+                "{indent}{lead}{head}{who}{of}{that} cost {{{by}}} {}{}{}{}",
                 if *more { "more" } else { "less" },
                 per.map_or_else(String::new, |n| format!(" {}", num(n))),
                 if *class == AbilityClass::NonMana {

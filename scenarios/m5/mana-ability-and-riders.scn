@@ -1,0 +1,183 @@
+# Objects with and without mana abilities (CR 605.1a), mana riders, and
+# paying any amount of mana.
+
+scenario "Raggadragga: a creature with a mana ability gets +2/+2 and untaps attacking" {
+  battlefield A: "Raggadragga, Goreguts Boss", "Llanowar Elves", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves", "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert pt "Llanowar Elves" 3 3
+  assert pt "Grizzly Bears" 2 2
+  assert untapped "Llanowar Elves"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Midnight Arsonist: X artifacts without mana abilities" {
+  # Two Vampires: up to two targets, but Sol Ring can't be one.
+  battlefield A: 4 "Mountain", "Vampire Nighthawk"
+  battlefield B: "Rod of Ruin", "Sol Ring"
+  hand A: "Midnight Arsonist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Midnight Arsonist"
+  turn 1 A: trigger "Midnight Arsonist" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Rod of Ruin"
+  assert battlefield B contains "Sol Ring"
+}
+
+scenario "Power Sink: unpaid, the lands are tapped and the mana lost" {
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Forest", "Sol Ring"
+  hand A: "Power Sink"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Power Sink" x 4 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Forest" 3
+  # Not a land.
+  assert untapped "Sol Ring"
+}
+
+scenario "Power Sink: paid, nothing happens" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Forest"
+  hand A: "Power Sink"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Power Sink" x 1 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped_count "Forest" 1
+}
+
+scenario "Errant Minion: the damage less the mana paid" {
+  battlefield A: "Errant Minion" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  start turn 2 B
+  turn 2 upkeep B: choose "1"
+  run_to turn 2 draw
+  assert life B 19
+  assert tapped_count "Forest" 1
+}
+
+scenario "Errant Minion: nothing paid, 2 damage" {
+  battlefield A: "Errant Minion" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  start turn 2 B
+  turn 2 upkeep B: choose "0"
+  run_to turn 2 draw
+  assert life B 18
+}
+
+scenario "Animal Attendant: a non-Human creature gets a counter, a Human doesn't" {
+  battlefield A: "Animal Attendant", "Forest", "Plains"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Animal Attendant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Black Mana Battery: {B} and one more for each counter removed" {
+  battlefield A: "Black Mana Battery" with 2 charge
+  hand A: "Hypnotic Specter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Black Mana Battery" ability 2 x 2
+  turn 1 A: cast "Hypnotic Specter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hypnotic Specter"
+  assert counters "Black Mana Battery" charge 0
+}
+
+scenario "Karolina Dean: her mana casts nothing from the hand" {
+  battlefield A: "Karolina Dean, Runaway"
+  hand A: "Grizzly Bears"
+  graveyard A: "Think Twice"
+  start turn 1 A
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Think Twice"
+}
+
+scenario "The other Mana Batteries: one mana with no counters, one more for each removed" {
+  battlefield A: "Blue Mana Battery" with 1 charge, "Red Mana Battery", "Green Mana Battery" with 1 charge, "White Mana Battery"
+  hand A: "Counsel of the Soratami", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Green Mana Battery" ability 2 x 1
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: activate "Red Mana Battery" ability 2 x 0
+  turn 1 A: cast "Shock" targeting player B
+  # {U}{U} doesn't pay {2}{U}; with {W} it does.
+  turn 1 A: activate "Blue Mana Battery" ability 2 x 1
+  turn 1 A: activate "White Mana Battery" ability 2 x 0
+  turn 1 A: cast "Counsel of the Soratami"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Counsel of the Soratami"
+  assert life B 18
+  assert counters "Blue Mana Battery" charge 0
+}
+
+scenario "Black Mana Battery: {2}, {T} puts a charge counter on it" {
+  battlefield A: "Black Mana Battery", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Black Mana Battery"
+  run_to turn 1 postcombat_main
+  assert counters "Black Mana Battery" charge 1
+}
+
+scenario "Power Leak: the enchantment's controller pays 2 and takes nothing" {
+  battlefield A: "Power Leak" on "Glorious Anthem"
+  battlefield B: "Glorious Anthem", 2 "Forest"
+  start turn 2 B
+  turn 2 upkeep B: choose "2"
+  run_to turn 2 draw
+  assert life B 20
+  assert tapped_count "Forest" 2
+}
+
+scenario "Fili and Kili: Equipment, Dwarf and Saga spells only" {
+  battlefield A: "Fíli and Kíli, Joyous"
+  hand A: "Mind Stone", "Vulshok Morningstar"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mind Stone"
+  turn 1 A: cast "Vulshok Morningstar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vulshok Morningstar"
+}
+
+scenario "Brotherhood Headquarters: a spell that has freerunning, or an Assassin" {
+  battlefield A: 2 "Brotherhood Headquarters"
+  hand A: "Eagle Vision", "Llanowar Elves", "Unsummon"
+  start turn 1 A precombat_main
+  # Neither an Assassin nor a card with freerunning (CR 702.173a).
+  illegal turn 1 A: cast "Llanowar Elves"
+  illegal turn 1 A: cast "Unsummon" targeting "Brotherhood Headquarters"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Brotherhood Headquarters: Eagle Vision has freerunning" {
+  battlefield A: "Brotherhood Headquarters", 4 "Wastes"
+  hand A: "Eagle Vision"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eagle Vision"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Omnath, Locus of the Void: landfall mana stays, colorless, and makes it bigger" {
+  battlefield A: "Omnath, Locus of the Void"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert pt "Omnath, Locus of the Void" 8 8
+}

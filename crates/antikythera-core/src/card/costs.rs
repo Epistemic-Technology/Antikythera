@@ -900,6 +900,10 @@ pub struct CostChange {
     /// the cost has none of that color.
     #[serde(default)]
     pub less_colors: crate::mana::ColorSet,
+    /// "Black spells you cast cost {B} more to cast." (Derelor; CR
+    /// 601.2f): one mana of each of these colors more, besides `generic`.
+    #[serde(default)]
+    pub more_colors: crate::mana::ColorSet,
     /// With `less_colors`: "This effect reduces only the amount of colored
     /// mana you pay." (Morophon, the Boundless): no generic mana where the
     /// cost has none of a color.

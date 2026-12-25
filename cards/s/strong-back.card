@@ -1,0 +1,9 @@
+card "Strong Back" {
+  oracle_id 097992a9-7b88-4c3f-8191-1ff10a4a735d
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  equip abilities you activate that target enchanted creature cost {3} less
+  spells Aura you cast that target enchanted creature cost {3} less
+  static enchanted: +2/+2 count each Aura or Equipment attached to attached
+}
