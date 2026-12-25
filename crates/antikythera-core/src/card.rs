@@ -227,6 +227,24 @@ impl SupertypeSet {
         self.0 & Self::LAND_MANA_LOST != 0
     }
 
+    /// Not a supertype either: every keyword and listed ability the object
+    /// has is a rule an effect made about it ("can't be blocked this
+    /// turn"), so it has no abilities (`Characteristics::has_no_abilities`).
+    const RULES_ONLY: u8 = 1 << 6;
+
+    #[must_use]
+    pub const fn set_rules_only(self, on: bool) -> Self {
+        if on {
+            SupertypeSet(self.0 | Self::RULES_ONLY)
+        } else {
+            SupertypeSet(self.0 & !Self::RULES_ONLY)
+        }
+    }
+
+    pub const fn rules_only(self) -> bool {
+        self.0 & Self::RULES_ONLY != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }

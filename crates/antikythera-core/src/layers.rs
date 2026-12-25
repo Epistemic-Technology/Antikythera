@@ -915,48 +915,58 @@ fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
         return;
     }
     for l in live.iter().filter(|l| l.started && !l.dead) {
-        let stored = match l.origin {
-            Origin::Stored(_) => true,
-            // Its ability must still be there.
-            Origin::Static { source, ability } => {
-                if !work.index.get(&source).is_some_and(|wi| {
-                    !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability)
-                }) {
-                    continue;
-                }
-                false
-            }
-            Origin::Own(_) => continue,
-        };
+        // Its ability must still be there.
+        if let Origin::Static { source, ability } = l.origin
+            && !work.index.get(&source).is_some_and(|wi| {
+                !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability)
+            })
+        {
+            continue;
+        }
         for part in &l.parts {
-            let rule = match part {
-                Modification::AddKeywords(ks) => {
-                    let ks = ks.intersection(KeywordSet::STATEMENTS);
-                    if ks.is_empty() {
-                        continue;
-                    }
-                    Modification::AddKeywords(ks)
-                }
-                Modification::AddAbility(a)
-                    if match work.state.pool.ability(*a) {
-                        AbilityDef::BlockRule(_) => true,
-                        // "Enchanted creature ... can only attack alone"
-                        // (Errantry); a resolved effect gives one only as
-                        // an ability (Veiled Serpent).
-                        AbilityDef::AttackUnless { .. } => !stored,
-                        _ => false,
-                    } =>
-                {
-                    part.clone()
-                }
-                _ => continue,
+            let Some(rule) = rule_in(work.state, l.origin, part) else {
+                continue;
             };
             for id in l.affected.iter().flatten().filter(|id| lost.contains(id)) {
                 if let Some(&wi) = work.index.get(id) {
-                    apply_to(&mut work.chars[wi], &rule, work.state, *id);
+                    apply_rule(&mut work.chars[wi], &rule, work.state, *id);
                 }
             }
         }
+    }
+}
+
+/// The part of `part`, of an effect from `origin`, that is a rule about
+/// the objects it applies to and no ability of theirs (`restore_rules`).
+fn rule_in(state: &GameState, origin: Origin, part: &Modification) -> Option<Modification> {
+    if matches!(origin, Origin::Own(_)) {
+        return None;
+    }
+    match part {
+        Modification::AddKeywords(ks) => {
+            let ks = ks.intersection(KeywordSet::STATEMENTS);
+            (!ks.is_empty()).then_some(Modification::AddKeywords(ks))
+        }
+        Modification::AddAbility(a) => match state.pool.ability(*a) {
+            AbilityDef::BlockRule(_) => true,
+            // "Enchanted creature ... can only attack alone" (Errantry); a
+            // resolved effect gives one only as an ability (Veiled
+            // Serpent).
+            AbilityDef::AttackUnless { .. } => !matches!(origin, Origin::Stored(_)),
+            _ => false,
+        }
+        .then(|| part.clone()),
+        _ => None,
+    }
+}
+
+/// Applies a rule about the object: one with no abilities still has none
+/// (`Characteristics::has_no_abilities`).
+fn apply_rule(c: &mut Characteristics, rule: &Modification, state: &GameState, id: ObjId) {
+    let none = c.has_no_abilities();
+    apply_to(c, rule, state, id);
+    if none {
+        c.supertypes = c.supertypes.set_rules_only(true);
     }
 }
 
@@ -1187,6 +1197,16 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     && sa.parts.iter().any(|p| p.layer() == Layer::L6Ability)
                 {
                     granted_static = true;
+                }
+                if layer == Layer::L6Ability
+                    && rule_in(work.state, l.origin, &part).as_ref() == Some(&part)
+                {
+                    for t in &targets {
+                        if let Some(&wi) = work.index.get(t) {
+                            apply_rule(&mut work.chars[wi], &part, work.state, *t);
+                        }
+                    }
+                    continue;
                 }
                 for t in &targets {
                     if let Some(&wi) = work.index.get(t) {
@@ -3489,8 +3509,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                 }
             }
             c.keywords = c.keywords.union(*k);
+            if !KeywordSet::of([crate::card::Keyword::DoesntUntap]).contains_all(*k) {
+                c.supertypes = c.supertypes.set_rules_only(false);
+            }
         }
         Modification::AddAbility(a) => {
+            c.supertypes = c.supertypes.set_rules_only(false);
             if granted_twice(state, *a) || !c.abilities.contains(a) {
                 c.abilities.push(*a);
             }

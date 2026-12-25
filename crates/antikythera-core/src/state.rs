@@ -1266,13 +1266,19 @@ impl Characteristics {
     /// untap during its controller's untap step" given by an Aura
     /// (Dehydration) is the Aura's effect, not an ability of the creature;
     /// no creature prints it as its only ability, so it is never one here.
+    /// Nor is any other rule an effect makes about it, "target creature
+    /// can't be blocked this turn" (the Petroglyphs' ruling).
     pub fn has_no_abilities(&self) -> bool {
+        (self.supertypes.rules_only() || self.lists_no_abilities())
+            // CR 305.6: a basic land type's mana ability is one.
+            && self.land_mana().next().is_none()
+    }
+
+    fn lists_no_abilities(&self) -> bool {
         self.keywords
             .difference(crate::card::KeywordSet::of([Keyword::DoesntUntap]))
             .is_empty()
             && self.abilities.is_empty()
-            // CR 305.6: a basic land type's mana ability is one.
-            && self.land_mana().next().is_none()
     }
 
     /// The colors of mana its basic land types let it tap for (CR 305.6),
