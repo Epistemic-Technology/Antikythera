@@ -252,9 +252,9 @@ pub struct GameObject {
     /// The players (bit `i` for player `i`) who have seen this card while
     /// it is in a hidden zone: it was revealed from a hand ("Target player
     /// reveals their hand", CR 701.20) or revealed as it was put there
-    /// ("reveal that card, put it into your hand"). A zone change makes a
-    /// new object (CR 400.7) that nobody has seen, so the knowledge lasts
-    /// until the card moves; `determinize` keeps a card the viewer has
+    /// ("reveal that card, put it into your hand"), or it came from a
+    /// public zone (`GameState::seen_moving`). A zone change makes a new
+    /// object (CR 400.7), so the knowledge lasts until the card moves; `determinize` keeps a card the viewer has
     /// seen where it is.
     pub revealed: u8,
     /// "Create an X/X ... token, where X is ...": the token's base power
@@ -1950,6 +1950,10 @@ pub struct GameState {
     /// While an ability resolves: how many times its source's ability has
     /// resolved this turn, counting this time (0 otherwise).
     pub resolution_number: u8,
+    /// The resolving spell or ability that last put a card from a public
+    /// zone on top of a library, and whose library: another card it puts
+    /// there is in an order only that library's owner knows (CR 401.4).
+    pub put_on_top: Option<(ObjId, PlayerId)>,
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,

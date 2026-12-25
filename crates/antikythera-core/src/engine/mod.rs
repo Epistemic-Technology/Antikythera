@@ -668,6 +668,7 @@ impl GameState {
             copy_counters: Vec::new(),
             trigger_again_links: Vec::new(),
             resolution_number: 0,
+            put_on_top: None,
             limited_this_turn: Vec::new(),
             limited_granted_this_turn: Vec::new(),
             doing_once: None,

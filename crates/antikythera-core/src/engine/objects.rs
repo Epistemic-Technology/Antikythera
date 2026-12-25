@@ -690,6 +690,44 @@ impl GameState {
         })
     }
 
+    /// Who knows a card in the hidden zone `to` as it gets there
+    /// (`GameObject::revealed`): every player, from a public zone, where
+    /// they all saw which card it was (CR 400.2; a face-down permanent or
+    /// spell is revealed as it leaves, CR 708.9), into a hand or onto the
+    /// top of a library. Of several one resolution puts on top, their
+    /// owner doesn't reveal the order (CR 401.4), so only the owner knows
+    /// each one's place. On the bottom, where most effects put cards in a
+    /// random order, nobody is taken to know.
+    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
+        let public = match old.zone {
+            Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
+            Zone::Exile => !old.exiled_face_down(),
+            _ => false,
+        };
+        if !public || old.kind != crate::state::ObjKind::Card {
+            return 0;
+        }
+        if to == Zone::Hand {
+            return u8::MAX;
+        }
+        if !to_top {
+            return 0;
+        }
+        let owner = 1u8 << old.owner.index().min(7);
+        let now = self
+            .this_way
+            .as_ref()
+            .and_then(|w| w.resolving)
+            .map(|r| (r, old.owner));
+        if std::mem::replace(&mut self.put_on_top, now) == now && now.is_some() {
+            if let Some(&top) = self.player(old.owner).library.last() {
+                self.objects[top].revealed &= owner;
+            }
+            return owner;
+        }
+        u8::MAX
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -978,6 +1016,11 @@ impl GameState {
         if prepared {
             self.prepared_ever += 1;
         }
+        let revealed = if matches!(to, Zone::Hand | Zone::Library) {
+            self.seen_moving(&old, to, to_top)
+        } else {
+            0
+        };
         let new = self.objects.insert(GameObject {
             def,
             card: old.card,
@@ -1099,7 +1142,7 @@ impl GameState {
                 None
             },
             ability: None,
-            revealed: 0,
+            revealed,
             // Copiable values, kept onto the battlefield like `except`.
             sized: if to == Zone::Battlefield {
                 old.sized
