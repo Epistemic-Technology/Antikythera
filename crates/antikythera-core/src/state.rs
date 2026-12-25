@@ -30,7 +30,9 @@ mod pending;
 pub use pending::{DamageAssignment, Flow, MidDecision};
 
 mod player;
-pub use player::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, LossReason, PlayerState};
+pub use player::{
+    FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, HandSizeEffect, LossReason, PlayerState,
+};
 
 mod verify;
 pub use verify::{set_verify_cache, verify_cache};

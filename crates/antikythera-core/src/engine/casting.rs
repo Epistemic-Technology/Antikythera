@@ -15193,7 +15193,10 @@ impl GameState {
                     .get(src)
                     .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
                 {
-                    self.player_mut(p).no_max_hand_while.push(src);
+                    let at = self.tick();
+                    self.player_mut(p)
+                        .hand_size_effects
+                        .push((at, crate::state::HandSizeEffect::NoneWhile(src)));
                 }
             }
             Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
