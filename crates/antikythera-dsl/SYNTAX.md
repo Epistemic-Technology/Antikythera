@@ -10244,3 +10244,9 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure each may exile hand and draw energy paid` | "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn" | Wheel of Potential, after `you may pay any energy`. |
 | `procedure exile until nonland suspended` | "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend" | Kang Prime. |
 | `procedure reveal until three suspended` | "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order" | Sibylline Soothsayer. |
+
+### Phrases printed in other words: `wording` (g13)
+
+| DSL | Meaning |
+|---|---|
+| `wording <words>` | A header line: one phrase of this card's text is printed in other words of the same meaning, a row of the table `ROWS` in `wording.rs` (`wording the token`, `wording sacrifices one`, `wording that player pays`). Rows apply in the order written, each to the whole text of its block. One whose phrase isn't in the text prints `[unused wording: ...]`, so the card fails the gate. Wording only: write the effects first in forms that mean what the card says, and add a row only for the noun or order that is left. A difference in meaning (another player, "target", "may", when a number is counted) needs a form, not a row. |

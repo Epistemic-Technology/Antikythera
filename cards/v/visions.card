@@ -1,0 +1,7 @@
+card "Visions" {
+  oracle_id 448fa4e3-7269-446b-8089-675bc1bff5f9
+  cost {W}
+  type Sorcery
+  wording then shuffle that library
+  spell: look at top 5 of target player only; you may have that player shuffle
+}

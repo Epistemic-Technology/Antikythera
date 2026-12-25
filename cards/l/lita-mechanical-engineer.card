@@ -1,0 +1,11 @@
+card "Lita, Mechanical Engineer" {
+  oracle_id 715cb547-726f-4bc8-ad46-297d4dccb881
+  cost {2}{W}
+  type Legendary Artifact Creature — Artificer
+  pt 3/3
+  wording named Zeppelin
+  wording untap each other
+  keywords vigilance
+  triggered at beginning of your end step: untap each other artifact creature you control
+  activated {3}{W}, {T}: create 1 "5/5 colorless Vehicle artifact named Zeppelin"
+}

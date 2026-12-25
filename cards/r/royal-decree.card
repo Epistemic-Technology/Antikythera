@@ -1,0 +1,9 @@
+card "Royal Decree" {
+  oracle_id fca14cbd-5ffc-441f-bccb-7ec22b03acbb
+  cost {2}{W}{W}
+  type Enchantment
+  wording four kinds of permanent
+  wording damage to that permanent's controller
+  cumulative upkeep {W}
+  triggered whenever Swamp or Mountain or black permanent or red permanent becomes tapped: deal 1 damage to its controller
+}

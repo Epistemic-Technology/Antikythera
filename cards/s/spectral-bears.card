@@ -1,0 +1,7 @@
+card "Spectral Bears" {
+  oracle_id 539899f3-f3f2-4f7a-a6f6-e80d4a39f753
+  cost {1}{G}
+  type Creature — Bear Spirit
+  pt 3/3
+  triggered whenever this attacks if defending player controls no black nontoken permanent: it doesn't untap next untap step
+}

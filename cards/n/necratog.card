@@ -1,0 +1,8 @@
+card "Necratog" {
+  oracle_id 9f820f1e-3cd1-4a3e-8d00-194c8a80b296
+  cost {1}{B}{B}
+  type Creature — Atog
+  pt 1/2
+  wording small this creature
+  activated exile top creature card from graveyard: this gets +2/+2 until end of turn
+}

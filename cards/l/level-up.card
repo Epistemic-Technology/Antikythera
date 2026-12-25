@@ -1,0 +1,9 @@
+card "Level Up" {
+  oracle_id 88cd43ce-b168-45a4-8d29-6cac5ab42857
+  cost {1}{G}
+  type Enchantment — Aura
+  wording if it has power
+  enchant creature
+  triggered when this enters: put 1 +1/+1 counter on enchanted creature
+  static enchanted: has ability { triggered whenever this attacks: double the number of +1/+1 counters on this; then draw 1 card if this is with power 10 or greater }
+}

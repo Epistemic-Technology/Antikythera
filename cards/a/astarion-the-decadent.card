@@ -1,0 +1,12 @@
+card "Astarion, the Decadent" {
+  oracle_id 03048844-32bb-45a2-a754-73f75eaa4566
+  cost {4}{W}{B}
+  type Legendary Creature — Vampire Elf Rogue
+  pt 4/4
+  wording amount of life they lost
+  keywords deathtouch, lifelink
+  triggered at beginning of your end step: choose one {
+    mode "Feed": target opponent loses count equal life that player lost this turn life
+    mode "Friends": you gain count equal life you gained this turn life
+  }
+}

@@ -1,0 +1,8 @@
+card "Zhang Liao, Hero of Hefei" {
+  oracle_id 244541f6-cbfc-4e89-9156-64e412f745a7
+  cost {4}{B}{B}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  wording that opponent
+  triggered whenever this deals damage to an opponent: that player discards 1 card
+}

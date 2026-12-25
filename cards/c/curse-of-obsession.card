@@ -1,0 +1,8 @@
+card "Curse of Obsession" {
+  oracle_id ca4b4bf2-ed34-444c-9088-dd1ea488ec4e
+  cost {4}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered at beginning of enchanted controller's draw step: that player draws 2 cards
+  triggered at beginning of enchanted controller's end step: that player discards hand
+}

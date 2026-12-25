@@ -1,0 +1,9 @@
+card "Mtenda Lion" {
+  oracle_id af029853-cfb0-403b-af51-141ba02ae2e4
+  cost {G}
+  type Creature — Cat
+  pt 2/1
+  wording if that player does
+  wording would be dealt by this creature
+  triggered whenever this attacks: defending player may pay {U}; if they do, prevent all combat damage this would deal this turn
+}
