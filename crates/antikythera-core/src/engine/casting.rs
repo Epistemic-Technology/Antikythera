@@ -6884,7 +6884,8 @@ impl GameState {
                     continue;
                 }
                 // CR 107.6: {Q} untaps a tapped source.
-                if ab.cost.untap && (!o.tapped || sick) {
+                // One that can't become untapped can't pay it (CR 118.3).
+                if ab.cost.untap && (!o.tapped || sick || c.has(Keyword::CantBecomeUntapped)) {
                     continue;
                 }
                 let mut req = self.activation_mana(id, ab, p);
@@ -7068,8 +7069,9 @@ impl GameState {
                         // "{Q}, Untap two tapped blue creatures you
                         // control" (Crackleburr): the source, untapped by
                         // {Q}, isn't one of them.
-                        if ab.cost.untap && ab.cost.chosen == crate::card::ChosenCost::Untap {
-                            c.retain(|cand| *cand != id);
+                        if ab.cost.chosen == crate::card::ChosenCost::Untap {
+                            c.retain(|cand| !(ab.cost.untap && *cand == id));
+                            self.retain_untappable(&mut c);
                         }
                         // "Unattach this Equipment": only while attached
                         // (CR 118.3).

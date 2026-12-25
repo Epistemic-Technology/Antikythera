@@ -1940,6 +1940,15 @@ impl GameState {
             .collect()
     }
 
+    /// Leaves out of `cands`, for a cost that untaps them, what can't
+    /// become untapped (CR 118.3).
+    pub(in crate::engine) fn retain_untappable(&self, cands: &mut Vec<ObjId>) {
+        cands.retain(|c| {
+            self.characteristics(*c)
+                .is_some_and(|c| !c.has(Keyword::CantBecomeUntapped))
+        });
+    }
+
     /// Strive: whether `spell` could still be paid for with one more
     /// target.
     pub(in crate::engine) fn strive_payable(&self, spell: ObjId) -> bool {
@@ -3294,7 +3303,10 @@ impl GameState {
                         }
                         picks
                     } else if cost.count > 1 {
-                        let cands = self.sacrifice_candidates(p, f, this);
+                        let mut cands = self.sacrifice_candidates(p, f, this);
+                        if cost.chosen == crate::card::ChosenCost::Untap {
+                            self.retain_untappable(&mut cands);
+                        }
                         self.choose_cost_picks(
                             p,
                             cands,
