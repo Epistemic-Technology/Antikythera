@@ -1,0 +1,41 @@
+# "Put the rest on the bottom of your library in any order", and CR 401.4:
+# cards put on the bottom of a library at once lie in the order their owner
+# chooses.
+
+scenario "Collected Company: the player orders the cards put on the bottom" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Swamp", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  turn 1 A: choose "Shock"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "Terminus: the owner chooses the order on the bottom" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", 4 "Mountain"
+  hand A: "Terminus"
+  library B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminus"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert hand B contains "Swamp"
+  assert hand B contains "Grizzly Bears"
+  assert hand B lacks "Hill Giant"
+}
+
+scenario "Hallowed Burial: the other order" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Hallowed Burial"
+  library B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hallowed Burial"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B lacks "Grizzly Bears"
+}

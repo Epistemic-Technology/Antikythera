@@ -5326,6 +5326,14 @@ pub enum LibraryPlace {
     BeneathTop(Num),
 }
 
+impl LibraryPlace {
+    /// Whether several objects put there at once lie in the order their
+    /// owner chooses (CR 401.4).
+    pub const fn keeps_order(self) -> bool {
+        matches!(self, LibraryPlace::Top | LibraryPlace::Bottom)
+    }
+}
+
 /// A card's physical layout (CR 709 split, 712 double-faced, 715
 /// adventurer, 722 preparation). `ModalDfc`'s face is its back face (CR
 /// 712.3), which may be cast or played instead of the front (CR 712.11b,
@@ -6732,6 +6740,23 @@ pub enum PlayerTest {
     /// ties included (`Effect::GiveControl` then has its controller choose
     /// one of them).
     LowestLife,
+}
+
+impl Recipient {
+    /// Whether it names objects of which there may be more than one, given
+    /// as a group or as several targets.
+    pub const fn may_be_several(self) -> bool {
+        matches!(
+            self,
+            Recipient::Targets(..)
+                | Recipient::TargetsWhere(..)
+                | Recipient::Group(_)
+                | Recipient::GroupExceptTarget(..)
+                | Recipient::EachCreature
+                | Recipient::EachCreatureYouControl
+                | Recipient::EachPermanentYouControl
+        )
+    }
 }
 
 /// Who or what an effect acts on.

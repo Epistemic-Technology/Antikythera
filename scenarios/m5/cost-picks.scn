@@ -144,7 +144,8 @@ scenario "disappearing act: with only two Islands, the Treasure can't be both th
   hand B: "Shock"
   start turn 1 B precombat_main
   turn 1 B: cast "Shock" targeting player A
-  turn 1 A: cast "Disappearing Act" sacrificing "Treasure" targeting "Shock" in response to "Shock"
+  # CR 601.2g-h: not offered as the cost.
+  illegal turn 1 A: cast "Disappearing Act" sacrificing "Treasure" targeting "Shock" in response to "Shock"
   run_to turn 1 begin_combat
   assert life A 18
   assert hand A contains "Disappearing Act"

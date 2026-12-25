@@ -29,7 +29,7 @@ use crate::mana::{Color, ManaPool, ManaRequirement};
 use crate::mana::{ColorSet, Mana};
 use crate::state::{Chosen, GameState};
 
-use super::casting::{EffectCtx, Sources};
+use super::casting::{Barred, EffectCtx, Sources, leaves_as_cost};
 
 /// The kinds of mana a unit may be, as bits: one per color in `Color`
 /// order, then colorless.
@@ -264,10 +264,12 @@ impl GameState {
             || self.hand_mana_cards > 0
     }
 
-    /// The activated mana abilities of `p`'s permanents (other than
-    /// `exclude`, the source of an ability being paid for) that payment
-    /// may activate now.
-    pub(super) fn ability_mana(&self, p: PlayerId, exclude: Option<ObjId>) -> Vec<AbilityMana> {
+    /// The activated mana abilities of `p`'s permanents that payment may
+    /// activate now (`Barred`: not those of the source of an ability being
+    /// paid for, nor those by which a permanent given up for the cost would
+    /// leave).
+    pub(super) fn ability_mana(&self, p: PlayerId, barred: Barred<'_>) -> Vec<AbilityMana> {
+        let exclude = barred.source;
         let grants = self.grants_exist();
         let mut out = Vec::new();
         for id in self.permanents_of(p) {
@@ -295,6 +297,9 @@ impl GameState {
                     continue;
                 };
                 if ab.cost.tap && (o.tapped || sick) || ab.cost.untap || ab.from_hand {
+                    continue;
+                }
+                if barred.leaving.contains(&id) && leaves_as_cost(ab) {
                     continue;
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
@@ -1456,7 +1461,7 @@ impl GameState {
         Some(())
     }
     /// A payment of `req` from `sources`, `pool`, and `p`'s activated mana
-    /// abilities (all but `exclude`'s); see the module comment. `None`
+    /// abilities (but for `barred`'s); see the module comment. `None`
     /// when there are no such abilities, so that it never disagrees with
     /// the plain plan on boards without them.
     #[cold]
@@ -1468,9 +1473,9 @@ impl GameState {
         pool: &ManaPool,
         req: &ManaRequirement,
         life: i32,
-        exclude: Option<ObjId>,
+        barred: Barred<'_>,
     ) -> Option<AbilityPlan> {
-        self.ability_plan_tapping(p, sources, pool, req, life, exclude, &[])
+        self.ability_plan_tapping(p, sources, pool, req, life, barred, &[])
     }
 
     /// `ability_plan` once the permanents `gone` are tapped for a cost
@@ -1484,7 +1489,7 @@ impl GameState {
         pool: &ManaPool,
         req: &ManaRequirement,
         life: i32,
-        exclude: Option<ObjId>,
+        barred: Barred<'_>,
         gone: &[ObjId],
     ) -> Option<AbilityPlan> {
         // `{S}` (CR 107.4h) is paid only by tapping snow sources, in the
@@ -1492,7 +1497,7 @@ impl GameState {
         if req.snow > 0 {
             return None;
         }
-        let mut abilities = self.ability_mana(p, exclude);
+        let mut abilities = self.ability_mana(p, barred);
         if !gone.is_empty() {
             abilities.retain(|a| !(a.tap && gone.contains(&a.id)));
         }
@@ -2001,8 +2006,7 @@ fn matching(
                 some_mana(if k & n != 0 { k & n } else { n })
             }
             None => match u.from {
-                From::Plain(i) if plain[i].first == Mana::Any => Mana::Colorless,
-                From::Plain(i) => plain[i].first,
+                From::Plain(i) => super::casting::generic_mana(plain[i].first),
                 _ => some_mana(u.kinds),
             },
         }
