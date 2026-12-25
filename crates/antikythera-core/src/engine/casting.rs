@@ -4196,6 +4196,17 @@ impl GameState {
                 let life = self.eval_num(*n, ctx);
                 self.payable_life(ctx.controller) >= i32::try_from(life).unwrap_or(i32::MAX)
             }
+            Effect::Pay { mana, life, .. } => {
+                let p = ctx.controller;
+                (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
+                    && self.can_pay(p, &mana.requirements(0))
+            }
+            // CR 701.17b: nobody can choose to mill more cards than their
+            // library has.
+            Effect::Mill {
+                who: crate::card::Recipient::You,
+                count,
+            } => self.player(ctx.controller).library.len() >= self.eval_num(*count, ctx) as usize,
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
