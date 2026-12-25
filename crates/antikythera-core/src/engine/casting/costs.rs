@@ -8,7 +8,7 @@ use super::{EffectCtx, grants};
 use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
-use crate::state::{AltCast, GameState, Target, Zone};
+use crate::state::{AltCast, Characteristics, GameState, Target, Zone};
 use smallvec::SmallVec;
 
 /// {3}: what a face-down spell costs (CR 702.37c).
@@ -156,6 +156,30 @@ impl GameState {
         st.objects[spell].cast.set_cast_from(from);
         st.cbump();
         (st, spell)
+    }
+
+    /// The power and toughness the characteristic-defining ability of
+    /// `def` gives the spell `id` that `p` casts (CR 604.3), counted with
+    /// the card on the stack (CR 601.2a, f): Maro isn't in the hand it
+    /// counts, and "you" is the caster.
+    #[cold]
+    #[inline(never)]
+    fn spell_cda_pt(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> Option<(i16, i16)> {
+        let c = if self.objects.get(id)?.zone == Zone::Stack {
+            self.characteristics(id)?
+        } else {
+            let (mut st, spell) = self.once_cast(id, p);
+            // Cast as one of its faces, it is that face.
+            st.objects[spell].def = def.printed.as_ref()?.def;
+            st.cbump();
+            st.characteristics(spell)?
+        };
+        Some((c.power, c.toughness))
     }
 
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
@@ -848,6 +872,22 @@ impl GameState {
             self.add_zone_types_for(p, &mut c);
             typed = c;
             &typed
+        } else {
+            chars
+        };
+        // "Creature spells you cast with power 4 or greater cost {2} less"
+        // (Goreclaw) of a spell whose power is defined by an ability.
+        let defined;
+        let chars = if def.has_cda()
+            && cc.spells.reads_pt()
+            && let Some((power, toughness)) = self.spell_cda_pt(p, def, id)
+        {
+            defined = Characteristics {
+                power,
+                toughness,
+                ..*chars
+            };
+            &defined
         } else {
             chars
         };

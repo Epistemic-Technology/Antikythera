@@ -3820,6 +3820,20 @@ impl ObjFilter {
         )
     }
 
+    /// Whether the filter, or an alternative, looks at power or toughness,
+    /// which a characteristic-defining ability may set (CR 604.3).
+    pub fn reads_pt(&self) -> bool {
+        let s = &self.status;
+        self.power.is_some()
+            || self.toughness.is_some()
+            || s.toughness_over_power
+            || s.pt_equal.is_some()
+            || s.pt_total.is_some()
+            || s.stat_span.is_some()
+            || s.bound.is_some_and(|b| b.stat != Stat::ManaValue)
+            || self.or.as_ref().is_some_and(|a| a.reads_pt())
+    }
+
     /// Whether the filter has conditions on game state beyond
     /// characteristics (see `GameState::status_ok`) or the mana value.
     pub const fn needs_state(&self) -> bool {
