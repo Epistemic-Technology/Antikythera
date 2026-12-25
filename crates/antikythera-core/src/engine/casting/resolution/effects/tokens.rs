@@ -431,6 +431,13 @@ impl GameState {
             // CR 608.2h: a target that left uses its last known
             // information (Vesuvan Duplimancy).
             Recipient::TriggerSpellTarget => ctx.trigger_other,
+            // "Whenever you discard a creature card, ... a copy of that
+            // card" (Hashaton, Scarab's Fist) with the card gone from the
+            // graveyard, or from exile for its madness.
+            Recipient::TriggeringCard => ctx
+                .trigger_obj
+                .and_then(|o| self.lki.get(&o)?.moved_to)
+                .filter(|id| !self.objects.contains_key(*id)),
             // The Aura and what it enchanted left at once: what it was on
             // as it last existed. An Aura that went to the graveyard
             // because its host had left was on nothing (Followed
@@ -471,6 +478,8 @@ impl GameState {
                 // it last was on the stack (CR 608.2h).
                 .filter(|l| {
                     l.object.zone == Zone::Battlefield
+                        || (*of == Recipient::TriggeringCard
+                            && matches!(l.object.zone, Zone::Graveyard | Zone::Exile))
                         || (l.object.zone == Zone::Stack
                             && matches!(l.object.kind, ObjKind::Card | ObjKind::Token))
                 })

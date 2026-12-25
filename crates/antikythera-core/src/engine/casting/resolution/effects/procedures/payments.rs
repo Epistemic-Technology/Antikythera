@@ -7,7 +7,6 @@ use crate::card::{
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::engine::replace::Enter;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet, Mana, ManaSymbol};
 use crate::state::{AltCast, GameState, Target, Zone};
@@ -356,20 +355,8 @@ impl GameState {
                         .permanents_of(me)
                         .filter(|id| self.characteristics(*id).is_some_and(|k| k.is_land()))
                         .count();
-                    let x = self.pool.get(self.objects[c].def).mana_cost.has_x();
-                    self.put_onto_battlefield_with(
-                        c,
-                        me,
-                        Enter {
-                            counters: (x && lands > 0).then(|| {
-                                (
-                                    CounterKind::PlusOnePlusOne,
-                                    u32::try_from(lands).unwrap_or(u32::MAX),
-                                )
-                            }),
-                            ..Enter::default()
-                        },
-                    );
+                    let n = u32::try_from(lands).unwrap_or(u32::MAX);
+                    self.put_onto_battlefield_if_x(c, me, CounterKind::PlusOnePlusOne, n);
                 }
             }
             P::CounterDiscardSpliced => {

@@ -334,3 +334,18 @@ scenario "Mechtitan Core: the exiled cards come back when Mechtitan leaves" {
   assert exile A contains "Mechtitan Core"
   assert exile A count 1
 }
+
+# CR 707.10a: the exiled copy of a spell ceases to exist.
+scenario "Nivmagus Elemental: a copy and then the spell itself" {
+  battlefield A: "Nivmagus Elemental", 2 "Island", "Mountain"
+  hand A: "Shock", "Twincast"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock" in response to "Shock"
+  turn 1 A: wait one
+  turn 1 A: activate "Nivmagus Elemental"
+  turn 1 A: activate "Nivmagus Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Nivmagus Elemental" +1/+1 4
+  assert exile A count 1
+}

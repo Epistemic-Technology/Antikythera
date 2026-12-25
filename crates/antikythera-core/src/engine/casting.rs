@@ -10413,8 +10413,7 @@ impl GameState {
             } else if obj.cast.adventure() {
                 self.finish_adventure(spell);
             } else if obj.cast.bought_back() && !obj.cast.flashback() {
-                // CR 702.27a: to its owner's hand as it resolves.
-                self.move_object(spell, Zone::Hand, false);
+                self.buy_back(spell);
             } else if let Some(kind) = self
                 .exile_on_resolve
                 .iter()
@@ -13264,6 +13263,20 @@ impl GameState {
     /// Equipment that is a creature doesn't equip (CR 301.5c); an object
     /// can't be attached to itself. Otherwise, or if it is already attached
     /// to `host`, nothing happens (CR 701.3b, 701.3c).
+    /// Whether the Equipment `obj` could be attached to `host` (CR 301.5c,
+    /// 701.3b).
+    fn equipment_could_attach(&self, obj: ObjId, host: ObjId) -> bool {
+        // CR 702.151b: an Equipment with reconfigure attaches, and stops
+        // being a creature while attached.
+        (self.characteristics(obj).is_some_and(|c| !c.is_creature())
+            || self.pool.get(self.objects[obj].def).reconfigure)
+            && (self.is_legal_attachment(TargetSpec::Creature, host)
+                || self.equips_planeswalker(obj, host))
+            && self.can_be_equipped(host)
+            && self.attach_only_ok(obj, host)
+            && !self.protected_attachment(obj, host)
+    }
+
     /// "Equip planeswalker {1}" (Luxior, Giada's Gift): its ruling, "Attach
     /// this permanent to target planeswalker you control as though that
     /// planeswalker were a creature." Whether `host` is a planeswalker and
@@ -13387,14 +13400,7 @@ impl GameState {
             let spec = self.pool.get(def).enchant().unwrap_or(TargetSpec::Creature);
             self.could_enchant(obj, spec, host, self.objects[obj].controller)
         } else if c.has_subtype(crate::card::Subtype::EQUIPMENT) {
-            // CR 702.151b: an Equipment with reconfigure attaches, and
-            // stops being a creature while attached.
-            (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
-                && (self.is_legal_attachment(TargetSpec::Creature, host)
-                    || self.equips_planeswalker(obj, host))
-                && self.can_be_equipped(host)
-                && self.attach_only_ok(obj, host)
-                && !self.protected_attachment(obj, host)
+            self.equipment_could_attach(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
             // CR 301.6: a Fortification attaches only to a land.
             !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())

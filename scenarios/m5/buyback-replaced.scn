@@ -1,0 +1,51 @@
+# CR 616.1: a spell bought back would go to the hand instead of the graveyard
+# (CR 702.27a); with another effect replacing the same move its controller
+# chooses which applies.
+
+# Its ruling.
+scenario "Magus of the Will: exile chosen over buyback" {
+  battlefield A: "Magus of the Will", 8 "Swamp"
+  graveyard A: "Hill Giant", "Corpse Dance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Will"
+  turn 1 A: wait
+  turn 1 A: cast "Corpse Dance" from graveyard kicked
+  turn 1 A: apply "Magus of the Will"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Corpse Dance"
+}
+
+scenario "Magus of the Will: buyback, the first option, is still there" {
+  battlefield A: "Magus of the Will", 8 "Swamp"
+  graveyard A: "Hill Giant", "Corpse Dance"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Will"
+  turn 1 A: wait
+  turn 1 A: cast "Corpse Dance" from graveyard kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Corpse Dance"
+}
+
+scenario "Rest in Peace: exile chosen over buyback" {
+  battlefield A: 6 "Island", "Rest in Peace"
+  battlefield B: "Grizzly Bears"
+  hand A: "Capsize"
+  turn 1 A: cast "Capsize" kicked targeting "Grizzly Bears"
+  turn 1 A: apply "Rest in Peace"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Capsize"
+  assert hand B contains "Grizzly Bears"
+}
+
+# CR 702.27a: only as it resolves. Countered, it goes to the graveyard.
+scenario "buyback: a countered spell doesn't come back" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand A: "Capsize"
+  hand B: "Counterspell"
+  turn 1 A: cast "Capsize" kicked targeting "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Capsize" in response to "Capsize"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Capsize"
+  assert battlefield B contains "Grizzly Bears"
+}
