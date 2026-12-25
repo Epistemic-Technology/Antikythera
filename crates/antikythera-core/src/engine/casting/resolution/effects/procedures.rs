@@ -736,7 +736,7 @@ impl GameState {
                     };
                     let left: Vec<ObjId> =
                         top.iter().copied().filter(|c| !taken.contains(c)).collect();
-                    taken.extend(self.pick_one(me, &left, true, |c| c.subtypes.contains(&s)));
+                    taken.extend(self.pick_one(me, &left, true, |c| c.has_subtype(s)));
                 }
                 self.reveal_into_hand(taken);
                 self.bottom_at_random(&top);
@@ -746,9 +746,7 @@ impl GameState {
                 let land = self.pick_one(me, &top, true, Characteristics::is_land);
                 let elf = self.pool.subtype_lookup("Elf");
                 let left: Vec<ObjId> = top.iter().copied().filter(|c| Some(*c) != land).collect();
-                let elf = self.pick_one(me, &left, true, |c| {
-                    elf.is_some_and(|e| c.subtypes.contains(&e))
-                });
+                let elf = self.pick_one(me, &left, true, |c| elf.is_some_and(|e| c.has_subtype(e)));
                 self.enter_all(land.into_iter().map(|c| (c, me)).collect(), true);
                 if let Some(c) = elf {
                     self.put_in_hand(c);
@@ -1259,7 +1257,7 @@ impl GameState {
             }
             P::ReturnAllZombieCards => {
                 if let Some(z) = self.pool.subtype_lookup("Zombie") {
-                    let cards = self.graveyard_cards(|c| c.subtypes.contains(&z));
+                    let cards = self.graveyard_cards(|c| c.has_subtype(z));
                     self.move_all(cards, Zone::Hand);
                 }
             }
@@ -2016,7 +2014,7 @@ impl GameState {
         let bison = self
             .pool
             .subtype_lookup("Bison")
-            .is_some_and(|s| k.subtypes.contains(&s));
+            .is_some_and(|s| k.has_subtype(s));
         if bison && self.asks_may(me, ctx) {
             self.put_onto_battlefield(c, me);
         }

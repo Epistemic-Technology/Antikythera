@@ -3675,9 +3675,9 @@ impl GameState {
                 let ok = first(&|c| c.types.contains(crate::card::CardType::Instant))
                     || first(&|c| c.types.contains(crate::card::CardType::Sorcery))
                     || first(&|c| {
-                        c.subtypes
-                            .iter()
-                            .any(|s| self.pool.subtype_name(*s) == "Otter")
+                        self.pool
+                            .subtype_lookup("Otter")
+                            .is_some_and(|s| c.has_subtype(s))
                             && Some(self.pool.get(c.def).name.as_str()) != name
                     });
                 (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))

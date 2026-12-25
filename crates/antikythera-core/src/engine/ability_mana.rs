@@ -1040,7 +1040,7 @@ impl GameState {
             };
             if !ch.is_land()
                 || (basic && !ch.supertypes.contains(crate::card::Supertype::Basic))
-                || (gate && !ch.subtypes.contains(&crate::card::Subtype::GATE))
+                || (gate && !ch.has_subtype(crate::card::Subtype::GATE))
             {
                 continue;
             }
@@ -1082,7 +1082,7 @@ impl GameState {
                 id: *id,
                 controller: o.controller,
                 basic: ch.supertypes.contains(crate::card::Supertype::Basic),
-                gate: ch.subtypes.contains(&crate::card::Subtype::GATE),
+                gate: ch.has_subtype(crate::card::Subtype::GATE),
                 kinds,
                 asks,
             });
