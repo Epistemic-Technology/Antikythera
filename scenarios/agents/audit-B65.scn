@@ -1241,7 +1241,7 @@ scenario "Wojek Bodyguard can't block alone" {
   battlefield A: "Wojek Bodyguard", "Grizzly Bears"
   battlefield B: "Hill Giant", "Bear Cub"
   turn 2 B: attack "Hill Giant", "Bear Cub"
-  turn 2 A: block "Hill Giant" with "Wojek Bodyguard"
+  illegal turn 2 A: block "Hill Giant" with "Wojek Bodyguard"
   run_to turn 2 postcombat_main
   assert life A 15
 }

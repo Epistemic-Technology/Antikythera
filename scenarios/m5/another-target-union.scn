@@ -1,0 +1,36 @@
+# "Another target X or Y" excludes the source whichever of the two it is.
+
+scenario "Tovolar's Packleader can't fight itself: another Wolf or Werewolf" {
+  battlefield A: "Tovolar's Huntmaster", 4 "Forest", "Tavern Ruffian"
+  battlefield B: "Serra Angel"
+  illegal turn 3 A: activate "Tovolar's Packleader" targeting "Tovolar's Packleader", "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert damage "Serra Angel" 0
+}
+
+scenario "Fang Guardian can't pump itself: another target creature or Vehicle" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Fang Guardian"
+  turn 1 A: cast "Fang Guardian"
+  illegal turn 1 A: trigger "Fang Guardian" targeting "Fang Guardian"
+  turn 1 A: trigger "Fang Guardian" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Fang Guardian" 4 2
+}
+
+scenario "Fang Guardian alone has no target" {
+  battlefield A: 4 "Forest"
+  hand A: "Fang Guardian"
+  turn 1 A: cast "Fang Guardian"
+  run_to turn 1 begin_combat
+  assert pt "Fang Guardian" 4 2
+}
+
+scenario "Tovolar's Packleader: another Wolf may fight" {
+  battlefield A: "Tovolar's Huntmaster", 4 "Forest", "Tavern Ruffian", "Wolfir Silverheart"
+  battlefield B: "Grizzly Bears"
+  turn 3 A: activate "Tovolar's Packleader" targeting "Wolfir Silverheart", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

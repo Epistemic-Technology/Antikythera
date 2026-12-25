@@ -53,3 +53,25 @@ scenario "Spider-Sense: Bloom Tender tapped for the cost and returned" {
   run_to turn 2 postcombat_main
   assert hand A contains "Bloom Tender"
 }
+
+# The same where another card gives the web-slinging.
+scenario "Amazing Spider-Man: a creature tapped for granted web-slinging may be returned" {
+  battlefield A: "Amazing Spider-Man", "Birds of Paradise", "Forest", "Plains"
+  start turn 1 A precombat_main
+  hand A: "Ultimecia, Time Sorceress"
+  library A: 3 "Swamp"
+  turn 1 A: cast "Ultimecia, Time Sorceress" alternative sacrificing "Birds of Paradise"
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ultimecia, Time Sorceress"
+  assert hand A contains "Birds of Paradise"
+}
+
+scenario "Amazing Spider-Man: an untapped creature that makes no mana can't be returned" {
+  battlefield A: "Amazing Spider-Man", "Birds of Paradise", "Grizzly Bears", "Forest", "Plains"
+  start turn 1 A precombat_main
+  hand A: "Ultimecia, Time Sorceress"
+  illegal turn 1 A: cast "Ultimecia, Time Sorceress" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ultimecia, Time Sorceress"
+}

@@ -12,8 +12,8 @@ already hold.
 - Budget about 0.8 points of the week for each Opus build agent, all
   in (310 to 565k tokens). A Sonnet batch of 40 cards takes 185 to
   275k tokens.
-- The one-build-at-a-time rule (`CLAUDE.md`) does not bound card agents
-  or scenario testers, which build nothing. Their limit is memory: each gate process holds about 640 MB,
+- The limit on builds (`CLAUDE.md`) does not bound card agents, scenario
+  testers or auditors, which build nothing. Their limit is memory: each gate process holds about 640 MB,
   and about fifty at once filled the swap. The frozen binaries sit
   behind a wrapper that runs at most twelve at a time; keep it.
 - Give every helper or batch agent its own scratch directory, and back
@@ -21,7 +21,10 @@ already hold.
   scripts of the same name into one directory and one deleted the
   other's lists while agents were starting; batches sharing `agents/`
   overwrote each other's helpers and one appended junk to another's
-  report.
+  report. The session scratchpad is shared too: agents that used it
+  overwrote each other's files.
+- Tell each agent to create its own worktree and give its absolute path
+  in the prompt. One agent inherited the lead's directory instead.
 - Run one bug agent at a time and start it early. Three engine faults
   were each fixed twice by bug-fixing agents working in parallel.
 - Do not share the main checkout's `target/` with a scratch worktree.
@@ -32,7 +35,9 @@ already hold.
   minutes for a build, so the release build is the bottleneck: have
   agents iterate on the `iter` profile (`cargo build --profile iter`,
   10 s after a core change against 389 s) and build release once, at
-  the end.
+  the end. On 2026-12-25 about a dozen agents shared the two slots
+  (`xcargo` for cargo, `xrun` for the full gate and corpus, in the
+  wave's state directory), and the lock, not usage, set the pace.
 - Known-issue agents split by section work well in parallel with card
   agents. Two of them still fixed the same fault under different
   function names; give each a list of entries, not a section, when two
@@ -67,6 +72,11 @@ already hold.
   that misbehaves. Give those lines to a bug-fix agent in the same
   wave. One such agent fixed the engine behind 14 accepted cards whose
   agents had dropped a scenario.
+- Deep audits are the cheapest way to find engine faults. An auditor
+  takes 40 played cards, checks Oracle text and rulings against the
+  scenarios and builds nothing; 63 such lists found about 115 engine
+  faults. The code locations they report come from reading, and several
+  were wrong: the fix agent must verify each before changing it.
 - Partition agents come first when every card has been tried once: one
   for the `RENDER:` near-misses by kind of difference (about twelve
   lists for 700 lines), one for the other reports by missing rule (ten
@@ -105,6 +115,14 @@ already hold.
   read the same phrase differently, or a bug fix will refuse a form
   that a wording branch has meanwhile made work. Narrow the rule or
   rename the form.
+- Feature groups all append to `card/procedures.rs` and
+  `effects/procedures.rs`, so their branches always conflict there. The
+  lead merges them one after another, taking both sides.
+- Run the combined checks before every landing, even when both branches
+  passed alone. Two groups can add the same form, or a parser branch
+  that shadows another's. Both happened on 2026-12-25: a "during any
+  upkeep" timing added twice, and "you create one or more" swallowing
+  "... tokens for the first time each turn".
 - Check the counts by hand after merging branches that add a turn
   event, keyword or named counter kind. Three branches each added one
   event and each set `TurnEvent::COUNT` to the same value; only
@@ -124,6 +142,13 @@ already hold.
 
 ## Final verification
 
+- CI tests the debug profile, whose assertions `iter` and release builds
+  leave out. The debug run of `cargo test -p antikythera-scenario --test
+  cache_equivalence` is part of every build agent's finish checks, not
+  only the lead's.
+- Run `aky-cards report --readme` with a binary built in the tree whose
+  README it should change: it reads the scenarios from, and writes the
+  README to, the checkout it was compiled in, not the current directory.
 - Faults the debug sweep finds are often older than the wave. The
   random decks change with the card pool, so each wave's sweep reaches
   games no earlier sweep played. Fix them anyway and add a scenario

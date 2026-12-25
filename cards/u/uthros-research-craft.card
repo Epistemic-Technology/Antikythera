@@ -6,5 +6,5 @@ card "Uthros Research Craft" {
   station
   station 3: triggered whenever you cast artifact spell: draw 1 card; put 1 charge counter on this
   station 12: flying
-  static this: +1/+0 count each artifact you control
+  station 12: static this: +1/+0 count each artifact you control
 }
