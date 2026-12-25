@@ -6132,7 +6132,22 @@ impl Compiler<'_> {
                     base = rest;
                 }
                 let cond = self.instead_cond(cond);
-                out.push(CoreEffect::Instead { cond, base, alt });
+                // "you may pay {G/W}. If you do, put a +1/+1 counter on it.
+                // If it's a Unicorn, put two +1/+1 counters on it instead."
+                // (Emiel the Blessed; CR 608.2c): what is replaced happens
+                // only "if you do", and so does what replaces it.
+                if let [CoreEffect::IfYouDo(inner)] = base.as_mut_slice()
+                    && !matches!(alt.first(), Some(CoreEffect::IfYouDo(_)))
+                {
+                    let base = std::mem::take(inner);
+                    out.push(CoreEffect::IfYouDo(vec![CoreEffect::Instead {
+                        cond,
+                        base,
+                        alt,
+                    }]));
+                } else {
+                    out.push(CoreEffect::Instead { cond, base, alt });
+                }
                 continue;
             }
             // "Until the end of your next turn, whenever ...": a delayed

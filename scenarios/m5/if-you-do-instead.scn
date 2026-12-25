@@ -1,0 +1,39 @@
+// "If you do, put a +1/+1 counter on it. If it's a Unicorn, put two +1/+1
+// counters on it instead." (Emiel the Blessed; CR 608.2c): both only if the
+// cost was paid.
+
+scenario "Emiel: Grizzly Bears, paid: 1 counters" {
+  battlefield A: "Emiel the Blessed", 2 "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  answer A: yes
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Emiel: Lonesome Unicorn, paid: 2 counters" {
+  battlefield A: "Emiel the Blessed", 5 "Plains", "Forest"
+  hand A: "Lonesome Unicorn"
+  answer A: yes
+  turn 1 precombat_main A: cast "Lonesome Unicorn"
+  run_to turn 1 end
+  assert counters "Lonesome Unicorn" +1/+1 2
+}
+
+scenario "Emiel: Grizzly Bears, declined: 0 counters" {
+  battlefield A: "Emiel the Blessed", 2 "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  answer A: no
+  turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Emiel: Lonesome Unicorn, declined: 0 counters" {
+  battlefield A: "Emiel the Blessed", 5 "Plains", "Forest"
+  hand A: "Lonesome Unicorn"
+  answer A: no
+  turn 1 precombat_main A: cast "Lonesome Unicorn"
+  run_to turn 1 end
+  assert counters "Lonesome Unicorn" +1/+1 0
+}
