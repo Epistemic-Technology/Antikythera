@@ -1120,7 +1120,6 @@ scenario "Winds of Abandon's player may find only one land" {
   turn 1 A: cast "Winds of Abandon" overloaded
   turn 1 precombat_main B: choose "Mountain"
   turn 1 precombat_main B: choose done
-  turn 1 precombat_main B: choose done
   run_to turn 1 end
   assert exile B count 3
   assert battlefield B contains "Mountain"
