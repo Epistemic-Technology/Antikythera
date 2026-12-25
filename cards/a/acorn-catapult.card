@@ -1,0 +1,7 @@
+card "Acorn Catapult" {
+  oracle_id 56d13879-2dc5-4d84-918b-4bd1a5fc2a33
+  cost {4}
+  type Artifact
+  wording that permanent's controller first
+  activated {1}, {T}: this deals 1 damage to any target; controller of that target 1 creates 1 "1/1 green Squirrel creature"
+}

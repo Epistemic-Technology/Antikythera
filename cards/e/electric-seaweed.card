@@ -1,0 +1,9 @@
+card "Electric Seaweed" {
+  oracle_id a4374baa-a846-4b34-afbf-6bb7feb4648c
+  cost {2}{R}{R}
+  type Creature — Plant Wall
+  pt 0/4
+  keywords defender, haste
+  triggered when this enters: until end of turn, delayed this: whenever other creature dies, deal 1 damage to each non-Wall creature
+  activated {T}: deal 1 damage to any target
+}

@@ -1,0 +1,7 @@
+card "Hydra Omnivore" {
+  oracle_id 8f504855-f3df-4284-a189-e799bcddf620
+  cost {4}{G}{G}
+  type Creature — Hydra
+  pt 8/8
+  triggered whenever this deals combat damage to opponent: procedure that much to each other opponent
+}

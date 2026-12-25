@@ -1,0 +1,10 @@
+card "Shattergang Brothers" {
+  oracle_id 7fb63d9a-8d90-4b43-8390-924de2d7e32c
+  cost {1}{B}{R}{G}
+  type Legendary Creature — Goblin Artificer
+  pt 3/3
+  wording sacrifices one
+  activated {2}{B}, sacrifice creature: each other player sacrifices 1 creature
+  activated {2}{R}, sacrifice artifact: each other player sacrifices 1 artifact
+  activated {2}{G}, sacrifice enchantment: each other player sacrifices 1 enchantment
+}

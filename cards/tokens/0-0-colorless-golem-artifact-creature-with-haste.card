@@ -1,0 +1,7 @@
+token "0/0 colorless Golem artifact creature with haste" {
+  name "Golem"
+  type Artifact Creature — Golem
+  pt 0/0
+  color
+  keywords haste
+}

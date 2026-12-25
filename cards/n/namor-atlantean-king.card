@@ -1,0 +1,9 @@
+card "Namor, Atlantean King" {
+  oracle_id 171a0a09-4aee-466c-aebd-3b0d4c1f51b4
+  cost {1}{W}{U}
+  type Legendary Creature — Mutant Merfolk Noble
+  pt 2/2
+  keywords flying
+  triggered whenever you cast a noncreature spell: create 1 "1/1 blue Merfolk creature"
+  triggered whenever this attacks a player who has more life than you: procedure others attacking that player boosted
+}

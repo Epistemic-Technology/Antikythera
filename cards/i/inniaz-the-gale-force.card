@@ -1,0 +1,9 @@
+card "Inniaz, the Gale Force" {
+  oracle_id b06ebf74-4042-4c8f-a70b-98ba9e74e6ed
+  cost {3}{U}{U}
+  type Legendary Creature — Djinn
+  pt 4/4
+  keywords flying
+  activated {2}{W/U}: each attacking creature with flying gets +1/+1 until end of turn
+  triggered whenever 3 or more creature you control with flying attack: procedure one permanent passed each
+}

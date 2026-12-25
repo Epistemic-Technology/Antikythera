@@ -388,6 +388,7 @@ Altar of the Pantheon	template-reproducible	r:867da585	2
 Altar's Light	template-reproducible	r:9219595b	0	
 Altar's Reap	template-reproducible	r:7d2c16e7	0	
 Always Watching	template-reproducible		0	
+Amarant Coral	template		1	Grenzo's Ruffians
 Amaranthine Wall	template-reproducible	r:8e7f2214	0	
 Amass the Components	template-reproducible	r:7d2c16e7	1	
 Amateur Hero	template-reproducible	r:ee0972f7	0	
@@ -7514,6 +7515,7 @@ Hushwing Gryff	template-reproducible		1
 Hushwood Verge	template-reproducible	r:2e6b8c07	0	
 Hussar Patrol	template-reproducible		0	
 Hyalopterous Lemure	template-reproducible	r:7cae29a1	0	
+Hydra Omnivore	template		1	Grenzo's Ruffians
 Hydra Trainer	template-reproducible	r:226cb7ce,r:49b22161	0	
 Hydraulic Helper	template-reproducible		0	
 Hydro-Channeler	template-reproducible	r:867da585	0	
@@ -10055,6 +10057,7 @@ Morkrut Banshee	template-reproducible	r:7cae29a1	0
 Morkrut Necropod	template-reproducible	r:fed4528f	0	
 Morlun, Devourer of Spiders	template-reproducible	r:5bc05905	0	
 Moroii	template-reproducible	r:ee0972f7	0	
+Morphic Pool	template		1	Bountiful Promenade
 Morphling	template-reproducible	r:7cae29a1,r:8e7f2214,r:c6bc913f	0	
 Morsel Theft	template-reproducible	r:7d2c16e7,r:ee0972f7	0	
 Morselhoarder	template-reproducible	r:867da585	0	
@@ -12689,6 +12692,7 @@ Riveteers Initiate	template-reproducible	r:8e7f2214	0
 Riveteers Requisitioner	template-reproducible	r:c5c5d466	0	
 Rix Maadi, Dungeon Palace	template-reproducible	r:cc414b0a	0	
 Road // Ruin	template-reproducible	r:7a51b67c,r:ca549e9b	0	
+Road of Return	template	r:7cda0441	1	
 Roadside Blowout	template-reproducible	r:7cda0441,r:7d2c16e7	0	
 Roadside Reliquary	template-reproducible		1	
 Roamer's Routine	template-reproducible	r:7a51b67c	0	
@@ -13374,6 +13378,7 @@ Sea Serpent	template-reproducible	r:4edd27ec	0
 Sea Snidd	template-reproducible	r:dbc76f43	0	
 Sea Spirit	template-reproducible	r:7cae29a1	0	
 Sea Sprite	template-reproducible		0	
+Sea of Clouds	template		1	Bountiful Promenade
 Sea's Claim	template-reproducible		1	Contaminated Ground
 Seachrome Coast	template-reproducible		0	
 Seacoast Drake	template-reproducible		0	
@@ -14562,6 +14567,7 @@ Specimen Collector	template-reproducible	r:6a72cd96	1
 Spectacle Summit	template-reproducible	r:fea0d968	0	
 Spectacular Skywhale	template-reproducible	r:7cae29a1	1	
 Spectacular Tactics	template-reproducible	r:8e7f2214,r:8fa965f6,r:eb0eb2a5	0	
+Spectator Seating	template		1	Bountiful Promenade
 Specter's Shroud	template-reproducible	r:cc414b0a	0	
 Specter's Wail	template-reproducible	r:2c5d42e3	0	
 Spectral Flight	template-reproducible		0	
@@ -16392,6 +16398,7 @@ Trained Condor	template-reproducible	r:8e7f2214	0
 Trained Jackal	template-reproducible		0	
 Trained Orgg	template-reproducible		0	
 Trained Pronghorn	template-reproducible		1	
+Training Center	template		1	Bountiful Promenade
 Training Compound	template-reproducible	r:92d77bfa	0	
 Training Drone	template-reproducible		0	
 Training Grounds	template-reproducible		0	
@@ -16763,6 +16770,7 @@ Underground Sea	template-reproducible		0
 Undergrowth Leopard	template-reproducible	r:8fa965f6	0	
 Undergrowth Recon	template-reproducible	r:fa01f2f4	0	
 Undergrowth Scavenger	template-reproducible		1	
+Undergrowth Stadium	template		1	Bountiful Promenade
 Underhanded Designs	template-reproducible	r:0d2880df,r:8fa965f6,r:ee0972f7	0	
 Undersea Invader	template-reproducible		0	
 Undertaker	template-reproducible	r:7cda0441	0	
@@ -17008,6 +17016,7 @@ Vat of Rebirth	template-reproducible	r:fa01f2f4	1
 Vault Robber	template-reproducible	r:c5c5d466	0	
 Vault Skirge	template-reproducible		0	
 Vault Skyward	template-reproducible	r:8e7f2214,r:c6bc913f	0	
+Vault of Champions	template		1	Bountiful Promenade
 Vault of Whispers	template-reproducible		0	
 Vault of the Archangel	template-reproducible	r:8e7f2214	0	
 Vaultbreaker	template-reproducible	r:7d2c16e7,r:e4f28178	0	

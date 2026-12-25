@@ -1,0 +1,8 @@
+card "Magmasaur" {
+  oracle_id da38bfdf-b4c8-4ffe-ad53-b42c317cae5f
+  cost {3}{R}{R}
+  type Creature — Elemental Dinosaur
+  pt 0/0
+  enters with 5 +1/+1 counters
+  triggered at beginning of your upkeep: you may remove 1 +1/+1 counter from this; if you don't, sacrifice this and deal count equal +1/+1 counters on this damage to each creature without flying and each player
+}

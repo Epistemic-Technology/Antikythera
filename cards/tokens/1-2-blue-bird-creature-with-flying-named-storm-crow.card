@@ -1,0 +1,7 @@
+token "1/2 blue Bird creature with flying named Storm Crow" {
+  name "Storm Crow"
+  type Creature — Bird
+  pt 1/2
+  color blue
+  keywords flying
+}

@@ -4,5 +4,5 @@ card "Dwarven Lightsmith" {
   type Creature — Dwarf Cleric
   pt 3/4
   assist
-  triggered when this enters: each creature your team controls gets +1/+1
+  triggered when this enters: each creature your team controls gets +1/+1 until end of turn
 }

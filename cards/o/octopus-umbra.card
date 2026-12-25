@@ -1,0 +1,8 @@
+card "Octopus Umbra" {
+  oracle_id 6d2ce0ba-f2ff-4c2b-ba85-f6c011ebda6c
+  cost {3}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: base 8/8, has ability { triggered whenever this attacks: you may tap target creature with power 8 or less }
+  replace destroy enchanted: umbra armor
+}

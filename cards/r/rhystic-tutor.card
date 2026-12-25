@@ -1,0 +1,6 @@
+card "Rhystic Tutor" {
+  oracle_id 1c6da9a9-6395-460b-8150-ea46d7299dc2
+  cost {2}{B}
+  type Sorcery
+  spell: search card to hand that card unless any player pays {2}
+}

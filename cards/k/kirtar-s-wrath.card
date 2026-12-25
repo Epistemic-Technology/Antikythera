@@ -1,0 +1,9 @@
+card "Kirtar's Wrath" {
+  oracle_id 4f66d82a-492f-4638-9f77-190d4a33ad7f
+  cost {4}{W}{W}
+  type Sorcery
+  spell {
+    destroy each creature without regeneration
+    label "Threshold" if threshold, instead destroy each creature without regeneration, then create 2 "1/1 white Spirit creature with flying"
+  }
+}

@@ -1,0 +1,7 @@
+card "Ghazbán Ogre" {
+  oracle_id d361bdd4-afb8-493d-9091-ebe22f215834
+  cost {G}
+  type Creature — Ogre
+  pt 2/2
+  triggered at beginning of your upkeep if a player has more life than each other player: procedure player with most life takes this
+}

@@ -1,0 +1,6 @@
+card "Cataclysm" {
+  oracle_id b0479ca4-e925-4aa7-a4fa-f7e01f899ac5
+  cost {2}{W}{W}
+  type Sorcery
+  spell: each player chooses each of artifact, creature, enchantment, land from among permanent they control then sacrifices the rest
+}

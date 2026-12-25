@@ -1,0 +1,7 @@
+card "Windswift Slice" {
+  oracle_id 39ab72e2-04f2-41cc-ae33-4cc564b1542b
+  cost {2}{G}
+  type Instant
+  wording amount of excess damage
+  spell: target creature you control deals damage equal power of target 1 to target creature you don't control; create count equal excess damage dealt this way "1/1 green Elf Warrior creature"
+}

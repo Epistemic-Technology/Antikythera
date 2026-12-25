@@ -1,0 +1,7 @@
+card "In the Eye of Chaos" {
+  oracle_id 6a0da9f3-cb06-42b1-ae73-b142c0eedaff
+  cost {2}{U}
+  type World Enchantment
+  wording that player pays
+  triggered whenever a player casts instant spell: counter it unless its controller pays {X} count where mana value of it
+}

@@ -1,0 +1,326 @@
+# Cards that refer to themselves by name, "she", "he" or "this creature"
+# where the card language prints a pronoun (group g11).
+
+# CR 205.1a: "he's a 7/7 Dragon God creature" replaces his card type.
+scenario "Grand Master of Flowers becomes a creature at seven loyalty" {
+  battlefield A: "Grand Master of Flowers" with 6 loyalty
+  battlefield B: "Hill Giant"
+  library A: "Island", "Monk of the Open Hand"
+  turn 1 A: activate "Grand Master of Flowers" ability 2
+  run_to turn 1 end
+  assert hand A contains "Monk of the Open Hand"
+  assert is "Grand Master of Flowers" creature
+  assert is not "Grand Master of Flowers" planeswalker
+  assert is "Grand Master of Flowers" dragon
+  assert is "Grand Master of Flowers" god
+  assert pt "Grand Master of Flowers" 7 7
+  assert has "Grand Master of Flowers" indestructible
+}
+scenario "Grand Master of Flowers stops a creature from attacking" {
+  battlefield A: "Grand Master of Flowers" with 3 loyalty
+  battlefield B: "Hill Giant", "Serra Angel"
+  illegal turn 1 A: activate "Grand Master of Flowers" ability 1 targeting "Serra Angel"
+  turn 1 A: activate "Grand Master of Flowers" ability 1 targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert is not "Grand Master of Flowers" creature
+}
+scenario "Aisha casts a cheap sorcery free on combat damage" {
+  battlefield A: "Aisha of Sparks and Smoke"
+  library A: "Island", "Swamp", "Forest"
+  hand A: "Divination", "Lava Axe"
+  turn 1 A: attack "Aisha of Sparks and Smoke"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Divination"
+  assert hand A contains "Lava Axe"
+}
+scenario "Bellowing Fiend burns both players" {
+  battlefield A: "Bellowing Fiend"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Bellowing Fiend"
+  turn 1 B: block "Bellowing Fiend" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 17
+}
+scenario "Bob runs home and drains" {
+  battlefield A: "Bob, Reluctant HYDRA Agent"
+  turn 1 A: attack "Bob, Reluctant HYDRA Agent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bob, Reluctant HYDRA Agent"
+  assert life A 22
+  assert life B 18
+}
+scenario "Captain America makes a Soldier for each Equipment attached to him" {
+  battlefield A: "Captain America, Liberator", "Bonesplitter" on "Captain America, Liberator", "Short Sword" on "Captain America, Liberator", "Bonesplitter"
+  turn 1 A: attack "Captain America, Liberator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+}
+scenario "Chaos Harlequin shrinks on a land" {
+  battlefield A: "Chaos Harlequin", 2 "Mountain"
+  library A: "Forest", "Shock", "Island"
+  turn 1 A: activate "Chaos Harlequin"
+  turn 1 A: wait
+  turn 1 A: check pt "Chaos Harlequin" -2 4
+  turn 1 A: activate "Chaos Harlequin"
+  turn 1 A: wait
+  turn 1 A: check pt "Chaos Harlequin" 0 4
+  run_to turn 1 end
+  assert exile A count 2
+}
+scenario "Danny Pink draws only for the first counters each turn" {
+  battlefield A: "Danny Pink", "Grizzly Bears", 4 "Forest"
+  hand A: 2 "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert hand A count 1
+}
+scenario "Dreampod Druid makes Saprolings only while enchanted" {
+  battlefield A: "Dreampod Druid", "Dreampod Druid", "Holy Strength" on "Dreampod Druid"
+  start turn 2 B
+  run_to turn 2 draw
+  assert battlefield A contains 1 "Saproling"
+}
+scenario "Electric Seaweed burns non-Walls when another creature dies" {
+  battlefield A: 5 "Mountain", "Wall of Wood", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Electric Seaweed", "Shock"
+  turn 1 A: cast "Electric Seaweed"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert damage "Hill Giant" 1
+  assert damage "Wall of Wood" 0
+  assert damage "Electric Seaweed" 0
+}
+scenario "Elektra trades two life for four damage" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Elektra, Femme Fatale"
+  turn 1 A: cast "Elektra, Femme Fatale"
+  turn 1 precombat_main A: trigger "Elektra, Femme Fatale" targeting "Serra Angel"
+  run_to turn 1 end
+  assert life A 18
+  assert graveyard B contains "Serra Angel"
+}
+scenario "Elektra declined does nothing" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Elektra, Femme Fatale"
+  turn 1 A: cast "Elektra, Femme Fatale"
+  turn 1 precombat_main A: decline "Elektra, Femme Fatale"
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield B contains "Serra Angel"
+}
+scenario "Evereth gains lifelink from a Treasure and strikes as she dies" {
+  battlefield A: "Evereth, Viceroy of Plunder", "Treasure", 3 "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Evereth, Viceroy of Plunder" sacrificing "Treasure"
+  turn 1 A: attack "Evereth, Viceroy of Plunder"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Evereth, Viceroy of Plunder"
+  run_to turn 1 end
+  assert life A 26
+  assert life B 14
+}
+scenario "Evereth gains no lifelink from a creature" {
+  battlefield A: "Evereth, Viceroy of Plunder", "Grizzly Bears"
+  turn 1 A: activate "Evereth, Viceroy of Plunder" sacrificing "Grizzly Bears"
+  turn 1 A: attack "Evereth, Viceroy of Plunder"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+scenario "Fang returns once, as a Spirit" {
+  battlefield A: "Fang, Roku's Companion", 4 "Swamp", 2 "Swamp"
+  hand A: "Murder", "Murder"
+  turn 1 A: cast "Murder" targeting "Fang, Roku's Companion"
+  turn 1 A: wait
+  turn 1 A: check is "Fang, Roku's Companion" spirit
+  turn 1 A: check is "Fang, Roku's Companion" dragon
+  turn 1 A: cast "Murder" targeting "Fang, Roku's Companion"
+  run_to turn 1 end
+  assert graveyard A contains "Fang, Roku's Companion"
+}
+scenario "Gregor draws cards equal to its power" {
+  battlefield A: "Gregor, Shrewd Magistrate" with 1 +1/+1
+  turn 1 A: attack "Gregor, Shrewd Magistrate"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "Hansk's Walkers are 2/2 Zombies whose deaths draw" {
+  battlefield A: "Hansk, Slayer Zealot"
+  start turn 1 A
+  turn 1 A: activate "Hansk, Slayer Zealot" targeting newest "Walker"
+  run_to turn 1 end
+  assert battlefield B contains 2 "Walker"
+  assert is any "Walker" zombie
+  assert pt any B "Walker" 2 2
+  assert hand A count 1
+}
+scenario "Hecatomb needs four creatures" {
+  battlefield A: 3 "Swamp", 4 "Grizzly Bears"
+  hand A: "Hecatomb"
+  turn 1 A: cast "Hecatomb"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hecatomb"
+  assert graveyard A contains 4 "Grizzly Bears"
+  turn 3 postcombat_main A: activate "Hecatomb" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+scenario "Hecatomb is sacrificed without four creatures" {
+  battlefield A: 3 "Swamp", 3 "Grizzly Bears"
+  hand A: "Hecatomb"
+  turn 1 A: cast "Hecatomb"
+  run_to turn 1 end
+  assert graveyard A contains "Hecatomb"
+  assert battlefield A contains 3 "Grizzly Bears"
+}
+scenario "Hourglass of the Lost returns permanent cards of mana value X" {
+  battlefield A: "Hourglass of the Lost" with 3 time
+  graveyard A: "Grizzly Bears", "Hill Giant", "Glorious Anthem", "Forest", "Terminate", "Runeclaw Bear"
+  turn 1 A: activate "Hourglass of the Lost" ability 2 x 2
+  run_to turn 1 end
+  assert exile A contains "Hourglass of the Lost"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Runeclaw Bear"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Terminate"
+}
+scenario "Inspired Skypainter enters prepared and paints a hasty copy" {
+  battlefield A: 4 "Island", 3 "Mountain"
+  hand A: "Inspired Skypainter // Maestro's Gift"
+  turn 1 A: cast "Inspired Skypainter"
+  turn 1 A: wait
+  turn 3 A: cast "Maestro's Gift" targeting "Inspired Skypainter"
+  turn 3 A: attack "Inspired Skypainter", "Inspired Skypainter"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Inspired Skypainter"
+  assert life B 16
+}
+scenario "Jack of Hearts explodes" {
+  battlefield A: "Jack of Hearts, Volatile Hero" with 1 +1/+1, "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Jack of Hearts, Volatile Hero"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert damage "Serra Angel" 3
+}
+scenario "Juju Bubble pops when a land is played" {
+  battlefield A: "Juju Bubble", 4 "Island"
+  hand A: "Forest"
+  turn 1 A: activate "Juju Bubble"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert life A 21
+  assert graveyard A contains "Juju Bubble"
+}
+scenario "Katara discards unless her cost was paid" {
+  battlefield A: 4 "Island"
+  library A: "Forest", "Swamp"
+  hand A: "Katara, Seeking Revenge"
+  graveyard A: "Shock"
+  turn 1 A: cast "Katara, Seeking Revenge"
+  run_to turn 1 end
+  assert hand A count 0
+  assert pt "Katara, Seeking Revenge" 3 3
+}
+scenario "Katara keeps both cards when her cost was paid" {
+  battlefield A: 6 "Island"
+  library A: "Forest", "Swamp"
+  hand A: "Katara, Seeking Revenge"
+  turn 1 A: cast "Katara, Seeking Revenge" kicked
+  run_to turn 1 end
+  assert hand A count 1
+}
+scenario "Kes leaves after her ninth counter" {
+  battlefield A: "Kes, Evolving Telepath" with 8 time
+  run_to turn 2 upkeep
+  assert graveyard A contains "Kes, Evolving Telepath"
+  assert library A count 31
+}
+scenario "Kes draws a card for each counter" {
+  battlefield A: "Kes, Evolving Telepath" with 1 time
+  run_to turn 2 upkeep
+  assert hand A count 2
+  assert counters "Kes, Evolving Telepath" time 2
+}
+# CR 608.2h: the counters it had as it was sacrificed.
+scenario "Magmasaur erupts for its counters" {
+  battlefield A: "Magmasaur" with 3 +1/+1, "Serra Angel"
+  battlefield B: "Hill Giant"
+  turn 1 upkeep A: decline "Magmasaur"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Magmasaur"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert life A 17
+  assert life B 17
+}
+scenario "Magmasaur shrinks instead" {
+  battlefield A: "Magmasaur" with 3 +1/+1
+  turn 1 upkeep A: accept "Magmasaur"
+  run_to turn 1 precombat_main
+  assert counters "Magmasaur" +1/+1 2
+  assert life B 20
+}
+scenario "Minion of Leshrac taps when it deals its damage" {
+  battlefield A: "Minion of Leshrac", "Grizzly Bears"
+  turn 1 upkeep A: decline "Minion of Leshrac"
+  run_to turn 1 precombat_main
+  assert life A 15
+  assert tapped "Minion of Leshrac"
+}
+scenario "Minion of Leshrac fed a creature stays untapped" {
+  battlefield A: "Minion of Leshrac", "Grizzly Bears"
+  battlefield B: "Forest"
+  turn 1 A: activate "Minion of Leshrac" targeting "Forest"
+  run_to turn 1 end
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Forest"
+}
+scenario "Princess Yue returns as a land named Moon" {
+  battlefield A: "Princess Yue", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Princess Yue"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Moon"
+  assert is "Moon" land
+  assert is not "Moon" creature
+}
+scenario "Serpent Generator's Snake poisons" {
+  battlefield A: "Serpent Generator", 4 "Forest"
+  turn 1 A: activate "Serpent Generator"
+  turn 3 A: attack "Snake"
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert poison B 1
+}
+scenario "Toph earthbends for the mana spent" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Toph, Greatest Earthbender"
+  turn 1 A: cast "Toph, Greatest Earthbender"
+  target A: "Forest"
+  run_to turn 1 end
+  assert pt any "Forest" 4 4
+  assert has any "Forest" double_strike
+}
+scenario "Tribble Cluster multiplies by its last power" {
+  battlefield A: "Tribble Cluster" with 1 +1/+1, 3 "Swamp"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Tribble Cluster"
+  illegal turn 2 A: block "Hill Giant" with "Tribble"
+  battlefield B: "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains 3 "Tribble"
+}

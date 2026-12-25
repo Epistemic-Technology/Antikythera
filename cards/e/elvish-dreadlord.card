@@ -1,0 +1,10 @@
+card "Elvish Dreadlord" {
+  oracle_id 51b9d8ea-b0df-4a57-804e-6d395e301242
+  cost {3}{B}{B}
+  type Creature — Zombie Elf
+  pt 3/3
+  wording non-Elf
+  keywords deathtouch
+  triggered when this dies: all non-Elf creature gets -3/-3 until end of turn
+  encore {5}{B}{B}
+}

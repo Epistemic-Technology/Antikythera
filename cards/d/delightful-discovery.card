@@ -1,0 +1,7 @@
+card "Delightful Discovery" {
+  oracle_id 705cc928-d6d4-4294-979b-a385d1b07dc6
+  cost {4}{U}
+  type Instant
+  this spell costs {1} less count each spells opponents cast this turn
+  spell: scry 2, then draw 2 cards
+}

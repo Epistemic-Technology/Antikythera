@@ -1,0 +1,9 @@
+card "She-Hulk, Wallbreaker" {
+  oracle_id c8d74a25-78a9-46ad-ab24-97f6221fd8dd
+  cost {5}{R}
+  type Legendary Creature — Gamma Hero
+  pt 5/5
+  keywords trample
+  static other Hero you control: has trample
+  triggered whenever Hero you control becomes blocked: put count each creature blocking it +1/+1 counters on it
+}

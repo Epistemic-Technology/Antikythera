@@ -1,0 +1,7 @@
+card "Ultimate Nullification" {
+  oracle_id 2fe0ebf5-52ed-4e92-9b93-81e9ae564439
+  cost {4}{W}
+  type Sorcery
+  additional cost sacrifice legendary creature
+  spell: exile all creatures; exile all graveyards; put this on bottom of library
+}

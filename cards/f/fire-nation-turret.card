@@ -1,0 +1,8 @@
+card "Fire Nation Turret" {
+  oracle_id 2ce2a091-95b6-45e5-9097-77fea411162e
+  cost {2}{R}
+  type Artifact
+  triggered at beginning of your combat: up to one target creature gets +2/+0 and gains firebending 2
+  activated {R}: put 1 charge counter on this
+  activated remove 50 charge counters from this: deal 50 damage to any target
+}

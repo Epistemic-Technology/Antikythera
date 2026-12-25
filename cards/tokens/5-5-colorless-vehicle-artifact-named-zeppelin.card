@@ -1,0 +1,8 @@
+token "5/5 colorless Vehicle artifact named Zeppelin" {
+  name "Zeppelin"
+  type Artifact — Vehicle
+  pt 5/5
+  color
+  keywords flying
+  crew 3
+}

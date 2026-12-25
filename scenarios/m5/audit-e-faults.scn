@@ -1,0 +1,268 @@
+# Faults found by the deep audits E00, E06 and E11.
+
+# ---- Triggered mana abilities are mana abilities (CR 605.1b) ----
+
+# "Some creatures may have triggered mana abilities" (ruling); an enters
+# ability that adds mana isn't a mana ability (CR 605.1b).
+scenario "Raggadragga: triggered mana abilities, and an enters ability that isn't one" {
+  battlefield A: "Raggadragga, Goreguts Boss", "Zhur-Taa Ancient", "Burning-Tree Emissary"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Zhur-Taa Ancient", "Burning-Tree Emissary"
+  run_to turn 1 combat_damage
+  assert pt "Zhur-Taa Ancient" 9 7
+  assert untapped "Zhur-Taa Ancient"
+  assert pt "Burning-Tree Emissary" 2 2
+  assert tapped "Burning-Tree Emissary"
+}
+
+# Ruling: it can't target artifacts with activated or triggered mana abilities.
+scenario "Midnight Arsonist: not an artifact with a triggered mana ability" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Extraplanar Lens", "Rod of Ruin"
+  hand A: "Midnight Arsonist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Midnight Arsonist"
+  illegal turn 1 A: trigger "Midnight Arsonist" targeting "Extraplanar Lens"
+  turn 1 A: trigger "Midnight Arsonist" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Extraplanar Lens"
+  assert graveyard B contains "Rod of Ruin"
+}
+
+# The same filter on a card in a library.
+scenario "Moonsilver Key finds an artifact card with a triggered mana ability" {
+  battlefield A: "Moonsilver Key", "Mountain"
+  library A: "Ornithopter", "Extraplanar Lens", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Moonsilver Key"
+  turn 1 A: choose "Extraplanar Lens"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Extraplanar Lens"
+}
+
+
+# ---- Wheel of Potential ----
+
+# Ruling: "Players decide and announce in turn order ... Then, all players who
+# chose to do so exile their hands and draw X cards." (CR 101.4.) The three
+# cards B draws in place of A's (Notion Thief) are not in the hand B exiles.
+scenario "Wheel of Potential: all hands are exiled before anyone draws" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Notion Thief"
+  hand A: "Wheel of Potential", "Grizzly Bears"
+  hand B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Potential"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 0
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B count 2
+  assert hand B count 6
+}
+
+# One who declines keeps their hand and draws nothing.
+scenario "Wheel of Potential: only those who chose to exile and draw" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wheel of Potential", "Grizzly Bears"
+  hand B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Potential"
+  turn 1 A: accept "Wheel of Potential"
+  turn 1 A: choose "3"
+  turn 1 A: decline "Wheel of Potential"
+  turn 1 B: accept "Wheel of Potential"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert exile B count 2
+  assert hand B count 3
+}
+
+# ---- Abilities granted from a graveyard (CR 113.6b) ----
+
+# In the graveyard: lands you control have "{T}: Add {G} or {W}."
+scenario "Riftstone Portal: in the graveyard, lands make {G} or {W}" {
+  battlefield A: 2 "Island", "Swamp"
+  graveyard A: "Riftstone Portal"
+  hand A: "Grizzly Bears", "Swords to Plowshares"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+
+# Put there during the game, and gone from there again: only while it is in
+# its owner's graveyard, and only its owner's lands.
+scenario "Riftstone Portal: from when it is put there until it leaves" {
+  battlefield A: 3 "Island", "Tormod's Crypt", "Zuran Orb", "Riftstone Portal"
+  battlefield B: "Island"
+  hand A: 2 "Swords to Plowshares"
+  hand B: "Swords to Plowshares"
+  battlefield B: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  turn 1 A: activate "Zuran Orb" sacrificing "Riftstone Portal"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 B: cast "Swords to Plowshares" targeting "Serra Angel"
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  turn 1 A: wait
+  illegal turn 1 A: cast "Swords to Plowshares" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Riftstone Portal"
+  assert battlefield B contains "Serra Angel"
+}
+
+# ---- A state trigger's intervening "if" (CR 603.4, 603.8) ----
+
+# At 9 life the ability triggers only if this is an enchantment; a creature
+# doesn't trigger again.
+scenario "Opal Avenger: a creature, its ability doesn't trigger again" {
+  life A 10
+  battlefield A: "Opal Avenger"
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert not game_over
+  assert turn 2
+  assert stack count 0
+  assert is "Opal Avenger" creature
+}
+
+# "10 or less": not at 11. Life gained later changes nothing.
+scenario "Opal Avenger: at 11 nothing, then for good" {
+  life A 13
+  battlefield A: "Opal Avenger", "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Healing Salve"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 end A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert life A 11
+  assert is "Opal Avenger" enchantment
+  assert is not "Opal Avenger" creature
+  run_to turn 1 end
+  assert life A 9
+  assert is "Opal Avenger" creature
+  assert is "Opal Avenger" soldier
+  assert is not "Opal Avenger" enchantment
+  run_to turn 2 precombat_main
+  assert life A 12
+  assert is "Opal Avenger" creature
+}
+
+# Entering while the condition is true triggers it (CR 603.8). It can't attack
+# unless controlled continuously since the turn began (CR 302.6).
+scenario "Opal Avenger: cast at 10 life" {
+  life A 10
+  battlefield A: 3 "Plains"
+  hand A: "Opal Avenger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opal Avenger"
+  turn 1 A: wait
+  illegal turn 1 A: attack "Opal Avenger"
+  turn 3 A: attack "Opal Avenger"
+  run_to turn 1 postcombat_main
+  assert pt "Opal Avenger" 3 5
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+# ---- "that player" of a discard an opponent caused (CR 701.9b) ----
+
+scenario "Psychic Purge: discarded to an opponent's spell" {
+  battlefield B: 3 "Swamp"
+  hand A: "Psychic Purge", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Psychic Purge"
+  assert life B 15
+  assert life A 20
+}
+
+scenario "Psychic Purge: discarded to an opponent's ability" {
+  battlefield B: "Hypnotic Specter"
+  hand A: "Psychic Purge"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hypnotic Specter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Psychic Purge"
+  assert life B 15
+  assert life A 18
+}
+
+# The sister cards' "you" is still the one who discarded.
+scenario "Ajani's Last Stand: the player who discarded it gets the Avatar" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Ajani's Last Stand", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Avatar"
+  assert battlefield B lacks "Avatar"
+}
+
+# ---- "If it's a land card, ... If it's a nonland card, ..." ----
+
+# A token isn't a card (CR 111.1): the second "it" is still the exiled card.
+scenario "Currency Converter: a land card makes a Treasure and no Rogue" {
+  battlefield A: "Currency Converter"
+  battlefield B: 3 "Swamp"
+  hand A: "Shock", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 3 A: activate "Currency Converter" ability 2
+  turn 3 A: choose "Forest"
+  run_to turn 2 postcombat_main
+  assert exile A count 2
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert exile A contains "Shock"
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A lacks "Rogue"
+}
+
+scenario "Currency Converter: a nonland card makes a Rogue and no Treasure" {
+  battlefield A: "Currency Converter"
+  battlefield B: 3 "Swamp"
+  hand A: "Shock", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 3 A: activate "Currency Converter" ability 2
+  turn 3 A: choose "Shock"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Shock"
+  assert battlefield A contains 1 "Rogue"
+  assert battlefield A lacks "Treasure"
+}
+
+# The same shape: a card that is both a creature and a land does both.
+scenario "Druidic Satchel: Dryad Arbor makes a Saproling and enters" {
+  battlefield A: "Druidic Satchel", 2 "Island"
+  library A: "Dryad Arbor", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Druidic Satchel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Saproling"
+  assert battlefield A contains "Dryad Arbor"
+  assert library A count 3
+  assert life A 20
+}

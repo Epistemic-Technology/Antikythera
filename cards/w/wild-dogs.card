@@ -1,0 +1,8 @@
+card "Wild Dogs" {
+  oracle_id 711cda97-bf57-4b22-b9c1-854ef448d27a
+  cost {G}
+  type Creature — Dog
+  pt 2/1
+  triggered at beginning of your upkeep if a player has more life than each other player: procedure player with most life takes this
+  cycling {2}
+}

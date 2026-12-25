@@ -1,0 +1,9 @@
+card "Minion of Leshrac" {
+  oracle_id 8af3b981-6eda-46b0-a7b8-226bc719d137
+  cost {4}{B}{B}{B}
+  type Creature — Demon Minion
+  pt 5/5
+  keywords protection from black
+  triggered at beginning of your upkeep: deal 5 damage to you unless you sacrifice 1 other creature chosen; if player is damaged this way, tap this
+  activated {T}: destroy target creature or land
+}

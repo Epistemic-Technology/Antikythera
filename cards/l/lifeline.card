@@ -1,0 +1,7 @@
+card "Lifeline" {
+  oracle_id f475b636-eb7f-4dd7-bc87-a1af07064ffe
+  cost {5}
+  type Artifact
+  wording the first card
+  triggered whenever creature dies if on battlefield 1 creature: delayed that creature: return that card to battlefield under its owner's control at beginning of the next end step
+}

@@ -1,0 +1,7 @@
+card "Riptide Mangler" {
+  oracle_id d5a4edda-fb04-43fa-8e0e-cc9f19b0776b
+  cost {1}{U}
+  type Creature — Beast
+  pt 0/3
+  activated {1}{U}: this base power becomes count where power of target creature indefinitely
+}

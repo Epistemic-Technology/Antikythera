@@ -1,0 +1,8 @@
+card "Laccolith Rig" {
+  oracle_id 0b583980-1508-4247-8a28-7127241d8ec0
+  cost {R}
+  type Enchantment — Aura
+  wording the first creature
+  enchant creature
+  triggered whenever enchanted becomes blocked: you may it bites target creature; if you do, enchanted creature assigns no combat damage this turn
+}

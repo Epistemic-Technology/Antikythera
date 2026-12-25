@@ -1,0 +1,6 @@
+card "Cloudkill" {
+  oracle_id 1941239b-e131-4bde-b493-1c8c805b6a3c
+  cost {4}{B}{B}
+  type Sorcery
+  spell: each creature gets -1/-1 count where greatest mana value of a commander you own until end of turn
+}

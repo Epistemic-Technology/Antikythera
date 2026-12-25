@@ -2017,6 +2017,7 @@ impl P {
             except: None,
             except_alt: None,
             mismatch: None,
+            wordings: Vec::new(),
             line,
         };
         self.groups.clear();
@@ -2608,6 +2609,21 @@ impl P {
             "flashback" => {
                 self.pos += 1;
                 card.flashback = Some(Box::new(self.cost()?));
+                self.end_stmt()
+            }
+            "wording" => {
+                self.pos += 1;
+                let row = crate::wording::ROWS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r.words.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`wording` and a phrase of `wording::ROWS`");
+                };
+                self.pos += w.len();
+                card.wordings.push(u16::try_from(i).unwrap_or(0));
                 self.end_stmt()
             }
             "oracle_mismatch" => {
@@ -8202,7 +8218,10 @@ impl P {
                 if self.no_trigger_obj
                     && matches!(
                         condition,
-                        Some(crate::ast::TrigCond::Static(StaticCond::EverExiledWith(_)))
+                        Some(crate::ast::TrigCond::Static(
+                            StaticCond::EverExiledWith(_)
+                                | StaticCond::Seat(antikythera_core::card::SeatCond::IdleHere)
+                        ))
                     )
                 {
                     self.it_source = true;
@@ -10075,6 +10094,12 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        if let Some(c) = self.seat_words(
+            antikythera_core::card::SeatCond::ALL,
+            antikythera_core::card::SeatCond::words,
+        ) {
+            return Ok(StaticCond::Seat(c));
+        }
         if self.eat_words(&["no", "permanents", "left", "this", "turn"]) {
             return Ok(StaticCond::NoPermanentsLeftThisTurn);
         }
@@ -10146,6 +10171,13 @@ impl P {
                 what: antikythera_core::card::MoreWhat::Creatures,
                 you_more: true,
             });
+        }
+        if self.eat_words(&[
+            "a", "player", "has", "more", "life", "than", "each", "other", "player",
+        ]) {
+            return Ok(StaticCond::APlayerMoreThanEach(
+                antikythera_core::card::MoreWhat::Life,
+            ));
         }
         if self.eat_words(&[
             "a", "player", "has", "more", "cards", "in", "hand", "than", "each", "other", "player",
@@ -28530,6 +28562,27 @@ impl P {
         Ok(out)
     }
 
+    /// The row of a table whose words are next, the longest that fits.
+    fn seat_words<T: Copy>(&mut self, rows: &[T], words: fn(T) -> &'static str) -> Option<T> {
+        let fits = |p: &Self, row: T| {
+            words(row)
+                .split(' ')
+                .enumerate()
+                .all(|(i, w)| match p.peek_at(i) {
+                    Some(Tok::Word(x)) => x == w,
+                    Some(Tok::Num(n)) => n.to_string() == w,
+                    _ => false,
+                })
+        };
+        let row = rows
+            .iter()
+            .copied()
+            .filter(|r| fits(self, *r))
+            .max_by_key(|r| words(*r).len())?;
+        self.pos += words(row).split(' ').count();
+        Some(row)
+    }
+
     /// The words after `procedure` (`Procedure::words`).
     fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
         for p in antikythera_core::card::Procedure::ALL {
@@ -29363,6 +29416,12 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per count
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
+        if let Some(c) = self.seat_words(
+            antikythera_core::card::SeatCount::ALL,
+            antikythera_core::card::SeatCount::words,
+        ) {
+            return Ok(CountExpr::Seat(c));
+        }
         // `their hand of target 1`: "the number of cards in their hand".
         // `hand of chosen player`, `their hand of chosen player`: the
         // source's chosen player's hand (Nyxathid, The Rack).
@@ -29788,9 +29847,15 @@ impl P {
         // `their nonbasic land`: "the number of nonbasic lands that player
         // controls" (the acting player's).
         if self.at_word("their")
-            && self
+            && (self
                 .word_at(1)
                 .is_some_and(|w| card_type(&w).is_some() || w.starts_with("non"))
+                // `their Island land`, as the formatter writes it.
+                || (self.word_at(2).as_deref() == Some("land")
+                    && self.word_at(1).is_some_and(|w| {
+                        ["plains", "island", "swamp", "mountain", "forest"]
+                            .contains(&w.to_lowercase().as_str())
+                    })))
         {
             self.pos += 1;
             return Ok(CountExpr::TheirPermanents(self.filter()?));
@@ -30427,6 +30492,9 @@ impl P {
             "player",
         ]) {
             return Ok(CountExpr::TriggerAmountTo { those: true });
+        }
+        if self.eat_words(&["that", "life"]) {
+            return Ok(CountExpr::ThatLife);
         }
         if self.eat_words(&["that", "excess"]) {
             return Ok(CountExpr::ThatExcess);
@@ -38474,6 +38542,18 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 return Ok(Trigger::PlayersAttacked { whose, each });
             }
         }
+        // "Whenever you attack a player" and the like, but not "you attack
+        // a player with one or more creatures with power 4 or greater".
+        let at = self.pos;
+        if let Some(t) = self.seat_words(
+            antikythera_core::card::SeatTrigger::ALL,
+            antikythera_core::card::SeatTrigger::words,
+        ) {
+            if !(self.at_word("with") || self.at_word("or")) {
+                return Ok(Trigger::Seat(t));
+            }
+            self.pos = at;
+        }
         // "Whenever an opponent attacks one or more planeswalkers you
         // control" (Mila, Crafty Companion).
         if self.eat_words(&[
@@ -38535,11 +38615,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             if n > 1
                 && self.eat_words(&["or", "more"])
                 && let Ok(f) = self.filter()
-                && self.eat_words(&["attack", "a", "player"])
+                && self.eat_word("attack")
             {
+                // "Whenever three or more creatures you control with flying
+                // attack" (Inniaz, the Gale Force).
+                let player = self.eat_words(&["a", "player"]);
                 return Ok(Trigger::OneOrMoreAttack(
                     f,
-                    true,
+                    player,
                     u8::try_from(n).unwrap_or(u8::MAX),
                 ));
             }
@@ -39829,6 +39912,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 }
                 if self.eat_words(&["a", "player", "and", "isn't", "blocked"]) {
                     return Ok(Trigger::AttacksPlayerUnblocked(obj));
+                }
+                // CR 508.3a: "attacks a player [who has more life than
+                // you]".
+                if self.eat_words(&["a", "player"]) {
+                    let richer = self.eat_words(&["who", "has", "more", "life", "than", "you"]);
+                    return Ok(Trigger::AttacksPlayer { what: obj, richer });
                 }
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));

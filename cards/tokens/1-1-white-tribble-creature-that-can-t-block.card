@@ -1,0 +1,7 @@
+token "1/1 white Tribble creature that can't block" {
+  name "Tribble"
+  type Creature — Tribble
+  pt 1/1
+  color white
+  keywords can't block
+}

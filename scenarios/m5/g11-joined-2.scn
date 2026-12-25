@@ -1,0 +1,222 @@
+# More cards whose Oracle text joins several sentences or abilities (g11).
+
+scenario "Rhystic Tutor finds nothing when a player pays" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Forest"
+  library A: "Shock", "Serra Angel"
+  hand A: "Rhystic Tutor"
+  turn 1 A: cast "Rhystic Tutor"
+  run_to turn 1 end
+  assert hand A count 0
+  assert tapped_count "Forest" 2
+}
+scenario "Rhystic Tutor finds a card when nobody pays" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Forest"
+  library A: "Shock", "Serra Angel"
+  hand A: "Rhystic Tutor"
+  turn 1 A: cast "Rhystic Tutor"
+  turn 1 precombat_main B: decline "Rhystic Tutor"
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+}
+scenario "Riptide Mangler keeps the power it took" {
+  battlefield A: "Riptide Mangler", 2 "Island"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Riptide Mangler" targeting "Serra Angel"
+  run_to turn 3 precombat_main
+  assert pt "Riptide Mangler" 4 3
+}
+scenario "Rith counts every permanent of the chosen color" {
+  battlefield A: "Rith, the Awakener", 3 "Forest"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Rith, the Awakener"
+  turn 1 combat_damage A: choose green
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Saproling"
+}
+scenario "Treva gains life for every permanent of the chosen color" {
+  battlefield A: "Treva, the Renewer", 3 "Plains", "Grizzly Bears"
+  battlefield B: "Serra Angel", "Hill Giant"
+  turn 1 A: attack "Treva, the Renewer"
+  turn 1 combat_damage A: choose white
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+scenario "Scouting Trek puts the lands on top" {
+  battlefield A: 2 "Forest"
+  library A: "Shock", "Shock", "Island", "Shock"
+  hand A: "Scouting Trek"
+  turn 1 A: cast "Scouting Trek"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert library A count 3
+}
+scenario "Spectral Shield stops spells but not abilities" {
+  battlefield A: "Grizzly Bears", "Spectral Shield" on "Grizzly Bears"
+  battlefield B: "Prodigal Sorcerer", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  illegal turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert pt "Grizzly Bears" 2 4
+  assert damage "Grizzly Bears" 1
+}
+# CR 115.4: "another" target player is one other than you.
+scenario "Splinter destroys a tapped creature and shares two cards as it leaves" {
+  battlefield A: 3 "Plains", "Mountain"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Splinter, Aging Champion", "Shock"
+  turn 1 A: cast "Splinter, Aging Champion"
+  turn 1 precombat_main A: trigger "Splinter, Aging Champion" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Splinter, Aging Champion"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+  assert hand B count 1
+}
+scenario "Summon: Valefor returns the opponent's costliest creature, then stuns" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Summon: Valefor"
+  turn 1 A: cast "Summon: Valefor"
+  run_to turn 1 end
+  assert hand B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  turn 3 precombat_main A: trigger "Summon: Valefor" targeting "Hill Giant"
+  run_to turn 3 end
+  assert counters "Hill Giant" stun 1
+  assert tapped "Hill Giant"
+}
+scenario "Tataru Taru makes one Treasure for a draw outside the drawer's turn" {
+  battlefield A: 2 "Plains"
+  hand A: "Tataru Taru"
+  turn 1 A: cast "Tataru Taru"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B count 1
+  assert battlefield A contains 1 "Treasure"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Treasure"
+}
+scenario "Tek has what each basic land type gives" {
+  battlefield A: "Tek", "Plains", "Island", "Swamp"
+  run_to turn 1 precombat_main
+  assert pt "Tek" 4 4
+  assert has "Tek" flying
+  assert has not "Tek" first_strike
+  assert has not "Tek" trample
+}
+scenario "Traverse the Outlands finds as many lands as the greatest power" {
+  battlefield A: 5 "Forest", "Grizzly Bears", "Hill Giant"
+  library A: 5 "Island", "Shock"
+  hand A: "Traverse the Outlands"
+  turn 1 A: cast "Traverse the Outlands"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Island"
+  assert tapped all "Island"
+}
+scenario "Tribal Golem has a keyword for each creature type" {
+  battlefield A: "Tribal Golem", "Raging Goblin", "Walking Corpse", "Swamp", "Mountain"
+  hand A: "Lightning Bolt"
+  run_to turn 1 precombat_main
+  assert has "Tribal Golem" haste
+  assert has not "Tribal Golem" flying
+  assert has not "Tribal Golem" trample
+  turn 1 precombat_main A: activate "Tribal Golem"
+  run_to turn 1 end
+  assert tapped "Swamp"
+}
+scenario "Ultimate Nullification exiles creatures and graveyards" {
+  battlefield A: 5 "Plains", "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard B: "Shock"
+  library A: "Island", "Island"
+  hand A: "Ultimate Nullification"
+  turn 1 A: cast "Ultimate Nullification" sacrificing "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert exile A contains "Isamaru, Hound of Konda"
+  assert exile A contains "Grizzly Bears"
+  assert exile B count 2
+  assert library A count 3
+}
+scenario "Varchild's Survivors can't block or attack her controller" {
+  battlefield A: "Varchild, Betrayer of Kjeldor", "Mountain", "Swamp"
+  hand A: "Terminate"
+  turn 1 A: attack "Varchild, Betrayer of Kjeldor"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 3 "Survivor"
+  illegal turn 2 B: attack "Survivor"
+  turn 3 A: attack "Varchild, Betrayer of Kjeldor"
+  illegal turn 3 B: block "Varchild, Betrayer of Kjeldor" with "Survivor"
+  turn 3 postcombat_main A: cast "Terminate" targeting "Varchild, Betrayer of Kjeldor"
+  run_to turn 3 end
+  assert battlefield A contains 6 "Survivor"
+  assert battlefield B lacks "Survivor"
+}
+scenario "Vow of Flight keeps the creature from attacking you" {
+  battlefield A: "Vow of Flight" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert pt "Hill Giant" 5 5
+  assert has "Hill Giant" flying
+}
+scenario "Witch of the Moors works only after a life gain" {
+  battlefield A: "Witch of the Moors", "Plains"
+  battlefield B: "Hill Giant", "Forest"
+  graveyard A: "Grizzly Bears"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 end A: trigger "Witch of the Moors" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "Witch of the Moors does nothing without a life gain" {
+  battlefield A: "Witch of the Moors"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Worldly Tutor puts a creature on top" {
+  battlefield A: "Forest"
+  library A: "Shock", "Island", "Serra Angel"
+  hand A: "Worldly Tutor"
+  turn 1 A: cast "Worldly Tutor"
+  run_to turn 3 precombat_main
+  assert hand A contains "Serra Angel"
+}
+# CR 608.2c: the number is of Zombies sacrificed, not of X.
+scenario "Empty the Laboratory reveals as many Zombies as were sacrificed" {
+  battlefield A: 6 "Island", "Walking Corpse", "Gravedigger"
+  library A: "Shock", "Scathe Zombies", "Hill Giant", "Severed Legion", "Drudge Skeletons", "Warpath Ghoul"
+  hand A: "Empty the Laboratory"
+  turn 1 A: cast "Empty the Laboratory" x 4
+  run_to turn 1 end
+  assert graveyard A contains "Walking Corpse"
+  assert graveyard A contains "Gravedigger"
+  assert battlefield A contains "Scathe Zombies"
+  assert battlefield A contains "Severed Legion"
+  assert battlefield A lacks "Warpath Ghoul"
+  assert library A count 4
+}
+scenario "Gonti makes unowned spells cheaper and lets you cast them" {
+  battlefield A: "Gonti, Canny Acquisitor", 3 "Island"
+  hand A: "Hill Giant"
+  library B: "Hill Giant", "Forest"
+  illegal turn 1 A: cast "Hill Giant"
+  turn 1 A: attack "Gonti, Canny Acquisitor"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Hill Giant"
+  assert untapped_count "Island" 0
+}

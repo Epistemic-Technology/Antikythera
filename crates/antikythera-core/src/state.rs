@@ -2060,6 +2060,10 @@ pub struct GameState {
     /// player this turn ("each player this creature attacked this turn",
     /// Angel of Destiny; `Recipient::PlayersSourceAttacked`).
     pub player_attackers_this_turn: Vec<(ObjId, PlayerId)>,
+    /// Where the attacks of the latest declaration begin in
+    /// `player_attackers_this_turn` ("the number of players you attacked
+    /// this combat").
+    pub combat_attacks_from: usize,
     /// The creatures each player attacked with during their last turn
     /// ("if it attacked during your last turn").
     pub attacked_last_turn: Vec<(PlayerId, ObjId)>,
@@ -2889,8 +2893,9 @@ pub struct GameState {
     /// priority while it stays exiled (a card leaving exile is a new
     /// object, CR 400.7, and its entries are dropped as others are added).
     pub exile_abilities: Vec<(ObjId, crate::card::AbilityId)>,
-    /// Battlefield permanents with a static ability granting abilities,
-    /// plus grants made this turn by effects: while nonzero, any permanent
+    /// Battlefield permanents, emblems and cards in graveyards whose static
+    /// abilities work there with a static ability granting abilities, plus
+    /// grants made this turn by effects: while nonzero, any permanent
     /// may have activated or triggered abilities its definition lacks.
     pub grant_sources: u32,
     /// Of `grant_sources`, those whose grant could be a triggered ability
@@ -8044,9 +8049,9 @@ impl GameState {
         })
     }
 
-    /// `has_activated_ability` for mana abilities only (`mana`), for
-    /// activated abilities that aren't mana abilities only (`nonmana`), or
-    /// both.
+    /// For `mana`, whether it has a mana ability, activated or triggered
+    /// (CR 605.1); for `nonmana`, an activated ability that isn't a mana
+    /// ability; for both, any activated ability.
     #[cold]
     #[inline(never)]
     fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
@@ -8078,6 +8083,9 @@ impl GameState {
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => mana,
+                // A triggered mana ability (CR 605.1b; Zhur-Taa Ancient) is
+                // a mana ability, but not an activated one.
+                AbilityDef::ManaTrigger { .. } => mana && !nonmana,
                 _ => false,
             })
     }
@@ -9434,6 +9442,9 @@ impl GameState {
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
         // "attacks the player with the most life or tied for most life".
+        if let crate::card::StaticCondition::Seat(c) = cond {
+            return self.seat_cond(*c, you, source, trigger_obj);
+        }
         if *cond == crate::card::StaticCondition::DefenderMostLife {
             let defender = trigger_obj.and_then(|t| {
                 self.combat
@@ -10306,6 +10317,7 @@ impl GameState {
                 self.players_in_game()
                     .all(|p| p == you || self.more_count(*what, p) < mine)
             }
+            C::Seat(c) => self.seat_cond(*c, you, source, None),
             C::APlayerMoreThanEach(what) => self.players_in_game().any(|q| {
                 let theirs = self.more_count(*what, q);
                 self.players_in_game()

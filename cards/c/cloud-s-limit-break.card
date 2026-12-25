@@ -1,0 +1,10 @@
+card "Cloud's Limit Break" {
+  oracle_id 93df61b5-6abe-4603-9a6e-cba90a834173
+  cost {1}{W}
+  type Instant
+  tiered {
+    mode "Cross-Slash" {0}: destroy target tapped creature
+    mode "Blade Beam" {1}: destroy any number of target tapped creatures controlled by different players
+    mode "Omnislash" {3}{W}: destroy each tapped creature
+  }
+}

@@ -1,0 +1,8 @@
+card "Loyal Subordinate" {
+  oracle_id 76f405a1-242a-47e6-9aa6-261e49a85b45
+  cost {2}{B}
+  type Creature — Zombie
+  pt 3/1
+  keywords menace
+  label "Lieutenant" triggered at beginning of your combat if you control your commander: each opponent loses 3 life
+}

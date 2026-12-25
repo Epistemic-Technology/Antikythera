@@ -11,11 +11,13 @@ mod cores;
 pub mod format;
 pub mod lex;
 pub mod parse;
+pub mod printed;
 pub mod render;
 mod subtypes;
 mod text;
 pub mod walk;
 mod whole;
+mod wording;
 
 use std::collections::HashMap;
 

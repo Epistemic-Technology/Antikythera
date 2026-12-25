@@ -1,0 +1,8 @@
+card "Lulu, Stern Guardian" {
+  oracle_id 969fa9b9-161f-461e-8878-9ebcff5a2669
+  cost {2}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  triggered whenever an opponent attacks you: choose target creature that's attacking you; put 1 stun counter on that target 1
+  activated {3}{U}: proliferate
+}

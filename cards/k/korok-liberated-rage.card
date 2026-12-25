@@ -1,0 +1,7 @@
+card "Korok, Liberated Rage" {
+  oracle_id 2f0bad22-a3f5-4b2b-96bf-ff1473e2262d
+  cost {3}{W}
+  type Legendary Artifact Creature — Klingon Borg
+  pt 2/2
+  label "Battlefront" triggered whenever this attacks: each creature you control gets +1/+1 count where opponents attacked this turn until end of turn
+}

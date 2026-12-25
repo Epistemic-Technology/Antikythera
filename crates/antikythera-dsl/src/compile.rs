@@ -4587,6 +4587,7 @@ impl Compiler<'_> {
                 by: *by,
             },
             StaticCond::MoreThanEach(w) => StaticCondition::MoreThanEach(*w),
+            StaticCond::Seat(c) => StaticCondition::Seat(*c),
             StaticCond::APlayerMoreThanEach(w) => StaticCondition::APlayerMoreThanEach(*w),
             StaticCond::OnlyInGraveyard(f) => {
                 let f = self.filter(f);
@@ -5289,6 +5290,7 @@ impl Compiler<'_> {
                 mana_value: *mana_value,
             },
             A::OpponentsAttacked => C::OpponentsAttacked,
+            A::Seat(c) => C::Seat(*c),
             A::Players { opponents } => C::Players {
                 opponents: *opponents,
             },
@@ -5506,6 +5508,7 @@ impl Compiler<'_> {
             A::SourceDamage => C::SourceDamage,
             A::TriggerAmount
             | A::ThatExcess
+            | A::ThatLife
             | A::ScryLooked
             | A::TriggerAmountTo { .. }
             | A::LifeYouGained
@@ -12478,6 +12481,11 @@ impl Compiler<'_> {
                 TriggerSpec::DealsCombatDamageToPlayerOrPlaneswalker(self.trigger_obj(o))
             }
             Trigger::AttacksAlone(o) => TriggerSpec::AttacksAlone(self.trigger_obj(o)),
+            Trigger::AttacksPlayer { what, richer } => TriggerSpec::AttacksPlayer {
+                what: self.trigger_obj(what),
+                richer: *richer,
+            },
+            Trigger::Seat(t) => TriggerSpec::Seat(*t),
             Trigger::AttacksPlayerAlone(o) => TriggerSpec::AttacksPlayerAlone(self.trigger_obj(o)),
             Trigger::OneOrMoreAttack(f, player, min) => TriggerSpec::AttacksWithFilter {
                 filter: self.filter(f),
@@ -16579,9 +16587,12 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         | StaticCondition::APlayerMoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",
         ),
-        StaticCondition::DefenderMostLife | StaticCondition::YouDefending => {
-            Some("a static ability has no attacker")
-        }
+        StaticCondition::Seat(
+            antikythera_core::card::SeatCond::NoneRicher
+            | antikythera_core::card::SeatCond::NoOtherAttackers,
+        )
+        | StaticCondition::DefenderMostLife
+        | StaticCondition::YouDefending => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",
         ),

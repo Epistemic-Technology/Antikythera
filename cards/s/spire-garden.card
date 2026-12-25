@@ -1,0 +1,6 @@
+card "Spire Garden" {
+  oracle_id 45fe016e-1a09-410c-bbe3-4663ba06c5b7
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {R} or {G}
+}

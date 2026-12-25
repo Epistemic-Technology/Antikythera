@@ -641,7 +641,13 @@ impl GameState {
     }
 
     /// `p` gains control of `id` for `duration` (`sync_control` after).
-    fn hand_over(&mut self, ctx: &EffectCtx, id: ObjId, p: PlayerId, duration: Duration) {
+    pub(super) fn hand_over(
+        &mut self,
+        ctx: &EffectCtx,
+        id: ObjId,
+        p: PlayerId,
+        duration: Duration,
+    ) {
         let timestamp = self.tick();
         self.effects.push(ContinuousEffect {
             source: Some(ctx.source),

@@ -1,0 +1,8 @@
+card "Jirina Kudro" {
+  oracle_id b122bf99-b003-452a-a854-b25597ff7ca2
+  cost {1}{R}{W}{B}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered when this enters: create count each times cast a commander "1/1 white Human Soldier creature"
+  static other Human you control: +2/+0
+}

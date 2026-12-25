@@ -1,0 +1,7 @@
+card "Bulwark" {
+  oracle_id 259da825-02f7-4e72-8f44-01683330f457
+  cost {3}{R}{R}
+  type Enchantment
+  wording that player's hand
+  triggered at beginning of your upkeep: this deals count where hand minus their hand damage to target opponent
+}

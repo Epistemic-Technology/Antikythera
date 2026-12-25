@@ -1,0 +1,9 @@
+card "Gatta and Luzzu" {
+  oracle_id c01d6fde-1bd2-4412-932a-9bc97d4e5aef
+  cost {2}{W}
+  type Legendary Creature — Human Soldier
+  pt 1/1
+  wording if damage would be dealt
+  keywords flash
+  triggered when this enters: choose target creature you control; prevent all damage to target 1 this turn for each { put that much +1/+1 counters on that creature }
+}

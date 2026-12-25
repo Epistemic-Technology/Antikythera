@@ -1,0 +1,8 @@
+card "Persistent Constrictor" {
+  oracle_id bf0ee9da-6071-440c-9149-d441f730fcfb
+  cost {4}{B}
+  type Creature — Zombie Snake
+  pt 5/3
+  triggered at beginning of each opponent's upkeep: that player loses 1 life; put 1 -1/-1 counters on up to one target creature that player controls
+  keywords persist
+}

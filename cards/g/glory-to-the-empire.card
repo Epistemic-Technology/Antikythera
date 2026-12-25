@@ -1,0 +1,7 @@
+card "Glory to the Empire!" {
+  oracle_id 22c53662-51b9-4a8c-8ec7-e8b456a268b7
+  cost {5}{R}
+  type Enchantment
+  triggered when this enters: create count equal opponents you have "2/1 red Klingon Warrior creature with haste"
+  static creature you control: has melee
+}

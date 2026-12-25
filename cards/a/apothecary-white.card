@@ -1,0 +1,9 @@
+card "Apothecary White" {
+  oracle_id 7bf8bb41-6f46-492c-b6cf-5cfb29f973a4
+  cost {3}{W}
+  type Legendary Creature — Human Cleric
+  pt 3/4
+  keywords vigilance
+  triggered whenever you attack: you create count each players being attacked "Food"
+  activated {W}, {T}, tap X untapped Food you control: create X "1/1 white Human creature"
+}

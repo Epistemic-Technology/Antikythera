@@ -1,0 +1,6 @@
+card "Training Center" {
+  oracle_id e3570ac7-c593-40e3-bbd6-ec3da6d8158d
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {U} or {R}
+}

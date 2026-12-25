@@ -1,0 +1,10 @@
+card "Alchemist's Talent" {
+  oracle_id 5a2dfff5-9dba-42f5-bcca-918c16f23807
+  cost {3}{R}
+  type Enchantment — Class
+  triggered when this enters: create 2 tapped "Treasure"
+  level 2 {1}{R}
+  static Treasure you control: has ability { activated {T}, sacrifice this: add any 2 }
+  level 3 {4}{R}
+  triggered whenever you cast a spell if that spell spent treasure: this deals damage equal mana value of that spell to each opponent
+}

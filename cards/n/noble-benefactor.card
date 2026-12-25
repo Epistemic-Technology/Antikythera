@@ -1,0 +1,7 @@
+card "Noble Benefactor" {
+  oracle_id 78c1d6fe-38e4-40c4-9252-87ff272247ad
+  cost {2}{U}
+  type Creature — Human Cleric
+  pt 2/2
+  triggered when this dies: each player may search card to hand then
+}

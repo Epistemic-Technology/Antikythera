@@ -2,6 +2,8 @@
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
 mod payments;
+mod permanents;
+mod seats;
 
 use crate::card::{
     CardType, ChoiceKind, CounterKind, Modification, ObjFilter, Procedure, PtValue, Recipient,
@@ -15,8 +17,6 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
-
-mod permanents;
 
 /// Whether a card with these types is an artifact, creature or land.
 fn artifact_creature_land(t: TypeSet) -> bool {
@@ -55,6 +55,27 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // Seats, life totals and the command zone (`seats.rs`).
+            P::ThatMuchToOthers
+            | P::FourToOthers
+            | P::OthersAtThatPlayer
+            | P::FirstStrikeAtThatPlayer
+            | P::ThrowSacrificed
+            | P::CommanderToHand
+            | P::CommandersToHand
+            | P::CommanderCounter
+            | P::ReverseTurnOrder
+            | P::PermanentsPassed
+            | P::OnePassedEach
+            | P::RichestTakesThis
+            | P::RichestWins
+            | P::DrainCapped
+            | P::AttackersDrawToo
+            | P::TeamRummages
+            | P::AttackerRummages
+            | P::AttackerBoosted
+            | P::CopiesAtOthers
+            | P::EvadesRichest => self.seat_procedure(ctx, what, it, named.first().copied()),
             // Auras and Equipment (`attachments.rs`).
             P::SearchAuraOntoIt
             | P::GatherAuras
@@ -418,16 +439,19 @@ impl GameState {
             P::WheelOfPotential => {
                 let paid = ctx.x;
                 let mut mine = Vec::new();
-                for p in self.in_turn_order() {
-                    if !self.asks_may(p, ctx) {
-                        continue;
-                    }
+                // All decide in turn order, then all who chose to exile
+                // their hands, then they draw (CR 101.4, its ruling).
+                let mut takers = self.in_turn_order();
+                takers.retain(|p| self.asks_may(*p, ctx));
+                for &p in &takers {
                     for card in self.player(p).hand.clone() {
                         let new = self.move_object(card, Zone::Exile, false);
                         if self.is_in(new, Zone::Exile) && self.objects[new].owner == me {
                             mine.push(new);
                         }
                     }
+                }
+                for &p in &takers {
                     self.draw_cards_by(p, paid as usize);
                 }
                 if paid >= 7 {

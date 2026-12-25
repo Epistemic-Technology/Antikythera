@@ -1,0 +1,8 @@
+card "Archnemesis" {
+  oracle_id c408717c-e07b-484f-9c81-5666595adf81
+  cost {1}{U}{B}
+  type Enchantment — Aura
+  enchant opponent
+  triggered whenever you attack enchanted player: that player loses 2 life; you draw 1 card and you gain 2 life
+  triggered whenever a player attacks you: you may attach this to that player
+}

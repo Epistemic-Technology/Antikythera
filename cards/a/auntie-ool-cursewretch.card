@@ -1,0 +1,9 @@
+card "Auntie Ool, Cursewretch" {
+  oracle_id e3cd53c1-86bd-4177-adb0-a1fa693b44c6
+  cost {1}{B}{R}{G}
+  type Legendary Creature — Goblin Warlock
+  pt 4/4
+  wording if you control that creature
+  ward blight 2
+  triggered whenever one or more -1/-1 counters put on creature: draw 1 card if it is permanent you control; otherwise, its controller loses 1 life
+}

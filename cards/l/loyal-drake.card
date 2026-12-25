@@ -1,0 +1,8 @@
+card "Loyal Drake" {
+  oracle_id daebf011-ec85-4cbd-9445-02ac59675c58
+  cost {2}{U}
+  type Creature — Drake
+  pt 2/2
+  keywords flying
+  label "Lieutenant" triggered at beginning of your combat if you control your commander: draw 1 card
+}

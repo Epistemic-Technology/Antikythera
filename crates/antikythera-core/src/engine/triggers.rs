@@ -2028,6 +2028,15 @@ impl GameState {
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
                     TriggerObj::Filter(f) => {
+                        // "Whenever a nontoken creature enchanted player
+                        // controls dies" (Curse of Clinging Webs).
+                        let filled;
+                        let f = if f.enchanted_player {
+                            filled = f.with_enchanted_player(self.attached_player_of(w.source));
+                            &filled
+                        } else {
+                            f
+                        };
                         f.matches(
                             *old,
                             l.object.controller,
@@ -2339,6 +2348,18 @@ impl GameState {
                 on_battlefield(what, *attacker)?;
                 Some((Some(*attacker), Some(*defender)))
             }
+            // CR 508.3a.
+            (
+                TriggerSpec::AttacksPlayer { what, richer },
+                Event::Attack {
+                    attacker,
+                    target: Target::Player(defender),
+                },
+            ) => {
+                on_battlefield(what, *attacker)?;
+                (!*richer || self.player(*defender).life > self.player(w.controller).life)
+                    .then_some((Some(*attacker), Some(*defender)))
+            }
             (TriggerSpec::AttacksAlone(what), Event::Attack { attacker, .. }) => {
                 // CR 506.5: the only creature declared as an attacker.
                 let alone = self.combat.as_ref().is_some_and(|c| c.attackers.len() == 1);
@@ -2610,8 +2631,10 @@ impl GameState {
                     target: Target::Player(d),
                 },
             ) => {
-                let p = on_battlefield(what, *attacker)?;
-                (p != *d).then_some((Some(*attacker), Some(*d)))
+                // CR 102.3: an opponent of the ability's controller, whoever
+                // controls the attacker.
+                on_battlefield(what, *attacker)?;
+                (w.controller != *d).then_some((Some(*attacker), Some(*d)))
             }
             // CR 502.3: the controller's own permanents, untapped in their
             // untap step.
@@ -4254,6 +4277,9 @@ impl GameState {
                 let first = c.attackers.iter().find(|a| yours(&a.attacking))?;
                 (first.id == *attacker).then_some((None, Some(p)))
             }
+            (TriggerSpec::Seat(t), Event::Attack { attacker, target }) => self
+                .seat_trigger(*t, w.source, w.controller, *attacker, *target)
+                .map(|p| (None, Some(p))),
             (TriggerSpec::PlayersAttacked { whose, each }, Event::Attack { attacker, target }) => {
                 let Target::Player(p) = *target else {
                     return None;
@@ -4685,6 +4711,10 @@ impl GameState {
                         | TriggerSpec::AttacksFirstTime(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksPlayer {
+                            what: crate::card::TriggerObj::This,
+                            ..
+                        }
                         | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksOpponent(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
@@ -4763,6 +4793,14 @@ impl GameState {
                             .is_some_and(|a| a.ability == ability && a.source == id)
                     });
                 if waiting || !self.condition_for(self.pool.condition(cond), o.controller, id, None)
+                {
+                    continue;
+                }
+                // CR 603.4: its intervening "if" is judged as it would
+                // trigger too ("When you have 10 or less life, if this
+                // permanent is an enchantment", Opal Avenger).
+                if t.condition
+                    .is_some_and(|c| !self.condition_holds(c, id, None, None))
                 {
                     continue;
                 }

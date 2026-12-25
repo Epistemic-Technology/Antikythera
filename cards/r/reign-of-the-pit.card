@@ -1,0 +1,7 @@
+card "Reign of the Pit" {
+  oracle_id 3e1a6337-bb29-450f-bf29-ff71b357a983
+  cost {4}{B}{B}
+  type Sorcery
+  wording total power of the creatures sacrificed
+  spell: each player sacrifices 1 creature; create 1 "0/0 black Demon creature with flying" sized count where total power sacrificed this way
+}
