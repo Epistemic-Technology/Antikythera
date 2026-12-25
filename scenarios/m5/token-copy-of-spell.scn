@@ -1,0 +1,24 @@
+# "When you cast this spell, create a token that's a copy of it, except the
+# token isn't legendary." The spell's copiable values (CR 707.2).
+scenario "Osgood: the token isn't legendary" {
+  battlefield A: 4 "Island"
+  hand A: "Osgood, Operation Double"
+  turn 1 A: cast "Osgood, Operation Double"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Osgood, Operation Double"
+  assert is newest A "Osgood, Operation Double" legendary
+  assert is not oldest A "Osgood, Operation Double" legendary
+}
+
+# CR 608.2h: countered in response, the token copies its last known information.
+scenario "Osgood countered in response still leaves the token" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Osgood, Operation Double"
+  hand B: "Counterspell"
+  turn 1 A: cast "Osgood, Operation Double"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Osgood, Operation Double" in response to trigger "Osgood, Operation Double"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Osgood, Operation Double"
+  assert battlefield A contains 1 "Osgood, Operation Double"
+}
