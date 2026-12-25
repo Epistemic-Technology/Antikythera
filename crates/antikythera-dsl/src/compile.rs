@@ -7647,6 +7647,7 @@ impl Compiler<'_> {
                     hand: *hand,
                     player: player.map(r),
                     library: *library,
+                    card: matches!(what, Recipient::ThatTarget(_)),
                 });
             }
             Effect::ExileChosenName {
