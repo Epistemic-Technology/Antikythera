@@ -4178,6 +4178,9 @@ impl Compiler<'_> {
                     n: *n,
                 }),
             ),
+            StaticCond::OpponentDiscardedThisTurn => {
+                StaticCondition::happened(TurnEvent::Discarded, TurnWho::Opponent)
+            }
             StaticCond::PlayerDiscardedThisTurn => StaticCondition::Or(
                 Box::new(StaticCondition::happened(
                     TurnEvent::Discarded,
@@ -11301,6 +11304,10 @@ impl Compiler<'_> {
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
             Effect::ThreePilesRandomSacrifice => out.push(CoreEffect::ThreePilesRandomSacrifice),
             Effect::RollAgain => out.push(CoreEffect::RollAgain),
+            Effect::Procedure { what, who } => out.push(CoreEffect::Procedure {
+                what: *what,
+                who: r(*who),
+            }),
             Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
                 count: *count,
                 life: *life,
@@ -12238,6 +12245,10 @@ impl Compiler<'_> {
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::LandToGraveyardByOpponent => TriggerSpec::LandToGraveyardByOpponent,
+            Trigger::RevealsFirstDraw { filter, yours } => TriggerSpec::RevealsFirstDraw {
+                filter: self.filter(filter),
+                yours: *yours,
+            },
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
                 whose: *whose,
                 filter: self.filter(filter),
@@ -12382,6 +12393,10 @@ impl Compiler<'_> {
             },
             Trigger::ScriesOrSurveils => TriggerSpec::ScriesOrSurveils,
             Trigger::Scries => TriggerSpec::Scries,
+            Trigger::DiscardsMadness => TriggerSpec::DiscardsMadness,
+            Trigger::CastsTargeting => TriggerSpec::CastsTargeting,
+            Trigger::SacrificedCastingEmerge => TriggerSpec::SacrificedCastingEmerge,
+            Trigger::ScriesToBottom => TriggerSpec::ScriesToBottom,
             Trigger::SourceDealsDamage {
                 from, to, combat, ..
             } => TriggerSpec::SourceDealsDamage {
@@ -12435,6 +12450,7 @@ impl Compiler<'_> {
                 library: library.as_ref().map(|f| self.filter(f)),
             },
             Trigger::CardsToExile => TriggerSpec::CardsToExile,
+            Trigger::CardsToLibrary => TriggerSpec::CardsToLibrary,
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
@@ -15824,10 +15840,10 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 owned: *owned,
                 look: *look,
                 more: antikythera_core::card::PlayExiledMore {
-                    spend: if more.any_type {
-                        antikythera_core::card::SpendAs::AnyType
-                    } else if more.any_color {
+                    spend: if more.any_color {
                         antikythera_core::card::SpendAs::AnyColor
+                    } else if more.any_type {
+                        antikythera_core::card::SpendAs::AnyType
                     } else {
                         antikythera_core::card::SpendAs::Normal
                     },

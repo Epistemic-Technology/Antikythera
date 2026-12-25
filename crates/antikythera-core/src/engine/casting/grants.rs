@@ -1382,6 +1382,22 @@ impl GameState {
         }
     }
 
+    /// Whether `p` is paying the costs of a spell with emerge (CR 601.2h).
+    pub(in crate::engine) fn casting_with_emerge(&self, p: PlayerId) -> bool {
+        use crate::state::Flow;
+        matches!(
+            self.flow,
+            Flow::Casting { .. }
+                | Flow::ChoosingPhyrexian { .. }
+                | Flow::ChoosingUncounterable { .. }
+        ) && self.stack.last().is_some_and(|s| {
+            let o = &self.objects[*s];
+            o.kind != crate::state::ObjKind::Ability
+                && o.controller == p
+                && (self.pool.get(o.def).emerge || self.granted_emerge(*s))
+        })
+    }
+
     /// The parts other than mana of the granted alternative cost `spell`
     /// was cast for (`AltCast::Granted`), if it has any.
     #[cold]

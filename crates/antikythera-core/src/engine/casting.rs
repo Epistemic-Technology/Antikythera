@@ -14464,6 +14464,7 @@ impl GameState {
                 self.permanent_piles_sacrifice_effect(ctx, *who);
             }
             Effect::ThreePilesRandomSacrifice => self.three_piles_random_sacrifice(ctx.controller),
+            Effect::Procedure { what, who } => self.procedure_effect(ctx, *what, *who),
             Effect::LookPayLifeEach { count, life } => {
                 self.look_pay_life_each_effect(ctx, *count, *life);
             }

@@ -24,7 +24,9 @@ pub use costs::{
 };
 
 mod nested;
+mod procedures;
 pub use nested::Held;
+pub use procedures::Procedure;
 
 mod analysis;
 pub use analysis::{EffectFacts, PoolCaps};
@@ -4747,6 +4749,9 @@ pub enum CounteredTo {
     /// "put it on top of its owner's library instead of into that
     /// player's graveyard".
     LibraryTop,
+    /// "put it on the bottom of its owner's library instead of into that
+    /// player's graveyard" (Spell Crumple).
+    LibraryBottom,
     /// "If the spell is countered this way, exile it with three time
     /// counters on it instead of putting it into its owner's graveyard. If
     /// it doesn't have suspend, it gains suspend." (Delay, CR 702.62).
@@ -5839,6 +5844,8 @@ pub enum CounterKind {
     /// the seventh wave's cards.
     Storage,
     Verse,
+    /// Arbiter of the Ideal.
+    Manifestation,
     Soul,
     Blood,
     Slime,
@@ -5993,7 +6000,8 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 149] = [
+    pub const NAMED: [(&'static str, CounterKind); 150] = [
+        ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -10185,6 +10193,13 @@ pub enum Effect {
     /// from the controller separates theirs, then one pile of each is
     /// chosen at random and all of them are sacrificed at once.
     ThreePilesRandomSacrifice,
+    /// An instruction one or two cards print, run as a whole
+    /// (`card/procedures.rs`): `who` is the player or object its text
+    /// names, `You` for one that names none.
+    Procedure {
+        what: Procedure,
+        who: Recipient,
+    },
     /// "Look at the top five cards of your library. For each card, put
     /// that card into your graveyard unless you pay 2 life. Then put the
     /// rest into your hand." (Moonlight Bargain): the controller looks at
@@ -11304,6 +11319,9 @@ pub enum PlayerStaticKind {
     /// "You can't lose the game and your opponents can't win the game."
     /// (CR 104.3a-b, 104.2b; Platinum Angel).
     CantLose,
+    /// "You can't lose the game." alone (Lich's Mastery): an opponent can
+    /// still win it (CR 104.3h).
+    CantLoseOnly,
     /// "You can't win the game and your opponents can't lose the game."
     /// (CR 104.3a-b, 104.2b; Abyssal Persecutor): the controller's
     /// opponents don't lose (`GameState::cant_lose`), so the controller
@@ -13534,6 +13552,9 @@ pub enum TriggerSpec {
     /// battlefield), is the triggering object; `whose` is who sacrificed
     /// it, its controller (CR 701.21a).
     Sacrificed { what: TriggerObj, whose: Who },
+    /// "When you sacrifice this creature while casting a spell with emerge"
+    /// (Foul Emissary): for any reason, while the costs are being paid.
+    SacrificedCastingEmerge,
     /// "Whenever you draw a card", "Whenever a player draws a card" (CR
     /// 121.2): once per card drawn. `except_first`: "except the first one
     /// they draw in each of their draw steps" (Orcish Bowmasters), not the
@@ -13556,6 +13577,17 @@ pub enum TriggerSpec {
     /// creature card" (CR 701.9): once per card, judged as it is
     /// discarded (still in the hand); the card is the triggering object.
     Discards { whose: Who, filter: ObjFilter },
+    /// "Whenever you discard a card, if it has madness" (Anje Falkenrath):
+    /// printed or granted, judged in the hand; the card keeps it, so the
+    /// condition holds again as the ability resolves (CR 603.4).
+    DiscardsMadness,
+    /// "Whenever you cast a spell with one or more targets" (Voracious
+    /// Bibliophile): the number of targets is the trigger's amount.
+    CastsTargeting,
+    /// "Reveal the first card you draw each turn. Whenever you reveal a
+    /// basic land card this way" (Rowen), `yours`: "... on each of your
+    /// turns" (Keranos): the turn's first card drawn, as it is drawn.
+    RevealsFirstDraw { filter: ObjFilter, yours: bool },
     /// "Whenever one or more cards leave your graveyard", "... creature
     /// cards ..." (CR 603.2c, 603.10a): once for the matching cards that
     /// leave the controller's graveyard together, however they leave;
@@ -13721,6 +13753,10 @@ pub enum TriggerSpec {
     /// "Whenever you scry or surveil" (CR 701.22, 701.25): once per
     /// instruction to scry or surveil.
     ScriesOrSurveils,
+    /// "Whenever you choose to put one or more cards on the bottom of your
+    /// library while scrying" (The Temporal Anchor): their number is the
+    /// trigger's amount.
+    ScriesToBottom,
     /// "Whenever you scry" (CR 701.22): once per instruction to scry, not
     /// surveil.
     Scries,
@@ -13930,6 +13966,10 @@ pub enum TriggerSpec {
     /// 111.1) put into exile from any zone. The card in exile is the
     /// triggering object, its owner the triggering player.
     CardsToExile,
+    /// "Whenever one or more cards are put into a library from anywhere"
+    /// (Wan Shi Tong, All-Knowing, as a `Batch`): from any other zone; a
+    /// token isn't a card (CR 111.1).
+    CardsToLibrary,
     /// "Whenever one or more cards are put into exile from graveyards
     /// and/or the battlefield", "... creatures you control and/or creature
     /// cards in your graveyard are put into exile" (`Batch` of it, CR
@@ -14419,6 +14459,7 @@ impl TriggerSpec {
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::CardsToExile
+            | TriggerSpec::CardsToLibrary
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
             | TriggerSpec::LandToGraveyardByOpponent
             | TriggerSpec::EntersFromGraveyard(_)
@@ -14482,7 +14523,9 @@ impl TriggerSpec {
             | TriggerSpec::TapsForMana { .. }
             | TriggerSpec::UntapsDuringUntapStep => WATCH_TAP,
             TriggerSpec::TurnedFaceUp(_) => WATCH_FACE_UP,
-            TriggerSpec::DrawsNth { .. } | TriggerSpec::Draws { .. } => WATCH_DRAW,
+            TriggerSpec::DrawsNth { .. }
+            | TriggerSpec::Draws { .. }
+            | TriggerSpec::RevealsFirstDraw { .. } => WATCH_DRAW,
             TriggerSpec::Exploits
             | TriggerSpec::Championed
             | TriggerSpec::BecomesPlotted
@@ -14500,6 +14543,7 @@ impl TriggerSpec {
             | TriggerSpec::WinsFlip { .. }
             | TriggerSpec::LosesFlip { .. } => WATCH_ROLL,
             TriggerSpec::CastsSpell { .. }
+            | TriggerSpec::CastsTargeting
             | TriggerSpec::CastsFiltered { .. }
             | TriggerSpec::CastsNth { .. }
             | TriggerSpec::CastThis
@@ -14522,6 +14566,7 @@ impl TriggerSpec {
             | TriggerSpec::ThisAttachment { attached: true } => WATCH_ATTACH,
             TriggerSpec::ThisAttachment { attached: false } => WATCH_ATTACH | WATCH_ZONE_CHANGE,
             TriggerSpec::Discards { .. }
+            | TriggerSpec::DiscardsMadness
             | TriggerSpec::DiscardsThis
             | TriggerSpec::DiscardedByOpponent
             | TriggerSpec::DiscardsBatch { .. }
@@ -14552,6 +14597,7 @@ impl TriggerSpec {
             | TriggerSpec::DayNight => WATCH_DESIG,
             TriggerSpec::Sacrifices(_)
             | TriggerSpec::Sacrificed { .. }
+            | TriggerSpec::SacrificedCastingEmerge
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::CreatureExploits { .. } => WATCH_SACRIFICE,
             TriggerSpec::CountersPut { .. }
@@ -14562,6 +14608,7 @@ impl TriggerSpec {
             | TriggerSpec::YouPutCounters { .. }
             | TriggerSpec::Chapter(_) => WATCH_COUNTERS,
             TriggerSpec::ScriesOrSurveils
+            | TriggerSpec::ScriesToBottom
             | TriggerSpec::SurveilsFirst { .. }
             | TriggerSpec::Scries
             | TriggerSpec::CrewsOrSaddles(_)

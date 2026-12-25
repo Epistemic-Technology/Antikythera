@@ -13287,6 +13287,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             crate::ast::CounteredTo::LibraryTop => {
                 ". If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard"
             }
+            crate::ast::CounteredTo::LibraryBottom => {
+                ". If that spell is countered this way, put it on the bottom of its owner's library instead of into that player's graveyard"
+            }
             crate::ast::CounteredTo::ExilePermanent => {
                 ". If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard"
             }
@@ -18611,6 +18614,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // That player sacrifices all permanents in the pile of their
         // choice." (Liliana of the Veil).
         Effect::RollAgain => Clause::imperative("you may roll again".to_string()),
+        Effect::Procedure { what, who } => {
+            // "Mindblaze deals 8 damage": a spell by its name.
+            let spell = [CardType::Instant, CardType::Sorcery]
+                .iter()
+                .any(|t| ctx.card.types.contains(t));
+            let this = if spell {
+                short_name(ctx.card).to_string()
+            } else {
+                this_ref(ctx.card)
+            };
+            let text = what.text().replace("{this}", &this);
+            if *who == Recipient::You {
+                return Clause::imperative(text);
+            }
+            let s = ctx.subj(*who);
+            if let Some(rest) = text.strip_prefix("{who} ") {
+                return Clause::with_subject(*who, s, rest.to_string());
+            }
+            Clause::imperative(
+                text.replace("{Who}", &capitalize(&s))
+                    .replace("{who}", &s),
+            )
+        }
         Effect::LookPayLifeEach { count, life } => Clause::imperative(format!(
             "look at the top {} cards of your library. For each card, put that card into your graveyard unless you pay {life} life. Then put the rest into your hand",
             count_words(Num::N(u32::from(*count)), "one")
@@ -20047,11 +20073,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("exile this card from your graveyard".to_string())
         }
         Effect::Exile { what } => {
-            let o = if what.len() == 1 {
+            let mut o = if what.len() == 1 {
                 ctx.obj_all(what[0])
             } else {
                 ctx.obj_list(what, true)
             };
+            // "up to one target planeswalker, and/or up to one target land"
+            // (Chaotic Transformation): a list of all five permanent types.
+            if what.len() == 5
+                && o.matches("up to one target ").count() == 5
+                && let Some(i) = o.at_last(", and up to one target ")
+            {
+                o.replace_range(i..i + ", and".len(), ", and/or");
+            }
             for w in what {
                 if let Recipient::Target(i) = w {
                     if ctx.target_noun[*i] == "creature" && *i < 64 {
@@ -33935,7 +33969,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter_a(b, ctx.card)
         ),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) | Trigger::CardsToExile => {
+        Trigger::PutIntoExile { .. }
+        | Trigger::PutIntoGraveyards(_)
+        | Trigger::CardsToExile
+        | Trigger::CardsToLibrary => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
         }
         // "When you next cast an instant or sorcery spell" (the delayed
@@ -34053,6 +34090,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ),
             Trigger::DiscardsBatch { .. } => {
                 "whenever one or more players discard one or more cards".to_string()
+            }
+            Trigger::CardsToLibrary => {
+                "whenever one or more cards are put into a library from anywhere".to_string()
             }
             Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::YouTap(f) => format!(
@@ -34363,6 +34403,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "when a spell or ability an opponent controls causes you to discard this card"
                 .to_string()
         }
+        // The reveal itself is printed before the first of these
+        // (`oracle_text`).
+        Trigger::RevealsFirstDraw { filter: f, .. } => format!(
+            "whenever you reveal {} this way",
+            with_article(&format!("{} card", card_filter_phrase(f, ctx.card)))
+        ),
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             crate::format::discards_words(*whose),
@@ -34598,6 +34644,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         ),
         Trigger::ScriesOrSurveils => "whenever you scry or surveil".to_string(),
         Trigger::Scries => "whenever you scry".to_string(),
+        Trigger::DiscardsMadness => "whenever you discard a card, if it has madness".to_string(),
+        Trigger::CastsTargeting => {
+            "whenever you cast a spell with one or more targets".to_string()
+        }
+        Trigger::SacrificedCastingEmerge => format!(
+            "whenever you sacrifice {} while casting a spell with emerge",
+            this(ctx)
+        ),
+        Trigger::ScriesToBottom => "whenever you choose to put one or more cards on the bottom of your library while scrying".to_string(),
         Trigger::Acts {
             action: antikythera_core::card::KeywordAction::Monstrous,
             ..
@@ -42148,6 +42203,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 filter_phrase(&f, card, *n != 1)
             )
         }
+        StaticCond::OpponentDiscardedThisTurn => {
+            "an opponent discarded a card this turn".to_string()
+        }
         StaticCond::PlayerDiscardedThisTurn => "a player discarded a card this turn".to_string(),
         StaticCond::YouControlAtMost { filter, n } => {
             let mut f = filter.clone();
@@ -48860,7 +48918,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "You may play cards exiled with this Class, and you may spend
             // mana as though it were mana of any color to cast those
             // spells." (Rogue Class).
-            if more.any_color && *lands && all && more.condition.is_none() {
+            if more.any_color
+                && !more.any_type
+                && *lands
+                && all
+                && more.condition.is_none()
+            {
                 return format!(
                     "{lead} may play {whose} exiled with {with}, and you may spend mana as though it were mana of any color to cast those spells."
                 );
@@ -48897,7 +48960,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 format!("{lead} may {what}.")
             };
-            if more.any_type {
+            if more.any_type && more.any_color {
+                s.push_str(" If you cast a spell this way, you may spend mana as though it were mana of any color to cast it.");
+            } else if more.any_type {
                 s.push_str(" Mana of any type can be spent to cast those spells.");
             }
             // "If you cast a spell this way, that creature enters with a
@@ -50011,6 +50076,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         "the exiled card".to_string()
                     }
                 ),
+                K::CantLoseOnly => "you can't lose the game".to_string(),
                 K::CantLose => {
                     "you can't lose the game and your opponents can't win the game".to_string()
                 }
@@ -51201,6 +51267,31 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
                 true
             }
             Ability::AuraStays => true,
+            // "Reveal the first card you draw on each of your turns.
+            // Whenever you reveal a land card this way, draw a card.
+            // Whenever you reveal a nonland card this way, ..." (Keranos).
+            Ability::Triggered {
+                trigger: Trigger::RevealsFirstDraw { yours, .. },
+                ..
+            } => {
+                let again = i > 0
+                    && matches!(
+                        &card.abilities[i - 1],
+                        Ability::Triggered {
+                            trigger: Trigger::RevealsFirstDraw { .. },
+                            ..
+                        }
+                    );
+                if !again {
+                    let when = if *yours {
+                        "on each of your turns"
+                    } else {
+                        "each turn"
+                    };
+                    text = format!("Reveal the first card you draw {when}. {text}");
+                }
+                again
+            }
             // "As long as Gaea's Liege isn't attacking, ... As long as
             // Gaea's Liege is attacking, ...": the two conditions one
             // paragraph.

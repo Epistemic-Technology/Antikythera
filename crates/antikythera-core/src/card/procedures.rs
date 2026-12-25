@@ -1,0 +1,235 @@
+//! Procedures: instructions one or two cards print, that run as a whole
+//! (`Effect::Procedure`).
+//!
+//! Each is one line of the table below: the words the card language has for
+//! it, and its Oracle text. `{who}` in the text is the effect's subject or
+//! object (`target opponent`); a procedure without it acts for its
+//! controller. What each does is in
+//! `engine/casting/resolution/effects/procedures.rs`.
+
+use serde::{Deserialize, Serialize};
+
+macro_rules! procedures {
+    ($($(#[$doc:meta])* $name:ident: $words:literal => $text:literal;)*) => {
+        /// An instruction that runs as a whole (`Effect::Procedure`).
+        #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+        pub enum Procedure {
+            $($(#[$doc])* $name,)*
+        }
+
+        impl Procedure {
+            pub const ALL: &'static [Procedure] = &[$(Procedure::$name),*];
+
+            /// The card language's words, after `procedure`.
+            pub const fn words(self) -> &'static str {
+                match self {
+                    $(Procedure::$name => $words,)*
+                }
+            }
+
+            /// The Oracle text, without its final period.
+            pub const fn text(self) -> &'static str {
+                match self {
+                    $(Procedure::$name => $text,)*
+                }
+            }
+        }
+    };
+}
+
+procedures! {
+    /// The Great Aurora.
+    HandAndPermanentsRedrawn: "hand and permanents redrawn" => "each player shuffles all cards from their hand and all permanents they own into their library, then draws that many cards. Each player may put any number of land cards from their hand onto the battlefield";
+    /// Warp World.
+    PermanentsRerevealed: "permanents rerevealed" => "each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library";
+    /// Over the Top.
+    RevealPerNonland: "reveal per nonland permanent" => "each player reveals a number of cards from the top of their library equal to the number of nonland permanents they control, puts all permanent cards they revealed this way onto the battlefield, and puts the rest into their graveyard";
+    /// Conundrum Sphinx.
+    NameThenReveal: "each name then reveal" => "each player chooses a card name. Then each player reveals the top card of their library. If the card a player revealed has the name they chose, that player puts it into their hand. If it doesn't, that player puts it on the bottom of their library";
+    /// Head Games.
+    HandReplacedThe: "hand replaced by the player" => "{who} puts the cards from their hand on top of their library. Search that player's library for that many cards. The player puts those cards into their hand, then shuffles";
+    /// Jester's Mask: `HandReplacedThe` in other words.
+    HandReplaced: "hand replaced" => "{who} puts the cards from their hand on top of their library. Search that player's library for that many cards. That player puts those cards into their hand, then shuffles";
+    /// Mirror of Fate.
+    LibraryFromExile: "library from seven exiled" => "choose up to seven face-up exiled cards you own. Exile all the cards from your library, then put the chosen cards on top of your library";
+    /// Timesifter.
+    ExtraTurnContest: "extra turn contest" => "each player exiles the top card of their library. The player who exiled the card with the greatest mana value takes an extra turn after this one. If two or more players' cards are tied for greatest, the tied players repeat this process until the tie is broken";
+    /// Explore the Vastlands.
+    EachDigsLandAndSpell: "each digs land and spell" => "each player looks at the top five cards of their library and may reveal a land card and/or an instant or sorcery card from among them. Each player puts the cards they revealed this way into their hand and the rest on the bottom of their library in a random order";
+    /// The Three Seasons.
+    GraveyardsShuffleThree: "graveyards shuffle three" => "choose three cards in each graveyard. Their owners shuffle those cards into their libraries";
+    /// Clarion Ultimatum.
+    SearchSameNamesFive: "search same names as five permanents" => "choose five permanents you control. For each of those permanents, you may search your library for a card with the same name as that permanent. Put those cards onto the battlefield tapped, then shuffle";
+    /// Doubling Chant.
+    SearchSameNamesCreatures: "search same names as your creatures" => "for each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then shuffle";
+    /// Dichotomancy.
+    SearchSameNamesTheirs: "search same names as their tapped" => "for each tapped nonland permanent {who} controls, search that player's library for a card with the same name as that permanent. Put those cards onto the battlefield under your control, then that player shuffles";
+    /// Niv-Mizzet Reborn.
+    DigColorPairs: "dig ten color pairs" => "reveal the top ten cards of your library. For each color pair, choose a card that's exactly those colors from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order";
+    /// Mindblaze.
+    NameAndNumber: "name and number" => "choose a nonland card name and a number greater than 0. {Who} reveals their library. If that library contains exactly the chosen number of cards with the chosen name, {this} deals 8 damage to that player. Then that player shuffles";
+    /// Lonis, Cryptozoologist.
+    TakeFromTheirTopX: "take from their top X" => "{who} reveals the top X cards of their library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield under your control. That player puts the rest on the bottom of their library in a random order";
+    /// Struggle for Sanity.
+    HandExiledInTurns: "hand exiled in turns" => "{who} reveals their hand. That player exiles a card from it, then you exile a card from it. Repeat this process until all cards in that hand have been exiled. That player returns the cards they exiled this way to their hand and puts the rest into their graveyard";
+    /// Queen Kayla bin-Kroog.
+    DiscardHandReturnThree: "discard hand return one two three" => "discard all the cards in your hand, then draw that many cards. You may choose an artifact or creature card with mana value 1 you discarded this way, then do the same for artifact or creature cards with mana values 2 and 3. Return those cards to the battlefield";
+    /// Creeping Dread.
+    DiscardSharedType: "discard shared type" => "each player discards a card. Each opponent who discarded a card that shares a card type with the card you discarded loses 3 life";
+    /// Chaotic Transformation.
+    ExiledRevealShared: "exiled reveal shared type" => "for each permanent exiled this way, its controller reveals cards from the top of their library until they reveal a card that shares a card type with it, puts that card onto the battlefield, then shuffles";
+    /// Thought Dissector.
+    RevealUntilArtifactOrX: "reveal until artifact or X" => "{who} reveals cards from the top of their library until an artifact card or X cards are revealed, whichever comes first. If an artifact card is revealed this way, put it onto the battlefield under your control and sacrifice this artifact. Put the rest of the revealed cards into that player's graveyard";
+    /// Tunnel Vision.
+    NameThenRevealUntil: "name then reveal until" => "choose a card name. {Who} reveals cards from the top of their library until a card with that name is revealed. If it is, that player puts the rest of the revealed cards into their graveyard and puts the card with the chosen name on top of their library. Otherwise, the player shuffles";
+    /// Psychotic Episode.
+    HandOrTopToBottom: "hand or top to bottom" => "{who} reveals their hand and the top card of their library. You choose a card revealed this way. That player puts the chosen card on the bottom of their library";
+    /// Dimir Machinations.
+    TheirTopThreeExileAny: "their top three exile any" => "look at the top three cards of {who}'s library. Exile any number of those cards, then put the rest back in any order";
+    /// Ransack.
+    TheirTopFiveBottomAny: "their top five bottom any" => "look at the top five cards of {who}'s library. Put any number of them on the bottom of that library in any order and the rest on top of the library in any order";
+    /// Ashnod's Cylix.
+    TopThreeKeepOne: "top three keep one" => "{who} looks at the top three cards of their library, puts one of them back on top of their library, then exiles the rest";
+    /// Linessa, Zephyr Mage.
+    ReturnOneOfEach: "return one of each" => "{who} returns a creature they control to its owner's hand, then repeats this process for an artifact, an enchantment, and a land";
+    /// Magus of the Jar.
+    JarExile: "jar exile" => "each player exiles all cards from their hand face down and draws seven cards";
+    /// Magus of the Jar, at the next end step.
+    JarReturn: "jar return" => "each player discards their hand and returns to their hand each card they exiled this way";
+    /// Kozilek, the Broken Reality.
+    ManifestTwoFromHands: "manifest two from hands" => "{who} each manifest two cards from their hands. For each card manifested this way, you draw a card";
+    /// Bound.
+    ReturnPerSacrificedColor: "return per sacrificed color" => "return up to X cards from your graveyard to your hand, where X is the number of colors that creature was";
+    /// Isildur's Fateful Strike, after `destroy target creature`.
+    ControllerHandDownToFour: "its controller exiles hand down to four" => "if its controller has more than four cards in hand, they exile cards from their hand equal to the difference";
+    /// Sword of Hearth and Home.
+    ExileWithBasicReturn: "exile with basic land both enter" => "exile {who}, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle";
+    /// Hew the Entwood.
+    SacrificeLandsDig: "sacrifice lands dig that many" => "sacrifice any number of lands. Reveal the top X cards of your library, where X is the number of lands sacrificed this way. Choose any number of artifact and/or land cards revealed this way. Put all nonland cards chosen this way onto the battlefield, then put all land cards chosen this way onto the battlefield tapped, then put the rest on the bottom of your library in a random order";
+    /// Hurkyl, Master Wizard.
+    DigCastTypes: "dig five types cast" => "reveal the top five cards of your library. For each card type among noncreature spells you've cast this turn, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order";
+    /// Lich's Mastery.
+    ExilePerLifeLost: "exile per life lost" => "for each 1 life you lost, exile a permanent you control or a card from your hand or graveyard";
+    /// The Aesir Escape Valhalla, chapter I: the card is linked to the Saga.
+    AesirExile: "exile linked permanent card gain mana value" => "exile a permanent card from your graveyard. You gain life equal to its mana value";
+    /// The Aesir Escape Valhalla, chapter III.
+    AesirReturn: "return this Saga and exiled card" => "return this Saga and the exiled card to their owner's hand";
+    /// The Creation of Avacyn, chapter II.
+    TurnExiledUpLoseLife: "turn exiled card up lose life" => "turn the exiled card face up. If it's a creature card, you lose life equal to its mana value";
+    /// The Creation of Avacyn, chapter III.
+    ExiledCreatureOrHand: "exiled card to battlefield or hand" => "you may put the exiled card onto the battlefield if it's a creature card. If you don't put it onto the battlefield, put it into its owner's hand";
+    /// Amplifire.
+    RevealUntilDoubleBase: "reveal until creature double base" => "reveal cards from the top of your library until you reveal a creature card. Until your next turn, this creature's base power becomes twice that card's power and its base toughness becomes twice that card's toughness. Put the revealed cards on the bottom of your library in a random order";
+    /// Nezumi Graverobber.
+    FlipIfGraveyardEmpty: "flip if that graveyard is empty" => "if no cards are in that graveyard, flip this creature";
+    /// Strongarm Tactics.
+    DiscardCreatureOrLose: "discard creature or lose life" => "each player discards a card. Then each player who didn't discard a creature card this way loses 4 life";
+    /// Scythe Specter.
+    DiscardGreatestLoses: "discard greatest loses life" => "each opponent discards a card. Each player who discarded a card with the greatest mana value among cards discarded this way loses life equal to that mana value";
+    /// Flux.
+    EachDiscardsAnyDraws: "each discards any and redraws" => "each player discards any number of cards, then draws that many cards";
+    /// Nature's Resurgence.
+    EachDrawsPerCreatureCard: "each draws per creature card in graveyard" => "each player draws a card for each creature card in their graveyard";
+    /// Breakthrough.
+    DrawFourKeepX: "draw four keep X" => "draw four cards, then choose X cards in your hand and discard the rest";
+    /// Dream Cache.
+    DrawThreePutTwoSameEnd: "draw three put two on one end" => "draw three cards, then put two cards from your hand both on top of your library or both on the bottom of your library";
+    /// Doomsday.
+    KeepFiveOfLibrary: "library becomes five" => "search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order. You lose half your life, rounded up";
+    /// Gaea's Balance.
+    SearchEachBasicType: "search each basic land type" => "search your library for a land card of each basic land type, put those cards onto the battlefield, then shuffle";
+    /// Rites of Spring.
+    DiscardAnySearchBasics: "discard any search that many basics" => "discard any number of cards. Search your library for up to that many basic land cards, reveal them, put them into your hand, then shuffle";
+    /// Last Rites.
+    DiscardAnyStripHand: "discard any strip hand" => "discard any number of cards. {Who} reveals their hand, then you choose a nonland card from it for each card discarded this way. That player discards those cards";
+    /// Eye of Yawgmoth.
+    RevealPowerKeepOne: "reveal sacrificed power keep one" => "reveal a number of cards from the top of your library equal to the sacrificed creature's power. Put one into your hand and exile the rest";
+    /// Harper Recruiter.
+    DigParty: "dig four party" => "look at the top four cards of your library. You may reveal a Cleric card, a Rogue card, a Warrior card, and/or a Wizard card from among them and put those cards into your hand. Put the rest on the bottom of your library in a random order";
+    /// Bounty of Skemfar.
+    DigLandAndElf: "dig six land and Elf" => "reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on the bottom of your library in a random order";
+    /// Wakanda Forever!
+    DigPermanentTwoWays: "dig six permanent two ways" => "reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it. You may put a permanent card from among them into your hand. Put the rest into your graveyard";
+    /// Manabond.
+    HandLandsThenDiscard: "hand lands then discard" => "you may reveal your hand and put all land cards from it onto the battlefield. If you do, discard your hand";
+    /// Grindstone.
+    MillTwoRepeatColor: "mill two repeat on color" => "{who} mills two cards. If two cards that share a color were milled this way, repeat this process";
+    /// Helm of Obedience.
+    MillUntilCreatureOrX: "mill until creature or X" => "{who} mills a card, then repeats this process until a creature card or X cards have been put into their graveyard this way, whichever comes first. If one or more creature cards were put into that graveyard this way, sacrifice this artifact and put one of them onto the battlefield under your control";
+    /// Collision of Realms.
+    CreaturesReplaced: "creatures shuffled and replaced" => "each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this way reveals cards from the top of their library until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order";
+    /// Decree of Annihilation.
+    ExileNearlyAll: "exile permanents graveyards and hands" => "exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, and all cards from all hands";
+    /// Infernal Caretaker.
+    ReturnAllZombieCards: "return all Zombie cards" => "return all Zombie cards from all graveyards to their owners' hands";
+    /// Saprazzan Bailiff.
+    ExileAllRelicCards: "exile all artifact and enchantment cards" => "exile all artifact and enchantment cards from all graveyards";
+    /// Saprazzan Bailiff.
+    ReturnAllRelicCards: "return all artifact and enchantment cards" => "return all artifact and enchantment cards from all graveyards to their owners' hands";
+    /// Indentured Djinn.
+    OthersMayDrawThree: "others may draw three" => "each other player may draw up to three cards";
+    /// Mind Extraction.
+    DiscardSacrificedColors: "discard sacrificed colors" => "{who} reveals their hand and discards all cards of each of the sacrificed creature's colors";
+    /// Abandon Hope.
+    StripXFromHand: "strip X from hand" => "look at {who}'s hand and choose X cards from it. That player discards those cards";
+    /// Discordant Dirge.
+    StripVersesFromHand: "strip verse counters from hand" => "look at {who}'s hand and choose up to X cards from it, where X is the number of verse counters on this enchantment. That player discards those cards";
+    /// Guiding Spirit.
+    TopGraveyardCreatureToLibrary: "top graveyard creature to library" => "if the top card of {who}'s graveyard is a creature card, put that card on top of that player's library";
+    /// Bison Whistle.
+    TopBisonCreatureOrElse: "top card Bison creature or else" => "look at the top card of your library. If it's a Bison card, you may put it onto the battlefield. If it's a creature card, you may reveal it and put it into your hand. Otherwise, you may put it into your graveyard";
+    /// Smelting Vat.
+    DigSmelted: "dig eight smelted artifacts" => "reveal the top eight cards of your library. Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield and the rest on the bottom of your library in a random order";
+    /// Selvala, Heart of the Wilds.
+    DrawIfPowerUnmatched: "controller may draw if power is greatest" => "its controller may draw a card if its power is greater than each other creature's power";
+    /// Denying Wind.
+    ExileSevenFromLibrary: "exile seven from library" => "search {who}'s library for up to seven cards and exile them. Then that player shuffles";
+    /// Tombfire.
+    ExileFlashbackCards: "exiles flashback cards" => "{who} exiles all cards with flashback from their graveyard";
+    /// Pack Hunt.
+    SearchThreeSameName: "search three with same name" => "search your library for up to three cards with the same name as {who}, reveal them, put them into your hand, then shuffle";
+    /// Verdant Succession.
+    ControllerSearchesSameName: "controller may search same name" => "that creature's controller may search their library for a card with the same name as that creature, put it onto the battlefield, then shuffle";
+    /// Captain Kirk, Boldly Going.
+    SearchBasicOrEnterprise: "search basic or Starship Enterprise" => "search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand. If you search your library this way, shuffle";
+    /// Wasp, Shrinking Savior.
+    DrawPerNegativePower: "draw per negative power" => "draw a card for each creature with power less than 0 on the battlefield";
+    /// Corpse Augur.
+    DrawLosePerCreatureCard: "draw and lose per creature card" => "you draw X cards and you lose X life, where X is the number of creature cards in {who}'s graveyard";
+    /// Dance with Calamity.
+    DanceWithCalamity: "exile until thirteen then cast" => "shuffle your library. As many times as you choose, you may exile the top card of your library. If the total mana value of the cards exiled this way is 13 or less, you may cast any number of spells from among those cards without paying their mana costs";
+    /// Codie, Vociferous Codex, as the next spell is cast.
+    ExileUntilLesserSpell: "exile until lesser instant or sorcery" => "exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other card exiled this way on the bottom of your library in a random order";
+    /// Chandra, Heart of Fire.
+    SearchRedSpellsAddSix: "search red spells add six" => "search your graveyard and library for any number of red instant and/or sorcery cards, exile them, then shuffle. You may cast them this turn. Add six {R}";
+    /// Determined.
+    OtherSpellsUncounterable: "other spells uncounterable" => "other spells you control can't be countered this turn";
+    /// Conspiracy Theorist.
+    ExileOneDiscardedCast: "exile one of them may cast" => "you may exile one of them from your graveyard. If you do, you may cast it this turn";
+    /// Grimoire Thief.
+    TurnExiledUpCounterNames: "turn exiled up counter names" => "turn all cards exiled with this creature face up. Counter all spells with those names";
+    /// Druidic Ritual.
+    ReturnCreatureAndLand: "return a creature and a land" => "return up to one creature card and up to one land card from your graveyard to your hand";
+    /// Tinybones, Trinket Thief.
+    EmptyHandsLoseTen: "empty hands lose ten" => "each opponent with no cards in hand loses 10 life";
+    /// Intellect Devourer.
+    OpponentsExileFromHand: "each opponent exiles from hand" => "each opponent exiles a card from their hand until {this} leaves the battlefield";
+    /// Kynaios and Tiro of Meletis.
+    EachLandOrDraw: "each may put land else opponents draw" => "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card";
+    /// Grenzo, Dungeon Warden.
+    BottomCardEnters: "bottom card to graveyard enters" => "put the bottom card of your library into your graveyard. If it's a creature card with power less than or equal to {this}'s power, put it onto the battlefield";
+    /// Currency Converter.
+    ExiledToGraveyard: "exiled card to graveyard" => "put a card exiled with {this} into its owner's graveyard";
+    /// The Temporal Anchor, after its scrying trigger.
+    ExileThatManyFromBottom: "exile that many from bottom" => "exile that many cards from the bottom of your library";
+    /// Arbiter of the Ideal.
+    TopEntersManifestation: "top card enters with manifestation" => "reveal the top card of your library. If it's an artifact, creature, or land card, you may put it onto the battlefield with a manifestation counter on it. That permanent is an enchantment in addition to its other types";
+    /// Grinning Totem.
+    SearchTheirsPlayUntilUpkeep: "search library exile card play until next upkeep" => "search {who}'s library for a card and exile it. Then that player shuffles. Until the beginning of your next upkeep, you may play that card";
+    /// Grinning Totem, as its controller's next upkeep begins.
+    UnplayedToGraveyard: "unplayed card to graveyard" => "if you haven't played it, put it into its owner's graveyard";
+    /// Chandra, Heart of Fire.
+    DiscardHandExileThree: "discard hand exile three play" => "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way";
+    /// Bound.
+    ExileThisCard: "exile this card" => "exile this card";
+}

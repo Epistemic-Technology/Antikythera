@@ -36,6 +36,7 @@ mod life;
 mod mana;
 mod optional;
 mod play;
+mod procedures;
 mod random;
 mod stack;
 mod tokens;

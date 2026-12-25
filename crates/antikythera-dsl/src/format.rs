@@ -2527,7 +2527,11 @@ impl Fmt {
                 "{} if it {} {}{}",
                 self.line(then, t),
                 if *negated { "isnt" } else { "is" },
-                filter(f),
+                if *card {
+                    card_filter_words(f)
+                } else {
+                    filter(f)
+                },
                 if *card { " card" } else { "" },
             ),
             Effect::IfCard {
@@ -2541,7 +2545,11 @@ impl Fmt {
                 "if {} {} {}{}, {}",
                 if *that { "that card" } else { "it" },
                 if *negated { "isnt" } else { "is" },
-                filter(f),
+                if *card {
+                    card_filter_words(f)
+                } else {
+                    filter(f)
+                },
                 if *card { " card" } else { "" },
                 self.line(then, t)
             ),
@@ -3075,6 +3083,13 @@ impl Fmt {
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
             Effect::RollAgain => "roll again".to_string(),
+            Effect::Procedure { what, who } => {
+                if *who == Recipient::You {
+                    format!("procedure {}", what.words())
+                } else {
+                    format!("{} procedure {}", self.recipient(*who, t), what.words())
+                }
+            }
             Effect::LookPayLifeEach { count, life } => {
                 format!("look at top {count} each to graveyard unless pay {life} life rest hand")
             }
@@ -8037,6 +8052,7 @@ fn countered_to(d: crate::ast::CounteredTo) -> String {
         CounteredTo::Exile => " to exile".to_string(),
         CounteredTo::ExilePermanent => " to exile if permanent".to_string(),
         CounteredTo::LibraryTop => " to library top".to_string(),
+        CounteredTo::LibraryBottom => " to library bottom".to_string(),
         CounteredTo::LibraryTopOrBottom => " to library top or bottom".to_string(),
         CounteredTo::Hand => " to hand".to_string(),
         CounteredTo::Suspended(n) => format!(" to exile suspended {n}"),
@@ -11205,6 +11221,15 @@ fn card_filter_words(f: &Filter) -> String {
         }) == Filter::default()
     {
         "other".to_string()
+    } else if f.supertypes == [Supertype::Snow]
+        && (Filter {
+            supertypes: Vec::new(),
+            ..f.clone()
+        }) == Filter::default()
+    {
+        // "a snow card" (Frost Augur); "snow permanent card" isn't an
+        // instant or sorcery.
+        "snow".to_string()
     } else {
         filter(f)
     }
@@ -11521,7 +11546,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             library: None,
         } => format!("whenever a {} is exiled from the battlefield", filter(b)),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } | Trigger::CardsToExile => {
+        Trigger::PutIntoExile { .. } | Trigger::CardsToExile | Trigger::CardsToLibrary => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
         }
         Trigger::Next(inner)
@@ -11573,6 +11598,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more players discard one or more cards".to_string()
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
+            Trigger::CardsToLibrary => {
+                "whenever one or more cards are put into library from anywhere".to_string()
+            }
             Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::PutIntoExile {
                 battlefield: None,
@@ -12357,6 +12385,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
         }
         Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield".to_string(),
+        Trigger::RevealsFirstDraw { filter: f, yours } => format!(
+            "whenever you reveal {} card as first draw {}",
+            filter(f),
+            if *yours { "each of your turns" } else { "each turn" }
+        ),
         Trigger::Discards { whose, filter: f } => format!(
             "whenever {} {}",
             discards_words(*whose),
@@ -12545,6 +12578,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::ScriesOrSurveils => "whenever you scry or surveil".to_string(),
         Trigger::Scries => "whenever you scry".to_string(),
+        Trigger::DiscardsMadness => "whenever you discard a card if it has madness".to_string(),
+        Trigger::CastsTargeting => {
+            "whenever you cast a spell with one or more targets".to_string()
+        }
+        Trigger::SacrificedCastingEmerge => {
+            "whenever you sacrifice this while casting spell with emerge".to_string()
+        }
+        Trigger::ScriesToBottom => "whenever you scry one or more to bottom".to_string(),
         Trigger::Acts { action, whose } => acts_words(*action, *whose, false),
         Trigger::SourceDealsDamage {
             from,
@@ -13711,6 +13752,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YouControlExactly { filter: fl, n } => {
             format!("you control exactly {n} {}", filter(fl))
         }
+        StaticCond::OpponentDiscardedThisTurn => "opponent discarded this turn".to_string(),
         StaticCond::PlayerDiscardedThisTurn => "player discarded this turn".to_string(),
         StaticCond::YouControlEach(fs) => format!(
             "you control {}",
@@ -17330,6 +17372,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     }
                 ),
                 K::CantLose => "you can't lose the game".to_string(),
+                K::CantLoseOnly => "you can't lose the game only".to_string(),
                 K::CantWin => "you can't win the game".to_string(),
                 K::ExileInsteadOfLosing => {
                     "lose game instead exile this and life starting".to_string()
