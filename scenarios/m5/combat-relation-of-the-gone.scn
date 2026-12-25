@@ -1,0 +1,39 @@
+# "Blocking or blocked by it" once it has left the battlefield: what it was
+# blocking and blocked by as it last existed (CR 113.7a, 608.2h), nothing out
+# of combat.
+
+scenario "Abu Ja'far takes the attacker it blocked, regeneration or not" {
+  battlefield A: "Abu Ja'far", "Grizzly Bears"
+  battlefield B: "Child of Gaea", 4 "Forest", "Hill Giant"
+  turn 2 B: attack "Child of Gaea", "Hill Giant"
+  turn 2 A: block "Child of Gaea" with "Abu Ja'far"
+  turn 2 declare_blockers B: activate "Child of Gaea"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Abu Ja'far"
+  assert graveyard B contains "Child of Gaea"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "Abu Ja'far takes both of its blockers" {
+  battlefield A: "Abu Ja'far"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  turn 1 A: attack "Abu Ja'far"
+  turn 1 B: block "Abu Ja'far" with "Hill Giant"
+  turn 1 B: block "Abu Ja'far" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Abu Ja'far dies outside combat" {
+  battlefield A: "Abu Ja'far", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Abu Ja'far"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

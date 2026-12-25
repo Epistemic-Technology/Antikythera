@@ -974,6 +974,8 @@ impl GameState {
             damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
+            entered_at_once: Vec::new(),
+            worlds_at_once: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,
@@ -2872,7 +2874,7 @@ impl GameState {
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker)
+                        .damage_divisions(attacker, &assigned)
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -4897,9 +4899,9 @@ impl GameState {
                 o.controller != active
                     && o.tapped
                     && self.characteristics(*id).is_some_and(|c| {
-                        c.has(Keyword::UntapsDuringOthers)
-                            && !c.has(Keyword::DoesntUntap)
-                            && !(no_creatures && c.is_creature())
+                        // "Doesn't untap during its controller's untap
+                        // step" (Meekstone) isn't about this one.
+                        c.has(Keyword::UntapsDuringOthers) && !(no_creatures && c.is_creature())
                     })
             })
             .collect();

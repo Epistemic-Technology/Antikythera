@@ -1858,6 +1858,7 @@ pool_caps! {
     enters_attacking,
     static_player_grants,
     coin_ignorers,
+    worlds,
     loss_shufflers,
     player_counter_mods,
     outside_play,
@@ -1941,6 +1942,7 @@ impl CardPool {
                 }
             )
         });
+        let worlds = def.supertypes.contains(Supertype::World);
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
@@ -2018,6 +2020,7 @@ impl CardPool {
             enters_attacking,
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
+            worlds,
             loss_shufflers,
             player_counter_mods,
             outside_play,

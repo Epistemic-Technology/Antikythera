@@ -780,6 +780,26 @@ impl KeywordSet {
         .with(Keyword::Exploit)
         .with(Keyword::Decayed);
 
+    /// Restrictions, requirements and permissions the engine keeps with the
+    /// keywords though no object has them as abilities: an effect giving one
+    /// changes the rules, not characteristics. It applies to whatever fits
+    /// at the time (CR 611.2c), judged by final characteristics (CR
+    /// 613.11).
+    pub const RULES: KeywordSet = KeywordSet::NONE
+        .with(Keyword::CantAttack)
+        .with(Keyword::CantBlock)
+        .with(Keyword::MustAttack)
+        .with(Keyword::Unblockable)
+        .with(Keyword::CantAttackAlone)
+        .with(Keyword::CantBlockAlone)
+        .with(Keyword::DoesntUntap)
+        .with(Keyword::CantBecomeUntapped)
+        .with(Keyword::MustBlock)
+        .with(Keyword::MustBeBlocked)
+        .with(Keyword::Lure)
+        .with(Keyword::AttackDespiteDefender)
+        .with(Keyword::AssignsToughness);
+
     /// The five protection-from-a-color keywords (CR 702.16).
     pub const PROTECTION: KeywordSet = KeywordSet::NONE
         .with(Keyword::ProtectionFromWhite)
@@ -1845,8 +1865,8 @@ pub struct ObjFilter {
     /// "blocking this creature", "it's blocking", "blocking or blocked by
     /// this creature" (CR 509.1g): a combat relation to the source. Judged
     /// where the source is known (a group of an effect, a target);
-    /// elsewhere, or once the source has left the battlefield (its last
-    /// known information, CR 113.7a), it doesn't restrict.
+    /// elsewhere it doesn't restrict. Once the source has left the
+    /// battlefield it is the relation it last had (CR 113.7a, 608.2h).
     pub combat_with: Option<CombatWith>,
     /// "that blocked or was blocked by a Zombie this turn", "creatures it
     /// blocked this turn", "creatures that were blocked by that creature
@@ -5505,6 +5525,12 @@ pub struct SearchMore {
     /// shuffle; a later instruction does.
     #[serde(default)]
     pub no_shuffle: bool,
+    /// "up to three cards" (Fervent Mastery): fewer may be found. Set only
+    /// where nothing else about the search says so: a search for a stated
+    /// quality may always find fewer (CR 701.23b), one simply for "a card"
+    /// must find it (CR 701.23d).
+    #[serde(default)]
+    pub up_to: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
@@ -7263,7 +7289,8 @@ pub enum Effect {
     /// "Search your library for a basic land card, reveal it, put it into
     /// your hand, then shuffle" (CR 701.19): up to `count` cards matching
     /// `filter` (judged on their printed characteristics); the searcher
-    /// may fail to find (CR 701.19b). `who` searches their own library
+    /// may fail to find a stated quality (CR 701.23b), not simply "a card"
+    /// (CR 701.23d). `who` searches their own library
     /// ("Its controller may search their library ...": with `may`, they
     /// may decline before finding anything, and then don't shuffle);
     /// `reveal`: what is found is revealed ("reveal it"), so a card put
@@ -10306,6 +10333,12 @@ pub enum Effect {
     GrantAbility {
         ability: AbilityId,
         to: Recipient,
+        /// "Creatures you control can't be blocked by creature tokens this
+        /// turn." (Legion Loyalist): no ability is gained, the rules change
+        /// (CR 611.2c). Not of a quoted ability ("creatures you control
+        /// gain '...'", Full Steam Ahead).
+        #[serde(default)]
+        rule: bool,
     },
     /// A modal triggered ability's modes ("When this creature enters,
     /// choose one —"), as its only effect: the mode is chosen as the
@@ -17843,6 +17876,9 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card has the supertype world: the world rule (CR
+    /// 704.5k) is looked at only then.
+    pub worlds: bool,
     /// Whether some card has "If you would lose the game, instead shuffle
     /// ..." (Lich's Mirror): a check of state-based actions may then ask
     /// whether a creature dying in it dies first.
@@ -18023,6 +18059,7 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            worlds: false,
             loss_shufflers: false,
             player_counter_mods: false,
             outside_play: false,
