@@ -11185,6 +11185,7 @@ impl GameState {
         if self.moved_source_known.contains(&of) {
             self.moved_source_known.push(copy);
         }
+        self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
             let source = orig.ability.map_or(copy, |sa| sa.source);
@@ -11192,6 +11193,29 @@ impl GameState {
         }
         self.emit_targeted_objects(copy);
         copy
+    }
+
+    /// CR 707.10: `copy`, a copy of the spell or ability `of`, has its
+    /// division (of damage or counters, CR 601.2d), and what its costs
+    /// sacrificed or moved ("the sacrificed permanent", Fatal Grudge;
+    /// Fling's "the sacrificed creature's power").
+    fn copy_division_and_costs(&mut self, of: ObjId, copy: ObjId) {
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
+            self.divisions.push((copy, d));
+        }
+        if !self.paid_costs.is_empty()
+            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
+        {
+            let moved = moved.clone();
+            self.paid_costs.push((copy, moved));
+        }
     }
 
     /// Each target of `copy` becomes `to`.
@@ -11358,25 +11382,7 @@ impl GameState {
         {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self
-            .divisions
-            .iter()
-            .find(|(s, _)| *s == of)
-            .map(|d| &d.1)
-            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
-        {
-            let d = d.clone();
-            self.divisions.push((copy, d));
-        }
-        // CR 707.10: what the original's costs sacrificed or moved ("the
-        // sacrificed permanent", Fatal Grudge; Fling's "the sacrificed
-        // creature's power") is the copy's too.
-        if !self.paid_costs.is_empty()
-            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
-        {
-            let moved = moved.clone();
-            self.paid_costs.push((copy, moved));
-        }
+        self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self
             .splices
