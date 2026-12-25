@@ -1,0 +1,7 @@
+card "King Narfi's Betrayal" {
+  oracle_id 35c416c6-f522-4b4c-93db-75c4e01843d1
+  cost {1}{U}{B}
+  type Enchantment — Saga
+  triggered chapter 1: each player mills 4 cards; then procedure may exile one from each graveyard
+  triggered chapter 2, 3: procedure cast exiled with this any color this turn
+}

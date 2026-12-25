@@ -1,0 +1,7 @@
+card "Moratorium Stone" {
+  oracle_id bb0d89e7-4ae6-4ac2-a0e6-51ab08226069
+  cost {1}
+  type Artifact
+  activated {2}, {T}: exile target card from a graveyard
+  activated {2}{W}{B}, {T}, sacrifice this: target nonland card from a graveyard procedure exiled with every namesake
+}

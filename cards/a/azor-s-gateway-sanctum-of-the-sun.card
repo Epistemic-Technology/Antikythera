@@ -1,0 +1,11 @@
+card "Azor's Gateway // Sanctum of the Sun" {
+  oracle_id c0cbb347-b060-43ce-a9c5-8c835be3cf1b
+  layout transform
+  cost {2}
+  type Legendary Artifact
+  activated {1}, {T}: draw 1 card, then exile 1 card from your hand chosen; if 5 mana values exiled with this, you gain 5 life, untap this and transform this
+  face "Sanctum of the Sun" {
+    type Legendary Land
+    activated {T}: add any count where life
+  }
+}

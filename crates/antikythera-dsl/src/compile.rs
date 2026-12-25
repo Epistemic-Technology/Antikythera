@@ -4626,6 +4626,7 @@ impl Compiler<'_> {
                 4,
             ),
             StaticCond::YourLibraryAtLeast(n) => StaticCondition::YourLibraryAtLeast(*n),
+            StaticCond::CreatureCardsAbove(n) => StaticCondition::CreatureCardsAbove(*n),
             StaticCond::AnyGraveyardAtLeast { n, .. } => StaticCondition::AnyGraveyardAtLeast(*n),
             StaticCond::EachPlayerLifeAtMost(n) => StaticCondition::EachPlayerLifeAtMost(*n),
             StaticCond::OpponentOwnsCardInExile => StaticCondition::OpponentOwnsCardInExile,

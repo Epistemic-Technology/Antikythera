@@ -10760,6 +10760,22 @@ impl GameState {
             C::RingBearer { source: false } => self.ring_bearer(you).is_some(),
             C::RingBearer { source: true } => self.ring_bearer(you) == Some(source),
             C::YourLibraryAtLeast(n) => self.player(you).library.len() >= *n as usize,
+            C::CreatureCardsAbove(n) => {
+                let graveyard = &self.player(you).graveyard;
+                let Some(at) = graveyard.iter().position(|c| *c == source) else {
+                    return false;
+                };
+                let above = graveyard.get(at + 1..).unwrap_or_default();
+                let creature = |c: &ObjId| {
+                    self.zone_characteristics(*c, &self.objects[*c])
+                        .is_creature()
+                };
+                if *n == 0 {
+                    above.first().is_some_and(creature)
+                } else {
+                    above.iter().filter(|c| creature(c)).count() >= *n as usize
+                }
+            }
             C::AnyGraveyardAtLeast(n) => self
                 .players_in_game()
                 .any(|p| self.player(p).graveyard.len() >= *n as usize),

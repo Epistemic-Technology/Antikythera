@@ -1,0 +1,6 @@
+card "Reincarnation" {
+  oracle_id d6bf5e22-8d33-43a9-8824-435068e0a87a
+  cost {1}{G}{G}
+  type Instant
+  spell: choose target creature; delayed target 1: when that creature dies this turn, procedure return a creature card for its owner
+}

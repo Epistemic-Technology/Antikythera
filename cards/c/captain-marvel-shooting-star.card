@@ -1,0 +1,9 @@
+card "Captain Marvel, Shooting Star" {
+  oracle_id 73fdb375-9c71-421d-8027-8636e3ea8f35
+  cost {5}{W}{W}
+  type Legendary Creature — Human Kree Hero
+  pt 6/6
+  keywords flying
+  triggered whenever this enters or attacks: exile up to 1 target creature; controller of that target 1 gains count equal power of target 1 life
+  triggered whenever a creature other than this is exiled from the battlefield: you gain count equal power of it life
+}

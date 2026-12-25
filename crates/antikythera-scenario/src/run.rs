@@ -5173,6 +5173,25 @@ impl Runner {
                         })
                     })
             })
+            // One in another player's graveyard that they may cast ("you
+            // may cast a spell from among those cards", Locke).
+            .or_else(|| {
+                let st = self.state();
+                st.exile_casts.as_ref().and_then(|e| {
+                    e.playable
+                        .iter()
+                        .map(|pe| (pe.player, pe.card))
+                        .find_map(|(q, id)| {
+                            (q == p
+                                && st
+                                    .objects
+                                    .get(id)
+                                    .is_some_and(|o| o.zone == Zone::Graveyard)
+                                && st.name_of(id) == name)
+                                .then_some(id)
+                        })
+                })
+            })
             .ok_or_else(|| Failure {
                 line,
                 message: format!(

@@ -1,0 +1,6 @@
+card "Candlekeep Inspiration" {
+  oracle_id 32d666ff-4d6b-4c60-8d3d-5bdae2d475fa
+  cost {4}{U}
+  type Sorcery
+  spell: procedure base size of your spent spells
+}

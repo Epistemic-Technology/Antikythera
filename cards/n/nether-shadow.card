@@ -1,0 +1,8 @@
+card "Nether Shadow" {
+  oracle_id c358b9e2-524c-434b-b3fa-74d2aa6d1df7
+  cost {B}{B}
+  type Creature — Spirit
+  pt 1/1
+  keywords haste
+  triggered from graveyard at beginning of your upkeep if 3 creature cards above this: you may put this onto battlefield
+}

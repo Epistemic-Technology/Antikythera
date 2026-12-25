@@ -10546,6 +10546,19 @@ impl P {
             self.pos += 4;
             return Ok(StaticCond::YourLibraryAtLeast(n));
         }
+        // `creature card directly above this`, `3 creature cards above this`.
+        if self.eat_words(&["creature", "card", "directly", "above", "this"]) {
+            return Ok(StaticCond::CreatureCardsAbove(0));
+        }
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && (1..5)
+                .map(|k| self.word_at(k))
+                .eq(["creature", "cards", "above", "this"].map(|w| Some(w.to_string())))
+        {
+            let n = self.number()?;
+            self.pos += 4;
+            return Ok(StaticCond::CreatureCardsAbove(n));
+        }
         // `graveyard has 20 cards`, `10 cards in single graveyard`.
         if self.at_words(&["graveyard", "has"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
             self.pos += 2;
@@ -39254,6 +39267,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                                 p.word_at(n + 2).as_deref(),
                                 Some("hand" | "graveyard" | "library")
                             ))
+                            || (p.word_at(n + 1).as_deref() == Some("their")
+                                && p.word_at(n + 2).as_deref() == Some("hand"))
                             || p.word_at(n + 1).as_deref() == Some("exile")
                             || p.word_at(n + 1).as_deref() == Some("anywhere")))
             };
@@ -39296,7 +39311,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 };
                 let from = if filter.targeting.is_some() {
                     antikythera_core::card::SpellFrom::Anywhere
-                } else if self.eat_words(&["from", "your", "hand"]) {
+                } else if self.eat_words(&["from", "your", "hand"])
+                    || self.eat_words(&["from", "their", "hand"])
+                {
                     antikythera_core::card::SpellFrom::Hand
                 } else if self.eat_words(&["using", "mana", "from", "this"]) {
                     antikythera_core::card::SpellFrom::ManaFromThis

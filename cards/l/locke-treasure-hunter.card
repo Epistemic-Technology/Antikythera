@@ -1,0 +1,8 @@
+card "Locke, Treasure Hunter" {
+  oracle_id a800bec4-bacc-43f9-a773-dd795959935b
+  cost {1}{B}{R}
+  type Legendary Creature — Human Rogue
+  pt 2/3
+  can't be blocked by creature with greater power
+  label "Mug" triggered whenever this attacks: each player mills 1 card; if land card was milled this way, create 1 "Treasure"; procedure cast one of the milled this turn
+}
