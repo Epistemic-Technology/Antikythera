@@ -1,0 +1,8 @@
+card "Wulfgar of Icewind Dale" {
+  oracle_id b19d1459-eb08-4e75-95f4-402d86371a78
+  cost {3}{R}{G}
+  type Legendary Creature — Human Barbarian
+  pt 4/4
+  melee
+  trigger again permanent you control when creature you control attacks
+}

@@ -1,0 +1,6 @@
+card "Feeding Frenzy" {
+  oracle_id d14fa263-a6ae-4ab4-b391-2f1ff356fa54
+  cost {2}{B}
+  type Instant
+  spell: target creature gets -1/-1 count where Zombie on battlefield
+}

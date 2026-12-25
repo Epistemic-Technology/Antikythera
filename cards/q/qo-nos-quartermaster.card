@@ -1,0 +1,8 @@
+card "Qo'noS Quartermaster" {
+  oracle_id b7115ed6-526c-491d-828f-f60b18437361
+  cost {1}{R}
+  type Creature — Klingon Warrior
+  pt 2/2
+  keywords menace
+  triggered whenever this attacks: keep mana add any
+}

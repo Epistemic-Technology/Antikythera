@@ -1,0 +1,9 @@
+scenario "tectonic break with x 2" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Tectonic Break"
+  turn 1 A: cast "Tectonic Break" x 2
+  run_to turn 1 end
+  assert graveyard A contains 2 "Mountain"
+  assert graveyard B contains 2 "Forest"
+}

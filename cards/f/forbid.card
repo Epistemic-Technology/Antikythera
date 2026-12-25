@@ -1,0 +1,7 @@
+card "Forbid" {
+  oracle_id 6e26a525-2584-490d-b106-621c1a30e1fd
+  cost {1}{U}{U}
+  type Instant
+  buyback discard 2 cards
+  spell: counter target spell
+}

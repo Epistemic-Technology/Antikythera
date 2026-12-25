@@ -1,0 +1,8 @@
+card "M.O.D.O.K., Evil Intellect" {
+  oracle_id 59f75a19-95cd-4ac8-94f1-27c1f915c34a
+  cost {3}{B}{B}
+  type Legendary Artifact Creature — Villain
+  pt 3/5
+  keywords flying
+  triggered whenever you draw your second card each turn: target opponent sacrifices 1 nontoken creature
+}

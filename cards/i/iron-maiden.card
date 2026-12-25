@@ -1,0 +1,6 @@
+card "Iron Maiden" {
+  oracle_id e0351638-9224-4779-8f7c-f2b11d134a5f
+  cost {3}
+  type Artifact
+  triggered at beginning of each opponent's upkeep: this deals count where their hand minus 4 damage to that player
+}

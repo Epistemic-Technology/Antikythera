@@ -1,0 +1,8 @@
+card "Fiendlash" {
+  oracle_id 2d21dc80-2900-4dc3-9657-f17b50716481
+  cost {1}{R}
+  type Artifact — Equipment
+  static enchanted: +2/+0, has reach
+  triggered whenever equipped creature is dealt damage: it bites target player or planeswalker
+  equip {2}{R}
+}

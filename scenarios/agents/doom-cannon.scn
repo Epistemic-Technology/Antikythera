@@ -1,0 +1,11 @@
+scenario "sacrifices a creature of the chosen type" {
+  hand A: "Doom Cannon"
+  battlefield A: 9 "Wastes", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Doom Cannon"
+  turn 1 A: choose "Bear"
+  turn 1 begin_combat A: activate "Doom Cannon" targeting player B
+  run_through turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

@@ -1,0 +1,18 @@
+scenario "both kickers" {
+  battlefield A: "Island", "Island", "Island", "Plains", "Swamp", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Stormscape Battlemage"
+  turn 1 A: cast "Stormscape Battlemage" multikicked 3
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "not kicked does nothing" {
+  battlefield A: "Island", "Island", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Stormscape Battlemage"
+  turn 1 A: cast "Stormscape Battlemage"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield B contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Myojin of Roaring Blades" {
+  oracle_id 20d20254-0f77-429a-a74e-0aec08d18f2d
+  cost {5}{R}{R}{R}
+  type Legendary Creature — Spirit
+  pt 7/4
+  enters with 1 indestructible counter if cast from hand
+  activated remove 1 indestructible counters from this: deal 7 damage to 0 to 3 targets
+}

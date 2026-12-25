@@ -1,0 +1,9 @@
+scenario "Recurring Nightmare swaps a creature for one in the graveyard" {
+  battlefield A: "Recurring Nightmare", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Recurring Nightmare" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Recurring Nightmare"
+}

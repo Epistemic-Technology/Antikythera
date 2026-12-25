@@ -1,0 +1,7 @@
+card "Putrid Raptor" {
+  oracle_id 31b43ad8-a20b-4948-bfd2-56d7fe1a78f0
+  cost {4}{B}{B}
+  type Creature — Zombie Dinosaur Beast
+  pt 4/4
+  morph discard 1 Zombie card
+}

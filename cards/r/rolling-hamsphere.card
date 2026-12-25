@@ -1,0 +1,9 @@
+card "Rolling Hamsphere" {
+  oracle_id a6c3aa17-8338-4daa-889e-d36dc715e546
+  cost {7}
+  type Artifact — Vehicle
+  pt 4/4
+  static this: +1/+1 count each Hamster you control
+  triggered whenever this attacks: create 3 "1/1 red Hamster creature" then deal count where Hamster you control damage to any target
+  crew 3
+}

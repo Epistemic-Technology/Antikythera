@@ -1,0 +1,7 @@
+card "Flamekin Herald" {
+  oracle_id 1b3d7411-7a25-4353-83c0-d09525a4fa08
+  cost {2}{R}
+  type Creature — Elemental Wizard
+  pt 3/2
+  spells Commander you cast have cascade
+}

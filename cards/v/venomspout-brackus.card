@@ -1,0 +1,8 @@
+card "Venomspout Brackus" {
+  oracle_id e12f00f4-89f2-4d1d-94cf-460945d80a4e
+  cost {6}{G}
+  type Creature — Beast
+  pt 5/5
+  activated {1}{G}, {T}: deal 5 damage to target attacking or blocking creature with flying
+  morph {3}{G}{G}
+}

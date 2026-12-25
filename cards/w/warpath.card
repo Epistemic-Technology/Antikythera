@@ -1,0 +1,6 @@
+card "Warpath" {
+  oracle_id 413520c7-5227-406f-8861-e844c153e5b0
+  cost {3}{R}
+  type Instant
+  spell: deal 3 damage to each blocking creature and each blocked creature
+}

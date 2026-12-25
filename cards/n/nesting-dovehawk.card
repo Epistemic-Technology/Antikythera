@@ -1,0 +1,9 @@
+card "Nesting Dovehawk" {
+  oracle_id fe8fc442-ed17-40b2-8624-69f2eed3f9be
+  cost {3}{W}
+  type Creature — Bird
+  pt 2/2
+  keywords flying
+  triggered at beginning of your combat: populate
+  triggered whenever creature token you control enters: put 1 +1/+1 counters on this
+}

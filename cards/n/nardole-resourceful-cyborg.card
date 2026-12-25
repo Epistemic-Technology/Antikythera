@@ -1,0 +1,10 @@
+card "Nardole, Resourceful Cyborg" {
+  oracle_id 81c515b7-9174-4b34-ad07-4144e3dbaaac
+  cost {1}{U}
+  type Legendary Artifact Creature — Scientist
+  pt 1/2
+  short_name "Nardole"
+  activated {T}: add {U} count each counters on this only to cast noncreature spells
+  keywords undying
+  keywords doctor's companion
+}

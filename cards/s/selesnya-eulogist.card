@@ -1,0 +1,7 @@
+card "Selesnya Eulogist" {
+  oracle_id a0335224-9523-47d5-8944-486f2d4a6b8f
+  cost {2}{G}
+  type Creature — Centaur Druid
+  pt 3/3
+  activated {2}{G}: exile target creature card from a graveyard then populate
+}

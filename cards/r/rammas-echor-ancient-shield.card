@@ -1,0 +1,7 @@
+card "Rammas Echor, Ancient Shield" {
+  oracle_id 53d58401-c318-47e0-aab0-60001c071dbb
+  cost {3}{W}
+  type Legendary Artifact
+  triggered whenever you cast your second spell each turn: draw 1 cards then create 1 "0/3 white Wall creature with defender"
+  triggered at beginning of your combat: each creature you control with defender gains exalted
+}

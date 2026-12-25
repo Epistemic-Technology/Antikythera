@@ -1,0 +1,10 @@
+card "It's Clobberin' Time!" {
+  oracle_id 4a75ef46-c5ae-4b1a-a681-d439b01f6731
+  cost {2}{G}
+  type Sorcery
+  choose one {
+    mode: target creature you control bites target creature an opponent controls
+    mode: destroy target artifact or enchantment
+  }
+  keyword rebound
+}

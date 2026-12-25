@@ -1,0 +1,9 @@
+card "Anje's Ravager" {
+  oracle_id 8f1016c7-0551-4813-987d-36abf3b2ffeb
+  cost {2}{R}
+  type Creature — Vampire Berserker
+  pt 3/3
+  keywords attacks each combat if able
+  triggered whenever this attacks: discard hand then draw 3 cards
+  madness {1}{R}
+}

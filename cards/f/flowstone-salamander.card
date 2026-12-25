@@ -1,0 +1,7 @@
+card "Flowstone Salamander" {
+  oracle_id a0e40eb1-a909-405b-8fb4-3759df8edf7f
+  cost {3}{R}{R}
+  type Creature — Salamander
+  pt 3/4
+  activated {R}: deal 1 damage to target creature blocking it
+}

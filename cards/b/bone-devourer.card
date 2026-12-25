@@ -1,0 +1,9 @@
+card "Bone Devourer" {
+  oracle_id 0ee41ef9-0b39-4d00-a68e-7914839a7175
+  cost {3}{B}
+  type Creature — Dragon
+  pt 2/2
+  keywords flash, flying
+  enters with count equal creatures died this turn +1/+1 counters
+  triggered when this dies: you draws count where +1/+1 counters on it cards, and you loses count where +1/+1 counters on it life
+}

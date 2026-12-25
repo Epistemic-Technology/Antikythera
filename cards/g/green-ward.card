@@ -1,0 +1,8 @@
+card "Green Ward" {
+  oracle_id 727ab7f2-741e-4442-b5cb-e3032549fa87
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has protection from green
+  protection doesn't remove this
+}

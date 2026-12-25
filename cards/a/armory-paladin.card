@@ -1,0 +1,8 @@
+card "Armory Paladin" {
+  oracle_id 360f7bfd-3b4c-4e87-a251-fd55c8a62320
+  cost {1}{R}{W}
+  type Creature — Human Knight
+  pt 3/3
+  keywords trample
+  triggered whenever you cast Aura or Equipment spell: impulse 1 next turn
+}

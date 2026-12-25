@@ -1,0 +1,8 @@
+card "Kami of Celebration" {
+  oracle_id ecfabd06-c059-4f3d-9e5f-587364033cac
+  cost {4}{R}
+  type Creature — Spirit
+  pt 3/3
+  triggered whenever modified creature you control attacks: impulse 1 this turn
+  triggered whenever you cast a spell from exile: put 1 +1/+1 counters on target creature you control
+}

@@ -1,0 +1,16 @@
+scenario "needs a snow land to be cast" {
+  battlefield A: 2 "Forest"
+  hand A: "Blizzard"
+  illegal turn 1 A: cast "Blizzard"
+  run_to turn 1 begin_combat
+}
+scenario "flyers stay tapped in their controller's untap step" {
+  battlefield A: 2 "Snow-Covered Forest"
+  battlefield B: "Wind Drake" tapped, "Hill Giant" tapped
+  hand A: "Blizzard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blizzard"
+  run_to turn 2 precombat_main
+  assert tapped "Wind Drake"
+  assert untapped "Hill Giant"
+}

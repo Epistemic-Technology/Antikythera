@@ -1,0 +1,7 @@
+card "March of the Canonized" {
+  oracle_id 9eb427ab-1483-4c40-8cb2-fd463e1e5fe0
+  cost {X}{W}{W}
+  type Enchantment
+  triggered when this enters: create X "1/1 white Vampire creature with lifelink"
+  triggered at beginning of your upkeep if count 7 devotion white and black: create 1 "4/3 white and black Vampire Demon creature with flying"
+}

@@ -1,0 +1,10 @@
+card "Elenda and Azor" {
+  oracle_id 4b9f463f-3786-4374-bf77-739ae162b3ba
+  cost {3}{W}{U}{B}
+  type Legendary Creature — Vampire Knight Sphinx
+  pt 6/6
+  keywords flying
+  ward {2}
+  triggered whenever this attacks: you may pay {X}{W}{U}{B}; if you do, draw X cards
+  triggered at beginning of every end step: you may pay 4 life; if you do, create count equal drawn this turn "1/1 black Vampire Knight creature with lifelink"
+}

@@ -1,0 +1,8 @@
+card "Obsidian Obelisk" {
+  oracle_id 92a5e50d-8477-4654-9c1b-219e4fe3c5ab
+  cost {2}
+  type Artifact
+  enters tapped
+  mana {C}
+  mana any only to cast multicolored spell
+}

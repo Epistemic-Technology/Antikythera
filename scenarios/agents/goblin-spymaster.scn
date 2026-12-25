@@ -1,0 +1,6 @@
+scenario "Goblin Spymaster gives the opponent a rallying Goblin" {
+  battlefield A: "Goblin Spymaster"
+  start turn 2 B
+  run_to turn 3 upkeep
+  assert battlefield B contains "Goblin"
+}

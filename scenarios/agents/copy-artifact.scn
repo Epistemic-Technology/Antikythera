@@ -1,0 +1,10 @@
+scenario "copies an artifact and stays an enchantment" {
+  battlefield A: 2 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Copy Artifact"
+  turn 1 A: cast "Copy Artifact"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 begin_combat
+  assert is A "Ornithopter" enchantment
+  assert is A "Ornithopter" artifact
+}

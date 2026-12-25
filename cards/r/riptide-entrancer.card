@@ -1,0 +1,8 @@
+card "Riptide Entrancer" {
+  oracle_id d0bf59a2-347c-4c3e-85cf-b27a2af77192
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered whenever this deals combat damage to a player: you may sacrifice this; if you do, gain control of target creature that player controls indefinitely
+  morph {U}{U}
+}

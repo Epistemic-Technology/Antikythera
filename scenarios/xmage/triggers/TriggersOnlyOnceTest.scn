@@ -1,0 +1,17 @@
+# Converted from XMage's cards/triggers/TriggersOnlyOnceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TriggersOnlyOnceTest.testTriggersOnlyOnce" {
+  # from cards/triggers/TriggersOnlyOnceTest.java
+  battlefield A: "The Sixth Doctor"
+  battlefield A: "Clara Oswald"
+  battlefield A: "Wastes"
+  hand A: "Navigator's Compass"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Navigator's Compass" any_cost targeting auto
+  run_through turn 1 end
+  assert life A 26
+  assert battlefield A contains 2 "Navigator's Compass"
+}

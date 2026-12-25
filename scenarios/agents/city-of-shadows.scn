@@ -1,0 +1,14 @@
+scenario "City of Shadows stores a creature as mana" {
+  battlefield A: "City of Shadows", "Grizzly Bears"
+  turn 1 A: activate "City of Shadows"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert counters "City of Shadows" storage 1
+}
+scenario "two storage counters pay a two-mana spell" {
+  battlefield A: "City of Shadows" with 2 storage
+  hand A: "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}

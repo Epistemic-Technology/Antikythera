@@ -1,0 +1,9 @@
+card "Mistform Shrieker" {
+  oracle_id 50fe31e9-473e-4d2f-b1b5-3eef3c7bb0e6
+  cost {3}{U}{U}
+  type Creature — Illusion
+  pt 3/3
+  keywords flying
+  activated {1}: this becomes creature type of choice
+  morph {3}{U}{U}
+}

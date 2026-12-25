@@ -1,0 +1,8 @@
+card "Ultron, Machine Overlord" {
+  oracle_id 19fd953c-b6d4-457f-b85f-b681c5b0e341
+  cost {5}
+  type Legendary Artifact Creature — Robot Villain
+  pt 4/4
+  keywords flying
+  static other Robot or Construct you control: +2/+2
+}

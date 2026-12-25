@@ -1,0 +1,12 @@
+scenario "attacks with a copy of the exiled creature" {
+  battlefield A: "Island", "Island", "Island", "Island", "Grizzly Bears"
+  hand A: "Phantom Steed"
+  turn 1 A: cast "Phantom Steed"
+  turn 3 A: attack "Phantom Steed"
+  run_to turn 3 declare_blockers
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert battlefield A lacks "Grizzly Bears"
+}

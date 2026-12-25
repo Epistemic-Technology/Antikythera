@@ -1,0 +1,1542 @@
+# Audit B52: cards by the template author, each checked against its Oracle text.
+
+scenario "Gryff Vanguard draws a card" {
+  battlefield A: 5 "Island"
+  hand A: "Gryff Vanguard"
+  turn 1 A: cast "Gryff Vanguard"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 0
+  assert has "Gryff Vanguard" flying
+}
+
+scenario "Demand Answers: sacrificing an artifact" {
+  battlefield A: 2 "Mountain", "Ornithopter"
+  hand A: "Demand Answers", "Hill Giant"
+  turn 1 A: cast "Demand Answers" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert hand A contains "Hill Giant"
+  assert hand A count 3
+}
+
+scenario "Demand Answers: discarding a card" {
+  battlefield A: 2 "Mountain"
+  hand A: "Demand Answers", "Hill Giant"
+  turn 1 A: cast "Demand Answers" discarding "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 2
+}
+
+# CR 601.2h: the card itself is on the stack and can't be discarded to its cost.
+scenario "Demand Answers can't be cast with nothing to sacrifice or discard" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Ornithopter"
+  hand A: "Demand Answers"
+  illegal turn 1 A: cast "Demand Answers"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Demand Answers"
+}
+
+scenario "Centaur Peacemaker: each player gains 4" {
+  battlefield A: 3 "Savannah"
+  hand A: "Centaur Peacemaker"
+  turn 1 A: cast "Centaur Peacemaker"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 24
+}
+
+scenario "Citanul Woodreaders kicked draws two" {
+  battlefield A: 6 "Forest"
+  hand A: "Citanul Woodreaders"
+  turn 1 A: cast "Citanul Woodreaders" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Citanul Woodreaders not kicked draws nothing" {
+  battlefield A: 6 "Forest"
+  hand A: "Citanul Woodreaders"
+  turn 1 A: cast "Citanul Woodreaders"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert battlefield A contains "Citanul Woodreaders"
+}
+
+scenario "Checkpoint Officer taps a creature" {
+  battlefield A: "Checkpoint Officer", 2 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Checkpoint Officer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Checkpoint Officer"
+}
+
+scenario "Press the Advantage: two targets, until end of turn" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Press the Advantage"
+  turn 1 A: cast "Press the Advantage" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 5 5
+  assert has "Grizzly Bears" trample
+  assert has "Hill Giant" trample
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Hill Giant" trample
+}
+
+scenario "Press the Advantage: one target" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Press the Advantage"
+  turn 1 A: cast "Press the Advantage" targeting "Hill Giant", none
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "War Priest of Thune destroys an enchantment" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Glorious Anthem"
+  hand A: "War Priest of Thune"
+  turn 1 A: cast "War Priest of Thune"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "War Priest of Thune: its controller may leave their own enchantment" {
+  battlefield A: 2 "Plains", "Glorious Anthem"
+  hand A: "War Priest of Thune"
+  turn 1 A: cast "War Priest of Thune"
+  turn 1 A: decline "War Priest of Thune"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glorious Anthem"
+}
+
+scenario "Tramway Station enters tapped" {
+  hand A: "Tramway Station"
+  turn 1 A: play "Tramway Station"
+  run_to turn 1 postcombat_main
+  assert tapped "Tramway Station"
+}
+
+scenario "Tramway Station: black or red mana, and drawing" {
+  battlefield A: "Tramway Station", 2 "Swamp", 2 "Mountain"
+  turn 1 A: activate "Tramway Station"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tramway Station"
+  assert hand A count 1
+}
+
+scenario "Tramway Station pays for a red spell" {
+  battlefield A: "Tramway Station"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# CR 702.41a: {1} less for each Equipment you control.
+scenario "Oxidda Finisher: affinity counts only Equipment you control" {
+  battlefield A: 5 "Mountain", 2 "Bonesplitter"
+  hand A: "Oxidda Finisher"
+  turn 1 A: cast "Oxidda Finisher"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Oxidda Finisher"
+  assert has "Oxidda Finisher" trample
+}
+
+scenario "Oxidda Finisher: other artifacts and the opponent's Equipment don't count" {
+  battlefield A: 5 "Mountain", "Bonesplitter", "Ornithopter"
+  battlefield B: "Bonesplitter"
+  hand A: "Oxidda Finisher"
+  illegal turn 1 A: cast "Oxidda Finisher"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Oxidda Finisher"
+}
+
+scenario "Shore Up: pumps, untaps, and counters a removal spell by hexproof" {
+  battlefield A: "Island", "Grizzly Bears" tapped
+  battlefield B: 3 "Swamp"
+  hand A: "Shore Up"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 precombat_main A: cast "Shore Up" targeting "Grizzly Bears" in response to "Murder"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Murder"
+  assert pt "Grizzly Bears" 3 3
+  assert untapped "Grizzly Bears"
+  assert has "Grizzly Bears" hexproof
+  run_to turn 3 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" hexproof
+}
+
+scenario "Shore Up can't target an opponent's creature" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Shore Up"
+  illegal turn 1 A: cast "Shore Up" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Minotaur Aggressor: haste and first strike" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Minotaur Aggressor"
+  turn 1 A: cast "Minotaur Aggressor"
+  turn 1 A: attack "Minotaur Aggressor"
+  turn 1 B: block "Minotaur Aggressor" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Minotaur Aggressor"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Keen Glidemaster gives flying until end of turn" {
+  battlefield A: "Keen Glidemaster", 3 "Island", "Hill Giant"
+  turn 1 A: activate "Keen Glidemaster" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+  assert has not "Keen Glidemaster" flying
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" flying
+}
+
+scenario "Ivory Giant taps every nonwhite creature, whoever controls it" {
+  battlefield A: 7 "Plains", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Hill Giant", "Ornithopter", "Suntail Hawk", "Forest"
+  hand A: "Ivory Giant"
+  turn 1 A: cast "Ivory Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Ornithopter"
+  assert untapped "Serra Angel"
+  assert untapped "Suntail Hawk"
+  assert untapped "Ivory Giant"
+  assert untapped "Forest"
+}
+
+# CR 702.62a: five counters, one removed each of A's upkeeps (turns 3-11);
+# cast without paying as the last goes, with haste.
+scenario "Ivory Giant suspended five turns" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Ivory Giant"
+  turn 1 A: suspend "Ivory Giant"
+  turn 11 A: attack "Ivory Giant"
+  run_to turn 9 postcombat_main
+  assert exile A contains "Ivory Giant"
+  assert counters "Ivory Giant" time 1
+  run_to turn 11 postcombat_main
+  assert battlefield A contains "Ivory Giant"
+  assert tapped "Hill Giant"
+  assert life B 17
+}
+
+# A mana ability with a mana cost (CR 605.1a).
+scenario "Rith's Attendant filters into red, green, and white" {
+  battlefield A: "Rith's Attendant", "Island"
+  hand A: "Grizzly Bears", "Savannah Lions", "Raging Goblin"
+  turn 1 A: check can_activate "Rith's Attendant"
+  turn 1 A: activate "Rith's Attendant"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rith's Attendant"
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "Novijen passes over a creature that entered earlier" {
+  battlefield A: "Novijen, Heart of Progress", "Tropical Island", 2 "Island", 2 "Forest", "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Novijen, Heart of Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Novijen puts a counter on an opponent's creature that entered this turn" {
+  battlefield A: "Novijen, Heart of Progress", "Island", "Forest", "Hill Giant"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 postcombat_main A: activate "Novijen, Heart of Progress"
+  run_to turn 2 end
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Web Up exiles until it leaves" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", "Forest", 2 "Plains"
+  hand A: "Web Up"
+  hand B: "Disenchant"
+  turn 1 A: cast "Web Up"
+  turn 1 A: trigger "Web Up" targeting "Hill Giant"
+  turn 2 B: cast "Disenchant" targeting "Web Up"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Web Up can't take a land" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Web Up"
+  turn 1 A: cast "Web Up"
+  illegal turn 1 A: trigger "Web Up" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "Slay: no regeneration, and a card" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "River Boa", "Forest", "Hill Giant"
+  hand A: "Slay"
+  turn 1 A: cast "Slay" targeting "River Boa"
+  turn 1 B: activate "River Boa" in response to "Slay"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "River Boa"
+  assert hand A count 1
+}
+
+scenario "Slay targets only a green creature" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "River Boa", "Hill Giant"
+  hand A: "Slay"
+  illegal turn 1 A: cast "Slay" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Sterling Keykeeper taps a non-Mount creature only" {
+  battlefield A: "Sterling Keykeeper", 2 "Plains"
+  battlefield B: "Hill Giant", "Seraphic Steed"
+  illegal turn 1 A: activate "Sterling Keykeeper" targeting "Seraphic Steed"
+  turn 1 A: activate "Sterling Keykeeper" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert untapped "Seraphic Steed"
+}
+
+scenario "Ordruun Commando: two activations prevent 2" {
+  battlefield A: "Ordruun Commando", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Ordruun Commando"
+  turn 1 A: activate "Ordruun Commando"
+  turn 1 postcombat_main B: cast "Shock" targeting "Ordruun Commando"
+  run_to turn 1 end
+  assert graveyard B contains "Shock"
+  assert battlefield A contains "Ordruun Commando"
+}
+
+scenario "Ordruun Commando: one activation prevents only 1" {
+  battlefield A: "Ordruun Commando", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Ordruun Commando"
+  turn 1 postcombat_main B: cast "Shock" targeting "Ordruun Commando"
+  run_to turn 1 end
+  assert graveyard A contains "Ordruun Commando"
+}
+
+scenario "Mageta's Boon saves a creature at instant speed" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Mageta's Boon"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Mageta's Boon" targeting "Grizzly Bears" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert pt "Grizzly Bears" 3 4
+  assert damage "Grizzly Bears" 2
+}
+
+scenario "Mystic Snake counters a spell" {
+  battlefield A: 2 "Forest"
+  battlefield B: 4 "Tropical Island"
+  hand A: "Grizzly Bears"
+  hand B: "Mystic Snake"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Mystic Snake" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Mystic Snake"
+}
+
+# Mandatory: cast in response to one's own spell, the Snake counters it.
+scenario "Mystic Snake counters its controller's own spell" {
+  battlefield A: 4 "Tropical Island", "Mountain"
+  hand A: "Mystic Snake", "Lava Spike"
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: cast "Mystic Snake" in response to "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lava Spike"
+  assert life B 20
+}
+
+scenario "Treasured Find returns a card and exiles itself" {
+  battlefield A: 2 "Bayou"
+  hand A: "Treasured Find"
+  graveyard A: "Forest"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Treasured Find" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert exile A contains "Treasured Find"
+}
+
+# CR 608.2b: with its only target gone it doesn't resolve, so it goes to the graveyard.
+scenario "Treasured Find doesn't exile itself when its target is gone" {
+  battlefield A: 2 "Bayou"
+  battlefield B: "Crypt Creeper"
+  hand A: "Treasured Find"
+  graveyard A: "Forest"
+  turn 1 A: cast "Treasured Find" targeting "Forest"
+  turn 1 B: activate "Crypt Creeper" targeting "Forest" in response to "Treasured Find"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert graveyard A contains "Treasured Find"
+  assert graveyard B contains "Crypt Creeper"
+}
+
+scenario "Spike-Tailed Ceratops blocks two attackers" {
+  battlefield A: "Spike-Tailed Ceratops"
+  battlefield B: "Grizzly Bears", "Suntail Hawk", "Raging Goblin"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Raging Goblin"
+  turn 2 A: block "Grizzly Bears" with "Spike-Tailed Ceratops"
+  turn 2 A: block "Raging Goblin" with "Spike-Tailed Ceratops"
+  turn 2 combat_damage A: assign "Spike-Tailed Ceratops" to "Grizzly Bears" 2, "Raging Goblin" 2
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "Spike-Tailed Ceratops can't block three" {
+  battlefield A: "Spike-Tailed Ceratops"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Raging Goblin", "Hill Giant"
+  turn 2 A: block "Grizzly Bears" with "Spike-Tailed Ceratops"
+  turn 2 A: block "Raging Goblin" with "Spike-Tailed Ceratops"
+  illegal turn 2 A: block "Hill Giant" with "Spike-Tailed Ceratops"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Oggyar Battle-Seer scries the turn it comes in" {
+  battlefield A: 5 "Volcanic Island"
+  hand A: "Oggyar Battle-Seer"
+  library A: "Hill Giant", "Island", "Forest"
+  turn 1 A: cast "Oggyar Battle-Seer"
+  turn 1 A: wait
+  turn 1 A: activate "Oggyar Battle-Seer"
+  turn 1 A: scry "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+}
+
+# CR 702.60a: the copy cast free is an Aura spell, and its target is chosen as usual.
+scenario "Surging Might ripples into another, cast with its own target" {
+  battlefield A: 3 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Surging Might"
+  library A: "Island", "Island", "Surging Might", "Island", "Swamp"
+  turn 1 A: cast "Surging Might" targeting "Grizzly Bears"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 5 5
+  assert library A count 4
+}
+
+scenario "Root Spider blocks: +1/+0 and first strike" {
+  battlefield A: "Root Spider"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Root Spider"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Root Spider"
+  assert pt "Root Spider" 3 2
+  run_to turn 3 upkeep
+  assert pt "Root Spider" 2 2
+}
+
+scenario "Root Spider gets nothing by attacking" {
+  battlefield A: "Root Spider"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Root Spider"
+  turn 1 B: block "Root Spider" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Root Spider"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spectral Flight" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  hand A: "Spectral Flight"
+  turn 1 A: cast "Spectral Flight" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Dawning Angel, Koala-Sheep, and Centaur Healer: you gain life" {
+  battlefield A: 11 "Savannah"
+  hand A: "Dawning Angel", "Koala-Sheep", "Centaur Healer"
+  turn 1 A: cast "Dawning Angel"
+  turn 1 A: wait
+  turn 1 A: check life A 24
+  turn 1 A: cast "Koala-Sheep"
+  turn 1 A: wait
+  turn 1 A: check life A 27
+  turn 1 A: cast "Centaur Healer"
+  run_to turn 1 postcombat_main
+  assert life A 30
+  assert life B 20
+}
+
+scenario "Combat Medic shields any target, without tapping" {
+  battlefield A: "Combat Medic", 4 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Combat Medic" targeting player A
+  turn 1 A: activate "Combat Medic" targeting player A
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 19
+  assert untapped "Combat Medic"
+}
+
+scenario "Clergy en-Vec prevents 1 to a creature, not to another" {
+  battlefield A: "Clergy en-Vec", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  turn 1 A: activate "Clergy en-Vec" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 1
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Ambuscade: the pumped power is dealt, by the creature, one way" {
+  battlefield A: 3 "Forest", "Typhoid Rats"
+  battlefield B: "Craw Wurm"
+  hand A: "Ambuscade"
+  turn 1 A: cast "Ambuscade" targeting "Typhoid Rats", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert pt "Typhoid Rats" 2 1
+  assert damage "Typhoid Rats" 0
+}
+
+scenario "Ambuscade: damage includes the +1" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Ambuscade"
+  turn 1 A: cast "Ambuscade" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 608.2b: the second target gone, the first is still pumped.
+scenario "Ambuscade: the opponent's creature gone, yours still gets +1/+0" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Ambuscade"
+  battlefield B: "Bottle Gnomes"
+  turn 1 A: cast "Ambuscade" targeting "Grizzly Bears", "Bottle Gnomes"
+  turn 1 B: activate "Bottle Gnomes" in response to "Ambuscade"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 2
+  assert life B 23
+}
+
+scenario "Flamekin Bladewhirl: reveal an Elemental" {
+  battlefield A: "Mountain"
+  hand A: "Flamekin Bladewhirl", "Pyre Charger"
+  turn 1 A: cast "Flamekin Bladewhirl"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flamekin Bladewhirl"
+  assert hand A contains "Pyre Charger"
+  assert known B "Pyre Charger"
+}
+
+scenario "Flamekin Bladewhirl: without another Elemental it costs {3} more" {
+  battlefield A: 3 "Mountain"
+  hand A: "Flamekin Bladewhirl", "Hill Giant"
+  illegal turn 1 A: cast "Flamekin Bladewhirl"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Flamekin Bladewhirl: paying {3}" {
+  battlefield A: 4 "Mountain"
+  hand A: "Flamekin Bladewhirl"
+  turn 1 A: cast "Flamekin Bladewhirl"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flamekin Bladewhirl"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Task Force: +0/+3 before the spell resolves, until end of turn" {
+  battlefield A: "Task Force"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Task Force"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Task Force"
+  run_to turn 1 postcombat_main
+  assert pt "Task Force" 1 6
+  run_to turn 1 end
+  assert pt "Task Force" 1 9
+  assert damage "Task Force" 6
+  run_to turn 2 upkeep
+  assert pt "Task Force" 1 3
+}
+
+scenario "Task Force: an ability that targets it counts" {
+  battlefield A: "Task Force", "Clergy en-Vec"
+  turn 1 A: activate "Clergy en-Vec" targeting "Task Force"
+  run_to turn 1 postcombat_main
+  assert pt "Task Force" 1 6
+}
+
+scenario "Call to Serve makes an Angel in addition" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Black Knight"
+  hand A: "Call to Serve"
+  turn 1 A: cast "Call to Serve" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 4
+  assert has "Grizzly Bears" flying
+  assert is "Grizzly Bears" angel
+  assert is "Grizzly Bears" bear
+}
+
+scenario "Call to Serve can't enchant a black creature" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Typhoid Rats"
+  hand A: "Call to Serve"
+  illegal turn 1 A: cast "Call to Serve" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+}
+
+# Jacques is green himself.
+scenario "Jacques le Vert: your green creatures, himself included" {
+  battlefield A: "Jacques le Vert", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Jacques le Vert" 3 4
+  assert pt "Grizzly Bears" 2 4
+  assert pt "Hill Giant" 3 3
+  assert pt "Craw Wurm" 6 4
+}
+
+scenario "Knights of Thorn: red can't target it, and it bands" {
+  battlefield A: "Knights of Thorn", "Grizzly Bears"
+  battlefield B: "Mountain", "Kiora's Dambreaker"
+  hand B: "Shock"
+  turn 1 A: attack "Knights of Thorn", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 B: block "Knights of Thorn" with "Kiora's Dambreaker"
+  illegal turn 1 B: cast "Shock" targeting "Knights of Thorn"
+  turn 1 combat_damage A: assign "Kiora's Dambreaker" to "Grizzly Bears" 5
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Kiora's Dambreaker" 4
+  assert battlefield A contains "Knights of Thorn"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Neurok Prodigy: discard an artifact card to save it" {
+  battlefield A: "Neurok Prodigy"
+  battlefield B: 3 "Swamp"
+  hand A: "Ornithopter", "Hill Giant"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Neurok Prodigy"
+  turn 2 A: activate "Neurok Prodigy" discarding "Ornithopter" in response to "Murder"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Neurok Prodigy"
+  assert graveyard A contains "Ornithopter"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Neurok Prodigy: a nonartifact card won't do" {
+  battlefield A: "Neurok Prodigy", "Ornithopter"
+  hand A: "Hill Giant"
+  illegal turn 1 A: activate "Neurok Prodigy"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Iridescent Blademaster" {
+  battlefield A: "Iridescent Blademaster", 8 "Forest"
+  turn 1 A: activate "Iridescent Blademaster"
+  turn 1 A: activate "Iridescent Blademaster"
+  run_to turn 1 postcombat_main
+  assert pt "Iridescent Blademaster" 6 6
+  run_to turn 2 upkeep
+  assert pt "Iridescent Blademaster" 2 2
+}
+
+scenario "Batterhorn may destroy an artifact" {
+  battlefield A: 5 "Mountain", "Ornithopter"
+  hand A: "Batterhorn"
+  turn 1 A: cast "Batterhorn"
+  turn 1 A: decline "Batterhorn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Batterhorn destroys an artifact" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Batterhorn"
+  turn 1 A: cast "Batterhorn"
+  turn 1 A: trigger "Batterhorn" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+}
+
+scenario "Manic Vandal must destroy an artifact, even its controller's" {
+  battlefield A: 3 "Mountain", "Ornithopter"
+  hand A: "Manic Vandal"
+  turn 1 A: cast "Manic Vandal"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Wu Warship can't attack a player without an Island" {
+  battlefield A: "Wu Warship", "Island"
+  battlefield B: "Forest"
+  illegal turn 1 A: attack "Wu Warship"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Wu Warship attacks a player with an Island" {
+  battlefield A: "Wu Warship"
+  battlefield B: "Tropical Island"
+  turn 1 A: attack "Wu Warship"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Satyr Grovedancer may put its counter on another creature" {
+  battlefield A: 2 "Forest", "Hill Giant"
+  hand A: "Satyr Grovedancer"
+  turn 1 A: cast "Satyr Grovedancer"
+  turn 1 A: trigger "Satyr Grovedancer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert pt "Satyr Grovedancer" 1 1
+}
+
+scenario "Kiora's Dambreaker proliferates" {
+  battlefield A: 6 "Island", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant" with 1 -1/-1
+  poison B: 2
+  hand A: "Kiora's Dambreaker"
+  turn 1 A: cast "Kiora's Dambreaker"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" -1/-1 2
+}
+
+scenario "Tar Pit Warrior is sacrificed when an ability targets it" {
+  battlefield A: "Tar Pit Warrior", "Clergy en-Vec"
+  turn 1 A: activate "Clergy en-Vec" targeting "Tar Pit Warrior"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tar Pit Warrior"
+}
+
+scenario "Tar Pit Warrior: its controller sacrifices it to the opponent's Giant Growth" {
+  battlefield A: "Tar Pit Warrior"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  turn 1 B: cast "Giant Growth" targeting "Tar Pit Warrior"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tar Pit Warrior"
+  assert graveyard B contains "Giant Growth"
+}
+
+scenario "Ebon Drake: any player's spell costs its controller 1 life, its own doesn't" {
+  battlefield A: 4 "Badlands"
+  battlefield B: "Mountain"
+  hand A: "Ebon Drake", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Ebon Drake"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main B: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life A 18
+  assert life B 16
+}
+
+scenario "Root Out destroys an artifact and investigates" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Bonesplitter", "Glorious Anthem"
+  hand A: "Root Out"
+  turn 1 A: cast "Root Out" targeting "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Clue"
+  turn 1 A: activate "Clue"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert battlefield B contains "Glorious Anthem"
+  assert battlefield A lacks "Clue"
+  assert hand A count 1
+}
+
+scenario "Wilderness Hypnotist: red or green only" {
+  battlefield A: "Wilderness Hypnotist"
+  battlefield B: "Hill Giant", "Serra Angel"
+  illegal turn 1 A: activate "Wilderness Hypnotist" targeting "Serra Angel"
+  turn 1 A: activate "Wilderness Hypnotist" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 1 3
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Call of the Nightwing: encoded on a creature, cast again on damage" {
+  battlefield A: 2 "Island", 2 "Swamp", "Grizzly Bears"
+  hand A: "Call of the Nightwing"
+  turn 1 A: cast "Call of the Nightwing"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Call of the Nightwing"
+  assert battlefield A contains 2 "Horror"
+  assert pt any A "Horror" 1 1
+  assert has newest A "Horror" flying
+  assert life B 18
+}
+
+# CR 702.99a, and the ruling: the token it makes may be encoded.
+scenario "Call of the Nightwing: encoded on its own Horror" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Call of the Nightwing"
+  turn 1 A: cast "Call of the Nightwing"
+  turn 3 A: attack "Horror"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Call of the Nightwing"
+  assert is "Horror" blue
+  assert is "Horror" black
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Horror"
+}
+
+scenario "Tears of Valakut can't be countered" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Serra Angel", 2 "Island"
+  hand A: "Tears of Valakut"
+  hand B: "Counterspell"
+  turn 1 A: cast "Tears of Valakut" targeting "Serra Angel"
+  turn 1 B: cast "Counterspell" targeting "Tears of Valakut" in response to "Tears of Valakut"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Tears of Valakut needs a creature with flying" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Tears of Valakut"
+  illegal turn 1 A: cast "Tears of Valakut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Stormwatch Eagle returns for a land" {
+  battlefield A: "Stormwatch Eagle", "Island"
+  turn 1 A: activate "Stormwatch Eagle"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Stormwatch Eagle"
+  assert graveyard A contains "Island"
+}
+
+scenario "Swooping Lookout: flying and vigilance" {
+  battlefield A: "Swooping Lookout"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Swooping Lookout"
+  illegal turn 1 B: block "Swooping Lookout" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert untapped "Swooping Lookout"
+}
+
+scenario "Vraska's Contempt exiles a planeswalker, and you gain 2" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Vraska's Contempt"
+  turn 1 A: cast "Vraska's Contempt" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Jace Beleren"
+  assert life A 22
+  assert life B 20
+}
+
+scenario "Vraska's Contempt exiles a creature" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "False Prophet", "Hill Giant"
+  hand A: "Vraska's Contempt"
+  turn 1 A: cast "Vraska's Contempt" targeting "False Prophet"
+  run_to turn 1 postcombat_main
+  assert exile B contains "False Prophet"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Radiant Strike: an untapped artifact" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Bonesplitter", "Hill Giant"
+  hand A: "Radiant Strike"
+  turn 1 A: cast "Radiant Strike" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert life A 23
+}
+
+scenario "Radiant Strike: a tapped creature, not an untapped one" {
+  battlefield A: 8 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm" tapped
+  hand A: 2 "Radiant Strike"
+  illegal turn 1 A: cast "Radiant Strike" targeting "Hill Giant"
+  turn 1 A: cast "Radiant Strike" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 23
+}
+
+scenario "Borough Backup makes two vigilant Heroes" {
+  battlefield A: 5 "Plains"
+  hand A: "Borough Backup"
+  turn 1 A: cast "Borough Backup"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hero"
+  assert pt all "Hero" 3 2
+  assert has newest A "Hero" vigilance
+  assert is newest A "Hero" white
+}
+
+scenario "Borough Backup: basic landcycling finds any basic land, not a dual" {
+  battlefield A: 2 "Plains"
+  hand A: "Borough Backup"
+  library A: "Hill Giant", "Tropical Island", "Swamp", "Hill Giant"
+  turn 1 A: activate "Borough Backup"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A count 1
+  assert graveyard A contains "Borough Backup"
+}
+
+scenario "Twinblade Blessing after blocks" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Twinblade Blessing"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Twinblade Blessing" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Pyre Charger: haste and firebreathing" {
+  battlefield A: 4 "Mountain"
+  hand A: "Pyre Charger"
+  turn 1 A: cast "Pyre Charger"
+  turn 1 A: attack "Pyre Charger"
+  turn 1 declare_blockers A: activate "Pyre Charger"
+  turn 1 declare_blockers A: activate "Pyre Charger"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  run_to turn 2 upkeep
+  assert pt "Pyre Charger" 1 1
+}
+
+scenario "Goblin War Paint gives haste" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Goblin War Paint", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin War Paint" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Life Goes On: 4 life" {
+  battlefield A: "Forest"
+  hand A: "Life Goes On"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Life Goes On"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+scenario "Life Goes On: 8 instead when a creature died, whoever's it was" {
+  battlefield A: "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Life Goes On", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Life Goes On"
+  run_to turn 1 postcombat_main
+  assert life A 28
+}
+
+scenario "Etherium Astrolabe may sacrifice another artifact" {
+  battlefield A: "Etherium Astrolabe", "Ornithopter", "Swamp"
+  turn 1 A: activate "Etherium Astrolabe" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert tapped "Etherium Astrolabe"
+  assert hand A count 1
+}
+
+scenario "Etherium Astrolabe may sacrifice itself; flash" {
+  battlefield A: 3 "Underground Sea", "Swamp"
+  hand A: "Etherium Astrolabe"
+  start turn 2 B
+  turn 2 end A: cast "Etherium Astrolabe"
+  turn 3 A: activate "Etherium Astrolabe"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Etherium Astrolabe"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Etherium Astrolabe"
+  assert hand A count 2
+}
+
+scenario "Demon of Catastrophes sacrifices a creature to be cast" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand A: "Demon of Catastrophes"
+  turn 1 A: cast "Demon of Catastrophes" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demon of Catastrophes"
+  assert graveyard A contains "Grizzly Bears"
+  assert has "Demon of Catastrophes" trample
+}
+
+scenario "Demon of Catastrophes can't be cast without a creature" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Demon of Catastrophes"
+  illegal turn 1 A: cast "Demon of Catastrophes"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Prowling Nightstalker: a nonblack artifact creature can't block it" {
+  battlefield A: "Prowling Nightstalker"
+  battlefield B: "Ornithopter", "Hill Giant", "Typhoid Rats"
+  turn 1 A: attack "Prowling Nightstalker"
+  illegal turn 1 B: block "Prowling Nightstalker" with "Ornithopter"
+  turn 1 B: block "Prowling Nightstalker" with "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Elvish Doomsayer: each opponent discards" {
+  battlefield A: "Elvish Doomsayer"
+  battlefield B: "Mountain"
+  hand A: "Forest"
+  hand B: "Shock", "Island", "Swamp"
+  turn 1 B: cast "Shock" targeting "Elvish Doomsayer"
+  turn 1 precombat_main B: discard "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 1
+  assert hand B contains "Island"
+}
+
+scenario "Krosan Druid kicked" {
+  battlefield A: 8 "Forest"
+  hand A: "Krosan Druid"
+  turn 1 A: cast "Krosan Druid" kicked
+  run_to turn 1 postcombat_main
+  assert life A 30
+}
+
+scenario "Krosan Druid not kicked" {
+  battlefield A: 7 "Forest"
+  hand A: "Krosan Druid"
+  turn 1 A: cast "Krosan Druid"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+# It has been under control since turn 1, so it may tap once face up (CR 708.8, 302.6).
+scenario "Fledgling Mawcor: morphed, turned up, pings" {
+  battlefield A: 3 "Island"
+  battlefield B: "Raging Goblin"
+  hand A: "Fledgling Mawcor"
+  turn 1 A: cast "Fledgling Mawcor" face_down
+  turn 3 A: unmorph "Fledgling Mawcor"
+  turn 3 A: activate "Fledgling Mawcor" targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert has "Fledgling Mawcor" flying
+}
+
+scenario "Revel Ruiner connives: a nonland discard gives a counter" {
+  battlefield A: 4 "Swamp"
+  hand A: "Revel Ruiner", "Forest"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Revel Ruiner"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert counters "Revel Ruiner" +1/+1 1
+  assert has "Revel Ruiner" menace
+}
+
+scenario "Revel Ruiner connives: a land discard gives none" {
+  battlefield A: 4 "Swamp"
+  hand A: "Revel Ruiner", "Forest"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Revel Ruiner"
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert counters "Revel Ruiner" +1/+1 0
+}
+
+scenario "Path of Discovery: the entering creature explores a nonland" {
+  battlefield A: "Path of Discovery", 2 "Forest", "Hill Giant"
+  hand A: "Grizzly Bears"
+  library A: "Craw Wurm", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+  assert library A contains "Craw Wurm"
+}
+
+scenario "Path of Discovery: a land goes to hand; the opponent's creatures don't explore" {
+  battlefield A: "Path of Discovery", 2 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  library A: "Swamp", "Craw Wurm", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert counters A "Grizzly Bears" +1/+1 0
+  run_to turn 2 postcombat_main
+  assert counters B "Grizzly Bears" +1/+1 0
+  assert library A count 2
+}
+
+scenario "Reckless Brute attacks unasked, with haste" {
+  battlefield A: 3 "Mountain"
+  hand A: "Reckless Brute"
+  turn 1 A: cast "Reckless Brute"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Neurok Replica bounces a creature to its owner" {
+  battlefield A: "Neurok Replica", 2 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Neurok Replica" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Neurok Replica"
+}
+
+scenario "Cathar's Companion: indestructible for a noncreature spell of yours" {
+  battlefield A: "Cathar's Companion", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Life Goes On"
+  hand B: "Murder"
+  turn 1 A: cast "Life Goes On"
+  turn 1 postcombat_main B: cast "Murder" targeting "Cathar's Companion"
+  run_to turn 1 end
+  assert graveyard B contains "Murder"
+  assert battlefield A contains "Cathar's Companion"
+  run_to turn 2 upkeep
+  assert has not "Cathar's Companion" indestructible
+}
+
+scenario "Cathar's Companion: not for a creature spell or an opponent's" {
+  battlefield A: "Cathar's Companion", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert has not "Cathar's Companion" indestructible
+  run_to turn 1 end
+  assert has not "Cathar's Companion" indestructible
+}
+
+scenario "Spire Barrage counts your Mountains, duals included" {
+  battlefield A: 4 "Mountain", "Volcanic Island", "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Spire Barrage"
+  turn 1 A: cast "Spire Barrage" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Lu Meng, Wu General: horsemanship" {
+  battlefield A: "Lu Meng, Wu General"
+  battlefield B: "Serra Angel", "Shu Cavalry"
+  turn 1 A: attack "Lu Meng, Wu General"
+  illegal turn 1 B: block "Lu Meng, Wu General" with "Serra Angel"
+  turn 1 B: block "Lu Meng, Wu General" with "Shu Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 702.128a: a white Zombie copy with no mana cost; the card is exiled.
+scenario "Oketra's Attendant: cycled, then embalmed" {
+  battlefield A: 7 "Plains"
+  hand A: "Oketra's Attendant"
+  turn 1 A: activate "Oketra's Attendant"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: activate "Oketra's Attendant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Oketra's Attendant"
+  assert battlefield A contains "Oketra's Attendant"
+  assert is "Oketra's Attendant" zombie
+  assert is "Oketra's Attendant" bird
+  assert is "Oketra's Attendant" white
+  assert pt "Oketra's Attendant" 3 3
+  assert has "Oketra's Attendant" flying
+}
+
+# Not a creature, so its {T} ability works the turn it comes in (CR 302.6).
+scenario "Veloheart Bike: 2 life and mana of any color at once" {
+  battlefield A: 3 "Forest"
+  hand A: "Veloheart Bike", "Shock"
+  turn 1 A: cast "Veloheart Bike"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert tapped "Veloheart Bike"
+}
+
+scenario "Veloheart Bike crewed" {
+  battlefield A: "Veloheart Bike", "Grizzly Bears"
+  turn 1 A: activate "Veloheart Bike"
+  turn 1 A: attack "Veloheart Bike"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Amrou Seekers: white or artifact creatures may block" {
+  battlefield A: "Amrou Seekers"
+  battlefield B: "Hill Giant", "Ornithopter"
+  turn 1 A: attack "Amrou Seekers"
+  illegal turn 1 B: block "Amrou Seekers" with "Hill Giant"
+  turn 1 B: block "Amrou Seekers" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Amrou Seekers: a white creature blocks" {
+  battlefield A: "Amrou Seekers"
+  battlefield B: "Suntail Hawk"
+  turn 1 A: attack "Amrou Seekers"
+  turn 1 B: block "Amrou Seekers" with "Suntail Hawk"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Meditation Pools draws for {4}" {
+  battlefield A: "Meditation Pools", 4 "Swamp"
+  turn 1 A: activate "Meditation Pools"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Meditation Pools"
+  assert hand A count 1
+}
+
+scenario "Meditation Pools enters tapped" {
+  hand A: "Meditation Pools"
+  turn 1 A: play "Meditation Pools"
+  run_to turn 1 postcombat_main
+  assert tapped "Meditation Pools"
+}
+
+scenario "Wingfold Pteron with a flying counter" {
+  battlefield A: 6 "Island"
+  hand A: "Wingfold Pteron"
+  turn 1 A: cast "Wingfold Pteron"
+  run_to turn 1 postcombat_main
+  assert has "Wingfold Pteron" flying
+  assert has not "Wingfold Pteron" hexproof
+  assert counters "Wingfold Pteron" flying 1
+}
+
+scenario "Wingfold Pteron with a hexproof counter" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain"
+  hand A: "Wingfold Pteron"
+  hand B: "Shock"
+  turn 1 A: cast "Wingfold Pteron"
+  turn 1 A: choose "2"
+  illegal turn 1 postcombat_main B: cast "Shock" targeting "Wingfold Pteron"
+  run_to turn 1 end
+  assert has "Wingfold Pteron" hexproof
+  assert has not "Wingfold Pteron" flying
+}
+
+scenario "False Prophet exiles all creatures, itself left in the graveyard" {
+  battlefield A: "False Prophet", "Grizzly Bears", "Ornithopter"
+  battlefield B: "Hill Giant", "Mountain", "Bonesplitter"
+  hand B: "Shock"
+  graveyard B: "Craw Wurm"
+  turn 1 B: cast "Shock" targeting "False Prophet"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "False Prophet"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Ornithopter"
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Bonesplitter"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Scrapyard Salvo counts artifact cards in your graveyard" {
+  battlefield A: 3 "Mountain", "Bonesplitter"
+  battlefield B: "Hill Giant"
+  hand A: "Scrapyard Salvo"
+  graveyard A: 2 "Ornithopter", "Seat of the Synod", "Grizzly Bears"
+  graveyard B: "Ornithopter"
+  turn 1 A: cast "Scrapyard Salvo" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Scrapyard Salvo: a planeswalker, not a creature" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant", "Jace Beleren" with 3 loyalty
+  hand A: 2 "Scrapyard Salvo"
+  graveyard A: 2 "Ornithopter"
+  illegal turn 1 A: cast "Scrapyard Salvo" targeting "Hill Giant"
+  turn 1 A: cast "Scrapyard Salvo" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Priest of Iroas" {
+  battlefield A: "Priest of Iroas", 4 "Plains"
+  battlefield B: "Glorious Anthem"
+  turn 1 A: activate "Priest of Iroas" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+  assert graveyard A contains "Priest of Iroas"
+}
+
+scenario "Escape Routes: your white or black creatures only" {
+  battlefield A: "Escape Routes", 6 "Island", "Serra Angel", "Typhoid Rats", "Grizzly Bears"
+  battlefield B: "Suntail Hawk"
+  illegal turn 1 A: activate "Escape Routes" targeting "Suntail Hawk"
+  illegal turn 1 A: activate "Escape Routes" targeting "Grizzly Bears"
+  turn 1 A: activate "Escape Routes" targeting "Serra Angel"
+  turn 1 A: activate "Escape Routes" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A contains "Typhoid Rats"
+}
+
+scenario "Dimir Cluestone draws" {
+  battlefield A: "Dimir Cluestone", "Island", "Swamp"
+  turn 1 A: activate "Dimir Cluestone"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dimir Cluestone"
+  assert hand A count 1
+}
+
+scenario "Dimir Cluestone taps for blue" {
+  battlefield A: "Dimir Cluestone", "Mountain"
+  hand A: "Spectral Flight"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Spectral Flight" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "Boneclub Berserker: other Goblins you control" {
+  battlefield A: "Boneclub Berserker", "Raging Goblin", "Mons's Goblin Raiders", "Hill Giant"
+  battlefield B: "Goblin Piker"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Boneclub Berserker" 6 4
+}
+
+scenario "Hoverguard Observer blocks only fliers" {
+  battlefield A: "Hoverguard Observer"
+  battlefield B: "Hill Giant", "Wind Drake"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Wind Drake"
+  illegal turn 2 A: block "Hill Giant" with "Hoverguard Observer"
+  turn 2 A: block "Wind Drake" with "Hoverguard Observer"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Wind Drake"
+}
+
+scenario "Jwar Isle Refuge" {
+  hand A: "Jwar Isle Refuge"
+  turn 1 A: play "Jwar Isle Refuge"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert tapped "Jwar Isle Refuge"
+}
+
+scenario "Daily Bugle Newspaper: draw, then discard, and a Treasure" {
+  battlefield A: "Daily Bugle Newspaper", 2 "Forest"
+  hand A: "Hill Giant"
+  library A: "Craw Wurm", "Island"
+  turn 1 A: activate "Daily Bugle Newspaper"
+  turn 1 precombat_main A: discard "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Ravenous Giant: only your upkeep" {
+  battlefield A: "Ravenous Giant"
+  run_to turn 1 precombat_main
+  assert life A 19
+  run_to turn 2 precombat_main
+  assert life A 19
+  assert life B 20
+}
+
+scenario "Urza's Rebuff: counter" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Urza's Rebuff"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Urza's Rebuff" mode 1 targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Urza's Rebuff: tap two creatures" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm", "Serra Angel"
+  hand A: "Urza's Rebuff"
+  turn 1 A: cast "Urza's Rebuff" mode 2 targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Craw Wurm"
+  assert untapped "Serra Angel"
+}
+
+scenario "Urza's Rebuff: tap one creature" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Urza's Rebuff"
+  turn 1 A: cast "Urza's Rebuff" mode 2 targeting "Craw Wurm", none
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert tapped "Craw Wurm"
+}
+
+scenario "Sonic Seizure discards a card" {
+  battlefield A: "Mountain"
+  hand A: "Sonic Seizure", "Hill Giant"
+  turn 1 A: cast "Sonic Seizure" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "Sonic Seizure can't be cast with an empty hand" {
+  battlefield A: "Mountain"
+  hand A: "Sonic Seizure"
+  illegal turn 1 A: cast "Sonic Seizure"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Balshan Collaborator" {
+  battlefield A: "Balshan Collaborator", 2 "Swamp"
+  turn 1 A: activate "Balshan Collaborator"
+  turn 1 A: activate "Balshan Collaborator"
+  run_to turn 1 postcombat_main
+  assert pt "Balshan Collaborator" 4 4
+  run_to turn 2 upkeep
+  assert pt "Balshan Collaborator" 2 2
+}
+
+scenario "Selfless Savior protects another creature you control" {
+  battlefield A: "Selfless Savior", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 A: activate "Selfless Savior" targeting "Grizzly Bears" in response to "Murder"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Selfless Savior"
+}
+
+# With only itself (an illegal target) or an opponent's creature it can't be activated.
+scenario "Selfless Savior can't target itself or an opponent's creature" {
+  battlefield A: "Selfless Savior"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Selfless Savior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Selfless Savior"
+}
+
+scenario "Salvage Slasher counts your graveyard only" {
+  battlefield A: "Salvage Slasher"
+  graveyard A: "Ornithopter", "Seat of the Synod", "Hill Giant"
+  graveyard B: 2 "Ornithopter"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Salvage Slasher" 3 1
+}
+
+scenario "Torpor Dust at instant speed, for black mana" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Torpor Dust"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 declare_blockers A: cast "Torpor Dust" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert pt "Craw Wurm" 3 4
+}
+
+scenario "Crypt Creeper exiles a card from any graveyard" {
+  battlefield A: "Crypt Creeper"
+  graveyard B: "Forest", "Hill Giant"
+  turn 1 A: activate "Crypt Creeper" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Crypt Creeper"
+}

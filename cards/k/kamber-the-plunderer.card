@@ -1,0 +1,9 @@
+card "Kamber, the Plunderer" {
+  oracle_id 0b620775-70a5-4423-8453-e403a5b79554
+  cost {3}{B}
+  type Legendary Creature — Vampire Rogue
+  pt 3/4
+  partner with "Laurine, the Diversion"
+  keyword lifelink
+  triggered whenever a creature an opponent controls dies: you gains 1 life and create 1 "Blood"
+}

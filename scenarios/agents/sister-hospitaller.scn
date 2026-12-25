@@ -1,0 +1,11 @@
+scenario "sister-hospitaller 1" {
+  battlefield A: 4 "Plains", 2 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Sister Hospitaller"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Sister Hospitaller"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert life A 24
+}
+

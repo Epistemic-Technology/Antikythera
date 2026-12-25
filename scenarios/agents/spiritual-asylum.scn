@@ -1,0 +1,19 @@
+scenario "shroud stops targeting creatures and lands" {
+  battlefield A: "Spiritual Asylum", "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 3 A
+  illegal turn 3 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert has "Grizzly Bears" shroud
+  assert has "Forest" shroud
+}
+
+scenario "attacking sacrifices it" {
+  battlefield A: "Spiritual Asylum", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Spiritual Asylum"
+  assert life B 18
+}

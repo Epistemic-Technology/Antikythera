@@ -1,0 +1,9 @@
+card "Prosperous Bandit" {
+  oracle_id 2a14670b-2ab6-4e1d-9b33-610a87bdb7ce
+  cost {2}{R}
+  type Creature — Raccoon Rogue
+  pt 2/2
+  offspring {1}
+  keywords first strike
+  triggered whenever this deals combat damage to a player: create that much tapped "Treasure"
+}

@@ -1,0 +1,7 @@
+card "Flowstone Armor" {
+  oracle_id 81f44bac-d28c-4dc1-922c-f4ebda817276
+  cost {3}
+  type Artifact
+  keywords may choose not to untap
+  activated {3}, {T}: target creature gets +1/-1 for as long as this remains tapped
+}

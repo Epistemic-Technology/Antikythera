@@ -1,0 +1,7 @@
+scenario "Primal Order damages each player for their nonbasic lands" {
+  battlefield A: "Primal Order"
+  battlefield B: 2 "Abundant Countryside", "Forest"
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert life A 20
+}

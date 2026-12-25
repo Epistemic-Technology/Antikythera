@@ -1,0 +1,24 @@
+scenario "Transwarp Hub mills five and returns up to two artifacts" {
+  battlefield A: 3 "Island"
+  hand A: "Transwarp Hub"
+  library A: "Sol Ring", "Ornithopter", "Sol Ring", "Island", "Plains", "Forest"
+  turn 1 A: cast "Transwarp Hub"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Ornithopter"
+  assert graveyard A count 3
+}
+scenario "Station 3 lets Transwarp Hub make a creature unblockable" {
+  battlefield A: "Transwarp Hub", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  turn 1 A: activate "Transwarp Hub"
+  answer A: "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Transwarp Hub" ability 2 targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Wind Drake"
+  run_to turn 1 end
+  assert life B 18
+}

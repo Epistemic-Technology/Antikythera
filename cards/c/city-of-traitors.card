@@ -1,0 +1,6 @@
+card "City of Traitors" {
+  oracle_id f161111d-9747-47b3-bb10-3c8bded32e21
+  type Land
+  triggered when you play another land: sacrifice this
+  activated {T}: add {C}{C}
+}

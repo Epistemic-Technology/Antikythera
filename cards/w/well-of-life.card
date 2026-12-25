@@ -1,0 +1,6 @@
+card "Well of Life" {
+  oracle_id 4e05d1a2-ad53-4f2e-aaea-7ec464b07c04
+  cost {4}
+  type Artifact
+  triggered at beginning of your end step if you control no untapped land: you gain 2 life
+}

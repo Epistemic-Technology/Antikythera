@@ -1,0 +1,6 @@
+card "Horizon Stone" {
+  oracle_id add46292-470e-47fa-a261-4884d02e65fe
+  cost {5}
+  type Artifact
+  lost mana becomes colorless
+}

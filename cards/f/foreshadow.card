@@ -1,0 +1,9 @@
+card "Foreshadow" {
+  oracle_id 4caa97df-1f6c-4806-bf14-e589cc1badb5
+  cost {1}{U}
+  type Instant
+  spell {
+    choose card name then target opponent mills 1 card; if with chosen name card was milled this way, you draw 1 card
+    delayed this: draw 1 card at beginning of the next turn's upkeep
+  }
+}

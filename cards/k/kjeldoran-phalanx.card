@@ -1,0 +1,7 @@
+card "Kjeldoran Phalanx" {
+  oracle_id a8563a4f-a23b-4cb5-b6e5-795bf8d74ee6
+  cost {5}{W}
+  type Creature — Human Soldier
+  pt 2/5
+  keywords first strike, banding
+}

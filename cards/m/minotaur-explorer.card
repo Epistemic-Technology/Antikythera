@@ -1,0 +1,7 @@
+card "Minotaur Explorer" {
+  oracle_id 22374ec2-61b3-46eb-82ed-93bbb42403c4
+  cost {1}{R}
+  type Creature — Minotaur Scout
+  pt 3/3
+  triggered whenever this enters: sacrifice this unless you discard 1 cards at random
+}

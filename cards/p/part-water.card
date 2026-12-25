@@ -1,0 +1,6 @@
+card "Part Water" {
+  oracle_id 8d51d448-14a6-4125-aa80-159ed6afbd03
+  cost {X}{X}{U}
+  type Sorcery
+  spell: X target creatures gains islandwalk
+}

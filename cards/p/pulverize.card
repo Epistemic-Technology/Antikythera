@@ -1,0 +1,7 @@
+card "Pulverize" {
+  oracle_id d403d1f3-5a92-4f4c-aff2-cff6a0b3b1ec
+  cost {4}{R}{R}
+  type Sorcery
+  alternative cost sacrifice 2 Mountain
+  spell: destroy each artifact
+}

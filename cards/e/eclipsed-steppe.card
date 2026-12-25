@@ -1,0 +1,5 @@
+card "Eclipsed Steppe" {
+  oracle_id 6216635f-8e6e-40a3-9659-ef6352ab92ce
+  type Land — Plains Swamp
+  enters tapped unless you control 2 basic land
+}

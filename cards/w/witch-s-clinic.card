@@ -1,0 +1,6 @@
+card "Witch's Clinic" {
+  oracle_id 05899372-9784-4bdb-9c28-504c71fed906
+  type Land
+  mana {C}
+  activated {2}, {T}: target commander gains lifelink
+}

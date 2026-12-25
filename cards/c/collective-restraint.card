@@ -1,0 +1,6 @@
+card "Collective Restraint" {
+  oracle_id 51f561db-ca7f-4661-bc04-99b8af02b8c9
+  cost {3}{U}
+  type Enchantment
+  label "Domain" tax attacking you {X} count where domain
+}

@@ -1,0 +1,17 @@
+scenario "parley counts nonland cards from both" {
+  battlefield A: "Ambassador K'Ehleyr"
+  library A: "Grizzly Bears", "Plains"
+  library B: "Hill Giant", "Plains"
+  run_to turn 1 declare_attackers
+  assert counters "Ambassador K'Ehleyr" +1/+1 2
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+}
+scenario "a revealed land does not count" {
+  battlefield A: "Ambassador K'Ehleyr"
+  library A: "Plains", "Plains"
+  library B: "Hill Giant", "Plains"
+  run_to turn 1 declare_attackers
+  assert counters "Ambassador K'Ehleyr" +1/+1 1
+  assert power "Ambassador K'Ehleyr" 3
+}

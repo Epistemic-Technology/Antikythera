@@ -1,0 +1,11 @@
+scenario "artifacts are food and level 2 makes a raccoon" {
+  battlefield A: "Gourmand's Talent", "Mind Stone", 5 "Forest"
+  start turn 1 A precombat_main
+  assert is "Mind Stone" food
+  turn 1 A: activate "Gourmand's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Mind Stone" ability 2
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert battlefield A contains "Raccoon"
+}

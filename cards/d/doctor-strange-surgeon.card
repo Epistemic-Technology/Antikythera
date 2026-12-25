@@ -1,0 +1,9 @@
+card "Doctor Strange, Surgeon" {
+  oracle_id 43c31a03-2bbd-49a6-8b78-c5f3cab04a07
+  cost {4}{W}
+  type Legendary Creature — Human Doctor Hero
+  pt 2/5
+  keywords lifelink
+  replace you gain life: double
+  triggered at beginning of each combat if life 10 more than starting: each creature you control gets +2/+2 and gains vigilance
+}

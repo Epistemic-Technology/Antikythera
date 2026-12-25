@@ -1,0 +1,9 @@
+card "Polar Kraken" {
+  oracle_id d0ff30c8-ddb7-439d-b14d-c83fe3c8da87
+  cost {8}{U}{U}{U}
+  type Creature — Kraken
+  pt 11/11
+  keywords trample
+  enters tapped
+  cumulative upkeep sacrifice land
+}

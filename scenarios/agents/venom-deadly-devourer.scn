@@ -1,0 +1,9 @@
+scenario "exile a creature card and grow" {
+  battlefield A: "Venom, Deadly Devourer", 3 "Forest"
+  graveyard B: "Hill Giant"
+  turn 1 A: activate "Venom, Deadly Devourer" targeting "Hill Giant"
+  turn 1 A: trigger "Venom, Deadly Devourer" targeting "Venom, Deadly Devourer"
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert counters "Venom, Deadly Devourer" +1/+1 3
+}

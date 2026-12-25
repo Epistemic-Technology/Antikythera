@@ -1,0 +1,7 @@
+card "Barrin's Codex" {
+  oracle_id f7c237e6-17a4-4e72-8cc3-456aec738394
+  cost {4}
+  type Artifact — Book
+  triggered at beginning of your upkeep: you may put 1 page counters on this
+  activated {4}, {T}, sacrifice this: draw count where page counters on this cards
+}

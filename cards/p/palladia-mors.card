@@ -1,0 +1,8 @@
+card "Palladia-Mors" {
+  oracle_id d7121ac7-e425-46cd-b006-1af391d97f87
+  cost {2}{R}{R}{G}{G}{W}{W}
+  type Legendary Creature — Elder Dragon
+  pt 7/7
+  keywords flying, trample
+  triggered at beginning of your upkeep: sacrifice this unless you pay {R}{G}{W}
+}

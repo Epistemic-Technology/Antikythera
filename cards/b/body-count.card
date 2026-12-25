@@ -1,0 +1,7 @@
+card "Body Count" {
+  oracle_id 9041338d-b660-4fc2-922f-cdf9d1a25993
+  cost {2}{B}
+  type Instant
+  spectacle {B}
+  spell: draw count each creature you control died this turn cards
+}

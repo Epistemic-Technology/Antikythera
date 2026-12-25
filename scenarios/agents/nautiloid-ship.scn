@@ -1,0 +1,16 @@
+scenario "Nautiloid Ship: exiles a graveyard and steals a creature on combat damage" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Nautiloid Ship"
+  graveyard B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nautiloid Ship" 
+  turn 1 A: trigger "Nautiloid Ship" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  turn 3 A: activate "Nautiloid Ship"
+  turn 3 A: attack "Nautiloid Ship"
+  turn 3 A: accept "Nautiloid Ship"
+  run_to turn 3 end
+  assert life B 15
+  assert battlefield A contains "Serra Angel"
+}

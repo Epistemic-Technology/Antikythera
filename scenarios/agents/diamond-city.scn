@@ -1,0 +1,20 @@
+scenario "moves the shield counter after two creatures entered" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Diamond City", 2 "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: play "Diamond City"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 begin_combat A: activate "Diamond City" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+  assert counters "Diamond City" shield 0
+}
+scenario "one creature entering is not enough" {
+  battlefield A: "Grizzly Bears", "Diamond City" with 1 shield
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  illegal turn 1 begin_combat A: activate "Diamond City" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

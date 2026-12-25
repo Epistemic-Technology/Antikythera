@@ -1,0 +1,7 @@
+card "Kobold Drill Sergeant" {
+  oracle_id a6409aa6-035c-4859-8135-90d34d67f72c
+  cost {1}{R}
+  type Creature — Kobold Soldier
+  pt 1/2
+  static other Kobold creature you control: +0/+1, has trample
+}

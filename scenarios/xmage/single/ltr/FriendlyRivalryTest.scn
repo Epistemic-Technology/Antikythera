@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/ltr/FriendlyRivalryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FriendlyRivalryTest.test_target_both" {
+  # from cards/single/ltr/FriendlyRivalryTest.java
+  hand A: "Friendly Rivalry"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Aesi, Tyrant of Gyre Strait"
+  battlefield B: "Agonasaur Rex"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Friendly Rivalry" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: "Aesi, Tyrant of Gyre Strait"
+  target A: "Agonasaur Rex"
+  run_through turn 1 end
+  assert damage any B "Agonasaur Rex" 7
+}
+
+scenario "FriendlyRivalryTest.test_target_single" {
+  # from cards/single/ltr/FriendlyRivalryTest.java
+  hand A: "Friendly Rivalry"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Aesi, Tyrant of Gyre Strait"
+  battlefield B: "Agonasaur Rex"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Friendly Rivalry" any_cost targeting auto
+  target A: "Grizzly Bears"
+  target A: none
+  target A: "Agonasaur Rex"
+  run_through turn 1 end
+  assert damage any B "Agonasaur Rex" 2
+}

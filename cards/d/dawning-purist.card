@@ -1,0 +1,8 @@
+card "Dawning Purist" {
+  oracle_id 9e55cde0-16e6-4d32-8a37-1ef3dc812971
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  triggered whenever this deals combat damage to a player: you may destroy target enchantment that player controls
+  morph {1}{W}
+}

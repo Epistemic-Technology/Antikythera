@@ -1,0 +1,8 @@
+card "Crimson Manticore" {
+  oracle_id 35d4e500-28c8-44c9-990f-3aa25ed5dd14
+  cost {2}{R}{R}
+  type Creature — Manticore
+  pt 2/2
+  keywords flying
+  activated {R}, {T}: deal 1 damage to target attacking or blocking creature
+}

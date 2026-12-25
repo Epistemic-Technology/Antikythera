@@ -1,0 +1,7 @@
+card "The Sea Devils" {
+  oracle_id 09d7a2d5-9e6e-4d84-8f97-c36b11ccc6fb
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1,2: create 1 "2/2 green Alien Salamander creature with islandwalk"
+  triggered chapter 3: until end of turn, delayed this: whenever Salamander deals combat damage to a player, it deals that much damage to target creature that player controls
+}

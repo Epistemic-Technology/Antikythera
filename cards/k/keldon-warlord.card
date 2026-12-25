@@ -1,0 +1,6 @@
+card "Keldon Warlord" {
+  oracle_id acc869f8-dcbe-4d57-baa0-3eef4aceb251
+  cost {2}{R}{R}
+  type Creature — Human Barbarian
+  static this: cda pt count non-Wall creature you control
+}

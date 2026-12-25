@@ -1,0 +1,22 @@
+scenario "counters a spell and drains for your creatures" {
+  battlefield A: "Plains", "Island", "Swamp", "Forest", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Deny the Witch"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Deny the Witch" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+  assert graveyard B contains "Lightning Bolt"
+}
+scenario "counters an activated ability; its controller loses life" {
+  battlefield A: "Plains", "Island", "Swamp", "Forest", "Grizzly Bears"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Deny the Witch"
+  turn 1 B: activate "Prodigal Sorcerer" targeting player A
+  turn 1 A: cast "Deny the Witch" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+}

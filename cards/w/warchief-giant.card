@@ -1,0 +1,8 @@
+card "Warchief Giant" {
+  oracle_id 589abb40-04b4-4dbe-9c2a-446b6c3075d1
+  cost {3}{R}{R}
+  type Creature — Giant Warrior
+  pt 5/3
+  keywords haste
+  myriad
+}

@@ -1,0 +1,8 @@
+card "Cateran Enforcer" {
+  oracle_id a2f3139e-80f6-43fb-bdb7-d45d6eb2a652
+  cost {3}{B}{B}
+  type Creature — Horror Mercenary
+  pt 4/3
+  keywords fear
+  activated {4}, {T}: search Mercenary permanent card with mana value 4 or less to battlefield
+}

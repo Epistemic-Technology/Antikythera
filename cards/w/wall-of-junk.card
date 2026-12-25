@@ -1,0 +1,8 @@
+card "Wall of Junk" {
+  oracle_id 22b0de2d-47a8-4269-ba21-4bc2b4b10b40
+  cost {2}
+  type Artifact Creature — Wall
+  pt 0/7
+  keywords defender
+  triggered when this blocks: delayed this: return it to hand at end of combat
+}

@@ -1,0 +1,9 @@
+card "Entropic Specter" {
+  oracle_id a9c44443-85c7-4d0a-82ab-36137151e4e5
+  cost {3}{B}{B}
+  type Creature — Specter Spirit
+  keywords flying
+  as this enters choose opponent
+  static this: cda pt hand of chosen player
+  triggered whenever this deals damage to a player: that player discards 1 card
+}

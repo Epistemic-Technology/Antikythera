@@ -1,0 +1,7 @@
+card "Master Apothecary" {
+  oracle_id 067b54e4-18f3-48e3-b824-3aba7fcf2408
+  cost {W}{W}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  activated tap untapped Cleric you control: prevent next 2 damage to any target this turn
+}

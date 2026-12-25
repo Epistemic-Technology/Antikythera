@@ -1,0 +1,8 @@
+card "Peacekeeper" {
+  oracle_id e82ce5c6-1e42-4e87-b696-67aa3822ec9c
+  cost {2}{W}
+  type Creature — Human
+  pt 1/1
+  triggered at beginning of your upkeep step: sacrifice this unless you pay {1}{W}
+  static plural creature: has can't attack
+}

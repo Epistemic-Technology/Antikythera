@@ -1,0 +1,7 @@
+scenario "Urza gives artifact creatures menace and makes a Construct" {
+  battlefield A: "Urza, Chief Artificer", "Ornithopter"
+  run_to turn 2 upkeep
+  assert has "Ornithopter" menace
+  assert battlefield A contains 1 "Construct"
+  assert power "Construct" 2
+}

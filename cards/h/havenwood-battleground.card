@@ -1,0 +1,7 @@
+card "Havenwood Battleground" {
+  oracle_id 18cbb47a-85b1-48f6-a024-8c3bbffa0d87
+  type Land
+  enters tapped
+  mana {G}
+  activated {T}, sacrifice this: add {G}{G}
+}

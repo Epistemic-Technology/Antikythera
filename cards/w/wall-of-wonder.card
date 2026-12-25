@@ -1,0 +1,8 @@
+card "Wall of Wonder" {
+  oracle_id 10889b44-d031-413c-a8c4-d6c13c400e01
+  cost {2}{U}{U}
+  type Creature — Wall
+  pt 1/5
+  keywords defender
+  activated {2}{U}{U}: this gets +4/-4 until end of turn and can attack this turn as though it didn't have defender
+}

@@ -1,0 +1,6 @@
+card "Heat of Battle" {
+  oracle_id 400285bb-ded9-4018-a7ea-3e6f4d24b900
+  cost {1}{R}
+  type Enchantment
+  triggered whenever creature blocks: deal 1 damage to controller of that creature
+}

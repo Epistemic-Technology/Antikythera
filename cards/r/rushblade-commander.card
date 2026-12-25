@@ -1,0 +1,7 @@
+card "Rushblade Commander" {
+  oracle_id 14613521-a939-426e-9bd5-183186b51583
+  cost {B}{R}
+  type Creature — Azra Warrior
+  pt 2/2
+  static Warrior your team controls: has haste
+}

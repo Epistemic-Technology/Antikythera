@@ -1,0 +1,7 @@
+card "Cinder Giant" {
+  oracle_id 3a8306ae-3162-4105-95f4-dacd10c7c051
+  cost {3}{R}
+  type Creature — Giant
+  pt 5/3
+  triggered at beginning of your upkeep: deal 2 damage to each other creature you control
+}

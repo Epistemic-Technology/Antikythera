@@ -1,0 +1,6 @@
+card "West Coast Expansion" {
+  oracle_id 2e1bf860-22b6-4d08-9b9f-88038cd1dd3f
+  cost {X}{U}{U}
+  type Sorcery
+  spell: draw X cards; if x 5 or more, cast free Hero spell from hand
+}

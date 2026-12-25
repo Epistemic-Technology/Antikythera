@@ -1,0 +1,14 @@
+card "Order // Chaos" {
+  oracle_id bc540259-459d-4561-9268-c4f323ea62d2
+  layout split
+  face "Order" {
+    cost {3}{W}
+    type Instant
+    spell: exile target attacking creature
+  }
+  face "Chaos" {
+    cost {2}{R}
+    type Instant
+    spell: all creature can't block
+  }
+}

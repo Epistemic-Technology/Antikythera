@@ -1,0 +1,6 @@
+card "Helm of Awakening" {
+  oracle_id f2fcef65-4873-4b1f-a257-b8648097c990
+  cost {2}
+  type Artifact
+  spells cost {1} less
+}

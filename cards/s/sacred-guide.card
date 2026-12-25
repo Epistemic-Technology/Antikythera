@@ -1,0 +1,7 @@
+card "Sacred Guide" {
+  oracle_id de9e8b71-897d-4a9d-942b-af10f31e0425
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {1}{W}, sacrifice this: reveal until white card; put that card into hand and put all other revealed into exile
+}

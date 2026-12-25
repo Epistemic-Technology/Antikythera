@@ -1,0 +1,8 @@
+card "Veinwitch Coven" {
+  oracle_id ab478ac9-af59-4df1-afef-5e9806c06643
+  cost {2}{B}
+  type Creature — Vampire Warlock
+  pt 3/3
+  keywords menace
+  triggered whenever you gain life: you may pay {B}; if you do, return target creature card from your graveyard to hand
+}

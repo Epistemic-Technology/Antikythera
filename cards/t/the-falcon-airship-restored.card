@@ -1,0 +1,10 @@
+card "The Falcon, Airship Restored" {
+  oracle_id 9f4093a6-83f1-4c1d-8b03-8fe15647fb11
+  cost {2}{B}
+  type Legendary Artifact — Vehicle
+  pt 4/3
+  keywords flying
+  triggered whenever this deals combat damage to a player: you may sacrifice this; when you do, return target creature card from your graveyard to battlefield
+  activated {4}{B}, from graveyard: return this to battlefield tapped
+  crew 2
+}

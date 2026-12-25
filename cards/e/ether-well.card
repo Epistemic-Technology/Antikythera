@@ -1,0 +1,6 @@
+card "Ether Well" {
+  oracle_id a2b6faca-3321-45d2-a027-ff3a8ae61f10
+  cost {3}{U}
+  type Instant
+  spell: put target creature on top of library; if that target 1 is red creature, you may put target 1 on bottom of library instead
+}

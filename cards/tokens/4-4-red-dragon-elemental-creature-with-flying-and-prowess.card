@@ -1,0 +1,7 @@
+token "4/4 red Dragon Elemental creature with flying and prowess" {
+  name "Dragon Elemental"
+  type Creature — Dragon Elemental
+  pt 4/4
+  color red
+  keywords flying, prowess
+}

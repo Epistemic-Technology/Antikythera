@@ -1,0 +1,7 @@
+card "Ashnod's Battle Gear" {
+  oracle_id b5a390fd-2864-4481-84b4-41e8fac91a80
+  cost {2}
+  type Artifact
+  keywords may choose not to untap
+  activated {2}, {T}: target creature you control gets +2/-2 for as long as this remains tapped
+}

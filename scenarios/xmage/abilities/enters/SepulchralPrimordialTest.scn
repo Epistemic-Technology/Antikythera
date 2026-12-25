@@ -17,3 +17,21 @@ scenario "SepulchralPrimordialTest.testETB2Effect" {
   assert life A 20
   assert life B 20
 }
+
+scenario "SepulchralPrimordialTest.testETBFromGraveyardEffect" {
+  # from cards/abilities/enters/SepulchralPrimordialTest.java
+  hand A: "Miraculous Recovery"
+  graveyard A: "Sepulchral Primordial"
+  battlefield A: 5 "Plains"
+  graveyard B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Miraculous Recovery" any_cost targeting any "Sepulchral Primordial"
+  target A: "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Miraculous Recovery"
+  assert pt any A "Sepulchral Primordial" 6 5
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 20
+}

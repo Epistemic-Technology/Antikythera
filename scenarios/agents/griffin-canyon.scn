@@ -1,0 +1,14 @@
+scenario "untaps an attacking Griffin and pumps it" {
+  battlefield A: "Griffin Canyon", "Assault Griffin"
+  turn 1 A: attack "Assault Griffin"
+  turn 1 declare_blockers A: activate "Griffin Canyon" targeting "Assault Griffin"
+  run_to turn 1 end_combat
+  assert untapped "Assault Griffin"
+  assert pt "Assault Griffin" 4 3
+  assert life B 16
+}
+scenario "only Griffins can be targeted" {
+  battlefield A: "Griffin Canyon", "Grizzly Bears"
+  illegal turn 1 A: activate "Griffin Canyon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+}

@@ -1,0 +1,8 @@
+card "Swordsman's Steel" {
+  oracle_id e36100d6-d9ae-454a-bba1-b50a69d5a28f
+  cost {4}
+  type Artifact — Equipment
+  triggered when this enters: draw count each Equipment you control cards
+  static enchanted: +2/+2 count each Equipment you control
+  equip {3}
+}

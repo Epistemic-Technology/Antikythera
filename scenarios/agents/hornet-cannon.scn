@@ -1,0 +1,9 @@
+scenario "hornet attacks with haste and is destroyed at the end step" {
+  battlefield A: "Hornet Cannon", 3 "Plains"
+  turn 1 A: activate "Hornet Cannon"
+  turn 1 declare_attackers A: attack "Hornet"
+  run_to turn 1 end_combat
+  assert life B 19
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hornet"
+}

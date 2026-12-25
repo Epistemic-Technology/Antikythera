@@ -1,0 +1,7 @@
+card "Magus of the Wheel" {
+  oracle_id df13dafb-f82e-42ac-b6dc-efe82af5db58
+  cost {2}{R}
+  type Creature — Human Wizard
+  pt 3/3
+  activated {1}{R}, {T}, sacrifice this: each player discards hand then draws 7 cards
+}

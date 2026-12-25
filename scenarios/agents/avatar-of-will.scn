@@ -1,0 +1,15 @@
+scenario "cheaper when the opponent has no cards" {
+  battlefield A: 2 "Island"
+  hand A: "Avatar of Will"
+  turn 1 A: cast "Avatar of Will"
+  run_to turn 1 end
+  assert battlefield A contains "Avatar of Will"
+}
+scenario "full price otherwise" {
+  battlefield A: 2 "Island"
+  hand A: "Avatar of Will"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Avatar of Will"
+  run_to turn 1 end
+}

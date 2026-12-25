@@ -1,0 +1,10 @@
+card "Big Bertha" {
+  oracle_id 32654ffa-b869-4f8b-a153-4242e8f9d92e
+  cost {X}{G}
+  type Legendary Creature — Mutant Hero
+  pt 1/1
+  pronoun she
+  keywords vigilance
+  enters with X +1/+1 counters
+  activated {1}{G}, {T}: put 1 +1/+1 counters on this
+}

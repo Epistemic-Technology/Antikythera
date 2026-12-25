@@ -1,0 +1,11 @@
+scenario "mill into hand and untap with a legend" {
+  battlefield A: "Leyline Dowser", "Isamaru, Hound of Konda", "Island"
+  library A: "Lightning Bolt", "Forest"
+  turn 1 A: activate "Leyline Dowser" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Leyline Dowser" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Lightning Bolt"
+  assert untapped_count "Leyline Dowser" 1
+  assert tapped_count "Isamaru, Hound of Konda" 1
+}

@@ -1,0 +1,12 @@
+scenario "draws for each other creature sharing a type, then discards one" {
+  battlefield A: 6 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Titan of Littjara"
+  library A: "Shock", "Forest"
+  turn 1 A: cast "Titan of Littjara"
+  turn 1 A: choose Bear
+  turn 1 A: accept "Titan of Littjara"
+  run_to turn 1 begin_combat
+  assert is "Titan of Littjara" bear
+  assert library A count 1
+  assert graveyard A contains "Shock"
+}

@@ -1,0 +1,8 @@
+card "Midnight Angel Armor" {
+  oracle_id cdcfc66d-3d3a-4311-b864-937e7b624d61
+  cost {3}{W}{W}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "1/1 white Soldier creature" then attach to that token
+  static enchanted: +3/+3, has flying, vigilance
+  equip {3}
+}

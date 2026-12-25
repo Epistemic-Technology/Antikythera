@@ -25,6 +25,30 @@ scenario "DamageMultiTriggerTest.testCreatureDamageTargetAndYou" {
   assert counters any "Ajani's Pridemate" +1/+1 1
 }
 
+scenario "DamageMultiTriggerTest.testCreatureDamageTargetAndSelf" {
+  # from cards/triggers/damage/DamageMultiTriggerTest.java
+  battlefield A: 5 "Plateau"
+  battlefield A: "Tamanoa"
+  hand A: "Spirit Link"
+  battlefield A: "Ajani's Pridemate"
+  battlefield A: "Kraken Hatchling"
+  battlefield B: "Wishcoin Crab"
+  battlefield A: "Reckless Embermage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spirit Link" any_cost targeting any "Reckless Embermage"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Reckless Embermage" targeting auto
+  target A: "Wishcoin Crab"
+  run_through turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert damage any B "Wishcoin Crab" 1
+  assert damage any A "Reckless Embermage" 1
+  assert counters any "Ajani's Pridemate" +1/+1 1
+}
+
 scenario "DamageMultiTriggerTest.testSpellDamageTargetAndTarget" {
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"

@@ -1,0 +1,8 @@
+card "Case of the Shifting Visage" {
+  oracle_id 409697d5-ce3c-46aa-a97d-969d143a2a65
+  cost {1}{U}{U}
+  type Enchantment — Case
+  triggered at beginning of your upkeep: surveil 1
+  to solve 15 cards in your graveyard
+  solved triggered whenever you cast nonlegendary creature spell: copy that spell
+}

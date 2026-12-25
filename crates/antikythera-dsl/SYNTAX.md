@@ -9815,3 +9815,33 @@ player) pairs.
 | `you gain count each 2 exile foretold card life`; `add {W}{U} only to foretell or cast with foretell spells`; `return target with foretell card from your graveyard to hand` | "You gain 2 life for each foretold card you own in exile.", "Spend this mana only to foretell cards or cast spells that have foretell.", "Return target card with foretell from your graveyard to your hand." (Niko Defies Destiny): `with foretell` is a card with foretell (CR 702.143), judged on the card; `only to foretell or cast <filter> spells` (the plural) prints "foretell cards or cast spells that have ...". |
 | `split top 2 reveal opponent into hand rest exile with silver counter`; `put 1 with silver counter card you own from exile into hand chosen` | "Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it." and "Put a card you own with a silver counter on it from exile into your hand." (Karn, Scion of Urza): `exile with <kind> counter` as a `split` destination exiles each card with one counter of that kind (CR 122.6); the chosen act takes a card you own in exile, face up or face down, matching the filter, into your hand. |
 | `additional cost may sacrifice one or more creature`, then `additional cost copies` | "As an additional cost to cast this spell, you may sacrifice one or more creatures. When you do, copy this spell for each creature sacrificed this way." (Plumb the Forbidden): the same cost as `may sacrifice any number` (the number is X, scenarios `x 2 sacrificing ...`); `additional cost copies` after it is a trigger as the spell becomes cast that copies it once for each permanent sacrificed (CR 603.12, 707.10), none with none sacrificed. |
+
+### Partner keywords and forms for the cards that have them
+
+The partner abilities (CR 702.124) change only how a Commander deck is built.
+The engine has no commanders, so each of these is a keyword an object has (and
+can lose, or be counted by) with no effect on a game.
+
+| Card file | Oracle text and meaning |
+|---|---|
+| `keywords partner` | "Partner" |
+| `keywords choose a background` | "Choose a Background" (CR 702.124k). Not a partner ability for an effect that names partner. |
+| `keywords doctor's companion` | "Doctor's companion" (CR 702.124m). Not a partner ability for an effect that names partner. |
+| `partner "Friends forever"` | "Partner—Friends forever", for any printed kind. The object has partner. |
+| `partner with "Jacob Frye"` | See the keyword table: the search trigger is played; the object has partner too (CR 702.124n). |
+| `can be your commander` | "~ can be your commander." Deck construction only. |
+| `commander color` | "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." No object is a commander, so it stays the color it is. |
+
+| Card file | Oracle text and meaning |
+|---|---|
+| `Warrior your team controls` | "Warriors your team controls" in any filter: the ones you control. There are no teams, so your team is you. |
+| `if your team gained life this turn` | "if your team gained life this turn": if you did. |
+| `if you have initiative` | "if you have the initiative" (CR 726). |
+| `if player other than you lost life this turn` | "if a player other than you lost life this turn" |
+| `if no permanents left this turn` | "if no permanents left the battlefield this turn", whoever controlled them |
+| `whenever a player wins a coin flip` | "Whenever a player wins a coin flip": each flip won, by anyone |
+| `whenever creature attacks one of your opponents` | "Whenever a creature attacks one of your opponents": the player, not a planeswalker or battle |
+| `put choice short reach, menace, trample, haste counter on target Dinosaur` | "Put your choice of a reach, menace, trample, or haste counter on target Dinosaur." Without `short`, each counter is printed in full. |
+| `double the toughness of each creature you control` | "double the toughness of each creature you control until end of turn": +0/+X, X the toughness as it resolves |
+| `count where greatest power tapped creature your opponents control` | "where X is the greatest power among tapped creatures your opponents control" |
+| `spells your opponents cast that target plural commander you control cost {3} more` | `plural`: "that target one or more commanders you control". Wording only. |

@@ -1,0 +1,8 @@
+card "Volunteer Reserves" {
+  oracle_id a2dabd52-0b75-42d7-a07d-0df7b38646e2
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/4
+  keywords banding
+  cumulative upkeep {1}
+}

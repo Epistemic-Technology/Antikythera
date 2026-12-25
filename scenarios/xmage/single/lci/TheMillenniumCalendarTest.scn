@@ -2,6 +2,17 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "TheMillenniumCalendarTest.test_untap_effect_not_triggering" {
+  # from cards/single/lci/TheMillenniumCalendarTest.java
+  battlefield A: "The Millennium Calendar"
+  battlefield A: "Aphetto Alchemist"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Aphetto Alchemist" targeting any "Aphetto Alchemist"
+  run_through turn 1 draw
+  assert counters any "The Millennium Calendar" time 0
+}
+
 scenario "TheMillenniumCalendarTest.test_untap_trigger" {
   # from cards/single/lci/TheMillenniumCalendarTest.java
   lenient combat

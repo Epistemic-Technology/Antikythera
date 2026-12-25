@@ -1,0 +1,7 @@
+card "Waste Management" {
+  oracle_id 8d4e0866-d8f5-4eb6-a0fd-3fa9d4b9cf4a
+  cost {2}{B}
+  type Instant
+  kicker {3}{B}
+  spell: exile up to 2 target card from a graveyard; if kicked, instead exile graveyard of target player; create count each creature card exiled this way "2/2 black Rogue creature"
+}

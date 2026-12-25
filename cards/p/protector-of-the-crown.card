@@ -1,0 +1,8 @@
+card "Protector of the Crown" {
+  oracle_id f1052b21-ba96-499f-b9e6-9dba4ed82e1e
+  cost {5}{W}
+  type Creature — Giant Soldier
+  pt 2/5
+  triggered when this enters: become monarch
+  replace damage to you: redirect to this
+}

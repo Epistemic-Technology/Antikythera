@@ -1,0 +1,7 @@
+card "Firebrand Ranger" {
+  oracle_id 4ceb49f3-a997-468d-9653-8ca5ceb2bcfb
+  cost {1}{R}
+  type Creature — Human Soldier Ranger
+  pt 2/1
+  activated {G}, {T}: you may put basic land card from hand onto battlefield
+}

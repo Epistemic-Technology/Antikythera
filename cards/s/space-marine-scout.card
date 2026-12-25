@@ -1,0 +1,8 @@
+card "Space Marine Scout" {
+  oracle_id 6b7fb630-79eb-4337-a698-626e585a495f
+  cost {2}{W}
+  type Creature — Astartes Scout
+  pt 2/1
+  keywords first strike, vigilance
+  label "Concealed Position" triggered when this enters if opponent controls more lands: you may search Plains card to battlefield tapped
+}

@@ -1,0 +1,9 @@
+scenario "Black Ward gives protection from black and stays" {
+  battlefield A: "Grizzly Bears", "Black Ward" on "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand B: "Terror"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Terror" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Black Ward"
+}

@@ -1,0 +1,7 @@
+card "Animal Boneyard" {
+  oracle_id 6fa9debf-c60e-432d-86c8-aed16556c532
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}, sacrifice creature: you gain count equal toughness of the sacrificed creature life }
+}

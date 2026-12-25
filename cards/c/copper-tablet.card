@@ -1,0 +1,6 @@
+card "Copper Tablet" {
+  oracle_id 16d1023b-2162-4010-8bf4-218dbe7c99a0
+  cost {2}
+  type Artifact
+  triggered at beginning of each upkeep: deal 1 damage to that player
+}

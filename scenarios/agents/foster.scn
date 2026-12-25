@@ -1,0 +1,9 @@
+scenario "pay 1 to reveal until a creature" {
+  battlefield A: "Foster", "Grizzly Bears", "Mountain", "Forest"
+  hand A: "Shock"
+  library A: "Island", "Hill Giant", "Plains"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Island"
+}

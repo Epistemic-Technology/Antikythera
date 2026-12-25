@@ -1,0 +1,7 @@
+card "Lethal Vapors" {
+  oracle_id 9fe9650d-6c9b-4988-9ea4-79ba0d55a77b
+  cost {2}{B}{B}
+  type Enchantment
+  triggered whenever creature enters: destroy it
+  activated {0}, any player: destroy this; you skip next turn
+}

@@ -1,0 +1,6 @@
+card "Aether Flash" {
+  oracle_id a3c35742-e306-49b6-b042-db4f685c6f86
+  cost {2}{R}{R}
+  type Enchantment
+  triggered whenever creature enters: deal 2 damage to it
+}

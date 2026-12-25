@@ -1,0 +1,15 @@
+scenario "sacrifice gains greatest other toughness" {
+  battlefield A: "Bighorner Rancher", "Hill Giant", "Grizzly Bears"
+  turn 1 precombat_main A: activate "Bighorner Rancher" ability 2
+  run_to turn 1 end
+  assert life A 23
+}
+scenario "tap for greatest power" {
+  battlefield A: "Bighorner Rancher", "Hill Giant"
+  hand A: "Serra Angel"
+  battlefield A: 2 "Plains"
+  turn 1 precombat_main A: cast "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert tapped "Bighorner Rancher"
+}

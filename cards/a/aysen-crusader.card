@@ -1,0 +1,6 @@
+card "Aysen Crusader" {
+  oracle_id 3ebbe05c-7cc4-4845-87e5-ab93d7ac9623
+  cost {2}{W}{W}
+  type Creature — Human Knight
+  static this: cda pt plus 2 Soldier or Warrior you control
+}

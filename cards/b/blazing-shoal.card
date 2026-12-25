@@ -1,0 +1,7 @@
+card "Blazing Shoal" {
+  oracle_id ccba143d-ed9b-4044-bdad-f010a0e38e47
+  cost {X}{R}{R}
+  type Instant — Arcane
+  alternative cost exile red card with mana value X from hand
+  spell: target creature gets +1/+0 X
+}

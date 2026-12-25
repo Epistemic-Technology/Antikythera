@@ -1,0 +1,9 @@
+card "Sunstrike Legionnaire" {
+  oracle_id e554646f-27c0-49b3-a92c-2191e87d87b7
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 1/2
+  keywords doesn't untap
+  triggered whenever other creature enters: untap this
+  activated {T}: tap target creature with mana value 3 or less
+}

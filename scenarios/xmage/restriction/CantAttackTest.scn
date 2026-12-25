@@ -50,6 +50,41 @@ scenario "CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed" {
   assert untapped all "Forest"
 }
 
+scenario "CantAttackTest.collectiveResistanceCostPaid_AttackAllowed" {
+  # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+  # from cards/restriction/CantAttackTest.java
+  lenient combat
+  battlefield A: "Memnite"
+  battlefield B: "Collective Restraint"
+  battlefield B: "Island"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Memnite"
+  # XMage asks: answer A: yes
+  run_through turn 1 postcombat_main
+  assert battlefield B contains 1 "Collective Restraint"
+  assert life B 19
+  assert tapped all "Forest"
+}
+
+scenario "CantAttackTest.collectiveResistanceCostNotPaid_NoAttackAllowed" {
+  # from cards/restriction/CantAttackTest.java
+  lenient combat
+  battlefield A: "Memnite"
+  battlefield B: "Collective Restraint"
+  battlefield B: "Island"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Memnite"
+  answer A: no
+  run_through turn 1 postcombat_main
+  assert battlefield B contains 1 "Collective Restraint"
+  assert life B 20
+  assert untapped all "Forest"
+}
+
 scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
   # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
   # from cards/restriction/CantAttackTest.java

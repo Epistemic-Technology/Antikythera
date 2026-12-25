@@ -1,0 +1,10 @@
+scenario "Master of Arms taps its blocker" {
+  battlefield A: "Master of Arms", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Master of Arms"
+  turn 1 B: block "Master of Arms" with "Hill Giant"
+  illegal turn 1 declare_blockers A: activate "Master of Arms" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Master of Arms" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}

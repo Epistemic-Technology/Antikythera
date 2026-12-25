@@ -1,0 +1,8 @@
+card "Valeria Richards, Precocious" {
+  oracle_id 89931cf0-f20b-49b5-88c6-2a92aee8c50c
+  cost {3}{U}
+  type Legendary Creature — Human Scientist Hero
+  pt 3/3
+  spells Noncreature you cast cost {1} less
+  triggered whenever you cast your first noncreature spell each turn: draw 1 cards
+}

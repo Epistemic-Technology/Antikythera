@@ -1,0 +1,7 @@
+card "Fire Bowman" {
+  oracle_id 3f23d7d3-28c6-4388-afb5-8f101b973083
+  cost {R}
+  type Creature — Human Soldier Archer
+  pt 1/1
+  activated sacrifice this, during your turn before attackers: deal 1 damage to any target
+}

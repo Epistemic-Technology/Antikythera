@@ -1,0 +1,6 @@
+card "Vampiric Feast" {
+  oracle_id 1980ca2e-a415-4de1-ac30-7055507e82a2
+  cost {5}{B}{B}
+  type Sorcery
+  spell: deal 4 damage to any target and you gains 4 life
+}

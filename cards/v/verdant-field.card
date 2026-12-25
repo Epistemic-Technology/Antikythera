@@ -1,0 +1,7 @@
+card "Verdant Field" {
+  oracle_id 4d59fd2b-7fc6-49a7-8938-d3f08902a5a8
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: target creature gets +1/+1 }
+}

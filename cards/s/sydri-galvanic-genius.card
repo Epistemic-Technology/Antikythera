@@ -1,0 +1,8 @@
+card "Sydri, Galvanic Genius" {
+  oracle_id 4e92d36b-1a35-4fa9-87ea-10eace5a3cc7
+  cost {W}{U}{B}
+  type Legendary Creature — Human Artificer
+  pt 2/2
+  activated {U}: target noncreature artifact becomes artifact creature base count equal mana value of target 1 until end of turn
+  activated {W}{B}: target artifact creature gains deathtouch and lifelink until end of turn
+}

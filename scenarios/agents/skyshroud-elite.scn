@@ -1,0 +1,12 @@
+scenario "pumped by nonbasic land" {
+  battlefield A: "Skyshroud Elite"
+  battlefield B: "Wasteland"
+  run_to turn 1 precombat_main
+  assert pt "Skyshroud Elite" 2 3
+}
+scenario "not by basic land or own nonbasic" {
+  battlefield A: "Skyshroud Elite", "Wasteland"
+  battlefield B: "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Skyshroud Elite" 1 1
+}

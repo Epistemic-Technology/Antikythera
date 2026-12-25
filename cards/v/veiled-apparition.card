@@ -1,0 +1,6 @@
+card "Veiled Apparition" {
+  oracle_id 4187fd6d-5660-4ea7-a9dd-402487ec8721
+  cost {1}{U}
+  type Enchantment
+  triggered when an opponent casts spell if this is enchantment: this becomes 3/3 Illusion creature with flying and ability { triggered at beginning of your upkeep step: sacrifice this unless you pay {1}{U} } indefinitely
+}

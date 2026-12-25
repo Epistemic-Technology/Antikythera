@@ -1,0 +1,8 @@
+card "Veteran Brawlers" {
+  oracle_id 77a963a3-473a-4c34-bc46-8ef016a92c0c
+  cost {1}{R}
+  type Creature — Human Soldier
+  pt 4/4
+  can't attack if defending player controls untapped land
+  can't block if you control an untapped land
+}

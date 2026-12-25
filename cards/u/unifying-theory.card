@@ -1,0 +1,6 @@
+card "Unifying Theory" {
+  oracle_id 77c923ac-98f1-437c-a711-8c265756e53b
+  cost {1}{U}
+  type Enchantment
+  triggered whenever a player casts spell: that player may pay {2}; if they do, they draw 1 card
+}

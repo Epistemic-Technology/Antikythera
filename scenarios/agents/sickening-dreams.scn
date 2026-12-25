@@ -1,0 +1,12 @@
+scenario "discard two, deal two to each creature and player" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Sickening Dreams", "Plains", "Forest"
+  turn 1 A: cast "Sickening Dreams" x 2 discarding "Plains"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+  assert hand A count 0
+}

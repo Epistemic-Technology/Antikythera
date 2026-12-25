@@ -1,0 +1,8 @@
+card "Tormod, the Desecrator" {
+  oracle_id 6dc0150d-7145-41e2-bd3d-2564d9d32301
+  cost {3}{B}
+  type Legendary Creature — Zombie Wizard
+  pt 4/2
+  triggered whenever one or more cards leave your graveyard: create 1 tapped "2/2 black Zombie creature"
+  keywords partner
+}

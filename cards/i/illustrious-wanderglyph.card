@@ -1,0 +1,9 @@
+card "Illustrious Wanderglyph" {
+  oracle_id 72adf091-4491-4afe-b893-b8d20ad38a86
+  cost {4}{W}
+  type Artifact Creature — Golem
+  pt 2/2
+  ascend
+  static other artifact creature you control: +2/+2 as long as city's blessing
+  triggered at beginning of every upkeep: create 1 "1/1 colorless Gnome artifact creature"
+}

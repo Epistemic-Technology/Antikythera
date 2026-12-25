@@ -1,0 +1,17 @@
+scenario "with three Dragons it becomes a flying 5/5 Dragon" {
+  battlefield A: "Nogi, Draco-Zealot", "Shivan Dragon", "Shivan Dragon", "Shivan Dragon"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nogi, Draco-Zealot"
+  run_to turn 3 declare_blockers
+  assert pt "Nogi, Draco-Zealot" 5 5
+  assert has "Nogi, Draco-Zealot" flying
+  assert is "Nogi, Draco-Zealot" "Dragon"
+}
+scenario "with two Dragons nothing happens" {
+  battlefield A: "Nogi, Draco-Zealot", "Shivan Dragon", "Shivan Dragon"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nogi, Draco-Zealot"
+  run_to turn 3 declare_blockers
+  assert pt "Nogi, Draco-Zealot" 3 3
+  assert has not "Nogi, Draco-Zealot" flying
+}

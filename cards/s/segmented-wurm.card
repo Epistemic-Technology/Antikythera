@@ -1,0 +1,7 @@
+card "Segmented Wurm" {
+  oracle_id eb1baf72-4ef6-4967-8a22-2022c633f3d3
+  cost {3}{R}{G}
+  type Creature — Wurm
+  pt 5/5
+  triggered whenever this becomes targeted: put 1 -1/-1 counters on this
+}

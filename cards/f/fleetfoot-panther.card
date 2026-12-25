@@ -1,0 +1,8 @@
+card "Fleetfoot Panther" {
+  oracle_id d99e8f94-4a8a-42a1-b5d0-2b08cacb8676
+  cost {1}{G}{W}
+  type Creature — Cat
+  pt 3/4
+  keywords flash
+  triggered when this enters: return 1 green or white creature you control chosen
+}

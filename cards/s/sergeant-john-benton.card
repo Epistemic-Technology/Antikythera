@@ -1,0 +1,8 @@
+card "Sergeant John Benton" {
+  oracle_id 987a0b61-2ce4-47bd-8f5e-1e7bf01d0869
+  cost {1}{G}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/4
+  keywords trample, haste
+  label "Share Intelligence" triggered whenever this deals combat damage to a player: you and that player each draw that much cards
+}

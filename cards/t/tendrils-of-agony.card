@@ -1,0 +1,7 @@
+card "Tendrils of Agony" {
+  oracle_id 78db3190-59bc-4033-95bc-32d8ed872b6a
+  cost {2}{B}{B}
+  type Sorcery
+  spell: target player loses 2 life and you gains 2 life
+  storm
+}

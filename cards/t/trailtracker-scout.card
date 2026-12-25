@@ -1,0 +1,8 @@
+card "Trailtracker Scout" {
+  oracle_id d38646dc-d1ea-473c-aaf1-df8ba327459f
+  cost {1}{G}
+  type Creature — Raccoon Scout
+  pt 1/3
+  mana any
+  triggered whenever you expend 8: return up to 1 target permanent card from your graveyard to hand
+}

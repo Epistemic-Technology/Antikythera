@@ -1,0 +1,6 @@
+card "Mana Matrix" {
+  oracle_id 256cea34-4691-4367-a789-17d15460f664
+  cost {6}
+  type Artifact
+  spells instant or enchantment you cast cost {2} less
+}

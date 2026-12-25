@@ -1,0 +1,7 @@
+card "Heightened Awareness" {
+  oracle_id a69a0720-35fb-450d-8d48-8e51a14ffa49
+  cost {3}{U}{U}
+  type Enchantment
+  as this enters: discard hand
+  triggered at beginning of your draw step: draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Scouring Swarm" {
+  oracle_id aa64f830-b9b6-4d5e-9a5d-f9e120089335
+  cost {1}{B}{G}
+  type Creature — Insect
+  pt 1/1
+  keywords flying
+  triggered whenever you sacrifice a land: create tapped token copy of this creature if 7 land cards are in your graveyard; otherwise, create 1 tapped "1/1 black Insect creature with flying"
+}

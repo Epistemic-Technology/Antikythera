@@ -1,0 +1,7 @@
+card "Sabertooth Nishoba" {
+  oracle_id ce82aa79-bb50-47bc-84f5-eae30249c7a5
+  cost {4}{G}{W}
+  type Creature — Cat Beast Warrior
+  pt 5/5
+  keywords trample, protection from blue, protection from red
+}

@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/mor/SharedAnimosityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SharedAnimosityTest.attackingAlone" {
+  # from cards/single/mor/SharedAnimosityTest.java
+  lenient combat
+  battlefield A: "Shared Animosity"
+  battlefield A: "Silvar, Devourer of the Free"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Silvar, Devourer of the Free"
+  run_through turn 1 postcombat_main
+  assert pt any A "Silvar, Devourer of the Free" 4 2
+  assert life B 16
+}
+
+scenario "SharedAnimosityTest.attackingWithOthers" {
+  # from cards/single/mor/SharedAnimosityTest.java
+  lenient combat
+  battlefield A: "Shared Animosity"
+  battlefield A: "Ajani's Pridemate"
+  battlefield A: "Gloom Pangolin"
+  battlefield A: "Silvar, Devourer of the Free"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Silvar, Devourer of the Free"
+  turn 1 A: attack "Ajani's Pridemate"
+  turn 1 A: attack "Gloom Pangolin"
+  run_through turn 1 postcombat_main
+  assert pt any A "Silvar, Devourer of the Free" 6 2
+  assert pt any A "Ajani's Pridemate" 3 2
+  assert pt any A "Gloom Pangolin" 2 5
+  assert life B 9
+}

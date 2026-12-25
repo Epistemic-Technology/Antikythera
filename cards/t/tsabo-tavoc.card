@@ -1,0 +1,9 @@
+card "Tsabo Tavoc" {
+  oracle_id f98f1f71-99ec-4ffb-9d8e-acbab173f972
+  cost {5}{B}{R}
+  type Legendary Creature — Phyrexian Horror
+  pt 7/4
+  keywords first strike
+  protection from legendary creature
+  activated {B}{B}, {T}: destroy target legendary creature without regeneration
+}

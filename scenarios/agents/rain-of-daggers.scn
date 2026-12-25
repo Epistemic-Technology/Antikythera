@@ -1,0 +1,12 @@
+scenario "destroys each creature of the opponent and costs 2 life apiece" {
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Rain of Daggers"
+  turn 1 A: cast "Rain of Daggers" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life A 16
+  assert life B 20
+  assert graveyard A count 1
+}

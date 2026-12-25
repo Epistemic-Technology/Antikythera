@@ -1,0 +1,8 @@
+card "Soldevi Golem" {
+  oracle_id cd444267-712c-450f-a349-e27faf4f4c7c
+  cost {4}
+  type Artifact Creature — Golem
+  pt 5/3
+  keywords doesn't untap
+  triggered at beginning of your upkeep: you may untap target tapped creature an opponent controls; if you do, untap this
+}

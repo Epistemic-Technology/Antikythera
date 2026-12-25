@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 1215
+- A card that waits on two features is listed under each. About 1198
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,23 +30,23 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 32 | 146 |
+| Casting and costs | 32 | 145 |
 | Mana and payment | 13 | 25 |
-| Targets and filters | 27 | 99 |
+| Targets and filters | 27 | 98 |
 | Triggered abilities | 50 | 162 |
-| Replacement and prevention | 16 | 61 |
-| Continuous effects and characteristics | 32 | 63 |
+| Replacement and prevention | 16 | 60 |
+| Continuous effects and characteristics | 32 | 62 |
 | Copying | 18 | 33 |
-| Zones, digs and searches | 55 | 176 |
-| Combat | 28 | 73 |
-| Counters and tokens | 16 | 66 |
+| Zones, digs and searches | 55 | 174 |
+| Combat | 28 | 69 |
+| Counters and tokens | 16 | 65 |
 | Card faces, face-down and merged permanents | 12 | 13 |
-| Turn structure | 11 | 21 |
-| Players, life and multiplayer | 29 | 99 |
+| Turn structure | 11 | 20 |
+| Players, life and multiplayer | 29 | 96 |
 | Keyword mechanics | 30 | 88 |
 | Choices and randomness | 20 | 74 |
 | Counts, conditions and one-off effects | 19 | 55 |
-| Wording families and the rest | 26 | 143 |
+| Wording families and the rest | 26 | 141 |
 
 ## The features with the most cards waiting
 
@@ -68,14 +68,14 @@ what to build next.
 16. One-off trigger events and conditions (13; triggered abilities)
 17. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
 18. Counts of this turn's tallies (13; counts, conditions and one-off effects)
-19. Back-references naming the wrong noun or pronoun (13; wording families and the rest)
-20. Commander wordings (13; wording families and the rest)
-21. Conditions on one creature's turn history (12; combat)
-22. The number of opponents you have (12; players, life and multiplayer)
+19. Commander wordings (13; wording families and the rest)
+20. Conditions on one creature's turn history (12; combat)
+21. The number of opponents you have (12; players, life and multiplayer)
+22. Back-references naming the wrong noun or pronoun (12; wording families and the rest)
 23. Free or {1} casts with filters (11; casting and costs)
 24. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
 25. Variable power and toughness forms (11; continuous effects and characteristics)
-26. Returns from every graveyard, from another player's graveyard, or by each player (11; zones, digs and searches)
+26. Keywords that `has`, `gains` and a granting static don't take (11; keyword mechanics)
 
 ## Casting and costs
 
@@ -146,15 +146,14 @@ what to build next.
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Spellshift; Plargg and Nassari; Urabrask // The Great Work
   (casting from any graveyard).
-- **Keyword costs that are not mana.** [9] Evoke, cumulative upkeep, replicate
+- **Keyword costs that are not mana.** [6] Evoke, cumulative upkeep, replicate
   and buyback with a non-mana cost, and Heart of Bogardan's unpaid trigger. A
   kicker cost that isn't mana is also missing, with no card named.
   (`cumulative upkeep: <effect>` takes gaining life, adding mana, flipping a
   coin, a counter on a chosen permanent and gaining control of one.) Cards:
-  Decomposition (cumulative upkeep); Aboroth (cumulative upkeep); Glacial
-  Chasm (cumulative upkeep); Psychic Vortex (cumulative upkeep); Morinfen
-  (cumulative upkeep); Polar Kraken (cumulative upkeep); Psionic Ritual
-  (replicate); Flowstone Flood (buyback); Heart of Bogardan.
+  Decomposition (cumulative upkeep); Aboroth (cumulative upkeep); Psychic
+  Vortex (cumulative upkeep); Psionic Ritual (replicate); Flowstone Flood
+  (buyback); Heart of Bogardan.
 - **Alternative costs with no form.** [5] Including the Shoal cycle's "you may
   exile a [color] card with mana value X from your hand rather than pay this
   spell's mana cost" (now `alternative cost exile green card with mana value X
@@ -429,9 +428,8 @@ what to build next.
   declared in a count, Biomantic Mastery); each player but the target. Cards:
   Cybernetica Datasmith ("another target player"); Death by Dragons (each
   player but the target); Admiral Beckett Brass.
-- **Relative clauses on a target or group that don't parse.** [2] One clause
-  each. Cards: Martial Impetus ("attacking one of your opponents"); Coils of
-  the Medusa ("blocking enchanted creature").
+- **Relative clauses on a target or group that don't parse.** [1] One clause
+  each. Cards: Coils of the Medusa ("blocking enchanted creature").
 - **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
   Diluvian Primordial; Vaevictis Asmadi, the Dire.
@@ -715,19 +713,19 @@ what to build next.
   Reverberation (redirected to the source's controller); Cover of Winter (age
   counters); Hyperion, Supreme Hero (half or all but 1); Dark Sphere (half or
   all but 1).
-- **Replacements on events the engine does not replace yet.** [5] Each card
+- **Replacements on events the engine does not replace yet.** [4] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
   Melira, the Living Cure (getting poison counters: a player static like
   `PlayerStaticKind::EnergyPlusOne` in `add_poison_by` would do, with a
   this-turn `PlayerRuleKind` for "can't get additional poison counters"; its
-  second ability needs "Choose another target creature or artifact. When it's
-  put into a graveyard this turn, return that card ... under its owner's
-  control", a delayed trigger like Saffi Eriksdotter's `DiesToYourGraveyard`
-  over any graveyard and artifacts, worded with "it's"); Retriever Phoenix
-  (learn, from the graveyard); Bewitching Leechcraft (untapping); Biomancer's
-  Familiar ("the next time target creature adapts"); Plague Drone (life gained
-  becomes life lost).
+  second ability needs "Choose another target creature or artifact. When
+  it's put into a graveyard this turn, return that card ... under its
+  owner's control", a delayed trigger like Saffi Eriksdotter's
+  `DiesToYourGraveyard` over any graveyard and artifacts, worded with
+  "it's"); Retriever Phoenix (learn, from the graveyard); Bewitching
+  Leechcraft (untapping); Biomancer's Familiar ("the next time target
+  creature adapts").
 - **A prevention with a follow-up that reads the prevented damage or its
   source.** [2] The follow-up block of a prevention now reads the damage's
   source (`controller of the source`, `if source is red, ...`) and a
@@ -799,17 +797,17 @@ what to build next.
 - **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
   abilities" needs a layer-6 effect on graveyard cards; characteristics are
   derived for the battlefield only. Cards: Yixlid Jailer.
-- **Variable power and toughness forms.** [11] Power and toughness from an
+- **Variable power and toughness forms.** [10] Power and toughness from an
   exiled, revealed or linked card (the last exiled creature's power, toughness
   and types; a card exiled as the permanent enters; twice a revealed card's);
   "+X/+Y" or a create or becomes with two different amounts; "becomes an X/X"
   with a count; base toughness alone; base power and toughness from another
   creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
-  Daya Ancestor; Testament of Faith; Karn, Silver Golem; Wall of Tombstones;
-  Sentinel; Halfdane; Duplicant (last exiled creature's power, toughness and
-  types; the layers read an exiled card's characteristic-defining power and
-  toughness as printed inside a pass, `GameState::cda_off_battlefield`, so an
-  exiled Tarmogoyf would give 0/1); Amplifire (twice a revealed card's).
+  Daya Ancestor; Testament of Faith; Wall of Tombstones; Sentinel; Halfdane;
+  Duplicant (last exiled creature's power, toughness and types; the layers
+  read an exiled card's characteristic-defining power and toughness as printed
+  inside a pass, `GameState::cda_off_battlefield`, so an exiled Tarmogoyf
+  would give 0/1); Amplifire (twice a revealed card's).
 - **Conditions on colors, names and types on the battlefield.** [7] A
   permanent of each color; the most common color; same name; six card types;
   all colors; {W}{U} spent. Cards: Spirit of Resistance; Tsabo's Assassin;
@@ -857,7 +855,6 @@ what to build next.
   <kind> counters` sets base power and toughness from the affected
   permanent's own counters). Cards: Gutter Grime (the token's power and
   toughness count the slime counters on the enchantment that made it).
-- **Statics that work only from the graveyard.** [1] Cards: Brawn.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
   granted to the enchanted or equipped creature whose text refers back to the
   Aura or Equipment that grants it. Cards: Heliod's Punishment; Hankyu.
@@ -1028,16 +1025,16 @@ what to build next.
   Tunnel Vision (the chosen name); Invasion of Alara // Awaken the Maelstrom;
   Codie, Vociferous Codex.
 - **Returns from every graveyard, from another player's graveyard, or by each
-  player.** [8] Each player returns cards from their graveyard, or cards
+  player.** [7] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
-  Twilight's Call; Saprazzan Bailiff; Extract from Darkness; Sudden Salvation;
-  Enslaved Horror ("each opponent may return"); Reincarnation ("each opponent
-  may return"); Infernal Caretaker (from every graveyard); Realmbreaker, the
-  Invasion Tree (from another player's graveyard: `put 1 land card from a
-  graveyard onto battlefield tapped under your control chosen` exists (Soul of
-  Windgrace) but not limited to the milled target's graveyard, as Hama's `from
-  that player's graveyard` exile is; also needs `leaving exiles` on the land
-  put this way, and "Praetor" as a search filter).
+  Saprazzan Bailiff; Extract from Darkness; Sudden Salvation; Enslaved Horror
+  ("each opponent may return"); Reincarnation ("each opponent may return");
+  Infernal Caretaker (from every graveyard); Realmbreaker, the Invasion Tree
+  (from another player's graveyard: `put 1 land card from a graveyard onto
+  battlefield tapped under your control chosen` exists (Soul of Windgrace) but
+  not limited to the milled target's graveyard, as Hama's `from that player's
+  graveyard` exile is; also needs `leaving exiles` on the land put this way,
+  and "Praetor" as a search filter).
 - **Acting on every card with the same name, across hand, graveyard and
   library.** [3] All cards with the same name as a revealed, chosen or exiled
   card or a chosen permanent, and a search of a player's graveyard, hand and
@@ -1084,9 +1081,9 @@ what to build next.
   libraries" for "each creature ... its owner's library". Cards: Mirror of
   Life Trapping; Petradon; Worldgorger Dragon; Planar Guide; Temporal
   Tribulation; Wormfang Behemoth (the reverse case); Harmonic Convergence.
-- **Counts over all players' or another player's zones.** [5] Cards in all
-  hands; a count taken per player. Cards: Realm Seekers; Multani,
-  Maro-Sorcerer; Nature's Resurgence; Corpse Augur; Collapsing Borders.
+- **Counts over all players' or another player's zones.** [4] Cards in all
+  hands; a count taken per player. Cards: Realm Seekers; Nature's
+  Resurgence; Corpse Augur; Collapsing Borders.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [6] *(wording)* Cards: Corpse Harvester; Krosan Verge; Scouting
   Trek; Wild Research; Gamble; Worldly Tutor.
@@ -1099,9 +1096,8 @@ what to build next.
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; Brimaz, Blight of Oreskos; The Lady of
   Otaria.
-- **Cards from outside the game.** [2] Bringing in a card you own from outside
-  the game, sometimes with a filter. Cards: Research // Development; Burning
-  Wish (with a filter).
+- **Cards from outside the game.** [1] Bringing in a card you own from outside
+  the game, sometimes with a filter. Cards: Research // Development.
 - **Each player using their own cards among those exiled with a permanent.**
   [2] A permission, put or return that every player applies to the cards they
   own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
@@ -1219,9 +1215,9 @@ what to build next.
   `dies during combat`); what is left is a creature blocking again. Cards:
   Triton Tactics (see "Targets chosen by combat history"); Balduvian Warlord (removed from combat, then a re-block of an
   attacker of your choice).
-- **Assign combat damage as though it weren't blocked, or to a creature.** [7]
-  Cards: Wolverine, Claws Out; Wolf Pack; Imaryll, Elfhame Elite; Siege
-  Behemoth; Deathcoil Wurm; Cunning Giant; Butcher Orgg.
+- **Assign combat damage as though it weren't blocked, or to a creature.**
+  [4] Cards: Wolverine, Claws Out; Siege Behemoth; Cunning Giant; Butcher
+  Orgg.
 - **"Opponents you attacked this turn" printed "you're attacking".** [7]
   *(wording)* Cards: Worf, Defiant Commander; Korok, Liberated Rage; Rose,
   Cutthroat Raider; Militant Angel; Custodi Soulcaller; Martok, Hero of the
@@ -1230,8 +1226,8 @@ what to build next.
   Windshaper Planetar; Capricopian; Portal Mage.
 - **A bare "Whenever you attack a player".** [4] *(wording)* Cards: Horizon
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
-- **A cap on the number of attackers.** [3] No more than one or two attackers.
-  Cards: Crawlspace; Caverns of Despair; Dueling Grounds.
+- **A cap on the number of attackers.** [2] No more than one or two
+  attackers. Cards: Crawlspace; Caverns of Despair.
 - **Battalion-style attack triggers with a filter.** [1] "Whenever this and at
   least two other creatures attack" where the other attackers carry a filter.
   (`this and 2 others attacked this combat` is in, an intervening-if.) Creepy
@@ -1280,7 +1276,7 @@ what to build next.
 
 ## Counters and tokens
 
-- **Counter kinds the card language lacks.** [10] `CounterKind` is a closed,
+- **Counter kinds the card language lacks.** [9] `CounterKind` is a closed,
   fixed-length list (corruption, valor, theft and training now exist). Kinds
   reported with no card named: impostor, bait, growth, fire, dread, invasion,
   devotion, eon, night, hope, acorn, palliation, hit, hatchling, harmony,
@@ -1291,8 +1287,8 @@ what to build next.
   plague, ritual, tower, filibuster, invitation, knowledge, study, pin,
   blessing, magnet, scream. Cards: Heliod's Punishment (task); Xathrid Gorgon
   (gorgon); Arbiter of the Ideal (manifestation, on a manifested permanent);
-  Bounty Board; Mathas, Fiend Seeker; Bounty Hunter; Staff of the Storyteller;
-  Armageddon Clock; Lotus Blossom; Voodoo Doll.
+  Bounty Board; Mathas, Fiend Seeker; Staff of the Storyteller; Armageddon
+  Clock; Lotus Blossom; Voodoo Doll.
 - **Counters of any kind moved, chosen, copied or counted by kind.** [14]
   Moving a counter of any kind; a chosen kind; "the same number and kind";
   another counter of a kind already on the permanent or player; an effect that
@@ -1402,8 +1398,8 @@ what to build next.
   "that turn's end step" of the extra turn ("At the beginning of that turn's
   end step, you lose the game."), and "during that turn" effects carried by
   the extra turn. Cards: Warrior's Oath; Final Fortune; Last Chance.
-- **"Skip your draw step".** [3] Cards: Infernal Sovereign; Damia, Sage of
-  Stone; Island Sanctuary.
+- **"Skip your draw step".** [2] Cards: Damia, Sage of Stone; Island
+  Sanctuary.
 - **A payment window before a future step.** [3] A player may pay before a
   later step to avoid a delayed effect. Cards: Quenchable Fire; Nafs Asp;
   Sabertooth Cobra.
@@ -1465,10 +1461,9 @@ what to build next.
 - **Controlling another player or the turn order.** [4] "You control target
   player during that player's next turn." Cards: Opposition Agent; Word of
   Command; Cruel Entertainment; Aeon Engine.
-- **Life-total rules.** [4] Life total "can't change"; a floor of 1; highest
+- **Life-total rules.** [3] Life total "can't change"; a floor of 1; highest
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
-  ("can't change"); Ali from Cairo (a floor of 1); Celestial Convergence
-  (highest life wins).
+  ("can't change"); Celestial Convergence (highest life wins).
 - **Win, loss and life one-offs.** [2] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Lolth, Spider Queen ("the
   difference"); Pain's Reward.
@@ -1497,8 +1492,8 @@ what to build next.
   to nothing.
 - **"You may have <player> <verb>".** [3] *(wording)* Cards: Najeela, the
   Blade-Blossom; Vrondiss, Rage of Ancients; Elektra, Femme Fatale.
-- **"Who" clauses on players.** [2] A group of players picked by a relative
-  clause. Cards: Creeping Dread; Bonder's Ornament.
+- **"Who" clauses on players.** [1] A group of players picked by a relative
+  clause. Cards: Creeping Dread.
 - **"You and that player each draw".** [2] *(wording)* Also "another target
   player". Cards: Black Widow, Intel Expert; Splinter, Aging Champion
   ("another target player").
@@ -1508,10 +1503,10 @@ what to build next.
   Itinerant Meddler; Snort.
 - **A dropped "you".** [2] *(wording)* Cards: Mu Yanling; Curse of Clinging
   Webs.
-- **"Of their choice" added or missing.** [2] *(wording)* Cards: Shattergang
-  Brothers (added); The Abyss (missing).
-- **"Your opponents control" counted in total.** [2] *(wording)* Cards:
-  Turbulent Crater; Call the Coppercoats.
+- **"Of their choice" added or missing.** [1] *(wording)* Cards: Shattergang
+  Brothers (added).
+- **"Your opponents control" counted in total.** [1] *(wording)* Cards: Call
+  the Coppercoats.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
@@ -1523,17 +1518,17 @@ what to build next.
 
 ## Keyword mechanics
 
-- **Keywords granted to spells as they are cast or to the next spell.** [16]
+- **Keywords granted to spells as they are cast or to the next spell.** [15]
   Cascade; convoke; storm; sunburst; undaunted; casualty to the first spell;
   replicate; blitz; evoke; split second by mana spent; cascade by Treasure
   mana; flash to the next spell; freerunning. Cards: Sloppity Bilepiper;
-  Yidris, Maelstrom Wielder; TARDIS; Flockchaser Phantom; Storm, Force of
-  Nature; Solar Array; Lux Artillery; Võx, Child of the Collective; Anhelo,
-  the Painter; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
-  Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
-  Auditore da Firenze (freerunning to Assassin spells, a `SpellGrant`
-  alternative cost whose condition is `TurnEvent::AssassinDamage`; its
-  "if that player has 10 or less life" has no `that player life` form).
+  Yidris, Maelstrom Wielder; TARDIS; Storm, Force of Nature; Solar Array; Lux
+  Artillery; Võx, Child of the Collective; Anhelo, the Painter; Hugh, First of
+  Many; Henzie "Toolbox" Torre; Ashling, the Limitless; Shadow the Hedgehog;
+  Rain of Riches; Ride the Avalanche; Ezio Auditore da Firenze (freerunning to
+  Assassin spells, a `SpellGrant` alternative cost whose condition is
+  `TurnEvent::AssassinDamage`; its "if that player has 10 or less life" has no
+  `that player life` form).
 - **Keywords granted to cards in a graveyard or hand.** [10] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
   miracle cost; with no card named, flashback or warp granted to cards in a
@@ -1858,23 +1853,21 @@ what to build next.
   name); Gregor, Shrewd Magistrate (full against short name); Hansk, Slayer
   Zealot (full against short name); Serpent Generator ("this token"); Inspired
   Skypainter // Maestro's Gift (the source noun).
-- **Back-references naming the wrong noun or pronoun.** [13] *(wording)* The
+- **Back-references naming the wrong noun or pronoun.** [12] *(wording)* The
   renderer prints "that creature", "it" or "those creatures" where Oracle
-  names something else. Cards: Ankh of Mishra ("that land's controller"); Mana
-  Drain ("that spell"); Captain
-  America, Team Leader ("that Hero"); She-Hulk, Wallbreaker ("that Hero"); The
-  Ever-Changing 'Dane ("the sacrificed creature" not printable); Cleaver Skaab
-  (the same); Felothar the Steadfast ("its power"); Minsc & Boo, Timeless
-  Heroes ("its power"); Wondrous Crucible ("it" for "that card" or "the
-  copy"); Sneak Attack ("that creature" for "the
-  creature" or "the token"); Gyrus, Waker of Corpses (the same); Loki, God of
-  Lies ("those creatures" for a single target); Energy Arc (the same).
-- **Filter wordings.** [8] *(wording)* The order and form of the qualities in
-  a filter. Cards: Herald's Horn (the quality after "you cast", as in
-  "Creature spells you cast of the chosen type"); Imoti, Celebrant of Bounty;
-  Archon of Valor's Reach; Psychic Allergy; Renewed Solidarity; Dauthi
-  Warlord; Alistair, the Brigadier ("historic permanents" in a count); Academy
-  Elite ("instant and sorcery cards" in a count).
+  names something else. Cards: Mana Drain ("that spell"); Captain America,
+  Team Leader ("that Hero"); She-Hulk, Wallbreaker ("that Hero"); The
+  Ever-Changing 'Dane ("the sacrificed creature" not printable); Cleaver
+  Skaab (the same); Felothar the Steadfast ("its power"); Minsc & Boo,
+  Timeless Heroes ("its power"); Wondrous Crucible ("it" for "that card" or
+  "the copy"); Sneak Attack ("that creature" for "the creature" or "the
+  token"); Gyrus, Waker of Corpses (the same); Loki, God of Lies ("those
+  creatures" for a single target); Energy Arc (the same).
+- **Filter wordings.** [7] *(wording)* The order and form of the qualities
+  in a filter. Cards: Herald's Horn (the quality after "you cast", as in
+  "Creature spells you cast of the chosen type"); Imoti, Celebrant of
+  Bounty; Archon of Valor's Reach; Psychic Allergy; Renewed Solidarity;
+  Dauthi Warlord; Academy Elite ("instant and sorcery cards" in a count).
 - **Commander wordings.** [13] *(wording)* Phrases about commanders that the
   renderer does not print as Oracle does. Cards: Jeska's Will ("if you control
   a commander as you cast this spell"); Akroma's Will (the same); Klauth's
@@ -1920,17 +1913,18 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [23] The form that prints the
+- **Forms that gate with the wrong meaning.** [22] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
-  Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Goblin War
-  Cry; Hashaton, Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite
-  Rebellion; Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis;
-  Necropotence; Pyre Zombie; Rinoa, Angel Wing; Selfless Exorcist; Storm
-  King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The Promise
-  of Kahless; Vengeful Regrowth; Vronos, Masked Inquisitor.
+  Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton,
+  Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite Rebellion;
+  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Laquatus's Champion
+  ([section 2](../KNOWN-ISSUES.md#triggered-abilities)); Necropotence; Rinoa,
+  Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to Victory;
+  Swashbuckler Extraordinaire; The Promise of Kahless; Vengeful Regrowth;
+  Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [3] Cards:
   Chandra's Regulator (its discard clause is not expressible); Xathrid Gorgon;
   Apple of Eden, Isu Relic.

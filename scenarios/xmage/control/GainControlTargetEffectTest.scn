@@ -32,6 +32,22 @@ scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
   assert battlefield A contains 1 "Mutavault"
 }
 
+scenario "GainControlTargetEffectTest.testSkyfireKirinStealCreatureDifferentCMC" {
+  # from cards/control/GainControlTargetEffectTest.java
+  hand A: "Ore Gorger"
+  battlefield A: "Skyfire Kirin"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Leovold, Emissary of Trest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ore Gorger" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Ore Gorger"
+  assert battlefield A lacks "Leovold, Emissary of Trest"
+  assert battlefield B contains 1 "Leovold, Emissary of Trest"
+  assert hand B count 0
+}
+
 scenario "GainControlTargetEffectTest.testSkyfireKirinStealCreatureSameCMC" {
   # from cards/control/GainControlTargetEffectTest.java
   battlefield A: "Skyfire Kirin"

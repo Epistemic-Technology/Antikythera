@@ -1,0 +1,6 @@
+card "Meteor Blast" {
+  oracle_id 0ba1837b-67a1-40d1-b617-8c94834d02ba
+  cost {X}{R}{R}{R}
+  type Sorcery
+  spell: deal 4 damage to X targets
+}

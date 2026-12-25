@@ -1,0 +1,11 @@
+scenario "each player fetches two basic lands when it dies" {
+  battlefield A: "Veteran Explorer", "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Forest", "Island"
+  library B: "Swamp", "Swamp", "Island"
+  turn 1 A: cast "Shock" targeting "Veteran Explorer"
+  run_to turn 1 end
+  assert graveyard A contains "Veteran Explorer"
+  assert battlefield A contains 2 "Forest"
+  assert battlefield B contains 2 "Swamp"
+}

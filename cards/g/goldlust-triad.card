@@ -1,0 +1,9 @@
+card "Goldlust Triad" {
+  oracle_id 86d76078-9af3-45a7-90d6-72946afdc78b
+  cost {4}{R}
+  type Creature — Dragon
+  pt 4/3
+  keywords flying
+  myriad
+  triggered whenever this deals combat damage to a player: create 1 "Treasure"
+}

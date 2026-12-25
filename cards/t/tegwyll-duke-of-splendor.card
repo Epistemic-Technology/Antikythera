@@ -1,0 +1,9 @@
+card "Tegwyll, Duke of Splendor" {
+  oracle_id 868f0a0a-ca9e-4baf-8295-6b228aa834e5
+  cost {1}{U}{B}
+  type Legendary Creature — Faerie Noble
+  pt 2/3
+  keywords flying, deathtouch
+  static other Faerie you control: +1/+1
+  triggered whenever other Faerie you control dies: you draws 1 cards, and you loses 1 life
+}

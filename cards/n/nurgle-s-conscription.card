@@ -1,0 +1,6 @@
+card "Nurgle's Conscription" {
+  oracle_id 967f0c23-7af2-4e86-9ebc-dc2f8856c7c5
+  cost {4}{B}
+  type Instant
+  spell: put target creature card from an opponent's graveyard onto battlefield tapped under your control, then exile graveyard of that player
+}

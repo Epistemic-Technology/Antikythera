@@ -1,0 +1,8 @@
+card "Blight Titan" {
+  oracle_id f2c75577-c9be-48f3-8398-3020c79bd34e
+  cost {4}{B}{B}
+  type Creature — Phyrexian Giant
+  pt 6/6
+  keywords deathtouch
+  triggered whenever this enters or attacks: mill 2 cards, then incubate count where graveyard creature
+}

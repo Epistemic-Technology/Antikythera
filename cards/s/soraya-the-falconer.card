@@ -1,0 +1,8 @@
+card "Soraya the Falconer" {
+  oracle_id 0f1c14c5-7a28-47b0-a603-33cc592b00ad
+  cost {1}{W}{W}
+  type Legendary Creature — Human
+  pt 2/2
+  static Bird creature: +1/+1
+  activated {1}{W}: target Bird creature gains banding
+}

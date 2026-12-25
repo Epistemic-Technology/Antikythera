@@ -249,10 +249,12 @@ impl Fmt {
                 kinds,
                 to,
                 plus_one,
+                short,
                 ..
             } => format!(
-                "put {}choice {} counter on {}",
+                "put {}choice {}{} counter on {}",
                 if *plus_one { "plus " } else { "" },
+                if *short { "short " } else { "" },
                 kinds
                     .iter()
                     .map(|k| k.name())

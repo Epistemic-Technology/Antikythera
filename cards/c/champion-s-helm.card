@@ -1,0 +1,8 @@
+card "Champion's Helm" {
+  oracle_id c01aafb8-3da5-4eb1-8731-2a223e747d63
+  cost {3}
+  type Artifact — Equipment
+  static enchanted: +2/+2
+  static as long as attached is legendary permanent, enchanted creature: has hexproof
+  equip {1}
+}

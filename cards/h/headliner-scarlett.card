@@ -1,0 +1,9 @@
+card "Headliner Scarlett" {
+  oracle_id f5420901-b5e6-4d54-b3e8-5f45e37f1fab
+  cost {3}{R}
+  type Legendary Creature — Human Warlock
+  pt 3/3
+  keywords haste
+  triggered when this enters: each creature target player controls can't block this turn
+  triggered at beginning of your upkeep: impulse 1 this turn face down
+}

@@ -1,0 +1,7 @@
+card "Rout" {
+  oracle_id d69aa624-23d1-406a-b7e0-9140a6f57929
+  cost {3}{W}{W}
+  type Sorcery
+  flash if pay {2} more
+  spell: destroy all creatures without regeneration
+}

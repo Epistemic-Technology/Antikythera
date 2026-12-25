@@ -1,0 +1,7 @@
+card "Avacyn's Memorial" {
+  oracle_id a8abc5db-4e0b-488d-898a-8109690d5099
+  cost {5}{W}{W}{W}
+  type Legendary Artifact
+  keywords indestructible
+  static other legendary permanent you control: has indestructible
+}

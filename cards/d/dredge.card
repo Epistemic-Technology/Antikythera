@@ -1,0 +1,9 @@
+card "Dredge" {
+  oracle_id efc9498a-b740-44de-aef3-01a1fa4ee49a
+  cost {B}
+  type Instant
+  spell {
+    sacrifice 1 creature or land chosen
+    draw 1 cards
+  }
+}

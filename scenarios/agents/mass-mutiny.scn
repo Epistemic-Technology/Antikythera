@@ -1,0 +1,10 @@
+scenario "steals, untaps and hastes the creature until end of turn" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Mass Mutiny"
+  turn 1 A: cast "Mass Mutiny" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert battlefield B contains "Hill Giant"
+}

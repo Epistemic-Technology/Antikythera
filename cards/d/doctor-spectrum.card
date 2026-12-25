@@ -1,0 +1,12 @@
+card "Doctor Spectrum" {
+  oracle_id fad80e75-8d08-4a0b-a05e-14f4c96947bf
+  cost {3}{W}{W}
+  type Legendary Creature — Human Hero
+  pt 3/3
+  keywords flying
+  triggered when this enters: choose one {
+    mode: create 1 "0/4 colorless Wall creature with defender"
+    mode: put 1 +1/+1 counters on each other Hero you control
+    mode: destroy target enchantment
+  }
+}

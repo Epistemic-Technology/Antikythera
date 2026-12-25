@@ -1,0 +1,10 @@
+card "Verdant Confluence" {
+  oracle_id 0f786c99-d245-4b11-bcce-6e13fb1255cc
+  cost {4}{G}{G}
+  type Sorcery
+  spell: choose 3 repeat {
+    mode: put 2 +1/+1 counters on target creature
+    mode: return target permanent card from your graveyard to hand
+    mode: search basic land card to battlefield tapped
+  }
+}

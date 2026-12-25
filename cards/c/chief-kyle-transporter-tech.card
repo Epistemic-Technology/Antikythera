@@ -1,0 +1,7 @@
+card "Chief Kyle, Transporter Tech" {
+  oracle_id 02583549-b618-4d41-9f46-209a99e30cd7
+  cost {2}{W}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/2
+  label "Landfall" triggered whenever land you control enters: exile up to 1 another target creature you control; delayed target 1: return that card to battlefield at beginning of the next end step
+}

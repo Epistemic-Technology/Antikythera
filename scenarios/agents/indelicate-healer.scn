@@ -1,0 +1,7 @@
+scenario "lifelink when it enters" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Indelicate Healer"
+  turn 1 A: cast "Indelicate Healer"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" lifelink
+}

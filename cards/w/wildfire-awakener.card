@@ -1,0 +1,8 @@
+card "Wildfire Awakener" {
+  oracle_id d22196b5-b111-45ce-ae51-a06ca02533b6
+  cost {X}{1}{R}{W}
+  type Creature — Human Wizard
+  pt 3/2
+  keywords convoke
+  triggered when this enters: create X "1/1 red Elemental creature with \"Whenever this token becomes tapped, it deals 1 damage to target player.\""
+}

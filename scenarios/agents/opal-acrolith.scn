@@ -1,0 +1,12 @@
+scenario "an opponent's creature spell wakes it, and {0} puts it back" {
+  battlefield A: "Opal Acrolith"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 end B: check pt "Opal Acrolith" 2 4
+  turn 3 upkeep A: activate "Opal Acrolith"
+  run_to turn 3 draw
+  assert is not "Opal Acrolith" creature
+  assert is "Opal Acrolith" enchantment
+}

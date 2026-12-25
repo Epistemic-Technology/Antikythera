@@ -1,0 +1,8 @@
+card "Gustcloak Savior" {
+  oracle_id 3d5205ad-6fd0-4afc-b817-c86b6bddb325
+  cost {4}{W}
+  type Creature — Bird Soldier
+  pt 3/4
+  keywords flying
+  triggered whenever a creature you control becomes blocked: you may untap that creature and remove it from combat
+}

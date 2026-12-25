@@ -1,0 +1,7 @@
+card "Conquer" {
+  oracle_id be15e131-0753-4ceb-a36b-4f9172241080
+  cost {3}{R}{R}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: control
+}

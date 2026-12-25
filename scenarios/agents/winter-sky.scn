@@ -1,0 +1,30 @@
+scenario "winter sky won flip deals 1 to each creature and player" {
+  seed 1
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears", "Llanowar Elves"
+  hand A: "Winter Sky"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winter Sky"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert life B 19
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "winter sky lost flip draws a card for each player" {
+  seed 2
+  battlefield A: "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Winter Sky"
+  library A: "Island"
+  library B: "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Winter Sky"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert hand A contains "Island"
+  assert hand B contains "Swamp"
+  assert battlefield B contains "Llanowar Elves"
+}

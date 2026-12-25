@@ -1,0 +1,8 @@
+card "Auspicious Ancestor" {
+  oracle_id 82fb9834-de65-41a5-b908-f49668dee3ec
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 2/3
+  triggered when this dies: you gains 3 life
+  triggered whenever a player casts white spell: you may pay {1}; if you do, you gains 1 life
+}

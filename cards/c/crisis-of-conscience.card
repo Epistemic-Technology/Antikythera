@@ -1,0 +1,9 @@
+card "Crisis of Conscience" {
+  oracle_id d5862292-9ef9-4bf2-b468-45bfe0d70f7a
+  cost {4}{W}{W}
+  type Sorcery
+  choose one {
+    mode: destroy each token
+    mode: destroy each nonland, nontoken permanent
+  }
+}

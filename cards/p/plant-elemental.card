@@ -1,0 +1,7 @@
+card "Plant Elemental" {
+  oracle_id e822bf3d-3a29-4a02-9ae8-e2830ce70f15
+  cost {1}{G}
+  type Creature — Plant Elemental
+  pt 3/4
+  triggered whenever this enters: sacrifice this unless you sacrifice 1 Forest chosen
+}

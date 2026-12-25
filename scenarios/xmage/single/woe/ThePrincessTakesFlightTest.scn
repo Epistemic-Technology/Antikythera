@@ -55,3 +55,56 @@ scenario "ThePrincessTakesFlightTest.testFlicker" {
   assert battlefield A contains 1 "Memnite"
   assert graveyard A contains 1 "The Princess Takes Flight"
 }
+
+scenario "ThePrincessTakesFlightTest.test_TokenCopy" {
+  # Not asked here: the chapter's trigger is not named by XMage's text for it; either order gives the same
+  # from cards/single/woe/ThePrincessTakesFlightTest.java
+  hand A: "The Princess Takes Flight"
+  hand A: "Swords to Plowshares"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Ondu Spiritdancer"
+  battlefield B: "Memnite"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Princess Takes Flight" any_cost targeting auto
+  answer A: "I - "
+  target A: "Memnite"
+  # XMage asks: answer A: yes
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main B: check exile B contains 1 "Memnite"
+  turn 1 postcombat_main B: check exile A contains 1 "Grizzly Bears"
+  turn 2 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Ondu Spiritdancer"
+  answer A: "II - "
+  # XMage asks: answer A: "III - "
+  run_through turn 5 postcombat_main
+  assert exile A lacks "Grizzly Bears"
+  assert exile B lacks "Memnite"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Memnite"
+}
+
+scenario "ThePrincessTakesFlightTest.test_SpellCopy" {
+  # from cards/single/woe/ThePrincessTakesFlightTest.java
+  hand A: "The Princess Takes Flight"
+  hand A: "Swords to Plowshares"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "The Sixth Doctor"
+  battlefield B: "Memnite"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "The Princess Takes Flight" any_cost targeting auto
+  target A: "Memnite"
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main B: check exile B contains 1 "Memnite"
+  turn 1 postcombat_main B: check exile A contains 1 "Grizzly Bears"
+  turn 2 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "The Sixth Doctor"
+  answer A: "II - "
+  answer A: "III - "
+  run_through turn 5 postcombat_main
+  assert exile A lacks "Grizzly Bears"
+  assert exile B lacks "Memnite"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Memnite"
+}

@@ -1,0 +1,7 @@
+card "Cackling Witch" {
+  oracle_id ee608650-410a-4d6b-be6e-63d7955cff39
+  cost {1}{B}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {X}{B}, {T}, discard 1 card: target creature gets +1/+0 X
+}

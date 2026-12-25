@@ -1,0 +1,6 @@
+card "Meteor Storm" {
+  oracle_id 03f96c23-de0b-4b85-81f8-febc850aa621
+  cost {R}{G}
+  type Enchantment
+  activated {2}{R}{G}, discard 2 cards at random: this deals 4 damage to any target
+}

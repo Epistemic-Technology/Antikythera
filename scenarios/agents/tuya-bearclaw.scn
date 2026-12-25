@@ -1,0 +1,7 @@
+scenario "gets +X/+X for the greatest other power" {
+  battlefield A: "Tuya Bearclaw", "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Tuya Bearclaw" 5 5
+}

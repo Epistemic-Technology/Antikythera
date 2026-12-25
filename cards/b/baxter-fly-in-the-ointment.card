@@ -1,0 +1,8 @@
+card "Baxter, Fly in the Ointment" {
+  oracle_id 94551fbd-a72c-4a1f-be01-7ba1c7c03eed
+  cost {3}{U}
+  type Legendary Creature — Insect Mutant Scientist
+  pt 2/2
+  triggered whenever this enters or attacks: each single creature you control with counter gains flying
+  triggered whenever you draw a card: put 1 +1/+1 counters on this
+}

@@ -1,0 +1,6 @@
+card "Song of the Worldsoul" {
+  oracle_id fbb70f54-8c33-4de0-b05c-f0bff9ffa6ce
+  cost {4}{W}{W}
+  type Enchantment
+  triggered whenever you cast a spell: populate
+}

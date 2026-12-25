@@ -1,0 +1,8 @@
+card "Goblin Spymaster" {
+  oracle_id ec08df88-3c13-4940-a090-0c502b9b12f1
+  cost {2}{R}
+  type Creature — Goblin Rogue
+  pt 2/1
+  keywords first strike
+  triggered at beginning of each opponent's end step: that player creates 1 "1/1 red Goblin creature with attack rally"
+}

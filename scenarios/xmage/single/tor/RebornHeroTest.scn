@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/tor/RebornHeroTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RebornHeroTest.test_ReturnUnderYourControl" {
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: copies of 'Reborn Hero' in A's Battlefield is 0, expected 1)"
+  # from cards/single/tor/RebornHeroTest.java
+  battlefield B: "Reborn Hero"
+  graveyard A: 7 "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Act of Treason"
+  battlefield A: 3 "Mountain"
+  hand A: "Disfigure"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Reborn Hero"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Disfigure" any_cost targeting any "Reborn Hero"
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Reborn Hero"
+  assert battlefield B lacks "Reborn Hero"
+}

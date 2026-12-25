@@ -1,0 +1,6 @@
+card "Emergency Regeneration" {
+  oracle_id 58e9f5db-c369-42c6-a26d-fc31e25d5f83
+  cost {1}{W}
+  type Instant
+  spell: each artifact you control gains hexproof, indestructible
+}

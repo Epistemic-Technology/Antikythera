@@ -1,0 +1,14 @@
+scenario "kelp animates other clues at combat" {
+  battlefield A: "Tangletrove Kelp", "Clue"
+  turn 1 A: attack "Clue"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 1 end
+}
+scenario "kelp sacrifices to draw" {
+  battlefield A: "Tangletrove Kelp", "Island", "Island"
+  turn 1 A: activate "Tangletrove Kelp"
+  run_to turn 1 end
+  assert hand A count 1
+  assert graveyard A contains "Tangletrove Kelp"
+}

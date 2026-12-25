@@ -1,0 +1,17 @@
+scenario "a noncreature artifact becomes a creature sized by its mana value until end of turn" {
+  battlefield A: "Juggernaut", "Mind Stone", "Island", "Island", "Island"
+  hand A: "Karn's Touch"
+  turn 1 A: cast "Karn's Touch" targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" creature
+  assert is "Mind Stone" artifact
+  assert pt "Mind Stone" 2 2
+  run_to turn 2 upkeep
+  assert is not "Mind Stone" creature
+}
+scenario "an artifact creature is not a legal target" {
+  battlefield A: "Ornithopter", "Mind Stone", "Island", "Island", "Island"
+  hand A: "Karn's Touch"
+  illegal turn 1 A: cast "Karn's Touch" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+}

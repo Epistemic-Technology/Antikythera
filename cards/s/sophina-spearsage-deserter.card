@@ -1,0 +1,10 @@
+card "Sophina, Spearsage Deserter" {
+  oracle_id 095dabda-4570-4764-8d62-4a29eb19d3e6
+  cost {2}{R}{W}
+  type Legendary Creature — Human Soldier
+  pt 4/4
+  short_name "Sophina, Spearsage Deserter"
+  keywords menace
+  triggered whenever this attacks: investigate once count each nontoken attacking late creature
+  partner "Friends forever"
+}

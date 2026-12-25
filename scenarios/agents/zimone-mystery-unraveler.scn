@@ -1,0 +1,19 @@
+scenario "first landfall manifests dread" {
+  battlefield A: "Zimone, Mystery Unraveler"
+  hand A: "Forest"
+  library A: "Grizzly Bears", "Hill Giant", "Plains", "Plains"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+}
+scenario "second landfall turns a manifested creature face up" {
+  battlefield A: "Zimone, Mystery Unraveler", "Exploration"
+  hand A: "Forest", "Island"
+  library A: "Grizzly Bears", "Hill Giant", "Plains", "Plains"
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+  assert battlefield A contains "Grizzly Bears"
+}

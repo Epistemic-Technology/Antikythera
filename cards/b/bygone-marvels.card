@@ -1,0 +1,7 @@
+card "Bygone Marvels" {
+  oracle_id 494dc919-e429-491b-b19b-5037499e2dd6
+  cost {G}{G}
+  type Sorcery
+  label "Descend 8" triggered when you cast this if 8 permanent cards in your graveyard: copy this times 2 new targets
+  spell: return target permanent card from your graveyard to hand; exile this
+}

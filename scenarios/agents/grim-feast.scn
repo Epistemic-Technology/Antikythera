@@ -1,0 +1,15 @@
+scenario "grim-feast 1" {
+  battlefield A: "Grim Feast", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 22
+}
+scenario "grim-feast 2" {
+  battlefield A: "Grim Feast"
+  run_to turn 1 precombat_main
+  assert life A 19
+}

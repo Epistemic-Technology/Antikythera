@@ -1,0 +1,7 @@
+card "Flame Elemental" {
+  oracle_id 975226a4-2d03-4993-9337-cfd6595011bd
+  cost {2}{R}{R}
+  type Creature — Elemental
+  pt 3/2
+  activated {R}, {T}, sacrifice this: this bites target creature
+}

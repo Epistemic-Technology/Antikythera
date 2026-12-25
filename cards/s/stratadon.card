@@ -1,0 +1,8 @@
+card "Stratadon" {
+  oracle_id 3b78b672-7773-44c6-9a21-f89c058966ff
+  cost {10}
+  type Artifact Creature — Beast
+  pt 5/5
+  label "Domain" this spell costs {1} less count each Domain
+  keyword trample
+}

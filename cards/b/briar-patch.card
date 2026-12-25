@@ -1,0 +1,6 @@
+card "Briar Patch" {
+  oracle_id 247793af-be9e-47c7-8887-e99e49478b0b
+  cost {1}{G}{G}
+  type Enchantment
+  triggered whenever creature attacks you: it gets -1/-0
+}

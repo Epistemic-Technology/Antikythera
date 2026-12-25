@@ -1,0 +1,6 @@
+card "Karn's Touch" {
+  oracle_id b5f9920d-7af5-4876-8823-6efbf2b4d9b9
+  cost {U}{U}
+  type Instant
+  spell: target noncreature artifact becomes artifact creature base count equal mana value of target 1 until end of turn
+}

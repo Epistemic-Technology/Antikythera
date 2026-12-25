@@ -1,0 +1,7 @@
+card "Gang of Elk" {
+  oracle_id b99d6d51-3ead-4b81-8e0c-f458619ebb24
+  cost {5}{G}
+  type Creature — Elk Beast
+  pt 5/4
+  triggered whenever this becomes blocked: this gets +2/+2 count each creature blocking it
+}

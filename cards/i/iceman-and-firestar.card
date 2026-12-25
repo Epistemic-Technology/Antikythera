@@ -1,0 +1,9 @@
+card "Iceman and Firestar" {
+  oracle_id f01c779a-97be-4727-ab62-33579f52447a
+  cost {2}{U/R}{U/R}
+  type Legendary Creature — Mutant Hero
+  pt 3/3
+  keywords flying
+  triggered whenever you cast blue spell: tap up to 1 target creature
+  triggered whenever you cast red spell: you may discard 1 cards; if you do, draw 1 cards
+}

@@ -1,0 +1,8 @@
+card "Airdrop Condor" {
+  oracle_id 25fc274f-d5af-4174-b8e8-c2e65bb4c13f
+  cost {4}{R}
+  type Creature — Bird
+  pt 2/2
+  keywords flying
+  activated {1}{R}, sacrifice Goblin creature: this deals damage equal power of the sacrificed creature to any target
+}

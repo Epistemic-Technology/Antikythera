@@ -1,0 +1,12 @@
+scenario "each basic land type counts" {
+  battlefield A: 2 "Swamp", 2 "Mountain", "Forest", "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Last Stand"
+  turn 1 A: cast "Last Stand" targeting player B, "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+  assert life A 22
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Saproling"
+  assert hand A count 0
+}

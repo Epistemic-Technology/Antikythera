@@ -1,0 +1,18 @@
+scenario "green creatures have protection from Gorgons" {
+  battlefield A: "Masked Gorgon"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Masked Gorgon"
+  turn 1 B: block "Masked Gorgon" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Grizzly Bears"
+  assert damage "Masked Gorgon" 2
+}
+scenario "threshold protection from green" {
+  battlefield A: "Masked Gorgon"
+  graveyard A: 7 "Plains"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  start turn 2 B
+  illegal turn 2 B: cast "Giant Growth" targeting "Masked Gorgon"
+  run_to turn 2 end
+}

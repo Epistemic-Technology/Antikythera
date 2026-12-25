@@ -1,0 +1,6 @@
+card "Necromantic Selection" {
+  oracle_id b48a149c-aead-43b2-a99e-c964d6d28aa0
+  cost {4}{B}{B}{B}
+  type Sorcery
+  spell: destroy each creature, then return 1 creature card put into a graveyard this way to battlefield under your control chosen; that card is black Zombie in addition; exile this spell
+}

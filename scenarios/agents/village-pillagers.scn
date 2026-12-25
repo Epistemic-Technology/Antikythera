@@ -1,0 +1,10 @@
+scenario "Pillagers wither each opposing creature and get a Treasure when one with a counter dies" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Savannah Lions", "Hill Giant"
+  hand A: "Village Pillagers"
+  turn 1 A: cast "Village Pillagers"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 1
+  assert graveyard B contains "Savannah Lions"
+  assert battlefield A contains 1 "Treasure"
+}

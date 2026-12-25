@@ -1,0 +1,10 @@
+scenario "attackers get -1/-0 while untapped, and it blocks" {
+  battlefield A: "Watchdog"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: check pt "Grizzly Bears" 1 2
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Watchdog"
+}

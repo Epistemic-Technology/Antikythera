@@ -1,0 +1,8 @@
+card "Tromell, Seymour's Butler" {
+  oracle_id f088817a-570d-4480-bc59-f2ad6675a71b
+  cost {2}{G}
+  type Legendary Creature — Elf Advisor
+  pt 2/3
+  replace each other nontoken creature you control enters: with 1 +1/+1 counter
+  activated {1}, {T}: proliferate count where nontoken creature you control that entered this turn times
+}

@@ -1,0 +1,8 @@
+card "Psychatog" {
+  oracle_id d7c4da85-d1a5-4a27-812d-65d8ee1494dd
+  cost {1}{U}{B}
+  type Creature — Atog
+  pt 1/2
+  activated discard 1 card: this gets +1/+1
+  activated exile 2 cards from graveyard: this gets +1/+1
+}

@@ -1,0 +1,8 @@
+card "Hulk, Brutal Brawler" {
+  oracle_id 6a953b71-2994-4c08-9602-b2bbce5b5b4f
+  cost {2}{G}{G}
+  type Legendary Creature — Gamma Berserker Hero
+  pt 4/4
+  keywords attacks each combat if able
+  triggered whenever this attacks: put 1 +1/+1 counters on each other creature you control
+}

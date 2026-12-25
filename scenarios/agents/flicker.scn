@@ -1,0 +1,9 @@
+scenario "flicker returns the creature fresh under its owner" {
+  battlefield A: "Plains", "Plains"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  hand A: "Flicker"
+  turn 1 A: cast "Flicker" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert power "Hill Giant" 3
+}

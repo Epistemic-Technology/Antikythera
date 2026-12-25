@@ -1,0 +1,8 @@
+card "Revered Unicorn" {
+  oracle_id 18a8b50b-2328-459b-979d-04c4c769e569
+  cost {1}{W}
+  type Creature — Unicorn
+  pt 2/3
+  cumulative upkeep {1}
+  triggered when this leaves the battlefield: you gain count equal age counters on it life
+}

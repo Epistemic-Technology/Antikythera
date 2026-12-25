@@ -17,3 +17,45 @@ scenario "ReturnToBattlefieldEffectsTest.testSaffiEriksdotter" {
   assert graveyard B contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Silvercoat Lion"
 }
+
+scenario "ReturnToBattlefieldEffectsTest.testReturnAttachedToBattlefield" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  battlefield A: "Resurrection Orb"
+  battlefield A: "Lone Missionary"
+  battlefield A: "Carrion Feeder"
+  battlefield A: 4 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Resurrection Orb" targeting any "Lone Missionary"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Carrion Feeder" targeting auto
+  answer A: "Lone Missionary"
+  run_through turn 2 upkeep
+  assert life A 24
+  assert battlefield A contains 1 "Lone Missionary"
+  assert pt any A "Carrion Feeder" 2 2
+}
+
+scenario "ReturnToBattlefieldEffectsTest.testNotReturnAttachedToBattlefieldAfterZoneChange" {
+  # from cards/triggers/ReturnToBattlefieldEffectsTest.java
+  battlefield A: "Resurrection Orb"
+  battlefield A: "Lone Missionary"
+  battlefield A: "Carrion Feeder"
+  battlefield A: 4 "Wastes"
+  battlefield B: "Crypt Creeper"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Resurrection Orb" targeting any "Lone Missionary"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Carrion Feeder" targeting auto
+  answer A: "Lone Missionary"
+  turn 1 postcombat_main B: activate "Crypt Creeper" targeting auto
+  target B: "Lone Missionary"
+  run_through turn 2 upkeep
+  assert life A 20
+  assert exile A contains 1 "Lone Missionary"
+  assert pt any A "Carrion Feeder" 2 2
+  assert graveyard B contains 1 "Crypt Creeper"
+}

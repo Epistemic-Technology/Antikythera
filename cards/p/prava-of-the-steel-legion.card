@@ -1,0 +1,9 @@
+card "Prava of the Steel Legion" {
+  oracle_id 4daa7b7d-e410-4bcf-b3e2-2751774bef47
+  cost {2}{W}
+  type Legendary Creature — Cat Soldier
+  pt 1/4
+  static during your turn, creature token you control: +1/+4
+  activated {3}{W}: create 1 "1/1 white Soldier creature"
+  keywords partner
+}

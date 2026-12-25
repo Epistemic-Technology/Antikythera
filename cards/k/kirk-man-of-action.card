@@ -1,0 +1,7 @@
+card "Kirk, Man of Action" {
+  oracle_id 254177f2-5a03-4a29-8b98-248f6a41a351
+  cost {2}{G}{W}{U}
+  type Legendary Creature — Human Officer
+  pt 3/3
+  static plural other Officer, Artificer, Doctor, Pilot, Scientist, or Spacecraft creature you control: +2/+2
+}

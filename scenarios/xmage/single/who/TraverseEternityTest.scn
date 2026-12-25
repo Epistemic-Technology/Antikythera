@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/who/TraverseEternityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TraverseEternityTest.test_greatest_3" {
+  # from cards/single/who/TraverseEternityTest.java
+  hand A: "Traverse Eternity"
+  battlefield A: 4 "Island"
+  battlefield A: "Acolyte of Bahamut"
+  battlefield A: "Barbarian Horde"
+  battlefield A: "Sword of Fire and Ice"
+  battlefield A: "Isamaru, Hound of Konda"
+  battlefield B: "Barktooth Warbeard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Traverse Eternity" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A count 3
+}

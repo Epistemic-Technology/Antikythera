@@ -1,0 +1,6 @@
+card "Fogwell's Gym" {
+  oracle_id 850bb6f7-48d3-4d65-9220-b0bec5ee6b64
+  type Land
+  activated {T}: add {R}; deal 1 damage to you
+  activated {2}{R}, {T}, discard 1 card: draw 1 cards
+}

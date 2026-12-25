@@ -1,0 +1,8 @@
+card "Aarakocra Sneak" {
+  oracle_id c1882cb4-f69e-441e-8871-743ed636cad0
+  cost {3}{U}
+  type Creature — Bird Rogue
+  pt 1/4
+  keywords flying
+  triggered when this enters: take initiative
+}

@@ -1,0 +1,8 @@
+card "Blaring Recruiter" {
+  oracle_id 33e9db5a-986d-4731-88c9-87de6f967db4
+  cost {3}{W}
+  type Creature — Elf Warrior
+  pt 2/2
+  partner with "Blaring Captain"
+  activated {2}{W}: create 1 "1/1 white Warrior creature"
+}

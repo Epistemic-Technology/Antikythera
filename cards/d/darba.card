@@ -1,0 +1,7 @@
+card "Darba" {
+  oracle_id c64c0cb5-5a8c-4a2f-a0fc-8b080aaf90bb
+  cost {3}{G}
+  type Creature — Bird Beast
+  pt 5/4
+  triggered at beginning of your upkeep: sacrifice this unless you pay {G}{G}
+}

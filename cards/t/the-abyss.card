@@ -1,0 +1,6 @@
+card "The Abyss" {
+  oracle_id a02a7816-c967-4503-bb08-f8db44915250
+  cost {3}{B}
+  type World Enchantment
+  triggered at beginning of each upkeep: destroy target nonartifact creature that player controls of their choice without regeneration
+}

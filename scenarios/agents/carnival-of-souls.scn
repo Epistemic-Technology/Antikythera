@@ -1,0 +1,21 @@
+scenario "Carnival of Souls: the enchantment's controller loses 1 life and gets B for an opponent's creature too" {
+  battlefield A: "Carnival of Souls"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 20
+}
+scenario "Carnival of Souls: the added black mana pays for a spell" {
+  battlefield A: "Carnival of Souls", 2 "Forest"
+  hand B: "Shock"
+  hand A: "Grizzly Bears", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 end
+  assert life A 19
+  assert graveyard B contains "Shock"
+}

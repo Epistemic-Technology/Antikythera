@@ -1,0 +1,7 @@
+card "Animate Wall" {
+  oracle_id c7a6a165-b709-46e0-ae42-6f69a17c0621
+  cost {W}
+  type Enchantment — Aura
+  enchant Wall
+  static enchanted: has can attack as though it didn't have defender
+}

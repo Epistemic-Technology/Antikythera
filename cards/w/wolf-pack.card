@@ -1,0 +1,7 @@
+card "Wolf Pack" {
+  oracle_id ec58a82f-8c78-4f88-90d5-e32d83be7a48
+  cost {6}{G}{G}
+  type Creature — Wolf
+  pt 7/6
+  keyword may assign combat damage as though it weren't blocked
+}

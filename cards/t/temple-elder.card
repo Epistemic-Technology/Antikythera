@@ -1,0 +1,7 @@
+card "Temple Elder" {
+  oracle_id a0ace0db-1bd6-4b30-b0e2-d266967707d7
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 1/2
+  activated {T}, during your turn before attackers: you gain 1 life
+}

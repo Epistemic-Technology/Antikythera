@@ -1,0 +1,16 @@
+scenario "instant deals 2 from the horror" {
+  battlefield A: "Pink Horror", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Pink Horror" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+scenario "splits into two Blue Horrors" {
+  battlefield A: "Pink Horror", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Pink Horror"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Blue Horror"
+  assert pt all "Blue Horror" 2 2
+}

@@ -1,0 +1,10 @@
+card "Mirage Mockery" {
+  oracle_id 2b0c08fb-7c46-484a-a446-b26a94db7172
+  cost {2}{U}
+  type Sorcery
+  choose one {
+    mode: create token copy of target artifact creature you control
+    mode: create token copy of target nonartifact creature you control
+  }
+  entwine {2}{U}
+}

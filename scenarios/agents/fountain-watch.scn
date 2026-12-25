@@ -1,0 +1,18 @@
+scenario "Fountain Watch gives artifacts shroud" {
+  battlefield A: "Fountain Watch", "Mind Stone"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 B precombat_main
+  illegal turn 1 B: cast "Naturalize" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+scenario "Creatures are not covered by Fountain Watch" {
+  battlefield A: "Fountain Watch"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Fountain Watch"
+  run_to turn 1 end
+  assert damage "Fountain Watch" 3
+}

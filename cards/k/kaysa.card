@@ -1,0 +1,7 @@
+card "Kaysa" {
+  oracle_id 0fd18a9b-c112-4e48-8fd7-e53fe4500943
+  cost {3}{G}{G}
+  type Legendary Creature — Elf Druid
+  pt 2/3
+  static green creature you control: +1/+1
+}

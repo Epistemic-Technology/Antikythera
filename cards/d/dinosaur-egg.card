@@ -1,0 +1,8 @@
+card "Dinosaur Egg" {
+  oracle_id ac4d5a97-6177-4eac-b0f2-cf10531ad879
+  cost {1}{G}
+  type Creature — Dinosaur Egg
+  pt 0/3
+  evolve
+  triggered when this dies: you may discover count where toughness of it
+}

@@ -1,0 +1,14 @@
+scenario "enters tapped with few opposing lands" {
+  hand A: "Turbulent Wetlands"
+  battlefield B: 7 "Forest"
+  turn 1 A: play "Turbulent Wetlands"
+  run_to turn 1 begin_combat
+  assert tapped "Turbulent Wetlands"
+}
+scenario "enters untapped when opponents have eight lands" {
+  hand A: "Turbulent Wetlands"
+  battlefield B: 8 "Forest"
+  turn 1 A: play "Turbulent Wetlands"
+  run_to turn 1 begin_combat
+  assert untapped "Turbulent Wetlands"
+}

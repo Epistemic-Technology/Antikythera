@@ -1,0 +1,9 @@
+card "Burnout" {
+  oracle_id 90865918-2f9a-4ab6-a881-e86f61a527cc
+  cost {1}{R}
+  type Instant
+  spell {
+    counter target instant spell if target 1 is blue
+    delayed this: draw 1 cards at beginning of the next turn's upkeep
+  }
+}

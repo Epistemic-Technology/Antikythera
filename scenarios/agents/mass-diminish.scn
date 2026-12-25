@@ -1,0 +1,9 @@
+scenario "creatures are 1/1 until your next turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Mass Diminish"
+  turn 1 A: cast "Mass Diminish" targeting player B
+  turn 2 B: check pt "Hill Giant" 1 1
+  run_to turn 3 upkeep
+  assert pt "Hill Giant" 3 3
+}

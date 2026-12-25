@@ -1,0 +1,8 @@
+card "Graham O'Brien" {
+  oracle_id 7986908d-8af2-465a-8597-26e92ca2f1c9
+  cost {1}{G}
+  type Legendary Creature — Human Pilot
+  pt 2/2
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: create 1 "Food"
+  keywords doctor's companion
+}

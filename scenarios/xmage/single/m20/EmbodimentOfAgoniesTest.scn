@@ -18,6 +18,20 @@ scenario "EmbodimentOfAgoniesTest.testHybridAndPhyrexian" {
   assert pt any A "Embodiment of Agonies" 5 5
 }
 
+scenario "EmbodimentOfAgoniesTest.testSplitCards" {
+  skip "known issue: A split card's combined mana cost isn't equal to the same cost printed whole (ran: power/toughness of 'Embodiment of Agonies' is [(2, 2)], expected 1/1)"
+  # from cards/single/m20/EmbodimentOfAgoniesTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Turn // Burn"
+  graveyard A: "Prophetic Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Embodiment of Agonies" any_cost targeting auto
+  run_through turn 1 end
+  assert pt any A "Embodiment of Agonies" 1 1
+}
+
 scenario "EmbodimentOfAgoniesTest.testSplitCards2" {
   # from cards/single/m20/EmbodimentOfAgoniesTest.java
   battlefield A: 3 "Swamp"

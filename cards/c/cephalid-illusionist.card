@@ -1,0 +1,8 @@
+card "Cephalid Illusionist" {
+  oracle_id 3c3067c4-0ae0-4c6a-9174-e3c981a20235
+  cost {1}{U}
+  type Creature — Octopus Wizard
+  pt 1/1
+  triggered whenever this becomes targeted: mill 3 cards
+  activated {2}{U}, {T}: prevent all combat damage to and from target creature you control this turn
+}

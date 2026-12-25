@@ -1,0 +1,7 @@
+card "Warrior en-Kor" {
+  oracle_id 1245b165-e26f-4839-8468-2e95148fc6f6
+  cost {W}{W}
+  type Creature — Kor Warrior Knight
+  pt 2/2
+  activated {0}: this turn, replace damage to this: redirect next 1 to target creature you control
+}

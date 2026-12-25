@@ -1,0 +1,11 @@
+scenario "sacrifice grows it, death leaves a Horror of its power" {
+  battlefield A: "Flesh Carver", "Grizzly Bears", 2 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Flesh Carver"
+  turn 1 postcombat_main B: cast "Murder" targeting "Flesh Carver"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Flesh Carver"
+  assert pt "Horror" 4 4
+}

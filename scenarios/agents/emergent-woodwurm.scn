@@ -1,0 +1,14 @@
+scenario "Emergent Woodwurm backup grants the dig, X is the attacker's power" {
+  battlefield A: 7 "Forest", "Grizzly Bears"
+  hand A: "Emergent Woodwurm"
+  library A: "Craw Wurm", "Serra Angel", "Forest", "Forest", "Forest", "Hill Giant"
+  turn 1 A: cast "Emergent Woodwurm"
+  turn 1 A: trigger "Emergent Woodwurm" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert life B 15
+  assert battlefield A contains "Serra Angel"
+  assert library A contains "Craw Wurm"
+}

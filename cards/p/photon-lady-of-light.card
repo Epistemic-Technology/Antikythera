@@ -1,0 +1,8 @@
+card "Photon, Lady of Light" {
+  oracle_id 2d0aa801-1227-4226-8c27-3bdd441857aa
+  cost {3}{W}
+  type Legendary Creature — Human Hero
+  pt 3/3
+  keywords flying
+  triggered whenever this attacks: exile up to 1 another target creature you control, then return that card to the battlefield under its owner's control
+}

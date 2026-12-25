@@ -1,0 +1,8 @@
+card "Cursed Monstrosity" {
+  oracle_id 16e03598-30bf-4b6c-9b88-36c3c5c010dd
+  cost {4}{B}
+  type Creature — Horror
+  pt 4/3
+  keywords flying
+  triggered whenever this becomes the target of a spell or ability: sacrifice this unless you discard 1 land card chosen
+}

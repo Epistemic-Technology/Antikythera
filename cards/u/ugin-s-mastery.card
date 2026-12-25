@@ -1,0 +1,7 @@
+card "Ugin's Mastery" {
+  oracle_id d6158860-ada8-4e39-8156-23dee2f68f79
+  cost {4}
+  type Enchantment
+  triggered whenever you cast colorless creature spell: manifest the top card of your library
+  triggered whenever you attack with creatures with total power 6 or greater: you may turn face up 1 face-down creature you control chosen
+}

@@ -1,0 +1,7 @@
+card "Teferi's Isle" {
+  oracle_id ce55657d-d82f-4528-a83e-5cad7de111fd
+  type Legendary Land
+  keywords phasing
+  enters tapped
+  activated {T}: add {U}{U}
+}

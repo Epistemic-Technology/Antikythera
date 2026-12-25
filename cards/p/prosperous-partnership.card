@@ -1,0 +1,7 @@
+card "Prosperous Partnership" {
+  oracle_id a40de3b1-b24b-4da4-b550-9ac9838aecba
+  cost {1}{R}{W}
+  type Enchantment
+  triggered when this enters: create 2 "1/1 green and white Citizen creature"
+  activated tap 3 untapped creature you control: create 1 "Treasure"
+}

@@ -1,0 +1,10 @@
+scenario "indestructible and moves to an entering creature" {
+  battlefield A: "Grizzly Bears", "Shielded by Faith" on "Grizzly Bears", "Plains"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: accept "Shielded by Faith"
+  run_to turn 1 end
+  assert attached "Shielded by Faith" to "Ornithopter"
+  assert has "Ornithopter" indestructible
+  assert has not "Grizzly Bears" indestructible
+}

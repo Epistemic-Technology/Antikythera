@@ -1,0 +1,8 @@
+card "Possessed Aven" {
+  oracle_id 1a5f1670-3e71-4379-90ee-a883c8dc6070
+  cost {2}{U}{U}
+  type Creature — Bird Soldier Horror
+  pt 3/3
+  keywords flying
+  label "Threshold" static as long as 7 cards in your graveyard, this: +1/+1, set color black, has ability { activated {2}{B}, {T}: destroy target blue creature }
+}

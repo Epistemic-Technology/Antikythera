@@ -1,0 +1,7 @@
+card "Canopy Surge" {
+  oracle_id a151c45f-0b9e-41af-90b3-fafa12e3bbce
+  cost {1}{G}
+  type Sorcery
+  kicker {2}
+  spell: deal 1 damage to each creature with flying and each player; if kicked, deal 4 damage to each creature with flying and each player instead
+}

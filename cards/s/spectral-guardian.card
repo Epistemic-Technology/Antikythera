@@ -1,0 +1,7 @@
+card "Spectral Guardian" {
+  oracle_id 87d734bc-4e4d-4013-91ed-c6bf1dde824e
+  cost {2}{W}{W}
+  type Creature — Spirit
+  pt 2/3
+  static as long as this is untapped, noncreature artifact: has shroud
+}

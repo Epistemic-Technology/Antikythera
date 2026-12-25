@@ -1,0 +1,11 @@
+scenario "Pteranodon borrows a creature then drops it" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Swooping Pteranodon"
+  turn 1 A: cast "Swooping Pteranodon"
+  turn 1 A: trigger "Swooping Pteranodon" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+}

@@ -1,0 +1,6 @@
+card "Ancient Runes" {
+  oracle_id 1a128c02-febf-4ce6-b4d1-28274b5c4ff0
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of each upkeep step: deal count equal artifact they control damage to that player
+}

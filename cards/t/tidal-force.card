@@ -1,0 +1,7 @@
+card "Tidal Force" {
+  oracle_id 1b25e262-e2df-4768-b55e-1b7b8d3ee993
+  cost {5}{U}{U}{U}
+  type Creature — Elemental
+  pt 7/7
+  triggered at beginning of every upkeep: you may tap or untap target permanent
+}

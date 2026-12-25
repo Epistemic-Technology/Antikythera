@@ -1,0 +1,16 @@
+scenario "destroys Djinns already there and later ones" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: "Mahamoti Djinn", "Grizzly Bears"
+  hand A: "Suleiman's Legacy", "Serendib Efreet"
+  turn 1 A: cast "Suleiman's Legacy"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mahamoti Djinn"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "an entering Efreet is destroyed" {
+  battlefield A: "Suleiman's Legacy", 3 "Island"
+  hand A: "Serendib Efreet"
+  turn 1 A: cast "Serendib Efreet"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Serendib Efreet"
+}

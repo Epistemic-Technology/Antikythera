@@ -1,0 +1,6 @@
+card "Honor the Fallen" {
+  oracle_id db557d5e-eecd-4891-90fa-c5bcb8532015
+  cost {1}{W}
+  type Instant
+  spell: exile all creature card from graveyard of each player; you gain count each 1 exiled this way life
+}

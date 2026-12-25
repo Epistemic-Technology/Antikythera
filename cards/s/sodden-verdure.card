@@ -1,0 +1,5 @@
+card "Sodden Verdure" {
+  oracle_id 0070db93-142b-4d04-afd3-836792dc134b
+  type Land — Forest Island
+  enters tapped unless you control 2 basic land
+}

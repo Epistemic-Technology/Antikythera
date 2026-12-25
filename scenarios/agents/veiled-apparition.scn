@@ -1,0 +1,18 @@
+scenario "becomes an illusion when an opponent casts a spell" {
+  battlefield A: "Veiled Apparition"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert is "Veiled Apparition" creature
+  assert pt "Veiled Apparition" 3 3
+  assert has "Veiled Apparition" flying
+}
+scenario "it is sacrificed in upkeep if not paid" {
+  battlefield A: "Veiled Apparition"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Veiled Apparition"
+}

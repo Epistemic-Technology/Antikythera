@@ -1,0 +1,8 @@
+card "Hook Swords" {
+  oracle_id 610e5fda-ff6c-408d-9d58-ba2b02c5101f
+  cost {2}{R/W}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "1/1 white Ally creature" then attach to that token
+  static during your turn, enchanted: +1/+1, has first strike
+  equip {3}
+}

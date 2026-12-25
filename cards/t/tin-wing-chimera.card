@@ -1,0 +1,8 @@
+card "Tin-Wing Chimera" {
+  oracle_id 0d5fe27f-db51-4323-aa74-b6fdb4309425
+  cost {4}
+  type Artifact Creature — Chimera
+  pt 2/2
+  keywords flying
+  activated sacrifice this: put 1 +2/+2 counters on target Chimera creature; target 1 gains flying indefinitely
+}

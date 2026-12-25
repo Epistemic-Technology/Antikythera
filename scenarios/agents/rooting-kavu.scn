@@ -1,0 +1,12 @@
+scenario "rooting kavu exiles itself and shuffles creature cards back" {
+  battlefield A: "Rooting Kavu", "Swamp", "Swamp", "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Rooting Kavu"
+  turn 1 A: accept "Rooting Kavu"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rooting Kavu"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A contains "Shock"
+}

@@ -1,0 +1,6 @@
+card "Predict" {
+  oracle_id 72a7faa0-cb0c-4841-84f3-e340b19fe045
+  cost {1}{U}
+  type Instant
+  spell: choose card name then target player mills 1 card; if with chosen name card was milled this way, you draw 2 cards; otherwise, you draw 1 card
+}

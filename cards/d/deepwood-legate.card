@@ -1,0 +1,8 @@
+card "Deepwood Legate" {
+  oracle_id 414eb407-dd39-41d2-bf25-a7a77ff35cb4
+  cost {3}{B}
+  type Creature — Shade
+  pt 1/1
+  alternative cost if opponent controls Forest and you control Swamp
+  activated {B}: this gets +1/+1 until end of turn
+}

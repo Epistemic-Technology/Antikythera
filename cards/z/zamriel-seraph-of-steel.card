@@ -1,0 +1,8 @@
+card "Zamriel, Seraph of Steel" {
+  oracle_id acb0fa6a-89c8-4957-881e-c61659e86f97
+  cost {2}{W}{W}
+  type Legendary Creature — Angel
+  pt 3/4
+  keywords flying
+  static during your turn, creature you control with equipment: has indestructible
+}

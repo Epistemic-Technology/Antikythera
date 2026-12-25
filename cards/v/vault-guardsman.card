@@ -1,0 +1,8 @@
+card "Vault Guardsman" {
+  oracle_id 0068f8c1-d1a2-4f7b-b39f-963acb2c023b
+  cost {5}{W}
+  type Artifact Creature — Human Advisor
+  pt 3/4
+  keywords convoke
+  triggered when this enters: exile target artifact or creature an opponent controls until this leaves
+}

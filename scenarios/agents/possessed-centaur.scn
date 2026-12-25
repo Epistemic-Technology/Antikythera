@@ -1,0 +1,20 @@
+scenario "threshold gives +1/+1, black, and the destroy ability" {
+  battlefield A: "Possessed Centaur", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: 7 "Forest"
+  turn 1 A: activate "Possessed Centaur" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Possessed Centaur" 4 4
+  assert is "Possessed Centaur" black
+  assert is not "Possessed Centaur" green
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "six cards is not threshold" {
+  battlefield A: "Possessed Centaur", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: 6 "Forest"
+  illegal turn 1 A: activate "Possessed Centaur" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Possessed Centaur" 3 3
+  assert is "Possessed Centaur" green
+}

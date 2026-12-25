@@ -1,0 +1,10 @@
+card "Bronze Guardian" {
+  oracle_id 922a030c-857b-4c61-93df-b70ebb32abd3
+  cost {4}{W}
+  type Artifact Creature — Golem
+  pt */5
+  keywords double strike
+  ward {2}
+  static other artifact you control: has ward {2}
+  static this: cda power count artifact you control
+}

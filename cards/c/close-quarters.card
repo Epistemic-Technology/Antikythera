@@ -1,0 +1,6 @@
+card "Close Quarters" {
+  oracle_id c3f841c4-6e12-46fc-802a-3025182e7ff4
+  cost {2}{R}{R}
+  type Enchantment
+  triggered whenever creature you control becomes blocked: deal 1 damage to any target
+}

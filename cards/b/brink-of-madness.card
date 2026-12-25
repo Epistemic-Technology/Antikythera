@@ -1,0 +1,6 @@
+card "Brink of Madness" {
+  oracle_id 3209ad08-5482-4dd4-a02e-1dbe99ce6b54
+  cost {2}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep step if hand 0 or less: sacrifice this and target opponent discards hand
+}

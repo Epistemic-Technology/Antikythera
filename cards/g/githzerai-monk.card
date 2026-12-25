@@ -1,0 +1,8 @@
+card "Githzerai Monk" {
+  oracle_id d4d3cba8-562d-4208-ab0a-c82b4dd8e959
+  cost {4}{W}
+  type Creature — Gith Monk
+  pt 3/2
+  keywords flash, flying
+  label "Psychic Defense" triggered when this enters: tap each creature you don't control
+}

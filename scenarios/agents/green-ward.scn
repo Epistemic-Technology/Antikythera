@@ -1,0 +1,11 @@
+scenario "Green Ward grants protection from green and stays on" {
+  battlefield A: "Grizzly Bears", "Plains"
+  hand A: "Green Ward", "Giant Growth"
+  battlefield A: "Forest"
+  turn 1 A: cast "Green Ward" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Green Ward" to "Grizzly Bears"
+  assert battlefield A contains "Green Ward"
+}

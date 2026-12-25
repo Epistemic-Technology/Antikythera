@@ -1,0 +1,11 @@
+scenario "kadena: the first face-down creature spell each turn is free and draws, the second costs full" {
+  battlefield A: "Kadena, Slinking Sorcerer"
+  hand A: "Willbender", "Birchlore Rangers"
+  library A: "Island", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Willbender" face_down
+  illegal turn 3 postcombat_main A: cast "Birchlore Rangers" face_down
+  run_to turn 3 end
+  assert hand A contains "Island"
+  assert hand A contains "Birchlore Rangers"
+}

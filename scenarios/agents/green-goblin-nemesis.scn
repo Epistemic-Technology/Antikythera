@@ -1,0 +1,15 @@
+scenario "Green Goblin: discarding a land makes a tapped Treasure" {
+  battlefield A: "Green Goblin, Nemesis", "Island", 2 "Mountain"
+  hand A: "Tormenting Voice", "Forest"
+  turn 1 A: cast "Tormenting Voice" discarding "Forest"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Treasure"
+  assert tapped "Treasure"
+}
+scenario "Green Goblin: discarding a nonland card grows a Goblin" {
+  battlefield A: "Green Goblin, Nemesis", "Island", 2 "Mountain"
+  hand A: "Tormenting Voice", "Grizzly Bears"
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  run_to turn 1 declare_attackers
+  assert counters "Green Goblin, Nemesis" +1/+1 1
+}

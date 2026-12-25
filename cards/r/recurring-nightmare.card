@@ -1,0 +1,6 @@
+card "Recurring Nightmare" {
+  oracle_id a6708b11-1bcd-4208-a967-fe91f2e3313c
+  cost {2}{B}
+  type Enchantment
+  activated sacrifice creature, return this to hand, sorcery: return target creature card from your graveyard to battlefield
+}

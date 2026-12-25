@@ -1,0 +1,8 @@
+card "Lieutenant Kirtar" {
+  oracle_id ad39e859-e4a6-49cc-b738-4578a5250538
+  cost {1}{W}{W}
+  type Legendary Creature — Bird Soldier
+  pt 2/2
+  keywords flying
+  activated {1}{W}, sacrifice this: exile target attacking creature
+}

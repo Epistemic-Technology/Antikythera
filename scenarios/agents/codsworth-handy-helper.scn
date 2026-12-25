@@ -1,0 +1,15 @@
+scenario "moves an Equipment onto a creature you control" {
+  battlefield A: "Codsworth, Handy Helper", "Grizzly Bears", "Short Sword"
+  turn 1 A: activate "Codsworth, Handy Helper" targeting "Short Sword", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Short Sword" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+scenario "its mana casts Equipment but not creatures" {
+  battlefield A: "Codsworth, Handy Helper"
+  hand A: "Short Sword", "Savannah Lions"
+  illegal turn 1 A: cast "Savannah Lions"
+  turn 1 A: cast "Short Sword"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Short Sword"
+}

@@ -1,0 +1,7 @@
+card "Biotransference" {
+  oracle_id 5443557e-440f-4fdd-a29b-7740d7cec085
+  cost {2}{B}{B}
+  type Enchantment
+  static plural creature you control: add type artifact, same off battlefield
+  triggered whenever you cast artifact spell: you lose 1 life and create 1 "2/2 black Necron Warrior artifact creature"
+}

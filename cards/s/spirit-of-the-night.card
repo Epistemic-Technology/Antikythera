@@ -1,0 +1,8 @@
+card "Spirit of the Night" {
+  oracle_id 73016220-2436-4072-96dd-65c0cb05fff4
+  cost {6}{B}{B}{B}
+  type Legendary Creature — Demon Spirit
+  pt 6/5
+  keywords flying, trample, haste, protection from black
+  static this: has first strike as long as attacking
+}

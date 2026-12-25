@@ -1,0 +1,6 @@
+card "Chain of Plasma" {
+  oracle_id 029d08cb-da4d-4f4e-b667-62712af63260
+  cost {1}{R}
+  type Instant
+  spell: deal 3 damage to any target; then controller of that target 1 may discard 1 card; if they do, controller of that target 1 may copy this new targets
+}

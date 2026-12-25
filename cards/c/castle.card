@@ -1,0 +1,6 @@
+card "Castle" {
+  oracle_id f3179c3c-7e53-44d2-b579-b9e677efe9d9
+  cost {3}{W}
+  type Enchantment
+  static untapped creature you control: +0/+2
+}

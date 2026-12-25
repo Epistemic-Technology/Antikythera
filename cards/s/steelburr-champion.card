@@ -1,0 +1,9 @@
+card "Steelburr Champion" {
+  oracle_id d1f3d5ca-cb17-400f-8ed9-3b9a4f151b62
+  cost {2}{W}
+  type Creature — Mouse Soldier
+  pt 1/1
+  offspring {1}{W}
+  keyword vigilance
+  triggered whenever an opponent casts noncreature spell: put 1 +1/+1 counters on this
+}

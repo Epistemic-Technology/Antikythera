@@ -1,0 +1,6 @@
+card "Spoils of Blood" {
+  oracle_id 26516566-c837-428d-bc81-582c74da2c28
+  cost {B}
+  type Instant
+  spell: create 1 "0/0 black Horror creature" sized count where creature died this turn
+}

@@ -1,0 +1,10 @@
+scenario "Birthing Pod fetches a creature one mana value higher" {
+  battlefield A: "Birthing Pod", "Grizzly Bears", 3 "Forest"
+  library A: "Serra Angel", "Hill Giant", "Trained Armodon", "Forest"
+  turn 1 A: activate "Birthing Pod"
+  turn 1 A: choose "Trained Armodon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Trained Armodon"
+  assert library A contains "Hill Giant"
+}

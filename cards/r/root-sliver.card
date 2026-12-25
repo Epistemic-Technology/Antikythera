@@ -1,0 +1,8 @@
+card "Root Sliver" {
+  oracle_id cb752313-dc7f-47fc-9077-9e3298e8f5fb
+  cost {3}{G}
+  type Creature — Sliver
+  pt 2/2
+  this spell can't be countered
+  spells Sliver can't be countered
+}

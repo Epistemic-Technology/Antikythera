@@ -1,0 +1,8 @@
+card "Caller of the Claw" {
+  oracle_id ec79255f-4b4d-4a0a-89d8-c59ba640275b
+  cost {2}{G}
+  type Creature — Elf
+  pt 2/2
+  keywords flash
+  triggered when this enters: create count each nontoken creature you own died this turn "2/2 green Bear creature"
+}

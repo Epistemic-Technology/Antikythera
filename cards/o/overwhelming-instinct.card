@@ -1,0 +1,6 @@
+card "Overwhelming Instinct" {
+  oracle_id 9ba89c25-5302-414f-a2ec-436b8981999d
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you attack with 3 or more creatures: draw 1 cards
+}

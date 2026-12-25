@@ -1,0 +1,10 @@
+scenario "Gustcloak Savior untaps a blocked creature and removes it from combat" {
+  battlefield A: "Gustcloak Savior", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}

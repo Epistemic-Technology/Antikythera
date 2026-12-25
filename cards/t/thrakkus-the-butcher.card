@@ -1,0 +1,9 @@
+card "Thrakkus the Butcher" {
+  oracle_id f7cd7ede-51c1-4117-99b5-484d0d80c95f
+  cost {3}{R}{G}
+  type Legendary Creature — Dragon Peasant
+  pt 3/4
+  short_name "Thrakkus"
+  keywords trample
+  triggered whenever this attacks: double the power of each Dragon you control
+}

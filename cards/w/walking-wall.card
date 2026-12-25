@@ -1,0 +1,8 @@
+card "Walking Wall" {
+  oracle_id 909201e5-5599-442a-9e4f-ff61f187e957
+  cost {4}
+  type Artifact Creature — Wall
+  pt 0/6
+  keywords defender
+  activated {3}, once each turn: this gets +3/-1 and can attack as though it didn't have defender until end of turn
+}

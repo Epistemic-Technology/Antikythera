@@ -1,0 +1,9 @@
+card "Butch DeLoria, Tunnel Snake" {
+  oracle_id 20f92504-d03c-437e-9814-b25ee384b3ba
+  cost {1}{B}
+  type Legendary Creature — Human Rogue
+  pt 2/2
+  keywords menace
+  label "Tunnel Snakes Rule!" triggered whenever this attacks: this gets +1/+1 count each andor other Rogue or Snake you control
+  activated {1}{B}: put 1 menace counter on another target creature; target 1 becomes Rogue in addition indefinitely
+}

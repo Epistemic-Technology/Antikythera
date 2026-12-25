@@ -1,0 +1,14 @@
+scenario "Zoologist puts a creature onto the battlefield" {
+  battlefield A: "Zoologist", 4 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: activate "Zoologist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Zoologist puts a noncreature into the graveyard" {
+  battlefield A: "Zoologist", 4 "Forest"
+  library A: "Shock", "Forest"
+  turn 1 A: activate "Zoologist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+}

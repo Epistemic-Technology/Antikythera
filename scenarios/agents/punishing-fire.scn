@@ -1,0 +1,17 @@
+scenario "Punishing Fire deals 2 damage" {
+  battlefield A: 2 "Mountain"
+  hand A: "Punishing Fire"
+  turn 1 A: cast "Punishing Fire" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "an opponent gaining life lets you pay R and get it back" {
+  battlefield A: "Mountain"
+  graveyard A: "Punishing Fire"
+  battlefield B: "Plains"
+  hand B: "Chaplain's Blessing"
+  turn 2 B: cast "Chaplain's Blessing"
+  run_to turn 2 postcombat_main
+  assert life B 25
+  assert hand A contains "Punishing Fire"
+}

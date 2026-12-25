@@ -1,0 +1,8 @@
+card "Coercive Impetus" {
+  oracle_id dbb8a3d9-6b1b-4ad1-b8b9-f92ead03d1d9
+  cost {2}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1, goaded
+  triggered whenever enchanted creature attacks: you draw 1 card and you lose 1 life
+}

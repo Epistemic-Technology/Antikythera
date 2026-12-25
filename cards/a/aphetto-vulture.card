@@ -1,0 +1,8 @@
+card "Aphetto Vulture" {
+  oracle_id aeba5c63-aa80-4f31-90fb-f404c9a3057d
+  cost {4}{B}{B}
+  type Creature — Zombie Bird
+  pt 3/2
+  keywords flying
+  triggered when this dies: you may put target Zombie card from your graveyard on top of library
+}

@@ -1,0 +1,8 @@
+card "Serra Advocate" {
+  oracle_id 4c67292a-7fcc-4646-8a06-99a7b4b3e005
+  cost {3}{W}
+  type Creature — Angel
+  pt 2/2
+  keywords flying
+  activated {T}: target attacking or blocking creature gets +2/+2
+}

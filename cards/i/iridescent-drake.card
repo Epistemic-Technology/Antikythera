@@ -1,0 +1,8 @@
+card "Iridescent Drake" {
+  oracle_id f8cf31db-6c33-4bfb-a24c-f22644ccd377
+  cost {3}{U}
+  type Creature — Drake
+  pt 2/2
+  keywords flying
+  triggered when this enters: return target Aura card from a graveyard to battlefield under your control attached to this creature
+}

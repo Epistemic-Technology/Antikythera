@@ -1,0 +1,7 @@
+token "1/1 red Elemental creature with \"Whenever this token becomes tapped, it deals 1 damage to target player.\"" {
+  name "Elemental"
+  type Creature — Elemental
+  pt 1/1
+  color red
+  triggered whenever this becomes tapped: this deals 1 damage to target player
+}

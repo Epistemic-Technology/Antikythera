@@ -1,0 +1,8 @@
+card "Wooden Cane" {
+  oracle_id d41eec6c-de14-4809-abae-b94355674a33
+  cost {3}{W}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "2/2 red Mutant creature" then attach to that token
+  static enchanted: +2/+1
+  equip {3}
+}

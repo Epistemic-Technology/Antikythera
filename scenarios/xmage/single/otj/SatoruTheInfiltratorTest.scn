@@ -78,6 +78,21 @@ scenario "SatoruTheInfiltratorTest.test_Omniscience_CastSatoru" {
   assert hand A count 1
 }
 
+scenario "SatoruTheInfiltratorTest.test_PlotCast_WithTax" {
+  # from cards/single/otj/SatoruTheInfiltratorTest.java
+  battlefield A: "Satoru, the Infiltrator"
+  battlefield A: 4 "Forest"
+  hand A: "Freestrider Commando"
+  battlefield A: "Sphere of Resistance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: plot "Freestrider Commando"
+  turn 3 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Freestrider Commando"
+  assert hand A count 1
+}
+
 scenario "SatoruTheInfiltratorTest.test_Blink" {
   # from cards/single/otj/SatoruTheInfiltratorTest.java
   battlefield A: "Satoru, the Infiltrator"
@@ -92,6 +107,21 @@ scenario "SatoruTheInfiltratorTest.test_Blink" {
   turn 1 precombat_main A: cast "Ephemerate" any_cost targeting any "Freestrider Commando"
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Freestrider Commando"
+  assert hand A count 1
+}
+
+scenario "SatoruTheInfiltratorTest.test_Saturo_AndAnother_Enter" {
+  # from cards/single/otj/SatoruTheInfiltratorTest.java
+  graveyard A: "Satoru, the Infiltrator"
+  graveyard A: 3 "Freestrider Commando"
+  battlefield A: 5 "Swamp"
+  hand A: "Living Death"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Living Death" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 3 "Freestrider Commando"
+  assert battlefield A contains 1 "Satoru, the Infiltrator"
   assert hand A count 1
 }
 

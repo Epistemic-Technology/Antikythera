@@ -1,0 +1,7 @@
+card "Cursed Land" {
+  oracle_id 0d61239f-28e4-4adb-8f6e-b56e9c8699af
+  cost {2}{B}{B}
+  type Enchantment — Aura
+  enchant land
+  triggered at beginning of enchanted controller's upkeep: deal 1 damage to that player
+}

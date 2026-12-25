@@ -1,0 +1,6 @@
+card "Fool's Tome" {
+  oracle_id 65589538-d3c1-4dfd-a328-71f57f556212
+  cost {4}
+  type Artifact — Book
+  activated {2}, {T}, if hand 0 or less: draw 1 cards
+}

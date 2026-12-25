@@ -1,0 +1,8 @@
+card "Teferi's Honor Guard" {
+  oracle_id 8a3a8a02-b7da-4648-a772-c9efb7c332da
+  cost {2}{W}
+  type Creature — Human Knight
+  pt 2/2
+  keywords flanking
+  activated {U}{U}: this phases out
+}

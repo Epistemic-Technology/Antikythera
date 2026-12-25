@@ -1,0 +1,8 @@
+card "Pink Horror" {
+  oracle_id 3aa4c374-b146-4890-a8e1-717f214d9741
+  cost {3}{U}{R}
+  type Creature — Demon Horror
+  pt 4/4
+  label "Coruscating Flames" triggered whenever you cast instant or sorcery spell: this deals 2 damage to any target
+  label "Split" triggered when this dies: create 2 "Blue Horror"
+}

@@ -1,0 +1,6 @@
+card "Puppet's Verdict" {
+  oracle_id e07a7c75-b7b7-4c2d-bd7d-5f056cde871d
+  cost {1}{R}{R}
+  type Instant
+  spell: flip coin; if you win the flip, destroy each creature with power 2 or less; if you lose the flip, destroy each creature with power 3 or greater
+}

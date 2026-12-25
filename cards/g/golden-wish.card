@@ -1,0 +1,6 @@
+card "Golden Wish" {
+  oracle_id e5f25cbd-39e4-4806-8dba-9a552356696d
+  cost {3}{W}{W}
+  type Sorcery
+  spell: you may wish reveal artifact or enchantment card; exile this
+}

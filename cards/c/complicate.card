@@ -1,0 +1,8 @@
+card "Complicate" {
+  oracle_id fc09cbc0-2d28-44c6-b9a9-b95e9e58bb1b
+  cost {2}{U}
+  type Instant
+  spell: counter target spell unless its controller pays {3}
+  cycling {2}{U}
+  triggered when you cycle this: you may counter target spell unless its controller pays {1}
+}

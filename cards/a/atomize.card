@@ -1,0 +1,6 @@
+card "Atomize" {
+  oracle_id 4b457bc2-2d8c-42cb-9a63-bb4c459d14e3
+  cost {2}{B}{G}
+  type Instant
+  spell: destroy target nonland permanent; proliferate
+}

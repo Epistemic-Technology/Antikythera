@@ -1,0 +1,8 @@
+card "Black Ward" {
+  oracle_id 7861ac9b-3024-4935-804c-2ca4c5a46bf4
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has protection from black
+  protection doesn't remove this
+}

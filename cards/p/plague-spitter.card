@@ -1,0 +1,8 @@
+card "Plague Spitter" {
+  oracle_id 5feedfb0-30e6-400d-9e28-d541ea1aa14e
+  cost {2}{B}
+  type Creature — Phyrexian Horror
+  pt 2/2
+  triggered at beginning of your upkeep: deal 1 damage to each creature and each player
+  triggered when this dies: deal 1 damage to each creature and each player
+}

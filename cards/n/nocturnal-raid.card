@@ -1,0 +1,6 @@
+card "Nocturnal Raid" {
+  oracle_id 5b4b08a5-3af8-4c33-ab5e-7bee7f79e77a
+  cost {2}{B}{B}
+  type Instant
+  spell: each Black creature gets +2/+0
+}

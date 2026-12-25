@@ -1,0 +1,8 @@
+card "Fey Steed" {
+  oracle_id 18cced8b-9836-4e11-bb4e-69a971a33a50
+  cost {2}{W}{W}
+  type Creature — Elk
+  pt 4/4
+  triggered whenever this attacks: another target attacking creature you control gains indestructible
+  triggered whenever creature or planeswalker you control becomes targeted by opponent: you may draw 1 card
+}

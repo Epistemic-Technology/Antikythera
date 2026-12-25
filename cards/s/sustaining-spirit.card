@@ -1,0 +1,8 @@
+card "Sustaining Spirit" {
+  oracle_id 683c81ae-38cd-4db1-b7e7-a09d34b6431e
+  cost {1}{W}
+  type Creature — Angel Spirit
+  pt 0/3
+  cumulative upkeep {1}{W}
+  life floor 1
+}

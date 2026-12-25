@@ -1,0 +1,6 @@
+card "Erratic Portal" {
+  oracle_id 4a85cd7e-625b-4043-b7f1-999def26eb36
+  cost {4}
+  type Artifact
+  activated {1}, {T}: return target creature to hand unless its controller pays {1}
+}

@@ -1,0 +1,7 @@
+card "Nightshade Seer" {
+  oracle_id 9bcf66d0-8a4d-4c57-b4de-4cc35399465e
+  cost {3}{B}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{B}, {T}: reveal any number black card in hand chosen; target creature gets -1/-1 count where revealed this way
+}

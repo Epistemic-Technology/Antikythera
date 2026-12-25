@@ -1,0 +1,9 @@
+card "Questing Phelddagrif" {
+  oracle_id 97f3afdb-dcee-44da-b210-c8d20030baff
+  cost {1}{G}{W}{U}
+  type Creature — Phelddagrif
+  pt 4/4
+  activated {G}: this gets +1/+1 until end of turn; target opponent creates 1 "1/1 green Hippo creature"
+  activated {W}: this gains protection from black and protection from red until end of turn; target opponent gains 2 life
+  activated {U}: this gains flying until end of turn; target opponent may draw 1 card
+}

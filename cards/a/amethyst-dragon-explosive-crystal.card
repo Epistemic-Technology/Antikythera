@@ -1,0 +1,13 @@
+card "Amethyst Dragon // Explosive Crystal" {
+  oracle_id 0961b68d-bb0c-4bfb-ad78-01f90b3b97c8
+  layout adventure
+  cost {4}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, haste
+  face "Explosive Crystal" {
+    cost {4}{R}
+    type Sorcery — Adventure
+    spell: deal 4 damage divided among any number of targets
+  }
+}

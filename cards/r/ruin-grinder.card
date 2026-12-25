@@ -1,0 +1,9 @@
+card "Ruin Grinder" {
+  oracle_id 8d0445ef-370b-4f4f-8975-a40cb02c031e
+  cost {5}{R}
+  type Artifact Creature — Construct
+  pt 7/4
+  keywords menace
+  triggered when this dies: each player may discard hand and draw 7 cards
+  mountaincycling {2}
+}

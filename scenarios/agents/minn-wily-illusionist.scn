@@ -1,0 +1,16 @@
+scenario "Minn makes an Illusion on the second draw and its death puts a small permanent onto the battlefield" {
+  battlefield A: "Minn, Wily Illusionist", 2 "Island", "Mountain"
+  hand A: "Think Twice", "Shock", "Llanowar Elves", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: cast "Think Twice"
+  turn 2 postcombat_main A: cast "Shock" targeting "Illusion"
+  turn 2 A: choose "Llanowar Elves"
+  run_to turn 2 end
+  assert battlefield A contains "Llanowar Elves"
+  assert hand A contains "Grizzly Bears"
+}
+scenario "Illusion token grows for each other Illusion" {
+  battlefield A: 2 "1/1 blue Illusion creature with \"This token gets +1/+0 for each other Illusion you control.\""
+  run_to turn 1 precombat_main
+  assert pt all "Illusion" 2 1
+}

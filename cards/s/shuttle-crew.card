@@ -1,0 +1,8 @@
+card "Shuttle Crew" {
+  oracle_id 25855177-a416-4083-a6e4-8c9e00361d41
+  cost {2}{W}
+  type Creature — Human Officer
+  pt 1/1
+  keywords flying
+  triggered when this enters: deal 4 damage to target tapped creature an opponent controls
+}

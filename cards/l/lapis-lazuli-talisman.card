@@ -1,0 +1,6 @@
+card "Lapis Lazuli Talisman" {
+  oracle_id 83447e57-06f7-4e7b-91d4-7b8f71ea0676
+  cost {2}
+  type Artifact
+  triggered whenever a player casts blue spell: you may pay {3}; if you do, untap target permanent
+}

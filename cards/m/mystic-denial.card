@@ -1,0 +1,6 @@
+card "Mystic Denial" {
+  oracle_id d2bd23a6-4f77-4d6e-bf8f-339cb7a4184d
+  cost {1}{U}{U}
+  type Instant
+  spell: counter target creature or sorcery spell
+}

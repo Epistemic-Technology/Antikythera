@@ -1,0 +1,8 @@
+card "Angelic Protector" {
+  oracle_id cff434e1-e567-4a80-8dc5-593d70b0f348
+  cost {3}{W}
+  type Creature — Angel
+  pt 2/2
+  keywords flying
+  triggered whenever this becomes targeted: this creature gets +0/+3
+}

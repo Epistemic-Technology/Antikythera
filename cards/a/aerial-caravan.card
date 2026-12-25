@@ -1,0 +1,8 @@
+card "Aerial Caravan" {
+  oracle_id d13aff7c-f0ee-44e2-ae1c-62cd86ad46a6
+  cost {4}{U}{U}
+  type Creature — Human Soldier
+  pt 4/3
+  keywords flying
+  activated {1}{U}{U}: impulse 1 this turn first
+}

@@ -1,0 +1,6 @@
+card "Pendrell Mists" {
+  oracle_id b18b8415-a0b1-459d-8c6b-896381184935
+  cost {3}{U}
+  type Enchantment
+  static creature: has ability { triggered at beginning of your upkeep step: sacrifice this unless you pay {1} }
+}

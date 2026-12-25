@@ -1,0 +1,5 @@
+card "Turbulent Wilderness" {
+  oracle_id bd8adca6-4f16-45f8-994a-fe55bd573bd0
+  type Land — Forest Island
+  enters tapped unless your opponents control 8 lands
+}

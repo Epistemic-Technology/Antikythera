@@ -1,0 +1,8 @@
+card "Chakram Slinger" {
+  oracle_id 5a2568fd-4c22-413e-87e2-a384002ded38
+  cost {4}{R}
+  type Creature — Human Warrior
+  pt 2/4
+  partner with "Chakram Retriever"
+  activated {R}, {T}: deal 2 damage to target player or planeswalker
+}

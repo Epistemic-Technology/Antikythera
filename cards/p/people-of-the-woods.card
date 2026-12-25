@@ -1,0 +1,7 @@
+card "People of the Woods" {
+  oracle_id 66e7a760-2b2f-4af9-983c-300c657beaaf
+  cost {G}{G}
+  type Creature — Human
+  pt 1/*
+  static this: cda toughness count Forest you control
+}

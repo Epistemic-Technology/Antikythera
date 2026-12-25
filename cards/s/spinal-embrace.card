@@ -1,0 +1,7 @@
+card "Spinal Embrace" {
+  oracle_id 4cf3fb65-9107-428a-8853-029ec97112b5
+  cost {3}{U}{U}{B}
+  type Instant
+  cast only during combat
+  spell: untap target creature you don't control and gain control of it indefinitely; it gains haste until end of turn; delayed target 1: at beginning of the next end step, sacrifice it; if you do, you gain count equal toughness of it life
+}

@@ -1,0 +1,16 @@
+scenario "Reconnaissance Partition spends charge counters on its modes" {
+  battlefield A: 4 "Plains"
+  hand A: "Reconnaissance Partition"
+  library A: "Grizzly Bears", "Forest", "Island", 6 "Plains"
+  turn 1 A: cast "Reconnaissance Partition"
+  turn 3 A: activate "Reconnaissance Partition" mode 1
+  turn 3 A: choose "Forest"
+  run_to turn 3 end
+  assert counters "Reconnaissance Partition" charge 1
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+  turn 5 A: activate "Reconnaissance Partition" mode 2
+  turn 7 A: check cannot_activate "Reconnaissance Partition"
+  run_to turn 7 end
+  assert counters "Reconnaissance Partition" charge 0
+}

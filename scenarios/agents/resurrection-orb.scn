@@ -1,0 +1,21 @@
+scenario "lifelink, and the dead creature returns at the next end step" {
+  battlefield A: "Grizzly Bears", "Resurrection Orb", 4 "Plains", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Resurrection Orb" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "lifelink gains life" {
+  battlefield A: "Grizzly Bears", "Resurrection Orb", 4 "Plains"
+  turn 3 A: activate "Resurrection Orb" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert battlefield A contains "Grizzly Bears"
+}

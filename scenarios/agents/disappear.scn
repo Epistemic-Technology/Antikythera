@@ -1,0 +1,8 @@
+scenario "bounces creature and aura" {
+  battlefield A: 1 "Island", "Disappear" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 1 precombat_main A: activate "Disappear"
+  run_to turn 1 end
+  assert hand B contains "Grizzly Bears"
+  assert hand A contains "Disappear"
+}

@@ -1,0 +1,7 @@
+card "Deepglow Skate" {
+  oracle_id debce64a-18bd-42f5-9e85-158c2242e9e9
+  cost {4}{U}
+  type Creature — Fish
+  pt 3/3
+  triggered when this enters: double the number of each kind of counter on any number of target permanents
+}

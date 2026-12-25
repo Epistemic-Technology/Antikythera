@@ -1,0 +1,71 @@
+# Converted from XMage's cards/abilities/keywords/AmplifyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AmplifyTest.test_Amplify_OneCard" {
+  # from cards/abilities/keywords/AmplifyTest.java
+  hand A: 2 "Kilnmouth Dragon"
+  battlefield A: 7 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kilnmouth Dragon" any_cost targeting auto
+  answer A: yes
+  target A: "Kilnmouth Dragon"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Kilnmouth Dragon"
+  assert pt any A "Kilnmouth Dragon" 8 8
+}
+
+scenario "AmplifyTest.test_Amplify_TwoCards" {
+  # from cards/abilities/keywords/AmplifyTest.java
+  hand A: 2 "Kilnmouth Dragon"
+  hand A: "Phantasmal Dragon"
+  battlefield A: 7 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kilnmouth Dragon" any_cost targeting auto
+  answer A: yes
+  target A: "Kilnmouth Dragon"
+  target A: "Phantasmal Dragon"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Kilnmouth Dragon"
+  assert pt any A "Kilnmouth Dragon" 11 11
+}
+
+scenario "AmplifyTest.test_Amplify_WithClone" {
+  # from cards/abilities/keywords/AmplifyTest.java
+  hand A: 2 "Kilnmouth Dragon"
+  battlefield A: 7 "Mountain"
+  hand B: "Clone"
+  hand B: "Phantasmal Dragon"
+  battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kilnmouth Dragon" any_cost targeting auto
+  answer A: yes
+  target A: "Kilnmouth Dragon"
+  turn 2 precombat_main B: cast "Clone" any_cost targeting auto
+  answer B: yes
+  answer B: "Kilnmouth Dragon"
+  answer B: yes
+  target B: "Phantasmal Dragon"
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Kilnmouth Dragon"
+  assert pt any A "Kilnmouth Dragon" 8 8
+  assert battlefield B contains 1 "Kilnmouth Dragon"
+  assert pt any B "Kilnmouth Dragon" 8 8
+}
+
+scenario "AmplifyTest.test_Amplify_PutOntoBattlefieldFromHand" {
+  # from cards/abilities/keywords/AmplifyTest.java
+  hand A: "Kilnmouth Dragon"
+  hand A: "Through the Breach"
+  battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Through the Breach" any_cost targeting auto
+  answer A: "Kilnmouth Dragon"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Kilnmouth Dragon"
+  assert pt any A "Kilnmouth Dragon" 5 5
+}

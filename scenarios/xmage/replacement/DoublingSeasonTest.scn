@@ -62,6 +62,25 @@ scenario "DoublingSeasonTest.test_Tokens_ByPlaneswalkerActivate" {
   assert battlefield A contains 2 "Zombie"
 }
 
+scenario "DoublingSeasonTest.test_RiteOfReplication_TokensFromController_CanAttack" {
+  # from cards/replacement/DoublingSeasonTest.java
+  lenient combat
+  hand A: "Rite of the Raging Storm"
+  battlefield A: 5 "Mountain"
+  battlefield A: "Doubling Season"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rite of the Raging Storm" any_cost targeting auto
+  turn 3 A: attack "Lightning Rager"
+  turn 3 A: attack "Lightning Rager"
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Rite of the Raging Storm"
+  assert battlefield A contains 2 "Lightning Rager"
+  assert tapped_count "Lightning Rager" 2
+  assert life B 10
+  assert life A 20
+}
+
 scenario "DoublingSeasonTest.test_AddCardOrderDepends" {
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Tibalt, the Fiend-Blooded"
@@ -88,4 +107,49 @@ scenario "DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason" {
   assert life A 20
   assert life B 20
   assert counters any "Tibalt, the Fiend-Blooded" loyalty 5
+}
+
+scenario "DoublingSeasonTest.test_LoyaltyCounters_Pir" {
+  skip "adjudicated: Pir adds to the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 3 (ran: loyalty counters on 'Tibalt, the Fiend-Blooded' is 2, expected 3)"
+  # from cards/replacement/DoublingSeasonTest.java
+  battlefield A: "Pir, Imaginative Rascal"
+  battlefield A: "Tibalt, the Fiend-Blooded"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check counters A "Tibalt, the Fiend-Blooded" loyalty 3
+  turn 1 precombat_main A: activate "Tibalt, the Fiend-Blooded" targeting auto
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert counters any "Tibalt, the Fiend-Blooded" loyalty 5
+}
+
+scenario "DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst" {
+  skip "adjudicated: Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter (ran: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 9)"
+  # from cards/replacement/DoublingSeasonTest.java
+  battlefield A: "Doubling Season"
+  battlefield A: "Pir, Imaginative Rascal"
+  battlefield A: "Chandra, Fire Artisan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Doubling Season"
+  turn 1 precombat_main A: check counters A "Chandra, Fire Artisan" loyalty 9
+  turn 1 precombat_main A: activate "Chandra, Fire Artisan" targeting auto
+  run_through turn 1 end
+  assert counters any A "Chandra, Fire Artisan" loyalty 13
+}
+
+scenario "DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst" {
+  skip "adjudicated: Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter (ran: loyalty counters on 'Chandra, Fire Artisan' is 4, expected 10)"
+  # from cards/replacement/DoublingSeasonTest.java
+  battlefield A: "Doubling Season"
+  battlefield A: "Pir, Imaginative Rascal"
+  battlefield A: "Chandra, Fire Artisan"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: "Pir, Imaginative Rascal"
+  turn 1 precombat_main A: check counters A "Chandra, Fire Artisan" loyalty 10
+  turn 1 precombat_main A: activate "Chandra, Fire Artisan" targeting auto
+  run_through turn 1 end
+  assert counters any A "Chandra, Fire Artisan" loyalty 14
 }

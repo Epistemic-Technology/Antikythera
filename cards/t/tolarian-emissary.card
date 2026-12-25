@@ -1,0 +1,9 @@
+card "Tolarian Emissary" {
+  oracle_id 8042ade2-f589-4c3e-a461-a4c284a67ee4
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 1/2
+  kicker {1}{W}
+  keyword flying
+  triggered when this enters if kicked: destroy target enchantment
+}

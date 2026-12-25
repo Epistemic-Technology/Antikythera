@@ -1,0 +1,8 @@
+card "Termination Facilitator" {
+  oracle_id 56edd306-8676-49c4-b3c3-5ff840536c3a
+  cost {1}{B}
+  type Creature — Human Assassin
+  pt 1/3
+  activated {T}, sorcery: put 1 bounty counter on target creature or planeswalker
+  triggered whenever creature or planeswalker an opponent controls with bounty counter is dealt damage: destroy it
+}

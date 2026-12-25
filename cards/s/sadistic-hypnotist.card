@@ -1,0 +1,7 @@
+card "Sadistic Hypnotist" {
+  oracle_id 937de7f3-7f7f-4fd4-8531-0b90a11815c8
+  cost {3}{B}{B}
+  type Creature — Human Minion
+  pt 2/2
+  activated sacrifice creature, sorcery: target player discards 2 cards
+}

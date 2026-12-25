@@ -1,0 +1,8 @@
+card "Imperious Mindbreaker" {
+  oracle_id 95157a46-6e0a-4800-93d3-46d2842464db
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 1/4
+  soulbond
+  static paired named: has ability { triggered whenever this attacks: each opponent mills count equal toughness of it cards }
+}

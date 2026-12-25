@@ -1,0 +1,17 @@
+scenario "Sai of the Shinobi moves to an entering creature" {
+  battlefield A: "Sai of the Shinobi", "Hill Giant", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Sai of the Shinobi"
+  run_to turn 1 postcombat_main
+  assert attached "Sai of the Shinobi" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+scenario "Sai of the Shinobi may stay put" {
+  battlefield A: "Sai of the Shinobi", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Sai of the Shinobi"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}

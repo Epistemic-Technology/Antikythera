@@ -1,0 +1,7 @@
+card "Wings of Aesthir" {
+  oracle_id 06413d87-d119-4c04-93d5-5ced7ad4a858
+  cost {W}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+0, has flying, first strike
+}

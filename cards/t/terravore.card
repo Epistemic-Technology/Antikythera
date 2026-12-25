@@ -1,0 +1,7 @@
+card "Terravore" {
+  oracle_id f44fb61a-9aa5-4178-b958-5115d62a7f50
+  cost {1}{G}{G}
+  type Creature — Lhurgoyf
+  keywords trample
+  static this: cda pt all graveyards land
+}

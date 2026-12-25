@@ -1,0 +1,6 @@
+card "Carnival of Souls" {
+  oracle_id 95b10ca7-7360-4da5-bd93-686ae3051833
+  cost {1}{B}
+  type Enchantment
+  triggered whenever creature enters: you lose 1 life and add {B}
+}
