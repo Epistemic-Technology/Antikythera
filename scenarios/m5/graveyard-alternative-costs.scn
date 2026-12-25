@@ -193,7 +193,7 @@ scenario "Future Sight: Mulldrifter on top is evoked" {
 scenario "Lurrus of the Dream-Den: Splinter sneaks in from the graveyard" {
   battlefield A: "Lurrus of the Dream-Den", "Grizzly Bears", "Swamp"
   graveyard A: "Splinter, Hamato Yoshi"
-  turn 1 A: attack with "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
   turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" from graveyard sneaked sacrificing "Grizzly Bears"
   run_to turn 1 end
   assert battlefield A contains "Splinter, Hamato Yoshi"
