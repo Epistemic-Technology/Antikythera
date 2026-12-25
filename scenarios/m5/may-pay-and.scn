@@ -1,0 +1,84 @@
+# "You may pay {1} and discard a card. If you do, ...": an option that can't
+# be carried out in full can't be chosen (CR 608.2d, 118.3), so neither half
+# happens.
+
+scenario "Conspiracy Theorist: without {1} there is no discard" {
+  # "you may pay {1} and discard a card. If you do": both or neither.
+  battlefield A: "Conspiracy Theorist"
+  hand A: "Shock"
+  library A: 3 "Forest"
+  turn 1 A: attack "Conspiracy Theorist"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A count 0
+}
+
+scenario "Conspiracy Theorist: with no card to discard, {1} isn't paid" {
+  # The same: the player can't pay {1} and discard a card, so they can't take the option (CR 608.2d).
+  battlefield A: "Conspiracy Theorist", "Mountain"
+  library A: 3 "Forest"
+  turn 1 A: attack "Conspiracy Theorist"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert untapped "Mountain"
+}
+
+scenario "Conspiracy Theorist: both halves, and the card is drawn" {
+  battlefield A: "Conspiracy Theorist", "Mountain"
+  hand A: "Forest"
+  library A: 3 "Island"
+  turn 1 A: attack "Conspiracy Theorist"
+  turn 1 A: accept "Conspiracy Theorist"
+  run_to turn 1 postcombat_main
+  assert tapped "Mountain"
+  assert graveyard A contains "Forest"
+  assert hand A contains "Island"
+}
+
+scenario "Banon: no card to discard, no draw; another creature's attack triggers it once" {
+  battlefield A: "Banon, the Returners' Leader", "Grizzly Bears", "Hill Giant", 3 "Forest"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 0
+  assert untapped_count "Forest" 3
+}
+
+scenario "Sokenzan Smelter: the same form, without {1} nothing is sacrificed" {
+  # "you may pay {1} and sacrifice an artifact".
+  battlefield A: "Sokenzan Smelter", "Ornithopter"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Wolf of Devil's Breach: without {1}{R} nothing is discarded" {
+  battlefield A: "Wolf of Devil's Breach", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Wolf of Devil's Breach"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert untapped "Mountain"
+}
+
+scenario "Killer Service: {2} can't be paid, so the token stays" {
+  battlefield A: "Killer Service", "Forest", 1 "Soldier"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Soldier"
+  assert untapped "Forest"
+}
+
+scenario "Kinzu: a creature card already gone from the graveyard can't be exiled, so no life is paid" {
+  # Leyline of the Void exiles the Bears as it dies: it isn't there to exile
+  # from the graveyard, and it didn't die (CR 700.4).
+  battlefield A: "Kinzu of the Bleak Coven", "Grizzly Bears", "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Shock"
+  life A 20
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}

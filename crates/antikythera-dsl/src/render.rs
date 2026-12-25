@@ -32266,6 +32266,13 @@ fn card_grant_text(
             cond,
             lookup,
         );
+        // Written `noninstant nonsorcery`, the filter's own words say
+        // "permanent spell".
+        let base = base.sub_n(
+            "play a land or cast a permanent spell",
+            "play a land or cast a spell",
+            1,
+        );
         let base = base.sub_n(
             "play a land or cast a spell",
             "play a land from your graveyard or cast a permanent spell",

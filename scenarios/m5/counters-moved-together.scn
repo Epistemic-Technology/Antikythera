@@ -1,0 +1,24 @@
+# Counters moved by one effect are chosen first and put on each permanent
+# together (CR 122.5, 614.5).
+
+scenario "Forgotten Ancient: Hardened Scales adds one for the creature, not one for each counter" {
+  # CR 122.5, 614.5, and the ruling that the numbers are chosen first and then moved: three counters are put on the Bears at once, plus one.
+  battlefield A: "Forgotten Ancient" with 3 +1/+1, "Grizzly Bears", "Hardened Scales"
+  turn 1 A: accept "Forgotten Ancient"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert counters "Forgotten Ancient" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Goldberry: Hardened Scales adds one for the three moved" {
+  battlefield A: "Goldberry, River-Daughter" with 3 +1/+1, "Grizzly Bears", "Hardened Scales", "Island"
+  library A: 3 "Forest"
+  turn 1 A: activate "Goldberry, River-Daughter" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Goldberry, River-Daughter" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 4
+  assert hand A count 1
+}
