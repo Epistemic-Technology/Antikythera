@@ -1,0 +1,458 @@
+# `whole <words>`: instructions of one or two cards, each with a handler of its
+# own (`effects/whole.rs`).
+
+# CR 101.4: both players choose a type; each player's creature cards of either
+# type return, a card of neither stays.
+scenario "whole: Patriarch's Bidding returns both chosen types for each player" {
+  battlefield A: 5 "Swamp"
+  hand A: "Patriarch's Bidding"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  graveyard B: "Hill Giant", "Air Elemental"
+  turn 1 A: cast "Patriarch's Bidding"
+  turn 1 A: choose Bear
+  turn 1 B: choose Giant
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Air Elemental"
+}
+
+# "of that type" is each player's own choice, "any number".
+scenario "whole: Grave Sifter returns cards of the type each player chose" {
+  battlefield A: 6 "Forest"
+  hand A: "Grave Sifter"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  graveyard B: 2 "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Grave Sifter"
+  turn 1 A: choose Bear
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 B: choose Giant
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert hand B contains 1 "Hill Giant"
+  assert graveyard B contains 1 "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "whole: Worldpurge keeps the cards chosen" {
+  battlefield A: 8 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Worldpurge"
+  hand B: "Shock"
+  turn 1 A: cast "Worldpurge"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A count 0
+  assert hand A count 7
+  assert hand B count 1
+  assert hand B contains "Hill Giant"
+  assert library B contains "Shock"
+}
+
+# Only creature cards with the lowest mana value among those revealed.
+scenario "whole: Stronghold Gambit, the lowest creature card enters" {
+  battlefield A: 2 "Mountain"
+  hand A: "Stronghold Gambit", "Hill Giant", "Shock"
+  hand B: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Stronghold Gambit"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "whole: Stronghold Gambit, a tie puts both onto the battlefield" {
+  battlefield A: 2 "Mountain"
+  hand A: "Stronghold Gambit", "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Stronghold Gambit"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Damage by the source, the refill for everyone but the lowest.
+scenario "whole: Wheel of Misfortune" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wheel of Misfortune", "Forest"
+  hand B: "Shock", "Shock"
+  turn 1 A: cast "Wheel of Misfortune"
+  turn 1 A: choose "3"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+  assert hand A count 7
+  assert graveyard A contains "Forest"
+  assert hand B count 2
+}
+
+scenario "whole: Menacing Ogre, the highest number loses that much life" {
+  battlefield A: 5 "Mountain"
+  hand A: "Menacing Ogre"
+  turn 1 A: cast "Menacing Ogre"
+  turn 1 A: choose "2"
+  turn 1 B: choose "5"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 15
+  assert counters "Menacing Ogre" +1/+1 0
+}
+
+scenario "whole: Menacing Ogre, a tie for the highest includes you" {
+  battlefield A: 5 "Mountain"
+  hand A: "Menacing Ogre"
+  turn 1 A: cast "Menacing Ogre"
+  turn 1 A: choose "5"
+  turn 1 B: choose "5"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert life B 15
+  assert counters "Menacing Ogre" +1/+1 2
+}
+
+# The bid goes on until the high bid stands.
+scenario "whole: Pain's Reward, the high bidder pays and draws" {
+  battlefield A: 3 "Swamp"
+  hand A: "Pain's Reward"
+  turn 1 A: cast "Pain's Reward"
+  turn 1 A: choose "2"
+  turn 1 B: choose "3"
+  turn 1 A: choose "4"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 20
+  assert hand A count 4
+  assert hand B count 0
+}
+
+# A wrong guess and a reveal: a card. The name is in the hand, and the
+# opponent says it isn't.
+scenario "whole: Liar's Pendulum, guessed wrong" {
+  battlefield A: "Liar's Pendulum", 2 "Forest"
+  hand A: "Shock"
+  turn 1 A: activate "Liar's Pendulum" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "whole: Liar's Pendulum, guessed right" {
+  battlefield A: "Liar's Pendulum", 2 "Forest"
+  hand A: "Shock"
+  turn 1 A: activate "Liar's Pendulum" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "whole: Master of Predicaments, guessed wrong, casts it free" {
+  battlefield A: "Master of Predicaments"
+  hand A: "Serra Angel", "Shock"
+  start turn 3 A
+  turn 3 A: attack "Master of Predicaments"
+  turn 3 combat_damage A: choose "Serra Angel"
+  turn 3 combat_damage B: choose "2"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "whole: Master of Predicaments, guessed right, casts nothing" {
+  battlefield A: "Master of Predicaments"
+  hand A: "Serra Angel", "Shock"
+  start turn 3 A
+  turn 3 A: attack "Master of Predicaments"
+  turn 3 combat_damage A: choose "Serra Angel"
+  turn 3 combat_damage B: choose "1"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Serra Angel"
+}
+
+# Two Wolves of 2 power kill a 3/3, which divides its 3 damage between them: 1
+# to the first, the other 2 to the second.
+scenario "whole: Master of the Wild Hunt" {
+  battlefield A: "Master of the Wild Hunt", 2 "Lone Wolf"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Master of the Wild Hunt" targeting "Hill Giant"
+  turn 3 B: choose "1"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 1 "Lone Wolf"
+  assert damage "Lone Wolf" 1
+}
+
+# Colorless permanents and ones of only the chosen color stay.
+scenario "whole: Selective Obliteration" {
+  battlefield A: 5 "Wastes", "Grizzly Bears", "Hill Giant", "Ornithopter"
+  battlefield B: "Hill Giant", "Shivan Dragon", "Serra Angel"
+  hand A: "Selective Obliteration"
+  turn 1 A: cast "Selective Obliteration"
+  turn 1 A: choose green
+  turn 1 B: choose white
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Serra Angel"
+  assert exile B count 2
+}
+
+scenario "whole: The Nipton Lottery spares the creature it took" {
+  battlefield A: 4 "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "The Nipton Lottery"
+  turn 1 A: cast "The Nipton Lottery"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+  assert battlefield A count 6
+  assert graveyard B count 1
+}
+
+# CR 118.12a: the creature's controller chooses the damage instead.
+scenario "unless damage: Blazing Salvo's creature is spared for 5" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Blazing Salvo"
+  turn 1 A: cast "Blazing Salvo" targeting "Hill Giant"
+  turn 1 B: accept "Blazing Salvo"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "unless damage: Skullscorch, declined, discards two at random" {
+  battlefield A: 2 "Mountain"
+  hand A: "Skullscorch"
+  hand B: 3 "Shock"
+  turn 1 A: cast "Skullscorch" targeting player B
+  turn 1 B: decline "Skullscorch"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B count 1
+}
+
+scenario "opponent's target: Cuombajj Witches" {
+  battlefield A: "Cuombajj Witches"
+  battlefield B: "Llanowar Elves"
+  start turn 3 A
+  turn 3 A: activate "Cuombajj Witches" targeting auto
+  target A: "Llanowar Elves"
+  target B: player A
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert life A 19
+}
+
+# Two creatures tie for the least power: the enchantment's controller
+# picks one of them.
+scenario "whole: Porphyry Nodes destroys one of the least power" {
+  battlefield A: "Porphyry Nodes"
+  battlefield B: "Grizzly Bears", "Bear Cub", "Hill Giant"
+  start turn 2 B
+  turn 3 A: choose "Bear Cub"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Bear Cub"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Ruling: among those tied, one without indestructible must be chosen.
+scenario "whole: Porphyry Nodes passes over an indestructible creature" {
+  battlefield A: "Porphyry Nodes"
+  battlefield B: "Darksteel Myr", "Ornithopter", "Hill Giant"
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B count 2
+}
+
+# CR 603.8: a state trigger.
+scenario "whole: Porphyry Nodes with no creatures is sacrificed" {
+  battlefield A: "Porphyry Nodes"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Porphyry Nodes"
+}
+
+# The opponent chooses, knowing the three cards revealed.
+scenario "whole: Covenant of Minds, declined, mills them and draws five" {
+  battlefield A: 5 "Island"
+  hand A: "Covenant of Minds"
+  library A: "Shock", "Hill Giant", "Serra Angel", 6 "Forest"
+  turn 1 A: cast "Covenant of Minds" targeting player B
+  turn 1 B: decline "Covenant of Minds"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Serra Angel"
+  assert hand A count 5
+}
+
+scenario "whole: Covenant of Minds, accepted, puts them into your hand" {
+  battlefield A: 5 "Island"
+  hand A: "Covenant of Minds"
+  library A: "Shock", "Hill Giant", "Serra Angel", 6 "Forest"
+  turn 1 A: cast "Covenant of Minds" targeting player B
+  turn 1 B: accept "Covenant of Minds"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Serra Angel"
+  assert known B "Serra Angel"
+  assert graveyard A count 1
+}
+
+# The opponent exiles a nonland card and casts it as its controller; the rest
+# are in the caster's hand.
+scenario "whole: Allure of the Unknown, the opponent casts the card they exiled" {
+  battlefield A: 4 "Swamp", "Mountain"
+  hand A: "Allure of the Unknown"
+  library A: "Forest", "Hill Giant", "Shock", "Island", "Serra Angel", "Swamp", 3 "Plains"
+  turn 1 A: cast "Allure of the Unknown"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert hand A count 5
+  assert hand A contains "Hill Giant"
+  assert library A count 3
+}
+
+# A land isn't offered; the default is the first nonland card.
+scenario "whole: Allure of the Unknown, the opponent may leave it exiled" {
+  battlefield A: 4 "Swamp", "Mountain"
+  hand A: "Allure of the Unknown"
+  library A: "Forest", "Hill Giant", "Shock", "Island", "Serra Angel", "Swamp", 3 "Plains"
+  turn 1 A: cast "Allure of the Unknown"
+  illegal turn 1 B: choose "Forest"
+  turn 1 B: decline "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A count 5
+}
+
+# The card the opponent chose is the one that can't be cast; the lands exiled
+# on the way aren't spells.
+scenario "whole: Plargg and Nassari casts the card the opponent left" {
+  battlefield A: "Plargg and Nassari"
+  library A: "Forest", "Hill Giant", 5 "Swamp"
+  library B: "Swamp", "Island", "Serra Angel", 5 "Swamp"
+  start turn 2 B postcombat_main
+  turn 3 upkeep B: choose "Serra Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert exile B contains "Serra Angel"
+  assert exile A contains "Forest"
+  assert exile B contains "Island"
+}
+
+# Monocolored cards of any type; the one the opponent chose is shuffled away,
+# the others are cast.
+scenario "whole: Emergent Ultimatum casts the two the opponent left" {
+  battlefield A: 2 "Swamp", 3 "Forest", 2 "Island"
+  hand A: "Emergent Ultimatum"
+  library A: "Hill Giant", "Serra Angel", "Divination", "Ornithopter", 6 "Forest"
+  turn 1 A: cast "Emergent Ultimatum"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Divination"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+  assert graveyard A contains "Divination"
+  assert exile A contains "Emergent Ultimatum"
+  assert exile A count 1
+}
+
+scenario "whole: Emergent Ultimatum doesn't find a colorless card" {
+  battlefield A: 2 "Swamp", 3 "Forest", 2 "Island"
+  hand A: "Emergent Ultimatum"
+  library A: "Ornithopter", "Hill Giant", 6 "Forest"
+  turn 1 A: cast "Emergent Ultimatum"
+  illegal turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert library A contains "Ornithopter"
+}
+
+scenario "whole: Gollum, guessed right, is removed from combat" {
+  battlefield A: "Gollum, Scheming Guide"
+  library A: "Forest", "Shock", 5 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Gollum, Scheming Guide"
+  turn 3 declare_attackers A: choose land
+  turn 3 declare_attackers B: choose "1"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert hand A count 0
+  assert known B "Forest"
+}
+
+scenario "whole: Gollum, guessed wrong, draws and can't be blocked" {
+  battlefield A: "Gollum, Scheming Guide"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Shock", 5 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Gollum, Scheming Guide"
+  turn 3 declare_attackers A: choose land
+  turn 3 declare_attackers B: choose "2"
+  illegal turn 3 B: block "Gollum, Scheming Guide" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert hand A contains "Forest"
+}
+
+# The number is chosen, the cards aren't.
+scenario "whole: Rites of Initiation pumps for each card discarded" {
+  battlefield A: "Mountain", 2 "Grizzly Bears"
+  hand A: "Rites of Initiation", 3 "Forest"
+  turn 1 A: cast "Rites of Initiation"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A contains 2 "Forest"
+  assert pt all "Grizzly Bears" 4 2
+}
+
+# CR 118.12a: the creature's controller, not the Scorcher's, chooses.
+scenario "unless damage: Dwarven Scorcher's target is spared for 2" {
+  battlefield A: "Dwarven Scorcher"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: activate "Dwarven Scorcher" targeting "Llanowar Elves"
+  turn 1 B: accept "Dwarven Scorcher"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Llanowar Elves"
+  assert graveyard A contains "Dwarven Scorcher"
+}
+
+scenario "unless damage: Dwarven Scorcher, declined, kills the creature" {
+  battlefield A: "Dwarven Scorcher"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: activate "Dwarven Scorcher" targeting "Llanowar Elves"
+  turn 1 B: decline "Dwarven Scorcher"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Llanowar Elves"
+}
+
+# The player chosen gets the mana and chooses its color.
+scenario "whole: Stadium Vendors gives the chosen player two mana" {
+  battlefield A: 4 "Mountain"
+  hand A: "Stadium Vendors"
+  hand B: "Searing Spear"
+  turn 1 A: cast "Stadium Vendors"
+  turn 1 A: choose "player B"
+  turn 1 B: choose red
+  turn 1 B: wait
+  turn 1 B: cast "Searing Spear" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+}

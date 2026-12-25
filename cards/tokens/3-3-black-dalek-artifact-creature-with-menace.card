@@ -1,0 +1,7 @@
+token "3/3 black Dalek artifact creature with menace" {
+  name "Dalek"
+  type Artifact Creature — Dalek
+  pt 3/3
+  color black
+  keywords menace
+}

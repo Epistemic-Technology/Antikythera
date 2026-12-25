@@ -1,0 +1,16 @@
+card "The Kami War // O-Kagachi Made Manifest" {
+  oracle_id 4d23b22b-31a5-4eec-b894-2dd5a7138c5a
+  layout transform
+  cost {1}{W}{U}{B}{R}{G}
+  type Enchantment — Saga
+  triggered chapter 1: exile target nonland permanent an opponent controls
+  triggered chapter 2: return up to 1 another target nonland permanent to hand; then each opponent discards 1 card
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "O-Kagachi Made Manifest" {
+    type Enchantment Creature — Dragon Spirit
+    pt 6/6
+    static this: set color white blue black red green
+    keywords flying, trample
+    triggered whenever this attacks: pick nonland card from your graveyard by defending player; picked to hand; this creature gets +1/+0 count where mana value of that card until end of turn
+  }
+}

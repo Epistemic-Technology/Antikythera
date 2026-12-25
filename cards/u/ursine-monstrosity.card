@@ -1,0 +1,8 @@
+card "Ursine Monstrosity" {
+  oracle_id 647feda9-2876-4430-902f-10dc1f4f99a9
+  cost {2}{G}
+  type Creature — Bear Mutant
+  pt 3/3
+  keywords trample
+  triggered at beginning of your combat: mill 1 card and choose opponent at random; demand this attack chosen player this combat; until end of turn, this creature gains indestructible and gets +1/+1 count each card types in your graveyard
+}

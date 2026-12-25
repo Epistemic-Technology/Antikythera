@@ -1,0 +1,8 @@
+card "Menacing Ogre" {
+  oracle_id 8efcd591-c576-4d25-9670-578c5e3263a1
+  cost {3}{R}{R}
+  type Creature — Ogre
+  pt 3/3
+  keywords trample, haste
+  triggered when this enters: whole numbers ogre
+}

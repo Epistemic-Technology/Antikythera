@@ -137,6 +137,9 @@ impl Effect {
             | Effect::AddManaColorsAmong(..)
             | Effect::DoublePool
             | Effect::AddManaCommander { .. } => F::ADDS_MANA,
+            // A chosen card enters, whatever it is; a card discarded or
+            // exiled may have a replacement of its own.
+            Effect::MovePicked { .. } | Effect::Whole { .. } => F::ASKS | F::ENTERS_UNKNOWN,
             // By what they act on.
             Effect::DamageFrom { source, to, .. } => {
                 F::NAMES_GRANTER.when(*source == g || *to == g)
@@ -362,6 +365,7 @@ impl Effect {
             | Effect::ChooseExiledPlay { .. }
             | Effect::ChooseExiledCard { .. }
             | Effect::ChooseExiledThisWay { .. }
+            | Effect::PickCards(..)
             | Effect::Forage
             | Effect::OneOf(..)
             | Effect::DiscardUnless { .. }

@@ -6347,7 +6347,7 @@ impl GameState {
                 let (p, turn) = (self.active_player, self.turn_number);
                 let objects = &self.objects;
                 self.attack_demands.retain_mut(|d| match d.span {
-                    DemandSpan::ThisTurn => false,
+                    DemandSpan::ThisTurn | DemandSpan::ThisCombat => false,
                     DemandSpan::UntilYourNextTurn => d.by != p,
                     DemandSpan::NextTurn => {
                         if d.started.is_some() {

@@ -1,0 +1,7 @@
+card "Cuombajj Witches" {
+  oracle_id 638eeb16-9e0e-4cc6-b97e-8ff0df81ca58
+  cost {B}{B}
+  type Creature — Human Wizard
+  pt 1/3
+  activated {T}: deal 1 damage to any target and deal 1 damage to any target of an opponent's choice
+}
