@@ -2375,9 +2375,10 @@ the creature connives or explores (CR 701.50, 701.44), each such ability
 once.
 `replace land you control enter: untapped` prints "Lands you control enter
 untapped." (Spelunking, The Wandering Minstrel): a matching permanent
-enters untapped however it would have entered tapped, its own "enters
-tapped" included (its controller orders the replacements so, CR 616.1, an
-engine pick) and one put onto the battlefield tapped (the card's ruling).
+enters untapped, one put onto the battlefield tapped included (the card's
+ruling); with a replacement that taps it, its own "enters tapped" among
+them, its controller orders the two (CR 616.1): untapped unless they
+decline.
 `replace an opponent loses life during your turn: double` prints "If an
 opponent would lose life during your turn, they lose twice that much life
 instead." (CR 119.3: damage to a player included, life paid as a cost

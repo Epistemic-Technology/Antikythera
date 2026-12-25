@@ -1185,6 +1185,34 @@ impl GameState {
         self.eval_count(expr, ctx)
     }
 
+    /// Whether `a` and `b` are the same amount in words, for one X named
+    /// twice in a sentence: the same count, perhaps listed twice on the
+    /// card.
+    pub(super) fn same_num(
+        &self,
+        a: crate::card::Num,
+        b: crate::card::Num,
+        ctx: &EffectCtx,
+    ) -> bool {
+        let (crate::card::Num::Count(i), crate::card::Num::Count(j)) = (a, b) else {
+            return a == b;
+        };
+        i == j
+            || ctx
+                .counts
+                .or_else(|| {
+                    self.objects
+                        .get(ctx.source)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                })
+                .is_some_and(|d| {
+                    let counts = &self.pool.get(d).counts;
+                    let first = counts.get(usize::from(i));
+                    first.is_some() && first == counts.get(usize::from(j))
+                })
+    }
+
     /// Whether `n` is "your devotion to that color" (`DevotionChosen`).
     pub(super) fn is_devotion_chosen(&self, n: crate::card::Num, ctx: &EffectCtx) -> bool {
         let crate::card::Num::Count(i) = n else {
@@ -8483,6 +8511,8 @@ impl GameState {
             }
             sacrifice = None;
         }
+        // Judged before its cost sacrifices it.
+        let treasure = ab.is_mana_ability() && self.is_treasure(sa.source);
         let mut sources = self.ability_sources(controller, sa.source, ab);
         let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), controller);
         if self.target_reduces(ab)
@@ -8708,13 +8738,23 @@ impl GameState {
         }
         // CR 605.3b: a mana ability doesn't use the stack.
         if ab.is_mana_ability() {
-            let before = (self.mana_trigger_sources > 0 && ab.cost.tap).then(|| {
-                (
-                    self.player(controller).mana_pool,
-                    self.restricted_pool.len(),
-                )
-            });
+            let had = self.player(controller).mana_pool;
+            let before = (self.mana_trigger_sources > 0 && ab.cost.tap)
+                .then_some((had, self.restricted_pool.len()));
             self.resolve_top();
+            if treasure {
+                let now = self.player(controller).mana_pool;
+                let mut made: SmallVec<[crate::mana::Mana; 4]> = SmallVec::new();
+                for (c, color) in Color::ALL.into_iter().enumerate() {
+                    for _ in had.colored[c]..now.colored[c] {
+                        made.push(crate::mana::Mana::Colored(color));
+                    }
+                }
+                for _ in had.colorless..now.colorless {
+                    made.push(crate::mana::Mana::Colorless);
+                }
+                self.mark_treasure_mana(controller, &made);
+            }
             // CR 605.4a: mana abilities it triggered by tapping its source
             // for mana resolve right after it.
             if let Some((pool, restricted)) = before {
@@ -9222,7 +9262,13 @@ impl GameState {
         let (sources, set_aside) = match only_from {
             Some(f) => (
                 self.sources_only_from(caster, &f, &sources),
-                Some(std::mem::take(&mut self.player_mut(caster).mana_pool)),
+                Some({
+                    let ps = self.player_mut(caster);
+                    (
+                        std::mem::take(&mut ps.mana_pool),
+                        std::mem::take(&mut ps.treasure_mana),
+                    )
+                }),
             ),
             None => (sources, None),
         };
@@ -9254,12 +9300,14 @@ impl GameState {
         self.mana_spent_before_cast[i] = before;
         self.mana_spent_this_turn[i] =
             before.saturating_add(u16::try_from(spent).unwrap_or(u16::MAX));
-        if let Some(kept) = set_aside {
-            let pool = &mut self.player_mut(caster).mana_pool;
-            for (i, n) in kept.colored.iter().enumerate() {
-                pool.colored[i] += n;
+        if let Some((kept, treasure)) = set_aside {
+            let ps = self.player_mut(caster);
+            for (pool, kept) in [(&mut ps.mana_pool, kept), (&mut ps.treasure_mana, treasure)] {
+                for (i, n) in kept.colored.iter().enumerate() {
+                    pool.colored[i] += n;
+                }
+                pool.colorless += kept.colorless;
             }
-            pool.colorless += kept.colorless;
         }
         if let Some(before) = convokers {
             let tapped: SmallVec<[ObjId; 4]> = before
@@ -16812,6 +16860,9 @@ impl GameState {
         // Whether holding was on, and kept, before the first part.
         let mut held: Option<(bool, bool)> = None;
         for (i, effect) in effects.iter().enumerate() {
+            if !matches!(effect, Effect::LoseLife { .. }) {
+                ctx.drew = None;
+            }
             if held.is_none() && enters_as(i) {
                 held = Some((self.held_enters.is_some(), self.held_keep));
                 if !self.held_keep {

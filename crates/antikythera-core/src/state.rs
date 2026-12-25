@@ -2403,6 +2403,11 @@ pub struct GameState {
     /// "Target creature can't block this creature this turn": (blocker,
     /// attacker) restrictions for this turn (CR 509.1b).
     pub block_bans: Vec<(ObjId, ObjId)>,
+    /// "Target creature can't be blocked by creatures that player controls
+    /// this turn" (The Black Gate): (attacker, player) restrictions for
+    /// this turn, judged by who controls the blocker as blockers are
+    /// declared (CR 509.1b).
+    pub player_block_bans: Vec<(ObjId, PlayerId)>,
     /// Permanents that can't be regenerated this turn (CR 701.15).
     pub no_regen: Vec<ObjId>,
     /// Creatures that assign no combat damage this turn (CR 510.1a).

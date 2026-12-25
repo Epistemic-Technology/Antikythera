@@ -737,6 +737,14 @@ impl GameState {
         if !self.block_bans.is_empty() && self.block_bans.contains(&(blocker, attacker)) {
             return false;
         }
+        // "can't be blocked by creatures that player controls this turn".
+        if !self.player_block_bans.is_empty()
+            && self
+                .player_block_bans
+                .contains(&(attacker, self.objects[blocker].controller))
+        {
+            return false;
+        }
         // "Creatures with flying can't ... block creatures you control."
         if self.block_banned(blocker, attacker) {
             return false;

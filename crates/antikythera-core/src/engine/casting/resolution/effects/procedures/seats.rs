@@ -116,8 +116,11 @@ impl GameState {
                     Target::Object(id) => self.characteristics(id).map_or(0, |c| {
                         if c.is_creature() {
                             u32::try_from(c.toughness().max(0)).unwrap_or(0)
-                        } else {
+                        } else if c.types.contains(crate::card::CardType::Planeswalker) {
                             self.objects[id].counters(crate::card::CounterKind::Loyalty)
+                        } else {
+                            // A battle: no cap names it.
+                            u32::MAX
                         }
                     }),
                 };
@@ -248,20 +251,10 @@ impl GameState {
                     let k = self.choose_mid(me, DecisionKind::ChooseOption { def }, options);
                     most[k]
                 };
-                // With two players, what the chosen one controls is all
-                // that could block the other's creature.
-                if let Some(id) = it.filter(|id| {
-                    self.objects
-                        .get(*id)
-                        .is_some_and(|o| o.controller != chosen)
-                }) {
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::AddKeywords(KeywordSet::of([
-                            Keyword::Unblockable
-                        ]))],
-                    );
+                // Whoever controls the creature now: either may change
+                // hands before blockers are declared.
+                if let Some(id) = it {
+                    self.player_block_bans.push((id, chosen));
                 }
             }
             _ => unreachable!("not one of these: {what:?}"),

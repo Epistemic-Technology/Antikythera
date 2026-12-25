@@ -1,0 +1,88 @@
+# "If mana from a Treasure was spent to cast it" (CR 106.3, 601.2h): however
+# the Treasure's mana was made, by an ability granted to it that adds two or
+# by one activated before the cast, and only as much as was spent.
+
+scenario "Alchemist's Talent: Hill Giant paid with two Treasures making two each" {
+  battlefield A: "Alchemist's Talent", 7 "Mountain", 2 "Treasure"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Alchemist's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Alchemist's Talent"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert life B 16
+}
+
+scenario "Goldspan Dragon and Smaug: Hill Giant paid with two Treasures making two each" {
+  battlefield A: "Goldspan Dragon", "Smaug, Wicked Worm", 2 "Treasure"
+  hand A: "Hill Giant"
+  library A: 3 "Island"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert life A 19
+  assert hand A contains "Island"
+}
+
+# Two of the eight mana are from Plains, six from the three Treasures.
+scenario "Marut and Goldspan Dragon: each mana from a Treasure is counted" {
+  battlefield A: "Goldspan Dragon", 2 "Plains", 3 "Treasure"
+  hand A: "Marut"
+  turn 1 A: cast "Marut"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Marut"
+  assert battlefield A contains 6 "Treasure"
+}
+
+# The two Treasures can make four mana; three are spent.
+scenario "Kalain and Goldspan Dragon: only the mana spent is counted" {
+  battlefield A: "Goldspan Dragon", "Kalain, Reclusive Painter", 2 "Treasure"
+  hand A: "Gray Ogre"
+  turn 1 A: cast "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert counters "Gray Ogre" +1/+1 3
+}
+
+scenario "Smaug, Wicked Worm: a Treasure activated before the cast counts" {
+  battlefield A: "Goldspan Dragon", "Smaug, Wicked Worm", "Treasure"
+  hand A: "Raging Goblin"
+  library A: 3 "Island"
+  turn 1 A: activate "Treasure"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert life A 19
+}
+
+# The Treasure's two mana paid for the first two spells; the third is paid by
+# the Mountain.
+scenario "Smaug, Wicked Worm: a Treasure's mana is spent only once" {
+  battlefield A: "Goldspan Dragon", "Smaug, Wicked Worm", "Treasure", "Mountain"
+  hand A: 3 "Raging Goblin"
+  library A: 5 "Island"
+  turn 1 A: activate "Treasure"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Raging Goblin"
+  assert life A 18
+}
+
+# CR 500.4: the Treasure's mana is lost as the step ends.
+scenario "Smaug, Wicked Worm: a Treasure's mana lost with the step marks nothing later" {
+  battlefield A: "Goldspan Dragon", "Smaug, Wicked Worm", "Treasure", "Mountain"
+  hand A: "Raging Goblin"
+  library A: 5 "Island"
+  turn 1 upkeep A: activate "Treasure"
+  turn 1 upkeep A: choose red
+  turn 1 precombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert life A 20
+}

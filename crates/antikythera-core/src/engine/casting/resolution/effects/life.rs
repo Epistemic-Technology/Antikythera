@@ -50,7 +50,10 @@ impl GameState {
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t {
                 self.set_acting(Some(p));
-                let n = self.eval_num(amount, ctx);
+                let n = match ctx.drew {
+                    Some((q, drew, n)) if q == p && self.same_num(amount, drew, ctx) => n,
+                    _ => self.eval_num(amount, ctx),
+                };
                 lost = lost.saturating_add(n);
                 self.lose_life(p, n);
             }

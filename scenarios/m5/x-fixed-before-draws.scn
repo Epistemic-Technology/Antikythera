@@ -1,0 +1,31 @@
+# "Draws X cards and loses X life": X is determined once, as the effect is
+# applied (CR 608.2h), whatever the draws themselves change.
+
+# Three cards in the graveyard; the first draw is replaced by dredging the
+# Imp, which mills five.
+scenario "Eldritch Pact: X stays what it was when a draw is dredged" {
+  battlefield A: 7 "Swamp"
+  graveyard A: "Stinkweed Imp", 2 "Forest"
+  library A: 12 "Island"
+  hand A: "Eldritch Pact"
+  turn 1 A: cast "Eldritch Pact" targeting player A
+  turn 1 A: choose "Stinkweed Imp"
+  run_to turn 1 begin_combat
+  assert hand A contains "Stinkweed Imp"
+  assert hand A count 3
+  assert life A 17
+}
+
+# The first of two draws makes a Bear, a third creature.
+scenario "Minions' Murmurs: a creature made in place of a draw doesn't raise the life lost" {
+  battlefield A: "Words of Wilding", 5 "Swamp", 2 "Hill Giant"
+  library A: 5 "Island"
+  hand A: "Minions' Murmurs"
+  turn 1 A: activate "Words of Wilding"
+  turn 1 A: wait
+  turn 1 A: cast "Minions' Murmurs"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Bear"
+  assert hand A count 1
+  assert life A 18
+}
