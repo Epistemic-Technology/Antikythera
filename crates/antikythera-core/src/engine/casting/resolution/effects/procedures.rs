@@ -4,8 +4,8 @@
 mod payments;
 
 use crate::card::{
-    CardType, ChoiceKind, CounterKind, Modification, ObjFilter, Procedure, PtValue, Recipient,
-    Subtype, Supertype, ThisWay, TypeSet,
+    CardType, ChoiceKind, CounterKind, Modification, Procedure, PtValue, Recipient, Subtype,
+    Supertype, ThisWay, TypeSet,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
@@ -1225,13 +1225,14 @@ impl GameState {
             }
             P::ExileFlashbackCards => {
                 let Some(p) = them else { return };
-                let mut f = ObjFilter::default();
-                f.status.has_flashback = true;
-                for c in self.player(p).graveyard.clone() {
-                    if self.status_ok(&f, c) {
-                        self.move_object(c, Zone::Exile, false);
-                    }
-                }
+                let cards = self
+                    .player(p)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|c| self.has_flashback_now(*c))
+                    .collect();
+                self.move_all(cards, Zone::Exile);
             }
             P::TopGraveyardCreatureToLibrary => {
                 if let Some(c) = them.and_then(|p| self.player(p).graveyard.last().copied())
