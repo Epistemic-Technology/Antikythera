@@ -1,0 +1,74 @@
+# CR 701.63a: the permanent's controller creates an N/N Spirit "unless they
+# put N +1/+1 counters on that permanent". Warden of the Grove's ruling: "If
+# you can't put +1/+1 counters on the creature for any reason as an endure
+# ability resolves (for example, if the creature is no longer on the
+# battlefield), you'll just create a Spirit token."
+
+scenario "Warden of the Grove: the creature gone, a Spirit is made" {
+  battlefield A: "Warden of the Grove" with 3 +1/+1, 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Warden of the Grove"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Spirit"
+  assert pt "Spirit" 3 3
+  assert is "Spirit" white
+}
+
+scenario "Warden of the Grove: a creature exiled and returned is another one" {
+  # CR 400.7: the first ability finds no creature and makes a Spirit; the
+  # second is for the creature that came back.
+  battlefield A: "Warden of the Grove" with 3 +1/+1, 2 "Forest", "Plains"
+  hand A: "Grizzly Bears", "Cloudshift"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears" in response to trigger "Warden of the Grove"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "Warden of the Grove: endure 0 makes nothing, the creature gone or not" {
+  # CR 701.63b.
+  battlefield A: "Warden of the Grove", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Warden of the Grove"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "Warden of the Grove: under Solemnity a Spirit is made" {
+  battlefield A: "Warden of the Grove" with 2 +1/+1, 2 "Forest", "Solemnity"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert battlefield A contains 1 "Spirit"
+  assert pt "Spirit" 2 2
+}
+
+scenario "Dusyut Earthcarver: under Solemnity a Spirit is made" {
+  battlefield A: 6 "Forest", "Solemnity"
+  hand A: "Dusyut Earthcarver"
+  turn 1 A: cast "Dusyut Earthcarver"
+  run_to turn 1 postcombat_main
+  assert counters "Dusyut Earthcarver" +1/+1 0
+  assert battlefield A contains 1 "Spirit"
+  assert pt "Spirit" 3 3
+}
+
+scenario "Sinkhole Surveyor: enchanted with Blossombind, it makes a Spirit" {
+  # "can't have counters put on it"
+  battlefield A: "Sinkhole Surveyor", "Blossombind" on "Sinkhole Surveyor"
+  turn 1 A: attack "Sinkhole Surveyor"
+  run_to turn 1 postcombat_main
+  assert counters "Sinkhole Surveyor" +1/+1 0
+  assert battlefield A contains 1 "Spirit"
+  assert life A 19
+}
