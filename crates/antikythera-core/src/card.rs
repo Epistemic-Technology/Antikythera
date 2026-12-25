@@ -2791,6 +2791,9 @@ pub struct StatusQuals {
     /// 605.1a): judged as `has_activated`.
     #[serde(default)]
     pub has_mana_ability: bool,
+    /// "artifacts without mana abilities" (Midnight Arsonist).
+    #[serde(default)]
+    pub no_mana_ability: bool,
     /// "a land with an activated ability that isn't a mana ability"
     /// (Ravager Wurm, CR 602.1, 605.1a): judged as `has_activated`.
     #[serde(default)]
@@ -3053,6 +3056,7 @@ impl StatusQuals {
             || self.has_tap_activated
             || self.controller_graveyard > 0
             || self.has_mana_ability
+            || self.no_mana_ability
             || self.has_nonmana_activated
             || self.enchanted_or_equipped
             || self.phyrexian_cost
@@ -11120,6 +11124,17 @@ pub enum WholeAct {
     KeepSeven,
     /// "Each player loses all unspent mana." (CR 106.4).
     LoseMana,
+    /// "This turn, creatures can't attack (`block`: block) unless their
+    /// controller pays {X} for each attacking (blocking) creature they
+    /// control." (War Tax, War Cadence; CR 508.1d, 509.1d).
+    TurnTax { block: bool },
+    /// "They tap all lands with mana abilities they control and lose all
+    /// unspent mana." (Power Sink; CR 106.4).
+    TapManaLands,
+    /// "That player may pay any amount of mana. This Aura deals 2 damage
+    /// to that player. Prevent X of that damage, where X is the amount of
+    /// mana that player paid this way." (Power Leak, Errant Minion).
+    PayToPrevent,
     /// Master of the Wild Hunt's Wolves and the target dealing damage to
     /// each other.
     PackDamage,
@@ -12129,6 +12144,13 @@ pub enum PlayerStaticKind {
         /// determined.
         #[serde(default)]
         per: Option<Num>,
+        /// "Abilities your opponents activate that target a Merfolk you
+        /// control cost {2} more to activate." (Kopala, Warden of Waves):
+        /// only an ability with a target matching this pooled filter,
+        /// judged for the static's source (`enchanted`: "that target
+        /// enchanted creature", Strong Back).
+        #[serde(default)]
+        target: Option<u16>,
     },
     /// "You may pay {0} rather than pay the equip cost of the first equip
     /// ability you activate each turn" (CR 118.9; `your_turns`: "during
@@ -12457,6 +12479,8 @@ pub enum AbilityClass {
     Equip,
     /// "Loyalty abilities" (CR 606.3).
     Loyalty,
+    /// "Cycling abilities you activate" (CR 702.29a).
+    Cycling,
 }
 
 impl AbilityClass {
@@ -12468,6 +12492,7 @@ impl AbilityClass {
             AbilityClass::Keyword(k) => ab.keyword == Some(k),
             AbilityClass::Equip => ab.is_equip(),
             AbilityClass::Loyalty => ab.is_loyalty(),
+            AbilityClass::Cycling => ab.cycling,
         }
     }
 }
@@ -13711,6 +13736,17 @@ pub enum Replacement {
     /// Sphere; CR 106.12, 614.1a): a permanent tapped for two or more
     /// mana (`Replaces::TappedForMana` with `two_or_more`) makes one {C}.
     ProducesColorless,
+    /// "it produces {B} instead of any other type" (Infernal Darkness;
+    /// CR 106.12, 614.1a), after `Replaces::TappedForMana`: each mana the
+    /// permanent makes is of a kind in `kinds` (a bit per color in
+    /// `Color` order, then colorless), its controller's choice of several
+    /// ("of a color of your choice"). With `one`, "instead of any other
+    /// type and amount": one mana.
+    Produces { kinds: u8, one: bool },
+    /// "If tapped for mana, Plains produce {R}, Islands produce {G}, ...
+    /// instead of any other type." (Naked Singularity): the color a land
+    /// of each basic type makes, both in `Color` order.
+    ProducesByType([Option<crate::mana::Color>; 5]),
 }
 
 /// A replacement or prevention effect (CR 614, 615), either a static
@@ -15668,7 +15704,10 @@ impl SpendWays {
     /// The alternatives an activated ability's kind gives.
     pub const ABILITY_KINDS: u32 = Self::POWER_UP | Self::EQUIP | Self::CLASS_LEVEL;
     /// The alternatives a cost's symbols give.
-    pub const COSTS: u32 = Self::COST_C | Self::COST_X;
+    pub const COSTS: u32 = Self::COST_C | Self::COST_X | Self::FREERUNNING;
+    /// "a spell that has freerunning" (Brotherhood Headquarters; CR
+    /// 702.173a).
+    pub const FREERUNNING: u32 = 1 << 19;
 
     pub const fn has(self, bit: u32) -> bool {
         self.0 & bit != 0
@@ -18495,6 +18534,9 @@ pub struct CardPool {
     /// `CardDef::equipment_discount`, any targeted ability of an
     /// Equipment's).
     pub equip_discounts: bool,
+    /// Some card's static changes activated abilities' costs by their
+    /// targets (`PlayerStaticKind::ActivationCost::target`).
+    pub activation_target_costs: bool,
     /// Whether some card gives cards in a hand or graveyard a way to be
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
@@ -18709,6 +18751,7 @@ impl CardPool {
             granter_abilities: false,
             history: 0,
             equip_discounts: false,
+            activation_target_costs: false,
             card_grants: false,
             object_firsts: false,
             search_bans: false,

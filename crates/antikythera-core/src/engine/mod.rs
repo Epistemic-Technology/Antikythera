@@ -863,6 +863,8 @@ impl GameState {
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
             attack_you_taxes: Vec::new(),
+            turn_combat_taxes: Vec::new(),
+            turn_mana_shifts: Vec::new(),
             combat_choosers: Vec::new(),
             search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
@@ -2434,7 +2436,7 @@ impl GameState {
                     }
                     // An ability whose cost depends on its first target
                     // ("costs {1} less if it targets ...").
-                    if next_target == 0
+                    if (next_target == 0 || self.target_costs_in_play())
                         && is_ability
                         && let Some(sa) = self.objects[spell].ability
                         && let crate::card::AbilityDef::Activated(ab) =
@@ -5575,6 +5577,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one line per state that ends with the turn
     fn finish_cleanup(&mut self) {
         self.combat_durations = 0;
         // Only permanents are dealt damage (CR 120.3), and a permanent
@@ -5654,6 +5657,15 @@ impl GameState {
         // "Until end of turn, whenever a player taps an Island for mana"
         // (High Tide) ended with them.
         self.mana_trigger_sources -= std::mem::take(&mut self.eot_mana_triggers);
+        // "Until end of turn, if you tap a land you control for mana, it
+        // produces {U} instead of any other type." (Deep Water).
+        if !self.turn_mana_shifts.is_empty() {
+            self.turn_mana_shifts.clear();
+            self.cbump();
+        }
+        // "This turn, creatures can't attack unless their controller pays
+        // {X} for each attacking creature they control." (War Tax).
+        self.turn_combat_taxes.clear();
         if !self.spell_grants.is_empty() {
             self.spell_grants.clear();
         }

@@ -1,0 +1,7 @@
+card "Errant Minion" {
+  oracle_id 80459049-bd89-4736-82f8-03c603644033
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of enchanted controller's upkeep: whole pay to prevent by that player
+}

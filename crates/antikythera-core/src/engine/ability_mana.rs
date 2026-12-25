@@ -505,6 +505,10 @@ impl GameState {
                             what,
                             two_or_more: false,
                         } = &r.replaces
+                            && matches!(
+                                r.replacement,
+                                crate::card::Replacement::Double | crate::card::Replacement::Triple
+                            )
                             && what.matches(
                                 tapped,
                                 t.controller,
@@ -579,6 +583,186 @@ impl GameState {
                     })
                 })
         })
+    }
+
+    /// What the mana replacements in force make `tapped` produce instead
+    /// of any other type (`Replacement::Produces`; CR 106.12, 614.1a): the
+    /// kinds its controller may choose from, and whether it is one mana
+    /// ("and amount"). Each replacement applies once in an order they
+    /// choose (CR 616.1), so any may be the last. `None` without any. Only
+    /// while something has a mana trigger or replacement
+    /// (`mana_trigger_sources`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mana_shift(&self, tapped: ObjId) -> Option<(Kinds, bool)> {
+        use crate::card::{Replacement, Replaces, Subtype};
+        let (t, tc) = (self.objects.get(tapped)?, self.characteristics(tapped)?);
+        let mut kinds: Kinds = 0;
+        let mut one = false;
+        let mut apply =
+            |what: &crate::card::ObjFilter, by: Replacement, src: Option<ObjId>, p: PlayerId| {
+                let made = match by {
+                    Replacement::Produces { kinds, .. } => kinds,
+                    Replacement::ProducesByType(to) => Color::ALL
+                        .into_iter()
+                        .zip(to)
+                        .filter(|(c, _)| tc.has_subtype(Subtype::basic(*c)))
+                        .filter_map(|(_, m)| m)
+                        .fold(0, |k, c| k | (1 << (c as u8))),
+                    _ => 0,
+                };
+                if made != 0
+                    && what.matches(tapped, t.controller, &tc, src, Some(p))
+                    && self.status_ok(what, tapped)
+                {
+                    kinds |= made;
+                    one |= matches!(by, Replacement::Produces { one: true, .. });
+                }
+            };
+        for src in &self.battlefield {
+            let o = &self.objects[*src];
+            if !self.flags_of(o).has_mana_trigger() {
+                continue;
+            }
+            let Some(c) = self.characteristics(*src) else {
+                continue;
+            };
+            for a in &c.abilities {
+                if let AbilityDef::Replacement(r) = self.pool.ability(*a)
+                    && let Replaces::TappedForMana {
+                        what,
+                        two_or_more: false,
+                    } = &r.replaces
+                {
+                    apply(what, r.replacement, Some(*src), o.controller);
+                }
+            }
+        }
+        for (p, what, by) in &self.turn_mana_shifts {
+            apply(what, *by, None, *p);
+        }
+        (kinds != 0).then_some((kinds, one))
+    }
+
+    /// The kinds in `kinds` as mana, all five colors as "any".
+    pub(super) fn shifted_manas(kinds: Kinds) -> SmallVec<[Mana; 2]> {
+        let mut out = SmallVec::new();
+        if kinds & ANY_COLOR == ANY_COLOR {
+            out.push(Mana::Any);
+        } else {
+            out.extend(
+                Color::ALL
+                    .into_iter()
+                    .filter(|c| kinds & (1 << (*c as u8)) != 0)
+                    .map(Mana::Colored),
+            );
+        }
+        if kinds & COLORLESS != 0 {
+            out.push(Mana::Colorless);
+        }
+        out
+    }
+
+    /// The plain sources `list` as the mana replacements in force have them
+    /// (`mana_shift`): each entry of a permanent one applies to makes the
+    /// kinds it gives instead.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn shift_sources(&self, list: &mut Sources) {
+        let mut out = Sources::new();
+        let mut done: SmallVec<[ObjId; 8]> = SmallVec::new();
+        let mut any = false;
+        for (id, m) in list.iter() {
+            if done.contains(id) {
+                continue;
+            }
+            if let Some((kinds, _)) = self.mana_shift(*id) {
+                any = true;
+                done.push(*id);
+                out.extend(Self::shifted_manas(kinds).into_iter().map(|m| (*id, m)));
+            } else {
+                out.push((*id, *m));
+            }
+        }
+        if any {
+            *list = out;
+        }
+    }
+
+    /// The mana `tapped` just made (`tapped_produced`, already in `p`'s
+    /// pool) changed as the mana replacements in force have it
+    /// (`mana_shift`), `p` choosing among several kinds. Mana that is
+    /// already so (a payment's plan chose it) stays.
+    fn shift_produced(&mut self, p: PlayerId, tapped: ObjId, restricted_base: usize) {
+        let Some((kinds, one)) = self.mana_shift(tapped) else {
+            return;
+        };
+        let made = self.tapped_produced;
+        let total = made.total();
+        let fits = (0..5).all(|c| made.colored[c] == 0 || kinds & (1 << c) != 0)
+            && (made.colorless == 0 || kinds & COLORLESS != 0);
+        // Of a choice of kinds, payment chose already if all are one kind.
+        let chosen =
+            (0..5).filter(|c| made.colored[*c] > 0).count() + usize::from(made.colorless > 0) == 1;
+        if total == 0 || (fits && chosen && (!one || total == 1)) {
+            return;
+        }
+        let mut choices: SmallVec<[Mana; 5]> = SmallVec::new();
+        for c in Color::ALL {
+            if kinds & (1 << (c as u8)) != 0 {
+                choices.push(Mana::Colored(c));
+            }
+        }
+        let to = match choices.as_slice() {
+            [] => Mana::Colorless,
+            [m] => *m,
+            _ => {
+                let options = choices
+                    .iter()
+                    .filter_map(|m| match m {
+                        Mana::Colored(c) => Some(crate::decision::Choice::Color(*c)),
+                        _ => None,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, crate::decision::DecisionKind::ChooseColor, options);
+                choices[k.min(choices.len() - 1)]
+            }
+        };
+        let base = restricted_base.min(self.restricted_pool.len());
+        let mut plain = made;
+        for r in &self.restricted_pool[base..] {
+            match r.mana {
+                Mana::Colored(c) => {
+                    let i = c as usize;
+                    plain.colored[i] = plain.colored[i].saturating_sub(1);
+                }
+                _ => plain.colorless = plain.colorless.saturating_sub(1),
+            }
+        }
+        let restricted = self.restricted_pool.len() - base;
+        if one && restricted > 0 {
+            self.restricted_pool.truncate(base + 1);
+        }
+        for r in &mut self.restricted_pool[base..] {
+            r.mana = to;
+        }
+        let mut now = plain.total();
+        if one {
+            now = u32::from(restricted == 0);
+        }
+        let pool = &mut self.player_mut(p).mana_pool;
+        for c in 0..5 {
+            pool.colored[c] = pool.colored[c].saturating_sub(plain.colored[c]);
+        }
+        pool.colorless = pool.colorless.saturating_sub(plain.colorless);
+        for _ in 0..now {
+            pool.add(to);
+        }
+        let mut produced = ManaPool::default();
+        for _ in 0..(if one { 1 } else { total }) {
+            produced.add(to);
+        }
+        self.tapped_produced = produced;
     }
 
     /// Whether tapping `tapped` for mana triggers a mana ability or has
@@ -750,6 +934,7 @@ impl GameState {
         if self.tapped_produced.total() >= 2 && self.mana_damped(tapped) {
             self.damp_produced(p, restricted_base);
         }
+        self.shift_produced(p, tapped, restricted_base);
         let (triggers, times) = self.mana_boosts(tapped);
         let made = self.tapped_produced;
         for _ in 1..times {
@@ -986,6 +1171,13 @@ impl GameState {
                 _ => {}
             }
         }
+        // CR 106.7: replacement effects count.
+        if kinds != 0
+            && self.mana_trigger_sources > 0
+            && let Some((shifted, _)) = self.mana_shift(id)
+        {
+            return shifted;
+        }
         kinds
     }
 
@@ -1202,6 +1394,21 @@ impl GameState {
         if cost.tap && out.len() >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
             out = smallvec::smallvec![COLORLESS];
             tie = Tie::Free;
+        }
+        // "it produces {B} instead of any other type" (Infernal Darkness).
+        if cost.tap
+            && self.mana_trigger_sources > 0
+            && let Some((kinds, one)) = self.mana_shift(id)
+        {
+            if one {
+                out.truncate(1);
+            }
+            out.fill(kinds);
+            tie = if kinds.is_power_of_two() || out.len() < 2 {
+                Tie::Free
+            } else {
+                Tie::Same
+            };
         }
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.

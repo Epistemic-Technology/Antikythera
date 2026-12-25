@@ -1,0 +1,7 @@
+card "Jade Leech" {
+  oracle_id 495e08a8-e654-4a0b-a25f-1e344ae2a0fa
+  cost {2}{G}{G}
+  type Creature — Leech
+  pt 5/5
+  spells green you cast cost {G} more
+}
