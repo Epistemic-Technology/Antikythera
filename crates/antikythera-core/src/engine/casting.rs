@@ -9021,7 +9021,7 @@ impl GameState {
         if !leaving.is_empty() {
             sources = self.without_leaving(&sources, &leaving);
         }
-        if self.objects[spell].alt == AltCast::WebSlinging
+        if self.cast_web_slinging(spell)
             && let Some(c) = sacrifice
         {
             self.tap_returned_for_mana(caster, c, &req, &mut sources);
