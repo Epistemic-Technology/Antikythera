@@ -3508,7 +3508,7 @@ impl Fmt {
                 Some(w) => {
                     let v = match w {
                         Recipient::You => "draw",
-                        Recipient::YouAndTarget(_) => "each draw",
+                        Recipient::YouAndTarget(_) | Recipient::YouAndThatPlayer => "each draw",
                         _ => "draws",
                     };
                     format!(
@@ -15442,7 +15442,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
             };
             if rep.then.is_empty() {
-                let _ = writeln!(out, "{indent}{head}");
+                // `replace card put into your graveyard: exile that card`
+                // (Forbidden Crypt).
+                let card = if rep.wording == crate::ast::ThenWording::Card {
+                    " that card"
+                } else {
+                    ""
+                };
+                let _ = writeln!(out, "{indent}{head}{card}");
             } else {
                 let head = match rep.wording {
                     crate::ast::ThenWording::Sentence
