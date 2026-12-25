@@ -1,0 +1,8 @@
+card "Molten Lavamancer" {
+  oracle_id 5fc60833-6e03-4bfa-833f-7d51c696db93
+  cost {2}{R}
+  type Creature — Elemental Warlock Villain
+  pt 2/3
+  keywords prowess
+  triggered once each turn whenever a source you control deals noncombat damage to an opponent if your turn: you create 1 "1/1 red Elemental creature"
+}

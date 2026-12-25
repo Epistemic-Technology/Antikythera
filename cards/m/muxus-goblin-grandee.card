@@ -1,0 +1,9 @@
+card "Muxus, Goblin Grandee" {
+  oracle_id 07c82cde-f00d-4454-9df4-9286e344c9bb
+  cost {4}{R}{R}
+  type Legendary Creature — Goblin Noble
+  pt 4/4
+  short_name "Muxus"
+  triggered when this enters: dig 6 reveal take all Goblin creature with mana value 5 or less card onto battlefield rest bottom random among
+  triggered whenever this attacks: this gets +1/+1 count each other Goblin you control until end of turn
+}

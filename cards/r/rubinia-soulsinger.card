@@ -1,0 +1,8 @@
+card "Rubinia Soulsinger" {
+  oracle_id bd3eeaba-964b-49ea-bb11-5875a78b8a4c
+  cost {2}{G}{W}{U}
+  type Legendary Creature — Faerie
+  pt 2/3
+  keywords may choose not to untap
+  activated {T}: gain control of target creature for as long as you control this and this remains tapped
+}

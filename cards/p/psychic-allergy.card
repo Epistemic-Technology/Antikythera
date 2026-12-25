@@ -1,0 +1,8 @@
+card "Psychic Allergy" {
+  oracle_id 58e0cc31-7f7c-4cea-9453-d377a039da36
+  cost {3}{U}{U}
+  type Enchantment
+  as this enters choose color
+  triggered at beginning of each opponent's upkeep: deal count where nontoken permanent they control of chosen color damage to that player
+  triggered at beginning of your upkeep: destroy this unless you sacrifice 2 Island chosen
+}

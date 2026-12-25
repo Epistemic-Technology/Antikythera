@@ -1,0 +1,6 @@
+card "Obelisk of Undoing" {
+  oracle_id 299ea6dd-79eb-4c25-a05d-ff6fcad663cf
+  cost {1}
+  type Artifact
+  activated {6}, {T}: return target permanent you own you control to hand
+}

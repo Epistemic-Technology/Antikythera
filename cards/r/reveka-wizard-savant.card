@@ -1,0 +1,8 @@
+card "Reveka, Wizard Savant" {
+  oracle_id 7085d5c6-da96-465e-90cf-8469fcacb474
+  cost {2}{U}{U}
+  type Legendary Creature — Dwarf Wizard
+  pt 0/1
+  short_name "Reveka"
+  activated {T}: this deals 2 damage to any target; this doesn't untap next untap step
+}

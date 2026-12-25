@@ -1,0 +1,6 @@
+card "Nature's Revolt" {
+  oracle_id 0df0503b-25e7-499b-a703-a867f2da790c
+  cost {3}{G}{G}
+  type Enchantment
+  static all land: base 2/2, add type creature
+}

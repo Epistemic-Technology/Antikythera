@@ -1,0 +1,9 @@
+card "Archon of Valor's Reach" {
+  oracle_id baff00b8-b109-4e31-942b-38aeb1e45ab2
+  cost {4}{G}{W}
+  type Creature — Archon
+  pt 5/6
+  keywords flying, vigilance, trample
+  as this enters choose card type artifact or enchantment or instant or sorcery or planeswalker
+  players can't cast of chosen type spell
+}

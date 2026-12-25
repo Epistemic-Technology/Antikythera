@@ -1,0 +1,7 @@
+card "Doorman" {
+  oracle_id 01ea2130-e212-4532-b68b-2f940d53ef6e
+  cost {1}{G}
+  type Legendary Creature — Mutant Hero
+  pt 2/3
+  activated {T}: until end of turn, target creature gains ability { can't be blocked by creature with power 2 or less or Wall }
+}

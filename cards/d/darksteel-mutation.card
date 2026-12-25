@@ -1,0 +1,7 @@
+card "Darksteel Mutation" {
+  oracle_id 05a4f8ff-49da-42af-add5-6248c4b0644b
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: set subtype Insect, set type artifact creature, base 0/1, has indestructible, loses all abilities
+}

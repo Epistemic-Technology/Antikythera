@@ -1,0 +1,7 @@
+card "Once Upon a Time" {
+  oracle_id d00ade82-caab-43c6-9756-6e9e6edfc519
+  cost {1}{G}
+  type Instant
+  alternative cost if first spell this game
+  spell: dig 5 take creature or land card may revealing rest bottom random
+}

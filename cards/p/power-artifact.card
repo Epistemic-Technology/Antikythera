@@ -1,0 +1,7 @@
+card "Power Artifact" {
+  oracle_id 9a8c8d52-1701-4ae0-9d2d-cce4e476673b
+  cost {U}{U}
+  type Enchantment — Aura
+  enchant artifact
+  activated abilities of enchanted artifact cost {2} less min one
+}

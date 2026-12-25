@@ -1,0 +1,10 @@
+card "Contaminant Grafter" {
+  oracle_id ba922414-878f-4261-9bce-500c5c9e9506
+  cost {4}{G}
+  type Creature — Phyrexian Druid
+  pt 5/5
+  keywords trample
+  toxic 1
+  triggered whenever one or more creature you control deal combat damage to a player: proliferate
+  label "Corrupted" triggered at beginning of your end step if opponent poison 3 or more: draw 1 card, then you may put land card from hand onto battlefield
+}

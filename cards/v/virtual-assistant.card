@@ -1,0 +1,8 @@
+card "Virtual Assistant" {
+  oracle_id 69db9cb8-9152-4d1b-9ac9-16aac42c0908
+  cost {1}{U}
+  type Artifact Creature — Illusion Advisor
+  pt 3/3
+  keywords defender
+  triggered whenever you cast a spell if that spell teamwork: create 1 "1/1 colorless Robot Hero artifact creature with flying"
+}

@@ -1,0 +1,8 @@
+card "Wormfang Behemoth" {
+  oracle_id 77a000de-76d9-44f8-9789-875aa9f576e7
+  cost {3}{U}{U}
+  type Creature — Nightmare Fish Beast
+  pt 5/5
+  triggered when this enters: exile hand
+  triggered when this leaves the battlefield: return exiled cards to hand
+}

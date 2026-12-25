@@ -1,0 +1,6 @@
+card "Living Lands" {
+  oracle_id 8f0179fe-6d7d-49cc-ab06-d3b402c6fc8d
+  cost {3}{G}
+  type Enchantment
+  static Forest: base 1/1, add type creature
+}

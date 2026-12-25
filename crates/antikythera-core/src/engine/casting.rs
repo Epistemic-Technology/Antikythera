@@ -12342,12 +12342,13 @@ impl GameState {
                         .map(|(q, _)| Target::Player(*q)),
                 );
             }
-            Recipient::Accepted => {
+            Recipient::Accepted | Recipient::AcceptedOpponents => {
+                let all = r == Recipient::Accepted;
                 if let Some(l) = &self.this_way {
                     out.extend(
                         l.asked
                             .iter()
-                            .filter(|p| !l.declined.contains(p))
+                            .filter(|p| !l.declined.contains(p) && (all || **p != ctx.controller))
                             .map(|p| Target::Player(*p)),
                     );
                 }
@@ -14291,6 +14292,9 @@ impl GameState {
                 Duration::WhileControlled(ctx.source, ctx.controller)
             }
             crate::card::Lasting::SourceTapped => Duration::WhileTapped(ctx.source),
+            crate::card::Lasting::SourceTappedControlled => {
+                Duration::WhileTappedControlled(ctx.source, ctx.controller)
+            }
             crate::card::Lasting::UntilCastFromExile => {
                 Duration::WhileInExile(self.source_in_exile(ctx).unwrap_or_default())
             }
@@ -14462,6 +14466,13 @@ impl GameState {
             // CR 611.2b: untapped already, the duration has ended.
             crate::card::Lasting::SourceTapped
                 if !source_ok() || !self.objects[ctx.source].tapped =>
+            {
+                return;
+            }
+            crate::card::Lasting::SourceTappedControlled
+                if !source_ok()
+                    || !self.objects[ctx.source].tapped
+                    || self.objects[ctx.source].controller != ctx.controller =>
             {
                 return;
             }

@@ -1,0 +1,6 @@
+card "Chariot of the Sun" {
+  oracle_id b0af249d-9255-42f5-bafc-ac61ee281930
+  cost {3}
+  type Artifact
+  activated {2}, {T}: until end of turn, target creature you control gains flying and has base toughness 1
+}

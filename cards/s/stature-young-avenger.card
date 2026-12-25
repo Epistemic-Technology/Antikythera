@@ -1,0 +1,9 @@
+card "Stature, Young Avenger" {
+  oracle_id b1eee67f-30cf-4afb-8080-84ac282effc4
+  cost {1}{R/G}
+  type Legendary Creature — Human Hero
+  pt 2/2
+  short_name "Stature"
+  keywords reach
+  triggered whenever you cast a noncreature spell: this has base power and toughness 4/4 until end of turn
+}

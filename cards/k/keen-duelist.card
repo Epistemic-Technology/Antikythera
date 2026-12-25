@@ -1,0 +1,7 @@
+card "Keen Duelist" {
+  oracle_id b8602f19-6fc2-43c4-b0c4-2cd11d5dbda2
+  cost {1}{B}
+  type Creature — Human Wizard
+  pt 2/2
+  triggered at beginning of your upkeep: target opponent procedure reveal top cards against you
+}

@@ -1,0 +1,9 @@
+card "Faldorn, Dread Wolf Herald" {
+  oracle_id d8e6294d-51cc-44ff-8bc6-b0a168e4f423
+  cost {1}{R}{G}
+  type Legendary Creature — Human Druid
+  pt 3/3
+  short_name "Faldorn"
+  triggered whenever you cast a spell from exile and whenever land you control enters from exile: create 1 "2/2 green Wolf creature"
+  activated {1}, {T}, discard 1 card: impulse 1 this turn it
+}

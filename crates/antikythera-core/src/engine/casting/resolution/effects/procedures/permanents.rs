@@ -624,7 +624,7 @@ impl GameState {
             .filter(|id| !ctx.source_left && self.is_in(*id, Zone::Battlefield))
     }
 
-    fn destroy_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn destroy_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.destroy(*id);
@@ -632,7 +632,7 @@ impl GameState {
         self.end_together(together);
     }
 
-    fn sacrifice_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn sacrifice_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.sacrifice(*id);

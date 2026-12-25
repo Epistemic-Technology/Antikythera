@@ -3019,6 +3019,9 @@ pub enum OnHost {
     /// (Umbra Mystic): any permanent the effect's controller controls,
     /// whoever controls the Aura (its ruling).
     PermanentYouControl,
+    /// Never satisfied: what a target asks of an Aura once its host is
+    /// known not to be "yours" (`GameState::your_host_judged`).
+    Nothing,
 }
 
 /// The counters `StatusQuals::counter` asks for.
@@ -5471,6 +5474,9 @@ pub enum Lasting {
     /// "for as long as this creature remains tapped": while the source
     /// stays a tapped permanent (Phyrexian Gremlins).
     SourceTapped,
+    /// "for as long as you control this creature and this creature remains
+    /// tapped" (Rubinia Soulsinger): both at once.
+    SourceTappedControlled,
     /// "until this card is cast from exile" (an ability activated from the
     /// hand that exiled its card as a cost): while that card stays in
     /// exile.
@@ -7017,6 +7023,10 @@ pub enum Recipient {
     /// library. Each player who does draws seven cards."; the asked less
     /// `ThisWayLog::declined`).
     Accepted,
+    /// Of those, the controller's opponents: "Each player may discard
+    /// their hand ... Snort deals 5 damage to each opponent who discarded
+    /// their hand this way."
+    AcceptedOpponents,
     /// Each opponent who controls no permanent matching the pool's `n`th
     /// interned filter ("each opponent who doesn't control an Elf"),
     /// judged as the effect happens.

@@ -126,6 +126,11 @@ impl GameState {
                     // "that artifact or creature" (Vesuvan Duplimancy): the
                     // cast spell's single target as the ability triggers.
                     (_, Event::Cast { spell, .. }) => self.sole_object_target(*spell),
+                    // "destroy that creature" (Liliana's Talent): what
+                    // dealt the damage, beside the damaged permanent.
+                    (TriggerSpec::DealsDamageTo { .. }, Event::Damage { source, .. }) => {
+                        Some(*source)
+                    }
                     _ => None,
                 };
                 if let Some(cond) = t.condition

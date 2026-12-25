@@ -1,0 +1,7 @@
+card "Malicious Affliction" {
+  oracle_id 18f22cc4-e10b-4af0-9c1f-d7d15dbcce63
+  cost {B}{B}
+  type Instant
+  label "Morbid" triggered when you cast this if creature died this turn: you may copy this and new target
+  spell: destroy target nonblack creature
+}

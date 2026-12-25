@@ -1,0 +1,8 @@
+card "Neera, Wild Mage" {
+  oracle_id 88fb1dd1-60fb-4f51-ac4d-30b43156a474
+  cost {4}{U}{R}
+  type Legendary Creature — Human Elf Shaman
+  pt 2/7
+  short_name "Neera"
+  triggered once each turn whenever you cast a spell: you may put triggering it on bottom of library; if you do, reveal until nonland card; cast free that card; then put all revealed not cast this way on bottom of library random
+}

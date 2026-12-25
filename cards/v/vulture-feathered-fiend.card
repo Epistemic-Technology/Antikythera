@@ -1,0 +1,9 @@
+card "Vulture, Feathered Fiend" {
+  oracle_id c598d97f-fec6-4238-8eed-8051e9541d31
+  cost {2}{U}{U}
+  type Legendary Creature — Human Artificer Villain
+  pt 2/4
+  short_name "Vulture"
+  keywords flying
+  triggered whenever one or more creature you control with flying deal combat damage to a player: procedure counter on each of the batch and draw
+}

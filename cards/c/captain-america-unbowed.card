@@ -1,0 +1,9 @@
+card "Captain America, Unbowed" {
+  oracle_id 4fa2c9cb-106c-482c-9ba7-5bba2ea9e4a3
+  cost {3}{W}
+  type Legendary Creature — Human Soldier Hero
+  pt 3/4
+  short_name "Captain America"
+  keywords flash
+  triggered when this enters: each Soldier or Hero you control gains indestructible until end of turn
+}

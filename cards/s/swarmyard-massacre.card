@@ -1,0 +1,6 @@
+card "Swarmyard Massacre" {
+  oracle_id 50e7ae38-2a66-4e32-bfb3-fefbae0caa61
+  cost {3}{B}{B}
+  type Sorcery
+  spell: create 2 "1/1 green Squirrel creature"; then each single creature that isnt Insect or Rat or Spider or Squirrel gets -1/-1 count each creature thatare orlist Insect or Rat or Spider or Squirrel you control until end of turn
+}

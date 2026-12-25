@@ -1,0 +1,9 @@
+card "Wilhelt, the Rotcleaver" {
+  oracle_id eada96a1-4964-4ad0-b0e3-2df08d6ae188
+  cost {2}{U}{B}
+  type Legendary Creature — Zombie Warrior
+  pt 3/3
+  short_name "Wilhelt"
+  triggered whenever another Zombie you control without decayed dies: create 1 "2/2 black Zombie creature with decayed"
+  triggered at beginning of your end step: you may sacrifice 1 Zombie chosen; if you do, draw 1 card
+}

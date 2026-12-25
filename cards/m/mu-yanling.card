@@ -1,0 +1,9 @@
+card "Mu Yanling" {
+  oracle_id 34e1477a-c0fb-4364-bb93-04a85c0c2517
+  cost {4}{U}{U}
+  type Legendary Planeswalker — Yanling
+  loyalty 5
+  loyalty +2: target creature can't be blocked
+  loyalty -3: draw 2 cards
+  loyalty -10: tap all creature your opponents control; you take an extra turn
+}

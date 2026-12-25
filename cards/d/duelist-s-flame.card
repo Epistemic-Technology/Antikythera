@@ -1,0 +1,6 @@
+card "Duelist's Flame" {
+  oracle_id bbc990e4-1601-498f-9031-0cd663139367
+  cost {X}{R}{R}
+  type Instant
+  spell: until end of turn, target blocked creature you control gets +1/+0 X and gains trample and gains ability { triggered whenever this deals combat damage to a player: dig that much take nonland card may exile rest bottom random; cast free that card }
+}

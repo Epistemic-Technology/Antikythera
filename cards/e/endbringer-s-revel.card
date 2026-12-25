@@ -1,0 +1,6 @@
+card "Endbringer's Revel" {
+  oracle_id 4ca2511d-76f0-470c-b522-b75fb08932d9
+  cost {2}{B}
+  type Enchantment
+  activated {4}, any player, sorcery: return target creature card from a graveyard to hand
+}

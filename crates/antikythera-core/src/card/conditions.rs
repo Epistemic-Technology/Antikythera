@@ -649,6 +649,9 @@ pub enum StaticCondition {
     /// "Whenever you cast a spell, if that spell was kicked" (CR
     /// 702.33d): the spell that triggered the ability was kicked.
     ThatKicked,
+    /// "if that spell was cast using teamwork": the triggering spell
+    /// (Virtual Assistant).
+    ThatTeamwork,
     /// "If this spell's sneak cost was paid", "if its sneak cost was
     /// paid" (CR 702.190): the source was cast for its sneak cost (kept by
     /// the permanent). The number is wording only: the pronoun for a

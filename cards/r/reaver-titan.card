@@ -1,0 +1,9 @@
+card "Reaver Titan" {
+  oracle_id 2951671b-ac01-4e65-857f-0b7b7c7478ce
+  cost {7}
+  type Artifact — Vehicle
+  pt 10/10
+  label "Void Shields" protection from with mana value 3 or less
+  label "Gatling Blaster" triggered whenever this attacks: it deals 5 damage to each opponent
+  crew 4
+}

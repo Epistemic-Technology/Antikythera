@@ -1,0 +1,9 @@
+card "Rhino, Terrible Trampler" {
+  oracle_id 4e1c9e10-1cae-4ee5-866e-b7b5bb47bbce
+  cost {4}{G}{G}
+  type Legendary Creature — Human Villain
+  pt 7/6
+  short_name "Rhino"
+  keywords trample
+  triggered when this enters: destroy target artifact or land; distribute 3 +1/+1 counters among 0 to 3 target other creature; they gain trample until end of turn
+}

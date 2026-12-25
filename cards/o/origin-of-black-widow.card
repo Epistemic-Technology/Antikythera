@@ -1,0 +1,8 @@
+card "Origin of Black Widow" {
+  oracle_id 3bc0479f-0f45-4b36-9963-f8eb5973cf47
+  cost {2}{B}
+  type Enchantment — Saga
+  triggered chapter 1: each opponent sacrifices 1 creature
+  triggered chapter 2: creatures you control gain deathtouch
+  triggered chapter 3: each opponent loses count each their graveyard creature life
+}

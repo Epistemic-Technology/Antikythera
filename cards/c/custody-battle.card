@@ -1,0 +1,7 @@
+card "Custody Battle" {
+  oracle_id 9a9664d7-2299-43dc-89b6-d74fe69e0e4a
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered at beginning of your upkeep: target opponent gains control of this unless you sacrifice 1 land }
+}

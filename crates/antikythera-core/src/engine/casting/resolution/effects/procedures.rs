@@ -17,6 +17,7 @@ use crate::mana::{Color, ColorSet};
 use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
 
 mod permanents;
+mod phrases;
 
 /// Whether a card with these types is an artifact, creature or land.
 fn artifact_creature_land(t: TypeSet) -> bool {
@@ -157,6 +158,16 @@ impl GameState {
             | P::DestroyIfCommonColor
             | P::LoyaltyTwiceThis
             | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
+            P::DestroyDamager
+            | P::CounterEachOfBatchDraw
+            | P::ExileGreatestOf
+            | P::PopulateX
+            | P::RevealTopDuel
+            | P::PlusOneOrTwoCharge
+            | P::ReturnedAreFourFours
+            | P::EachMayChooseDestroyed
+            | P::LosersSacrificeGreatest
+            | P::ShieldCountered => self.phrase_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

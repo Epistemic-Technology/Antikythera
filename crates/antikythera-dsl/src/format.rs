@@ -129,7 +129,11 @@ fn format_inner(card: &Card) -> String {
             text = text.replacen(verb, &format!("{verb}{} ", a.count), 1);
         }
         if a.others_gain > 0 {
-            let gain = format!("each other player gains {} life", a.others_gain);
+            let gain = if a.one_gains {
+                format!("an opponent gains {} life", a.others_gain)
+            } else {
+                format!("each other player gains {} life", a.others_gain)
+            };
             text = if text.is_empty() {
                 gain
             } else {
@@ -1538,6 +1542,9 @@ impl Fmt {
                 }
                 antikythera_core::card::Lasting::SourceTapped => {
                     " for as long as this remains tapped"
+                }
+                antikythera_core::card::Lasting::SourceTappedControlled => {
+                    " for as long as you control this and this remains tapped"
                 }
                 antikythera_core::card::Lasting::UntilCastFromExile => {
                     " until this is cast from exile"
@@ -10248,7 +10255,8 @@ fn filter_one(f: &Filter) -> String {
         Some(antikythera_core::card::OnHost::PermanentYouControl) => {
             words.push("attached to your permanent".to_string());
         }
-        None => {}
+        // The engine's own; no filter is written so.
+        Some(antikythera_core::card::OnHost::Nothing) | None => {}
     }
     match f.status.counter {
         Some(antikythera_core::card::CounterQual::Any) if f.counter_some => {
@@ -14265,6 +14273,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::XIsGreater(n) => format!("x {n} or greater"),
         StaticCond::NotKicked => "not kicked".to_string(),
         StaticCond::ThatKicked => "that spell kicked".to_string(),
+        StaticCond::ThatTeamwork => "that spell teamwork".to_string(),
         StaticCond::Impending => "impending".to_string(),
         StaticCond::And(a, b) => format!("{} and {}", static_cond(a), static_cond(b)),
         StaticCond::CastBoth(both) => format!(

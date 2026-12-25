@@ -43,6 +43,9 @@ pub struct AltCost {
     /// Forest`: "you may have each other player gain 6 life rather than
     /// pay this spell's mana cost".
     pub others_gain: u32,
+    /// `an opponent gains 3 life`: "you may have an opponent gain 3 life"
+    /// (Invigorate); every opponent does, the same in a two-player game.
+    pub one_gains: bool,
     /// `alternative cost {B}, if on battlefield 13 creature late`: the
     /// condition printed last ("You may pay {B} rather than pay this
     /// spell's mana cost if there are thirteen or more creatures on the

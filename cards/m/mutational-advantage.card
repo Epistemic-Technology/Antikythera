@@ -1,0 +1,6 @@
+card "Mutational Advantage" {
+  oracle_id 2daa5b89-e772-4a2b-ad52-bbbf148c7b2f
+  cost {1}{G}{U}
+  type Instant
+  spell: procedure shield permanents with counters; proliferate
+}

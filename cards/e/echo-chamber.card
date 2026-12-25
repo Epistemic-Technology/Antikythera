@@ -1,0 +1,6 @@
+card "Echo Chamber" {
+  oracle_id 75960649-93a4-4d56-b40f-f9fcbb4341d4
+  cost {4}
+  type Artifact
+  activated {4}, {T}, sorcery: create token copy of target creature an opponent controls of opponent choice; that token gains haste until end of turn; delayed that token: at beginning of the next end step, exile that token
+}

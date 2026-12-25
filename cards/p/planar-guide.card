@@ -1,0 +1,7 @@
+card "Planar Guide" {
+  oracle_id 75701981-b9fc-471f-a97f-e897bb3dfb77
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {3}{W}, exile this: exile all creature; delayed exiled them: at beginning of the next end step, return those cards to battlefield
+}

@@ -1,0 +1,9 @@
+card "Tourach's Gate" {
+  oracle_id 03e27ebd-6141-4002-b41f-0bf9d6ec2908
+  cost {1}{B}{B}
+  type Enchantment — Aura
+  enchant land you control
+  activated sacrifice Thrull: put 3 time counters on this
+  triggered at beginning of your upkeep: remove 1 time counter from this; if this has no time counters, sacrifice this
+  activated tap enchanted permanent, if attached is untapped: all attacking creature you control gets +2/-1
+}

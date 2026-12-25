@@ -1,0 +1,14 @@
+card "Voq, Torchbearer" {
+  oracle_id 1b8be000-e2fd-4157-ace2-7b8603c03fba
+  cost {3}{B}
+  type Legendary Creature — Klingon Spy
+  pt 4/3
+  short_name "Voq"
+  pronoun he
+  keywords menace
+  label "ChoH'a'" enters as copy of creature card in graveyard
+  except {
+  subtypes Klingon Spy
+  keywords menace
+  }
+}
