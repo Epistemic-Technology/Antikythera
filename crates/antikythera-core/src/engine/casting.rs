@@ -839,7 +839,48 @@ impl GameState {
             if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
                 continue;
             }
-            if !options.contains(&Choice::Cast(*id))
+            // CR 715.3, 709.3, 712.11: the permission is to cast the card,
+            // so also as its Adventure, a half, or its back face: only that
+            // face's characteristics say whether it can be cast (715.3a).
+            if matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
+                for (i, f) in def.faces.iter().enumerate() {
+                    let face = self.pool.get(*f);
+                    let way = Choice::CastFace {
+                        card: *id,
+                        face: u8::try_from(i).unwrap_or(0),
+                    };
+                    // An aftermath half has its own way (CR 702.127a);
+                    // fused halves only from a hand (CR 702.102a).
+                    if face.keywords.contains(Keyword::Aftermath)
+                        || (def.layout == Layout::Split && i >= 2)
+                        || options.contains(&way)
+                    {
+                        continue;
+                    }
+                    if self.as_face(*id, *f, || {
+                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
+                    }) {
+                        options.push(way);
+                    }
+                }
+            }
+            if def.layout == Layout::ModalDfc
+                && let Some(&back) = def.faces.first()
+                && !self.pool.get(back).is_land()
+                && !options.contains(&Choice::CastFace { card: *id, face: 0 })
+            {
+                self.back_face_option(
+                    p,
+                    *id,
+                    back,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    &mut options,
+                );
+            }
+            if def.layout != Layout::Split
+                && !options.contains(&Choice::Cast(*id))
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
             {
                 options.push(Choice::Cast(*id));
