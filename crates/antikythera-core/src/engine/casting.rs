@@ -2901,6 +2901,9 @@ impl GameState {
             CountExpr::X => return ctx.x,
             // CR 107.1b: an amount below 0 is 0.
             CountExpr::Minus(a, b) => {
+                if self.count_undetermined(a, ctx) || self.count_undetermined(b, ctx) {
+                    return 0;
+                }
                 return self
                     .eval_count(a, ctx)
                     .saturating_sub(self.eval_count(b, ctx));
@@ -13676,6 +13679,26 @@ impl GameState {
                 })
                 .map(Target::Object),
         );
+    }
+
+    /// Whether a count asks about a target that is illegal by now: the
+    /// number can't be determined (CR 608.2b), so a difference with it is
+    /// no number either ("the number of creatures you control in excess of
+    /// the number of creatures target opponent controls", Superior
+    /// Numbers).
+    fn count_undetermined(&self, c: &crate::card::CountExpr, ctx: &EffectCtx) -> bool {
+        use crate::card::ThatPlayer;
+        c.any(&|c| {
+            matches!(c, crate::card::CountExpr::Permanents(f)
+                if matches!(
+                    f.that_player,
+                    Some(
+                        ThatPlayer::Target(_)
+                            | ThatPlayer::TargetOrController { .. }
+                            | ThatPlayer::ControllerOf(_)
+                    )
+                ) && self.that_player_in(f, ctx).is_none())
+        })
     }
 
     /// The player a group's or count's filter is held to

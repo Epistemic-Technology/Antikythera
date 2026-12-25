@@ -32888,7 +32888,9 @@ impl P {
                     ) || self.word_at(ws.len()).as_deref() == Some("or")
                         && self.word_at(ws.len() + 1).as_deref() == Some("planeswalker")
                         || self.word_at(ws.len()).as_deref() == Some("they")
-                        && self.word_at(ws.len() + 1).as_deref() == Some("control")
+                        && (self.word_at(ws.len() + 1).as_deref() == Some("control")
+                            // `each creature they 1 control`.
+                            || self.word_at(ws.len() + 2).as_deref() == Some("control"))
                         // "each creature you control other than this
                         // creature" (Dawnstrike Vanguard).
                         || self.word_at(ws.len()).as_deref() == Some("other")
