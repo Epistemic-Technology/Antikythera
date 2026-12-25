@@ -209,6 +209,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         // The one-hot is full (`CHOICE_KINDS`): overload counts as an
         // alternative cost.
         Choice::CastAlt(_)
+        | Choice::CastFaceAlt { .. }
         | Choice::CastOverload(_)
         | Choice::CastAwaken(_)
         | Choice::CastDisturb(_)
@@ -522,7 +523,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             Choice::Color(c) => (-1.0, -1.0, 0.0, f32::from(*c as u8), 0.0),
             Choice::Colorless => (-1.0, -1.0, 0.0, 5.0, 0.0),
             Choice::Subtype(t) => (-1.0, -1.0, 0.0, f32::from(t.0), 0.0),
-            Choice::CastFace { card, face } => {
+            Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
                 let cost = state
                     .objects
                     .get(*card)

@@ -93,6 +93,19 @@ impl GameState {
                     &mut options,
                 );
             }
+            // CR 118.9: those faces for an alternative cost a permanent
+            // gives (As Foretold).
+            if self.pool.alt_grants && !changers.is_empty() && !def.faces.is_empty() {
+                self.granted_alt_faces(
+                    p,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
+            }
             if def.is_land() {
                 if sorcery_timing && self.may_play_another_land(p) {
                     options.push(Choice::PlayLand(*id));
@@ -469,6 +482,25 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
+                // CR 118.9: another face for an alternative cost a
+                // permanent gives it, as for the whole card below.
+                if self.pool.alt_grants
+                    && !changers.is_empty()
+                    && !def.faces.is_empty()
+                    && o.zone == Zone::Exile
+                    && !(pe.free || pe.rider.life || pe.rider.waterbend)
+                {
+                    // CR 702.102a: fused halves only from a hand.
+                    self.granted_alt_faces(
+                        p,
+                        pe.card,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        |i| pe.allows_face(Some(i)) && !(def.layout == Layout::Split && i >= 2),
+                        &mut options,
+                    );
+                }
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
                     && pe.allows_face(Some(0))

@@ -3369,6 +3369,7 @@ impl GameState {
                 | Choice::CastAwaken(_)
                 | Choice::CastDisturb(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastFaceDown(_)
                 | Choice::CastFace { .. }
                 | Choice::Cast(_)),

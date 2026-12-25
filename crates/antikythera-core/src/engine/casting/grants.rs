@@ -1408,6 +1408,52 @@ impl GameState {
         }
     }
 
+    /// `granted_alt_castable` for the other faces of the card `id` that are
+    /// spells of their own: an Adventure, a split card's halves, a modal
+    /// double-faced card's back, each judged alone (CR 709.3, 712.11c,
+    /// 715.3a). `allowed`: whether the face may be cast from there.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::engine) fn granted_alt_faces(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        allowed: impl Fn(usize) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !matches!(
+            def.layout,
+            crate::card::Layout::Adventure
+                | crate::card::Layout::Omen
+                | crate::card::Layout::Split
+                | crate::card::Layout::ModalDfc
+        ) {
+            return;
+        }
+        for (i, f) in def.faces.iter().enumerate() {
+            let face = self.pool.get(*f);
+            let choice = Choice::CastFaceAlt {
+                card: id,
+                face: u8::try_from(i).unwrap_or(0),
+            };
+            // CR 702.127a: an aftermath half only from a graveyard.
+            if allowed(i)
+                && !face.keywords.contains(crate::card::Keyword::Aftermath)
+                && !options.contains(&choice)
+                && self.as_face(id, *f, || {
+                    self.granted_alt_castable(p, face, id, sorcery_timing, sources, changers)
+                })
+            {
+                options.push(choice);
+            }
+        }
+    }
+
     /// Whether `p` is paying the costs of a spell with emerge (CR 601.2h).
     pub(in crate::engine) fn casting_with_emerge(&self, p: PlayerId) -> bool {
         use crate::state::Flow;
@@ -1433,7 +1479,11 @@ impl GameState {
     /// (`SpellGrant::emerge`).
     pub(in crate::engine) fn granted_emerge(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
-        let def = self.pool.get(o.def);
+        // The face being judged, for a card not yet cast (`as_face`).
+        let def = self.pool.get(match self.casting_face.get() {
+            Some((card, face)) if card == spell => face,
+            _ => o.def,
+        });
         self.granted_alt(o.controller, def, spell, &self.cost_changers(), true)
             .is_some_and(|(_, a, _, _)| {
                 matches!(self.pool.ability(a), AbilityDef::CostChange(cc)

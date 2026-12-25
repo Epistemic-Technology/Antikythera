@@ -6311,6 +6311,7 @@ impl GameState {
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)

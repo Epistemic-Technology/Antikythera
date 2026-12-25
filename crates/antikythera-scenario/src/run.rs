@@ -2935,7 +2935,8 @@ impl Runner {
                             // adventure, a prepare spell).
                             // `can_play`: a land face only.
                             if verbs[0] != "activate"
-                                && let Choice::CastFace { card, face } = c
+                                && let Choice::CastFace { card, face }
+                                | Choice::CastFaceAlt { card, face } = c
                             {
                                 let st = self.state();
                                 let def = st.pool.get(st.objects[*card].def);
@@ -3225,6 +3226,15 @@ impl Runner {
                             Err(_) if self.top_of_library(whose, name).is_some() => {
                                 Choice::CastAlt(self.top_of_library(whose, name).expect("checked"))
                             }
+                            // A half or an Adventure, by its own name.
+                            Err(_) if self.face_in_hand(whose, name).is_some() => {
+                                match self.face_in_hand(whose, name).expect("checked") {
+                                    Choice::CastFace { card, face } => {
+                                        Choice::CastFaceAlt { card, face }
+                                    }
+                                    c => c,
+                                }
+                            }
                             r => Choice::CastAlt(r?),
                         }
                     } else if *from_graveyard {
@@ -3289,6 +3299,7 @@ impl Runner {
             let (Choice::PlayLand(id)
             | Choice::Cast(id)
             | Choice::CastFace { card: id, .. }
+            | Choice::CastFaceAlt { card: id, .. }
             | Choice::CastFaceDown(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
@@ -3311,7 +3322,14 @@ impl Runner {
             // `any_cost`: not castable the way written, so whichever way
             // the card is offered.
             let any_cost = matches!(&a.action, Action::Cast { any_cost: true, .. });
-            let found = index_of(d, &option).or_else(|| {
+            // That face for an alternative cost, ahead of the card's others.
+            let face_alt = match option {
+                Choice::CastFace { card, face } if any_cost => {
+                    index_of(d, &Choice::CastFaceAlt { card, face })
+                }
+                _ => None,
+            };
+            let found = index_of(d, &option).or(face_alt).or_else(|| {
                 any_cost
                     .then(|| {
                         d.options.iter().position(|c| {
@@ -4152,6 +4170,7 @@ impl Runner {
             d.options.iter().any(|c| match c {
                 Choice::Cast(id)
                 | Choice::CastFace { card: id, .. }
+                | Choice::CastFaceAlt { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastDisturb(id)
                 | Choice::CastHarmonize { card: id, .. } => pred(*id),
@@ -5820,6 +5839,12 @@ impl Runner {
             Choice::Cast(id) => format!("cast {}", self.describe_ids(&[*id])),
             Choice::CastFace { card, face } => {
                 format!("cast face {face} of {}", self.describe_ids(&[*card]))
+            }
+            Choice::CastFaceAlt { card, face } => {
+                format!(
+                    "cast face {face} of {} alternative",
+                    self.describe_ids(&[*card])
+                )
             }
             Choice::CastFaceDown(id) => format!("cast {} face down", self.describe_ids(&[*id])),
             Choice::Unlock { .. } | Choice::IgnoreSearchBan(_) => c.describe(self.state()),
