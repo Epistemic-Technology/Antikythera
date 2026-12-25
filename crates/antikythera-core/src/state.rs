@@ -952,10 +952,10 @@ pub struct NameRule {
 /// "You control target opponent during their next turn." (CR 723): the
 /// `controller` makes every choice and decision `controlled` makes (CR
 /// 723.5) during `controlled`'s next turn, from its beginning until the
-/// next turn begins (CR 723.1), or only during that turn's combat phase
-/// with `combat_only` (CR 723.2, Secret of Bloodbending). `turn` is the
-/// turn it applies to, `None` until that player's next turn begins (a
-/// skipped turn isn't taken, CR 723.1b). Only control of the player
+/// next turn begins (CR 723.1), or only during the next combat phase of
+/// their own turns with `combat_only` (Secret of Bloodbending). `turn` is
+/// the turn it applies to, `None` until that player's next turn or combat
+/// phase begins (a skipped one isn't taken, CR 723.1b). Only control of the player
 /// changes (CR 723.3): objects keep their controllers, and the controlled
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
@@ -977,6 +977,9 @@ pub struct PlayerControl {
     pub controlled: PlayerId,
     pub combat_only: bool,
     pub turn: Option<u32>,
+    /// With `combat_only`: which of that turn's combat phases it is
+    /// (`GameState::combats_this_turn`).
+    pub combat: u8,
 }
 
 /// What spells a player casts this turn cost or have, from a resolved
@@ -4449,7 +4452,9 @@ impl GameState {
             .iter()
             .rev()
             .find(|c| {
-                c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
+                c.controlled == p
+                    && c.turn == Some(self.turn_number)
+                    && (!c.combat_only || combat && c.combat == self.combats_this_turn)
             })
             .map_or(p, |c| c.controller)
     }
