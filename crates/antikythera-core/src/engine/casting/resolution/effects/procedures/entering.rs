@@ -104,7 +104,7 @@ impl GameState {
         };
         self.permanents_of(p)
             .filter(|id| {
-                !(untapped && self.objects[*id].tapped)
+                (!untapped || !self.objects[*id].tapped)
                     && !self.entered_together(*id)
                     && self.can_be_sacrificed(*id)
                     && self.characteristics(*id).is_some_and(|c| {

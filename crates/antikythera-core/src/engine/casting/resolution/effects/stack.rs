@@ -364,6 +364,25 @@ impl GameState {
         }
     }
 
+    /// The countered artifact or creature spell `id` is put onto the
+    /// battlefield under `p`'s control (Desertion); false for any other. It
+    /// enters as a card, not as the spell: what was paid and chosen for the
+    /// spell is gone (CR 107.3m).
+    fn countered_card_enters(&mut self, id: ObjId, p: PlayerId) -> bool {
+        if !self
+            .characteristics(id)
+            .is_some_and(|c| c.is_creature() || c.types.contains(crate::card::CardType::Artifact))
+        {
+            return false;
+        }
+        let o = &mut self.objects[id];
+        o.cast = crate::state::CastInfo::default();
+        o.chosen = crate::state::Chosen::None;
+        self.x_values.retain(|(spell, _)| *spell != id);
+        self.put_onto_battlefield(id, p);
+        true
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -462,20 +481,8 @@ impl GameState {
             {
                 self.move_object(id, Zone::Exile, true);
             }
-            // It enters as a card, not as the spell: what was paid and
-            // chosen for the spell is gone.
             CounteredTo::BattlefieldIfArtifactOrCreature
-                if !flashback
-                    && self.characteristics(id).is_some_and(|c| {
-                        c.is_creature() || c.types.contains(crate::card::CardType::Artifact)
-                    }) =>
-            {
-                let o = &mut self.objects[id];
-                o.cast = crate::state::CastInfo::default();
-                o.chosen = crate::state::Chosen::None;
-                self.x_values.retain(|(spell, _)| *spell != id);
-                self.put_onto_battlefield(id, chooser);
-            }
+                if !flashback && self.countered_card_enters(id, chooser) => {}
             CounteredTo::LibraryBottom if !flashback => {
                 self.move_object(id, Zone::Library, false);
             }
