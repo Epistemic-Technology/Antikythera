@@ -32,7 +32,7 @@ An object that changes zones becomes a new one with a new id (CR 400.7). Ids are
 
 Power, types, abilities and the rest are never stored. `GameState::characteristics` derives them from `def` and the continuous effects in play, through the layers (CR 613). Always ask it, rather than the definition, about something on the battlefield.
 
-- **Static abilities aren't stored as effects.** Each calculation reads them from the battlefield. Only effects of resolved spells and abilities are kept, in `GameState::effects`, with the objects they affect fixed when they were created (CR 611.2c).
+- **Static abilities aren't stored as effects.** Each calculation reads them from the battlefield. Only effects of resolved spells and abilities are kept, in `GameState::effects`, with the objects they affect fixed when they were created (CR 611.2c). One that changes only the rules, over a group ("creatures without flying can't block this turn", `KeywordSet::RULES`), keeps a filter instead and applies to whatever fits.
 - **Within a layer**, effects apply in timestamp order unless one depends on another (CR 613.8). `depends` decides that.
 - **Copying isn't an effect either.** Changing `def` is enough: everything downstream, triggers included, sees the copied card.
 - **Off the battlefield** an object has its copiable values, its characteristic-defining abilities, and types given by effects that reach there.

@@ -1,0 +1,11 @@
+# "Whenever one or more creature cards leave your graveyard" looks back to
+# before they left (CR 603.10a): the source coming back is not there to see it.
+
+scenario "Skeleton Crew: returns itself tapped, without a token" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Skeleton Crew"
+  turn 1 A: activate "Skeleton Crew"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 7
+  assert tapped "Skeleton Crew"
+}

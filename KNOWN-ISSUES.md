@@ -437,13 +437,6 @@ touch the most played cards come first.
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
   casts while another player controls Teferi.
-- **The Kingpin of Crime's affected group is fixed as the ability resolves.**
-  The keyword is granted until end of turn to the creatures that qualify then;
-  a creature that later has toughness greater than its power isn't covered (CR
-  611.2c). CR 611.2c locks the set only for an effect that changes
-  characteristics; this one changes how combat damage is assigned, so the
-  fix needs a rule effect over a filter judged continuously (no such
-  `Affected` form is built today), not a keyword grant.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all

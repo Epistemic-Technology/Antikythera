@@ -51,3 +51,23 @@ scenario "Ivorytusk Fortress: only creatures with a +1/+1 counter" {
   assert untapped "Grizzly Bears"
   assert tapped "Hill Giant"
 }
+
+# "Doesn't untap during its controller's untap step" isn't about another
+# player's untap step (CR 502.3; Drumbellower's ruling).
+scenario "Drumbellower: your creatures untap in the opponent's untap step, Meekstone or not" {
+  battlefield A: "Drumbellower", "Meekstone", "Hill Giant" tapped, "Forest"
+  battlefield B: "Craw Wurm" tapped
+  run_to turn 1 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Hill Giant"
+  assert tapped "Craw Wurm"
+}
+
+scenario "Seedborn Muse: a creature held by Meekstone untaps in the opponent's untap step" {
+  battlefield A: "Seedborn Muse", "Meekstone", "Hill Giant" tapped
+  run_to turn 1 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Hill Giant"
+}
