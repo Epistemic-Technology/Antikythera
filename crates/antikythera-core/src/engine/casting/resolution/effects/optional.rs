@@ -7,7 +7,7 @@ use crate::card::{
     UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::EffectCtx;
+use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{ManaCost, ManaRequirement};
@@ -213,6 +213,7 @@ impl GameState {
             vec![Choice::Accept, Choice::Decline],
         );
         ctx.did = k == 0;
+        ctx.idle = Idle::No;
         if k == 0 {
             if let Some(key) = once {
                 self.limited_this_turn.push(key);
@@ -1441,15 +1442,15 @@ impl GameState {
                 for (i, p) in players.iter().enumerate() {
                     ctx.controller = *p;
                     swap(self, ctx, &mut theirs[i]);
+                    let mut any = false;
                     for t in &chosen[i] {
-                        if let Target::Object(id) = *t
-                            && self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Battlefield)
-                        {
+                        if let Some(id) = on_battlefield(self, *t) {
                             self.sacrifice(id);
+                            any |= on_battlefield(self, *t).is_none();
                         }
+                    }
+                    if !any {
+                        ctx.nothing_done();
                     }
                     swap(self, ctx, &mut theirs[i]);
                 }

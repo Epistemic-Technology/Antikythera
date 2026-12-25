@@ -7,7 +7,7 @@ use crate::card::{
     ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::EffectCtx;
+use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{DelayedTrigger, Duration, GameState, StackAbility, Target, Zone};
@@ -189,6 +189,21 @@ impl GameState {
         }
     }
 
+    /// The effects of a conditional that holds. An instruction among them
+    /// that can do nothing doesn't bring on an "Otherwise" after it: only a
+    /// "you may" declined inside does ("if you don't, ...").
+    fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+        let outer = std::mem::replace(&mut ctx.idle, Idle::No);
+        for e in effects {
+            self.apply_effect(ctx, e);
+        }
+        ctx.idle = if ctx.did || ctx.idle == Idle::No {
+            outer
+        } else {
+            Idle::Branch
+        };
+    }
+
     /// `Effect::IfCondition`.
     pub(in crate::engine::casting) fn if_condition_effect(
         &mut self,
@@ -201,9 +216,7 @@ impl GameState {
             // For an "Otherwise" after it; optional actions inside
             // set it again.
             ctx.did = true;
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         } else {
             // "If you control a Raccoon, you may discard a card. If
             // you do, draw a card.": nothing was done.
@@ -346,9 +359,7 @@ impl GameState {
         // For an "Otherwise" after it.
         ctx.did = holds;
         if holds {
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 
@@ -447,9 +458,7 @@ impl GameState {
             ctx.did = false;
         } else {
             ctx.did = true;
-            for e in then {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, then);
         }
     }
 
@@ -501,9 +510,7 @@ impl GameState {
         let kicked = self.was_kicked(ctx.source);
         ctx.did = kicked;
         if kicked {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 
@@ -513,7 +520,7 @@ impl GameState {
         ctx: &mut EffectCtx,
         inner: &[Effect],
     ) {
-        if !ctx.did {
+        if !ctx.did && ctx.idle != Idle::Branch {
             for e in inner {
                 self.apply_effect(ctx, e);
             }
@@ -527,9 +534,7 @@ impl GameState {
         inner: &[Effect],
     ) {
         if ctx.did {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 
@@ -541,9 +546,7 @@ impl GameState {
         inner: &[Effect],
     ) {
         if ctx.did || self.if_condition_holds(ctx, cond) {
-            for e in inner {
-                self.apply_effect(ctx, e);
-            }
+            self.apply_branch(ctx, inner);
         }
     }
 

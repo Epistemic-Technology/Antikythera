@@ -148,6 +148,28 @@ impl GameState {
         }
     }
 
+    /// `id` is about to leave the battlefield: what it was blocking and
+    /// blocked by, for effects that ask once it has gone (CR 608.2h).
+    pub(super) fn note_combat_left(&mut self, id: ObjId) {
+        let Some(c) = self.combat.as_mut() else {
+            return;
+        };
+        let blockers = c.attacker(id).map(|a| a.blockers.clone());
+        let blocked: SmallVec<[ObjId; 4]> = c
+            .attackers
+            .iter()
+            .filter(|a| a.blockers.contains(&id))
+            .map(|a| a.id)
+            .collect();
+        if blockers.is_some() || !blocked.is_empty() {
+            c.gone.push(crate::state::GoneFromCombat {
+                id,
+                blockers: blockers.unwrap_or_default(),
+                blocked,
+            });
+        }
+    }
+
     /// CR 506.4: remove a creature from combat. An attacker it was blocking
     /// stays blocked (CR 509.1h).
     pub(super) fn remove_from_combat(&mut self, id: ObjId) {
