@@ -1266,12 +1266,31 @@ impl GameState {
         // additional cost": cast when a sorcery couldn't have been, the
         // behold is the cost (Molten Exhale).
         let must_first = def.flash_with_additional && !self.sorcery_time(o.controller, Some(spell));
+        // Beside a granted alternative cost that takes a permanent too
+        // (CR 118.9d), whose emerge that permanent makes cheaper.
+        let granted = (o.alt == AltCast::Granted)
+            .then(|| self.granted_alt_rest(spell))
+            .flatten()
+            .filter(|g| g.sacrifice.is_some());
+        let emerge = granted.is_some() && self.granted_emerge(spell);
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
             .filter(|(i, _)| !(must_first && *i == 1))
             .filter(|(i, c)| {
                 let req = self.spell_requirements_as(spell, 0, *i == 1);
+                if let Some(g) = &granted {
+                    if !self.payable_beside(o.controller, g, c, spell) {
+                        return false;
+                    }
+                    if emerge && let Some(SacCost::Filter(f)) = &g.sacrifice {
+                        let printed = self.printed(o.def);
+                        let spend = Spend::Spell(&printed, spell);
+                        return !self
+                            .emerge_options(o.controller, f, spell, &req, &sources, spend)
+                            .is_empty();
+                    }
+                }
                 self.cost_option_payable(o.controller, c, spell, &sources, req, false)
             })
             .map(|(i, _)| Choice::Mode(i))

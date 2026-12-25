@@ -8867,8 +8867,28 @@ impl GameState {
                     }
                     _ => (1, Vec::new()),
                 };
-                self.cost_reserve(&cands, n, Some(first), |_| true)
-                    .unwrap_or_default()
+                let mut kept = self
+                    .cost_reserve(&cands, n, Some(first), |_| true)
+                    .unwrap_or_default();
+                // Beside a granted cost, the additional cost's too.
+                if self.objects[spell].alt == AltCast::Granted {
+                    let own = self.additional_of(spell);
+                    if let Some(SacCost::Filter(f)) = &own.sacrifice
+                        && own.sacrifice_any == 0
+                        && own.gives_up_chosen()
+                        && self
+                            .granted_alt_rest(spell)
+                            .is_some_and(|c| c.sacrifice.is_some())
+                    {
+                        let mut others = self.sacrifice_candidates(caster, f, spell);
+                        others.retain(|c| *c != first && !kept.contains(c));
+                        kept.extend(
+                            self.cost_reserve(&others, own.chosen_count(), None, |_| true)
+                                .unwrap_or_default(),
+                        );
+                    }
+                }
+                kept
             }
             None => SmallVec::new(),
         };
@@ -9197,6 +9217,28 @@ impl GameState {
                 None
             };
             self.pay_other_costs(caster, &c, spell, pick, None);
+            // The spell's own additional cost beside it (CR 118.9d): what
+            // the cast chose paid the granted cost.
+            if c.sacrifice.is_some() {
+                let own = self.additional_of(spell).clone();
+                if let Some(SacCost::Filter(f)) = &own.sacrifice
+                    && (own.sacrifice_any == 0 || x > 0)
+                {
+                    let cands = self.sacrifice_candidates(caster, f, spell);
+                    let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
+                    sacrifice = self
+                        .choose_cost_picks(caster, cands, 1, None, given_up)
+                        .first()
+                        .copied();
+                }
+                if own.discard > 0 && discard.is_none() {
+                    let cands = self.discard_candidates(caster, own.discard_filter.as_ref(), spell);
+                    discard = self
+                        .choose_cost_picks(caster, cands, 1, None, false)
+                        .first()
+                        .copied();
+                }
+            }
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
         // 701.59a): the cards exiled as the cost is paid.

@@ -1981,6 +1981,9 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
+                            let spare = granted_rest.as_ref().map(|c| {
+                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
                             } else if emerge {
@@ -2020,9 +2023,16 @@ impl GameState {
                                 c
                             }
                             .into_iter()
+                            // One the spell's own additional cost can spare.
+                            .filter(|c| spare.as_ref().is_none_or(|s| s.contains(c)))
                             .map(Choice::Sacrifice)
                             .collect();
                             if options.is_empty() {
+                                if spare.is_some() {
+                                    // Paid neither way (CR 733.1).
+                                    self.undo_cast(spell, false);
+                                    continue;
+                                }
                                 unreachable!("cast offered without a permanent to sacrifice");
                             }
                             return StepResult::Decision(Decision {
