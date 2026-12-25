@@ -8034,6 +8034,15 @@ impl Fmt {
                 kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
                 ..
             } => "spells creature you cast can't be countered this turn".to_string(),
+            // Its words name how long it lasts.
+            Effect::PlayerRule {
+                who,
+                kind: kind @ antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn,
+            } => format!(
+                "{} can't {}",
+                self.recipient(*who, t),
+                player_rule_words(*kind)
+            ),
             Effect::PlayerRule { who, kind } => format!(
                 "{} can't {} this turn",
                 self.recipient(*who, t),
