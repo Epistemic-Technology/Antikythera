@@ -1463,6 +1463,9 @@ pub enum CountExpr {
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
+    /// `die result`: "the result" of the `roll d20` (with no `result`
+    /// lines) before it.
+    DieResult,
     /// `flip you win`: the same count, printed "for each flip you win"
     /// (Goblin Traprunner: no call is made, so winning is heads).
     FlipsWon,
@@ -2914,6 +2917,9 @@ pub enum ChoiceKind {
         min: u8,
         max: u8,
     },
+    /// `opponent at random`: "an opponent at random" (Ruhan of the
+    /// Fomori), the game's pick, for `chosen player`.
+    RandomOpponent,
     /// `player`, `opponent`: "a player", "an opponent", for `chosen
     /// player`.
     Player {
@@ -5035,6 +5041,9 @@ pub enum ModeHead {
     /// all share in the head. Without `random`, as `choose one unchosen
     /// this turn`.
     Characteristics { random: bool },
+    /// `choose one at random`: "choose one at random —" (Cult of Skaro),
+    /// the game's pick as the ability is put on the stack.
+    Random,
     /// `choose 3`: "choose three —" (Mishra, Lost to Phyrexia), exactly
     /// that many different modes (CR 700.2).
     Exactly(u8),
@@ -5400,8 +5409,12 @@ pub enum Replaces {
         /// each of your draw steps" (Bard, King of Dale).
         except_first: bool,
         /// `target player draws`: "if target player would draw a card"
-        /// (Plagiarize), the ability's `n`th target.
+        /// (Plagiarize), the ability's `n`th target; `that player draws`:
+        /// `DRAW_THAT_PLAYER`.
         target: Option<u8>,
+        /// `this turn, replace next you draw`: "The next time you would
+        /// draw a card this turn" (Words of Wilding).
+        next: bool,
     },
     /// `you draw cards`: "if you would draw one or more cards".
     DrawMany {
@@ -5455,8 +5468,14 @@ pub enum Replaces {
         /// artifact tokens, instead create ...".
         you: bool,
         /// `Treasure tokens you create`: "If you would create one or more
-        /// Treasure tokens, ..." (Xorn).
-        treasure: bool,
+        /// Treasure tokens" (Xorn).
+        kind: Option<antikythera_core::card::TokenKind>,
+        /// `a Food token you create`: "If you would create a Food token"
+        /// (Bilbo, Fellow Conspirator), with `kind`.
+        one: bool,
+        /// `tokens created`: "If one or more tokens would be created",
+        /// under any player's control (Primal Vigor).
+        any: bool,
     },
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
@@ -5469,7 +5488,9 @@ pub enum Replaces {
     Proliferate,
     /// `a player begins extra turn: skip`: "If a player would begin an
     /// extra turn, that player skips that turn instead." (Ugin's Nexus).
-    BeginExtraTurn,
+    BeginExtraTurn {
+        whose: Who,
+    },
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
     /// `tapped for two or more mana land`: "If a land is tapped for two or
@@ -8429,12 +8450,39 @@ pub enum Effect {
     /// The rows are the ability's last paragraphs.
     RollDie {
         sides: u32,
+        /// `roll d20 minus count where hand cards`: "Roll a d20 and
+        /// subtract the number of cards in your hand."; `plus`: "and add
+        /// that spell's mana value".
+        modifier: Option<antikythera_core::card::DieModifier>,
         rows: Vec<DieRow>,
     },
     /// `choose target creature an opponent controls`: "Choose target
     /// creature ..., then roll a d20.", the target named before the roll
     /// whose results act on it. Wording only: the target is the ability's.
     ChooseTarget(Recipient),
+    /// `pick 2 from targets by opponent`: "an opponent chooses two of
+    /// them"; `pick nonlegendary creature card from your graveyard by
+    /// defending player`: "defending player chooses a nonlegendary creature
+    /// card in your graveyard" (CR 608.2d, not targeted). The sentences
+    /// after it, `picked <words>`, say where the cards go.
+    PickCards {
+        /// `None`: an opponent.
+        who: Option<Recipient>,
+        from: antikythera_core::card::PickFrom,
+        count: u8,
+        may: bool,
+        filter: Option<Filter>,
+    },
+    /// `whole bid life`, `whole three zones by target opponent`: a row of
+    /// `whole::ROWS`, sentences one or two cards print, about the player
+    /// or creature named after `by`.
+    Whole {
+        row: u8,
+        who: Option<Recipient>,
+    },
+    /// `picked to hand`: "return that card to your hand"; a row of
+    /// `PICK_ACTS`.
+    MovePicked(u8),
     /// `vote sprout or harvest`: "starting with you, each player votes for
     /// sprout or harvest" (CR 701.38); `count each votes for sprout` counts
     /// the votes.
@@ -10169,6 +10217,22 @@ pub enum Effect {
     PlotOnResolve {
         what: Recipient,
     },
+    /// `exile that card as it resolves then { <a delayed effect> }`:
+    /// "exile that card instead of putting it into your graveyard as it
+    /// resolves. If you do, return it to your hand at the beginning of the
+    /// next end step." (Feather, the Redeemed).
+    ExileOnResolve {
+        what: Recipient,
+        then: Vec<Sentence>,
+    },
+    /// `reveal the draw unless any other player pays 2 life`, in a `replace
+    /// a player draws: effects late` block: "they reveal it instead. Then
+    /// any other player may pay 2 life. If a player does, put that card
+    /// into its owner's graveyard. Otherwise, that player draws a card."
+    /// (Zur's Weirding).
+    RevealDrawOrPay {
+        life: u32,
+    },
     /// `exile it from graveyard with stash counter`: "exile it from their
     /// graveyard with a stash counter on it" (Tinybones, Bauble Burglar);
     /// `exile that card with dream counter as it resolves` (`on_resolve`):
@@ -11393,3 +11457,66 @@ impl Effect {
         }
     }
 }
+
+/// What `picked <words>` does with the cards of the `pick` before it:
+/// the words, the Oracle text, and each group of cards moved (the cards
+/// left, or those chosen) with where it goes.
+#[allow(clippy::type_complexity)]
+pub const PICK_ACTS: &[(&str, &str, &[(bool, antikythera_core::card::PickTo)])] = {
+    use antikythera_core::card::PickTo;
+    &[
+        (
+            "you return with additional counter",
+            "you return that card to the battlefield with an additional +1/+1 counter on it",
+            &[(false, PickTo::Battlefield { counters: 1 })],
+        ),
+        (
+            "to hand",
+            "return that card to your hand",
+            &[(false, PickTo::Hand)],
+        ),
+        (
+            "onto battlefield rest graveyard",
+            "put that card onto the battlefield and the rest into your graveyard",
+            &[
+                (false, PickTo::Battlefield { counters: 0 }),
+                (true, PickTo::Graveyard),
+            ],
+        ),
+        (
+            "onto battlefield",
+            "put that card onto the battlefield under your control",
+            &[(false, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "all onto battlefield",
+            "put those cards onto the battlefield under your control",
+            &[(false, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "onto battlefield under their control",
+            "put it onto the battlefield under their control",
+            &[(false, PickTo::BattlefieldChooser)],
+        ),
+        (
+            "other onto battlefield",
+            "return the other to the battlefield under your control",
+            &[(true, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "rest onto battlefield",
+            "put the rest onto the battlefield under your control",
+            &[(true, PickTo::Battlefield { counters: 0 })],
+        ),
+        (
+            "left rest to hand",
+            "leave the chosen cards in your graveyard and put the rest into your hand",
+            &[(true, PickTo::Hand)],
+        ),
+        (
+            "shuffled in",
+            "shuffle that card into your library",
+            &[(false, PickTo::Library)],
+        ),
+    ]
+};

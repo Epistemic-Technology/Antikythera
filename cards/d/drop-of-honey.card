@@ -1,0 +1,7 @@
+card "Drop of Honey" {
+  oracle_id 383e9005-5869-4d1d-917d-30e5f214fbd9
+  cost {G}
+  type Enchantment
+  triggered at beginning of your upkeep step: whole least power destroyed
+  triggered when there are no creature on battlefield: sacrifice this
+}

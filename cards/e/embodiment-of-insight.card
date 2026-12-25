@@ -4,6 +4,6 @@ card "Embodiment of Insight" {
   type Creature — Elemental
   pt 4/4
   keywords vigilance
-  static Land creature you control: has vigilance
+  static land creature you control: has vigilance
   label "Landfall" triggered whenever land you control enters: you may target land you control becomes 3/3 Elemental creature with haste
 }

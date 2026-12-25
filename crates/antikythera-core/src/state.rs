@@ -1702,6 +1702,7 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::PreventNext(_)
                 | Replacement::PreventNextTime
                 | Replacement::PreventHalfUp
+                | Replacement::PreventHalfDownNextTime
                 | Replacement::PreventAllBut(_)
                 | Replacement::HealFirst
                 | Replacement::Regenerate
@@ -1719,6 +1720,15 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::SkipDraw
                 | Replacement::EnterTapped
         )
+}
+
+/// An `Effect::ExileOnResolve` waiting for its spell to resolve.
+#[derive(Copy, Clone, Debug)]
+pub struct ExileThenOnResolve {
+    pub spell: ObjId,
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub then: crate::card::AbilityId,
 }
 
 /// Last-known information about an object that left its zone (CR 113.7a).
@@ -2095,6 +2105,9 @@ pub struct GameState {
     /// this turn ("if it has dealt 10 or more damage to that player this
     /// turn", Vessel of the All-Consuming).
     pub damage_to_players_this_turn: Vec<(ObjId, PlayerId, u32)>,
+    /// (source, amount): all the damage each source dealt this turn ("if
+    /// Chandra has dealt 3 or more damage this turn").
+    pub damage_by_source_this_turn: Vec<(ObjId, u32)>,
     /// Cards encoded on creatures (CR 702.99b): the exiled card and the
     /// creature, each as the object it was when encoded; an entry lapses
     /// once either has moved (702.99c).
@@ -2538,6 +2551,10 @@ pub struct GameState {
     /// began, so "except the first one you draw in each of your draw
     /// steps" (Bard, King of Dale) knows the first (CR 504.1).
     pub drawn_before_draw_step: u32,
+    /// The game was set up to start in the draw step that the starting
+    /// player skips (CR 103.8a), so that step has no draw. Cleared as the
+    /// step begins.
+    pub set_up_in_first_draw: bool,
     /// Battlefield objects whose definition has a control-changing static
     /// ability (Control Magic), and stored effects with a control part;
     /// `sync_control` does nothing while both are zero.
@@ -2751,6 +2768,10 @@ pub struct GameState {
     /// instead of going to the graveyard (`Effect::ExileWithCounter` with
     /// `on_resolve`, CR 608.2n).
     pub exile_on_resolve: Vec<(ObjId, crate::card::CounterKind)>,
+    /// Spells to exile instead of putting them into the graveyard as they
+    /// resolve, with a delayed trigger about the exiled card
+    /// (`Effect::ExileOnResolve`, CR 608.2n).
+    pub exile_then_on_resolve: Vec<ExileThenOnResolve>,
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
@@ -6310,6 +6331,7 @@ impl GameState {
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -7498,7 +7520,7 @@ impl GameState {
             g.status.greatest = None;
             g.who = None;
             let value = |x: ObjId| -> i64 {
-                let c = self.base_characteristics(&self.objects[x]);
+                let c = self.zone_characteristics(x, &self.objects[x]);
                 match stat {
                     crate::card::Stat::Power => i64::from(c.power),
                     crate::card::Stat::Toughness => i64::from(c.toughness),
@@ -7512,7 +7534,7 @@ impl GameState {
                     || !g.matches(
                         x,
                         o.owner,
-                        &self.base_characteristics(&self.objects[x]),
+                        &self.zone_characteristics(x, &self.objects[x]),
                         None,
                         None,
                     )
@@ -8604,7 +8626,7 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.creatures_of(p).next().is_none())
+        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {
@@ -9176,6 +9198,10 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            C::SourceDamagedThisTurn(n) => self
+                .damage_by_source_this_turn
+                .iter()
+                .any(|(s, a)| *s == source && a >= n),
             C::SourceDamagedThatPlayer(n) => that.is_some_and(|p| {
                 self.damage_to_players_this_turn
                     .iter()
@@ -9567,6 +9593,7 @@ impl GameState {
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl
             | C::SourceDamagedThatPlayer(_)
+            | C::SourceDamagedThisTurn(_)
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {
@@ -9965,14 +9992,14 @@ impl GameState {
                     .graveyard
                     .iter()
                     .filter(|id| {
-                        let c = self.base_characteristics(&self.objects[**id]);
+                        let c = self.zone_characteristics(**id, &self.objects[**id]);
                         filter.matches(**id, you, &c, None, Some(you))
                     })
                     .count();
                 n >= *at_least as usize
             }
             C::NoCardInHand(filter) => !self.player(you).hand.iter().any(|id| {
-                let c = self.base_characteristics(&self.objects[*id]);
+                let c = self.zone_characteristics(*id, &self.objects[*id]);
                 filter.matches(*id, you, &c, None, Some(you))
             }),
             C::OpponentGraveyard(n) | C::DefenderGraveyard(n) => self
@@ -10052,7 +10079,7 @@ impl GameState {
                 f.matches(
                     *t,
                     o.owner,
-                    &self.base_characteristics(o),
+                    &self.zone_characteristics(*t, o),
                     Some(source),
                     Some(you),
                 )
@@ -10091,7 +10118,7 @@ impl GameState {
                 if o.exiled_face_down() {
                     return false;
                 }
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 filter.matches(*id, you, &c, None, Some(you))
                     && Self::card_quals_ok(&filter.status, self.pool.get(o.def))
             }),
@@ -10946,6 +10973,11 @@ impl GameState {
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
+                // `started` holds the combat's number in its turn.
+                crate::card::DemandSpan::ThisCombat => {
+                    d.created == self.turn_number
+                        && d.started == Some(u32::from(self.combats_this_turn))
+                }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
                 crate::card::DemandSpan::UntilYourNextTurn => true,
             };
@@ -11629,7 +11661,7 @@ impl GameState {
                         crate::card::Who::You => obj.owner == caster,
                         crate::card::Who::Opponents => obj.owner != caster,
                     };
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     // "another target card": the source's card after it
                     // moved to the graveyard is the source still.
                     let filter = self.pool.filter(filter);
@@ -11754,7 +11786,7 @@ impl GameState {
                     {
                         return false;
                     }
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     let source = source.map(|s| self.current_object(s).unwrap_or(s));
                     let f = self.source_filter(self.pool.filter(filter), source, x);
                     return f.matches(id, obj.owner, &c, source, None) && self.status_ok(&f, id);
@@ -11843,7 +11875,7 @@ impl GameState {
                     }
                     let mut f = self.pool.filter(f).clone();
                     f.types = crate::card::TypeSet::default();
-                    let c = self.base_characteristics(obj);
+                    let c = self.zone_characteristics(id, obj);
                     return f.matches(id, obj.controller, &c, source, Some(caster));
                 }
                 if spec.is_spell() {
@@ -11857,7 +11889,7 @@ impl GameState {
                         TargetSpec::CreatureSpell => creature,
                         TargetSpec::NoncreatureSpell => !creature,
                         TargetSpec::SpellFiltered(f) => {
-                            let c = self.base_characteristics(obj);
+                            let c = self.zone_characteristics(id, obj);
                             // "counter target spell with mana value X": X
                             // of the source spell (CR 107.3).
                             let f = self.source_filter(self.pool.filter(f), source, x);

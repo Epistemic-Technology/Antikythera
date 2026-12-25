@@ -50,6 +50,7 @@ impl GameState {
     /// The way a priority action casts its card, or `None` if it isn't
     /// one cast from where the card is (a land played as a face, CR
     /// 712.12; a prepared permanent's copy, cast by `cast_prepared`).
+    #[allow(clippy::too_many_lines)] // one arm per way
     pub(super) fn way_of(&self, player: PlayerId, choice: &Choice) -> Option<CastWay> {
         let def_of = |card: ObjId| self.pool.get(self.objects[card].def);
         Some(match *choice {
@@ -64,6 +65,18 @@ impl GameState {
             Choice::CastWarp(card) => CastWay::new(card, AltCast::Warp),
             // CR 601.3: by the permission, for its mana cost; not exiled.
             Choice::CastPermitted(card) => CastWay::new(card, AltCast::None),
+            // CR 702.34a: for a flashback cost given to it, not its own.
+            Choice::CastFlashback(card) => {
+                let alt = if self.granted_flashback_free.contains(&card) {
+                    AltCast::Free
+                } else {
+                    AltCast::Flashback
+                };
+                CastWay {
+                    flashback: true,
+                    ..CastWay::new(card, alt)
+                }
+            }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).

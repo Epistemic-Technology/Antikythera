@@ -1,0 +1,35 @@
+# "Permanent cards in graveyards can't enter the battlefield.": playing a
+# land puts it onto the battlefield (CR 116.2a, 305.1), so it can't be done
+# (CR 101.2) and isn't offered.
+
+scenario "Soulless Jailer: no land from the graveyard with Crucible of Worlds" {
+  battlefield A: "Crucible of Worlds"
+  battlefield B: "Soulless Jailer"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+}
+
+scenario "Crucible of Worlds without Soulless Jailer: the land is played" {
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+# "Creature cards in graveyards and libraries can't enter the battlefield."
+scenario "Grafdigger's Cage: Dryad Arbor can't be played from the graveyard, a Forest can" {
+  battlefield A: "Crucible of Worlds"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Dryad Arbor", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Dryad Arbor"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Forest"
+}

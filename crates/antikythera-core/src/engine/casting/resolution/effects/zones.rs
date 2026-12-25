@@ -61,9 +61,16 @@ impl GameState {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))
                     // "Put a card exiled with this Saga into its
-                    // owner's hand": the one chosen from them.
+                    // owner's hand": the one chosen from them. "exile that
+                    // card ... return it to your hand at the beginning of
+                    // the next end step" (Feather): the card the delayed
+                    // trigger is about.
                     || (o.zone == Zone::Exile
-                        && what == crate::card::Recipient::CreatedObject
+                        && matches!(
+                            what,
+                            crate::card::Recipient::CreatedObject
+                                | crate::card::Recipient::SameObject
+                        )
                         && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
                     // "Search your library for a card, exile it ...
                     // Any opponent may have you put that card into
@@ -91,13 +98,11 @@ impl GameState {
                     returned += 1;
                     continue;
                 }
-                let to =
-                    if o.zone == Zone::Stack && o.cast.flashback() && !self.pool.get(o.def).retrace
-                    {
-                        Zone::Exile
-                    } else {
-                        Zone::Hand
-                    };
+                let to = if o.zone == Zone::Stack && self.flashback_exiles(o) {
+                    Zone::Exile
+                } else {
+                    Zone::Hand
+                };
                 self.move_object(id, to, false);
                 returned += 1;
             }
@@ -264,7 +269,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        let c = self.base_characteristics(&self.objects[*id]);
+                        let c = self.zone_characteristics(*id, &self.objects[*id]);
                         !chosen.iter().any(|(x, _)| x == id)
                             && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                             && self.status_ok(filter, *id)
@@ -1337,7 +1342,7 @@ impl GameState {
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
                         o.zone == Zone::Exile && {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
                         }
                     })
@@ -1379,7 +1384,7 @@ impl GameState {
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
                         o.zone == Zone::Exile && {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
                         }
                     })

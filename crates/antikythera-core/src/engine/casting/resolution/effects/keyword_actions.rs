@@ -213,7 +213,7 @@ impl GameState {
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else { continue };
             let options: Vec<Choice> = self
-                .creatures_of(p)
+                .blight_candidates(p)
                 .map(|id| Choice::Target(Target::Object(id)))
                 .collect();
             if options.is_empty() {
@@ -418,7 +418,7 @@ impl GameState {
         // CR 701.68: a creature of the controller's choice.
         let p = ctx.controller;
         let options: Vec<Choice> = self
-            .creatures_of(p)
+            .blight_candidates(p)
             .map(|id| Choice::Target(Target::Object(id)))
             .collect();
         if options.is_empty() {

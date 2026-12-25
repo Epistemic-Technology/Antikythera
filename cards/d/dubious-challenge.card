@@ -1,0 +1,6 @@
+card "Dubious Challenge" {
+  oracle_id f73bf7c5-e43d-4684-8588-2fb400f2ca31
+  cost {3}{G}
+  type Sorcery
+  spell: whole exile two of ten; pick may from exiled by target opponent and picked onto battlefield under their control; picked rest onto battlefield
+}

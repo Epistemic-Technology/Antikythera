@@ -1,0 +1,8 @@
+card "Ruhan of the Fomori" {
+  oracle_id 82d109ea-3421-46eb-9bbf-f7f28b548ea6
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Giant Warrior
+  pt 7/7
+  short_name "Ruhan"
+  triggered at beginning of your combat: choose opponent at random; demand this attack chosen player this combat
+}

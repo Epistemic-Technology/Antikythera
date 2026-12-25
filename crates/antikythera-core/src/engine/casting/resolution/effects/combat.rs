@@ -241,6 +241,10 @@ impl GameState {
             // A planeswalker gone from the battlefield can't be
             // attacked; the requirement then asks nothing.
             DemandAim::Source => Some(Target::Object(ctx.source)),
+            DemandAim::Chosen => match ctx.chosen {
+                crate::state::Chosen::Player(p) => Some(Target::Player(p)),
+                _ => return,
+            },
         };
         let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();
         match who {
@@ -270,7 +274,8 @@ impl GameState {
                 span,
                 by: ctx.controller,
                 created: self.turn_number,
-                started: None,
+                started: (span == DemandSpan::ThisCombat)
+                    .then_some(u32::from(self.combats_this_turn)),
             });
         }
     }

@@ -1,0 +1,6 @@
+card "Words of Waste" {
+  oracle_id 3fe5cfcd-b25f-49d8-9f60-8b4c388a9c68
+  cost {2}{B}
+  type Enchantment
+  activated {1}: this turn, replace next you draw: effects late { each opponent discards 1 card }
+}

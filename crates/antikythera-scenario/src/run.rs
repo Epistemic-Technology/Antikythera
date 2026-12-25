@@ -3144,7 +3144,14 @@ impl Runner {
                     } else if *warped {
                         Choice::CastWarp(self.in_hand(a.line, whose, name)?)
                     } else if *permitted {
-                        Choice::CastPermitted(self.in_graveyard(a.line, whose, name)?)
+                        // By a permission, or for a flashback cost given to
+                        // a card with its own (`CastFlashback`).
+                        let id = self.in_graveyard(a.line, whose, name)?;
+                        if d.options.contains(&Choice::CastFlashback(id)) {
+                            Choice::CastFlashback(id)
+                        } else {
+                            Choice::CastPermitted(id)
+                        }
                     } else if *free {
                         // "... from your hand or the top of your library"
                         // (One with the Multiverse).
@@ -3256,6 +3263,10 @@ impl Runner {
                                 && d.options.contains(&Choice::CastPermitted(id))
                             {
                                 Choice::CastPermitted(id)
+                            } else if !d.options.contains(&Choice::Cast(id))
+                                && d.options.contains(&Choice::CastFlashback(id))
+                            {
+                                Choice::CastFlashback(id)
                             } else if self.lenient_targets
                                 && !d.options.contains(&Choice::Cast(id))
                                 && let Some(other) = self.only_graveyard_cast(d)
@@ -3308,6 +3319,7 @@ impl Runner {
             | Choice::CastWarp(id)
             | Choice::CastFree(id)
             | Choice::CastPermitted(id)
+            | Choice::CastFlashback(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)
@@ -3336,6 +3348,7 @@ impl Runner {
                                     | Choice::CastWarp(x)
                                     | Choice::CastFree(x)
                                     | Choice::CastPermitted(x)
+                                    | Choice::CastFlashback(x)
                                     | Choice::CastImpending(x)
                                     | Choice::CastAlt(x)
                                     | Choice::CastFace { card: x, .. } if *x == id
@@ -4275,6 +4288,7 @@ impl Runner {
             .find(|c| match c {
                 Choice::Cast(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
                 | Choice::CastAlt(id)
                 | Choice::CastFree(id) => st.name_of(*id) == name,
                 Choice::CastFace { card, face } => st
@@ -5839,7 +5853,7 @@ impl Runner {
             Choice::CastEvoke(id) => format!("cast {} evoked", self.describe_ids(&[*id])),
             Choice::CastDash(id) => format!("cast {} dashed", self.describe_ids(&[*id])),
             Choice::CastWarp(id) => format!("cast {} warped", self.describe_ids(&[*id])),
-            Choice::CastPermitted(id) => {
+            Choice::CastPermitted(id) | Choice::CastFlashback(id) => {
                 format!(
                     "cast {} from graveyard permitted",
                     self.describe_ids(&[*id])

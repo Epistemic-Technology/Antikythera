@@ -1,0 +1,7 @@
+card "Primal Vigor" {
+  oracle_id c665544f-557b-4631-a1dc-39571470ca2e
+  cost {4}{G}
+  type Enchantment
+  replace tokens created: double
+  replace +1/+1 counters put on creature: double
+}

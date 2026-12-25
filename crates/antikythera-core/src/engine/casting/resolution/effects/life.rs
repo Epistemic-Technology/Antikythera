@@ -65,16 +65,19 @@ impl GameState {
     pub(in crate::engine::casting) fn lose_game_effect(&mut self, ctx: &EffectCtx, who: Recipient) {
         // CR 104.3e: "You lose the game."
         for t in self.recipients(ctx, who) {
-            if let Target::Player(p) = t
-                && self.player(p).lost.is_none()
-                && !self.cant_lose(p)
-                && !self.lose_instead(p)
-            {
-                let reason = crate::state::LossReason::Effect;
-                self.player_mut(p).lost = Some(reason);
-                self.emit(Event::PlayerLost { player: p, reason });
-                self.cbump();
+            if let Target::Player(p) = t {
+                self.lose_by_effect(p);
             }
+        }
+    }
+
+    /// An effect says `p` loses the game (CR 104.3e).
+    pub(super) fn lose_by_effect(&mut self, p: PlayerId) {
+        if self.player(p).lost.is_none() && !self.cant_lose(p) && !self.lose_instead(p) {
+            let reason = crate::state::LossReason::Effect;
+            self.player_mut(p).lost = Some(reason);
+            self.emit(Event::PlayerLost { player: p, reason });
+            self.cbump();
         }
     }
 

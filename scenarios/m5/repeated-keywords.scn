@@ -52,3 +52,19 @@ scenario "Bloodbraid Elf given cascade by Maelstrom Nexus cascades twice" {
   assert life B 12
   assert library A count 12
 }
+
+# Each instance of cascade triggers separately (CR 702.85c).
+# Library: Shock (2) from the first, Lightning Bolt (3) from the second, then 7 in combat.
+scenario "Maelstrom Wanderer cascades twice and gives haste" {
+  battlefield A: 3 "Forest", 3 "Island", 2 "Mountain", "Hill Giant"
+  library A: "Forest", "Shock", "Plains", "Lightning Bolt", 10 "Island"
+  hand A: "Maelstrom Wanderer"
+  turn 1 A: cast "Maelstrom Wanderer"
+  target A: player B
+  target A: player B
+  turn 1 A: attack "Maelstrom Wanderer"
+  run_to turn 1 postcombat_main
+  assert life B 8
+  assert has "Hill Giant" haste
+  assert library A count 12
+}

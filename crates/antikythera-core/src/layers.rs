@@ -1073,6 +1073,16 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
     granted_static
 }
 
+/// A changeling about to lose its abilities (layer 6) stays every creature
+/// type: changeling applied in layer 4 (CR 613.1d, 613.1f, 702.73a; its
+/// cards' rulings). The other layers read the types from the keyword.
+fn keep_changeling_types(c: &mut Characteristics) {
+    if c.has(crate::card::Keyword::Changeling) {
+        c.subtypes.retain(|s| !s.is_creature_type());
+        c.subtypes.push(Subtype::ALL_CREATURE_TYPES);
+    }
+}
+
 /// The number of creature types an object has (CR 205.3m): every one with
 /// changeling or "all creature types" (CR 702.73a).
 pub(crate) fn creature_type_count(c: &Characteristics) -> u32 {
@@ -1566,6 +1576,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::HostCombatDamagedCreature
         | StaticCondition::NotBeingDeclaredAttacker
         | StaticCondition::SourceDamagedThatPlayer(_)
+        | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::TriggerIs(_)
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
@@ -3353,6 +3364,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.keywords = c.keywords.difference(*k);
         }
         Modification::RemoveAllAbilities => {
+            keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
         }
@@ -3360,6 +3372,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // (not loyalty abilities), and triggered mana abilities, stay.
         Modification::RemoveAllButManaAbilities => {
             use crate::card::AbilityDef as A;
+            keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.retain(|a| match state.pool.ability(*a) {
                 A::TapForMana(_)

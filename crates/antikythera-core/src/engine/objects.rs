@@ -3452,7 +3452,7 @@ impl GameState {
                 }) {
                     self.log_event(TurnEvent::LegendaryCombatDamaged, p, 1);
                 }
-                self.note_damage_source(source, combat);
+                self.note_damage_source(source, combat, amount);
                 if let Some(ctl) = red_noncombat {
                     self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
                 }
@@ -3631,7 +3631,7 @@ impl GameState {
                 }
                 self.bump();
                 self.sba_touch();
-                self.note_damage_source(source, combat);
+                self.note_damage_source(source, combat, amount);
                 if let Some(ctl) = red_noncombat {
                     self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
                 }
@@ -3761,7 +3761,15 @@ impl GameState {
 
     /// Remember that `source` dealt damage this turn ("creature that dealt
     /// damage this turn").
-    fn note_damage_source(&mut self, source: ObjId, combat: bool) {
+    fn note_damage_source(&mut self, source: ObjId, combat: bool, amount: u32) {
+        match self
+            .damage_by_source_this_turn
+            .iter_mut()
+            .find(|(s, _)| *s == source)
+        {
+            Some((_, n)) => *n = n.saturating_add(amount),
+            None => self.damage_by_source_this_turn.push((source, amount)),
+        }
         // "as long as it hasn't dealt damage yet": refreshed as it first
         // does.
         if self.pool.history(crate::card::CardPool::HISTORY_DAMAGE)

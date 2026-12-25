@@ -1,0 +1,31 @@
+# "Exile three artifact cards from your graveyard: Return this card from your
+# graveyard to your hand.": ruling: any three artifact cards, this one
+# included; exiled to pay the cost, it isn't returned.
+
+scenario "Salvage Titan: exiled to pay its own cost, it doesn't return" {
+  graveyard A: "Salvage Titan", "Ornithopter", "Sol Ring", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Salvage Titan"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile A contains "Salvage Titan"
+  assert exile A count 3
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Salvage Titan: with three other artifact cards it stays, and returns" {
+  graveyard A: "Salvage Titan", "Ornithopter", "Sol Ring", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Salvage Titan"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Salvage Titan"
+  assert exile A count 3
+}
+
+scenario "Salvage Titan: two artifact cards, itself included, are too few" {
+  graveyard A: "Salvage Titan", "Ornithopter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Salvage Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Salvage Titan"
+}
