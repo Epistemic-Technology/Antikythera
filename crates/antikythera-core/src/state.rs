@@ -10995,10 +10995,10 @@ impl GameState {
 
     /// The state qualifiers of a filter that a permanent's last known
     /// information answers (CR 603.10a: leaves-the-battlefield abilities
-    /// look back): tapped, token, counters, and modified (CR 700.9; its
-    /// Auras and Equipment are still attached as the event is seen, the
-    /// state-based actions not yet performed). Other qualifiers don't
-    /// restrict here.
+    /// look back): tapped, token, counters, face down, enchanted, equipped,
+    /// suspected, transformed, and modified (CR 700.9; its Auras and
+    /// Equipment are still attached as the event is seen, the state-based
+    /// actions not yet performed). Other qualifiers don't restrict here.
     pub fn lki_status_ok(&self, f: &crate::card::ObjFilter, old: ObjId, last: &LastKnown) -> bool {
         let obj = &last.object;
         // With an alternative, one side must match whole ("attacking
@@ -11032,6 +11032,35 @@ impl GameState {
             return false;
         }
         if quals.counter.is_some_and(|c| !obj.counters_match(c)) {
+            return false;
+        }
+        // "Whenever a face-down creature you control dies" (Yarus, Roar of
+        // the Old Gods): face down as it left (CR 708.2).
+        let face_down = self.pool.is_face_down(obj.def);
+        if ((quals.face_down || quals.nameless) && !face_down) || (quals.face_up && face_down) {
+            return false;
+        }
+        // "Whenever an equipped creature you control dies" (Stone Haven
+        // Outfitter): what was attached to it as it left (CR 603.10a).
+        let had = |s: crate::card::Subtype| {
+            last.attached.iter().any(|a| {
+                self.characteristics_or_lki(*a)
+                    .is_some_and(|c| c.has_subtype(s))
+            })
+        };
+        if (quals.equipped && !had(crate::card::Subtype::EQUIPMENT))
+            || quals
+                .enchanted
+                .is_some_and(|e| had(crate::card::Subtype::AURA) != e)
+            || (quals.enchanted_or_equipped
+                && !had(crate::card::Subtype::AURA)
+                && !had(crate::card::Subtype::EQUIPMENT))
+        {
+            return false;
+        }
+        if quals.suspected.is_some_and(|s| obj.suspected() != s)
+            || (quals.transformed && !self.is_transformed(obj))
+        {
             return false;
         }
         // "Whenever a creature an opponent controls with the greatest
