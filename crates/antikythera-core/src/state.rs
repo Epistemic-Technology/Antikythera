@@ -952,10 +952,10 @@ pub struct NameRule {
 /// "You control target opponent during their next turn." (CR 723): the
 /// `controller` makes every choice and decision `controlled` makes (CR
 /// 723.5) during `controlled`'s next turn, from its beginning until the
-/// next turn begins (CR 723.1), or only during that turn's combat phase
-/// with `combat_only` (CR 723.2, Secret of Bloodbending). `turn` is the
-/// turn it applies to, `None` until that player's next turn begins (a
-/// skipped turn isn't taken, CR 723.1b). Only control of the player
+/// next turn begins (CR 723.1), or only during the next combat phase of
+/// their own turns with `combat_only` (Secret of Bloodbending). `turn` is
+/// the turn it applies to, `None` until that player's next turn or combat
+/// phase begins (a skipped one isn't taken, CR 723.1b). Only control of the player
 /// changes (CR 723.3): objects keep their controllers, and the controlled
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
@@ -977,6 +977,9 @@ pub struct PlayerControl {
     pub controlled: PlayerId,
     pub combat_only: bool,
     pub turn: Option<u32>,
+    /// With `combat_only`: which of that turn's combat phases it is
+    /// (`GameState::combats_this_turn`).
+    pub combat: u8,
 }
 
 /// What spells a player casts this turn cost or have, from a resolved
@@ -2268,7 +2271,8 @@ pub struct GameState {
     pub x_values: Vec<(ObjId, u32)>,
     /// An Aura, Equipment or Fortification on the battlefield and the
     /// timestamp it got when it last became attached (CR 613.7e): its
-    /// effects apply by that one. Its own timestamp stays the time it
+    /// effects apply by that one. Likewise a Room and the time a half with
+    /// static abilities was unlocked (`unlock`). Its own timestamp stays the time it
     /// entered ("entered this turn"). Kept off `GameObject`.
     pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
@@ -4453,7 +4457,9 @@ impl GameState {
             .iter()
             .rev()
             .find(|c| {
-                c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
+                c.controlled == p
+                    && c.turn == Some(self.turn_number)
+                    && (!c.combat_only || combat && c.combat == self.combats_this_turn)
             })
             .map_or(p, |c| c.controller)
     }
@@ -4828,6 +4834,23 @@ impl GameState {
                         _ => false,
                     }
             })
+    }
+
+    /// `abilities_lost`, for an ability kept off
+    /// `Characteristics::abilities` (disguise): a permanent whose other
+    /// abilities are all keywords has lost them when those are gone.
+    pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let d = self.pool.get(o.def);
+        if !d.ability_ids.is_empty() {
+            return self.abilities_lost(id);
+        }
+        !d.keywords.is_empty()
+            && self
+                .characteristics(id)
+                .is_some_and(|c| !c.keywords.intersects(d.keywords))
     }
 
     /// The abilities printed on permanent (or emblem) `id`, none once it
@@ -6959,6 +6982,19 @@ impl GameState {
                 && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
             {
                 c.colors = s.colors;
+            }
+            // "It ... is a Vampire in addition to its other types.": on the
+            // stack too (The Tomb of Aclazotz's ruling).
+            if !self.grave_cast_spells.is_empty()
+                && obj.zone == Zone::Stack
+                && let Some(t) = self
+                    .grave_cast_spells
+                    .iter()
+                    .find(|(s, _)| *s == id)
+                    .and_then(|(_, r)| r.subtype)
+                && !c.subtypes.contains(&t)
+            {
+                c.subtypes.push(t);
             }
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
@@ -11826,6 +11862,15 @@ impl GameState {
             .iter()
             .find(|(o, _)| *o == id)
             .map_or(own, |(_, t)| (*t).max(own))
+    }
+
+    /// The effects of `id`'s static abilities apply as of `t`
+    /// (`effect_timestamp`).
+    pub(crate) fn set_effect_timestamp(&mut self, id: ObjId, t: Timestamp) {
+        match self.attached_at.iter_mut().find(|(o, _)| *o == id) {
+            Some((_, at)) => *at = t,
+            None => self.attached_at.push((id, t)),
+        }
     }
 
     /// Whether an Aura or an Equipment was attached to a permanent as it

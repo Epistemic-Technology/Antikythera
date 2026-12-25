@@ -5282,6 +5282,16 @@ impl GameState {
                 self.combat = Some(CombatState::default());
                 self.combat_started_at = self.next_timestamp;
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
+                // "You control target opponent during their next combat
+                // phase": the next one they take, a skipped one not
+                // counted (Secret of Bloodbending's ruling).
+                let (turn, combat) = (self.turn_number, self.combats_this_turn);
+                for c in &mut self.player_control {
+                    if c.combat_only && c.turn.is_none() && c.controlled == active {
+                        c.turn = Some(turn);
+                        c.combat = combat;
+                    }
+                }
                 // "attacks during its controller's next combat phase".
                 let now = u32::from(self.combats_this_turn);
                 for i in 0..self.attack_demands.len() {
@@ -6735,7 +6745,7 @@ impl GameState {
                 self.player_control
                     .retain(|c| c.turn.is_none_or(|t| t == turn));
                 for c in &mut self.player_control {
-                    if c.controlled == p && c.turn.is_none() {
+                    if c.controlled == p && c.turn.is_none() && !c.combat_only {
                         c.turn = Some(turn);
                     }
                 }

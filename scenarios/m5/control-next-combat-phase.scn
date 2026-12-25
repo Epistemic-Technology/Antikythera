@@ -1,0 +1,32 @@
+
+# "If the targeted player skips their next combat phase or turn, you'll control
+# the next combat phase or turn the affected player actually takes."
+scenario "Secret of Bloodbending: a skipped combat phase doesn't use it up" {
+  battlefield A: 4 "Island", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Secret of Bloodbending", "Empty City Ruse"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Secret of Bloodbending" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Empty City Ruse" targeting player B
+  turn 6 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 20
+  run_to turn 6 end
+  assert life A 18
+}
+
+# "Their next combat phase" is one phase.
+scenario "Secret of Bloodbending: only the first of two combat phases" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", 4 "Mountain"
+  hand A: "Secret of Bloodbending"
+  hand B: "Relentless Assault"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Secret of Bloodbending" targeting player B
+  turn 4 A: attack "Grizzly Bears"
+  turn 4 postcombat_main B: cast "Relentless Assault"
+  turn 4 declare_attackers combat 2 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 16
+}
