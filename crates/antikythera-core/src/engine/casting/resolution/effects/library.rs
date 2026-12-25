@@ -164,11 +164,18 @@ impl GameState {
                 .collect()
         };
         // "Players can't search libraries." (Mindlock Orb): the
-        // library is still shuffled (its rulings).
+        // library is still shuffled (its rulings). "You may search ...,
+        // then shuffle": the player can't choose to search, so nothing is
+        // shuffled either (Shadow of Doubt's ruling).
         if !*graveyard
+            && more.as_ref().is_none_or(|m| !m.hand)
             && (self.player_static_sources > 0 || !self.rules.is_empty())
             && self.rule_in_force(crate::card::RuleKind::NoSearch)
         {
+            if *may {
+                ctx.did = false;
+                return;
+            }
             // "Then that player shuffles." (Bribery): that player's
             // library.
             let owner = more.as_ref().and_then(|m| m.library).and_then(|r| {
