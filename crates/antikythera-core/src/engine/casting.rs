@@ -8828,15 +8828,13 @@ impl GameState {
             self.resolve_top();
             if treasure {
                 let now = self.player(controller).mana_pool;
-                let mut made: SmallVec<[crate::mana::Mana; 4]> = SmallVec::new();
+                let mut made: SmallVec<[(crate::mana::Mana, u32); 6]> = SmallVec::new();
                 for (c, color) in Color::ALL.into_iter().enumerate() {
-                    for _ in had.colored[c]..now.colored[c] {
-                        made.push(crate::mana::Mana::Colored(color));
-                    }
+                    let n = now.colored[c].saturating_sub(had.colored[c]);
+                    made.push((crate::mana::Mana::Colored(color), n));
                 }
-                for _ in had.colorless..now.colorless {
-                    made.push(crate::mana::Mana::Colorless);
-                }
+                let n = now.colorless.saturating_sub(had.colorless);
+                made.push((crate::mana::Mana::Colorless, n));
                 self.mark_treasure_mana(controller, &made);
             }
             // CR 605.4a: mana abilities it triggered by tapping its source

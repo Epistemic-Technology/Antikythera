@@ -4094,10 +4094,10 @@ impl GameState {
     /// (`PlayerState::treasure_mana`).
     #[cold]
     #[inline(never)]
-    pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[Mana]) {
+    pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[(Mana, u32)]) {
         let ps = self.player_mut(p);
-        for m in made {
-            ps.treasure_mana.add(*m);
+        for (m, n) in made {
+            ps.treasure_mana.add_n(*m, *n);
         }
         ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
     }
@@ -4482,7 +4482,7 @@ impl GameState {
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
                 if self.is_treasure(id) {
-                    self.mark_treasure_mana(p, &[mana]);
+                    self.mark_treasure_mana(p, &[(mana, 1)]);
                 }
                 if let Mana::Colored(c) = mana
                     && self.is_snow(id)
@@ -4735,7 +4735,7 @@ impl GameState {
         p: PlayerId,
         id: ObjId,
         a: crate::card::AbilityId,
-        made: &[Mana],
+        made: &[(Mana, u32)],
     ) {
         let pool = std::sync::Arc::clone(&self.pool);
         let AbilityDef::Activated(ab) = pool.ability(a) else {
@@ -4744,7 +4744,7 @@ impl GameState {
         let mut ctx = EffectCtx {
             // "This creature becomes that color": the mana's.
             chosen: match made {
-                [Mana::Colored(c)] => Chosen::Color(*c),
+                [(Mana::Colored(c), 1)] => Chosen::Color(*c),
                 _ => Chosen::None,
             },
             counts: pool.counts_owner(a),
@@ -4825,8 +4825,8 @@ impl GameState {
             let made = !act.mana.is_empty();
             let before = self.player(p).mana_pool;
             let restricted = self.restricted_pool.len();
-            for &m in &act.mana {
-                self.player_mut(p).mana_pool.add(m);
+            for &(m, n) in &act.mana {
+                self.player_mut(p).mana_pool.add_n(m, n);
             }
             // What the payment leaves of it stays in the pool, still from
             // a Treasure.
@@ -4834,11 +4834,12 @@ impl GameState {
                 self.mark_treasure_mana(p, &act.mana[..act.own.min(act.mana.len())]);
             }
             if self.spending.is_some() {
-                self.note_spent_source(act.id, act.mana.len());
+                let n = act.mana.iter().fold(0u32, |n, m| n.saturating_add(m.1));
+                self.note_spent_source(act.id, n as usize);
                 if self.is_snow(act.id)
                     && let Some(s) = &mut self.spending
                 {
-                    for m in &act.mana {
+                    for (m, _) in &act.mana {
                         if let Mana::Colored(c) = m {
                             s.snow_colors |= 1 << (*c as u8);
                         }

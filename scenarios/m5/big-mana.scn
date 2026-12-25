@@ -1,0 +1,93 @@
+# One activation may make any amount of mana (CR 106.12, 605.3b): what the
+# payment counts on, and what it leaves in the pool.
+
+scenario "two Virtues of Strength: nine times the mana" {
+  # Ruling: "if you have two Virtue of Strengths on the battlefield, you'll get nine times the original amount"
+  battlefield A: 2 "Virtue of Strength", "Mountain"
+  hand A: "Shivan Dragon", "Goblin Piker", "Raging Goblin", "Shock"
+  turn 1 A: cast "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+  assert battlefield A contains "Goblin Piker"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "two Virtues of Strength: nine mana pay for Blaze with X = 8" {
+  battlefield A: 2 "Virtue of Strength", "Mountain"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 8 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "Elvish Archdruid with ten Elves: Stream of Life for X = 9" {
+  battlefield A: "Elvish Archdruid", 9 "Llanowar Elves" tapped
+  hand A: "Stream of Life"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stream of Life" x 9 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 29
+}
+
+scenario "Elvish Archdruid with ten Elves: no more than ten mana" {
+  battlefield A: "Elvish Archdruid", 9 "Llanowar Elves" tapped
+  hand A: "Stream of Life"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Stream of Life" x 10 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Gaea's Cradle with Nyxbloom Ancient: twelve creatures make thirty-six mana" {
+  battlefield A: "Gaea's Cradle", "Nyxbloom Ancient", 11 "Grizzly Bears"
+  hand A: "Stream of Life"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stream of Life" x 35 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 55
+}
+
+scenario "Nykthos, Shrine to Nyx: a devotion of twelve makes twelve mana" {
+  # Four Leatherback Baloths ({G}{G}{G}): each {G} symbol among the costs
+  # of permanents you control counts (CR 700.5).
+  battlefield A: "Nykthos, Shrine to Nyx", 4 "Leatherback Baloth", 2 "Island"
+  hand A: "Stream of Life"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stream of Life" x 11 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 31
+}
+
+scenario "Astral Cornucopia with ten counters: ten mana of one color" {
+  # "Choose a color. Add one mana of that color for each charge counter on
+  # this artifact.": the colors are chosen together, so {R} pays for Blaze.
+  battlefield A: "Astral Cornucopia" with 10 charge
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 9 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "What a big activation leaves over stays in the pool" {
+  # Thirteen Elves: thirteen mana. Shivan-sized spells, one after another.
+  battlefield A: "Elvish Archdruid", 12 "Llanowar Elves" tapped
+  hand A: "Craw Wurm", "Craw Wurm", "Llanowar Elves", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Giant Growth" targeting "Elvish Archdruid"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Craw Wurm"
+  assert battlefield A contains 13 "Llanowar Elves"
+}

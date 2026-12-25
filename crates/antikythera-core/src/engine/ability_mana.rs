@@ -35,16 +35,25 @@ use super::casting::{Barred, EffectCtx, Sources, leaves_as_cost};
 /// order, then colorless.
 type Kinds = u8;
 const COLORLESS: Kinds = 1 << 5;
-/// The kinds of each mana one activation adds.
-type Outs = SmallVec<[Kinds; 4]>;
+/// So many mana of the same kinds.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub(super) struct Run {
+    kinds: Kinds,
+    n: u32,
+}
+/// The mana one activation adds, in runs: an ability may add any amount
+/// ("add {G} for each Elf you control", three times as much under Virtue
+/// of Strength), so its mana is counted, not listed.
+type Outs = SmallVec<[Run; 4]>;
 const ANY_COLOR: Kinds = 0b1_1111;
 
 /// Most activations of one ability the planner considers.
 const MAX_TIMES: u8 = 3;
 /// Most combinations of activations tried for one cost.
 const MAX_COMBOS: usize = 256;
-/// Most mana one activation is taken to make ("add {G} for each Elf").
-const MAX_OUT: u32 = 8;
+/// With more symbols than this to pay, the matching first looks for an
+/// unassigned unit before moving assigned ones (`augment`).
+const MANY_SYMS: usize = 32;
 
 /// The ability of a planned tap of a plain source whose mana triggered
 /// mana abilities add to (`AbilityDef::ManaTrigger`): no ability of the
@@ -90,6 +99,20 @@ fn some_mana(k: Kinds) -> Mana {
         Some(c) => Mana::Colored(c),
         None => Mana::Colorless,
     }
+}
+
+/// Add `n` mana of `kinds` to `out`.
+fn add_run(out: &mut Outs, kinds: Kinds, n: u32) {
+    match out.last_mut() {
+        _ if n == 0 => {}
+        Some(r) if r.kinds == kinds => r.n = r.n.saturating_add(n),
+        _ => out.push(Run { kinds, n }),
+    }
+}
+
+/// How much mana `out` is.
+fn amount(out: &[Run]) -> u32 {
+    out.iter().fold(0, |n, r| n.saturating_add(r.n))
 }
 
 /// What `GameState::mana_made` has found so far.
@@ -203,13 +226,13 @@ pub(super) struct AbilityMana {
     exile: bool,
     /// How many times it may be activated now.
     times: u8,
-    /// The kinds each mana it adds may be.
-    out: SmallVec<[Kinds; 4]>,
+    /// The mana it adds, by the kinds each may be.
+    out: Outs,
     tie: Tie,
     /// `out` includes the mana of the triggered mana abilities tapping it
     /// triggers (`boost_outs`).
     boosted: bool,
-    /// How many of `out` are its own mana, before what triggered mana
+    /// How many runs of `out` are its own mana, before what triggered mana
     /// abilities add.
     own: usize,
     /// Where in `out` that mana begins when the ability makes several
@@ -239,17 +262,15 @@ pub(super) struct Activation {
     pub put: Option<(CounterKind, u32)>,
     pub rest: bool,
     pub exile: bool,
-    /// The mana it adds, colors chosen (CR 106.1b), triggered mana
-    /// abilities' included when `boosted`.
-    pub mana: SmallVec<[Mana; 4]>,
+    /// The mana it adds, colors chosen (CR 106.1b) and so many of each,
+    /// triggered mana abilities' included when `boosted`.
+    pub mana: SmallVec<[(Mana, u32); 4]>,
     /// The planner foresaw the mana of the triggered mana abilities its
     /// tap triggers (CR 605.1b); otherwise they resolve after it, as they
     /// do when it is activated by hand (`pay_with_abilities`).
     pub boosted: bool,
-    /// `AbilityMana::own`.
+    /// How many entries of `mana` are its own (`AbilityMana::own`).
     pub own: usize,
-    /// `AbilityMana::ask_from`.
-    ask_from: Option<u8>,
 }
 
 /// A payment that activates mana abilities: tap `taps` (as in the plain
@@ -380,20 +401,21 @@ impl GameState {
         {
             return out;
         }
-        let best = m.out.first().copied().unwrap_or(0);
+        let best = m.out.first().map_or(0, |r| r.kinds);
         for color in Color::ALL {
             let bit: Kinds = 1 << (color as u8);
             if best & bit != 0 {
                 continue;
             }
-            let devotion = self
-                .devotion(p, ColorSet::default().with(color))
-                .min(MAX_OUT);
+            let devotion = self.devotion(p, ColorSet::default().with(color));
             if devotion == 0 {
                 continue;
             }
             let mut made = m.clone();
-            made.out = (0..devotion).map(|_| bit).collect();
+            made.out = smallvec::smallvec![Run {
+                kinds: bit,
+                n: devotion
+            }];
             made.tie = Tie::Free;
             out.push(made);
         }
@@ -422,6 +444,7 @@ impl GameState {
                 .iter()
                 .filter(|(s, _)| s == id)
                 .fold(0, |k, (_, m)| k | kinds_of(*m));
+            let own = Run { kinds: own, n: 1 };
             let Some((extra, tie)) = self.boost_outs(p, *id, &[own]) else {
                 continue;
             };
@@ -874,19 +897,19 @@ impl GameState {
     /// a permanent making one mana of a choice of kinds (Roxanne, Starfall
     /// Savant tapping an artifact token for one mana of any color): the
     /// extra mana is of the kind chosen for its own.
-    fn boost_outs(&self, p: PlayerId, tapped: ObjId, own: &[Kinds]) -> Option<(Outs, Tie)> {
+    fn boost_outs(&self, p: PlayerId, tapped: ObjId, own: &[Run]) -> Option<(Outs, Tie)> {
         let mut out = Outs::new();
         let mut tie = Tie::Free;
-        let all = own.iter().fold(0, |k, m| k | m);
+        let all = own.iter().fold(0, |k, m| k | m.kinds);
         let (triggers, times) = self.mana_boosts(tapped);
         if times > 1 {
             // Three times as much of that mana: of a permanent making
             // mana of known kinds, as much again of the same kinds.
-            if own.iter().any(|k| k.count_ones() != 1) {
+            if own.iter().any(|r| r.kinds.count_ones() != 1) {
                 return None;
             }
-            for _ in 1..times.min(MAX_OUT) {
-                out.extend_from_slice(own);
+            for r in own {
+                add_run(&mut out, r.kinds, r.n.saturating_mul(times - 1));
             }
         }
         for b in triggers {
@@ -906,23 +929,27 @@ impl GameState {
             // known kind (Rakdos Carnarium's {B}{R}), any of those kinds.
             if matches!(effects, [Effect::AddManaProduced]) {
                 if all.count_ones() != 1
-                    && !(times == 1 && own.len() > 1 && own.iter().all(|k| k.is_power_of_two()))
+                    && !(times == 1
+                        && amount(own) > 1
+                        && own.iter().all(|r| r.kinds.is_power_of_two()))
                 {
-                    if own.len() != 1 || times > 1 {
+                    if amount(own) != 1 || times > 1 {
                         return None;
                     }
                     tie = Tie::Same;
                 }
-                out.push(all);
+                add_run(&mut out, all, 1);
                 continue;
             }
             let (made, made_tie, rest) = self.mana_made(p, b.source, effects)?;
-            if (made_tie != Tie::Free && made.len() > 1) || rest || tie == Tie::Same {
+            if (made_tie != Tie::Free && amount(&made) > 1) || rest || tie == Tie::Same {
                 return None;
             }
-            out.extend(made);
+            for r in made {
+                add_run(&mut out, r.kinds, r.n);
+            }
         }
-        if tie == Tie::Same && out.iter().any(|k| *k != own[0]) {
+        if tie == Tie::Same && out.iter().any(|r| r.kinds != own[0].kinds) {
             return None;
         }
         (!out.is_empty()).then_some((out, tie))
@@ -949,12 +976,13 @@ impl GameState {
         self.shift_produced(p, tapped, restricted_base);
         let (triggers, times) = self.mana_boosts(tapped);
         let made = self.tapped_produced;
-        for _ in 1..times {
+        if times > 1 {
             let pool = &mut self.player_mut(p).mana_pool;
-            for c in 0..5 {
-                pool.colored[c] = pool.colored[c].saturating_add(made.colored[c]);
+            let more = |n: u32| n.saturating_mul(times - 1);
+            for c in Color::ALL {
+                pool.add_n(Mana::Colored(c), more(made.colored[c as usize]));
             }
-            pool.colorless = pool.colorless.saturating_add(made.colorless);
+            pool.add_n(Mana::Colorless, more(made.colorless));
         }
         for b in triggers {
             if let Some(need) = b.made {
@@ -1403,8 +1431,11 @@ impl GameState {
         let (mut out, mut tie, rest) = self.mana_made(p, id, &ab.effects)?;
         // "If a land is tapped for two or more mana, it produces {C}
         // instead" (Damping Sphere): one {C}, before any multiplier.
-        if cost.tap && out.len() >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
-            out = smallvec::smallvec![COLORLESS];
+        if cost.tap && amount(&out) >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
+            out = smallvec::smallvec![Run {
+                kinds: COLORLESS,
+                n: 1
+            }];
             tie = Tie::Free;
         }
         // "it produces {B} instead of any other type" (Infernal Darkness).
@@ -1412,11 +1443,9 @@ impl GameState {
             && self.mana_trigger_sources > 0
             && let Some((kinds, one)) = self.mana_shift(id)
         {
-            if one {
-                out.truncate(1);
-            }
-            out.fill(kinds);
-            tie = if kinds.is_power_of_two() || out.len() < 2 {
+            let n = if one { 1 } else { amount(&out) };
+            out = smallvec::smallvec![Run { kinds, n }];
+            tie = if kinds.is_power_of_two() || n < 2 {
                 Tie::Free
             } else {
                 Tie::Same
@@ -1434,7 +1463,7 @@ impl GameState {
             if tie != Tie::Free || extra_tie != Tie::Free {
                 return None;
             }
-            if out.iter().fold(0, |k, m| k | m).count_ones() > 1 {
+            if out.iter().fold(0, |k, m| k | m.kinds).count_ones() > 1 {
                 ask_from = u8::try_from(out.len()).ok();
             }
             out.extend(extra);
@@ -1470,20 +1499,15 @@ impl GameState {
         })
     }
 
-    /// The mana these effects add, as `apply_effect` would (one entry per
-    /// mana, the kinds it may be), how the entries relate, and whether the
+    /// The mana these effects add, as `apply_effect` would (by the kinds
+    /// each may be), how the mana relates, and whether the
     /// effects do more than add mana (applied after, see `rest_ok`);
     /// `None` if they add none, mix ties, or do something payment can't
     /// do on the way.
-    fn mana_made(
-        &self,
-        p: PlayerId,
-        id: ObjId,
-        effects: &[Effect],
-    ) -> Option<(SmallVec<[Kinds; 4]>, Tie, bool)> {
+    fn mana_made(&self, p: PlayerId, id: ObjId, effects: &[Effect]) -> Option<(Outs, Tie, bool)> {
         let ctx = EffectCtx::new(id, p);
         let mut made = Made {
-            out: SmallVec::new(),
+            out: Outs::new(),
             tie: Tie::Free,
             rest: false,
         };
@@ -1516,7 +1540,7 @@ impl GameState {
                             kinds_of(*m)
                         };
                         if k != 0 {
-                            made.out.push(k);
+                            add_run(&mut made.out, k, 1);
                         }
                     }
                 }
@@ -1532,10 +1556,10 @@ impl GameState {
                         })
                         .collect();
                     if colors.len() == mana.len() && !colors.is_empty() {
-                        made.out.push(colors.iter().fold(0, |a, b| a | b));
+                        add_run(&mut made.out, colors.iter().fold(0, |a, b| a | b), 1);
                     } else {
-                        made.out
-                            .push(mana.first().map_or(COLORLESS, |m| kinds_of(*m)));
+                        let k = mana.first().map_or(COLORLESS, |m| kinds_of(*m));
+                        add_run(&mut made.out, k, 1);
                     }
                 }
                 // "Choose a color. Add an amount of mana of that color
@@ -1555,19 +1579,17 @@ impl GameState {
                             best.1 |= 1 << (c as u8);
                         }
                     }
-                    let n = best.0.min(MAX_OUT);
+                    let n = best.0;
                     if n == 0 {
                         continue;
                     }
                     if n > 1 && best.1.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
                         return None;
                     }
-                    for _ in 0..n {
-                        made.out.push(best.1);
-                    }
+                    add_run(&mut made.out, best.1, n);
                 }
                 Effect::AddManaTimes { mana, count } => {
-                    let n = self.eval_num(*count, ctx).min(MAX_OUT);
+                    let n = self.eval_num(*count, ctx);
                     let k = match *mana {
                         Mana::Chosen => chosen,
                         m => kinds_of(m),
@@ -1578,9 +1600,7 @@ impl GameState {
                     if k == ANY_COLOR && n > 1 && !set_tie(Tie::Same, &mut made.tie) {
                         return None;
                     }
-                    for _ in 0..n {
-                        made.out.push(k);
-                    }
+                    add_run(&mut made.out, k, n);
                 }
                 Effect::AddManaCombination {
                     count,
@@ -1597,9 +1617,7 @@ impl GameState {
                     if *different && n > 1 && !set_tie(Tie::Different, &mut made.tie) {
                         return None;
                     }
-                    for _ in 0..n.min(MAX_OUT) {
-                        made.out.push(k);
-                    }
+                    add_run(&mut made.out, k, n);
                 }
                 Effect::AddManaLandCould {
                     whose,
@@ -1614,21 +1632,19 @@ impl GameState {
                     if !*any_type {
                         k &= ANY_COLOR;
                     }
-                    let n = u32::from((*times).max(1)).min(MAX_OUT);
+                    let n = u32::from((*times).max(1));
                     if k != 0 {
                         // "three mana of that type": one kind for all.
                         if n > 1 && k.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
                             return None;
                         }
-                        for _ in 0..n {
-                            made.out.push(k);
-                        }
+                        add_run(&mut made.out, k, n);
                     }
                 }
                 // CR 903.4f: no commander, no mana.
                 Effect::AddManaCommander { .. } => {}
                 Effect::AddManaOneOfTimes { colors, count } => {
-                    let n = self.eval_num(*count, ctx).min(MAX_OUT);
+                    let n = self.eval_num(*count, ctx);
                     let k = color_kinds(*colors);
                     if n == 0 || k == 0 {
                         continue;
@@ -1636,18 +1652,16 @@ impl GameState {
                     if n > 1 && k.count_ones() > 1 && !set_tie(Tie::Same, &mut made.tie) {
                         return None;
                     }
-                    for _ in 0..n {
-                        made.out.push(k);
-                    }
+                    add_run(&mut made.out, k, n);
                 }
                 Effect::AddManaColorsAmong(f) => {
                     for c in self.colors_among(ctx.controller, f, id).iter() {
-                        made.out.push(1 << (c as u8));
+                        add_run(&mut made.out, 1 << (c as u8), 1);
                     }
                 }
                 Effect::AddManaEachExiledColor => {
                     for c in self.exiled_colors(id).iter() {
-                        made.out.push(1 << (c as u8));
+                        add_run(&mut made.out, 1 << (c as u8), 1);
                     }
                 }
                 // "one mana of any color among legendary creatures and
@@ -1655,14 +1669,14 @@ impl GameState {
                 Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
                     let k = color_kinds(self.color_among_choices(e, ctx.controller, id));
                     if k != 0 {
-                        made.out.push(k);
+                        add_run(&mut made.out, k, 1);
                     }
                 }
                 // "one mana of any of the exiled cards' colors".
                 Effect::AddManaExiledColors => {
                     let k = color_kinds(self.exiled_colors(id));
                     if k != 0 {
-                        made.out.push(k);
+                        add_run(&mut made.out, k, 1);
                     }
                 }
                 // "Add {C}. If you control an Urza's Mine and an Urza's
@@ -1768,7 +1782,7 @@ enum From {
     Pool,
     /// Index into the plain units.
     Plain(usize),
-    /// Activation, output index.
+    /// Activation, the run of its output.
     Out(usize, usize),
 }
 
@@ -1853,7 +1867,10 @@ fn plan_with_abilities(
         + req.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
     let gain: usize = kinds
         .iter()
-        .map(|k| usize::from(k.cap) * k.rep.out.len().saturating_sub(k.rep.cost.total() as usize))
+        .map(|k| {
+            let net = amount(&k.rep.out).saturating_sub(k.rep.cost.total());
+            usize::from(k.cap) * net as usize
+        })
         .sum();
     if (pool.total() as usize) + plain.len() + gain < need as usize {
         return None;
@@ -2020,6 +2037,11 @@ fn sacrificed_last(acts: &SmallVec<[&AbilityMana; 4]>) -> bool {
         .all(|(i, a)| !a.sac || acts[i + 1..].iter().all(|b| b.id != a.id))
 }
 
+/// `out`, each mana of `kinds`.
+fn all_of(out: &[Run], kinds: Kinds) -> Outs {
+    out.iter().map(|r| Run { kinds, n: r.n }).collect()
+}
+
 /// Try the choices of color for the activations that tie their mana
 /// together, then match.
 fn match_payment(
@@ -2058,18 +2080,18 @@ fn match_payment(
         match a.tie {
             Tie::Free => opts.push(a.out.clone()),
             Tie::Same => {
-                let k = a.out.iter().fold(ANY_COLOR, |x, y| x & y);
+                let k = a.out.iter().fold(ANY_COLOR, |x, y| x & y.kinds);
                 for c in wanted.iter().filter(|c| k & (1 << (**c as u8)) != 0) {
-                    opts.push(a.out.iter().map(|_| 1 << (*c as u8)).collect());
+                    opts.push(all_of(&a.out, 1 << (*c as u8)));
                 }
                 if opts.is_empty() {
                     // Only generic to pay: any of its colors will do.
                     let one = k & k.wrapping_neg();
-                    opts.push(a.out.iter().map(|_| one).collect());
+                    opts.push(all_of(&a.out, one));
                 }
             }
             Tie::Different => {
-                let k = a.out.iter().fold(ANY_COLOR, |x, y| x & y);
+                let k = a.out.iter().fold(ANY_COLOR, |x, y| x & y.kinds);
                 let mut order: SmallVec<[Color; 5]> = wanted
                     .iter()
                     .copied()
@@ -2083,8 +2105,11 @@ fn match_payment(
                 opts.push(
                     order
                         .iter()
-                        .take(a.out.len())
-                        .map(|c| 1 << (*c as u8))
+                        .take(amount(&a.out) as usize)
+                        .map(|c| Run {
+                            kinds: 1 << (*c as u8),
+                            n: 1,
+                        })
                         .collect(),
                 );
             }
@@ -2093,7 +2118,7 @@ fn match_payment(
     }
     let mut pick: SmallVec<[usize; 4]> = smallvec::smallvec![0; acts.len()];
     loop {
-        let outs: SmallVec<[&[Kinds]; 4]> = choices
+        let outs: SmallVec<[&[Run]; 4]> = choices
             .iter()
             .zip(&pick)
             .map(|(o, i)| o[*i].as_slice())
@@ -2127,7 +2152,7 @@ fn matching(
     req: &ManaRequirement,
     life: u32,
     acts: &[&AbilityMana],
-    outs: &[&[Kinds]],
+    outs: &[&[Run]],
     feed: bool,
 ) -> Option<AbilityPlan> {
     // The plain sources the activations use up, and those they sacrifice
@@ -2141,49 +2166,6 @@ fn matching(
         } else if a.tap || a.sac {
             consumed.push(a.id);
         }
-    }
-    // Units: activations' mana first (it is made anyway), then the pool,
-    // then plain sources in their canonical order.
-    let mut units: SmallVec<[Unit; 24]> = SmallVec::new();
-    for (ai, out) in outs.iter().enumerate() {
-        for (k, kinds) in out.iter().enumerate() {
-            units.push(Unit {
-                kinds: *kinds,
-                cost_kinds: if feed { *kinds } else { 0 },
-                from: From::Out(ai, k),
-            });
-        }
-    }
-    for c in Color::ALL {
-        for _ in 0..pool.colored[c as usize] {
-            let k = 1 << (c as u8);
-            units.push(Unit {
-                kinds: k,
-                cost_kinds: k,
-                from: From::Pool,
-            });
-        }
-    }
-    for _ in 0..pool.colorless {
-        units.push(Unit {
-            kinds: COLORLESS,
-            cost_kinds: COLORLESS,
-            from: From::Pool,
-        });
-    }
-    for (i, u) in plain.iter().enumerate() {
-        if consumed.contains(&u.id) {
-            continue;
-        }
-        units.push(Unit {
-            kinds: if mana_only.contains(&u.id) {
-                u.cost_kinds
-            } else {
-                u.kinds
-            },
-            cost_kinds: u.cost_kinds,
-            from: From::Plain(i),
-        });
     }
     // Symbols: the activations' costs, then the cost being paid; specific
     // kinds before generic.
@@ -2230,6 +2212,52 @@ fn matching(
             act: None,
         });
     }
+    // Units: activations' mana first (it is made anyway), then the pool,
+    // then plain sources in their canonical order. No more of an
+    // activation's equal mana than there are symbols to pay.
+    let mut units: SmallVec<[Unit; 24]> = SmallVec::new();
+    for (ai, out) in outs.iter().enumerate() {
+        for (k, run) in out.iter().enumerate() {
+            for _ in 0..(run.n as usize).min(syms.len()) {
+                units.push(Unit {
+                    kinds: run.kinds,
+                    cost_kinds: if feed { run.kinds } else { 0 },
+                    from: From::Out(ai, k),
+                });
+            }
+        }
+    }
+    for c in Color::ALL {
+        for _ in 0..pool.colored[c as usize] {
+            let k = 1 << (c as u8);
+            units.push(Unit {
+                kinds: k,
+                cost_kinds: k,
+                from: From::Pool,
+            });
+        }
+    }
+    for _ in 0..pool.colorless {
+        units.push(Unit {
+            kinds: COLORLESS,
+            cost_kinds: COLORLESS,
+            from: From::Pool,
+        });
+    }
+    for (i, u) in plain.iter().enumerate() {
+        if consumed.contains(&u.id) {
+            continue;
+        }
+        units.push(Unit {
+            kinds: if mana_only.contains(&u.id) {
+                u.cost_kinds
+            } else {
+                u.kinds
+            },
+            cost_kinds: u.cost_kinds,
+            from: From::Plain(i),
+        });
+    }
     if syms.len() > units.len() {
         return None;
     }
@@ -2252,6 +2280,15 @@ fn matching(
     let mut owner: SmallVec<[Option<usize>; 24]> = smallvec::smallvec![None; units.len()];
     for s in 0..syms.len() {
         let mut seen: SmallVec<[bool; 24]> = smallvec::smallvec![false; units.len()];
+        // Long chains of moves are slow: with many symbols, a free unit is
+        // taken where there is one.
+        if syms.len() > MANY_SYMS
+            && let Some(u) =
+                (0..units.len()).find(|u| owner[*u].is_none() && fits(&syms[s], &units[*u]))
+        {
+            owner[u] = Some(s);
+            continue;
+        }
         if !augment(s, &syms, &units, &fits, &mut seen, &mut owner) {
             return None;
         }
@@ -2278,8 +2315,7 @@ fn matching(
     let mut taps = Sources::new();
     let mut plan_acts: SmallVec<[Activation; 4]> = acts
         .iter()
-        .zip(outs)
-        .map(|(a, out)| Activation {
+        .map(|a| Activation {
             id: a.id,
             ability: a.ability,
             spend: ManaPool::default(),
@@ -2292,12 +2328,13 @@ fn matching(
             put: a.put,
             rest: a.rest,
             exile: a.exile,
-            mana: out.iter().map(|k| some_mana(*k)).collect(),
+            mana: SmallVec::new(),
             boosted: a.boosted,
-            own: a.own,
-            ask_from: a.ask_from,
+            own: 0,
         })
         .collect();
+    // The mana the plan spends of each activation's, by its run.
+    let mut spent: SmallVec<[(usize, usize, Mana); 24]> = SmallVec::new();
     // The activations whose triggered abilities' mana the plan spends.
     let mut spent_boost: SmallVec<[bool; 4]> = smallvec::smallvec![false; plan_acts.len()];
     for (ui, u) in units.iter().enumerate() {
@@ -2309,8 +2346,8 @@ fn matching(
         match u.from {
             From::Plain(i) => taps.push((plain[i].id, m)),
             From::Out(ai, k) => {
-                plan_acts[ai].mana[k] = m;
-                if plan_acts[ai].ask_from.is_some_and(|f| k >= usize::from(f)) {
+                spent.push((ai, k, m));
+                if acts[ai].ask_from.is_some_and(|f| k >= usize::from(f)) {
                     spent_boost[ai] = true;
                 }
             }
@@ -2320,14 +2357,35 @@ fn matching(
             plan_acts[ai].spend.add(m);
         }
     }
-    // Unspent, that mana is left to the triggered abilities, which ask
-    // its kind as they resolve (`pay_with_abilities`).
-    for (a, spent) in plan_acts.iter_mut().zip(spent_boost) {
-        if let Some(f) = a.ask_from
-            && !spent
+    for (ai, act) in plan_acts.iter_mut().enumerate() {
+        let mut runs = outs[ai].len();
+        // Unspent, that mana is left to the triggered abilities, which ask
+        // its kind as they resolve (`pay_with_abilities`).
+        if let Some(f) = acts[ai].ask_from
+            && !spent_boost[ai]
         {
-            a.mana.truncate(usize::from(f));
-            a.boosted = false;
+            runs = usize::from(f);
+            act.boosted = false;
+        }
+        for (k, run) in outs[ai].iter().enumerate().take(runs) {
+            if k == acts[ai].own {
+                act.own = act.mana.len();
+            }
+            let from = act.mana.len();
+            let mut left = run.n;
+            for (.., m) in spent.iter().filter(|(a, r, _)| (*a, *r) == (ai, k)) {
+                left -= 1;
+                match act.mana[from..].iter_mut().find(|(x, _)| x == m) {
+                    Some((_, n)) => *n += 1,
+                    None => act.mana.push((*m, 1)),
+                }
+            }
+            if left > 0 {
+                act.mana.push((some_mana(run.kinds), left));
+            }
+        }
+        if runs <= acts[ai].own {
+            act.own = act.mana.len();
         }
     }
     // Plain sources in their canonical order.
