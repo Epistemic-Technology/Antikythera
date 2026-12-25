@@ -15050,9 +15050,7 @@ impl ManaRestriction {
         how: SpendWays,
     ) -> bool {
         (self.abilities || self.wording == SpendWording::CantCast)
-            && !(self.bare
-                && self.ability_source.is_some()
-                && how.has(SpendWays::OFF_BATTLEFIELD))
+            && !(self.bare && self.ability_source.is_some() && how.has(SpendWays::OFF_BATTLEFIELD))
             && match (&self.ability_source, source) {
                 (None, _) => true,
                 (Some(f), Some(c)) => f.matches_characteristics(c),

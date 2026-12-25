@@ -2615,12 +2615,10 @@ impl GameState {
                     // (Trove of Temptation): no empty declaration while
                     // another is possible.
                     if self.at_least_one_attacker()
-                        && options
-                            .iter()
-                            .any(|c| {
-                                matches!(c, Choice::Attackers(s) if !s.is_empty()
+                        && options.iter().any(|c| {
+                            matches!(c, Choice::Attackers(s) if !s.is_empty()
                                     && s.iter().all(|id| self.attacks_free(*id, None)))
-                            })
+                        })
                     {
                         options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
                     }

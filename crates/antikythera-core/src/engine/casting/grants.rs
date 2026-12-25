@@ -1006,10 +1006,7 @@ impl GameState {
                     p,
                     sources,
                     &self.activation_mana(id, ab, p),
-                    Spend::Ability(
-                        self.characteristics(id).as_ref(),
-                        self.ability_ways(id, ab),
-                    ),
+                    Spend::Ability(self.characteristics(id).as_ref(), self.ability_ways(id, ab)),
                 )
                 && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
             {
