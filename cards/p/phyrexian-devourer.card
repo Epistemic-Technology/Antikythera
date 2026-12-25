@@ -1,0 +1,8 @@
+card "Phyrexian Devourer" {
+  oracle_id 28b1ed69-784c-4642-86c7-104792d5afc2
+  cost {6}
+  type Artifact Creature — Phyrexian Construct
+  pt 1/1
+  triggered when this is with power 7 or greater: sacrifice it
+  activated exile top 1 cards of library: procedure counters per exiled mana value
+}

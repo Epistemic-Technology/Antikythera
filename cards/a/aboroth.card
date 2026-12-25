@@ -1,0 +1,7 @@
+card "Aboroth" {
+  oracle_id 28f70f86-19a9-4811-bc10-423a05842d39
+  cost {4}{G}{G}
+  type Creature — Elemental
+  pt 9/9
+  cumulative upkeep: put 1 -1/-1 counter on this
+}

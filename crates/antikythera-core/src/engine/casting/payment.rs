@@ -2904,6 +2904,9 @@ impl GameState {
                 self.sacrifice(s);
             }
         }
+        if let Some((part, n)) = cost.part {
+            self.pay_cost_part(p, part, n, this);
+        }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
         if cost.loyalty > 0 {

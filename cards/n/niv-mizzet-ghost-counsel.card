@@ -1,0 +1,9 @@
+card "Niv-Mizzet, Ghost Counsel" {
+  oracle_id a5350327-e84c-44b6-8359-87882e521048
+  cost {2}{W}{W}{B}{B}
+  type Legendary Creature — Spirit Dragon
+  pt 4/4
+  keywords flying
+  triggered whenever you gain life: procedure may pay that much life draw that many
+  activated {T}: each opponent loses 1 life and you gain 1 life
+}

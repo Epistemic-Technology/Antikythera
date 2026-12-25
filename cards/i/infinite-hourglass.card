@@ -1,0 +1,8 @@
+card "Infinite Hourglass" {
+  oracle_id 7c59ad65-ad1f-4dc4-bcf2-ea6b2b48fad8
+  cost {4}
+  type Artifact
+  triggered at beginning of your upkeep: put 1 time counter on this
+  static all creature: +1/+0 count each time counters on this
+  activated {3}, any player, during any upkeep: remove 1 time counter from this
+}

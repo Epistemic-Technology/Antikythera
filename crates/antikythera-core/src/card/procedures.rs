@@ -232,4 +232,58 @@ procedures! {
     DiscardHandExileThree: "discard hand exile three play" => "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way";
     /// Bound.
     ExileThisCard: "exile this card" => "exile this card";
+    /// Jester's Scepter: the card the cost put into a graveyard.
+    CounterIfNamedAsCard: "counter if named as that card" => "counter {who} if it has the same name as that card";
+    /// Charmed Pendant.
+    AddManaOfMilled: "add mana of milled card" => "for each colored mana symbol in the milled card's mana cost, add one mana of that color";
+    /// Baba Lysaga, Night Witch.
+    ThreeTypesSacrificed: "if three card types sacrificed drain and draw" => "if there were three or more card types among the sacrificed permanents, each opponent loses 3 life, you gain 3 life, and you draw three cards";
+    /// Enchanter's Bane.
+    DamageUnlessSacrificed: "deals its mana value unless sacrificed" => "{who} deals damage equal to its mana value to its controller unless that player sacrifices it";
+    /// Essence Vortex.
+    DestroyUnlessLife: "destroyed unless life equal to toughness" => "destroy {who} unless its controller pays life equal to its toughness. A creature destroyed this way can't be regenerated";
+    /// Fade Away.
+    SacrificePerCreatureUnlessPaid: "sacrifice per creature unless paid" => "for each creature, its controller sacrifices a permanent of their choice unless they pay {1}";
+    /// Read the Runes.
+    DiscardPerDrawnUnlessSacrifice: "discard per drawn unless sacrifice" => "for each card drawn this way, discard a card unless you sacrifice a permanent";
+    /// Oath of Lim-Dûl.
+    SacrificePerLifeUnlessDiscard: "sacrifice per life lost unless discard" => "for each 1 life you lost, sacrifice a permanent other than {this} unless you discard a card";
+    /// Archfiend of Spite.
+    LosesUnlessSacrificesThatMany: "loses that much unless sacrifices that many" => "{who} loses that much life unless they sacrifice that many permanents of their choice";
+    /// Tainted Pact.
+    TaintedPact: "exile top until taken or same name" => "exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first";
+    /// Dead Ringers.
+    DestroyUnlessColorsDiffer: "destroyed unless colors differ" => "destroy {who} unless either one is a color the other isn't. They can't be regenerated";
+    /// Sylvan Library.
+    SylvanLibrary: "draw two pay or put back two" => "you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library";
+    /// Sanity Grinding.
+    SanityGrinding: "mill per blue symbol of top ten" => "reveal the top ten cards of your library. For each blue mana symbol in the mana costs of the revealed cards, {who} mills a card. Then put the cards you revealed this way on the bottom of your library in any order";
+    /// Verdant Mastery.
+    VerdantMastery: "search four basics split" => "search your library for up to four basic land cards and reveal them. Put one of them onto the battlefield tapped under an opponent's control if the {3}{G} cost was paid. Put two of them onto the battlefield tapped under your control and the rest into your hand. Then shuffle";
+    /// Rhystic Scrying.
+    DiscardThreeIfAnyPays: "any player pays two discard three" => "if any player pays {2}, discard three cards";
+    /// Grip of Amnesia.
+    CounterUnlessGraveyardExiled: "countered unless controller exiles graveyard" => "counter {who} unless its controller exiles all cards from their graveyard";
+    /// Cryptic Gateway.
+    PutCreatureSharingTapped: "put creature sharing type with tapped" => "you may put a creature card from your hand that shares a creature type with each creature tapped this way onto the battlefield";
+    /// The Five Doctors.
+    SearchFiveDoctors: "search five Doctors" => "search your library and/or graveyard for up to five Doctor cards, reveal them, and put them into your hand. If you search your library this way, shuffle. If this spell was kicked, put those cards onto the battlefield instead of putting them into your hand";
+    /// Cephalid Shrine.
+    CounterUnlessPaysPerNamesake: "counter that spell unless pays per namesake" => "counter that spell unless that player pays {X}, where X is the number of cards in all graveyards with the same name as the spell";
+    /// Holistic Wisdom.
+    ReturnIfSharesTypeWithExiled: "return if shares type with exiled" => "return {who} to your hand if it shares a card type with the card exiled this way";
+    /// Niv-Mizzet, Ghost Counsel.
+    PayThatMuchDrawThatMany: "may pay that much life draw that many" => "you may pay that much life. If you do, draw that many cards";
+    /// The First Tyrannic War.
+    PutCreatureCountersIfX: "put creature counters per land if X cost" => "you may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control";
+    /// Minamo's Meddling.
+    CounterDiscardSpliced: "counter and discard spliced names" => "counter {who}. That spell's controller reveals their hand, then discards each card with the same name as a card spliced onto that spell";
+    /// Body Snatcher.
+    ExileUnlessDiscardCreature: "exile this unless discard creature card" => "exile it unless you discard a creature card";
+    /// Phyrexian Devourer.
+    CountersPerExiledManaValue: "counters per exiled mana value" => "put X +1/+1 counters on {this}, where X is the exiled card's mana value";
+    /// Living Breakthrough.
+    BanThatManaValue: "opponents can't cast spells of that mana value until your next turn" => "your opponents can't cast spells with the same mana value as that spell until your next turn";
+    /// Mechtitan Core: the Core itself isn't linked to itself.
+    ReturnExiledWithTapped: "return cards exiled with it tapped" => "return all cards exiled with {this} except this card to the battlefield tapped under their owners' control";
 }

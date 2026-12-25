@@ -1,0 +1,6 @@
+card "Charmed Pendant" {
+  oracle_id 12469cb5-a383-47ab-84cd-414b9ced8a8c
+  cost {4}
+  type Artifact
+  activated {T}, mill 1 card: procedure add mana of milled card
+}

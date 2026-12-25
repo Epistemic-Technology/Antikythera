@@ -456,6 +456,8 @@ pub enum CostItem {
     /// `sacrifice this` after a permanent part of another kind
     /// (`Cost::sac_also_part`).
     SacAlso,
+    /// `part <words>`: a part few cards ask for.
+    Part(antikythera_core::card::CostPart),
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]

@@ -1,0 +1,9 @@
+card "Nightscape Battlemage" {
+  oracle_id e96e68b4-cb32-4b75-a885-e1781f4b74ab
+  cost {2}{B}
+  type Creature — Zombie Wizard
+  pt 2/2
+  kicker {2}{U} and {2}{R}
+  triggered when this enters if kicked first: return up to 2 target nonblack creature to hand
+  triggered when this enters if kicked second: destroy target land
+}

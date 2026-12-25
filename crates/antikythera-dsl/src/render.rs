@@ -8060,6 +8060,27 @@ fn alt_cost_line(card: &Card, a: &crate::ast::AltCost) -> String {
     if a.cost.discard_exile {
         parts.push(hand_exile_text(&a.cost, card));
     }
+    // "discard a Plains card" (Abolish).
+    if a.cost.discard > 0 && !a.cost.discard_exile {
+        let kind = a
+            .cost
+            .discard_filter
+            .as_ref()
+            .map_or(String::new(), |f| card_filter_phrase(f, card) + " ");
+        parts.push(if a.cost.discard == 1 {
+            format!("discard {}", with_article(&format!("{kind}card")))
+        } else {
+            format!(
+                "discard {} {kind}cards",
+                count_words(Num::N(a.cost.discard), "a")
+            )
+        });
+    }
+    for i in &a.cost.order {
+        if let CostItem::Part(p) = i {
+            parts.push(lowercase_first(p.text()));
+        }
+    }
     if a.cost.reveal_hand {
         parts.push("reveal your hand".to_string());
     }
@@ -8363,6 +8384,9 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             continue;
         }
         match item {
+            CostItem::Part(p) => {
+                parts.push(p.text().replace("{this}", &ctx.source()));
+            }
             CostItem::ExileTop => parts.push(format!(
                 "Exile the top {} of your library",
                 if cost.exile_top == 1 {
@@ -9401,6 +9425,13 @@ fn token_description_plain(
         && let Some(named) = named.take()
     {
         s.push_str(&named);
+    }
+    // "Mechtitan, a legendary 10/10 Construct artifact creature token with
+    // flying, ..., and haste that's all colors" (Mechtitan Core).
+    if legendary && all_colors && quoted.is_empty() && !bare.is_empty() && !it_has {
+        let named = named.unwrap_or_default();
+        let _ = write!(s, " with {}{named}{that_part}", list(&bare));
+        return s;
     }
     s.push_str(&that_part);
     // Keywords alone print before the name ("a 1/1 green Insect creature
@@ -34520,6 +34551,18 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                     keyword_name(f.keywords[0])
                 );
             }
+            // "When this creature's power is 7 or greater, sacrifice it."
+            // (Phyrexian Devourer).
+            if let StaticCond::Is(f) = c
+                && f.power.is_some()
+            {
+                ctx.source_mentioned = true;
+                return format!(
+                    "when {}",
+                    static_cond_text(c, ctx.card)
+                        .replacen("its power", &format!("{}'s power", this_ref(ctx.card)), 1)
+                );
+            }
             format!("when {}", static_cond_text(c, ctx.card))
         }
         Trigger::Either(a, b) => {
@@ -44339,6 +44382,9 @@ fn turn_time_text(t: antikythera_core::card::TurnTime) -> &'static str {
     match t {
         T::YourUpkeep => "during your upkeep",
         T::OpponentUpkeep => "during an opponent's upkeep",
+        T::AnyUpkeep => "during any upkeep step",
+        T::OpponentAfterUpkeep => "during an opponent's turn after their upkeep step",
+        T::OpponentEnd => "during each opponent's end step",
         T::Combat => "during combat",
         T::BeforeAttackers => "before attackers are declared",
         T::YourTurnBeforeAttackers => "during your turn, before attackers are declared",
@@ -44532,6 +44578,18 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
     }
     // CR 602.1.
     match cost.activators {
+        // "Any player may activate this ability but only during any upkeep
+        // step." (Infinite Hourglass).
+        Some(Who::Any)
+            if cost.conditions
+                == [StaticCond::During(
+                    antikythera_core::card::TurnTime::AnyUpkeep,
+                )]
+                && cost.restrict.len() == 1 =>
+        {
+            out = " Any player may activate this ability but only during any upkeep step."
+                .to_string();
+        }
         Some(Who::Any) => out.push_str(" Any player may activate this ability."),
         // "Only your opponents may activate this ability and only as a
         // sorcery." (Detention Vortex): one sentence.
@@ -47509,6 +47567,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     Some(StaticCond::NotYourTurn) => {
                         format!("During turns other than yours, {body}")
                     }
+                    // "During each opponent's end step, ..." (Final-Word
+                    // Phantom).
+                    Some(StaticCond::During(t)) => {
+                        format!("{}, {body}", capitalize(turn_time_text(*t)))
+                    }
                     Some(c) => format!("As long as {}, {body}", static_cond_text(c, card)),
                     None => capitalize(&body),
                 };
@@ -50388,6 +50451,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::CastLimitOf { .. } => unreachable!("Ability::CastLimitOf"),
                 K::CantEnterFrom { .. } => unreachable!("Ability::CantEnterFrom"),
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
+                K::LastSpellColors => "players can't cast spells that share a color with the spell most recently cast this turn".to_string(),
+                K::NoMoreThanYou => "each opponent who controls more creatures than you can't cast creature spells. The same is true for artifacts and enchantments.\nEach opponent who controls more lands than you can't play lands".to_string(),
                 // CR 305.1.
                 K::CantPlayLands(ps) => format!("{} can't play lands", rule_players_subject(*ps)),
                 // "You can't play lands or cast spells from your hand."
@@ -53381,6 +53446,7 @@ fn search_named_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         graveyard,
         name,
         old,
+        that_card,
         ..
     } = e
     else {
@@ -53423,6 +53489,8 @@ fn search_named_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         _ => "(unsupported)".to_string(),
     };
+    // "put that card onto the battlefield" (Urborg Panther).
+    let it = if *that_card { "that card" } else { "it" };
     let text = if *graveyard {
         let zones = format!("{library} and/or graveyard");
         let body = if *reveal {
@@ -53435,9 +53503,9 @@ fn search_named_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         };
         format!("{body}. If {you} search {library} this way, {shuffle}")
     } else if *reveal {
-        format!("{search} {library} for {what}, {reveal_v} it, {put} it {place}, then {shuffle}")
+        format!("{search} {library} for {what}, {reveal_v} it, {put} {it} {place}, then {shuffle}")
     } else {
-        format!("{search} {library} for {what}, {put} it {place}, then {shuffle}")
+        format!("{search} {library} for {what}, {put} {it} {place}, then {shuffle}")
     };
     match who {
         Some(w) if *w != Recipient::You => {

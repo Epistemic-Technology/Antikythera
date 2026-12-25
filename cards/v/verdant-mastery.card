@@ -1,0 +1,7 @@
+card "Verdant Mastery" {
+  oracle_id b392fabc-51f2-4ae4-b21c-1c662e4c6953
+  cost {5}{G}
+  type Sorcery
+  alternative cost {3}{G}
+  spell: procedure search four basics split
+}

@@ -1,0 +1,336 @@
+# Costs only a few cards print (`part <words>`, CR 118.3, 601.2h, 602.2b):
+# each can be paid only in full, by the player it is asked of.
+
+scenario "Void Maw: a creature that would die is exiled, and the card pays for the bonus" {
+  # CR 614.1a: exiled instead; CR 607.2a: "exiled with this creature".
+  battlefield A: "Void Maw"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Lightning Bolt"
+  illegal turn 1 A: activate "Void Maw"
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 end A: activate "Void Maw"
+  run_to turn 2 cleanup
+  assert exile B lacks "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Shelob, Dread Weaver: a creature card exiled with it pays, once" {
+  battlefield A: "Shelob, Dread Weaver", 6 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  library A: "Island", "Island", "Island"
+  illegal turn 1 A: activate "Shelob, Dread Weaver"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Shelob, Dread Weaver"
+  illegal turn 1 A: activate "Shelob, Dread Weaver"
+  run_to turn 1 end
+  assert exile B count 0
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Shelob, Dread Weaver" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "Illuminated Folio: two cards that share a color" {
+  battlefield A: "Illuminated Folio", "Forest"
+  hand A: "Grizzly Bears", "Giant Growth", "Shock"
+  library A: "Island", "Island"
+  turn 1 A: activate "Illuminated Folio"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert known B "Grizzly Bears"
+  assert known B "Giant Growth"
+  assert unknown B "Shock"
+}
+
+scenario "Illuminated Folio: no two cards share a color, so it can't be activated" {
+  battlefield A: "Illuminated Folio", "Forest"
+  hand A: "Grizzly Bears", "Shock", "Memnite", "Memnite"
+  illegal turn 1 A: activate "Illuminated Folio"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}
+
+scenario "Weight of Conscience: two untapped creatures of one type" {
+  battlefield A: "Weight of Conscience" on "Serra Angel", "Raging Goblin", "Mogg Fanatic", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Weight of Conscience"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert tapped "Raging Goblin"
+  assert tapped "Mogg Fanatic"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Weight of Conscience: creatures that share no type can't be tapped" {
+  battlefield A: "Weight of Conscience" on "Serra Angel", "Raging Goblin", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  illegal turn 1 A: activate "Weight of Conscience"
+  illegal turn 2 B: attack "Serra Angel"
+  run_to turn 2 end
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Battlefield Scrounger: three cards go to the bottom, with threshold, once a turn" {
+  battlefield A: "Battlefield Scrounger"
+  graveyard A: 7 "Forest"
+  turn 1 A: activate "Battlefield Scrounger"
+  illegal turn 1 A: activate "Battlefield Scrounger"
+  run_to turn 1 postcombat_main
+  assert power "Battlefield Scrounger" 6
+  assert toughness "Battlefield Scrounger" 6
+  assert graveyard A count 4
+}
+
+scenario "Battlefield Scrounger: six cards aren't threshold" {
+  battlefield A: "Battlefield Scrounger"
+  graveyard A: 6 "Forest"
+  illegal turn 1 A: activate "Battlefield Scrounger"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 6
+}
+
+scenario "Jötun Grunt: two cards of one graveyard for each age counter" {
+  # CR 702.24a.
+  battlefield A: "Jötun Grunt"
+  graveyard A: "Forest"
+  graveyard B: "Island", "Swamp", "Plains"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Jötun Grunt"
+  assert graveyard A count 1
+  assert graveyard B count 1
+}
+
+scenario "Jötun Grunt: two graveyards of one card can't pay" {
+  battlefield A: "Jötun Grunt"
+  graveyard A: "Forest"
+  graveyard B: "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Jötun Grunt"
+  assert graveyard B count 1
+}
+
+scenario "Night Soil: both creature cards come from one graveyard" {
+  battlefield A: "Night Soil", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant", "Serra Angel", "Shock"
+  turn 1 A: activate "Night Soil"
+  illegal turn 1 A: activate "Night Soil"
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+  assert graveyard A count 1
+  assert graveyard B count 1
+  assert battlefield A count 4
+}
+
+scenario "Tornado: 3 life for each velocity counter, one activation a turn" {
+  battlefield A: "Tornado", 9 "Forest"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tornado" targeting "Hill Giant"
+  illegal turn 1 A: activate "Tornado" targeting "Serra Angel"
+  turn 2 A: activate "Tornado" targeting "Serra Angel"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert life A 17
+  assert counters "Tornado" velocity 2
+}
+
+scenario "Nivmagus Elemental: exiles a spell its controller controls" {
+  battlefield A: "Nivmagus Elemental", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Nivmagus Elemental" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert life B 20
+  assert counters "Nivmagus Elemental" +1/+1 2
+}
+
+scenario "Nivmagus Elemental: an opponent's spell doesn't pay" {
+  battlefield A: "Nivmagus Elemental"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: activate "Nivmagus Elemental" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "The Capitoline Triad: historic cards with total mana value 30" {
+  battlefield A: "The Capitoline Triad", "Grizzly Bears"
+  graveyard A: 3 "Darksteel Colossus", "Colossus of Sardia"
+  turn 1 A: activate "The Capitoline Triad"
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  assert power "Grizzly Bears" 9
+  assert toughness "Grizzly Bears" 9
+}
+
+scenario "The Capitoline Triad: 22 isn't 30" {
+  battlefield A: "The Capitoline Triad"
+  graveyard A: 2 "Darksteel Colossus", 4 "Craw Wurm"
+  illegal turn 1 A: activate "The Capitoline Triad"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 6
+}
+
+scenario "Emrakul's Evangel: a Horror for each creature sacrificed" {
+  battlefield A: "Emrakul's Evangel", "Grizzly Bears", "Hill Giant", "Memnite"
+  turn 1 A: activate "Emrakul's Evangel"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert battlefield A contains "Memnite"
+  assert battlefield A count 4
+}
+
+scenario "Baba Lysaga: three card types among two permanents" {
+  battlefield A: "Baba Lysaga, Night Witch", "Ornithopter", "Forest", "Island"
+  library A: 5 "Island"
+  turn 1 A: activate "Baba Lysaga, Night Witch"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 17
+  assert hand A count 3
+  assert battlefield A count 2
+}
+
+scenario "Baba Lysaga: two card types do nothing" {
+  battlefield A: "Baba Lysaga, Night Witch", "Ornithopter", "Memnite"
+  library A: 5 "Island"
+  turn 1 A: activate "Baba Lysaga, Night Witch"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 0
+}
+
+scenario "Dusk Mangler: paying 4 life" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dusk Mangler"
+  hand B: "Shock"
+  turn 1 A: cast "Dusk Mangler"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 16
+  assert graveyard B count 2
+}
+
+scenario "Dusk Mangler: discarding a card" {
+  battlefield A: 8 "Swamp"
+  hand A: "Dusk Mangler", "Shock"
+  turn 1 A: cast "Dusk Mangler"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Shock"
+}
+
+scenario "Tidal Control: 2 life or {2}, by any player" {
+  battlefield A: "Tidal Control"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: activate "Tidal Control" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Foil: an Island and another card" {
+  battlefield B: "Mountain"
+  hand A: "Foil", "Island", "Grizzly Bears"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Foil" alternative targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 0
+  assert graveyard A count 3
+}
+
+scenario "Foil: it isn't itself the other card" {
+  battlefield B: "Mountain"
+  hand A: "Foil", "Island"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: cast "Foil" alternative targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Abolish: discarding a Plains card" {
+  battlefield B: "Mind Stone"
+  hand A: "Abolish", "Plains", "Island"
+  turn 1 A: cast "Abolish" alternative targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert graveyard A contains "Plains"
+  assert hand A contains "Island"
+}
+
+scenario "Abolish: no Plains card in hand" {
+  battlefield B: "Mind Stone"
+  hand A: "Abolish", "Island"
+  illegal turn 1 A: cast "Abolish" alternative targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "Tectonic Split: half the lands, rounded up" {
+  # CR 107.1a. Seven lands: four are sacrificed.
+  battlefield A: 7 "Forest"
+  hand A: "Tectonic Split"
+  turn 1 A: cast "Tectonic Split"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert battlefield A count 4
+}
+
+scenario "Sandstone Deadfall: two lands and itself" {
+  battlefield A: "Sandstone Deadfall", 3 "Forest"
+  battlefield B: "Serra Angel"
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: activate "Sandstone Deadfall" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A count 3
+  assert life A 20
+}
+
+scenario "Urborg Panther: the three named creatures fetch the Spirit" {
+  battlefield A: "Urborg Panther", "Feral Shadow", "Breathstealer"
+  library A: "Spirit of the Night", "Island"
+  turn 1 A: activate "Urborg Panther" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spirit of the Night"
+  assert graveyard A count 3
+}
+
+scenario "Mechtitan Core: the exiled cards come back when Mechtitan leaves" {
+  # CR 607.2a; the Core itself stays exiled.
+  battlefield A: "Mechtitan Core", "Ornithopter", "Memnite", "Smuggler's Copter", "Phyrexian Walker", 5 "Island"
+  battlefield B: 3 "Island"
+  hand B: "Vapor Snag"
+  turn 1 A: activate "Mechtitan Core"
+  turn 2 B: cast "Vapor Snag" targeting "Mechtitan"
+  run_to turn 2 end
+  assert battlefield A contains "Ornithopter"
+  assert tapped "Memnite"
+  assert exile A contains "Mechtitan Core"
+  assert exile A count 1
+}

@@ -1,0 +1,7 @@
+card "Jötun Grunt" {
+  oracle_id 43fbfeec-bcaf-48b8-befe-b7346fec5a3a
+  cost {1}{W}
+  type Creature — Giant Soldier
+  pt 4/4
+  cumulative upkeep part two cards of one graveyard to bottom
+}

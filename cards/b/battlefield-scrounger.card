@@ -1,0 +1,7 @@
+card "Battlefield Scrounger" {
+  oracle_id 92ac7531-10bb-47a2-9dd0-378d547b4ed6
+  cost {3}{G}{G}
+  type Creature — Centaur
+  pt 3/3
+  label "Threshold" activated part three graveyard cards to bottom, once, if threshold: this creature gets +3/+3
+}

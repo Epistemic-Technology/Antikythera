@@ -1,0 +1,558 @@
+//! The cost parts few cards ask for (`Cost::part`, the table in
+//! `card/cost_parts.rs`): whether one can be paid (CR 118.3), and paying it
+//! (CR 601.2h, 602.2b), the payer choosing.
+
+use super::payment::cost_pick_choice;
+use crate::card::{CardType, CostPart, CounterKind, Supertype};
+use crate::decision::{Choice, DecisionKind};
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{Characteristics, GameState, ObjKind, Zone};
+
+/// What a player gives up two of at once.
+type Pairs = fn(&Characteristics, &Characteristics) -> bool;
+
+/// The other two of Urborg Panther's cost.
+const NIGHTSTALKERS: [&str; 2] = ["Feral Shadow", "Breathstealer"];
+
+fn share_color(a: &Characteristics, b: &Characteristics) -> bool {
+    a.colors.iter().any(|c| b.colors.contains(c))
+}
+
+impl GameState {
+    /// Whether `p` can pay `part` `times` times for `this` (the ability's
+    /// source, or the spell).
+    pub(crate) fn cost_part_payable(
+        &self,
+        p: PlayerId,
+        part: CostPart,
+        times: u32,
+        this: ObjId,
+    ) -> bool {
+        use CostPart as C;
+        let n = times as usize;
+        match part {
+            C::ExiledCard | C::ExiledCreatureCard => {
+                self.exiled_for_part(this, part == C::ExiledCreatureCard)
+                    .len()
+                    >= n
+            }
+            C::RevealSharedColor => {
+                !Self::paired(&self.hand_chars(p, this), share_color).is_empty()
+            }
+            C::TapSharedType => !Self::paired(
+                &self.untapped_creatures(p),
+                Characteristics::shares_creature_type,
+            )
+            .is_empty(),
+            C::BottomThree => self.player(p).graveyard.len() >= 3 * n,
+            C::BottomTwoOfOne => {
+                self.players_in_game()
+                    .map(|q| self.player(q).graveyard.len() / 2)
+                    .sum::<usize>()
+                    >= n
+            }
+            C::ExileTwoOfOne => !self.graveyards_with_two_creatures().is_empty(),
+            C::LifePerVelocity => {
+                let life = 3 * self.velocity(this);
+                life == 0 || self.payable_cost_life(p) >= life
+            }
+            C::ExileOwnSpell => !self.own_instants_and_sorceries(p).is_empty(),
+            C::ExileHistoric => {
+                self.historic_cards(p)
+                    .iter()
+                    .map(|c| self.mana_value(&self.objects[*c]))
+                    .sum::<u32>()
+                    >= 30
+            }
+            C::ExileMechtitan => self.mechtitan_parts(p, this).len() >= 4,
+            C::SacrificeNonEldrazi => self.can_be_sacrificed(this),
+            C::SacrificeUpToThree | C::SacrificeHalfLands => true,
+            C::SacrificeCreature => self.sacrificable(p, Characteristics::is_creature).len() >= n,
+            C::SacrificeTwoLands => {
+                let mut lands = self.sacrificable(p, Characteristics::is_land);
+                lands.retain(|c| *c != this);
+                self.can_be_sacrificed(this) && lands.len() >= 2
+            }
+            C::SacrificeNightstalkers => {
+                self.can_be_sacrificed(this)
+                    && NIGHTSTALKERS
+                        .iter()
+                        .all(|n| !self.creatures_named(p, n, this).is_empty())
+            }
+            C::CreatureCardOrLife => {
+                self.payable_cost_life(p) >= 4
+                    || !self
+                        .sacrificable(p, Characteristics::is_creature)
+                        .is_empty()
+                    || self.player(p).hand.iter().any(|c| *c != this)
+            }
+            C::LifeOrMana => self.payable_cost_life(p) >= 2 || self.two_payable(p),
+            C::DiscardIslandAndOther => {
+                let hand = self.hand_chars(p, this);
+                hand.len() >= 2 && hand.iter().any(|(_, c)| self.is_island(c))
+            }
+        }
+    }
+
+    /// Pay `part` `times` times.
+    #[cold]
+    #[allow(clippy::too_many_lines)] // one arm for each part
+    pub(super) fn pay_cost_part(&mut self, p: PlayerId, part: CostPart, times: u32, this: ObjId) {
+        use CostPart as C;
+        match part {
+            C::ExiledCard | C::ExiledCreatureCard => {
+                let cands = self.exiled_for_part(this, part == C::ExiledCreatureCard);
+                for c in self.choose_cost_picks(p, cands, times as usize, None, false) {
+                    self.move_object(c, Zone::Graveyard, true);
+                }
+            }
+            C::RevealSharedColor => {
+                let hand = self.hand_chars(p, this);
+                for c in self.pick_pair(p, &hand, share_color) {
+                    self.reveal_in_library(c);
+                }
+            }
+            C::TapSharedType => {
+                let own = self.untapped_creatures(p);
+                for c in self.pick_pair(p, &own, Characteristics::shares_creature_type) {
+                    self.tap(c);
+                    self.note_tapped_for_cost(c);
+                }
+            }
+            C::BottomThree => {
+                let cands = self.player(p).graveyard.clone();
+                for c in self.choose_cost_picks(p, cands, 3 * times as usize, None, false) {
+                    self.move_object(c, Zone::Library, false);
+                }
+            }
+            // CR 702.24a: each age counter's two from a graveyard of its
+            // own choosing.
+            C::BottomTwoOfOne => {
+                for _ in 0..times {
+                    let piles: Vec<Vec<ObjId>> = self
+                        .players_in_game()
+                        .map(|q| self.player(q).graveyard.clone())
+                        .filter(|g| g.len() >= 2)
+                        .collect();
+                    for c in self.pick_two_of_one(p, &piles) {
+                        self.move_object(c, Zone::Library, false);
+                    }
+                }
+            }
+            C::ExileTwoOfOne => {
+                let piles = self.graveyards_with_two_creatures();
+                for c in self.pick_two_of_one(p, &piles) {
+                    self.move_object(c, Zone::Exile, true);
+                }
+            }
+            C::LifePerVelocity => {
+                let life = 3 * self.velocity(this);
+                if life > 0 {
+                    self.pay_life(p, life);
+                }
+            }
+            C::ExileOwnSpell => {
+                let cands = self.own_instants_and_sorceries(p);
+                for c in self.choose_cost_picks(p, cands, 1, None, false) {
+                    self.move_object(c, Zone::Exile, true);
+                }
+            }
+            // The greatest mana values first, as few as will do; then any
+            // more the payer likes.
+            C::ExileHistoric => {
+                let mut cands = self.historic_cards(p);
+                cands.sort_by_key(|c| std::cmp::Reverse(self.mana_value(&self.objects[*c])));
+                let mut total = 0;
+                let mut picks = Vec::new();
+                while !cands.is_empty() {
+                    let enough = total >= 30;
+                    let Some(c) = self.pick_or_done(p, &cands, enough, false, true) else {
+                        break;
+                    };
+                    total += self.mana_value(&self.objects[c]);
+                    cands.retain(|x| *x != c);
+                    picks.push(c);
+                }
+                for c in picks {
+                    self.move_object(c, Zone::Exile, true);
+                }
+            }
+            C::ExileMechtitan => {
+                let cands = self.mechtitan_parts(p, this);
+                let mut picks = self.choose_cost_picks(p, cands, 4, None, false);
+                picks.push(this);
+                let together = self.begin_together(picks.len());
+                for c in picks {
+                    let new = self.move_object(c, Zone::Exile, true);
+                    if c != this && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(this, new, false);
+                    }
+                }
+                self.end_together(together);
+            }
+            C::SacrificeNonEldrazi => {
+                let eldrazi = self.pool.subtype_lookup("Eldrazi");
+                let mut cands = self.sacrificable(p, |c| {
+                    c.is_creature() && !eldrazi.is_some_and(|e| c.has_subtype(e))
+                });
+                cands.retain(|c| *c != this);
+                let mut picks = vec![this];
+                while let Some(c) = self.pick_or_done(p, &cands, true, true, true) {
+                    cands.retain(|x| *x != c);
+                    picks.push(c);
+                }
+                self.sacrifice_together(picks);
+            }
+            C::SacrificeCreature => {
+                let own = self.sacrificable(p, Characteristics::is_creature);
+                let picks = self.choose_cost_picks(p, own, times as usize, None, true);
+                self.sacrifice_together(picks.into_vec());
+            }
+            C::SacrificeTwoLands => {
+                let mut lands = self.sacrificable(p, Characteristics::is_land);
+                lands.retain(|c| *c != this);
+                let mut picks = self.choose_cost_picks(p, lands, 2, None, true).into_vec();
+                picks.push(this);
+                self.sacrifice_together(picks);
+            }
+            C::SacrificeNightstalkers => {
+                let mut picks = vec![this];
+                for n in NIGHTSTALKERS {
+                    let cands = self.creatures_named(p, n, this);
+                    picks.extend(self.choose_cost_picks(p, cands, 1, None, true));
+                }
+                self.sacrifice_together(picks);
+            }
+            C::SacrificeUpToThree => {
+                let mut cands = self.sacrificable(p, |_| true);
+                let mut picks = Vec::new();
+                while picks.len() < 3 {
+                    let Some(c) = self.pick_or_done(p, &cands, true, true, false) else {
+                        break;
+                    };
+                    cands.retain(|x| *x != c);
+                    picks.push(c);
+                }
+                self.sacrifice_together(picks);
+            }
+            C::CreatureCardOrLife => self.pay_creature_card_or_life(p, this),
+            C::LifeOrMana => {
+                let life = self.payable_cost_life(p) >= 2;
+                let mana = self.two_payable(p);
+                let def = self.objects.get(this).map(|o| o.def);
+                let k = if let (true, true, Some(def)) = (life, mana, def) {
+                    self.choose_mid_labeled(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec!["pay 2 life".to_string(), "pay {2}".to_string()],
+                    )
+                } else {
+                    usize::from(!life)
+                };
+                if k == 0 {
+                    self.pay_life(p, 2);
+                } else {
+                    self.pay(p, &Self::two());
+                }
+            }
+            C::DiscardIslandAndOther => {
+                let islands: Vec<ObjId> = self
+                    .hand_chars(p, this)
+                    .iter()
+                    .filter(|(_, c)| self.is_island(c))
+                    .map(|(id, _)| *id)
+                    .collect();
+                let first = self.choose_cost_picks(p, islands, 1, None, false);
+                let rest: Vec<ObjId> = self
+                    .player(p)
+                    .hand
+                    .iter()
+                    .copied()
+                    .filter(|c| *c != this && !first.contains(c))
+                    .collect();
+                let second = self.choose_cost_picks(p, rest, 1, None, false);
+                for c in first.into_iter().chain(second) {
+                    self.discard_card(p, c);
+                }
+            }
+            C::SacrificeHalfLands => {
+                // CR 107.1a. Counted among all their lands.
+                let lands = self
+                    .permanents_of(p)
+                    .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_land()))
+                    .count();
+                let cands = self.sacrificable(p, Characteristics::is_land);
+                let picks = self.choose_cost_picks(p, cands, lands.div_ceil(2), None, true);
+                self.sacrifice_together(picks.into_vec());
+            }
+        }
+    }
+
+    /// "sacrifice a creature, discard a card, or pay 4 life": which, then
+    /// what.
+    fn pay_creature_card_or_life(&mut self, p: PlayerId, this: ObjId) {
+        let creatures = self.sacrificable(p, Characteristics::is_creature);
+        let hand: Vec<ObjId> = self
+            .player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|c| *c != this)
+            .collect();
+        let ways: Vec<(usize, &str)> = [
+            (!creatures.is_empty(), "sacrifice a creature"),
+            (!hand.is_empty(), "discard a card"),
+            (self.payable_cost_life(p) >= 4, "pay 4 life"),
+        ]
+        .into_iter()
+        .enumerate()
+        .filter(|(_, (can, _))| *can)
+        .map(|(i, (_, text))| (i, text))
+        .collect();
+        let k = if ways.len() > 1 {
+            let def = self.objects[this].def;
+            self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def },
+                ways.iter().map(|(i, _)| Choice::Mode(*i)).collect(),
+                ways.iter().map(|(_, t)| (*t).to_string()).collect(),
+            )
+        } else {
+            0
+        };
+        match ways.get(k).map(|w| w.0) {
+            Some(0) => {
+                for c in self.choose_cost_picks(p, creatures, 1, None, true) {
+                    self.sacrifice(c);
+                }
+            }
+            Some(1) => {
+                for c in self.choose_cost_picks(p, hand, 1, None, false) {
+                    self.discard_card(p, c);
+                }
+            }
+            Some(_) => self.pay_life(p, 4),
+            None => {}
+        }
+    }
+
+    fn sacrifice_together(&mut self, picks: Vec<ObjId>) {
+        let together = self.begin_together(picks.len());
+        for c in picks {
+            self.sacrifice(c);
+        }
+        self.end_together(together);
+    }
+
+    /// One of `cands`, or with `may_stop` none (`Choice::Done`, first with
+    /// `stop_first`).
+    fn pick_or_done(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        may_stop: bool,
+        sacrifice: bool,
+        stop_first: bool,
+    ) -> Option<ObjId> {
+        if cands.is_empty() {
+            return None;
+        }
+        let mut options: Vec<Choice> = cands
+            .iter()
+            .map(|c| cost_pick_choice(*c, sacrifice))
+            .collect();
+        if may_stop {
+            let at = if stop_first { 0 } else { options.len() };
+            options.insert(at, Choice::Done);
+        }
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+        let k = if may_stop && stop_first {
+            k.checked_sub(1)?
+        } else {
+            k
+        };
+        cands.get(k).copied()
+    }
+
+    /// Two cards of one of `piles`, each of at least two.
+    fn pick_two_of_one(&mut self, p: PlayerId, piles: &[Vec<ObjId>]) -> Vec<ObjId> {
+        let first = self.choose_cost_picks(p, piles.concat(), 1, None, false);
+        let Some(first) = first.first().copied() else {
+            return Vec::new();
+        };
+        let pile = piles
+            .iter()
+            .find(|g| g.contains(&first))
+            .cloned()
+            .unwrap_or_default();
+        self.choose_cost_picks(p, pile, 2, Some(first), false)
+            .into_vec()
+    }
+
+    /// Two of `cands` that `fit` together: the first among those with a
+    /// partner, then one of its partners.
+    fn pick_pair(
+        &mut self,
+        p: PlayerId,
+        cands: &[(ObjId, Characteristics)],
+        fit: Pairs,
+    ) -> Vec<ObjId> {
+        let first = self.choose_cost_picks(p, Self::paired(cands, fit), 1, None, false);
+        let Some((a, ch)) = cands.iter().find(|(c, _)| first.contains(c)) else {
+            return Vec::new();
+        };
+        let partners = cands
+            .iter()
+            .filter(|(c, k)| c != a && fit(ch, k))
+            .map(|(c, _)| *c)
+            .collect();
+        self.choose_cost_picks(p, partners, 2, Some(*a), false)
+            .into_vec()
+    }
+
+    /// Those of `cands` that `fit` with another of them.
+    fn paired(cands: &[(ObjId, Characteristics)], fit: Pairs) -> Vec<ObjId> {
+        cands
+            .iter()
+            .filter(|(a, k)| cands.iter().any(|(b, l)| a != b && fit(k, l)))
+            .map(|(a, _)| *a)
+            .collect()
+    }
+
+    fn hand_chars(&self, p: PlayerId, this: ObjId) -> Vec<(ObjId, Characteristics)> {
+        self.player(p)
+            .hand
+            .iter()
+            .filter(|c| **c != this)
+            .map(|c| (*c, self.zone_characteristics(*c, &self.objects[*c])))
+            .collect()
+    }
+
+    fn untapped_creatures(&self, p: PlayerId) -> Vec<(ObjId, Characteristics)> {
+        self.creatures_of(p)
+            .filter(|c| !self.objects[*c].tapped)
+            .filter_map(|c| Some((c, self.characteristics(c)?.clone())))
+            .collect()
+    }
+
+    fn exiled_for_part(&self, this: ObjId, creature: bool) -> Vec<ObjId> {
+        self.exiled_with(this)
+            .filter(|c| {
+                !creature
+                    || self
+                        .zone_characteristics(*c, &self.objects[*c])
+                        .is_creature()
+            })
+            .collect()
+    }
+
+    fn graveyards_with_two_creatures(&self) -> Vec<Vec<ObjId>> {
+        self.players_in_game()
+            .map(|q| {
+                self.player(q)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        self.zone_characteristics(*c, &self.objects[*c])
+                            .is_creature()
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .filter(|g| g.len() >= 2)
+            .collect()
+    }
+
+    fn velocity(&self, this: ObjId) -> i32 {
+        self.objects.get(this).map_or(0, |o| {
+            i32::try_from(o.counters(CounterKind::Velocity)).unwrap_or(i32::MAX / 4)
+        })
+    }
+
+    /// The instant and sorcery spells `p` controls, copies too.
+    fn own_instants_and_sorceries(&self, p: PlayerId) -> Vec<ObjId> {
+        self.stack
+            .iter()
+            .copied()
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.controller == p && !matches!(o.kind, ObjKind::Ability) && {
+                    let t = self.characteristics_or_lki(*id).map(|c| c.types);
+                    t.is_some_and(|t| {
+                        t.contains(CardType::Instant) || t.contains(CardType::Sorcery)
+                    })
+                }
+            })
+            .collect()
+    }
+
+    /// The historic cards (CR 700.6) in `p`'s graveyard.
+    fn historic_cards(&self, p: PlayerId) -> Vec<ObjId> {
+        let saga = self.pool.subtype_lookup("Saga");
+        self.player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|c| {
+                let k = self.zone_characteristics(*c, &self.objects[*c]);
+                k.types.contains(CardType::Artifact)
+                    || k.supertypes.contains(Supertype::Legendary)
+                    || saga.is_some_and(|s| k.has_subtype(s))
+            })
+            .collect()
+    }
+
+    /// "other artifact creatures and/or Vehicles you control".
+    fn mechtitan_parts(&self, p: PlayerId, this: ObjId) -> Vec<ObjId> {
+        let vehicle = self.pool.subtype_lookup("Vehicle");
+        self.permanents_of(p)
+            .filter(|id| {
+                *id != this
+                    && self.characteristics(*id).is_some_and(|c| {
+                        c.is_creature() && c.types.contains(CardType::Artifact)
+                            || vehicle.is_some_and(|v| c.has_subtype(v))
+                    })
+            })
+            .collect()
+    }
+
+    fn sacrificable(&self, p: PlayerId, ok: impl Fn(&Characteristics) -> bool) -> Vec<ObjId> {
+        self.permanents_of(p)
+            .filter(|id| {
+                self.can_be_sacrificed(*id) && self.characteristics(*id).is_some_and(|c| ok(&c))
+            })
+            .collect()
+    }
+
+    fn creatures_named(&self, p: PlayerId, name: &str, this: ObjId) -> Vec<ObjId> {
+        let mut own = self.sacrificable(p, Characteristics::is_creature);
+        own.retain(|c| *c != this && self.obj_name(&self.objects[*c]) == name);
+        own
+    }
+
+    fn is_island(&self, c: &Characteristics) -> bool {
+        self.pool
+            .subtype_lookup("Island")
+            .is_some_and(|s| c.has_subtype(s))
+    }
+
+    fn two() -> crate::mana::ManaRequirement {
+        crate::mana::ManaRequirement {
+            generic: 2,
+            ..crate::mana::ManaRequirement::default()
+        }
+    }
+
+    fn two_payable(&self, p: PlayerId) -> bool {
+        let ps = self.player(p);
+        self.payable(
+            p,
+            &self.mana_sources(p),
+            &ps.mana_pool,
+            &Self::two(),
+            ps.life,
+            None,
+        )
+    }
+}

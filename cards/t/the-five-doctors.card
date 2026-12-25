@@ -1,0 +1,7 @@
+card "The Five Doctors" {
+  oracle_id dbdd93d2-f2c6-43f9-93e6-2185c7df83bc
+  cost {5}{G}
+  type Sorcery
+  kicker {5}
+  spell: procedure search five Doctors
+}

@@ -17,7 +17,9 @@ pub use targets::{
     SpellTargets, TargetChooser, TargetSpec, colors_distinct, spec_for, types_distinct,
 };
 
+mod cost_parts;
 mod costs;
+pub use cost_parts::CostPart;
 pub use costs::{
     ActivationReduction, AltCost, Behold, ChosenCost, CombatTax, Cost, CostChange, Craft,
     EVIDENCE_TARGETS, GraveExile, GraveyardCast, ModeCost, PerSpell, PerTarget, SacCost, SelfCost,
@@ -12201,6 +12203,14 @@ pub enum PlayerStaticKind {
     /// `{pay}` this turn for this source, a special action
     /// (`Choice::IgnoreSearchBan`; its rulings).
     NoSearch { pay: u8 },
+    /// "Players can't cast spells that share a color with the spell most
+    /// recently cast this turn." (Mana Maze).
+    LastSpellColors,
+    /// "Each opponent who controls more creatures than you can't cast
+    /// creature spells. The same is true for artifacts and enchantments.
+    /// Each opponent who controls more lands than you can't play lands."
+    /// (Ward of Bones).
+    NoMoreThanYou,
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
@@ -18065,6 +18075,14 @@ impl CardDef {
             Some(n) => &self.cast_targets[..usize::from(n).min(self.cast_targets.len())],
             None => &self.cast_targets,
         }
+    }
+
+    /// Whether the spell's additional cost is an optional behold ("you may
+    /// behold a Gamma creature"): one that decides its targets (CR 601.2c).
+    pub fn behold_optional(&self) -> bool {
+        self.optional_cost
+            .as_deref()
+            .is_some_and(|c| c.behold.is_some())
     }
 
     /// Whether the card has flashback (CR 702.34a): not retrace, nor a

@@ -77,33 +77,18 @@ what to build next.
 
 ## Casting and costs
 
-- **The cards spliced onto a spell.** [1] "That spell's controller reveals
-  their hand, then discards each card with the same name as a card spliced
-  onto that spell." needs the record of what was spliced onto a spell.
-  Cards: Minamo's Meddling.
 - **One-off cost parts, each needing a cost form of its own.** [18] Cost
   components the language lacks; the variant is given after the card where the
-  backlog names it. Defect: "A third `additional cost or` line on one card
-  overwrites the second" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Nivmagus Elemental
-  (exile a spell from the stack); Void Maw (put a card exiled with this into a
-  graveyard); Heart of Kiran (crew paid with loyalty counters); Hipparion (a
+  backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off
+  parts). Cards: Heart of Kiran (crew paid with loyalty counters); Hipparion (a
   block tax by power); Seasoned Tactician (exile the top N cards); Captain
   America, First Avenger (unattach an Equipment); Hidden Retreat (a hand card
-  put on top); Tidal Control ("2 life or {2}"); Shelob, Dread Weaver (a card
-  exiled with this); Caller of the Hunt (choose a creature type); Dusk Mangler
-  (a three-way additional cost: `CardDef::additional_or` holds one
-  alternative, and a third `additional cost or` line overwrites the second);
+  put on top); Caller of the Hunt (choose a creature type);
   Scrap Welder (the X-setting sacrifice works, as Sidisi, Regent of the
   Mire's; missing is "with mana value less than X": `Cmp` has no strict "less
   than", and the six places that fill X into a filter's mana value only add to
   it); Bloodthirsty Adversary (a repeated payment); The Book of Vile Darkness;
-  Rakdos Riteknife (the granted "{T}, Sacrifice a creature: Put a blood
-  counter on Rakdos Riteknife." is refused: an ability naming its `granter`
-  can't also have a chosen cost); Weight of Conscience; Back from the Brink;
-  Emrakul's Evangel ("sacrifice this creature and any number of other"
-  creatures: a cost sacrifices permanents of one filter only, so the source
-  and the others can't be one cost).
+  Back from the Brink.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [13] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -118,9 +103,7 @@ what to build next.
   you control cost more; the spell half is `CostTarget`, the ability half
   needs a target filter on `PlayerStaticKind::ActivationCost`); Tezzeret,
   Betrayer of Flesh (the first activated ability each turn); Chorus of the
-  Conclave; Ward of Bones (a cast ban for each opponent who controls more
-  creatures, artifacts, enchantments or lands than you: `can't cast` takes no
-  per-player condition).
+  Conclave.
 - **Free or {1} casts with filters.** [7] A cast without paying the mana cost,
   or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
@@ -149,8 +132,7 @@ what to build next.
   kicker cost that isn't mana is also missing, with no card named.
   (`cumulative upkeep: <effect>` takes gaining life, adding mana, flipping a
   coin, a counter on a chosen permanent and gaining control of one.) Cards:
-  Decomposition (cumulative upkeep); Aboroth (cumulative upkeep); Psychic
-  Vortex (cumulative upkeep); Psionic Ritual (replicate); Flowstone Flood
+  Psionic Ritual (replicate); Flowstone Flood
   (buyback); Heart of Bogardan.
 - **Alternative costs with no form.** [5] Including the Shoal cycle's "you may
   exile a [color] card with mana value X from your hand rather than pay this
@@ -177,18 +159,10 @@ what to build next.
   parse; its trigger's "equipped creature or a creature you control named
   Vecna" is also missing: one recipient of either kind); Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
   Overencumbered; Magnetic Mountain; Essence Leak.
-- **Several or all permanents sacrificed in one cost.** [6] A cost that
-  sacrifices named permanents together, or a bounded or computed number of
-  them (`sacrifice all <filter>` is a cost part now). Cards: Urborg Panther (named creatures sacrificed together);
-  Mechtitan Core (this and four other artifacts); Sandstone Deadfall (two
-  sacrifice filters); Baba Lysaga, Night Witch ("up to three"); Kaervek's
-  Spite ("all permanents you control", which `sacrifice all permanent you
-  control` may now cover); Tectonic Split (half your lands).
 - **Cast bans and limits.** [4] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
-  to Hand (filtered, this turn); Mana Maze (sharing a color with the last
-  spell); Brand of Ill Omen (on the enchanted creature's controller).
+  to Hand (filtered, this turn); Brand of Ill Omen (on the enchanted creature's controller).
 - **A play permission over exiled cards with a limit or rider.** [5] The
   permission to play or cast exiled cards carries a condition the permission
   can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
@@ -212,13 +186,10 @@ what to build next.
   `discard X cards`; the rest is "You may play lands and cast spells from
   among cards exiled this way without paying their mana costs", which the
   rulings make a play during the resolution, lands included); Devastating
-  Dreams (X cards at random); Illuminated Folio (reveal two cards that share a
-  color: no reveal-N cost exists).
+  Dreams (X cards at random).
 - **Graveyard-exile costs with a relation among the cards.** [4] Exiling
   graveyard cards as a cost where the cards are bound by a total, a count of
-  types or a single graveyard, or the exile is optional. Cards: Night Soil
-  ("two creature cards from a single graveyard"); The Capitoline Triad (cards
-  with a given total mana value); Gorex, the Tombshell (optional exiles);
+  types or a single graveyard, or the exile is optional. Cards: Gorex, the Tombshell (optional exiles);
   Redemptor Dreadnought (optional exiles).
 - **Permission to cast or play cards put into a graveyard this turn.** [2]
   Cards: Coram, the Undertaker; Eye of Duskmantle.
@@ -282,10 +253,8 @@ what to build next.
 - **Spend-as-though variants.** [4] Further forms of spending mana as though
   it were another type or color. Cards: Abstruse Appropriation; Celestial
   Dawn; Draugr Necromancer; Kotose, the Silent Spider.
-- **Devotion and chroma forms.** [1] Cards: Sanity Grinding (chroma over
-  revealed cards).
 - **An object's mana cost produced as mana.** [2] Mana equal to a permanent's
-  or card's mana cost. Cards: Elemental Resonance; Charmed Pendant.
+  or card's mana cost. Cards: Elemental Resonance.
 - **Two mana of one kind per count.** [2] {C}{C} or {B}{B} for each counted
   thing. Cards: Metalworker; Belbe, Corrupted Observer.
 - **Keeping or recoloring unspent mana.** [1] Mana replacement, unspent mana
@@ -336,8 +305,7 @@ what to build next.
   as it <filter>`, Mirror Box) and an intervening `if it doesn't have same
   name as <filter> or <filter> card in your graveyard` (Guardian Project)
   are in. Cards:
-  Pack Hunt (search); Verdant Succession (search); Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
-  (count); Ozox, the Clattering King (return); Callidus
+  Pack Hunt (search); Verdant Succession (search); Captain Kirk, Boldly Going (search); Aven Shrine (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Tainted
   Pact.
 - **Stat bounds in filters.** [10] Variants: base power; even or odd mana
@@ -548,7 +516,7 @@ what to build next.
   the source's or with a revealed card's, including "lesser mana value".
   Cards: Saruman of Many Colors.
 - **State triggers.** [3] A trigger on a state being true rather than on an
-  event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer.
+  event. Cards: Floodgate; Opal Avenger.
 - **A trigger on activating an ability, with a filter on its source or cost.**
   [5] An ability of an artifact, a graveyard card, the equipped creature or
   any player's non-mana ability; a power-up ability; an ability with {X} in
@@ -972,8 +940,7 @@ what to build next.
   kind found, several differently-filtered cards (including cards "with
   different names"), a condition over the set found, or the found cards split
   between zones. Cards: Bounty of Skemfar; Wakanda Forever!; Harper Recruiter;
-  Niv-Mizzet Reborn; Gaea's Balance; Verdant Mastery (a three-way split); The
-  Five Doctors; Doomsday; Hurkyl, Master Wizard (a pick per card type cast);
+  Niv-Mizzet Reborn; Gaea's Balance; Doomsday; Hurkyl, Master Wizard (a pick per card type cast);
   Hew the Entwood (split dig destinations); Chandra, Heart of Fire (two
   zones); Sword of Hearth and Home.
 - **Graveyard returns of new shapes.** [6] Returns from a graveyard in shapes
@@ -1024,7 +991,7 @@ what to build next.
   Sanctum of the Sun (five different mana values among them); Godsend (a name
   match); Cemetery Illuminator (a play-from-top filter sharing a card type);
   Resplendent Marshal; Thought Prison; Search the City (a name match in a play
-  trigger); Jester's Scepter (a name match in a counter effect).
+  trigger).
 - **Per-player digs and shuffles.** [5] Each player digs, reveals or shuffles
   permanents and cards away and puts cards back by their own count. Cards:
   Over the Top (each player reveals N cards and puts all permanent cards onto
@@ -1035,7 +1002,7 @@ what to build next.
 - **Records on the cards exiled with a permanent beyond what exists.** [5]
   Turning exiled cards face up, counters by name, copies of linked cards,
   cards exiled and linked to their source for later casting, and "all other
-  cards exiled with this". Cards: Grimoire Thief; Jester's Scepter; Uba Mask;
+  cards exiled with this". Cards: Grimoire Thief; Uba Mask;
   Eye of the Storm; Wizard's Spellbook.
 - **Auras put onto the battlefield attached.** [4] A searched-for or returned
   Aura is put onto the battlefield attached to a given object, sometimes with
@@ -1549,10 +1516,6 @@ what to build next.
   Sword of Kang; Sycorax Commander; Dr. Eggman.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
-- **Cumulative upkeep whose cost is an effect.** [1] A cumulative upkeep cost
-  of cards moved from a graveyard: "Put two cards from a single graveyard on
-  the bottom of their owner's library", a different graveyard allowed for
-  each age counter (the ruling). Cards: Jötun Grunt.
 - **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
@@ -1860,7 +1823,7 @@ what to build next.
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
   Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton,
-  Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite Rebellion;
+  Scarab's Fist; Hofri Ghostforge; Incite Rebellion;
   Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Necropotence; Rinoa,
   Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to Victory;
   Swashbuckler Extraordinaire; The Promise of Kahless; Vengeful Regrowth;

@@ -1,0 +1,8 @@
+card "Urborg Panther" {
+  oracle_id 0678beaf-564c-4e98-b45f-a544925683a1
+  cost {2}{B}
+  type Creature — Nightstalker Cat
+  pt 2/2
+  activated {B}, sacrifice this: destroy target creature blocking it
+  activated part sacrifice Feral Shadow Breathstealer and this: search card named "Spirit of the Night" to battlefield that card
+}

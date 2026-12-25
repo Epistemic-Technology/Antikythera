@@ -1696,6 +1696,19 @@ impl GameState {
                     // evidence was collected" (Bite Down on Crime) as it
                     // would be paid: declining is offered only when the
                     // full cost can still be paid (CR 601.2f).
+                    let def = self.pool.get(obj.def);
+                    // Beheld, the spell needs the targets only it has then
+                    // (CR 601.2c).
+                    if options.len() > 1
+                        && def.behold_optional()
+                        && !self.targets_available(
+                            obj.controller,
+                            def.kicked_cast_targets(),
+                            Some(spell),
+                        )
+                    {
+                        options.retain(|c| *c == Choice::Decline);
+                    }
                     if options.len() > 1 && !self.unpaid_optional_payable(spell) {
                         options.retain(|c| *c == Choice::Accept);
                     }

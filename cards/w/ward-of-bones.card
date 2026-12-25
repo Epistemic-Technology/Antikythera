@@ -1,0 +1,6 @@
+card "Ward of Bones" {
+  oracle_id c3ea1497-63ac-46bb-95e9-d98b93a880b3
+  cost {6}
+  type Artifact
+  opponents can't cast or play types they control more of
+}

@@ -1,0 +1,9 @@
+card "Archfiend of Spite" {
+  oracle_id 6beec974-891f-4354-8621-ac403c07509a
+  cost {5}{B}{B}
+  type Creature — Demon
+  pt 6/6
+  keywords flying
+  triggered whenever source an opponent controls deals damage to this: controller of that source procedure loses that much unless sacrifices that many
+  madness {3}{B}{B}
+}

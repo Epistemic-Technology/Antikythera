@@ -1,0 +1,6 @@
+card "Dead Ringers" {
+  oracle_id fb34e487-f7a9-48ad-8f42-00295a80a160
+  cost {4}{B}
+  type Sorcery
+  spell: 2 target nonblack creature procedure destroyed unless colors differ
+}

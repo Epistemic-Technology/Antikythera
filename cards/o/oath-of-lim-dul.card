@@ -1,0 +1,7 @@
+card "Oath of Lim-Dûl" {
+  oracle_id 64e163c2-2378-4e4c-aefe-5e0d2fd19988
+  cost {3}{B}
+  type Enchantment
+  triggered whenever you lose life: procedure sacrifice per life lost unless discard
+  activated {B}{B}: draw 1 card
+}

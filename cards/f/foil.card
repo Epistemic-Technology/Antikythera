@@ -1,0 +1,7 @@
+card "Foil" {
+  oracle_id 7dde4eb6-e9d7-4259-abc2-3af738e0f00f
+  cost {2}{U}{U}
+  type Instant
+  alternative cost part discard Island and another card
+  spell: counter target spell
+}

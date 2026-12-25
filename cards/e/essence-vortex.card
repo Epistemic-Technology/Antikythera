@@ -1,0 +1,6 @@
+card "Essence Vortex" {
+  oracle_id ea38a211-a7b0-49fe-b5dc-7eca7610cccb
+  cost {1}{U}{B}
+  type Instant
+  spell: target creature procedure destroyed unless life equal to toughness
+}

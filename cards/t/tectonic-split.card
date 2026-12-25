@@ -1,0 +1,8 @@
+card "Tectonic Split" {
+  oracle_id b71c3c1e-f927-4192-ac3a-cf6a442ffd00
+  cost {4}{G}{G}
+  type Enchantment
+  additional cost part sacrifice half your lands
+  keywords hexproof
+  static land you control: has ability { activated {T}: add any 3 }
+}

@@ -1,0 +1,7 @@
+card "Kaervek's Spite" {
+  oracle_id 7d69be1e-701a-4bcb-a83e-38b4174f7828
+  cost {B}{B}{B}
+  type Instant
+  additional cost sacrifice all permanent you control, discard hand
+  spell: target player loses 5 life
+}

@@ -1,0 +1,8 @@
+card "The Capitoline Triad" {
+  oracle_id e0321049-a3ed-4378-b607-7fb190b6f0fd
+  cost {10}
+  type Legendary Creature — God Artificer
+  pt 7/7
+  label "Those Who Came Before" this spell costs {1} less count each graveyard historic
+  activated part exile historic cards worth 30: emblem "The Capitoline Triad emblem"
+}

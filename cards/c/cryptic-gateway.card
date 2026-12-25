@@ -1,0 +1,6 @@
+card "Cryptic Gateway" {
+  oracle_id abdc1c92-1434-47d3-abaa-debe047903b9
+  cost {5}
+  type Artifact
+  activated tap 2 untapped creature you control: procedure put creature sharing type with tapped
+}

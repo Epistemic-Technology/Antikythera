@@ -1,0 +1,6 @@
+card "Mana Maze" {
+  oracle_id 5b6f9d55-eae8-48fd-a1d1-d56939adaf3a
+  cost {1}{U}
+  type Enchantment
+  players can't cast spells sharing color with last spell
+}

@@ -1,0 +1,6 @@
+card "Cephalid Shrine" {
+  oracle_id 95f05f77-bdc3-4799-910b-5ca7ffadffe3
+  cost {1}{U}{U}
+  type Enchantment
+  triggered whenever a player casts a spell: procedure counter that spell unless pays per namesake
+}

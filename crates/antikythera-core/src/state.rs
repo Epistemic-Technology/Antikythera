@@ -170,6 +170,9 @@ pub const OBJ_REBOUND: u16 = 1 << 14;
 /// (CR 702.140e). A zone change makes a new object (CR 400.7), not
 /// merged.
 pub const OBJ_MERGED: u16 = 1 << 13;
+/// Put into its owner's hand by drawing it (CR 121.1), while it stays there
+/// ("cards in your hand drawn this turn", Sylvan Library).
+pub const OBJ_DRAWN: u16 = 1 << 15;
 
 impl GameObject {
     pub const fn renowned(&self) -> bool {
@@ -1063,7 +1066,11 @@ pub fn targets_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [TargetSpec] {
         // CR 601.2c: targets only a kicked spell has (or one cast using
         // teamwork: "If this spell was cast using teamwork, instead ...";
         // or a bargained one: "If this spell was bargained, target ...").
-        None if o.cast.kicked() || o.cast.teamwork() || (def.bargain && o.cast.bargained()) => {
+        None if o.cast.kicked()
+            || o.cast.teamwork()
+            || (def.bargain && o.cast.bargained())
+            || (def.behold_optional() && o.cast.optional_paid()) =>
+        {
             def.kicked_cast_targets()
         }
         None => def.unkicked_cast_targets(),
@@ -4313,10 +4320,28 @@ impl GameState {
     /// Whether `p` can't play lands: "You can't play lands." (CR 305.1).
     pub fn lands_banned(&self, p: PlayerId) -> bool {
         self.player_static_sources > 0
-            && self.player_statics_of().any(|(who, kind, src)| {
-                matches!(kind, crate::card::PlayerStaticKind::CantPlayLands(ps)
-                    if self.rule_players_include(ps, who, src, p))
+            && self.player_statics_of().any(|(who, kind, src)| match kind {
+                crate::card::PlayerStaticKind::CantPlayLands(ps) => {
+                    self.rule_players_include(ps, who, src, p)
+                }
+                crate::card::PlayerStaticKind::NoMoreThanYou => {
+                    p != who && self.controls_more(p, who, crate::card::CardType::Land)
+                }
+                _ => false,
             })
+    }
+
+    /// Whether `p` controls more permanents of type `t` than `than`.
+    fn controls_more(&self, p: PlayerId, than: PlayerId, t: crate::card::CardType) -> bool {
+        let n = |q| {
+            self.permanents_of(q)
+                .filter(|id| {
+                    self.characteristics(*id)
+                        .is_some_and(|c| c.types.contains(t))
+                })
+                .count()
+        };
+        n(p) > n(than)
     }
 
     /// Whether face-down permanent `id` can't be turned face up now (CR
@@ -5476,6 +5501,20 @@ impl GameState {
                         {
                             return self.printed_matches(spells, def, src, mv)
                                 && mv > self.lands_controlled(p);
+                        }
+                        crate::card::PlayerStaticKind::LastSpellColors => {
+                            let c = self.printed(def);
+                            return self.casts_this_turn().next_back().is_some_and(|s| {
+                                c.colors.iter().any(|k| s.chars.colors.contains(k))
+                            });
+                        }
+                        crate::card::PlayerStaticKind::NoMoreThanYou => {
+                            use crate::card::CardType as T;
+                            let c = self.printed(def);
+                            return p != who
+                                && [T::Creature, T::Artifact, T::Enchantment]
+                                    .into_iter()
+                                    .any(|t| c.types.contains(t) && self.controls_more(p, who, t));
                         }
                         // A second matching spell this turn.
                         crate::card::PlayerStaticKind::CastLimitOf { players, spells }
@@ -8765,6 +8804,8 @@ impl GameState {
             && (!c.forage || self.forage_payable(p, except))
             // "Mill a card" (CR 118.3): that many cards to mill.
             && (c.mill == 0 || self.player(p).library.len() >= c.mill as usize)
+            && c.part
+                .is_none_or(|(part, n)| self.cost_part_payable(p, part, n, except))
             && (c.exile_top == 0 || self.player(p).library.len() >= c.exile_top as usize)
             && c.sac_also
                 .as_deref()

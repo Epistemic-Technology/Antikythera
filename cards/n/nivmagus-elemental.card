@@ -1,0 +1,7 @@
+card "Nivmagus Elemental" {
+  oracle_id d2f9a8a0-509b-4c24-a8cc-f27f77c9eefd
+  cost {U/R}
+  type Creature — Elemental
+  pt 1/2
+  activated part exile own instant or sorcery spell: put 2 +1/+1 counter on this creature
+}

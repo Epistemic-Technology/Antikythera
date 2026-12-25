@@ -1,0 +1,7 @@
+card "Tornado" {
+  oracle_id dd283473-6423-4a1f-b5a3-77234cdce643
+  cost {4}{G}
+  type Enchantment
+  cumulative upkeep {G}
+  activated {2}{G}, part pay 3 life per velocity counter, once: destroy target permanent and put 1 velocity counter on this enchantment
+}

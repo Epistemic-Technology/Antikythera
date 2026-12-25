@@ -1,0 +1,7 @@
+token "Mechtitan, a legendary 10/10 Construct artifact creature with flying, vigilance, trample, lifelink, and haste that's all colors" {
+  name "Mechtitan"
+  type Legendary Artifact Creature — Construct
+  pt 10/10
+  color white blue black red green
+  keywords flying, vigilance, trample, lifelink, haste
+}

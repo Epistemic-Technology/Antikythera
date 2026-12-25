@@ -1,0 +1,6 @@
+card "Sanity Grinding" {
+  oracle_id bfa0ec94-8851-4518-92e7-ab9f1f90a051
+  cost {U}{U}{U}
+  type Sorcery
+  label "Chroma" spell: target opponent procedure mill per blue symbol of top ten
+}

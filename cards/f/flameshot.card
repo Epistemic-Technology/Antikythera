@@ -1,0 +1,7 @@
+card "Flameshot" {
+  oracle_id 26640648-6400-4b80-a78b-f519ab9cd09e
+  cost {3}{R}
+  type Sorcery
+  alternative cost discard Mountain card
+  spell: deal 3 damage divided among 1 to 3 target creatures
+}

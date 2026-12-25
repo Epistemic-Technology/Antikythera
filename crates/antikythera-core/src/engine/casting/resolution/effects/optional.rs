@@ -1087,6 +1087,9 @@ impl GameState {
         c.life *= n;
         c.discard *= n;
         c.energy *= n;
+        if let Some((_, times)) = &mut c.part {
+            *times *= n;
+        }
         if n == 0 {
             // No age counter could be put on it (Suncleanser, Solemnity):
             // nothing to pay, "you may pay {0}" (its ruling).
@@ -1166,7 +1169,7 @@ impl GameState {
     /// with several, which (`ChooseOption`, `Mode(i)` the `i`th).
     #[cold]
     #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one step per cost part
-    fn pay_unless_cost(
+    pub(super) fn pay_unless_cost(
         &mut self,
         ctx: &EffectCtx,
         p: PlayerId,

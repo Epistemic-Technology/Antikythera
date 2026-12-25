@@ -1,0 +1,7 @@
+card "Outbreak" {
+  oracle_id 05079cee-b190-42d7-b59f-130cb545cab7
+  cost {3}{B}
+  type Sorcery
+  alternative cost discard Swamp card
+  spell: choose creature type; every creature of that type gets -1/-1
+}

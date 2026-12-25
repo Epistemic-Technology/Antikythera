@@ -2665,7 +2665,16 @@ impl P {
             _ => {
                 let a = self.ability()?;
                 if matches!(a, Ability::Spell { .. }) {
-                    card.unkicked_targets = self.kicked_targets.take();
+                    card.unkicked_targets = self.kicked_targets.take().filter(|_| {
+                        // Only the costs the engine asks for before the
+                        // targets: not an optional sacrifice's.
+                        card.kicker.is_some()
+                            || card.additional.is_none()
+                            || card
+                                .additional
+                                .as_ref()
+                                .is_some_and(|c| c.behold.as_ref().is_some_and(|b| b.optional))
+                    });
                     card.kicked_drops = self.kicked_instead.take();
                     if card.kicked_drops.is_some() {
                         card.unkicked_targets = card.kicked_drops;
@@ -4724,6 +4733,30 @@ impl P {
                     joined: false,
                     cards_own: true,
                 })
+            }
+            "players"
+                if self.eat_words(&[
+                    "players", "can't", "cast", "spells", "sharing", "color", "with", "last",
+                    "spell",
+                ]) =>
+            {
+                self.player_static(antikythera_core::card::PlayerStaticKind::LastSpellColors)
+            }
+            "opponents"
+                if self.eat_words(&[
+                    "opponents",
+                    "can't",
+                    "cast",
+                    "or",
+                    "play",
+                    "types",
+                    "they",
+                    "control",
+                    "more",
+                    "of",
+                ]) =>
+            {
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoMoreThanYou)
             }
             // "You can't cast noncreature spells.", "You can't play
             // lands." (CR 601.2, 305.1).
@@ -8538,6 +8571,12 @@ impl P {
                     condition = Some(StaticCond::NotYourTurn);
                     cond_first = true;
                     self.expect(&Tok::Comma)?;
+                } else if self.eat_words(&["during", "opponent", "end", "step"]) {
+                    condition = Some(StaticCond::During(
+                        antikythera_core::card::TurnTime::OpponentEnd,
+                    ));
+                    cond_first = true;
+                    self.expect(&Tok::Comma)?;
                 } else if self.eat_words(&["during", "your", "end", "step"]) {
                     condition = Some(StaticCond::During(
                         antikythera_core::card::TurnTime::YourEnd,
@@ -12253,6 +12292,12 @@ impl P {
         self.pos += 1;
         let t = if self.eat_words(&["your", "upkeep"]) {
             StaticCond::During(T::YourUpkeep)
+        } else if self.eat_words(&["any", "upkeep"]) {
+            StaticCond::During(T::AnyUpkeep)
+        } else if self.eat_words(&["opponent", "turn", "after", "upkeep"]) {
+            StaticCond::During(T::OpponentAfterUpkeep)
+        } else if self.eat_words(&["opponent", "end", "step"]) {
+            StaticCond::During(T::OpponentEnd)
         } else if self.eat_words(&["opponent", "upkeep"]) {
             StaticCond::During(T::OpponentUpkeep)
         } else if self.eat_words(&["combat", "before", "blockers"]) {
@@ -15529,8 +15574,13 @@ impl P {
                         // "If this spell was bargained, target land you
                         // control becomes ...": targets only a bargained
                         // spell has, as for "if kicked" (CR 601.2c).
-                        if cond == StaticCond::Bargained
-                            && self.targets.len() > before
+                        // Likewise beheld (`Card::unkicked_targets`).
+                        if matches!(
+                            cond,
+                            StaticCond::Bargained
+                                | StaticCond::Beheld
+                                | StaticCond::AdditionalCostPaid
+                        ) && self.targets.len() > before
                             && self.kicked_targets.is_none()
                         {
                             self.kicked_targets = Some(before);
@@ -28201,6 +28251,30 @@ impl P {
         self.unexpected("the words of a procedure")
     }
 
+    /// The words after `part` in a cost (`CostPart::words`): plain words,
+    /// numbers and mana symbols.
+    fn cost_part_words(&mut self) -> R<antikythera_core::card::CostPart> {
+        for p in antikythera_core::card::CostPart::ALL {
+            let at = self.pos;
+            let ok = p.words().split(' ').all(|w| {
+                let n = match self.peek() {
+                    Some(Tok::Num(n)) => n.to_string() == w,
+                    Some(Tok::Sym(s)) => format!("{{{s}}}") == w,
+                    _ => return self.eat_word(&w.to_ascii_lowercase()),
+                };
+                if n {
+                    self.pos += 1;
+                }
+                n
+            });
+            if ok && !matches!(self.peek(), Some(Tok::Word(_))) {
+                return Ok(*p);
+            }
+            self.pos = at;
+        }
+        self.unexpected("the words of a cost part")
+    }
+
     fn expect_words(&mut self, ws: &[&str]) -> R<()> {
         if self.eat_words(ws) {
             Ok(())
@@ -30486,6 +30560,8 @@ impl P {
                         || color(&w).is_some()
                         || w == "named"
                         || w == "permanent"
+                        // `graveyard historic` (The Capitoline Triad).
+                        || w == "historic"
                         // `graveyard other creature` (Risen Executioner).
                         || (w == "other" && self.word_at(1).is_some_and(|v| card_type(&v).is_some()))
                         // `graveyard with cycling card` (Vile Manifestation).
@@ -39841,6 +39917,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         cost.sac_also.push(f);
                         cost.sac_also_part = true;
                         cost.order.push(CostItem::SacAlso);
+                    }
+                    // `part two cards of one graveyard to bottom`.
+                    "part" => {
+                        self.pos += 1;
+                        let part = self.cost_part_words()?;
+                        cost.order.push(CostItem::Part(part));
                     }
                     // `exile top 10 cards of library`.
                     "exile"

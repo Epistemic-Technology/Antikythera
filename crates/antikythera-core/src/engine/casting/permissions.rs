@@ -1771,6 +1771,11 @@ impl GameState {
         {
             return false;
         }
+        if let Some((part, n)) = alt.cost.part
+            && !self.cost_part_payable(p, part, n, id)
+        {
+            return false;
+        }
         // CR 119.4: life can be paid only if the life total is at least
         // the amount.
         if alt.cost.life > 0

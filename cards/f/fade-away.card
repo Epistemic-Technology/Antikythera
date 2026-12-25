@@ -1,0 +1,6 @@
+card "Fade Away" {
+  oracle_id f92c2d47-f2f7-43d9-acf3-0145bad1977d
+  cost {2}{U}
+  type Sorcery
+  spell: procedure sacrifice per creature unless paid
+}

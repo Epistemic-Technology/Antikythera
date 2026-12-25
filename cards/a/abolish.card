@@ -1,0 +1,7 @@
+card "Abolish" {
+  oracle_id d6d7faa8-ecc9-408b-9c46-a0f62c74f567
+  cost {1}{W}{W}
+  type Instant
+  alternative cost discard Plains card
+  spell: destroy target artifact or enchantment
+}
