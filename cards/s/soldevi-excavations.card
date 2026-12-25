@@ -1,0 +1,7 @@
+card "Soldevi Excavations" {
+  oracle_id 5baa7abe-5bdf-40ce-9a83-a93b7cae71a3
+  type Land
+  as this enters: procedure enters for an untapped Island
+  activated {T}: add {C}{U}
+  activated {1}, {T}: scry 1
+}

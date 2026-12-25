@@ -73,8 +73,9 @@ pub(crate) struct Enter {
     /// Counters of other kinds ("two +1/+1 counters and a trample
     /// counter", Voidpouncer; a third kind from "enters with an additional
     /// +1/+1 counter", Dragonstorm Globe; the copied permanent's counters,
-    /// Dominion Saboteur): at most four kinds in all.
-    pub more: [Option<(CounterKind, u32)>; 3],
+    /// Dominion Saboteur): at most fourteen kinds in all, the twelve
+    /// keywords of Indominus Rex, Alpha and two more.
+    pub more: [Option<(CounterKind, u32)>; 13],
     /// Riot's haste was chosen (CR 702.136a).
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
@@ -197,7 +198,7 @@ impl Enter {
     }
 
     /// `n` more counters of `kind`: with those of the same kind already,
-    /// else in the first free slot (a fifth kind is not kept).
+    /// else in the first free slot (a fifteenth kind is not kept).
     pub(crate) fn add_counters(mut self, kind: CounterKind, n: u32) -> Self {
         if n == 0 {
             return self;
@@ -2743,6 +2744,11 @@ impl GameState {
                 let dest = match (to, c.key) {
                     (RedirectTo::This, _) => Some(Target::Object(c.source)),
                     (RedirectTo::You, _) => Some(Target::Player(c.controller)),
+                    (RedirectTo::SourceController, _) => self
+                        .objects
+                        .get(source)
+                        .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                        .map(|o| Target::Player(o.controller)),
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
                         Key::Stored(i),
@@ -4127,6 +4133,20 @@ impl GameState {
                     self.apply_effect(&mut ctx, effect);
                 }
                 self.this_way = outer;
+                // "If you don't, put it into its owner's graveyard."
+                // (Lotus Vale): it never enters.
+                if let [crate::card::Effect::Procedure { what, .. }] = c.ability.then[..]
+                    && what.instead().is_some()
+                    && !ctx.did
+                {
+                    return Outcome::Event(Proposed::ZoneChange {
+                        obj,
+                        to: Zone::Graveyard,
+                        to_top,
+                        controller: self.objects[obj].owner,
+                        enter: Enter::default(),
+                    });
+                }
                 if !self.copy_counters.is_empty() {
                     for (_, k, n) in self.copy_counters.iter().filter(|e| e.0 == obj) {
                         enter = enter.add_counters(*k, *n);

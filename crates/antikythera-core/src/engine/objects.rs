@@ -586,7 +586,7 @@ impl GameState {
     ) -> ObjId {
         // Dominion Saboteur: the copied permanent's counters
         // (`choose_copy_on_entering`); an entering permanent carries at
-        // most four kinds (`Enter::add_counters`).
+        // most fourteen kinds (`Enter::add_counters`).
         if !self.copy_counters.is_empty() {
             for (_, k, n) in self.copy_counters.iter().filter(|c| c.0 == id) {
                 enter = enter.add_counters(*k, *n);
@@ -1120,7 +1120,11 @@ impl GameState {
             .entering_chosen
             .take_if(|(o, _)| *o == id)
             .map(|(_, c)| c);
-        let chosen = if to == Zone::Battlefield && !choice_lost {
+        // A number noted by "as this enters, pay any amount of life" is no
+        // `AsEntersChoose`: it is noted only by a permanent that has the
+        // ability (Phyrexian Processor).
+        let noted = matches!(early, Some(Chosen::NotedLife(_)));
+        let chosen = if to == Zone::Battlefield && (noted || !choice_lost) {
             match early {
                 Some(c) => c,
                 // CR 702.174b: the opponent promised its gift.
@@ -3847,6 +3851,12 @@ impl GameState {
                 }
                 self.log_event(TurnEvent::Damaged, p, 1);
                 self.log_event(TurnEvent::DamageTaken, p, amount);
+                if src
+                    .as_ref()
+                    .is_some_and(|c| c.types.contains(crate::card::CardType::Artifact))
+                {
+                    self.log_event(TurnEvent::ArtifactDamageTaken, p, amount);
+                }
                 // "that dealt damage to you this turn".
                 if !self.damaged_players_this_turn.contains(&(source, p)) {
                     self.damaged_players_this_turn.push((source, p));

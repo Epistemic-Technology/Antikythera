@@ -1,0 +1,7 @@
+card "Selfless Exorcist" {
+  oracle_id 78e875b1-e621-4bf0-ad81-24ed9e2b43f8
+  cost {3}{W}{W}
+  type Creature — Human Cleric
+  pt 3/4
+  activated {T}: exile target creature card from a graveyard; that target 1 bites this
+}

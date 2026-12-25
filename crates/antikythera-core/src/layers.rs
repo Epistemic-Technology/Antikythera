@@ -1741,6 +1741,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::NotBeingDeclaredAttacker
         | StaticCondition::SourceDamagedThatPlayer(_)
         | StaticCondition::SourceDamagedThisTurn(_)
+        | StaticCondition::SourceDamagedOtherCreature
         | StaticCondition::TriggerIs(_)
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
@@ -2631,6 +2632,9 @@ fn per_count(
         | CountExpr::DifferentManaCosts(_)
         | CountExpr::AttachedToEnchantedPlayer(_)
         | CountExpr::CardsInLibrary => return 0,
+        CountExpr::NotedNumber => {
+            return source.map_or(0, |s| i32::try_from(state.noted_number(s)).unwrap_or(0));
+        }
         CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
             return source.map_or(0, |s| {
                 i32::try_from(state.exiled_with_count(s, count)).unwrap_or(i32::MAX)

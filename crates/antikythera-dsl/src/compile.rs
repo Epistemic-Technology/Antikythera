@@ -4981,6 +4981,7 @@ impl Compiler<'_> {
             StaticCond::FirstUpkeep => StaticCondition::FirstUpkeep,
             StaticCond::NotBeingDeclaredAttacker => StaticCondition::NotBeingDeclaredAttacker,
             StaticCond::SourceDamagedThatPlayer(n) => StaticCondition::SourceDamagedThatPlayer(*n),
+            StaticCond::SourceDamagedOtherCreature => StaticCondition::SourceDamagedOtherCreature,
             StaticCond::SourceDamagedThisTurn(n) => StaticCondition::SourceDamagedThisTurn(*n),
             StaticCond::HostCombatDamagedCreature { not: false } => {
                 StaticCondition::HostCombatDamagedCreature
@@ -5253,6 +5254,7 @@ impl Compiler<'_> {
             A::TargetManaValue { n, .. } => C::TargetManaValue(target_index(self.tmap, *n)),
             A::CardManaValue(_) => C::CardManaValue,
             A::ExiledCardManaValue | A::CraftCardManaValue => C::ExiledCardManaValue,
+            A::NotedEntering { .. } => C::NotedNumber,
             A::CardYouExiledStat(s) => C::MovedStat {
                 verb: antikythera_core::card::ThisWay::Exiled,
                 stat: *s,
@@ -5535,7 +5537,7 @@ impl Compiler<'_> {
             A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
             A::ColorPairsAmong(f) => C::ColorPairsAmong(self.filter(f)),
             A::OpponentsControlling(f) => C::OpponentsControlling(self.filter(f)),
-            A::TheirPermanents(f) | A::TheirPermanentsOpponent(f) => {
+            A::TheirPermanents(f) | A::TheirPermanentsOpponent(f) | A::TheirPermanentsThey(f) => {
                 C::TheirPermanents(self.filter(f))
             }
             A::UnlockedDoors => C::UnlockedDoors,

@@ -1294,6 +1294,7 @@ impl GameState {
                 .unwrap_or(u32::MAX);
             }
             CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::NotedNumber => return self.noted_number(ctx.source),
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
             }

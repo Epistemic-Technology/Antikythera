@@ -1,0 +1,10 @@
+card "Orca, Siege Demon" {
+  oracle_id b8600894-3229-420e-9464-d92cf0a7d0fc
+  cost {5}{B}{R}
+  type Legendary Creature — Demon
+  pt 5/5
+  short_name "Orca"
+  keywords trample
+  triggered whenever another creature dies: put 1 +1/+1 counter on this
+  triggered when this dies: deal count equal power damage divided among any number of targets
+}

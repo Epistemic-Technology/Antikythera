@@ -1508,7 +1508,7 @@ pass	cards/abilities/oneshot/counterspell/CounterspellTest.java	CounterspellTest
 pass	cards/abilities/oneshot/counterspell/CounterspellTest.java	CounterspellTest.testCopyCounterToCounterExile	
 untranslated	cards/abilities/oneshot/counterspell/CrypticCommandTest.java	CrypticCommandTest.testCommand	unknown name: Cast Cryptic Command
 untranslated	cards/abilities/oneshot/counterspell/CrypticCommandTest.java	CrypticCommandTest.testCommandChangeTarget	unknown name: mode=1Thoughtseize
-uncovered	cards/abilities/oneshot/counterspell/DesertionTest.java	DesertionTest.testCounterKozilek	uncovered card: Desertion
+pass	cards/abilities/oneshot/counterspell/DesertionTest.java	DesertionTest.testCounterKozilek	
 pass	cards/abilities/oneshot/counterspell/DisruptingShoalTest.java	DisruptingShoalTest.testWithManaPaymentEqual	
 pass	cards/abilities/oneshot/counterspell/DisruptingShoalTest.java	DisruptingShoalTest.testWithManaPaymentDifferent	
 pass	cards/abilities/oneshot/counterspell/DisruptingShoalTest.java	DisruptingShoalTest.testWithBlueCardsInHand	
@@ -2349,8 +2349,8 @@ untranslated	cards/copy/LazotepConvertTest.java	LazotepConvertTest.testInvastion
 pass	cards/copy/MimicVatTest.java	MimicVatTest.TestClone	
 pass	cards/copy/MimicVatTest.java	MimicVatTest.TestPhyrexianMetamorph	
 untranslated	cards/copy/MimicVatTest.java	MimicVatTest.TestExileFails	unknown name: Whenever a nontoken creature dies
-uncovered	cards/copy/MirrorworksTest.java	MirrorworksTest.TestCopyWithoutLand	uncovered card: Mox Diamond
-uncovered	cards/copy/MirrorworksTest.java	MirrorworksTest.TestCorrectCopy	uncovered card: Mox Diamond
+pass	cards/copy/MirrorworksTest.java	MirrorworksTest.TestCopyWithoutLand	
+pass	cards/copy/MirrorworksTest.java	MirrorworksTest.TestCorrectCopy	
 pass	cards/copy/PhantasmalImageTest.java	PhantasmalImageTest.testCopyCreature	
 pass	cards/copy/PhantasmalImageTest.java	PhantasmalImageTest.testCopyEntersBattlefieldTriggeredAbility	
 internals	cards/copy/PhantasmalImageTest.java	PhantasmalImageTest.testCopyCreatureWithLevelUpAbility	internals: raw Java; unsupported: assertEquals; unsupported: assertTrue; unsupported: assertFalse
@@ -2711,8 +2711,8 @@ pass	cards/cost/sacrifice/OptionalSacrificeTests.java	OptionalSacrificeTests.tes
 pass	cards/cost/sacrifice/OptionalSacrificeTests.java	OptionalSacrificeTests.testDrakeFamiliarNoEnchantmentControlled	
 pass	cards/cost/sacrifice/OptionalSacrificeTests.java	OptionalSacrificeTests.testDrakeFamiliarDoNotChooseEnchantment	
 pass	cards/cost/sacrifice/OptionalSacrificeTests.java	OptionalSacrificeTests.testDevouringGreedWithoutSpirits	
-internals	cards/cost/sacrifice/SacrificeLandTest.java	SacrificeLandTest.testRollback	uncovered card: Soldevi Excavations; internals: raw Java; internals: XMage rollback; number: sacSecondLand ? 1 : 0
-uncovered	cards/cost/sacrifice/SacrificeLandTest.java	SacrificeLandTest.testMultiple	uncovered card: Soldevi Excavations; uncovered card: Heart of Yavimaya; uncovered card: Lake of the Dead
+internals	cards/cost/sacrifice/SacrificeLandTest.java	SacrificeLandTest.testRollback	internals: raw Java; internals: XMage rollback; number: sacSecondLand ? 1 : 0
+pass	cards/cost/sacrifice/SacrificeLandTest.java	SacrificeLandTest.testMultiple	without prompts the engine doesn't show
 pass	cards/cost/sacrifice/SacrificeTargetCostTest.java	SacrificeTargetCostTest.testSimpleCost	
 untranslated	cards/cost/sacrifice/SacrificeTargetCostTest.java	SacrificeTargetCostTest.testSimpleCostOtherPlayerActivate	activateAbility source: 0 match(es) for "{1}"
 pass	cards/cost/sacrifice/SacrificeTargetCostTest.java	SacrificeTargetCostTest.testDoUnlessSacrificeTrigger	
@@ -3228,7 +3228,7 @@ pass	cards/prevention/LymphSliverTest.java	LymphSliverTest.testLymphSliverEffect
 pass	cards/prevention/MarkOfAsylumTest.java	MarkOfAsylumTest.testMarkOfAsylumEffect	
 pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_SafePassage	
 pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_EtherealHaze	
-uncovered	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_EnergyStorm	uncovered card: Energy Storm
+pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_EnergyStorm	
 pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_ArmoredTransport	
 pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_HazeFrog	
 pass	cards/prevention/PreventAttachedEffectTest.java	PreventAttachedEffectTest.testDamageToPlayerPrevented	
@@ -3440,9 +3440,9 @@ untranslated	cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnles
 untranslated	cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java	EntersTheBattlefieldTappedUnlessTest.test_LTRLegendary_Met	unknown name: Barad-dur
 pass	cards/replacement/entersBattlefield/HardenedScaleTest.java	HardenedScaleTest.hangarBackHardenedScalesMetallicMimicTest	
 pass	cards/replacement/entersBattlefield/HardenedScaleTest.java	HardenedScaleTest.testWithVigorMortis	
-uncovered	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testNoPlainsAvailable	uncovered card: Kjeldoran Outpost
-uncovered	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testPlainsAvailable	uncovered card: Kjeldoran Outpost
-uncovered	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testOnlySnowcoveredPlainsAvailable	uncovered card: Kjeldoran Outpost
+pass	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testNoPlainsAvailable	
+pass	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testPlainsAvailable	
+pass	cards/replacement/entersBattlefield/KjeldoranOutpostTest.java	KjeldoranOutpostTest.testOnlySnowcoveredPlainsAvailable	
 pass	cards/replacement/entersBattlefield/PrimalClayTest.java	PrimalClayTest.testClayPTSet	
 pass	cards/replacement/entersBattlefield/PrimalClayTest.java	PrimalClayTest.testClayAbilityGained	
 ignored	cards/replacement/entersBattlefield/PrimalClayTest.java	PrimalClayTest.testClaySubtypeGained	ignored in XMage
@@ -5485,7 +5485,7 @@ known-issue	cards/single/mh3/VolatileStormdrakeTest.java	VolatileStormdrakeTest.
 pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testAllToTop	
 pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testSomeToBottom	
 uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.onlyBringsBackCursesFromGraveyard	uncovered card: Lynde, Cheerful Tormentor; unsupported: checkStackObject
-uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.copyCardTarget	uncovered card: Curse of the Pierced Heart; uncovered card: Lynde, Cheerful Tormentor; expression: playerA.getName(); unsupported: checkStackObject
+uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.copyCardTarget	uncovered card: Lynde, Cheerful Tormentor; expression: playerA.getName(); unsupported: checkStackObject
 internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleLifeTotal	internals: card built in Java; uncovered card: Enduring Angel; activateAbility source: 0 match(es) for "target damage 20"; uncovered card: Angelic Enforcer
 internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleNegativeLifeTotal	internals: card built in Java; uncovered card: Enduring Angel; activateAbility source: 0 match(es) for "target damage 20"; uncovered card: Angelic Enforcer; activateAbility source: 0 match(es) for "target damage 8"
 uncovered	cards/single/mid/LudevicNecrogeniusTest.java	LudevicNecrogeniusTest.test_TransformIntoCopyOfExiledCard	uncovered card: Ludevic, Necrogenius; activateAbility source: 0 match(es) for "{X}{U}{U}{B}{B}"; uncovered card: Olag, Ludevic's Hubris
@@ -6111,12 +6111,12 @@ pass	cards/single/rav/FlickerformTest.java	FlickerformTest.test_ExileAtSameTime_
 pass	cards/single/rex/DontMoveTest.java	DontMoveTest.test_TappedThisTurn	
 pass	cards/single/rex/DontMoveTest.java	DontMoveTest.test_TappedOppTurn	
 pass	cards/single/rex/DontMoveTest.java	DontMoveTest.test_TappedYourNextTurn_EffectExpired	
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaAllAbilties	uncovered card: Indominus Rex, Alpha
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaHexproofFromX	uncovered card: Indominus Rex, Alpha
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaGraveyardMovement	uncovered card: Indominus Rex, Alpha
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaSubset	uncovered card: Indominus Rex, Alpha
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaDiscardReplacement	uncovered card: Indominus Rex, Alpha
-uncovered	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaMadness	uncovered card: Indominus Rex, Alpha
+pass	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaAllAbilties	
+untranslated	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaHexproofFromX	counter kind: HexproofFromPlaneswalkersAbility.getInstance().getRule()
+pass	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaGraveyardMovement	
+pass	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaSubset	
+pass	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaDiscardReplacement	
+pass	cards/single/rex/IndominusRexAlphaTests.java	IndominusRexAlphaTests.testIndominusRexAlphaMadness	without prompts the engine doesn't show
 uncovered	cards/single/rex/IndoraptorThePerfectHybridTests.java	IndoraptorThePerfectHybridTests.testNoDamageETB	uncovered card: Indoraptor, the Perfect Hybrid
 uncovered	cards/single/rex/IndoraptorThePerfectHybridTests.java	IndoraptorThePerfectHybridTests.testDamageETB	uncovered card: Indoraptor, the Perfect Hybrid
 uncovered	cards/single/rex/IndoraptorThePerfectHybridTests.java	IndoraptorThePerfectHybridTests.testEnrageNoCreaturesToSac	uncovered card: Indoraptor, the Perfect Hybrid
@@ -6602,7 +6602,7 @@ uncovered	cards/single/vis/BroodOfCockroachesTest.java	BroodOfCockroachesTest.sh
 uncovered	cards/single/vis/BroodOfCockroachesTest.java	BroodOfCockroachesTest.should_not_reduce_life_of_playerA_by_1_at_post_combat_main_step	number: ANY_LIFE_TOTAL; number: TURN_1; execute before setStopAt; zone: ; uncovered card: Brood of Cockroaches
 uncovered	cards/single/vis/BroodOfCockroachesTest.java	BroodOfCockroachesTest.should_return_Brood_of_Cockroaches_to_playerA_hand_end_of_turn	number: ANY_LIFE_TOTAL; number: TURN_1; execute before setStopAt; uncovered card: Brood of Cockroaches; zone: 
 uncovered	cards/single/vis/BroodOfCockroachesTest.java	BroodOfCockroachesTest.should_not_return_Brood_of_Cockroaches_to_playerA_at_post_combat_step	number: ANY_LIFE_TOTAL; number: TURN_1; execute before setStopAt; uncovered card: Brood of Cockroaches; zone: 
-uncovered	cards/single/vis/DesertionTest.java	DesertionTest.test_MultipleCounter	uncovered card: Desertion; unknown name: Cast Grizzly Bears; unsupported: checkStackObject
+untranslated	cards/single/vis/DesertionTest.java	DesertionTest.test_MultipleCounter	unknown name: Cast Grizzly Bears; unsupported: checkStackObject
 uncovered	cards/single/vis/MatopiGolemTest.java	MatopiGolemTest.test_ReflexiveOnRegenerate	uncovered card: Matopi Golem; activateAbility source: 0 match(es) for "{1}: Regenerate"
 uncovered	cards/single/vis/PygmyHippoTest.java	PygmyHippoTest.testPygmyHippo	uncovered card: Pygmy Hippo
 pass	cards/single/vis/RowenTest.java	RowenTest.test_FirstCardOnOpponentsTurn	

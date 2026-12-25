@@ -1,0 +1,34 @@
+# Converted from XMage's cards/copy/MirrorworksTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MirrorworksTest.TestCopyWithoutLand" {
+  # from cards/copy/MirrorworksTest.java
+  hand A: "Mountain"
+  battlefield A: 2 "Island"
+  hand A: "Mox Diamond"
+  battlefield A: "Mirrorworks"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mox Diamond" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Mox Diamond"
+  assert tapped_count "Island" 2
+  assert graveyard A contains 1 "Mountain"
+}
+
+scenario "MirrorworksTest.TestCorrectCopy" {
+  # from cards/copy/MirrorworksTest.java
+  hand A: 2 "Mountain"
+  battlefield A: 2 "Island"
+  hand A: "Mox Diamond"
+  battlefield A: "Mirrorworks"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mox Diamond" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 2 "Mox Diamond"
+  assert graveyard A contains 2 "Mountain"
+}

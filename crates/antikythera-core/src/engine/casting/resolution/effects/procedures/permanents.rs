@@ -617,7 +617,7 @@ impl GameState {
             .unwrap_or(NameId::NONE)
     }
 
-    fn last_controller(&self, id: ObjId) -> Option<PlayerId> {
+    pub(super) fn last_controller(&self, id: ObjId) -> Option<PlayerId> {
         self.objects
             .get(id)
             .filter(|o| o.zone == Zone::Battlefield)
