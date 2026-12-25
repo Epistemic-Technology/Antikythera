@@ -6953,6 +6953,19 @@ impl GameState {
             {
                 c.colors = s.colors;
             }
+            // "It ... is a Vampire in addition to its other types.": on the
+            // stack too (The Tomb of Aclazotz's ruling).
+            if !self.grave_cast_spells.is_empty()
+                && obj.zone == Zone::Stack
+                && let Some(t) = self
+                    .grave_cast_spells
+                    .iter()
+                    .find(|(s, _)| *s == id)
+                    .and_then(|(_, r)| r.subtype)
+                && !c.subtypes.contains(&t)
+            {
+                c.subtypes.push(t);
+            }
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
             if self.pool.get(obj.def).has_cda() {
