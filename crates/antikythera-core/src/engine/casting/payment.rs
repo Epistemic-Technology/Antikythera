@@ -2216,7 +2216,7 @@ impl GameState {
                     || how.0 & ways.0 & SpendWays::COSTS != 0
             }
             Spend::Ability(src, how) => {
-                r.allows_abilities(src)
+                r.allows_abilities(src, how)
                     || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
             }
             Spend::Foretell => r.foretell,
@@ -2579,6 +2579,25 @@ impl GameState {
         }
     }
 
+    /// What paying for `source`'s ability `ab` is (`SpendWays::of_ability`),
+    /// with whether the source is a permanent.
+    pub(super) fn ability_ways(
+        &self,
+        source: ObjId,
+        ab: &crate::card::ActivatedAbility,
+    ) -> crate::card::SpendWays {
+        let ways = crate::card::SpendWays::of_ability(ab);
+        if self
+            .objects
+            .get(source)
+            .is_some_and(|o| o.zone != Zone::Battlefield)
+        {
+            ways.with(crate::card::SpendWays::OFF_BATTLEFIELD)
+        } else {
+            ways
+        }
+    }
+
     /// The sources `p` may tap to activate an ability: restricted mana that
     /// allows it first (CR 106.6).
     pub(super) fn ability_sources(
@@ -2592,7 +2611,7 @@ impl GameState {
             return sources;
         }
         let c = self.characteristics(source);
-        let ways = crate::card::SpendWays::of_ability(ab);
+        let ways = self.ability_ways(source, ab);
         self.with_restricted(p, &sources, Spend::Ability(c.as_ref(), ways))
             .unwrap_or(sources)
     }

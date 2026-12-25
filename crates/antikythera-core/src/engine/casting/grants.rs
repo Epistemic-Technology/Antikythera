@@ -1008,7 +1008,7 @@ impl GameState {
                     &self.activation_mana(id, ab, p),
                     Spend::Ability(
                         self.characteristics(id).as_ref(),
-                        crate::card::SpendWays::of_ability(ab),
+                        self.ability_ways(id, ab),
                     ),
                 )
                 && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
@@ -1153,7 +1153,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
@@ -1220,7 +1220,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)
