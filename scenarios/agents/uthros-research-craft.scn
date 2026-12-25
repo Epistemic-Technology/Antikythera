@@ -7,7 +7,8 @@ scenario "at 3+ casting an artifact draws and adds a charge counter" {
   run_to turn 1 postcombat_main
   assert hand A contains "Forest"
   assert counters "Uthros Research Craft" charge 4
-  assert power "Uthros Research Craft" 2
+  # The boost is a 12+ ability (CR 721.2a).
+  assert power "Uthros Research Craft" 0
 }
 
 scenario "below 3 counters casting an artifact does nothing" {
