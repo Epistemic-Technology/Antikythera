@@ -8438,6 +8438,13 @@ impl GameState {
         &self.pool.get(o.def).mana_cost
     }
 
+    /// Whether `o` has no mana cost (a land, most tokens, a card printed
+    /// without one, a copy "with no mana cost"; CR 202.1b), which can't be
+    /// paid (CR 118.6). A cost of {0} is a mana cost.
+    pub fn lacks_mana_cost(&self, o: &GameObject) -> bool {
+        self.mana_cost_of(o).symbols().is_empty()
+    }
+
     /// Whether `o` is a copy "with no mana cost" (CR 707.9b: embalm,
     /// eternalize, Cursecloth Wrappings): its copy exception says so.
     pub fn no_mana_cost_copy(&self, o: &GameObject) -> bool {

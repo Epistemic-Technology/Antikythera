@@ -1185,9 +1185,13 @@ impl GameState {
             if a.cost.own_mana
                 && let Some(o) = s.objects.get(src)
             {
-                req.add(&s.pool.get(o.def).mana_cost.requirements(0));
+                req.add(&s.mana_cost_of(o).requirements(0));
             }
             req
+        };
+        // CR 118.6: an object with no mana cost has an unpayable one.
+        let no_cost = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost.own_mana && s.objects.get(src).is_none_or(|o| s.lacks_mana_cost(o))
         };
         let payable: Vec<usize> = alts
             .iter()
@@ -1196,7 +1200,8 @@ impl GameState {
                 let life = life_of(self, a);
                 let ps = self.player(p);
                 let req = req_of(self, a);
-                (life == 0 || i64::from(ps.life) >= i64::from(life))
+                !no_cost(self, a)
+                    && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
