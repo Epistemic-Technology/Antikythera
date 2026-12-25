@@ -198,7 +198,6 @@ impl GameState {
             | P::LoyaltyTwiceThis
             | P::MayReturnOneOfThem
             | P::MayReturnOneOfThoseDragons => self.board_procedure(ctx, what, it, them),
-            P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
             P::DrawForLife
             | P::DestroyDamager
             | P::CounterEachOfBatchDraw
