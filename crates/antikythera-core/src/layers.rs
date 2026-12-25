@@ -853,6 +853,9 @@ fn pass(
             break;
         }
     }
+    if through == Layer::L7dSwitchPt {
+        restore_rules(&mut work, &live);
+    }
 
     let again = work.needs_settled.get() && work.settled.is_none();
     if let Some((e, _)) = entering
@@ -865,6 +868,76 @@ fn pass(
         Derived::Battlefield(crate::state::CharMap::new(work.ids, work.chars)),
         again,
     )
+}
+
+/// CR 613.11: "can't be blocked", "can't attack" and the like, said of an
+/// object by an effect, are rules about it and not abilities it has: they
+/// hold though it has lost all abilities (Distortion Strike's ruling), so
+/// what layer 6 took away with the abilities is given back once the layers
+/// are done. One an object has as an ability of its own (printed, or
+/// granted in quotation marks: a static ability of the object itself)
+/// stays lost with it.
+fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
+    let mut lost: SmallVec<[ObjId; 4]> = SmallVec::new();
+    for l in live {
+        if l.started
+            && l.parts.iter().any(|p| {
+                matches!(
+                    p,
+                    Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities
+                )
+            })
+        {
+            lost.extend(l.affected.iter().flatten().copied());
+        }
+    }
+    if lost.is_empty() {
+        return;
+    }
+    for l in live.iter().filter(|l| l.started && !l.dead) {
+        let stored = match l.origin {
+            Origin::Stored(_) => true,
+            // Its ability must still be there.
+            Origin::Static { source, ability } => {
+                if !work.index.get(&source).is_some_and(|wi| {
+                    !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability)
+                }) {
+                    continue;
+                }
+                false
+            }
+            Origin::Own(_) => continue,
+        };
+        for part in &l.parts {
+            let rule = match part {
+                Modification::AddKeywords(ks) => {
+                    let ks = ks.intersection(KeywordSet::STATEMENTS);
+                    if ks.is_empty() {
+                        continue;
+                    }
+                    Modification::AddKeywords(ks)
+                }
+                Modification::AddAbility(a)
+                    if match work.state.pool.ability(*a) {
+                        AbilityDef::BlockRule(_) => true,
+                        // "Enchanted creature ... can only attack alone"
+                        // (Errantry); a resolved effect gives one only as
+                        // an ability (Veiled Serpent).
+                        AbilityDef::AttackUnless { .. } => !stored,
+                        _ => false,
+                    } =>
+                {
+                    part.clone()
+                }
+                _ => continue,
+            };
+            for id in l.affected.iter().flatten().filter(|id| lost.contains(id)) {
+                if let Some(&wi) = work.index.get(id) {
+                    apply_to(&mut work.chars[wi], &rule, work.state, *id);
+                }
+            }
+        }
+    }
 }
 
 /// Applies the live effects from index `from` on that have a part in

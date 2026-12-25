@@ -847,6 +847,26 @@ impl KeywordSet {
         .with(Keyword::AttackDespiteDefender)
         .with(Keyword::AssignsToughness);
 
+    /// `RULES` and the other statements about an object that are no
+    /// abilities of it when an effect makes them ("its activated abilities
+    /// can't be activated", "can block an additional creature"): they hold
+    /// though it loses all abilities (CR 613.11). Not here: those Oracle
+    /// grants in quotation marks, as abilities ("You may have this creature
+    /// assign its combat damage as though it weren't blocked.", "Untap this
+    /// land during each other player's untap step.").
+    pub const STATEMENTS: KeywordSet = KeywordSet::RULES
+        .with(Keyword::CantHaveCounters)
+        .with(Keyword::BlockAdditional)
+        .with(Keyword::BlockAny)
+        .with(Keyword::CantActivate)
+        .with(Keyword::CantActivateNonMana)
+        .with(Keyword::CantCrew)
+        .with(Keyword::CantBeEquipped)
+        .with(Keyword::CantTransform)
+        .with(Keyword::CantBeSuspected)
+        .with(Keyword::CantBeAttacked)
+        .with(Keyword::CantBeBeamedUp);
+
     /// The five protection-from-a-color keywords (CR 702.16).
     pub const PROTECTION: KeywordSet = KeywordSet::NONE
         .with(Keyword::ProtectionFromWhite)

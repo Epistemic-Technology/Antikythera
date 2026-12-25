@@ -1,0 +1,185 @@
+# "Can't be blocked", "can't block", "can't attack" said of a creature by an
+# effect are rules about it, not abilities it has (CR 613.11; Distortion
+# Strike's ruling): they hold though it loses all abilities. One it has as an
+# ability, printed or granted in quotation marks, is lost.
+
+scenario "Distortion Strike: a creature that loses its abilities still can't be blocked" {
+  # Ruling: "Distortion Strike doesn't grant an ability to the targeted
+  # creature. ... can't be blocked even if it loses all abilities."
+  battlefield A: 3 "Island", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Distortion Strike", "Turn to Frog"
+  turn 1 A: cast "Distortion Strike" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  # 1/1 by the Frog (layer 7b), +1/+0 on top (7c).
+  assert life B 18
+}
+
+scenario "Delney: a small creature that loses its abilities still can't be blocked by a big one" {
+  # "Creatures you control with power 2 or less can't be blocked by creatures
+  # with power 3 or greater" is a rule set by Delney, not an ability of those
+  # creatures (CR 604.1, 613.11).
+  battlefield A: "Delney, Streetwise Lookout", "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Boldwyr Intimidator: a Coward without abilities still can't block a Warrior" {
+  battlefield A: "Boldwyr Intimidator", "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ovinize"
+  turn 1 A: activate "Boldwyr Intimidator" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Ovinize" targeting "Hill Giant"
+  turn 1 A: attack "Boldwyr Intimidator"
+  illegal turn 1 B: block "Boldwyr Intimidator" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Kargan Intimidator: a Coward without abilities still can't block a Warrior" {
+  battlefield A: "Kargan Intimidator", "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ovinize"
+  turn 1 A: activate "Kargan Intimidator" mode 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Ovinize" targeting "Hill Giant"
+  turn 1 A: attack "Kargan Intimidator"
+  illegal turn 1 B: block "Kargan Intimidator" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Canopy Cover: still evasive on a creature that lost all abilities" {
+  battlefield A: "Grizzly Bears", "Canopy Cover" on "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ovinize"
+  turn 1 A: cast "Ovinize" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Gingerbrute: Turn to Frog after the ability doesn't let a hasteless creature block" {
+  battlefield A: "Gingerbrute", "Mountain"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: activate "Gingerbrute" ability 1
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Gingerbrute"
+  turn 1 A: attack "Gingerbrute"
+  illegal turn 1 B: block "Gingerbrute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Glassdust Hulk: Turn to Frog after the trigger, still can't be blocked" {
+  battlefield A: "Glassdust Hulk"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Ornithopter"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Ornithopter"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Glassdust Hulk"
+  turn 1 A: attack "Glassdust Hulk"
+  illegal turn 1 B: block "Glassdust Hulk" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Ground Rift: Turn to Frog afterwards, still can't block" {
+  battlefield A: "Mountain", "Traveling Philosopher"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Ground Rift"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Ground Rift" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: attack "Traveling Philosopher"
+  illegal turn 1 B: block "Traveling Philosopher" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Pacifism: the creature without abilities still can't attack" {
+  battlefield A: "Hill Giant", "Pacifism" on "Hill Giant", 2 "Island"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  illegal turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Hill Giant" 1 1
+}
+
+scenario "Delney without abilities: nothing keeps the big creature from blocking" {
+  battlefield A: "Delney, Streetwise Lookout", "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Delney, Streetwise Lookout"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Phantom Warrior: its own \"can't be blocked\" is lost" {
+  battlefield A: "Phantom Warrior", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Phantom Warrior"
+  turn 1 A: attack "Phantom Warrior"
+  turn 1 B: block "Phantom Warrior" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Phantom Warrior"
+}
+
+scenario "Surge Engine: the quoted ability it gained is lost" {
+  # It "gains 'This creature can't be blocked.'"
+  battlefield A: "Surge Engine", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn to Frog"
+  turn 1 A: activate "Surge Engine" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Surge Engine"
+  turn 1 A: attack "Surge Engine"
+  turn 1 B: block "Surge Engine" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Surge Engine"
+}
+
+scenario "Full Steam Ahead: the quoted ability is lost, two creatures may block" {
+  battlefield A: "Colossal Dreadmaw", 5 "Forest", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Full Steam Ahead", "Turn to Frog"
+  turn 1 A: cast "Full Steam Ahead"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Colossal Dreadmaw"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Colossal Dreadmaw"
+}
+
+scenario "Full Steam Ahead: only one creature may block" {
+  battlefield A: "Colossal Dreadmaw", 5 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Full Steam Ahead"
+  turn 1 A: cast "Full Steam Ahead"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  illegal turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Colossal Dreadmaw"
+}
