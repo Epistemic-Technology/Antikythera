@@ -10783,8 +10783,8 @@ impl GameState {
     }
 
     /// Whether `id` is in combat with `source` as `with` asks (CR
-    /// 509.1g); a source no longer on the battlefield as it last was, so
-    /// the relation doesn't restrict (CR 113.7a).
+    /// 509.1g); a source no longer on the battlefield as it last was there
+    /// (`CombatState::gone`, CR 113.7a). Nothing is outside combat.
     pub fn combat_with_ok(
         &self,
         with: Option<crate::card::CombatWith>,
