@@ -4848,6 +4848,7 @@ fn target_noun(t: &Target) -> String {
         Target::Spec(s) => match s {
             TargetSpec::Any
             | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherTarget
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyOpponentChooses
@@ -4999,7 +5000,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
     match s {
         TargetSpec::OnStack { .. } => unreachable!("above"),
         TargetSpec::Any => "any target",
-        TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
+        TargetSpec::AnyOther | TargetSpec::AnyOtherTarget | TargetSpec::AnyOtherHost => {
+            "any other target"
+        }
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
         TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",

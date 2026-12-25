@@ -2028,10 +2028,14 @@ impl GameState {
                         TargetSpec::OtherCreature
                         | TargetSpec::OtherPermanent
                         | TargetSpec::AnyOther
+                        | TargetSpec::AnyOtherTarget
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::OtherPlayer => true,
                         TargetSpec::Filtered(f) => {
-                            self.pool.filter(f).relation == crate::card::Relation::Other
+                            matches!(
+                                self.pool.filter(f).relation,
+                                crate::card::Relation::Other | crate::card::Relation::OtherTarget
+                            )
                         }
                         _ => false,
                     };

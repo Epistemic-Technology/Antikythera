@@ -5415,6 +5415,39 @@ impl GameState {
         n
     }
 
+    /// How many instances of cascade the spell `id` has as `p` casts it,
+    /// each triggering separately (CR 702.85c): those printed on it, and
+    /// one for each effect giving it cascade.
+    #[cold]
+    #[inline(never)]
+    fn cascades(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> usize {
+        let has = |k: KeywordSet| usize::from(k.contains(Keyword::Cascade));
+        let mut n = has(def.keywords)
+            + def
+                .repeated_keywords
+                .iter()
+                .filter(|k| **k == Keyword::Cascade)
+                .count();
+        // "This spell has cascade as long as ...", as it became cast.
+        n += self
+            .spell_gains
+            .iter()
+            .filter(|(s, _)| *s == id)
+            .map(|(_, k)| has(*k))
+            .sum::<usize>();
+        for tc in &self.turn_spell_changes {
+            if let Some(g) = &tc.grant
+                && Self::turn_change_applies(tc, p, def, id)
+            {
+                n += has(g.keywords);
+            }
+        }
+        if self.cost_change_sources > 0 {
+            self.for_spell_grants(p, def, id, |g| n += has(g.keywords));
+        }
+        n
+    }
+
     /// Calls `f` with each grant of a static ability that applies to the
     /// spell `id` that `p` casts or controls.
     fn for_spell_grants(
@@ -9313,7 +9346,9 @@ impl GameState {
         }
         if keywords.contains(Keyword::Cascade) {
             let ability = self.pool.builtin(crate::card::Builtin::Cascade);
-            self.queue_builtin(caster, ability, spell, def_ref);
+            for _ in 0..self.cascades(caster, def, spell) {
+                self.queue_builtin(caster, ability, spell, def_ref);
+            }
         }
         // CR 702.78a, 702.153a: "When you do, copy it" / "copy this
         // spell": one trigger for each conspire and for casualty. CR
@@ -15817,22 +15852,10 @@ impl GameState {
                 return false;
             }
         }
-        // "If it was dealt damage this turn": the damage marked on it, as
-        // it last existed if it has left (CR 608.2h).
-        if filter.damaged {
-            let damaged = |o: &crate::state::GameObject| o.damage > 0 || o.deathtouch_damage;
-            let on_battlefield = self
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Battlefield);
-            let was = if on_battlefield {
-                damaged(&self.objects[id])
-            } else {
-                self.lki.get(&id).is_some_and(|l| damaged(&l.object))
-            };
-            if !was {
-                return false;
-            }
+        // "If it was dealt damage this turn": also once it has left (CR
+        // 608.2h).
+        if filter.damaged && !self.was_dealt_damage(id) {
+            return false;
         }
         // "If its mana value was 3 or less": as it last existed (CR
         // 608.2h). A copy's or a face-down permanent's isn't tracked; the

@@ -1643,6 +1643,10 @@ pub enum Relation {
     Any,
     /// Excludes the source ("each other ...").
     Other,
+    /// "another target creature" after a first "target creature": other
+    /// than the targets chosen before it, but the source may match. Judged
+    /// as targets are chosen; matches anything elsewhere.
+    OtherTarget,
     /// Only the source itself ("~", "this creature").
     This,
 }
@@ -1705,8 +1709,8 @@ pub struct ObjFilter {
     pub tapped: Option<bool>,
     pub attacking: bool,
     pub blocking: bool,
-    /// "that was dealt damage this turn" (damage is marked until the
-    /// cleanup step, CR 514.2).
+    /// "that was dealt damage this turn"
+    /// (`GameState::damage_dealt_to_this_turn`), marked on it still or not.
     pub damaged: bool,
     /// More game-state qualifiers ("blocked", "enchanted", "that entered
     /// this turn", "with mana value X"), judged by `GameState::status_ok`.
@@ -3249,7 +3253,7 @@ impl ObjFilter {
         }
         let is_source = source == Some(obj);
         let relation_ok = match self.relation {
-            Relation::Any => true,
+            Relation::Any | Relation::OtherTarget => true,
             Relation::Other => !is_source,
             Relation::This => is_source,
         };
@@ -16770,6 +16774,11 @@ pub struct CardDef {
     /// compiler, which still has the words apart.
     #[serde(default)]
     pub free_targets: u16,
+    /// Further instances of a triggered keyword it has ("Prowess,
+    /// prowess"), one entry each: every instance triggers separately (CR
+    /// 702.108b).
+    #[serde(default)]
+    pub repeated_keywords: Vec<Keyword>,
     /// Filled in by `CardPool::add`: facts the engine checks on hot paths.
     #[serde(skip)]
     flags: DefFlags,
@@ -18785,6 +18794,13 @@ impl CardPool {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
         }
+        // The first instance is the keyword itself (as for a granted one,
+        // `Modification::AddKeywords`).
+        for k in &def.repeated_keywords {
+            if let Some(a) = self.keyword_trigger(*k) {
+                def.ability_ids.push(a);
+            }
+        }
         for i in 0..def.rooms.len() {
             def.rooms[i].id = self.register(def.rooms[i].ability.clone());
         }
@@ -19491,6 +19507,7 @@ impl Builder {
             printed: None,
             cast_targets: Vec::new(),
             free_targets: 0,
+            repeated_keywords: Vec::new(),
             flags: DefFlags::default(),
             final_chapter: 0,
         })
@@ -20016,6 +20033,13 @@ impl Builder {
     #[must_use]
     pub fn bestow_graveyard(mut self) -> Self {
         self.0.bestow_graveyard = true;
+        self
+    }
+
+    /// `CardDef::repeated_keywords`.
+    #[must_use]
+    pub fn repeated_keywords(mut self, ks: Vec<Keyword>) -> Self {
+        self.0.repeated_keywords = ks;
         self
     }
 

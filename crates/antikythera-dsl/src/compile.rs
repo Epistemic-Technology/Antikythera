@@ -880,6 +880,18 @@ impl Compiler<'_> {
                     Ability::Keyword(k) => Some(*k),
                     _ => None,
                 }));
+        // CR 702.108b: each instance of a triggered keyword is its own.
+        let mut seen = KeywordSet::NONE;
+        let mut repeated = Vec::new();
+        for k in keywords.clone() {
+            if seen.contains(k)
+                && (k == antikythera_core::card::Keyword::Cascade
+                    || KeywordSet::TRIGGERED.contains(k))
+            {
+                repeated.push(k);
+            }
+            seen = seen.with(k);
+        }
         let protection = card
             .abilities
             .iter()
@@ -962,6 +974,7 @@ impl Compiler<'_> {
         .types(card.types.iter().copied())
         .subtypes(&subtypes)
         .keywords(keywords)
+        .repeated_keywords(repeated)
         .text(&render::oracle_text(card, self.lookup));
         if let Some((p, t)) = card.pt {
             b = b.pt(p, t);
@@ -5592,6 +5605,16 @@ impl Compiler<'_> {
             }
         }
         let mut specs: Vec<TargetSpec> = ts.iter().map(|t| self.target(t)).collect();
+        // "Target creature you control fights another target creature":
+        // "another" is other than the first target, not than the source.
+        if let Some(first) = specs
+            .iter()
+            .position(|s| self.names_permanent(self.pool.base_spec(*s)))
+        {
+            for s in &mut specs[first + 1..] {
+                *s = self.other_than_first(*s);
+            }
+        }
         if let Some((m, _)) = self.tmap.group {
             let u = self.tmap.ups;
             let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
@@ -5599,6 +5622,84 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// Whether a target spec is a permanent "another target ..." after it
+    /// is compared with, and isn't itself an "another".
+    fn names_permanent(&self, s: TargetSpec) -> bool {
+        match s {
+            TargetSpec::Any
+            | TargetSpec::Permanent
+            | TargetSpec::Creature
+            | TargetSpec::TappedCreature
+            | TargetSpec::CreatureYouControl
+            | TargetSpec::NonlegendaryCreatureYouControl
+            | TargetSpec::CreatureWithSubtype(_)
+            | TargetSpec::AttackingCreature
+            | TargetSpec::BlockingCreature
+            | TargetSpec::AttackingOrBlockingCreature
+            | TargetSpec::CreatureOrPlaneswalker
+            | TargetSpec::Land
+            | TargetSpec::Artifact
+            | TargetSpec::Enchantment => true,
+            TargetSpec::Filtered(f) => {
+                self.pool.filter(f).relation == antikythera_core::card::Relation::Any
+            }
+            _ => false,
+        }
+    }
+
+    /// `s` ("another target creature") as other than an earlier target
+    /// rather than the source; any other spec as it is.
+    fn other_than_first(&mut self, s: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::{ObjFilter, Relation};
+        let filtered = |c: &mut Self, mut f: ObjFilter| {
+            let mut side = Some(&mut f);
+            while let Some(g) = side {
+                if g.relation == Relation::Other {
+                    g.relation = Relation::OtherTarget;
+                }
+                side = g.or.as_deref_mut();
+            }
+            TargetSpec::Filtered(c.pool.intern_filter(f))
+        };
+        match s {
+            TargetSpec::AnyOther => TargetSpec::AnyOtherTarget,
+            TargetSpec::OtherCreature | TargetSpec::OtherPermanent => {
+                let mut f = ObjFilter {
+                    relation: Relation::Other,
+                    ..ObjFilter::default()
+                };
+                if s == TargetSpec::OtherCreature {
+                    f.types = f.types.with(antikythera_core::card::CardType::Creature);
+                }
+                filtered(self, f)
+            }
+            TargetSpec::Filtered(f) if self.pool.filter(f).relation == Relation::Other => {
+                let f = self.pool.filter(f).clone();
+                filtered(self, f)
+            }
+            TargetSpec::UpTo(_) => {
+                let base = self.pool.base_spec(s);
+                let other = self.other_than_first(base);
+                if other == base {
+                    s
+                } else {
+                    self.pool.intern_up_to(other)
+                }
+            }
+            TargetSpec::Many(i) => {
+                let mut m = self.pool.many(i);
+                let other = self.other_than_first(m.spec);
+                if other == m.spec {
+                    s
+                } else {
+                    m.spec = other;
+                    self.pool.intern_many(m)
+                }
+            }
+            _ => s,
+        }
     }
 
     #[allow(clippy::too_many_lines)] // one field per cost part
@@ -9619,6 +9720,24 @@ impl Compiler<'_> {
                     };
                     out.push(CoreEffect::FixAmount {
                         n: Num::Count(n),
+                        then: vec![CoreEffect::Reflexive(id)],
+                    });
+                } else if out.last().is_some_and(must_sacrifice) {
+                    // "Sacrifice it. When you do, ...": it triggers only if
+                    // the permanent was still there to sacrifice (CR
+                    // 603.12).
+                    out.push(CoreEffect::IfThisWay {
+                        cond: antikythera_core::card::ThisWayCond {
+                            verb: antikythera_core::card::ThisWay::Sacrificed,
+                            filter: None,
+                            negated: false,
+                            by_you: false,
+                            at_least: 0,
+                            shared_type: false,
+                            shared_color: false,
+                            shared_name: false,
+                            last: false,
+                        },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
                 } else {
@@ -18296,5 +18415,16 @@ fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
     match last {
         CoreEffect::IfCondition(_, inner) => inner.last_mut(),
         _ => None,
+    }
+}
+
+/// Whether `e` sacrifices a permanent named by the effect, with no choice
+/// about it, perhaps under a condition ("sacrifice it", "sacrifice it if it
+/// has five or more bloodstain counters on it").
+fn must_sacrifice(e: &CoreEffect) -> bool {
+    match e {
+        CoreEffect::Sacrifice { .. } => true,
+        CoreEffect::IfCondition(_, inner) => inner.last().is_some_and(must_sacrifice),
+        _ => false,
     }
 }
