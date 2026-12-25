@@ -1,0 +1,7 @@
+card "Ironsoul Enforcer" {
+  oracle_id a613b00e-d6e8-4470-a7dc-5eab5e48dce0
+  cost {4}{W}
+  type Artifact Creature — Human Samurai
+  pt 4/4
+  triggered whenever this or commander you control attacks alone: return target artifact card from your graveyard to battlefield
+}

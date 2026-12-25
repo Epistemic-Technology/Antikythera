@@ -86,17 +86,15 @@ what to build next.
   it); Bloodthirsty Adversary (a repeated payment); The Book of Vile Darkness;
   Back from the Brink.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [9] A reduction or increase whose amount or whose filter has no
+  take.** [8] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
   Korvold, Gleeful Glutton (card types among permanents sacrificed this turn);
-  Own the Day (opponents attacked this turn); Seal of the Guildpact (per chosen color); Game Over
-  (any player at half life); Loreseeker's Stone
-  (per card in hand, on an activation); Mistform Warchief (sharing a creature
-  type); Tezzeret,
-  Betrayer of Flesh (the first activated ability each turn); Chorus of the
-  Conclave.
+  Seal of the Guildpact (per chosen color); Game Over (any player at half
+  life); Loreseeker's Stone (per card in hand, on an activation); Mistform
+  Warchief (sharing a creature type); Tezzeret, Betrayer of Flesh (the first
+  activated ability each turn); Chorus of the Conclave.
 - **Free or {1} casts with filters.** [7] A cast without paying the mana cost,
   or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
@@ -414,14 +412,10 @@ what to build next.
   anywhere"; the trigger exists now, `whenever creature card is put into an
   opponent's graveyard from anywhere`, the copy with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
-  opponents.** [18] "Whenever a player attacks you", "attacks one of your
+  opponents.** [6] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
-  than you". Cards: Lulu, Stern Guardian; Mirkwood Trapper; Suppressor
-  Skyguard; Genestealer Locus; Calculating Lich; Skyboon Evangelist; Mazzy,
-  Truesword Paladin; Curse of Chaos; Curse of Verbosity; Archnemesis; Namor,
-  Atlantean King; Guild Artisan; Agent of the Shadow Thieves; Coveted Jewel;
-  Avatar Roku, Firebender; Cunning Rhetoric; Combat
-  Calligrapher; Shredder, Shadow Master.
+  than you". Cards: Suppressor Skyguard; Mazzy, Truesword Paladin; Coveted
+  Jewel; Avatar Roku, Firebender; Cunning Rhetoric; Combat Calligrapher.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
   [9] (`whenever this deals combat damage to one or more blocking creature`
   exists now: a batch to creatures matching a filter; so does `deals damage
@@ -926,8 +920,6 @@ what to build next.
 - **Mill, then choose from the milled cards.** [1] Putting a card from among
   the milled cards onto the battlefield: "Up to one ... card milled this way".
   Cards: Saruman of Many Colors.
-- **The command zone.** [1] Moving a commander between zones with reference to
-  the command zone. Cards: Campfire.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -999,14 +991,12 @@ what to build next.
 - **Assign combat damage as though it weren't blocked, or to a creature.**
   [4] Cards: Wolverine, Claws Out; Siege Behemoth; Cunning Giant; Butcher
   Orgg.
-- **"Opponents you attacked this turn" printed "you're attacking".** [7]
-  *(wording)* Cards: Worf, Defiant Commander; Korok, Liberated Rage; Rose,
-  Cutthroat Raider; Militant Angel; Custodi Soulcaller; Martok, Hero of the
-  Empire; Apothecary White.
+- **"Opponents you attacked this turn" printed "you're attacking".** [2]
+  *(wording)* Cards: Rose, Cutthroat Raider; Martok, Hero of the Empire.
 - **Changing what a creature attacks.** [4] Cards: Portal Manipulator;
   Windshaper Planetar; Capricopian; Portal Mage.
-- **A bare "Whenever you attack a player".** [4] *(wording)* Cards: Horizon
-  Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
+- **A bare "Whenever you attack a player".** [1] *(wording)* Cards: Soaring
+  Lightbringer.
 - **A cap on the number of attackers.** [2] No more than one or two
   attackers. Cards: Crawlspace; Caverns of Despair.
 - **Battalion-style attack triggers with a filter.** [1] "Whenever this and at
@@ -1041,7 +1031,6 @@ what to build next.
 - **"Can't be blocked except by three or more creatures" with a counter
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
-- **Attacking two or more opponents.** [1] Cards: Nemesis Phoenix.
 - **A conditional attack requirement on a whole declaration.** [1] A
   requirement that applies to the declaration of attackers as a whole, under a
   condition. Cards: War's Toll.
@@ -1178,13 +1167,11 @@ what to build next.
   into hand for {3} (CR 702.139a); companion lines are text only today, so
   Lurrus of the Dream-Den and the other companions play as ordinary cards.
   Needs sideboards in games first.
-- **Commanders and the command zone.** [15] No commanders or command zone:
+- **Commanders and the command zone.** [10] No commanders or command zone:
   "can be your commander", the times you've cast your commander, eminence,
-  color identity, "if you control a commander". Cards: Quintorius, History
-  Chaser; Jyoti, Moag Ancient; The Swarmlord; Hatut Zeraze Strike Force; The
+  color identity, "if you control a commander". Cards: The Swarmlord; The
   Ur-Sphinx; Inalla, Archmage Ritualist; Commander's Plate; War Room; Will of
-  the Abzan; Szat's Will; Command Beacon; Netherborn Altar; Jeweled Lotus;
-  Cloudkill; Visions of Ruin.
+  the Abzan; Szat's Will; Netherborn Altar; Jeweled Lotus; Visions of Ruin.
 - **Each player acting or choosing in turn.** [4] Per-player sacrifices,
   exiles and choices, and another player making the choice an effect needs.
   Cards: Vaevictis Asmadi, the Dire; Thieves' Auction; Pandemonium (the
@@ -1197,16 +1184,13 @@ what to build next.
   than each other player` as a condition). Cards: Wild Mammoth; Thoughtbound
   Primoc; Monstrous Hound; Kavu Runner; Razor Pendulum; Urborg Stalker; Keeper
   of the Light; Oath of Lieges.
-- **The number of opponents you have.** [12] As a count, and as the condition
-  "unless you have two or more opponents". Cards: Goblin Goliath; Tyranid
-  Invasion; Glory to the Empire!; Inspired Sphinx; Rasputin, the Oneiromancer;
-  Arterial Alchemy; Heidegger, Shinra Executive; Wolfcaller's Howl;
-  Rejuvenating Springs (two or more); Spire Garden (two or more); Bountiful
-  Promenade (two or more); Luxury Suite (two or more).
-- **Controlling another player or the turn order.** [4] "You control target
+- **The number of opponents you have.** [2] As a count, and as the condition
+  "unless you have two or more opponents". Cards: Rasputin, the Oneiromancer;
+  Arterial Alchemy.
+- **Controlling another player or the turn order.** [3] "You control target
   player during that player's next turn." Cards: Opposition Agent; Word of
-  Command; Cruel Entertainment; Aeon Engine.
-- **Life-total rules.** [3] Life total "can't change"; a floor of 1; highest
+  Command; Cruel Entertainment.
+- **Life-total rules.** [2] Life total "can't change"; a floor of 1; highest
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
   ("can't change"); Celestial Convergence (highest life wins).
 - **"Each other opponent" relative to a damaged one.** [4] Cards: Human Torch;
@@ -1255,13 +1239,12 @@ what to build next.
   Auditore da Firenze (freerunning to Assassin spells, a `SpellGrant`
   alternative cost whose condition is `TurnEvent::AssassinDamage`; its "if
   that player has 10 or less life" has no `that player life` form).
-- **Keywords granted to cards in a graveyard or hand.** [10] Escape; encore;
+- **Keywords granted to cards in a graveyard or hand.** [9] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
   miracle cost; with no card named, flashback or warp granted to cards in a
   hand or graveyard. Cards: The Grim Captain's Locker; The Master of Keys;
   Desdemona, Freedom's Edge; Sliver Gravemother; Wire Surgeons; Graywater's
-  Fixer; Filigree Racer; Backdraft Hellkite; Will of the Jeskai; Aminatou,
-  Veil Piercer.
+  Fixer; Filigree Racer; Backdraft Hellkite; Aminatou, Veil Piercer.
 - **Keywords that `has`, `gains` and a granting static don't take.** [8]
   Myriad; riot; annihilator; "bands with other"; "toxic 9" in a becomes
   effect. (`has extort` is granted only by a card that has extort itself.)

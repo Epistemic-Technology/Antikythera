@@ -1,0 +1,10 @@
+card "Minsc & Boo, Timeless Heroes" {
+  oracle_id 3a310554-3f69-4158-bb94-9d6965c7125a
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Minsc
+  loyalty 3
+  triggered when this enters and at beginning of your upkeep: you may create 1 "Boo, a legendary 1/1 red Hamster creature with trample and haste"
+  loyalty +1: put 3 +1/+1 counters on up to 1 target creature with trample or haste
+  loyalty -2: you sacrifice 1 creature; when you do, any target procedure throw the sacrificed
+  can be your commander
+}

@@ -1,0 +1,7 @@
+card "Own the Day" {
+  oracle_id 4a9bfeb2-b4b3-4c69-9739-a878c2704f46
+  cost {4}{R}{R}
+  type Sorcery
+  label "Battlefront" this spell costs {1} less count each opponents attacked this turn
+  spell: untap all creature that attacked this turn; after this main phase, additional combat phase then main phase
+}

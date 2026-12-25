@@ -1,0 +1,6 @@
+card "Bountiful Promenade" {
+  oracle_id 761cb262-f83b-4a99-9345-b773182a7671
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {G} or {W}
+}

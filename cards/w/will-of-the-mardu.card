@@ -1,0 +1,9 @@
+card "Will of the Mardu" {
+  oracle_id d8df9813-0376-4d30-8cdc-30451fb67726
+  cost {2}{W}
+  type Instant
+  choose one or both if may you control commander {
+    mode: create count equal creature target player controls "1/1 red Warrior creature"
+    mode: deal count equal creature you control damage to target creature
+  }
+}

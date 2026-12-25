@@ -1,0 +1,8 @@
+card "Calculating Lich" {
+  oracle_id 7264d3b3-fd46-4ea3-a85d-f0b068c331ad
+  cost {4}{B}{B}
+  type Creature — Zombie Wizard
+  pt 5/5
+  keywords menace
+  triggered whenever creature attacks one of your opponents: that player loses 1 life
+}

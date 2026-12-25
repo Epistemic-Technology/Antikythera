@@ -1,0 +1,8 @@
+card "Custodi Soulcaller" {
+  oracle_id dc25bdde-1c73-4c61-99d8-b772aae278cd
+  cost {1}{W}{W}
+  type Creature — Human Cleric
+  pt 1/2
+  melee
+  triggered whenever this attacks: return target creature card with mana value at most count where players attacked this combat from your graveyard to battlefield
+}

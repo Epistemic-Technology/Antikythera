@@ -1,0 +1,9 @@
+card "Akroma's Will" {
+  oracle_id fd949f82-fc10-4e37-8aa9-6c7569fe3c55
+  cost {3}{W}
+  type Instant
+  choose one or both if may you control commander {
+    mode: each creature you control gains flying, vigilance, double strike until end of turn
+    mode: each creature you control gains lifelink, indestructible, protection from white, protection from blue, protection from black, protection from red, protection from green until end of turn
+  }
+}

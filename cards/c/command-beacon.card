@@ -1,0 +1,6 @@
+card "Command Beacon" {
+  oracle_id 7e8c2a18-e404-40ff-a9e0-ec3eeb6d576e
+  type Land
+  activated {T}: add {C}
+  activated {T}, sacrifice this: procedure commander to hand
+}

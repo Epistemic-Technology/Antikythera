@@ -1,0 +1,8 @@
+card "Goblin Goliath" {
+  oracle_id 131069a6-8f30-4caf-8934-3588837b5f7f
+  cost {4}{R}{R}
+  type Creature — Goblin Mutant
+  pt 5/4
+  triggered when this enters: create count equal opponents you have "1/1 red Goblin creature"
+  activated {3}{R}, {T}: this turn, replace damage from permanent you control to an opponent: double
+}

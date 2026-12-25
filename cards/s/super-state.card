@@ -1,0 +1,8 @@
+card "Super State" {
+  oracle_id ab2dfe99-bd77-44d7-92be-81643ea901f0
+  cost {7}
+  type Legendary Enchantment — Aura
+  enchant creature you control
+  static enchanted: base 9/9, has flying, first strike, trample, haste
+  triggered whenever enchanted creature deals combat damage to an opponent: procedure that much to each other opponent
+}

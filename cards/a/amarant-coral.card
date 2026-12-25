@@ -1,0 +1,8 @@
+card "Amarant Coral" {
+  oracle_id 322d2407-fa9f-48d0-bdf0-88f6d24cf865
+  cost {2}{R}{G}
+  type Legendary Creature — Human Monk
+  pt 5/4
+  keywords trample, attacks each combat if able
+  label "No Mercy" triggered whenever this deals combat damage to opponent: procedure that much to each other opponent
+}

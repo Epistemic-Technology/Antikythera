@@ -2060,6 +2060,10 @@ pub struct GameState {
     /// player this turn ("each player this creature attacked this turn",
     /// Angel of Destiny; `Recipient::PlayersSourceAttacked`).
     pub player_attackers_this_turn: Vec<(ObjId, PlayerId)>,
+    /// Where the attacks of the latest declaration begin in
+    /// `player_attackers_this_turn` ("the number of players you attacked
+    /// this combat").
+    pub combat_attacks_from: usize,
     /// The creatures each player attacked with during their last turn
     /// ("if it attacked during your last turn").
     pub attacked_last_turn: Vec<(PlayerId, ObjId)>,
@@ -9429,6 +9433,9 @@ impl GameState {
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
         // "attacks the player with the most life or tied for most life".
+        if let crate::card::StaticCondition::Seat(c) = cond {
+            return self.seat_cond(*c, you, source, trigger_obj);
+        }
         if *cond == crate::card::StaticCondition::DefenderMostLife {
             let defender = trigger_obj.and_then(|t| {
                 self.combat
@@ -10301,6 +10308,7 @@ impl GameState {
                 self.players_in_game()
                     .all(|p| p == you || self.more_count(*what, p) < mine)
             }
+            C::Seat(c) => self.seat_cond(*c, you, source, None),
             C::APlayerMoreThanEach(what) => self.players_in_game().any(|q| {
                 let theirs = self.more_count(*what, q);
                 self.players_in_game()

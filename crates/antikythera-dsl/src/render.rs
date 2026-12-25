@@ -10843,6 +10843,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 ),
             )
         }
+        CountExpr::Seat(c) => return c.text()[usize::from(!each)].to_string(),
         CountExpr::OpponentsAttacked => (
             "opponent you're attacking".to_string(),
             "opponents you're attacking".to_string(),
@@ -27395,7 +27396,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // land." for a Desert (Hostile Desert).
                     let _ = write!(clause.tail, ". It's still a {sub} land");
                 } else {
-                    clause.tail.push_str(". It's still a land");
+                    // "any number of target lands you control become ...
+                    // They're still lands." (Kamahl's Will).
+                    clause.tail.push_str(if many_lands {
+                        ". They're still lands"
+                    } else {
+                        ". It's still a land"
+                    });
                 }
             }
             clause
@@ -35176,6 +35183,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
         }
         // Mila, Crafty Companion.
+        Trigger::Seat(t) => t.text()[0].to_string(),
         Trigger::OpponentAttacksYourPlaneswalkers => {
             "whenever an opponent attacks one or more planeswalkers you control".to_string()
         }
@@ -35860,6 +35868,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::AttacksAlone(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
             format!("whenever {} attacks alone", trigger_subject(o, ctx))
         }
+        Trigger::AttacksPlayer { what, richer } => format!(
+            "whenever {} attacks a player{}",
+            trigger_subject(what, ctx),
+            if *richer { " who has more life than you" } else { "" }
+        ),
         Trigger::AttacksPlayerAlone(o) => {
             format!(
                 "whenever {} attacks a player alone",
@@ -36804,6 +36817,11 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
             }
             // "Whenever High Perfect Morcant or another Elf you control
             // enters": a legendary source by name (CR 201.5).
+            // "this creature or a commander you control" (Ironsoul
+            // Enforcer).
+            if f.status.commander.is_some() {
+                return format!("{} or a {p}", this_ref(ctx.card));
+            }
             format!("{} or another {p}", this_ref(ctx.card))
         }
     }
@@ -43068,6 +43086,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }
             }
         }
+        StaticCond::Seat(c) => c.text()[0].to_string(),
         StaticCond::APlayerMoreThanEach(w) => crate::format::a_player_more_than_each(*w),
         StaticCond::MoreThanEach(w) => match w {
             antikythera_core::card::MoreWhat::Creatures => {

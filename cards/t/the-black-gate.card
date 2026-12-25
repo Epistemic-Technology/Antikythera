@@ -1,0 +1,7 @@
+card "The Black Gate" {
+  oracle_id 40eb9904-dea3-47cf-963a-04821f98ba64
+  type Legendary Land — Gate
+  enters tapped unless pay 3 life
+  activated {T}: add {B}
+  activated {1}{B}, {T}: target creature procedure evades player with most life
+}

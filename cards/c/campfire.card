@@ -1,0 +1,7 @@
+card "Campfire" {
+  oracle_id 011ff7a5-6bce-4784-a19b-e74f7b49b8f1
+  cost {1}
+  type Artifact
+  activated {1}, {T}: you gain 2 life
+  activated {2}, {T}, exile this: procedure commanders to hand; then shuffle graveyard into library
+}

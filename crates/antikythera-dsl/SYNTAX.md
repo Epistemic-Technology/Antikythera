@@ -10266,3 +10266,83 @@ renderer. `tests/printed.rs` fails when a row no longer changes anything.
 | `count where that life` | "the amount of life you gained", in a trigger on gaining life: the triggering event's amount (Field-Tested Frying Pan). |
 | `spells unowned you cast cost {1} less` | "Spells you cast but don't own cost {1} less to cast." (Gonti, Canny Acquisitor). |
 | `each other player may search land card to battlefield then` | "Then each player who searched their library this way shuffles." is printed for each opponent, each player and each other player, and for a card put into a hand or onto the battlefield (Hired Giant, Noble Benefactor). |
+### Players attacking and attacked, and commanders
+
+The tables of `card/seats.rs`. The engine plays two-player games without
+commanders (CR 903.3), so a commander count is 0, a commander condition is
+false and "you attack with your commander" never happens; "each other
+opponent" is nobody. A planeswalker attacked is not a player attacked
+(CR 508.3a).
+
+Counts, after `count each` or `count where`/`count equal`:
+
+| Form | Text |
+| --- | --- |
+| `opponents attacked this turn` | "for each opponent you attacked this turn"; "the number of opponents you attacked this turn" |
+| `opponents you attacked` | "for each opponent you attacked"; "the number of opponents you attacked" |
+| `players attacked this combat` | "for each player you attacked this combat"; "the number of players you attacked this combat" |
+| `players being attacked` | "for each player being attacked"; "the number of players being attacked" |
+| `opponents with more creatures` | "for each opponent who controls more creatures than you"; "the number of opponents who control more creatures than you" |
+| `opponents with 4 or more cards in hand` | "for each opponent with four or more cards in hand"; "the number of your opponents with four or more cards in hand" |
+| `spells opponents cast this turn` | "for each spell your opponents have cast this turn"; "the number of spells your opponents have cast this turn" |
+| `times cast your commander` | "for each time you've cast your commander from the command zone this game"; "the number of times you've cast your commander from the command zone this game" |
+| `times cast a commander` | "for each time you've cast a commander from the command zone this game"; "the number of times you've cast a commander from the command zone this game" |
+| `greatest mana value of a commander you own` | "the greatest mana value of a commander you own on the battlefield or in the command zone" |
+| `greatest mana value among your commanders` | "the greatest mana value among your commanders" |
+
+Conditions, after `if`, `aslongas`, `unless`:
+
+| Form | Text |
+| --- | --- |
+| `you have 2 or more opponents` | "you have two or more opponents" |
+| `you're attacking 2 or more opponents` | "you're attacking two or more opponents" |
+| `you control your commander` | "you control your commander" |
+| `this didn't attack or enter this turn` | "this creature didn't attack or come under your control this turn" |
+| `no opponent has more life than that player` | "no opponent has more life than that player" |
+| `no other creatures are attacking that player` | "no other creatures are attacking that player" |
+
+Trigger events, after `whenever`. Each happens once for a declaration;
+"that player" is the player attacking, or for "you attack" and "enchanted
+player is attacked" the player attacked:
+
+| Form | Text |
+| --- | --- |
+| `you attack a player` | "Whenever you attack a player" |
+| `you attack enchanted player` | "Whenever you attack enchanted player" |
+| `a player attacks you` | "Whenever a player attacks you" |
+| `an opponent attacks you` | "Whenever an opponent attacks you" |
+| `an opponent attacks you andor planeswalkers you control` | "Whenever an opponent attacks you and/or one or more planeswalkers you control" |
+| `a player attacks enchanted player with one or more creatures` | "Whenever a player attacks enchanted player with one or more creatures" |
+| `enchanted player is attacked` | "Whenever enchanted player is attacked" |
+| `a player attacks one of your opponents` | "Whenever a player attacks one of your opponents" |
+| `a player attacks if not attacking you` | "Whenever a player attacks, if they aren't attacking you" |
+| `a player attacks if any attacked are poisoned` | "Whenever a player attacks, if one or more players being attacked are poisoned" |
+| `a player attacks you but not another opponent` | "Whenever a player attacks you, if that player has another opponent who isn't being attacked" |
+| `you attack with your commander` | "Whenever you attack with your commander" |
+| `<subject> attacks a player [who has more life than you]` | "Whenever {this} attacks a player [who has more life than you]"; "that player" is the one attacked |
+| `3 or more <filter> attack` | "Whenever three or more creatures you control with flying attack" (Inniaz, the Gale Force) |
+
+One-card instructions (see "One-off instructions: `procedure`"):
+
+| Form | Text |
+| --- | --- |
+| `procedure that much to each other opponent` | "it deals that much damage to each other opponent" |
+| `procedure four to each other opponent` | "this creature deals 4 damage to each other opponent" |
+| `procedure others attacking that player boosted` | "other creatures you control attacking that player get +2/+0 until end of turn" |
+| `procedure first strike attacking that player` | "target creature that's attacking that player gains first strike until end of turn" |
+| `procedure throw the sacrificed` | "{this} deals X damage to {who}, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards" |
+| `procedure commander to hand` | "put your commander into your hand from the command zone" |
+| `procedure commanders to hand` | "put all commanders you own from the command zone and from your graveyard into your hand" |
+| `procedure counter by its type` | "put a +1/+1 counter on it if it's a creature and a loyalty counter on it if it's a planeswalker" |
+| `procedure reverse turn order` | "reverse the game's turn order" |
+| `procedure permanents passed left or right` | "choose left or right. Each player gains control of all nonland permanents other than {this} controlled by the next player in the chosen direction" |
+| `procedure one permanent passed each` | "each player gains control of a nonland permanent of your choice controlled by the player to their right" |
+| `procedure player with most life takes this` | "the player with the most life gains control of this creature" |
+| `procedure highest life wins without omens` | "if there are no omen counters on {this}, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw" |
+| `procedure drained of X` | "{this} deals X damage to {who}. You gain life equal to the damage dealt, but not more life than the player's life total before the damage was dealt, the planeswalker's loyalty before the damage was dealt, or the creature's toughness" |
+| `procedure attackers draw too` | "you draw a card. Each opponent attacking that player does the same" |
+| `procedure team rummages` | "each player on your team may discard a card, then each player who discarded a card this way draws a card" |
+| `procedure attacking player rummages` | "that attacking player may discard a card. If the player does, they draw a card" |
+| `procedure that player boosts an attacker` | "that player chooses an attacking creature. It gets +2/+0 until end of turn" |
+| `procedure copies attack each other opponent` | "for each other opponent, create a token that's a copy of {this} tapped and attacking that player, except it isn't legendary. Sacrifice those tokens at end of combat" |
+| `procedure evades player with most life` | "choose a player with the most life or tied for most life. Target creature can't be blocked by creatures that player controls this turn" |

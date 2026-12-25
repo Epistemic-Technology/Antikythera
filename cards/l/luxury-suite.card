@@ -1,0 +1,6 @@
+card "Luxury Suite" {
+  oracle_id 819e1765-8325-4e6f-89c1-63ea86de369f
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {B} or {R}
+}

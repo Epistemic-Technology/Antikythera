@@ -1,0 +1,7 @@
+card "Curse of Verbosity" {
+  oracle_id c6f76fa7-095e-4bfe-a38c-5c4531880880
+  cost {2}{U}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever enchanted player is attacked: procedure attackers draw too
+}

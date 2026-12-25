@@ -2478,6 +2478,7 @@ impl GameState {
                 }
                 seen.iter().count()
             }
+            CountExpr::Seat(c) => self.seat_count(*c, you),
             CountExpr::OpponentsAttacked => {
                 let Some(combat) = &self.combat else {
                     return 0;

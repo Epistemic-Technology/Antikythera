@@ -1,0 +1,6 @@
+card "Sea of Clouds" {
+  oracle_id 672e190d-8ea0-4a2e-b74f-5d35304631e4
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {W} or {U}
+}

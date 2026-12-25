@@ -1,0 +1,8 @@
+card "Heidegger, Shinra Executive" {
+  oracle_id 215024ba-811e-4011-bbc8-8dd14a34f973
+  cost {3}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered at beginning of your combat: target creature you control gets +1/+0 count where Soldier you control until end of turn
+  triggered at beginning of your end step: create count equal opponents with more creatures "1/1 white Soldier creature"
+}

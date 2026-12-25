@@ -110,6 +110,8 @@ pub enum StaticCondition {
     /// attacker attacks a player whose life total no player's exceeds
     /// (judged by `GameState::condition_for`; false elsewhere).
     DefenderMostLife,
+    /// A question about players, attacks or commanders (`SeatCond`).
+    Seat(super::SeatCond),
     /// "if a Rat is attacking" (any attacking creature matching), "if a
     /// creature is attacking you" (`you`: attacking the controller, not a
     /// planeswalker or battle, CR 506.3). Judged as the effect happens or

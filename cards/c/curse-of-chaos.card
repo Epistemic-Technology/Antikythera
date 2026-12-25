@@ -1,0 +1,7 @@
+card "Curse of Chaos" {
+  oracle_id a242af4b-5de6-4961-b684-f4bd809977c6
+  cost {2}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever a player attacks enchanted player with one or more creatures: procedure attacking player rummages
+}
