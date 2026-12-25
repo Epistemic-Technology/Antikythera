@@ -2976,6 +2976,9 @@ pub enum Granted {
     /// costs. If you cast a spell this way, that artifact enters with a
     /// finality counter on it.", "You may play cards from your graveyard."
     Cast(antikythera_core::card::GraveRider),
+    /// `play once gains ability { ... }`: "... If you do, it gains
+    /// \"...\"" (Serra Paragon): what is played has the ability.
+    CastGains(antikythera_core::card::GraveRider, Box<Ability>),
 }
 
 /// Whose activated abilities an `Ability::ActivationCost` changes
@@ -8526,6 +8529,11 @@ pub enum Effect {
     /// under your control, that card its "it"; `reflexive` is its
     /// `WhenYouDo` (`CoreEffect::OnExiledReturn` once compiled).
     WhenExiledReturns(Box<Effect>),
+    /// `each player: return all card exiled with this to battlefield` (or
+    /// `to hand`), wording only: "each player returns to the battlefield
+    /// all cards they own exiled with it" (the Parallaxes). Each card goes
+    /// where the effect it holds puts it, under its owner's control.
+    EachPlayerReturns(Box<Effect>),
     /// `clash`: "clash with an opponent" (CR 701.23); what happens if the
     /// clash is won is the next sentence, `if you win, <sentence>`.
     Clash,
@@ -8973,6 +8981,9 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// `you have no maximum hand size for as long as you control this`
+    /// (The Great Synthesis).
+    NoMaxHandSizeWhileControlled,
     /// `maximum hand size reduced by 3 for the rest of the game`: "Your
     /// maximum hand size is reduced by three for the rest of the game."
     /// (Inspired Idea).

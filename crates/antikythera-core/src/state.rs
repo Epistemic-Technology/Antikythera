@@ -10086,6 +10086,7 @@ impl GameState {
             C::ExiledWith(n) => self.count_exiled_with(source, None, you) >= *n as usize,
             C::EverExiledWith(n) => self.count_ever_exiled_with(source) >= *n as usize,
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
+            C::ManaValuesExiledWith(n) => self.mana_values_exiled_with(source) >= *n,
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::Initiative => self.desig.initiative == Some(you),

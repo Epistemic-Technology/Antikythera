@@ -1,0 +1,9 @@
+card "Kaya the Inexorable" {
+  oracle_id 13a4f88b-6832-43a1-b4fa-c1ee60560bad
+  cost {3}{W}{B}
+  type Legendary Planeswalker — Kaya
+  loyalty 5
+  loyalty +1: put 1 ghostform counter on up to 1 target nontoken creature; target 1 gains ability { triggered when this dies or is put into exile: return this to owner's hand and create 1 "1/1 white Spirit creature with flying" } indefinitely
+  loyalty -3: exile target nonland permanent
+  loyalty -7: emblem "Kaya the Inexorable emblem"
+}

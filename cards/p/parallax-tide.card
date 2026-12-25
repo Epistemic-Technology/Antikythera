@@ -1,0 +1,8 @@
+card "Parallax Tide" {
+  oracle_id e36a92be-537d-4a63-858a-afaab064fbf7
+  cost {2}{U}{U}
+  type Enchantment
+  fading 5
+  activated remove 1 fade counters from this: exile target land
+  triggered when this leaves the battlefield: each player: return all card exiled with this to battlefield
+}

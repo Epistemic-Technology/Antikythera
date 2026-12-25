@@ -1,0 +1,8 @@
+card "Kagha, Shadow Archdruid" {
+  oracle_id f78db9ad-d4a3-4e49-a76e-bd31124b7837
+  cost {2}{B}{G}
+  type Legendary Creature — Elf Druid
+  pt 1/4
+  triggered whenever this attacks: it gains deathtouch until end of turn; mill 2 cards
+  static permanent card in your graveyard: has play once from library this turn
+}

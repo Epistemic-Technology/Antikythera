@@ -6190,6 +6190,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.different_powers {
         s.push_str(" with different powers");
     }
+    if f.status.different_names {
+        s.push_str(" with different names");
+    }
     if f.status.different_mana_values {
         s.push_str(" with different mana values");
     }
@@ -7265,6 +7268,15 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             "{} with enchant creature",
             cards_phrase(&base, card, plural_form)
         );
+    }
+    // "any number of permanent cards with different names" (Eerie
+    // Ultimatum): a bare filter has no noun of its own.
+    if f.status.different_names && plural_form {
+        let mut base = f.clone();
+        base.status.different_names = false;
+        let head = cards_phrase(&base, card, true);
+        let kind = if head == "cards" { "permanent " } else { "" };
+        return format!("{kind}{head} with different names");
     }
     // "a creature card that shares a creature type with the sacrificed
     // creature and has mana value equal to 1 plus that creature's mana
@@ -14468,12 +14480,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             all_graveyards: true,
             ..
-        } if filter.who == Some(Who::Opponents) => {
+        } if filter.who == Some(Who::Opponents) || filter.status.put_there_this_turn => {
             let mut f = filter.clone();
-            f.who = None;
+            let whose = if f.who == Some(Who::Opponents) {
+                f.who = None;
+                "your opponents'"
+            } else {
+                "all"
+            };
             let suffix = put_there_suffix(&mut f, true);
             Clause::imperative(format!(
-                "put onto the battlefield{} under your control all {} in your opponents' graveyards{suffix}",
+                "put onto the battlefield{} under your control all {} in {whose} graveyards{suffix}",
                 if *tapped { " tapped" } else { "" },
                 cards_phrase(&f, ctx.card, true)
             ))
@@ -15743,6 +15760,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (AmongCost::Energy, _) => {
                     " by paying an amount of {E} equal to its mana value rather than paying its mana cost"
                 }
+                (AmongCost::Life, _) => {
+                    " by paying life equal to the spell's mana value rather than paying its mana cost"
+                }
+                (AmongCost::One, _) => " by paying {1} rather than paying its mana cost",
                 (AmongCost::Paid, _) => "",
             };
             // "if that spell's mana value is 8 or less"; "if the spell's
@@ -16395,6 +16416,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 CardWords::NotCastThisWay if *to == CardDest::Graveyard => {
                     return Clause::imperative(
                         "then put all cards exiled this way that weren't cast into your graveyard"
+                            .to_string(),
+                    );
+                }
+                CardWords::NotCastThisWay if *that_player && *their => {
+                    return Clause::imperative(
+                        "that player puts the exiled cards that weren't cast this way on the bottom of their library in a random order"
                             .to_string(),
                     );
                 }
@@ -21687,6 +21714,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         // "When you win the flip, copy that spell. ... When you lose the
         // flip, Breeches deals ..." (CR 603.12).
+        // "each player returns to the battlefield all cards they own exiled
+        // with it" (Parallax Wave).
+        Effect::EachPlayerReturns(e) => {
+            let mut c = clause(e, ctx);
+            let to = if c.text.has("to the battlefield") {
+                "the battlefield"
+            } else {
+                "their hand"
+            };
+            c.text = format!("each player returns to {to} all cards they own exiled with it");
+            c
+        }
         Effect::WhenExiledReturns(reflexive) => {
             let mut c = clause(reflexive, ctx);
             if let Some(rest) = c.text.strip_prefix("when you do") {
@@ -23088,6 +23127,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let from_words = match more.from {
                 antikythera_core::card::CastFreeFrom::Exile => in_exile.as_str(),
+                antikythera_core::card::CastFreeFrom::HandGraveyardExile => {
+                    "from your hand, from your graveyard, or from among cards you own in exile"
+                }
+                antikythera_core::card::CastFreeFrom::OpponentsExile => {
+                    "from among face-up cards your opponents own from exile"
+                }
+                antikythera_core::card::CastFreeFrom::Outside => {
+                    "from among cards you own outside the game"
+                }
                 antikythera_core::card::CastFreeFrom::Hand => "from your hand",
                 antikythera_core::card::CastFreeFrom::Graveyard => "from your graveyard",
                 antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
@@ -23119,9 +23167,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     ""
                 };
+                // "Cast any number of Eldrazi spells ..." (Spawnsire of
+                // Ulamog): no "you may".
+                let may = if more.from == antikythera_core::card::CastFreeFrom::Outside {
+                    ""
+                } else {
+                    "you may "
+                };
+                let how_many = if more.up_to == u8::MAX {
+                    "any number of".to_string()
+                } else {
+                    format!("up to {}", count_words(Num::N(u32::from(more.up_to)), "one"))
+                };
                 return Clause::imperative(format!(
-                    "you may cast up to {} {kind}spells{mv} {from_words}{free}{tail}",
-                    count_words(Num::N(u32::from(more.up_to)), "one")
+                    "{may}cast {how_many} {kind}spells{mv} {from_words}{free}{tail}"
                 ));
             }
             // "You may copy an instant or sorcery card in it. If you do,
@@ -24662,6 +24721,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         cards()
                     )
                 }
+                ChooseAct::TopGraveyardToBattlefield => format!(
+                    "return the top {} of your graveyard to the battlefield",
+                    cards_phrase(filter, ctx.card, false)
+                ),
                 ChooseAct::RandomGraveyardToBattlefield => {
                     format!(
                         "return {} at random from your graveyard to the battlefield",
@@ -25348,6 +25411,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .as_ref()
                     .is_some_and(|m| m.wording == crate::ast::SearchWording::Unshuffled)
                 {
+                    // `to library unshuffled`: the card stays there for the
+                    // sentences after it (Knowledge Exploitation).
+                    if *to == antikythera_core::card::SearchTo::Library {
+                        return Clause::imperative(format!("search {whose} library for {what}"));
+                    }
                     return Clause::imperative(format!(
                         "search {whose} library for {what} and {put}"
                     ));
@@ -25847,6 +25915,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "for each opponent, choose {} that player owns exiled this way. You may play the \
              chosen cards for as long as they remain exiled",
             card_filter_a(f, ctx.card)
+        )),
+        Effect::NoMaxHandSizeWhileControlled => Clause::imperative(format!(
+            "you have no maximum hand size for as long as you control {}",
+            this_ref(ctx.card)
         )),
         Effect::NoMaxHandSize {
             who,
@@ -31681,7 +31753,22 @@ fn target_predicate(f: &Filter, card: &Card) -> String {
 /// finality counter on it", "play cards from your graveyard".
 fn grave_rider_text(f: &Filter, r: &antikythera_core::card::GraveRider, card: &Card) -> String {
     let cards = lowercase_first(&cards_phrase(f, card, true));
-    let mut s = if r.lands && cards != "cards" {
+    let lands_only = !f.subtypes.is_empty()
+        && f.subtypes.iter().all(|t| {
+            matches!(
+                t.as_str(),
+                "Plains" | "Island" | "Swamp" | "Mountain" | "Forest" | "Desert" | "Gate"
+            )
+        });
+    let mut s = if r.split {
+        "play lands and cast spells from your graveyard".to_string()
+    } else if r.lands && lands_only {
+        // "You may play Forests from your graveyard." (Titania).
+        format!(
+            "play {}s from your graveyard",
+            cards_phrase(f, card, false).trim_end_matches(" card")
+        )
+    } else if r.lands && cards != "cards" {
         // "You may play lands and cast permanent spells from your
         // graveyard." (Wrenn and Realmbreaker's emblem): a kind of card
         // is played as lands and cast as spells of that kind.
@@ -31736,6 +31823,29 @@ fn card_grant_text(
     lookup: &dyn Lookup,
 ) -> String {
     use crate::ast::Granted;
+    // "If you do, it gains \"When this permanent is put into a graveyard
+    // from the battlefield, ...\"" (Serra Paragon).
+    if let Granted::CastGains(r, a) = grant {
+        let base = card_grant_text(
+            card,
+            filter,
+            zone,
+            players,
+            each,
+            &Granted::Cast(r.clone()),
+            cond,
+            lookup,
+        );
+        let base = base.sub_n(
+            "play a land or cast a spell",
+            "play a land from your graveyard or cast a permanent spell",
+            1,
+        );
+        return format!(
+            "{base} If you do, it gains {}",
+            quoted_as(a, card, &[], lookup)
+        );
+    }
     // "During each of your turns, you may play a land and cast a permanent
     // spell of each permanent type from your graveyard." (Muldrotha).
     if let Granted::Cast(r) = grant
@@ -31801,8 +31911,36 @@ fn card_grant_text(
             None if kind.has("with ") => with_article(&spell_noun(kind)),
             None => with_article(&noun),
         };
+        let from = match r.arrived {
+            None => "from your graveyard",
+            Some(antikythera_core::card::GraveArrival::Library) => {
+                "from among cards in your graveyard that were put there from your library this turn"
+            }
+            Some(antikythera_core::card::GraveArrival::Milled) => {
+                "from among cards in your graveyard that were milled this turn"
+            }
+            Some(antikythera_core::card::GraveArrival::NotBattlefield) => {
+                "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn"
+            }
+        };
+        // "by exiling three other cards from your graveyard in addition to
+        // paying its other costs" (Kotis, Sibsig Champion).
+        let by = if r.exile_others > 0 {
+            format!(
+                " by exiling {} other card{} from your graveyard in addition to paying its other costs",
+                number_word(r.exile_others),
+                if r.exile_others == 1 { "" } else { "s" }
+            )
+        } else {
+            String::new()
+        };
         return format!(
-            "Once during each of your turns, you may cast {} from your graveyard.{finality}{}",
+            "Once during each of your turns, you may {} {} {from}{by}.{finality}{}",
+            if r.lands {
+                "play a land or cast"
+            } else {
+                "cast"
+            },
             noun,
             if r.exile {
                 " If a spell cast this way would be put into your graveyard, exile it instead."
@@ -31917,7 +32055,7 @@ fn card_grant_text(
             "beam me up. The beam me up cost is equal to that spell's mana cost. {} can't be beamed up to cast a spell this way",
             capitalize(&this_ref(card))
         ),
-        Granted::Cast(_) => unreachable!("worded above"),
+        Granted::Cast(_) | Granted::CastGains(..) => unreachable!("worded above"),
         Granted::Ability(a) => lowercase_first(ability_text(card, a, lookup).trim_end_matches('.')),
     };
     // "Each nonland card in your hand without foretell has foretell." (a
@@ -43792,6 +43930,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::EverExiledWith(n) => format!(
             "{} cards have been exiled with {}",
+            or_more(*n),
+            this_ref(card)
+        ),
+        StaticCond::ManaValuesExiledWith(n) => format!(
+            "cards with {} different mana values are exiled with {}",
             or_more(*n),
             this_ref(card)
         ),
