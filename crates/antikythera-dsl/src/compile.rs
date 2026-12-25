@@ -3426,6 +3426,7 @@ impl Compiler<'_> {
             not_attached: f.not_attached,
             not_granter: f.not_granter,
             enchanted_player: f.enchanted_player,
+            defending: f.defending,
             controlled_by: None,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
             // "an instant or sorcery card with the same name as a card in

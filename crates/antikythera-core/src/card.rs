@@ -1757,7 +1757,14 @@ pub struct ObjFilter {
     /// group; unfilled, nothing matches.
     #[serde(default)]
     pub enchanted_player: bool,
-    /// Controlled by this player: `enchanted_player` filled in.
+    /// "creatures defending player controls", "card from defending
+    /// player's graveyard" (CR 508.5): the engine fills in the player
+    /// (`with_defending`) for targets and an effect's groups and counts.
+    /// Elsewhere it is left to `who`, which is `Opponents`.
+    #[serde(default)]
+    pub defending: bool,
+    /// Controlled by this player: `enchanted_player` or `defending` filled
+    /// in.
     #[serde(default)]
     pub controlled_by: Option<crate::ids::PlayerId>,
     /// "that doesn't have the same name as a token you control", "... as
@@ -2991,6 +2998,27 @@ impl ObjFilter {
         }
         if let Some(alt) = &f.or {
             f.or = Some(Box::new(alt.with_enchanted_player(player)));
+        }
+        f
+    }
+
+    /// Whether it or an alternative says "defending player controls".
+    pub fn asks_defending(&self) -> bool {
+        self.defending || self.or.as_ref().is_some_and(|a| a.asks_defending())
+    }
+
+    /// The filter with "defending player controls" filled in: controlled
+    /// by `player`, whoever controls the ability.
+    #[must_use]
+    pub fn with_defending(&self, player: crate::ids::PlayerId) -> Self {
+        let mut f = self.clone();
+        if f.defending {
+            f.defending = false;
+            f.who = None;
+            f.controlled_by = Some(player);
+        }
+        if let Some(alt) = &f.or {
+            f.or = Some(Box::new(alt.with_defending(player)));
         }
         f
     }
