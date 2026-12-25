@@ -34225,7 +34225,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 // chosen this way", "except creatures chosen this way".
                 "unchosen" => {
                     f.status.unchosen = true;
-                    f.unchosen_wording = crate::ast::UnchosenWording::Other;
+                    f.unchosen_wording = crate::ast::UnchosenWording::Plain;
                     self.pos += 1;
                 }
                 "not" if self.at_words(&["not", "chosen", "this", "way"]) => {

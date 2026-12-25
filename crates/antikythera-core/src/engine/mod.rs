@@ -2054,11 +2054,7 @@ impl GameState {
                         .max(self.mode_segment(spell, next_target));
                     // Separate "target" words of a spell may name the same
                     // object (`CardDef::free_targets`).
-                    let free_targets = if is_ability {
-                        0
-                    } else {
-                        self.pool.get(def).free_targets
-                    };
+                    let free_targets = self.free_targets_of(spell);
                     let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
                     let mut options: Vec<Choice> = self
                         .legal_targets(caster, spec, source)
@@ -2101,7 +2097,9 @@ impl GameState {
                         Some((have, ..)) if have > 0 => Some(next_target),
                         Some(_) => None,
                         None => (seg..next_target).find(|&i| {
-                            specs[i] == spec && chosen.get(i).is_some_and(|t| !t.is_none())
+                            specs[i] == spec
+                                && !(free(i) && free(next_target))
+                                && chosen.get(i).is_some_and(|t| !t.is_none())
                         }),
                     };
                     if let Some(first) = first_of_group

@@ -2654,14 +2654,7 @@ impl GameState {
                 };
             }
             CountExpr::DefendingGraveyard(f) => {
-                let p = ctx
-                    .trigger_obj
-                    .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
-                    .and_then(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(o) => self.objects.get(o).map(|o| o.controller),
-                    })
-                    .unwrap_or_else(|| self.opponent(ctx.controller));
+                let p = self.defending_player(ctx.trigger_obj, Some(ctx.source));
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
                 self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
             }
@@ -6569,7 +6562,7 @@ impl GameState {
                 if !payable {
                     continue;
                 }
-                if !self.targets_available(p, &ab.targets, Some(id)) {
+                if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None) {
                     continue;
                 }
                 // A modal ability needs a mode it can choose (CR 700.2).
@@ -10389,6 +10382,9 @@ impl GameState {
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
         let specs: Vec<TargetSpec> =
             crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        // CR 115.3: two like "target" words may name one object here too.
+        let free_targets = self.free_targets_of(copy);
+        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
         for i in 0..self.objects[copy].targets.len() {
             let Some(spec) = crate::card::spec_for(&specs, i) else {
                 break;
@@ -10403,7 +10399,14 @@ impl GameState {
             options.extend(
                 self.legal_targets(controller, spec, Some(source))
                     .into_iter()
-                    .filter(|t| *t != current && !self.objects[copy].targets.contains(t))
+                    .filter(|t| {
+                        *t != current
+                            && !self.objects[copy]
+                                .targets
+                                .iter()
+                                .enumerate()
+                                .any(|(j, c)| c == t && !(free(i) && free(j)))
+                    })
                     .map(Choice::Target),
             );
             if options.len() < 2 {
@@ -11685,13 +11688,9 @@ impl GameState {
             Recipient::DefendingPlayer => {
                 // CR 508.5: the player attacked, or the controller of the
                 // planeswalker (the protector of the battle) attacked.
-                let attacked = ctx
-                    .trigger_obj
-                    .and_then(|a| self.defending_player_of(a, ctx.controller))
-                    .map(Target::Player);
-                // If the attacker already left combat, the player it was
-                // attacking is the only opponent in a two-player game.
-                out.push(attacked.unwrap_or(Target::Player(self.opponent(ctx.controller))));
+                out.push(Target::Player(
+                    self.defending_player(ctx.trigger_obj, Some(ctx.source)),
+                ));
             }
             Recipient::EachCreature => {
                 out.extend(
@@ -13158,8 +13157,14 @@ impl GameState {
             && !f.enchanted_player
             && !f.status.except_your_tokens
             && !f.status.controller_combat_damaged
+            && !f.asks_defending()
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "each land defending player controls" (CR 508.5).
+        if f.asks_defending() {
+            let g = f.with_defending(self.defending_player(ctx.trigger_obj, Some(ctx.source)));
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each nonland permanent ... whose controller was dealt combat
         // damage by this creature this turn" (Steel Hellkite): the players

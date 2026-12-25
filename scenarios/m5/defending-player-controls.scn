@@ -1,0 +1,93 @@
+# "Defending player" in an ability is the player the attacking creature
+# attacks (CR 506.2, 508.5), whoever controls the ability: an Aura or
+# Equipment may sit on a creature that attacks its own controller.
+
+scenario "Pretender's Claim on an opponent's creature taps your own lands" {
+  battlefield A: "Pretender's Claim" on "Craw Wurm", "Horned Turtle", 3 "Forest"
+  battlefield B: "Craw Wurm", 2 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Horned Turtle"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Forest" 3
+  assert tapped_count "Mountain" 0
+}
+
+scenario "Pretender's Claim on your own creature taps the opponent's lands" {
+  battlefield A: "Pretender's Claim" on "Craw Wurm", "Craw Wurm", 3 "Forest"
+  battlefield B: "Horned Turtle", 2 "Mountain"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Forest" 0
+  assert tapped_count "Mountain" 2
+}
+
+# A target: the only legal one is a creature of the Equipment's controller.
+scenario "Thunder Lasso on an attacker of the opponent's" {
+  battlefield A: "Thunder Lasso" on "Craw Wurm", "Horned Turtle"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert tapped "Horned Turtle"
+  assert untapped "Hill Giant"
+}
+
+# A target in a graveyard: the defending player's only.
+scenario "Chorale of the Void takes from the defending player's graveyard" {
+  battlefield A: "Chorale of the Void" on "Craw Wurm", "Craw Wurm"
+  graveyard A: "Hill Giant"
+  graveyard B: "Gray Ogre"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 A: trigger "Chorale of the Void" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gray Ogre"
+  assert graveyard A contains "Hill Giant"
+}
+
+# The defending player attacked through a planeswalker (CR 508.5).
+scenario "Pretender's Claim: attacking the Aura controller's planeswalker" {
+  battlefield A: "Pretender's Claim" on "Craw Wurm", "Horned Turtle", "Forest", "Chandra Nalaar"
+  battlefield B: "Craw Wurm", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm" at "Chandra Nalaar"
+  turn 2 A: block "Craw Wurm" with "Horned Turtle"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Forest" 1
+  assert tapped_count "Mountain" 0
+}
+
+# A spell: the nonactive player is the defending player, whoever casts it.
+scenario "Blaze of Glory cast by the defending player targets their own creature" {
+  battlefield A: "Hill Giant", "Plains"
+  battlefield B: "Craw Wurm", "Gray Ogre"
+  hand A: "Blaze of Glory"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Gray Ogre"
+  illegal turn 2 declare_attackers A: cast "Blaze of Glory" targeting "Craw Wurm"
+  turn 2 declare_attackers A: cast "Blaze of Glory" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Gray Ogre"
+}
+
+# An activation condition: "Activate only during combat and only if
+# defending player controls a snow land."
+scenario "Arcum's Sleigh: as the defending player, its controller's snow land counts" {
+  battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Snow-Covered Forest"
+  battlefield B: "Gray Ogre"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Gray Ogre"
+  turn 2 declare_attackers A: activate "Arcum's Sleigh" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert has "Hill Giant" vigilance
+}
+
+scenario "Arcum's Sleigh: the attacking player's snow land doesn't count" {
+  battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Forest"
+  battlefield B: "Gray Ogre", "Snow-Covered Forest"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Gray Ogre"
+  turn 2 declare_attackers A: check cannot_activate "Arcum's Sleigh"
+  run_to turn 2 postcombat_main
+}

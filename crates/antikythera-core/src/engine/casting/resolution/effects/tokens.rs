@@ -410,7 +410,10 @@ impl GameState {
         .filter(|id| {
             self.objects
                 .get(*id)
-                .is_none_or(|o| o.zone != Zone::Battlefield)
+                // "When you cast this spell, create a token that's a copy
+                // of it" (Osgood, Operation Double): a spell on the stack
+                // has copiable values too (CR 707.2), taken below.
+                .is_none_or(|o| !matches!(o.zone, Zone::Battlefield | Zone::Stack))
         });
         // "Exile this card from your graveyard ...: Create a token
         // that's a copy of it" (embalm, CR 702.128a): the card in
@@ -429,7 +432,13 @@ impl GameState {
             if let Some(l) = self
                 .lki
                 .get(&left)
-                .filter(|l| l.object.zone == Zone::Battlefield)
+                // A spell that was countered, or has resolved, is copied as
+                // it last was on the stack (CR 608.2h).
+                .filter(|l| {
+                    l.object.zone == Zone::Battlefield
+                        || (l.object.zone == Zone::Stack
+                            && matches!(l.object.kind, ObjKind::Card | ObjKind::Token))
+                })
             {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
                 for (d, k) in self.tokens_to_create(maker, def, n) {
