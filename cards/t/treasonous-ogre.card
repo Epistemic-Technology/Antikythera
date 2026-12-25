@@ -1,0 +1,8 @@
+card "Treasonous Ogre" {
+  oracle_id 826d4279-1576-4898-a1c2-26fd547fb0d0
+  cost {3}{R}
+  type Creature — Ogre Shaman
+  pt 2/3
+  dethrone
+  activated pay 3 life: add {R}
+}

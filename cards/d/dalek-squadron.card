@@ -1,0 +1,8 @@
+card "Dalek Squadron" {
+  oracle_id 18ae6be7-cfb6-42e3-a04e-99e9c1471ecd
+  cost {2}{B}
+  type Artifact Creature — Dalek
+  pt 3/3
+  keywords menace
+  myriad
+}

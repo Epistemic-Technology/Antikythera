@@ -1,0 +1,8 @@
+card "Atla Palani, Nest Tender" {
+  oracle_id b56cebe0-3752-4ce5-afbd-911543784015
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Human Shaman
+  pt 2/3
+  activated {2}, {T}: create 1 "0/1 green Egg creature with defender"
+  triggered whenever an Egg you control dies: reveal until creature card; put that card onto battlefield and the rest on bottom of library random
+}

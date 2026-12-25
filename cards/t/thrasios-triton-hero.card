@@ -1,0 +1,8 @@
+card "Thrasios, Triton Hero" {
+  oracle_id 3d867016-2601-4a37-a73d-308898d3bd37
+  cost {G}{U}
+  type Legendary Creature — Merfolk Wizard
+  pt 1/3
+  activated {4}: scry 1, then reveal top card; if it is land card, put it onto battlefield tapped; otherwise, draw 1 card
+  keywords partner
+}

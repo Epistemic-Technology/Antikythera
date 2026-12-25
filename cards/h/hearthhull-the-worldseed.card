@@ -1,0 +1,10 @@
+card "Hearthhull, the Worldseed" {
+  oracle_id 8d6f82d9-5c5b-4c41-8857-c0936f2d894c
+  cost {1}{B}{R}{G}
+  type Legendary Artifact — Spacecraft
+  pt 6/7
+  station
+  station 2: activated {1}, {T}, sacrifice land: draw 2 cards; play additional land this turn
+  station 8: flying, vigilance, haste
+  triggered whenever you sacrifice land: each opponent loses 2 life
+}

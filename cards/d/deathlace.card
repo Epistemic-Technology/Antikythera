@@ -1,0 +1,6 @@
+card "Deathlace" {
+  oracle_id fb80aaba-352a-4b58-8db2-1e02d542819c
+  cost {B}
+  type Instant
+  spell: target spell or permanent becomes black indefinitely
+}

@@ -1,0 +1,9 @@
+card "Brigone, Soldier of Meletis" {
+  oracle_id f328dfb1-0737-478b-bd40-dfcb9a35e5a5
+  cost {1}{W}
+  type Legendary Creature — Human Soldier
+  pt 2/2
+  keywords vigilance
+  label "Heroic" triggered whenever you cast permanent spell that targets this: put 1 +1/+1 counter on this
+  activated {T}, remove 1 +1/+1 counters from this: draw 1 cards
+}

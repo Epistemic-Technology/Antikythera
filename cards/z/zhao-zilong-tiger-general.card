@@ -1,0 +1,8 @@
+card "Zhao Zilong, Tiger General" {
+  oracle_id 22aa8e7f-b30d-49e2-b99e-9232e1a3bcf3
+  cost {3}{W}{W}
+  type Legendary Creature — Human Soldier Warrior
+  pt 3/3
+  keywords horsemanship
+  triggered whenever this blocks: this gets +1/+1
+}

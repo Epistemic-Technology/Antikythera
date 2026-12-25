@@ -1,0 +1,6 @@
+card "Customs Depot" {
+  oracle_id de64eab5-9d7a-4408-8358-47d30a14ce40
+  cost {1}{U}
+  type Enchantment
+  triggered whenever you cast creature spell: you may pay {1}; if you do, draw 1 cards then discard 1 cards
+}

@@ -1,0 +1,8 @@
+card "Glacian, Powerstone Engineer" {
+  oracle_id e96ce18e-b002-4b5b-9560-c1634320e164
+  cost {5}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/6
+  activated {T}, tap X untapped artifact you control: dig X take card rest graveyard reword
+  keywords partner
+}

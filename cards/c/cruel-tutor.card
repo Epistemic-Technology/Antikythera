@@ -1,0 +1,6 @@
+card "Cruel Tutor" {
+  oracle_id d9353eb6-c7e7-4d85-a0c2-32b1d091881a
+  cost {2}{B}
+  type Sorcery
+  spell: search card to top that card; you loses 2 life
+}

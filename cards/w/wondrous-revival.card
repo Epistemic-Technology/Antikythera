@@ -1,0 +1,6 @@
+card "Wondrous Revival" {
+  oracle_id 19cab267-3c51-4322-b1af-22941bbbdadf
+  cost {4}{W}{W}
+  type Sorcery
+  spell: return up to 3 target Hero creature card from your graveyard to battlefield
+}

@@ -1,0 +1,7 @@
+card "Mogg Alarm" {
+  oracle_id 1c2117d5-4600-489c-be5b-dc0ed69b30ca
+  cost {1}{R}{R}
+  type Sorcery
+  alternative cost sacrifice 2 Mountain
+  spell: create 2 "1/1 red Goblin creature"
+}

@@ -1,0 +1,9 @@
+card "Rocksteady, Mutant Marauder" {
+  oracle_id 506a972d-d226-44dc-95b7-a6e7a63d76cd
+  cost {2}{G}
+  type Legendary Creature — Rhino Mutant
+  pt 3/3
+  partner with "Bebop, Skull & Crossbones"
+  keyword trample
+  triggered whenever other nontoken creature you control enters: put 1 +1/+1 counters on target creature
+}

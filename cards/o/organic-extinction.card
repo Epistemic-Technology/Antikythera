@@ -1,0 +1,7 @@
+card "Organic Extinction" {
+  oracle_id d9e24d7c-0907-45c1-b5d3-9fb16a929868
+  cost {8}{W}{W}
+  type Sorcery
+  keywords improvise
+  spell: destroy each nonartifact creature
+}

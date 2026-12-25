@@ -1,0 +1,9 @@
+card "I.K.S. Negh'Var, Imperial Flagship" {
+  oracle_id 373e2b58-ccf0-444b-aeb2-0b6e8d4e80e7
+  cost {3}
+  type Legendary Artifact — Spacecraft
+  pt 6/6
+  static Klingon or Warrior you control: has vigilance
+  station
+  station 10: flying, vigilance
+}

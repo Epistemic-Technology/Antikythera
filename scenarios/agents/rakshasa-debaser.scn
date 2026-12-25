@@ -1,0 +1,8 @@
+scenario "Rakshasa Debaser steals a creature when it attacks" {
+  battlefield A: "Rakshasa Debaser"
+  graveyard B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Rakshasa Debaser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}

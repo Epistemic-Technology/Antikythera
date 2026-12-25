@@ -1,0 +1,9 @@
+card "Rasaad yn Bashir" {
+  oracle_id 3848ad74-8ee7-4546-9394-30db88e1d1e6
+  cost {2}{W}
+  type Legendary Creature — Human Monk
+  pt 0/3
+  static each creature you control: has assigns combat damage equal to toughness
+  triggered whenever this attacks if you have initiative: double the toughness of each creature you control until end of turn
+  keywords choose a background
+}

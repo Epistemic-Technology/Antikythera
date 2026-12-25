@@ -1,0 +1,7 @@
+card "Cave-In" {
+  oracle_id 7d937265-02f5-4f2c-9fef-c5930e13b3be
+  cost {3}{R}{R}
+  type Sorcery
+  alternative cost exile red card from hand
+  spell: deal 2 damage to each creature and each player
+}

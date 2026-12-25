@@ -1,0 +1,8 @@
+card "Caller of the Pack" {
+  oracle_id 3b6cbd2a-02ba-4afb-a081-0f25d830a8ee
+  cost {5}{G}{G}
+  type Creature — Beast
+  pt 8/6
+  keywords trample
+  myriad
+}

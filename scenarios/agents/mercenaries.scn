@@ -1,0 +1,14 @@
+scenario "Mercenaries damage to you can be prevented by paying 3" {
+  battlefield A: "Mercenaries"
+  battlefield B: 3 "Plains"
+  turn 1 A: attack "Mercenaries"
+  turn 1 declare_blockers B: activate A "Mercenaries"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+scenario "Mercenaries unprevented deals its damage" {
+  battlefield A: "Mercenaries"
+  turn 1 A: attack "Mercenaries"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

@@ -1,0 +1,8 @@
+card "Avenging Huntbonder" {
+  oracle_id 4957c166-9734-4ba0-a4b9-2a248c0ff38f
+  cost {3}{W}{W}
+  type Creature — Human Warrior
+  pt 3/3
+  keywords double strike
+  triggered whenever this attacks: put 1 double strike counters on another target attacking creature
+}

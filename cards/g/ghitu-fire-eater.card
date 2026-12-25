@@ -1,0 +1,7 @@
+card "Ghitu Fire-Eater" {
+  oracle_id 3e792338-4a21-4a06-ad94-39931118e06c
+  cost {2}{R}
+  type Creature — Human Nomad
+  pt 2/2
+  activated {T}, sacrifice this: this bites any target
+}

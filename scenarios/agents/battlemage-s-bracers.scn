@@ -1,0 +1,6 @@
+scenario "battlemage-s-bracers 1" {
+  battlefield A: "Prodigal Sorcerer", "Battlemage's Bracers" on "Prodigal Sorcerer", "Mountain"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

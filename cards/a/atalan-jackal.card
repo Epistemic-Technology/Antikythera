@@ -1,0 +1,8 @@
+card "Atalan Jackal" {
+  oracle_id 8be11473-6edf-4f45-b541-11858655fb5f
+  cost {1}{R}{G}
+  type Creature — Human Tyranid Scout
+  pt 2/2
+  keywords trample, haste
+  label "Skilled Outrider" triggered whenever this deals combat damage to a player: you may search basic land card to battlefield tapped
+}

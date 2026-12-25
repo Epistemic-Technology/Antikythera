@@ -1,0 +1,9 @@
+card "Erinis, Gloom Stalker" {
+  oracle_id 1b76a54d-5a9f-4b1b-a075-4b4c4de8ba0a
+  cost {2}{G}
+  type Legendary Creature — Halfling Ranger
+  pt 3/3
+  keywords deathtouch
+  triggered whenever this attacks: return target land card from your graveyard to battlefield
+  keywords choose a background
+}

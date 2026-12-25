@@ -1,0 +1,8 @@
+scenario "low roll pumps until end of turn" {
+  seed 1
+  battlefield A: "Grizzly Bears", 4 "Forest", 2 "Plains"
+  hand A: "Overwhelming Encounter"
+  turn 1 precombat_main A: cast "Overwhelming Encounter"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+}

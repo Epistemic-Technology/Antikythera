@@ -1,0 +1,21 @@
+scenario "puts a creature in for the turn" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Surprise Deployment", "Hill Giant"
+  start turn 4 B
+  turn 4 B: attack "Grizzly Bears"
+  turn 4 declare_attackers B: wait
+  turn 4 declare_attackers A: cast "Surprise Deployment"
+  turn 4 declare_blockers A: block "Grizzly Bears" with "Hill Giant"
+  turn 4 postcombat_main B: check battlefield A contains "Hill Giant"
+  run_to turn 5 upkeep
+  assert hand A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+scenario "a white creature cannot be put onto the battlefield, and only during combat" {
+  battlefield A: 4 "Plains"
+  hand A: "Surprise Deployment"
+  illegal turn 1 A: cast "Surprise Deployment"
+  run_to turn 1 end
+}

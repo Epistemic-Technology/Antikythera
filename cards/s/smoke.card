@@ -1,0 +1,6 @@
+card "Smoke" {
+  oracle_id 8aa97d25-cd51-4ceb-b7eb-af64f0914a8c
+  cost {R}{R}
+  type Enchantment
+  players can't untap more than 1 creature
+}

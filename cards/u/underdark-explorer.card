@@ -1,0 +1,8 @@
+card "Underdark Explorer" {
+  oracle_id 7647682d-d491-4cb1-add7-b4d745994e62
+  cost {4}{B}
+  type Creature — Lizard Warrior
+  pt 5/3
+  keywords menace
+  triggered when this enters: take initiative
+}

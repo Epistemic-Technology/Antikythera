@@ -1,0 +1,8 @@
+card "Chromeshell Crab" {
+  oracle_id 8cbac2e8-5755-433b-9f42-7fd5c214aab3
+  cost {4}{U}
+  type Creature — Crab Beast
+  pt 3/3
+  morph {4}{U}
+  triggered when this is turned face up: you may exchange control of target creature you control and target creature an opponent controls
+}

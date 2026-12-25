@@ -1,0 +1,9 @@
+card "Thalia's Geistcaller" {
+  oracle_id ee8cf4b4-2e23-4f01-a9fc-7b47ddda31b7
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 3/1
+  keywords lifelink
+  triggered whenever you cast a spell from your graveyard: create 1 "1/1 white Spirit creature with flying"
+  activated sacrifice Spirit: this gains indestructible
+}

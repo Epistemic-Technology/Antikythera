@@ -1,0 +1,9 @@
+card "Bjorna, Nightfall Alchemist" {
+  oracle_id c880fbdc-bdd9-4f80-81d4-e3e1124f76ca
+  cost {U}{R}
+  type Legendary Creature — Human
+  pt 1/3
+  short_name "Bjorna, Nightfall Alchemist"
+  activated {T}, sacrifice artifact: this deals 1 damage to target creature; goad that creature
+  partner "Friends forever"
+}

@@ -1,0 +1,6 @@
+card "Retaliation" {
+  oracle_id 51571fa8-fd52-4439-8331-4eb4f651e764
+  cost {2}{G}
+  type Enchantment
+  static creature you control: has ability { triggered whenever this becomes blocked by a creature: this gets +1/+1 }
+}

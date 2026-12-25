@@ -1,0 +1,7 @@
+card "Sunken Field" {
+  oracle_id 46569712-1f28-41cb-81be-fd938408c71f
+  cost {1}{U}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: counter target spell unless its controller pays {1} }
+}

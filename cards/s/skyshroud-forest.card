@@ -1,0 +1,7 @@
+card "Skyshroud Forest" {
+  oracle_id 117a5fae-7fc4-4e24-b646-5727ea392fa7
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add {G} or {U}; deal 1 damage to you
+}

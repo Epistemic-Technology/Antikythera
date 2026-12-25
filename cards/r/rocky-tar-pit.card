@@ -1,0 +1,6 @@
+card "Rocky Tar Pit" {
+  oracle_id 8709b5b1-ef9e-45b2-bf4f-ef4c4d613dcd
+  type Land
+  enters tapped
+  activated {T}, sacrifice this: search Swamp or Mountain card to battlefield
+}

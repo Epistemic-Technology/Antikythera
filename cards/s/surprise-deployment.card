@@ -1,0 +1,7 @@
+card "Surprise Deployment" {
+  oracle_id 61a1748c-e772-4338-9edd-720cd5d2fc12
+  cost {3}{W}
+  type Instant
+  cast only during combat
+  spell: you may put nonwhite creature card from hand onto battlefield; delayed that creature: at beginning of the next end step, return it to your hand
+}

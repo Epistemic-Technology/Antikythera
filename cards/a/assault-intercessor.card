@@ -1,0 +1,8 @@
+card "Assault Intercessor" {
+  oracle_id 3ba19659-461f-482c-b882-b4fca7d5d1f8
+  cost {1}{W}{B}
+  type Creature — Astartes Warrior
+  pt 3/2
+  keywords first strike, menace
+  label "Chainsword" triggered whenever a creature an opponent controls dies: that player loses 2 life
+}

@@ -1,0 +1,8 @@
+card "Eel-Hounds" {
+  oracle_id 25432a3a-bcfd-4c43-b662-07676e9b3fdd
+  cost {3}{G}
+  type Creature — Fish Dog
+  pt 4/2
+  keywords trample
+  triggered whenever this attacks: another target creature you control gets +2/+2 and gains trample
+}

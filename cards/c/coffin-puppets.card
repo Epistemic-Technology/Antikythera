@@ -1,0 +1,7 @@
+card "Coffin Puppets" {
+  oracle_id e49771ab-cabb-4a5f-aef3-a0ac8147e6bf
+  cost {3}{B}{B}
+  type Creature — Zombie
+  pt 3/3
+  activated sacrifice 2 land, from graveyard, during your upkeep, if you control Swamp: return this to battlefield
+}

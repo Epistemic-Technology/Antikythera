@@ -1,0 +1,7 @@
+card "Wakandan Tusker" {
+  oracle_id 9e8ffb63-1a7b-4ebe-839d-d5192522db65
+  cost {1}{G/W}
+  type Creature — Elephant
+  pt 2/3
+  triggered whenever this becomes tapped: you gain 1 life and scry 1
+}

@@ -1,0 +1,7 @@
+card "Arena Rector" {
+  oracle_id 6a23963c-21dc-4d21-8d28-5abad7f859a1
+  cost {3}{W}
+  type Creature — Human Cleric
+  pt 1/2
+  triggered when this dies: you may exile this; if you do, search planeswalker card to battlefield
+}

@@ -1,0 +1,6 @@
+card "Taunting Challenge" {
+  oracle_id 50c52320-9f84-4655-a91a-e09b71f9025c
+  cost {1}{G}{G}
+  type Sorcery
+  spell: target creature gains lure
+}

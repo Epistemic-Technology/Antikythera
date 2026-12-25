@@ -1,0 +1,7 @@
+card "Zhou Yu, Chief Commander" {
+  oracle_id 0b4742b7-e769-4354-beaf-6b4d18768ec1
+  cost {5}{U}{U}
+  type Legendary Creature — Human Soldier
+  pt 8/8
+  can't attack unless defending player controls Island
+}

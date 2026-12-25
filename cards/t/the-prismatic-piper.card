@@ -1,0 +1,8 @@
+card "The Prismatic Piper" {
+  oracle_id b2aeee90-7b8d-47a6-9167-cc21f7fbfd43
+  cost {5}
+  type Legendary Creature — Shapeshifter
+  pt 3/3
+  commander color
+  keywords partner
+}

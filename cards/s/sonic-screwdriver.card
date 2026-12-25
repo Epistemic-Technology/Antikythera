@@ -1,0 +1,9 @@
+card "Sonic Screwdriver" {
+  oracle_id cd68cc31-12fd-48ff-b37b-bccfe4172974
+  cost {3}
+  type Artifact
+  mana any
+  activated {1}, {T}: untap another target artifact
+  activated {2}, {T}: scry 1
+  activated {3}, {T}: target creature can't be blocked
+}

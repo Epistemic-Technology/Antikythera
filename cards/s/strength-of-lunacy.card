@@ -1,0 +1,8 @@
+card "Strength of Lunacy" {
+  oracle_id 02a95ea7-cfb9-497c-a004-3e783856d79c
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+1, has protection from white
+  madness {B}
+}

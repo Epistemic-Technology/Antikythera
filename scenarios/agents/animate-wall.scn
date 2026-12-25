@@ -1,0 +1,14 @@
+scenario "animate wall lets a wall attack" {
+  battlefield A: "Wall of Stone", "Plains"
+  hand A: "Animate Wall"
+  turn 1 A: cast "Animate Wall" targeting "Wall of Stone"
+  turn 1 declare_attackers A: attack "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert tapped "Wall of Stone"
+}
+scenario "animate wall can't enchant a non-wall" {
+  battlefield A: "Grizzly Bears", "Plains"
+  hand A: "Animate Wall"
+  illegal turn 1 A: cast "Animate Wall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

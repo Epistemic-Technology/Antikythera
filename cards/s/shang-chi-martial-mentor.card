@@ -1,0 +1,8 @@
+card "Shang-Chi, Martial Mentor" {
+  oracle_id 14d3e014-9c4f-4864-8f1e-a45ac27e4dbf
+  cost {3}{G}{G}
+  type Legendary Creature — Human Warrior Hero
+  pt 4/4
+  replace +1/+1 counters put on creature you control: double
+  power-up {5}{G}{G}: put 3 +1/+1 counters on this
+}

@@ -1,0 +1,9 @@
+card "Lava-Field Overlord" {
+  oracle_id f19a8c7e-1552-4786-a403-dd51c5cb2a7d
+  cost {7}{R}{R}
+  type Creature — Dragon
+  pt 5/4
+  assist
+  keyword flying
+  triggered when this enters: deal 4 damage to target creature an opponent controls
+}

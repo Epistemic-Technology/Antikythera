@@ -1,0 +1,8 @@
+card "Recycle" {
+  oracle_id 8cef3ce7-8fbc-4e68-93f9-d6adfc2c2cbf
+  cost {4}{G}{G}
+  type Enchantment
+  skip your draw step
+  triggered whenever you play a card: draw 1 card
+  hand size 2
+}

@@ -1,0 +1,7 @@
+scenario "pay to draw when a non-Human enters" {
+  battlefield A: "Uhura, Xenolinguist", 3 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}

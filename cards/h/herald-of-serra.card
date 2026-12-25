@@ -1,0 +1,8 @@
+card "Herald of Serra" {
+  oracle_id bc42f32d-e4e1-4174-904c-6058e487f963
+  cost {2}{W}{W}
+  type Creature — Angel
+  pt 3/4
+  keywords flying, vigilance
+  echo {2}{W}{W}
+}

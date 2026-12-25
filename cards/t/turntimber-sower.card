@@ -1,0 +1,8 @@
+card "Turntimber Sower" {
+  oracle_id 23d7d8ba-5237-4ffc-bd5f-b07ff9ec73af
+  cost {2}{G}
+  type Creature — Elf Druid
+  pt 3/3
+  triggered whenever one or more land card put into your graveyard from anywhere: create 1 "0/1 green Plant creature"
+  activated {G}, sacrifice 3 creature: return target land card from your graveyard to hand
+}

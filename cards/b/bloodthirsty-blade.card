@@ -1,0 +1,7 @@
+card "Bloodthirsty Blade" {
+  oracle_id b2747459-05ec-42a6-81be-e97e182bc778
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +2/+0, goaded
+  activated {1}, sorcery: attach to target creature an opponent controls
+}

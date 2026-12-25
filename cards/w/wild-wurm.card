@@ -1,0 +1,7 @@
+card "Wild Wurm" {
+  oracle_id ba14d185-9432-4a67-8bfb-544c2cebe71d
+  cost {3}{R}
+  type Creature — Wurm
+  pt 5/4
+  triggered whenever this enters: flip coin; if you lose the flip, return this creature to hand
+}

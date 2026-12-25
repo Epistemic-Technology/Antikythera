@@ -1,0 +1,7 @@
+scenario "Cybermat counts attacking artifact creatures when unblocked" {
+  battlefield A: "Cybermat", "Ornithopter"
+  turn 1 declare_attackers A: attack "Cybermat", "Ornithopter"
+  run_to turn 1 declare_blockers
+  run_through turn 1 declare_blockers
+  assert power "Cybermat" 4
+}

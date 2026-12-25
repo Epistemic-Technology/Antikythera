@@ -1,0 +1,9 @@
+scenario "Kangee kicked pumps other Birds by its feather counters" {
+  battlefield A: 4 "Plains", 4 "Island", "Birds of Paradise"
+  hand A: "Kangee, Aerie Keeper"
+  turn 1 A: cast "Kangee, Aerie Keeper" kicked x 2
+  run_to turn 1 postcombat_main
+  assert counters "Kangee, Aerie Keeper" feather 2
+  assert power "Birds of Paradise" 2
+  assert toughness "Birds of Paradise" 3
+}

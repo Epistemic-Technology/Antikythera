@@ -1886,6 +1886,10 @@ pub struct Filter {
     /// recipient that is the opponents ("each opponent and each creature
     /// they control").
     pub they_control: bool,
+    /// `who` is `You`, written and printed "your team controls" (Sylvia
+    /// Brightspear): outside a team game a player's team is that player
+    /// (CR 102.3).
+    pub team_controls: bool,
     /// `who` is `Opponents`, written `that opponent controls` and printed
     /// "that player controls" in a `for each opponent,` sentence ("for
     /// each opponent, tap up to one target creature that player
@@ -3888,6 +3892,14 @@ pub enum Ability {
     /// `damage isn't removed during cleanup`: "Damage isn't removed from
     /// this creature during cleanup steps." (CR 514.2).
     KeepsDamage,
+    /// `can be your commander`: "Will Kenrith can be your commander." (CR
+    /// 903.3a), and `commander color`: "If Faceless One is your commander,
+    /// choose a color before the game begins. Faceless One is the chosen
+    /// color." (`color`). The game has no commanders, so neither has a
+    /// meaning in it.
+    CommanderLine {
+        color: bool,
+    },
     /// `deck any number`: "A deck can have any number of cards named ~."
     /// (CR 100.2a). A deck-building rule with no meaning in a game.
     DeckAnyNumber,
@@ -4451,6 +4463,10 @@ pub enum Mechanic {
     /// Frye": when it enters, target player may search their library for
     /// a card with that name, reveal it, and put it into their hand.
     PartnerWith(String),
+    /// `partner "Friends forever"` (CR 702.124i): "Partner—Friends
+    /// forever", a partner ability that only changes deck construction in
+    /// Commander (`Keyword::Partner`).
+    PartnerKind(String),
     /// `offering Goblin` (CR 702.48): "Goblin offering": cast any time an
     /// instant could be by sacrificing a Goblin, the cost reduced by its
     /// mana cost.
@@ -5721,6 +5737,9 @@ pub enum Trigger {
     /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
     /// opponent" (a player, not a planeswalker or battle).
     AttacksOpponent(TriggerObj),
+    /// `whenever creature with +1/+1 counter attacks one of your
+    /// opponents` (Soulblade Corrupter): `AttacksOpponent` in other words.
+    AttacksOneOfYourOpponents(TriggerObj),
     /// `deals combat damage to a player or battle` (CR 310.6).
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
     /// `deals combat damage to a player or planeswalker`.
@@ -8847,6 +8866,9 @@ pub enum Effect {
         to: Recipient,
         toughness: bool,
         of: bool,
+        /// `double the toughness of each creature you control` (Rasaad yn
+        /// Bashir): not the power.
+        toughness_only: bool,
         /// `triple ...`: "Triple target creature's power and toughness
         /// until end of turn" (Tifa's Limit Break).
         triple: bool,

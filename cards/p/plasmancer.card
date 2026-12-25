@@ -1,0 +1,8 @@
+card "Plasmancer" {
+  oracle_id b3ff8da4-f2cc-41c3-8950-9cc531854b78
+  cost {2}{B}{B}
+  type Artifact Creature — Necron Wizard
+  pt 3/3
+  keywords flying
+  label "Dynastic Advisor" triggered when this enters: search basic Swamp card reveal to hand
+}

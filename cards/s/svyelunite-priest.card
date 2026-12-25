@@ -1,0 +1,7 @@
+card "Svyelunite Priest" {
+  oracle_id fb7adbee-a3b0-42bf-988f-9d4faf6bd006
+  cost {1}{U}
+  type Creature — Merfolk Cleric
+  pt 1/1
+  activated {U}{U}, {T}, during your upkeep: target creature gains shroud
+}

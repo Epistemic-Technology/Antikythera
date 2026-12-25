@@ -1,0 +1,19 @@
+card "Casal, Lurkwood Pathfinder // Casal, Pathbreaker Owlbear" {
+  oracle_id b7bdb688-f8ee-4d22-a679-37a2ecd390a1
+  layout transform
+  cost {3}{G}
+  type Legendary Creature — Tiefling Druid
+  pt 3/3
+  pronoun she
+  keywords vigilance
+  triggered when this enters: search Forest card to battlefield tapped
+  triggered whenever this attacks: you may pay {1}{G}; if you do, transform this
+  face "Casal, Pathbreaker Owlbear" {
+    type Legendary Creature — Bird Bear
+    pt 6/6
+    color green
+    keywords vigilance, trample
+    triggered when this transforms: each other legendary creature you control gets +2/+2 and gains trample
+    triggered at beginning of your upkeep: transform this
+  }
+}

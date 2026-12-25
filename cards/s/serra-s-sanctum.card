@@ -1,0 +1,5 @@
+card "Serra's Sanctum" {
+  oracle_id 34187c71-6033-4058-aadc-2bc266f762be
+  type Legendary Land
+  activated {T}: add {W} count each enchantment you control
+}

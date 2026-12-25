@@ -1,0 +1,7 @@
+card "Aphetto Grifter" {
+  oracle_id d9d7b7a9-5107-4720-9f92-b49e372372b8
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  activated tap 2 untapped Wizard you control: tap target permanent
+}

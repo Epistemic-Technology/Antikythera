@@ -1,0 +1,10 @@
+card "Virtus the Veiled" {
+  oracle_id 6da4f16c-f187-479e-b19b-78a137b1abe5
+  cost {2}{B}
+  type Legendary Creature — Azra Assassin
+  pt 1/1
+  short_name "Virtus"
+  partner with "Gorm the Great"
+  keyword deathtouch
+  triggered whenever this deals combat damage to a player: that player loses half life
+}

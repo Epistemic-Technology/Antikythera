@@ -1,0 +1,7 @@
+card "Kyoshi Warrior Exemplars" {
+  oracle_id 4bb0596f-df1d-4977-bb8b-4d2e6648dcb3
+  cost {3}{G}
+  type Creature — Human Warrior Ally
+  pt 4/3
+  triggered whenever this attacks if you control 8 land: each creature you control gets +2/+2
+}

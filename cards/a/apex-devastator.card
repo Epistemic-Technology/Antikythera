@@ -1,0 +1,7 @@
+card "Apex Devastator" {
+  oracle_id b4d6747c-3516-4e71-be30-af007c6b1dc4
+  cost {8}{G}{G}
+  type Creature — Chimera Hydra
+  pt 10/10
+  keywords cascade, cascade, cascade, cascade
+}

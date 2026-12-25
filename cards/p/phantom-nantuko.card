@@ -1,0 +1,12 @@
+card "Phantom Nantuko" {
+  oracle_id 0951b529-646c-4dfd-88ad-84ee117ce722
+  cost {2}{G}
+  type Creature — Insect Spirit
+  pt 0/0
+  keywords trample
+  enters with 2 +1/+1 counters
+  replace damage to this: prevent {
+    remove 1 +1/+1 counter from this
+  }
+  activated {T}: put 1 +1/+1 counters on this
+}

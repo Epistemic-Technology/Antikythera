@@ -1,0 +1,9 @@
+card "Raven Familiar" {
+  oracle_id 47aabd9d-0f68-490a-a2ae-5cd9ef689be6
+  cost {2}{U}
+  type Creature — Bird
+  pt 1/2
+  keywords flying
+  echo {2}{U}
+  triggered when this enters: dig 3 take card rest bottom
+}

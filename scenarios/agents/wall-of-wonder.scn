@@ -1,0 +1,14 @@
+scenario "wall-of-wonder 1" {
+  battlefield A: "Wall of Wonder", 4 "Island"
+  turn 1 A: activate "Wall of Wonder"
+  turn 1 A: attack "Wall of Wonder"
+  turn 1 precombat_main A: wait
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Wall of Wonder" 5 1
+}
+scenario "wall-of-wonder 2" {
+  battlefield A: "Wall of Wonder"
+  illegal turn 1 A: attack "Wall of Wonder"
+  run_to turn 1 postcombat_main
+}

@@ -1,0 +1,6 @@
+card "Volrath's Stronghold" {
+  oracle_id 73b8cf90-3c71-4f8b-a29f-61894b7f27c9
+  type Legendary Land
+  mana {C}
+  activated {1}{B}, {T}: put target creature card from your graveyard on top of library
+}

@@ -1,0 +1,10 @@
+card "Graviton, Fundamental Force" {
+  oracle_id eab391d2-ccdd-401c-8f10-69aac4619213
+  cost {2}{U}
+  type Legendary Creature — Human Villain
+  pt 3/3
+  triggered whenever you draw your second card each turn: choose one {
+    mode: target creature gains flying
+    mode: tap target creature
+  }
+}

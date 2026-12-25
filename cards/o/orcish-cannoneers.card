@@ -1,0 +1,7 @@
+card "Orcish Cannoneers" {
+  oracle_id 9ebf3eeb-1a1b-4b88-a760-887c2188d287
+  cost {1}{R}{R}
+  type Creature — Orc Warrior
+  pt 1/3
+  activated {T}: deal 2 damage to any target and deal 3 damage to you
+}

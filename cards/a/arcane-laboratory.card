@@ -1,0 +1,6 @@
+card "Arcane Laboratory" {
+  oracle_id f5e3c26c-c28c-455f-a682-2597e4b92d10
+  cost {2}{U}
+  type Enchantment
+  each player can't cast more than one spell each turn
+}

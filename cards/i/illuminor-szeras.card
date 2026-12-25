@@ -1,0 +1,7 @@
+card "Illuminor Szeras" {
+  oracle_id 10f274f9-9044-447b-81c9-d4906ad9e6be
+  cost {2}{B}
+  type Legendary Artifact Creature — Necron
+  pt 3/3
+  label "Secrets of the Soul" activated {T}, sacrifice other creature: add {B} count equal mana value of the sacrificed creature
+}

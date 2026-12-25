@@ -1,0 +1,11 @@
+scenario "play the exiled cards with any mana" {
+  battlefield A: 5 "Swamp", "Mountain"
+  hand A: "Lidless Gaze"
+  library A: "Plains", "Plains"
+  library B: "Lightning Bolt", "Plains"
+  turn 1 A: cast "Lidless Gaze"
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end_combat
+  assert life B 17
+  assert exile A contains "Plains"
+}

@@ -1,0 +1,7 @@
+card "Cho-Arrim Bruiser" {
+  oracle_id 3db407ec-da4b-4b25-b613-e45c164ffe86
+  cost {5}{W}
+  type Creature — Ogre Rebel
+  pt 3/4
+  triggered whenever this attacks: you may tap up to 2 target creatures
+}

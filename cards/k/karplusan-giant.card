@@ -1,0 +1,7 @@
+card "Karplusan Giant" {
+  oracle_id f0fac3bc-a566-448e-a9a2-10927a49f182
+  cost {6}{R}
+  type Creature — Giant
+  pt 3/3
+  activated tap untapped snow land you control: this gets +1/+1
+}

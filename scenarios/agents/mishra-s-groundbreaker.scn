@@ -1,0 +1,8 @@
+scenario "Mishra's Groundbreaker animates a land indefinitely" {
+  battlefield A: "Mishra's Groundbreaker", "Forest"
+  turn 1 A: activate "Mishra's Groundbreaker" targeting "Forest"
+  run_to turn 3 precombat_main
+  assert power "Forest" 3
+  assert toughness "Forest" 3
+  assert graveyard A contains "Mishra's Groundbreaker"
+}

@@ -1,0 +1,9 @@
+card "Bast, Panther Goddess" {
+  oracle_id e3233686-7703-460c-80ee-8cd37b3014ff
+  cost {2}{G}{W}
+  type Legendary Creature — Cat God
+  pt 4/4
+  keywords reach, trample, indestructible
+  can't attack or block unless you control 3 creature
+  triggered whenever you attack: target attacking creature gets +1/+1 count where creature you control
+}

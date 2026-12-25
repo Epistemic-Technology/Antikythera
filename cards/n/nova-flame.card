@@ -1,0 +1,6 @@
+card "Nova Flame" {
+  oracle_id f4310dfd-52eb-4c1f-b1ad-bfbc9b50fe7b
+  cost {X}{2}{R}{R}
+  type Sorcery
+  spell: put X +1/+1 counters on target creature you control; target 1 bites each other creature
+}

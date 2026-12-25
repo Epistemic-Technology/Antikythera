@@ -1,0 +1,7 @@
+card "Horned Cheetah" {
+  oracle_id a552edbe-bd5d-4281-8d9f-d03f4b10815d
+  cost {2}{G}{W}
+  type Creature — Cat
+  pt 2/2
+  triggered whenever this deals damage: you gain that much life
+}

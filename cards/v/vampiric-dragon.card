@@ -1,0 +1,9 @@
+card "Vampiric Dragon" {
+  oracle_id e8941499-2b31-417b-b2d2-10a144826703
+  cost {6}{B}{R}
+  type Creature — Vampire Dragon
+  pt 5/5
+  keywords flying
+  triggered whenever creature dealt damage by this this turn dies: put 1 +1/+1 counters on this
+  activated {1}{R}: deal 1 damage to target creature
+}

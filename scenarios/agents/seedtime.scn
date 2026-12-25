@@ -1,0 +1,13 @@
+scenario "extra turn after an opponent casts a blue spell" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: 3 "Island"
+  hand A: "Seedtime"
+  hand B: "Opt"
+  turn 1 B: cast "Opt"
+  turn 1 postcombat_main A: cast "Seedtime"
+  run_to turn 2 precombat_main
+  assert turn 2
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}

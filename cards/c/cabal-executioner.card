@@ -1,0 +1,8 @@
+card "Cabal Executioner" {
+  oracle_id b7817579-df4d-41db-bb90-2aabac58f299
+  cost {2}{B}{B}
+  type Creature — Human Cleric
+  pt 2/2
+  triggered whenever this deals combat damage to a player: that player sacrifices 1 creature
+  morph {3}{B}{B}
+}

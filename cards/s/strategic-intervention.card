@@ -1,0 +1,6 @@
+card "Strategic Intervention" {
+  oracle_id b8d019fa-3893-453e-a46d-aa53fc3f2f0e
+  cost {1}{W}
+  type Enchantment
+  triggered whenever creature you control attacks alone: it gets +1/+1; tap up to 1 target creature defending player controls
+}

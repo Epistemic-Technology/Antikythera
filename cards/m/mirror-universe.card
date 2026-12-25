@@ -1,0 +1,6 @@
+card "Mirror Universe" {
+  oracle_id 8d231d2f-5274-4b55-8262-9eb95654d183
+  cost {6}
+  type Artifact
+  activated {T}, sacrifice this, during your upkeep: exchange life totals with target opponent
+}

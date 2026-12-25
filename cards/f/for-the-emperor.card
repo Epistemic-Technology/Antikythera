@@ -1,0 +1,6 @@
+card "For the Emperor!" {
+  oracle_id 61dd58e0-9879-4e13-b12d-e7401d4cc42e
+  cost {3}{W}
+  type Sorcery
+  spell: each creature you control gets +2/+2 and gains vigilance, lifelink
+}

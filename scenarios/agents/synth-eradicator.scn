@@ -1,0 +1,21 @@
+scenario "keeping the card playable instead of energy" {
+  battlefield A: "Synth Eradicator", "Mountain"
+  library A: "Lightning Bolt"
+  turn 1 A: attack "Synth Eradicator"
+  turn 1 A: decline "Synth Eradicator"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+scenario "taking energy and spending it" {
+  battlefield A: "Synth Eradicator"
+  energy A: 1
+  library A: "Lightning Bolt", 3 "Mountain"
+  turn 1 A: attack "Synth Eradicator"
+  turn 1 A: accept "Synth Eradicator"
+  turn 3 A: activate "Synth Eradicator" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert energy A 0
+  assert exile A contains "Lightning Bolt"
+}

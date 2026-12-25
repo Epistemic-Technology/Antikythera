@@ -1,0 +1,7 @@
+card "Dragonspeaker Shaman" {
+  oracle_id 6a29f36b-7911-4d84-a3ae-546b131d5159
+  cost {1}{R}{R}
+  type Creature — Human Barbarian Shaman
+  pt 2/2
+  spells Dragon you cast cost {2} less
+}

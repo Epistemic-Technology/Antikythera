@@ -1,0 +1,7 @@
+card "Reckless One" {
+  oracle_id 6c8a8a7a-ee4f-4005-b6a2-fc418e396748
+  cost {3}{R}
+  type Creature — Goblin Avatar
+  keywords haste
+  static this: cda pt count Goblin on battlefield
+}

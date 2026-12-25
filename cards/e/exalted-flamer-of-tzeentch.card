@@ -1,0 +1,8 @@
+card "Exalted Flamer of Tzeentch" {
+  oracle_id 6591a589-deb4-462f-a4f1-f6261f3433c3
+  cost {2}{U}{R}
+  type Creature — Demon
+  pt 2/4
+  label "Sorcerous Inspiration" triggered at beginning of your upkeep: return 1 instant or sorcery card from your graveyard to hand at random
+  label "Fire of Tzeentch" triggered whenever you cast an instant or sorcery spell: deal 1 damage to each opponent
+}

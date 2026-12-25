@@ -1,0 +1,8 @@
+card "Skyshooter" {
+  oracle_id 9c5a3407-e3e6-4f5f-9c24-6f24c19e1a2e
+  cost {1}{G}
+  type Creature — Centaur Archer
+  pt 1/2
+  keywords reach
+  activated {T}, sacrifice this: destroy target attacking or blocking creature with flying
+}

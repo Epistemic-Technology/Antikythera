@@ -1,0 +1,6 @@
+card "Puffer Extract" {
+  oracle_id 4f427de6-b551-4699-b78a-44ff668198d8
+  cost {5}
+  type Artifact
+  activated {X}, {T}: target creature you control gets +1/+1 X; delayed target 1: destroy it at beginning of the next end step
+}

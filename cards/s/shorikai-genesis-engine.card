@@ -1,0 +1,8 @@
+card "Shorikai, Genesis Engine" {
+  oracle_id e2962883-6daf-4a84-af73-917afc73092c
+  cost {2}{W}{U}
+  type Legendary Artifact — Vehicle
+  pt 8/8
+  activated {1}, {T}: draw 2 cards, then discard 1 card; create 1 "1/1 colorless Pilot creature with crews plus 2"
+  crew 8
+}

@@ -1,0 +1,7 @@
+card "Gangrenous Goliath" {
+  oracle_id 103c6037-18ff-44d8-84a1-fd6bdb3040c5
+  cost {3}{B}{B}
+  type Creature — Zombie Giant
+  pt 4/4
+  activated tap 3 untapped Cleric you control, from graveyard: return this to hand
+}

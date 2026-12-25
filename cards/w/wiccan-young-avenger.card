@@ -1,0 +1,7 @@
+card "Wiccan, Young Avenger" {
+  oracle_id a317d5f4-a998-4f72-b080-5345bc7cc668
+  cost {3}{R}
+  type Legendary Creature — Mutant Warlock Hero
+  pt 3/3
+  triggered whenever you cast a noncreature spell: impulse 1 next end step first
+}

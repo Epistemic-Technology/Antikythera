@@ -1,0 +1,7 @@
+card "Frost Giant" {
+  oracle_id 56ed6af3-8f85-4907-9364-eca71f21bb11
+  cost {3}{R}{R}{R}
+  type Creature — Giant
+  pt 4/4
+  rampage 2
+}

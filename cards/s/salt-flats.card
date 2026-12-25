@@ -1,0 +1,7 @@
+card "Salt Flats" {
+  oracle_id 7a951bd7-4f7d-44ea-9c2f-fe2f6b2f5289
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add {W} or {B}; deal 1 damage to you
+}

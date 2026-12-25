@@ -1,0 +1,7 @@
+card "Grave Upheaval" {
+  oracle_id e5b43523-809a-4baf-b76d-9f59b82846b6
+  cost {4}{B}{R}
+  type Sorcery
+  spell: put target creature card from a graveyard onto battlefield under your control; target 1 gains haste indefinitely
+  basic landcycling {2}
+}

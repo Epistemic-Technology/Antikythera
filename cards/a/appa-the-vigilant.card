@@ -1,0 +1,8 @@
+card "Appa, the Vigilant" {
+  oracle_id 72994a7a-7c0d-4f28-8cc0-28161d098d7f
+  cost {5}{W}{W}
+  type Legendary Creature — Bison Ally
+  pt 6/6
+  keywords flying, vigilance
+  triggered whenever this or Ally you control enters: each creature you control gets +1/+1 and gains flying, vigilance
+}

@@ -1,0 +1,7 @@
+card "Fire Nation Sentinels" {
+  oracle_id 4ba60296-5612-41ed-bf53-a061783ed3b9
+  cost {3}{B}{B}
+  type Creature — Human Soldier
+  pt 4/4
+  triggered whenever a nontoken creature an opponent controls dies: put 1 +1/+1 counters on each creature you control
+}

@@ -1,0 +1,8 @@
+scenario "magecraft makes a Fractal with X counters" {
+  battlefield A: "Deekah, Fractal Theorist", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Fractal"
+  assert power "Fractal" 1
+}

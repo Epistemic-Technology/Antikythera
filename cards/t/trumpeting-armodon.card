@@ -1,0 +1,7 @@
+card "Trumpeting Armodon" {
+  oracle_id 7fc3c2a5-2754-4237-8a37-cb3166c20c3c
+  cost {3}{G}
+  type Creature — Elephant
+  pt 3/3
+  activated {1}{G}: target creature blocks this if able
+}

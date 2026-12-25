@@ -1,0 +1,11 @@
+card "Legolas Greenleaf" {
+  oracle_id beacbb51-51fe-47f7-a612-02cd93fbffdd
+  cost {2}{G}
+  type Legendary Creature — Elf Archer
+  pt 2/2
+  short_name "Legolas"
+  keywords reach
+  can't be blocked by creature with power 2 or less
+  triggered whenever other legendary creature you control enters: put 1 +1/+1 counters on this
+  triggered whenever this deals combat damage to a player: draw 1 cards
+}

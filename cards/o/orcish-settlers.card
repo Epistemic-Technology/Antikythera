@@ -1,0 +1,7 @@
+card "Orcish Settlers" {
+  oracle_id 8b8d4ae0-0d18-4f06-a883-0edff494d06b
+  cost {1}{R}
+  type Creature — Orc
+  pt 1/1
+  activated {X}{X}{R}, {T}, sacrifice this: destroy X target lands
+}

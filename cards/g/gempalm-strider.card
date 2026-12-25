@@ -1,0 +1,8 @@
+card "Gempalm Strider" {
+  oracle_id 48792146-e20c-4d93-83af-f746069fc6f1
+  cost {1}{G}
+  type Creature — Elf
+  pt 2/2
+  cycling {2}{G}{G}
+  triggered when you cycle this: each Elf creature gets +2/+2
+}

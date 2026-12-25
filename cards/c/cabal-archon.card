@@ -1,0 +1,7 @@
+card "Cabal Archon" {
+  oracle_id 7d80f016-5a4a-4843-9aec-0fe64f7f7ae8
+  cost {2}{B}
+  type Creature — Human Cleric
+  pt 2/2
+  activated {B}, sacrifice Cleric: target player loses 2 life and you gains 2 life
+}

@@ -1,0 +1,6 @@
+card "Dingus Staff" {
+  oracle_id 7127fc35-600c-4397-8c01-5327d3c4944b
+  cost {4}
+  type Artifact
+  triggered whenever creature dies: deal 2 damage to controller of that creature
+}

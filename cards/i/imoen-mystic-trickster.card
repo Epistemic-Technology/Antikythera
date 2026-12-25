@@ -1,0 +1,9 @@
+card "Imoen, Mystic Trickster" {
+  oracle_id 280e05c5-7ab4-45bf-aa15-e594cec49ef3
+  cost {2}{U}
+  type Legendary Creature — Human Rogue Wizard
+  pt 2/3
+  ward {2}
+  triggered at beginning of your end step if you have initiative: draw 1 card; draw another card if completed dungeon
+  keywords choose a background
+}

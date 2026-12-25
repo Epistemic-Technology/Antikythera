@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 104 |
+| 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 126 |
+| 6. Card-language traps | 132 |
 | 7. Tools and performance | 62 |
 
 ## 1. Wrong in ordinary play
@@ -180,6 +180,11 @@ touch the most played cards come first.
   another effect lets you cast from exile or a graveyard (without an
   alternative cost of its own) could also be cast free; the engine offers
   the free cast only for cards in the hand.
+- **A "choose three, you may choose the same mode more than once" spell
+  isn't offered when one of its modes has no target.** Wretched Confluence
+  with no creature on the battlefield and no creature card in the graveyard
+  can't be cast, though its first mode three times needs only players (CR
+  700.2d). `scenarios/m5/legacy-faults-open.scn`.
 
 ### Mana and payment
 
@@ -455,6 +460,24 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
+- **"Target spell or permanent becomes <color>" does nothing to a spell.**
+  `Effect::BecomeColor` acts only through `on_battlefield`, so the spell
+  keeps its color (CR 105.3): Purelace on a Shock aimed at a creature with
+  protection from white doesn't stop it. Chaoslace and
+  Eight-and-a-Half-Tails fail too; Thoughtlace, Lifelace, Deathlace and
+  Moonlace share the form. `scenarios/m5/legacy-faults-open.scn`.
+- **A creature spell given a color loses it when it becomes a permanent.**
+  Blind Seer recolours a creature spell on the stack, but the permanent has
+  its printed colors; it should keep the chosen color for the effect's
+  duration (CR 400.7a and the card's ruling). Illusion // Reality shares the
+  form. `scenarios/m5/legacy-faults-open.scn`.
+- **An effect that moves an Aura ignores protection.**
+  `reattach_same_controller` and `attach` check `is_legal_attachment` but
+  not `protected_attachment`, so a black Aura is offered and attached to a
+  creature with protection from black, and then goes to the graveyard. It
+  should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
+  Graft; Simic Guildmage and Glamer Spinners use the same effect.
+  `scenarios/m5/legacy-faults-open.scn`.
 
 ### Copying
 
@@ -540,6 +563,23 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
+- **Banding gained from an effect can't form a band.** `DefFlags::BANDING`
+  is set from printed keywords only, so with no printed banding on the
+  battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
+  Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
+  the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **"Can block an additional creature" doesn't add up.**
+  `Combat::block_capacity` reads the keyword once, so two activations of
+  Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
+  509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
+  Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
+- **"If defending player controls" on an activated ability reads the
+  activating player's opponent.** `StaticCondition::DefenderControls` in
+  `GameState::condition_now` tests an opponent of the activating player, so
+  Arcum's Sleigh used on an opponent's turn is refused with its controller's
+  own snow land and allowed by the attacker's. The nonactive player is the
+  defending player whoever activates (CR 506.2). Kjeldoran Guard has the
+  same condition. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 
@@ -925,6 +965,11 @@ the feature they also need.
   cast.** Selective Snare's type should be chosen as the spell is cast; the
   card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
   and randomness](docs/coverage-backlog.md#choices-and-randomness).
+- **`you control 3 tapped Pirate or Vehicle` applies `tapped` to the Pirates
+  only.** The Indomitable gates, but three untapped Vehicles allow the cast.
+- **`unless they sacrifice another creature` on an Aura allows the enchanted
+  creature.** "Another" is read relative to the Aura: Unnatural Hunger
+  gates, but its enchanted creature can be the one sacrificed.
 
 ### Mana and payment
 
@@ -1128,6 +1173,15 @@ the feature they also need.
 - **`you own` in a trigger's filter is ignored by enters and other trigger
   kinds.** It is honoured for returned, dies and leaves triggers only. No card
   uses it elsewhere.
+- **`delayed target 1: when that creature dies this turn, return it to
+  battlefield ...` returns nothing.** Cryptek gates, but the creature stays
+  in the graveyard. `return triggering card` works and prints "that card",
+  not "it".
+- **`that player may ... if player other than you ...` reads "you" as that
+  player.** At the beginning of each player's end step, Ludevic,
+  Necro-Alchemist gates, but the draw is offered when that player, not the
+  ability's controller, is left out of the count (CR 109.5): on an
+  opponent's turn the offer is the wrong way round. The card is not in.
 
 ### Replacement and prevention
 
@@ -1160,6 +1214,9 @@ the feature they also need.
   creature's own counters are `count each spore counters on affected`
   (Thelon of Havenwood) or `... on them` ("on them"). The compiler doesn't
   refuse `on it` in a group static.
+- **`it is black Zombie in addition` after a card returned from those put
+  into a graveyard this way changes nothing.** Necromantic Selection uses
+  `that card is ...`, which works.
 
 ### Copying
 
@@ -1325,7 +1382,8 @@ the feature they also need.
   not exclude the chosen creature.** Goblin War Cry: `target opponent chooses
   creature they control; each other creature they 1 control can't block this
   turn` passes the gate, but the chosen creature cannot block either: `other`
-  is not relative to the chosen creature. Unchecked report; card not written.
+  is not relative to the chosen creature. The card uses `each unchosen
+  creature they control gain can't block`, as Eunuchs' Intrigues does.
 - **`bites twice itself` prints "deals twice that much damage to itself"
   wherever it is written, but means twice its power.** That is "twice that
   much" only right after the `bites itself` it replaces (Cut Propulsion);
@@ -1428,6 +1486,8 @@ the feature they also need.
 - **"that player" outside a trigger, with no earlier target naming a player,
   means nobody.** It falls back to the triggering player, which does not exist
   there, so the effect applies to no one. The form still gates.
+- **`you lose X life` in an ability with a count reads the source's own X.**
+  It gates and loses 0 life. Write `lose count where ... this life`.
 
 ### Keyword mechanics
 

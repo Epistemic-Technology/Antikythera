@@ -1,0 +1,9 @@
+card "Swooping Talon" {
+  oracle_id c292d5cc-b6f4-4bb5-bc74-ff67e0643293
+  cost {4}{W}{W}
+  type Creature — Bird Soldier
+  pt 2/6
+  keywords flying
+  activated {1}: this loses flying
+  provoke
+}

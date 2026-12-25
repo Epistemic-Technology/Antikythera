@@ -1,0 +1,7 @@
+card "The Sword of Kahless" {
+  oracle_id 3e301803-49ab-4fce-82ae-945a39c458b5
+  cost {4}
+  type Legendary Artifact — Equipment
+  static enchanted: +2/+2, has ability { triggered whenever this attacks: dig 5 take Klingon or Warrior creature card may onto battlefield rest bottom random }
+  equip {2}
+}

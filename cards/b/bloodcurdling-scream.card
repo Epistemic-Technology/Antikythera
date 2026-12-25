@@ -1,0 +1,6 @@
+card "Bloodcurdling Scream" {
+  oracle_id 3ee2060a-5152-4a53-8183-cbd642e4cc29
+  cost {X}{B}
+  type Sorcery
+  spell: target creature gets +1/+0 X
+}

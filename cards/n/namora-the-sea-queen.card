@@ -1,0 +1,8 @@
+card "Namora, the Sea Queen" {
+  oracle_id d0cd3edd-d908-47c5-bff1-2089c22ab41c
+  cost {2}{U}
+  type Legendary Creature — Mutant Merfolk Hero
+  pt 2/3
+  keywords flying
+  power-up {5}{U}: put 1 +1/+1 counters on this; create 2 "1/1 blue Merfolk creature"
+}

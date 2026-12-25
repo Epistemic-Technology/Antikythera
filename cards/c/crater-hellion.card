@@ -1,0 +1,8 @@
+card "Crater Hellion" {
+  oracle_id 2d37c437-0d5c-400d-88ce-10d173b28eda
+  cost {4}{R}{R}
+  type Creature — Hellion Beast
+  pt 6/6
+  echo {4}{R}{R}
+  triggered when this enters: deal 4 damage to each other creature
+}

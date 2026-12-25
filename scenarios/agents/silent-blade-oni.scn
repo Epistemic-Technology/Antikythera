@@ -1,0 +1,9 @@
+scenario "cast a spell from the damaged player's hand for free" {
+  battlefield A: "Silent-Blade Oni"
+  hand B: "Grizzly Bears"
+  turn 1 A: attack "Silent-Blade Oni"
+  run_to turn 1 end_combat
+  assert life B 14
+  assert hand B count 0
+  assert battlefield A contains "Grizzly Bears"
+}

@@ -1,0 +1,8 @@
+card "Cradle Guard" {
+  oracle_id 846c0867-6f0e-4e44-8f45-8f9720b62065
+  cost {1}{G}{G}
+  type Creature — Treefolk
+  pt 4/4
+  keywords trample
+  echo {1}{G}{G}
+}

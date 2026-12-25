@@ -1,0 +1,6 @@
+card "Aether Sting" {
+  oracle_id 61105cb5-d7a1-4021-a006-dd1b947dfa68
+  cost {3}{R}
+  type Enchantment
+  triggered whenever an opponent casts creature spell: deal 1 damage to that player
+}

@@ -1,0 +1,6 @@
+card "Mind Over Matter" {
+  oracle_id 656afde2-cdf3-4907-a0fc-7ac93f5d3e03
+  cost {2}{U}{U}{U}{U}
+  type Enchantment
+  activated discard 1 card: you may tap or untap target artifact, creature, or land
+}

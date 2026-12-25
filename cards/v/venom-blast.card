@@ -1,0 +1,6 @@
+card "Venom Blast" {
+  oracle_id c4b3dc5e-651f-4307-9d76-d728e5054a36
+  cost {2}{G}{G}
+  type Sorcery
+  spell: put 2 +1/+1 counters on target creature you control; target 1 bites up to 1 another target creature
+}

@@ -1,0 +1,8 @@
+card "Lothlórien Blade" {
+  oracle_id a2a39123-8b70-4678-8675-ba79f37a5db8
+  cost {3}
+  type Artifact — Equipment
+  triggered whenever equipped creature attacks: it bites target creature defending player controls
+  equip Elf {2}
+  equip {5}
+}

@@ -1,0 +1,8 @@
+card "Delraich" {
+  oracle_id 38f9e766-a2ad-437b-a38c-d6f3ffd261fb
+  cost {6}{B}
+  type Creature — Horror
+  pt 6/6
+  alternative cost sacrifice 3 black creature
+  keyword trample
+}

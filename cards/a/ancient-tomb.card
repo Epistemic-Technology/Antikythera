@@ -1,0 +1,5 @@
+card "Ancient Tomb" {
+  oracle_id 23467047-6dba-4498-b783-1ebc4f74b8c2
+  type Land
+  activated {T}: add {C}{C}; deal 2 damage to you
+}

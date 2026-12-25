@@ -1,0 +1,6 @@
+card "Aegis of the Meek" {
+  oracle_id 0cf78877-bf08-413c-8ecb-8c3265ac1c4a
+  cost {3}
+  type Artifact
+  activated {1}, {T}: target 1/1 creature gets +1/+2
+}

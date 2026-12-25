@@ -1,0 +1,8 @@
+card "Apex Altisaur" {
+  oracle_id fc467fe5-85ab-4c95-8d21-49096778b107
+  cost {7}{G}{G}
+  type Creature — Dinosaur
+  pt 10/10
+  triggered when this enters: this fights up to 1 target creature you don't control
+  label "Enrage" triggered whenever this is dealt damage: this fights up to 1 target creature you don't control
+}

@@ -1,0 +1,7 @@
+card "Magma Mine" {
+  oracle_id 8a2726a4-29b7-4836-bd0a-9c0d914ed915
+  cost {1}
+  type Artifact
+  activated {4}: put 1 pressure counters on this
+  activated {T}, sacrifice this: deal damage equal pressure counters on it to any target
+}

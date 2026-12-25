@@ -1,0 +1,7 @@
+card "Will Riker, Assuming Command" {
+  oracle_id a479b8b6-79de-4810-9165-992a6a10dc1d
+  cost {4}{W}
+  type Legendary Creature — Human Officer
+  pt 4/5
+  triggered when this enters: put 1 +1/+1 counters on another target creature you control
+}

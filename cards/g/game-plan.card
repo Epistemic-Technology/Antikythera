@@ -1,0 +1,7 @@
+card "Game Plan" {
+  oracle_id 02746b0e-3ef9-46c0-9517-6c52c2905d0b
+  cost {5}{U}
+  type Sorcery
+  assist
+  spell: each player shuffles hand and graveyard into library then each player draws 7 cards; exile this
+}

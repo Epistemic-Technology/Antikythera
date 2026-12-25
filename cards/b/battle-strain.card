@@ -1,0 +1,6 @@
+card "Battle Strain" {
+  oracle_id c4d49ecc-8650-4e91-9a39-a4a25213a5f7
+  cost {1}{R}
+  type Enchantment
+  triggered whenever creature blocks: deal 1 damage to controller of that creature
+}

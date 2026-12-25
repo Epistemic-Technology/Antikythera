@@ -1,0 +1,7 @@
+card "Dread Specter" {
+  oracle_id da21c21c-88d8-4a93-b2b4-6d7bb28959c9
+  cost {3}{B}
+  type Creature — Specter
+  pt 2/2
+  triggered whenever this blocks or becomes blocked by a nonblack creature: delayed that creature: destroy that creature at end of combat
+}

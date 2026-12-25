@@ -1,0 +1,9 @@
+card "Zndrsplt, Eye of Wisdom" {
+  oracle_id 502849a6-8e65-40f3-b348-a41c4f939768
+  cost {4}{U}
+  type Legendary Creature — Homunculus
+  pt 1/4
+  partner with "Okaun, Eye of Chaos"
+  triggered at beginning of your combat: flip coin until lose
+  triggered whenever a player wins a coin flip: draw 1 card
+}

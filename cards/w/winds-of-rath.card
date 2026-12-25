@@ -1,0 +1,6 @@
+card "Winds of Rath" {
+  oracle_id a6fd90dc-0ec3-4dce-a77a-4d04f5e254bf
+  cost {3}{W}{W}
+  type Sorcery
+  spell: destroy all creature without aura without regeneration
+}

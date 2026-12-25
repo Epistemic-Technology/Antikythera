@@ -1,0 +1,6 @@
+card "Cracked Earth Technique" {
+  oracle_id d5314006-afe0-4cdc-88f0-ff1f7d85fba9
+  cost {4}{G}
+  type Sorcery — Lesson
+  spell: earthbend 3 then earthbend 3; you gains 3 life
+}

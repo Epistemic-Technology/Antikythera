@@ -1,0 +1,7 @@
+card "Contagion" {
+  oracle_id 433e86ce-df04-4182-bb63-ad2607d67dbd
+  cost {3}{B}{B}
+  type Instant
+  alternative cost pay 1 life, exile black card from hand
+  spell: distribute 2 -2/-1 counters among 1 to 2 target creature
+}

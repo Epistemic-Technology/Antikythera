@@ -1,0 +1,11 @@
+card "Pirated Copy" {
+  oracle_id 09ea5508-78fd-4bbc-8395-38ec13202d9a
+  cost {4}{U}
+  type Creature — Shapeshifter Pirate
+  pt 0/0
+  enters as copy of creature
+  except {
+      subtypes Pirate
+      triggered whenever this or creature with same name deals combat damage to a player: you draw 1 card
+  }
+}

@@ -46,3 +46,17 @@ scenario "Tomik: not a creature without a counter" {
   run_to turn 2 postcombat_main
   assert has not "Hill Giant" flying
 }
+
+# With "creatures with power 2 or less can't attack you", one such creature
+# attacks the planeswalker and any other chosen has no target: it stays home.
+scenario "Tomik and Reverence: a second small attacker has nothing left to attack" {
+  battlefield A: "Tomik, Orzhov Lawmage", "Reverence", "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Fugitive Wizard"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  illegal turn 2 B: attack "Fugitive Wizard" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life A 20
+  assert untapped "Fugitive Wizard"
+}

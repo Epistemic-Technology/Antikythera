@@ -1,0 +1,6 @@
+card "Sword of the Chosen" {
+  oracle_id 3c756eda-4fc1-4766-99be-32d8c9f35262
+  cost {2}
+  type Legendary Artifact
+  activated {T}: target legendary creature gets +2/+2
+}

@@ -1,0 +1,8 @@
+card "Gustcloak Skirmisher" {
+  oracle_id 5c9f4fde-b96f-41bf-b214-f83511df1f8e
+  cost {3}{W}
+  type Creature — Bird Soldier
+  pt 2/3
+  keywords flying
+  triggered whenever this becomes blocked: you may untap this and remove this from combat
+}

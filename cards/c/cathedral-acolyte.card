@@ -1,0 +1,8 @@
+card "Cathedral Acolyte" {
+  oracle_id 85fa4ed3-14e3-4eb0-b31b-62e2088321d0
+  cost {1}{G}
+  type Creature — Human Cleric
+  pt 1/2
+  static each creature with counter you control: has ward {1}
+  activated {T}: put 1 +1/+1 counters on target creature that entered this turn
+}

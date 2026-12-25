@@ -1,0 +1,8 @@
+card "Avizoa" {
+  oracle_id 91520db8-2d50-4c17-9f0e-2f92f63285f7
+  cost {3}{U}
+  type Creature — Jellyfish
+  pt 2/2
+  keywords flying
+  activated {0}, once each turn: this gets +2/+2; you skip next untap step
+}

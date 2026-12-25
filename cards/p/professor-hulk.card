@@ -1,0 +1,8 @@
+card "Professor Hulk" {
+  oracle_id b8a627a1-d6d7-45d1-aeea-ff7b834cbb29
+  cost {4}{U}{U}
+  type Legendary Creature — Gamma Scientist Hero
+  pt 6/6
+  keywords trample
+  triggered whenever this deals combat damage to a player: draw that much cards
+}

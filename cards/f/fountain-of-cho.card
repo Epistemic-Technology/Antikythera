@@ -1,0 +1,7 @@
+card "Fountain of Cho" {
+  oracle_id 0799df10-b489-4f79-bf98-7a0c500b46a1
+  type Land
+  enters tapped
+  activated {T}: put 1 storage counters on this
+  activated {T}, remove any number storage counters from this: add {W} count each storage counters removed this way
+}

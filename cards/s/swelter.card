@@ -1,0 +1,6 @@
+card "Swelter" {
+  oracle_id e1169108-1bc8-42ca-a056-a9358fba10cb
+  cost {3}{R}
+  type Sorcery
+  spell: deal 2 damage to 2 target creature
+}

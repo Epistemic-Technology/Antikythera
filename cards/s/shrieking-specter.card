@@ -1,0 +1,8 @@
+card "Shrieking Specter" {
+  oracle_id f6adfb5f-a21c-4e86-bd16-a9c1e355af34
+  cost {5}{B}
+  type Creature — Specter
+  pt 2/2
+  keywords flying
+  triggered whenever this attacks: defending player discards 1 card
+}

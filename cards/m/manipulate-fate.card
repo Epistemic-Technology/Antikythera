@@ -1,0 +1,9 @@
+card "Manipulate Fate" {
+  oracle_id 541f13aa-a1ed-453a-b719-82daef1be607
+  cost {1}{U}
+  type Sorcery
+  spell {
+    search 3 cards to exile
+    draw 1 cards
+  }
+}

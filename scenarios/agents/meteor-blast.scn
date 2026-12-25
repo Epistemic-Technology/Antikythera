@@ -1,0 +1,9 @@
+scenario "four damage to each of two targets" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Meteor Blast"
+  turn 1 A: cast "Meteor Blast" x 2 targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Hill Giant"
+}

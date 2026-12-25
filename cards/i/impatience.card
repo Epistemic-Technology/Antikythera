@@ -1,0 +1,6 @@
+card "Impatience" {
+  oracle_id 97c8f5e1-9fc1-4a62-a757-1c0454754cd3
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of each player's end step if for that player didn't cast spell this turn: this deals 2 damage to that player
+}

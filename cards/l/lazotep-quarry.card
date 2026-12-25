@@ -1,0 +1,13 @@
+card "Lazotep Quarry" {
+  oracle_id 0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169
+  type Land — Desert
+  mana {C}
+  activated {T}, sacrifice creature: add any
+  activated {X}{2}, {T}, sacrifice Desert, sorcery: exile target creature card with mana value X from your graveyard; create token copy of target 1 with exceptions
+  except {
+    exactly
+    pt 4/4
+    colors black
+    subtypes Zombie
+  }
+}

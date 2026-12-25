@@ -1,0 +1,9 @@
+card "Pit Spawn" {
+  oracle_id f536acf3-ff8e-48da-8509-00e7ce4a1678
+  cost {4}{B}{B}{B}
+  type Creature — Demon
+  pt 6/4
+  keywords first strike
+  triggered at beginning of your upkeep: sacrifice this unless you pay {B}{B}
+  triggered whenever this deals damage to creature: exile that creature
+}

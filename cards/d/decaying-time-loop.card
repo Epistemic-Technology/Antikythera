@@ -1,0 +1,7 @@
+card "Decaying Time Loop" {
+  oracle_id 13e94530-defb-4c9b-9ec7-bb7789ec2630
+  cost {3}{R}
+  type Instant
+  spell: discard all cards in hand then draw count that many discarded this way cards
+  retrace
+}

@@ -1,0 +1,21 @@
+scenario "NCR returns a small creature with a finality counter" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Battle of Hoover Dam"
+  turn 1 A: cast "Battle of Hoover Dam"
+  turn 1 A: choose "1"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" finality 1
+}
+scenario "Legion grows a creature when another dies" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Battle of Hoover Dam", "Shock"
+  turn 1 A: cast "Battle of Hoover Dam"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 2
+}

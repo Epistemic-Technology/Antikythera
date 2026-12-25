@@ -1,0 +1,7 @@
+card "Abundant Countryside" {
+  oracle_id e3eb6f90-ccfc-41e7-bff6-0b378226bc7e
+  type Land
+  mana {C}
+  mana any only to cast creature spell
+  activated {6}, {T}: create 1 "1/1 colorless Shapeshifter creature with changeling"
+}

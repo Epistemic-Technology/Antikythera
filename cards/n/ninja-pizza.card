@@ -1,0 +1,7 @@
+card "Ninja Pizza" {
+  oracle_id 58c615f3-8c3b-47bf-8032-809fc4232ccb
+  cost {2}{G}
+  type Enchantment
+  static Food you control: has ability { mana any, sacrifice this }
+  triggered at beginning of your second main: create 1 "Food"
+}

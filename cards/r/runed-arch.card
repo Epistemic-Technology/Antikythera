@@ -1,0 +1,7 @@
+card "Runed Arch" {
+  oracle_id 32717625-46c6-45c5-ad0a-fb6a91f9878c
+  cost {3}
+  type Artifact
+  enters tapped
+  activated {X}, {T}, sacrifice this: X target creatures with power 2 or less can't be blocked
+}

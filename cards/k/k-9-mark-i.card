@@ -1,0 +1,10 @@
+card "K-9, Mark I" {
+  oracle_id 413bc18b-1579-41b5-a778-3a29def52bb0
+  cost {U}
+  type Legendary Artifact Creature — Robot Dog
+  pt 1/1
+  short_name "K-9"
+  label "Negative" static as long as this is untapped, other legendary creature you control: has ward {1}
+  label "Affirmative" activated {1}{U}, {T}: target legendary creature can't be blocked this turn
+  keywords doctor's companion
+}

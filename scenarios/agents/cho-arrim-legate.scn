@@ -1,0 +1,16 @@
+scenario "free with their Swamp and your Plains" {
+  battlefield A: "Plains"
+  battlefield B: "Swamp"
+  hand A: "Cho-Arrim Legate"
+  turn 1 A: cast "Cho-Arrim Legate" any_cost
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cho-Arrim Legate"
+  assert untapped "Plains"
+}
+scenario "not free without their Swamp" {
+  battlefield A: "Plains"
+  battlefield B: "Forest"
+  hand A: "Cho-Arrim Legate"
+  illegal turn 1 A: cast "Cho-Arrim Legate" any_cost
+  run_to turn 1 begin_combat
+}

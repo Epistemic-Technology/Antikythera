@@ -1,0 +1,10 @@
+card "Starship Enterprise" {
+  oracle_id 9b627fa4-af4c-482b-b1cf-2ad15938602c
+  cost {5}
+  type Legendary Artifact — Spacecraft
+  pt 4/6
+  label "Landfall" triggered whenever land you control enters: put 4 charge counters on this
+  station
+  station 16: flying
+  triggered whenever this deals combat damage to a player: draw that much cards
+}

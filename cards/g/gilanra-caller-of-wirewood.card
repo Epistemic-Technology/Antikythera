@@ -1,0 +1,8 @@
+card "Gilanra, Caller of Wirewood" {
+  oracle_id 4bda947d-493f-47a0-b0d2-516a6ef6b2c0
+  cost {2}{G}
+  type Legendary Creature — Elf Druid
+  pt 1/2
+  activated {T}: add {G} spent on with mana value 6 or greater spell: draw 1 card
+  keywords partner
+}

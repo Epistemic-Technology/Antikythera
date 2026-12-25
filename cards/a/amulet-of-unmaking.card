@@ -1,0 +1,6 @@
+card "Amulet of Unmaking" {
+  oracle_id 945d5351-ce7d-488c-bc63-269ad82b74cb
+  cost {5}
+  type Artifact
+  activated {5}, {T}, exile this, sorcery: exile target artifact, creature, or land
+}

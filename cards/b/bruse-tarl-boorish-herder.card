@@ -1,0 +1,8 @@
+card "Bruse Tarl, Boorish Herder" {
+  oracle_id e39a1f6b-6b13-4a8b-ac0c-63ede4636812
+  cost {2}{R}{W}
+  type Legendary Creature — Human Ally
+  pt 3/3
+  triggered whenever this enters or attacks: target creature you control gains double strike, lifelink
+  keywords partner
+}

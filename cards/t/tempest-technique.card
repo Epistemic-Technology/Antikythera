@@ -1,0 +1,8 @@
+card "Tempest Technique" {
+  oracle_id e86bd848-d712-47c5-a82b-8fd5ce1de76a
+  cost {3}{W}
+  type Enchantment — Aura
+  storm
+  enchant creature you control
+  static enchanted: +1/+1 count each enchantment you control
+}

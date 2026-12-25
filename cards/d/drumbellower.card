@@ -1,0 +1,8 @@
+card "Drumbellower" {
+  oracle_id 03dee43b-6377-4f7b-956b-a384160322e4
+  cost {2}{W}
+  type Creature — Spirit
+  pt 2/1
+  keywords flying
+  static creature you control: has untaps during each other player's untap step
+}

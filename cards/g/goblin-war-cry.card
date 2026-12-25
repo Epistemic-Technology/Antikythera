@@ -1,0 +1,6 @@
+card "Goblin War Cry" {
+  oracle_id a6c8c660-2b06-4395-8c86-dd540760d9ae
+  cost {2}{R}
+  type Sorcery
+  spell: target opponent chooses creature they control; each unchosen creature they control gain can't block
+}

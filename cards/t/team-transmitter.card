@@ -1,0 +1,7 @@
+card "Team Transmitter" {
+  oracle_id 23714aed-0b26-4e21-b290-36c21815471c
+  cost {3}
+  type Artifact
+  triggered whenever Hero you control enters: you gains 1 life
+  mana any
+}

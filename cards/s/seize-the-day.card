@@ -1,0 +1,7 @@
+card "Seize the Day" {
+  oracle_id 2a6abd59-e448-46f1-9af8-bb9040645971
+  cost {3}{R}
+  type Sorcery
+  spell: untap target creature; after this main phase, additional combat phase then main phase
+  flashback {2}{R}
+}

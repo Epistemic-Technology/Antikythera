@@ -1,0 +1,7 @@
+card "Feedback" {
+  oracle_id 2ff92886-5c17-47a4-a02b-a97432d9203e
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant enchantment
+  triggered at beginning of enchanted controller's upkeep: deal 1 damage to that player
+}

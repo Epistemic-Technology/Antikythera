@@ -1,0 +1,8 @@
+card "Electric Eel" {
+  oracle_id ad8213db-074d-475c-b94a-9f1e81c8f4fd
+  cost {U}
+  type Creature — Fish
+  pt 1/1
+  triggered when this enters: deal 1 damage to you
+  activated {R}{R}: this gets +2/+0 and deal 1 damage to you
+}

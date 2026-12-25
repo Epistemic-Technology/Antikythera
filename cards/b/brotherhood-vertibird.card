@@ -1,0 +1,9 @@
+card "Brotherhood Vertibird" {
+  oracle_id 3b000071-3768-44cf-8957-180d0e94c988
+  cost {3}
+  type Artifact — Vehicle
+  pt */4
+  keywords flying
+  static this: cda power count artifact you control
+  crew 2
+}

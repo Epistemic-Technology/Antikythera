@@ -1,0 +1,10 @@
+card "Island Fish Jasconius" {
+  oracle_id bb217f12-532f-4833-a27a-99e290aa47d0
+  cost {4}{U}{U}{U}
+  type Creature — Fish
+  pt 6/8
+  keywords doesn't untap
+  triggered at beginning of your upkeep: you may pay {U}{U}{U}; if you do, untap this
+  can't attack unless defending player controls Island
+  triggered when you control no Island: sacrifice this
+}

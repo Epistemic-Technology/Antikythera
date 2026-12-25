@@ -1,0 +1,9 @@
+card "Fylamarid" {
+  oracle_id c5829bff-9687-42b2-8bba-1f036e592cdd
+  cost {1}{U}{U}
+  type Creature — Squid Beast
+  pt 1/3
+  keywords flying
+  can't be blocked by blue creature
+  activated {U}: target creature becomes blue
+}

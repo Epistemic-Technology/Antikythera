@@ -1,0 +1,8 @@
+scenario "taps X artifacts to drain X" {
+  battlefield A: "Necron Overlord", "Swamp", "Swamp", 2 "Ornithopter"
+  turn 1 A: activate "Necron Overlord" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert tapped all "Ornithopter"
+  assert tapped "Necron Overlord"
+}

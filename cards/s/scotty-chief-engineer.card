@@ -1,0 +1,7 @@
+card "Scotty, Chief Engineer" {
+  oracle_id 3bd553db-2c7d-42cd-8ded-ab2c955b8f4e
+  cost {3}{U}
+  type Legendary Creature — Human Artificer
+  pt 3/4
+  activated tap untapped artifact you control: target creature can't be blocked
+}

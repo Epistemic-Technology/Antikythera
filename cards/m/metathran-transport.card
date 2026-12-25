@@ -1,0 +1,9 @@
+card "Metathran Transport" {
+  oracle_id 6ab1bd6f-866b-4665-bd8b-627aafafb94d
+  cost {1}{U}{U}
+  type Creature — Metathran
+  pt 1/3
+  keywords flying
+  can't be blocked by blue creature
+  activated {U}: target creature becomes blue
+}

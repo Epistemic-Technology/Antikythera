@@ -1,0 +1,6 @@
+card "Mogg Cannon" {
+  oracle_id 710a51e1-a305-49b5-a429-0ff1a10244fa
+  cost {2}
+  type Artifact
+  activated {T}: target creature you control gets +1/+0 and gains flying; delayed target 1: destroy that creature at beginning of the next end step
+}

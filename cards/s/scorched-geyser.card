@@ -1,0 +1,5 @@
+card "Scorched Geyser" {
+  oracle_id f808b510-907a-4c3c-aea1-efb825c8e13e
+  type Land — Island Mountain
+  enters tapped unless you control 2 basic land
+}

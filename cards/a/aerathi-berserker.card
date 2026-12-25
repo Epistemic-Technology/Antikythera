@@ -1,0 +1,7 @@
+card "Aerathi Berserker" {
+  oracle_id 5cb495a2-c683-4066-b6ee-d0b7d8843cb9
+  cost {2}{R}{R}{R}
+  type Creature — Human Berserker
+  pt 2/4
+  rampage 3
+}

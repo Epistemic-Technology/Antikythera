@@ -1,0 +1,7 @@
+card "Cantivore" {
+  oracle_id 2ed5083e-1c58-48c0-8413-390971021d94
+  cost {1}{W}{W}
+  type Creature — Lhurgoyf
+  keywords vigilance
+  static this: cda pt all graveyards enchantment
+}

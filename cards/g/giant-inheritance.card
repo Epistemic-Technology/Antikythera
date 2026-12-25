@@ -1,0 +1,8 @@
+card "Giant Inheritance" {
+  oracle_id 6be21185-f85c-49e8-988a-a76b6613fdaa
+  cost {4}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +5/+5, has ability { triggered whenever this attacks: create 1 "Monster Role" attached to up to 1 target attacking creature }
+  triggered when this dies: return this to hand
+}

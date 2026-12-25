@@ -1,0 +1,9 @@
+card "Laquatus's Champion" {
+  oracle_id 693ddb18-00d2-4784-90a0-701a64195034
+  cost {4}{B}{B}
+  type Creature — Nightmare Horror
+  pt 6/3
+  triggered when this enters: target player loses 6 life
+  triggered when this leaves the battlefield: that player gains 6 life
+  activated {B}: regenerate this
+}

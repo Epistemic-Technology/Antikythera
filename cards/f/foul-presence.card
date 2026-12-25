@@ -1,0 +1,7 @@
+card "Foul Presence" {
+  oracle_id 16f3a09f-e29b-4fb5-95ed-d76ad550c2ad
+  cost {2}{B}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: -1/-1, has ability { activated {T}: target creature gets -1/-1 }
+}

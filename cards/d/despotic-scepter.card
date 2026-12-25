@@ -1,0 +1,6 @@
+card "Despotic Scepter" {
+  oracle_id 34a85d7f-d4ea-4a0f-aa4c-bf0b0f4987bf
+  cost {1}
+  type Artifact
+  activated {T}: destroy target permanent you own without regeneration
+}

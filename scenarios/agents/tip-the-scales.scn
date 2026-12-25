@@ -1,0 +1,10 @@
+scenario "Tip the Scales shrinks by the sacrificed creature's toughness" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Typhoid Rats", "Serra Angel"
+  hand A: "Tip the Scales"
+  turn 1 A: cast "Tip the Scales"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Typhoid Rats"
+  assert pt "Serra Angel" 2 2
+}

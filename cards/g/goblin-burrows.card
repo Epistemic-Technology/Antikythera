@@ -1,0 +1,6 @@
+card "Goblin Burrows" {
+  oracle_id ad65bb8e-57de-49f3-ba7c-be62cf3fe3df
+  type Land
+  mana {C}
+  activated {1}{R}, {T}: target Goblin creature gets +2/+0
+}

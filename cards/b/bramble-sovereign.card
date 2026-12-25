@@ -1,0 +1,7 @@
+card "Bramble Sovereign" {
+  oracle_id 5e26a688-67d7-48a5-8862-653851bf3784
+  cost {2}{G}{G}
+  type Creature — Dryad
+  pt 4/4
+  triggered whenever another nontoken creature enters: you may pay {1}{G}; if you do, controller of that creature creates a token copy of that creature
+}

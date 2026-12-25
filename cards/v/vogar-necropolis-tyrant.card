@@ -1,0 +1,9 @@
+card "Vogar, Necropolis Tyrant" {
+  oracle_id 1d704c2f-cd24-4a04-a51a-da7984dcd358
+  cost {3}{B}{B}
+  type Legendary Creature — Zombie Giant
+  pt 4/4
+  keywords menace
+  triggered whenever another creature dies during your turn: put 1 +1/+1 counter on this
+  triggered when this dies: draw count each +1/+1 counters on it cards
+}

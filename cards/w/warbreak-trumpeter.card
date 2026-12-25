@@ -1,0 +1,8 @@
+card "Warbreak Trumpeter" {
+  oracle_id 40e5c7fe-4d7a-41c0-8b90-ea0b46a01c9d
+  cost {R}
+  type Creature — Goblin
+  pt 1/1
+  morph {X}{X}{R}
+  triggered when this is turned face up: create X "1/1 red Goblin creature"
+}

@@ -1,0 +1,6 @@
+card "Animate Land" {
+  oracle_id b2bd58ea-b2c6-47f1-b082-7969f093bbc6
+  cost {G}
+  type Instant
+  spell: until end of turn, target land becomes 3/3 creature
+}

@@ -1,0 +1,6 @@
+card "Cinder Marsh" {
+  oracle_id 6f8cc374-e76c-4bfa-bf20-28dea0bfefbe
+  type Land
+  mana {C}
+  activated {T}: add {B} or {R}; this land doesn't untap next untap step
+}

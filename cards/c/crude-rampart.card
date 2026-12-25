@@ -1,0 +1,8 @@
+card "Crude Rampart" {
+  oracle_id c9823e5f-d0f8-4d28-8b3b-55f94ea9d76f
+  cost {3}{W}
+  type Creature — Wall
+  pt 4/5
+  keywords defender
+  morph {4}{W}
+}

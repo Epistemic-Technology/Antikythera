@@ -1,0 +1,7 @@
+card "Intelligence Bobblehead" {
+  oracle_id 16e6bd4b-fbf1-4bbe-9271-a74f59320e0d
+  cost {3}
+  type Artifact — Bobblehead
+  mana any
+  activated {5}, {T}: draw count where Bobblehead you control cards
+}

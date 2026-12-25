@@ -1,0 +1,7 @@
+card "Symbiotic Deployment" {
+  oracle_id a6872d7a-b647-4baf-bd1e-06707ccbb71a
+  cost {2}{G}
+  type Enchantment
+  skip your draw step
+  activated {1}, tap 2 untapped creature you control: draw 1 cards
+}

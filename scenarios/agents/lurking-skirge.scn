@@ -1,0 +1,9 @@
+scenario "becomes a creature when an opposing creature dies" {
+  battlefield A: "Lurking Skirge", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert power "Lurking Skirge" 3
+  assert has "Lurking Skirge" flying
+}

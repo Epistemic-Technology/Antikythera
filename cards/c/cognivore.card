@@ -1,0 +1,7 @@
+card "Cognivore" {
+  oracle_id 8b4aae48-be01-4b42-8d32-45071650da03
+  cost {6}{U}{U}
+  type Creature — Lhurgoyf
+  keywords flying
+  static this: cda pt all graveyards instant
+}

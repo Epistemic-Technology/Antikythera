@@ -1,0 +1,8 @@
+card "Aboshan, Cephalid Emperor" {
+  oracle_id d4d44264-b276-4bd7-8fbe-6af292b08773
+  cost {4}{U}{U}
+  type Legendary Creature — Octopus Noble
+  pt 3/3
+  activated tap untapped Octopus you control: tap target permanent
+  activated {U}{U}{U}: tap each creature without flying
+}

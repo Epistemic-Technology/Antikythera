@@ -1,0 +1,7 @@
+card "Pelia, Immortal Innovator" {
+  oracle_id 4c0be0d0-766b-4c50-b1ca-cce527196666
+  cost {3}{U}
+  type Legendary Creature — Lanthanite Artificer
+  pt 3/3
+  triggered when this enters: return target creature an opponent controls to hand
+}

@@ -1,0 +1,7 @@
+card "Supreme Inquisitor" {
+  oracle_id 4460962e-c9cd-4cfd-b227-4278ee636206
+  cost {3}{U}{U}
+  type Creature — Human Wizard
+  pt 1/3
+  activated tap 5 untapped Wizard you control: search library of target player, up to 5 card to exile then
+}

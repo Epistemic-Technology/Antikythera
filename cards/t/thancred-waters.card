@@ -1,0 +1,9 @@
+card "Thancred Waters" {
+  oracle_id dc36f81e-d1b0-44a4-bf82-4cd276bc0812
+  cost {4}{W}
+  type Legendary Creature — Human Warrior
+  pt 3/5
+  keywords flash
+  label "Royal Guard" triggered when this enters: another target legendary permanent you control gains indestructible for as long as you control this
+  triggered whenever you cast a noncreature spell: this gains indestructible
+}

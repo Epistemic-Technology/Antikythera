@@ -1,0 +1,7 @@
+card "Breath of Darigaaz" {
+  oracle_id 1954994f-17bf-4ea5-af72-60f9bfcb6569
+  cost {1}{R}
+  type Sorcery
+  kicker {2}
+  spell: deal 1 damage to each creature without flying and each player; if kicked, deal 4 damage to each creature without flying and each player instead
+}

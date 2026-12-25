@@ -1,0 +1,8 @@
+card "Warrior Angel" {
+  oracle_id 97140551-341a-40a1-93fe-0fcaa0c3be33
+  cost {4}{W}{W}
+  type Creature — Angel Warrior
+  pt 3/4
+  keywords flying
+  triggered whenever this deals damage: you gain that much life
+}

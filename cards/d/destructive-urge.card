@@ -1,0 +1,7 @@
+card "Destructive Urge" {
+  oracle_id 5ab62b09-1135-4d22-866b-3a0d64228bf9
+  cost {1}{R}{R}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature deals combat damage to a player: that player sacrifices 1 land
+}

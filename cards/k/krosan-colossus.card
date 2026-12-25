@@ -1,0 +1,7 @@
+card "Krosan Colossus" {
+  oracle_id 703ab192-7e0a-4f02-8381-568ad2d999ca
+  cost {6}{G}{G}{G}
+  type Creature — Beast
+  pt 9/9
+  morph {6}{G}{G}
+}

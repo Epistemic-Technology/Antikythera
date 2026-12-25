@@ -1,0 +1,6 @@
+card "Serenity" {
+  oracle_id f4f751c0-02dc-45a2-a4b0-980592509944
+  cost {1}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: destroy all andlist artifact or enchantment without regeneration
+}

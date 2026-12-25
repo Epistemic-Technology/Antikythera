@@ -1,0 +1,7 @@
+card "Opportunist" {
+  oracle_id 5b5524f7-3c68-4c7b-be1b-745ffcad8006
+  cost {2}{R}
+  type Creature — Human Soldier
+  pt 2/2
+  activated {T}: deal 1 damage to target creature that was dealt damage this turn
+}

@@ -1,0 +1,8 @@
+card "False Floor" {
+  oracle_id f6828a87-eebe-48dd-873e-251624107e38
+  cost {4}
+  type Artifact
+  enters tapped
+  replace creature enter: tapped
+  activated {2}, {T}, exile this, sorcery: exile each untapped creature
+}

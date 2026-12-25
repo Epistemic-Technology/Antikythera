@@ -1,0 +1,9 @@
+card "Gallantry" {
+  oracle_id e8cd7d7c-71b7-4924-bf9c-5e6fd91447f0
+  cost {1}{W}
+  type Instant
+  spell {
+    target blocking creature gets +4/+4
+    draw 1 cards
+  }
+}

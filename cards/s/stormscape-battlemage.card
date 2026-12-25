@@ -1,0 +1,9 @@
+card "Stormscape Battlemage" {
+  oracle_id 38ee748d-adcd-41df-9b23-d2a34829784c
+  cost {2}{U}
+  type Creature — Metathran Wizard
+  pt 2/2
+  kicker {W} and {2}{B}
+  triggered when this enters if kicked first: you gain 3 life
+  triggered when this enters if kicked second: destroy target nonblack creature without regeneration that
+}

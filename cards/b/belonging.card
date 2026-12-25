@@ -1,0 +1,8 @@
+card "Belonging" {
+  oracle_id 0ec88e35-191b-411b-9eb0-2dfef7ae4174
+  cost {5}{W}
+  type Creature — Elemental Incarnation
+  pt 6/6
+  triggered when this enters: create 3 "1/1 colorless Shapeshifter creature with changeling"
+  encore {6}{W}{W}
+}

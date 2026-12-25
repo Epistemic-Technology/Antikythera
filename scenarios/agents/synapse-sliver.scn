@@ -1,0 +1,7 @@
+scenario "sliver connecting draws" {
+  battlefield A: "Synapse Sliver"
+  turn 1 A: attack "Synapse Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}

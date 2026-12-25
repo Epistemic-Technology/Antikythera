@@ -1,0 +1,7 @@
+card "One with Nature" {
+  oracle_id e48d3de9-a5e0-4a69-8377-9e3ad5fc5b77
+  cost {G}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature deals combat damage to a player: you may search basic land card to battlefield tapped that card
+}

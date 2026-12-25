@@ -1,0 +1,8 @@
+card "Roon of the Hidden Realm" {
+  oracle_id fd336830-4a11-42b8-9fc7-d7526f569124
+  cost {2}{G}{W}{U}
+  type Legendary Creature — Rhino Soldier
+  pt 4/4
+  keywords vigilance, trample
+  activated {2}, {T}: exile another target creature; delayed target 1: return that card to battlefield at beginning of the next end step
+}

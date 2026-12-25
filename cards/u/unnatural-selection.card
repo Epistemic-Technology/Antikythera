@@ -1,0 +1,6 @@
+card "Unnatural Selection" {
+  oracle_id 0be10525-09dc-4970-b495-2db7d4d3c3e7
+  cost {1}{U}
+  type Enchantment
+  activated {1}: choose creature type except Wall; target creature becomes that type
+}

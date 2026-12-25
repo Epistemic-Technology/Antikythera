@@ -1,0 +1,6 @@
+scenario "Wulfgar's melee triggers twice" {
+  battlefield A: "Wulfgar of Icewind Dale"
+  turn 1 declare_attackers A: attack "Wulfgar of Icewind Dale"
+  run_to turn 1 declare_blockers
+  assert pt "Wulfgar of Icewind Dale" 6 6
+}

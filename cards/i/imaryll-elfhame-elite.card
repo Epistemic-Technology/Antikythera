@@ -1,0 +1,8 @@
+card "Imaryll, Elfhame Elite" {
+  oracle_id ef6eb92f-93e6-40e4-a7a6-8e826bb6a5e0
+  cost {2}{G}{G}
+  type Legendary Creature — Elf Warrior
+  pt 3/3
+  triggered whenever this attacks: this gets +1/+1 count where other Elf you control
+  keyword may assign combat damage as though it weren't blocked
+}

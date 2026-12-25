@@ -1,0 +1,8 @@
+card "Schema Thief" {
+  oracle_id 9495b2b4-21bf-488b-a64e-74592bb277d9
+  cost {3}{U}
+  type Creature — Vedalken Rogue Artificer
+  pt 3/3
+  keywords flying
+  triggered whenever this deals combat damage to a player: create token copy of target artifact that player controls
+}

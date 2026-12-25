@@ -1,0 +1,12 @@
+scenario "ward gives protection from the chosen color and returns" {
+  battlefield A: "Grizzly Bears", "Plains", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Flickering Ward"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Flickering Ward" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  illegal turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Flickering Ward"
+  run_to turn 1 end
+  assert hand A contains "Flickering Ward"
+}

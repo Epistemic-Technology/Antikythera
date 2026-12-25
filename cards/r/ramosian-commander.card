@@ -1,0 +1,7 @@
+card "Ramosian Commander" {
+  oracle_id 05baf38c-677a-42e3-bb8c-a52a0a478984
+  cost {2}{W}{W}
+  type Creature — Human Rebel
+  pt 2/4
+  activated {6}, {T}: search Rebel permanent card with mana value 5 or less to battlefield
+}

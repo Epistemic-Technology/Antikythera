@@ -1,0 +1,8 @@
+scenario "bramble sovereign gives the entering creature's controller a copy" {
+  battlefield A: "Bramble Sovereign", "Forest", "Forest", "Forest", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Bramble Sovereign"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}

@@ -1,0 +1,7 @@
+card "Sacrifice" {
+  oracle_id 068b3692-411b-44d4-a7e9-005262760cfc
+  cost {B}
+  type Instant
+  additional cost sacrifice creature
+  spell: add {B} count equal mana value of the sacrificed creature
+}

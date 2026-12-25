@@ -1,0 +1,7 @@
+card "Dwarven Bloodboiler" {
+  oracle_id cbbca098-0b33-4693-8ea7-a2005b79af3d
+  cost {R}{R}{R}
+  type Creature — Dwarf
+  pt 2/2
+  activated tap untapped Dwarf you control: target creature gets +2/+0
+}

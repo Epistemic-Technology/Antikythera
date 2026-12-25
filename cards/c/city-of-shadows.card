@@ -1,0 +1,6 @@
+card "City of Shadows" {
+  oracle_id 043192d8-6077-46c3-b43f-b7caf6762869
+  type Land
+  activated {T}, exile creature you control: put 1 storage counter on this
+  activated {T}: add {C} count each storage counter on this
+}

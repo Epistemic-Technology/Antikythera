@@ -1,0 +1,8 @@
+card "Hollow Trees" {
+  oracle_id 3348df85-e61c-47b5-857d-c79befb38a8a
+  type Land
+  enters tapped
+  keyword may choose not to untap
+  triggered at beginning of your upkeep step if this is tapped: put 1 storage counter on this
+  activated {T}, remove any number storage counters from this: add {G} count each storage counters removed this way
+}

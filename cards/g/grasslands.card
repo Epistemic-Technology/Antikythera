@@ -1,0 +1,6 @@
+card "Grasslands" {
+  oracle_id e80bd454-8bc5-4921-90cf-6ad28a27a88b
+  type Land
+  enters tapped
+  activated {T}, sacrifice this: search Forest or Plains card to battlefield
+}

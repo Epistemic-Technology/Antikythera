@@ -1,0 +1,8 @@
+card "Telim'Tor" {
+  oracle_id b13a723d-80a9-4116-9857-baf3b373f87a
+  cost {4}{R}
+  type Legendary Creature — Human Knight
+  pt 2/2
+  keywords flanking
+  triggered whenever this attacks: every attacking creature with flanking gets +1/+1
+}

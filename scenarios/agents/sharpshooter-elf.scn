@@ -1,0 +1,11 @@
+scenario "sharpshooter-elf 1" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  battlefield B: "Serra Angel", "Giant Spider"
+  battlefield B: "Wind Drake"
+  hand A: "Sharpshooter Elf"
+  turn 1 A: cast "Sharpshooter Elf"
+  turn 1 A: trigger "Sharpshooter Elf" targeting "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert power "Sharpshooter Elf" 2
+  assert graveyard B contains "Wind Drake"
+}
