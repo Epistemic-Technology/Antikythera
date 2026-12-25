@@ -1,0 +1,9 @@
+card "Phenomenon Investigators" {
+  oracle_id cc9088c4-6f6b-4a1a-90f1-794eb1e938c6
+  cost {2}{U}{B}
+  type Creature — Human Detective
+  pt 3/4
+  as this enters choose "Believe" or "Doubt"
+  label "Believe" triggered whenever a nontoken creature you control dies: create 1 "2/2 black Horror enchantment creature"
+  label "Doubt" triggered at beginning of your end step: you may return 1 nonland permanent you own to hand chosen; if you do, draw 1 card
+}

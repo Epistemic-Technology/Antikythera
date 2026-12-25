@@ -1,0 +1,9 @@
+card "Vision, Spectral Synthezoid" {
+  oracle_id 1a44261a-2b6a-45dc-91a4-b2eb219ba6fb
+  cost {6}{U}{U}
+  type Legendary Artifact Creature — Robot Hero
+  pt 2/5
+  short_name "Vision"
+  keywords flying
+  cast free once your turns from hand spells noncreature or Robot
+}

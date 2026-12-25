@@ -1,0 +1,6 @@
+card "Full Flowering" {
+  oracle_id cb3328b5-a759-4c30-8b1f-202980bb6f6d
+  cost {X}{X}{G}
+  type Sorcery
+  spell: procedure populate X times
+}

@@ -1,0 +1,7 @@
+card "Cait Sith, Fortune Teller" {
+  oracle_id 31851cb6-0caf-4575-aa5e-41aeadccafc1
+  cost {3}{R}
+  type Legendary Artifact Creature — Cat Moogle
+  pt 3/3
+  label "Lucky Slots" triggered at beginning of your combat: scry 1, then impulse 1 this turn; when you do, target creature you control gets +1/+0 count where mana value of the exiled card until end of turn
+}

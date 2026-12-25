@@ -1,0 +1,10 @@
+card "Basandra, Battle Seraph" {
+  oracle_id 4a480736-4cdc-4e3a-a8cb-d1c726982f9f
+  cost {3}{R}{W}
+  type Legendary Creature — Angel
+  pt 4/4
+  short_name "Basandra"
+  keywords flying
+  during combat players can't cast spells
+  activated {R}: target creature attacks this turn if able
+}

@@ -1,0 +1,8 @@
+card "Wayward Angel" {
+  oracle_id bf169a7a-e3cf-44b2-83eb-c2597bcf22d9
+  cost {4}{W}{W}
+  type Creature — Angel Horror
+  pt 4/4
+  keywords flying, vigilance
+  label "Threshold" static as long as threshold, this: +3/+3, set color black, has trample, has ability { triggered at beginning of your upkeep: sacrifice 1 creature chosen }
+}

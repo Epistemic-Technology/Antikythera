@@ -1,0 +1,9 @@
+card "Rashka the Slayer" {
+  oracle_id 8e1e477a-192a-4e5c-a18b-7e25d9bd47f3
+  cost {3}{W}{W}
+  type Legendary Creature — Human Archer
+  pt 3/3
+  short_name "Rashka"
+  keywords reach
+  triggered whenever this blocks one or more black creature: this gets +1/+2
+}

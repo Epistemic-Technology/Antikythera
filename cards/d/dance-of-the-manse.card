@@ -1,0 +1,6 @@
+card "Dance of the Manse" {
+  oracle_id fdfac093-a5c0-47b4-9052-e0af517d83cf
+  cost {X}{W}{U}
+  type Sorcery
+  spell: return up to X target andor artifact or non-Aura enchantment card with mana value X or less from your graveyard to battlefield; if x 6 or more, procedure returned permanents become four fours
+}

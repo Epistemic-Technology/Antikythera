@@ -1,0 +1,9 @@
+card "Alex Wilder, Runaway" {
+  oracle_id f3031397-c2d5-40c6-8eca-88faed00a5ea
+  cost {1}{R}
+  type Legendary Creature — Human Hero Villain
+  pt 1/3
+  short_name "Alex Wilder"
+  triggered whenever this or creature you control enters if you cast it and cast from anywhere other than hand: triggering it gets +2/+0 and gains haste
+  escape {2}{R} exile 3
+}

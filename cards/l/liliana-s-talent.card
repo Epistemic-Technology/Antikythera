@@ -1,0 +1,8 @@
+card "Liliana's Talent" {
+  oracle_id 8c55039d-1303-420c-8547-ebdffb63bf89
+  cost {B}{B}
+  type Enchantment — Aura
+  enchant planeswalker
+  static enchanted: has ability { loyalty -8: put all creature card from all graveyards onto battlefield under your control }
+  triggered whenever creature deals damage to enchanted permanent: procedure destroy damaging creature
+}

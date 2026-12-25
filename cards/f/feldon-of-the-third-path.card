@@ -1,0 +1,11 @@
+card "Feldon of the Third Path" {
+  oracle_id be094704-5232-4b10-beeb-aa9bbfae063d
+  cost {1}{R}{R}
+  type Legendary Creature — Human Artificer
+  pt 2/3
+  short_name "Feldon"
+  activated {2}{R}, {T}: create token copy of target creature card from your graveyard with exceptions; that token gains haste indefinitely; delayed that token: at beginning of the next end step, sacrifice that token
+  except {
+  types Artifact
+  }
+}

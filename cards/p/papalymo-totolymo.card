@@ -1,0 +1,8 @@
+card "Papalymo Totolymo" {
+  oracle_id 334e83cd-b513-4bd4-89a2-86875667e6c4
+  cost {W}{B}
+  type Legendary Creature — Dwarf Wizard
+  pt 1/2
+  triggered whenever you cast a noncreature spell: deal 1 damage to each opponent and you gain 1 life
+  activated {4}, {T}, sacrifice this: procedure opponents who lost life sacrifice greatest
+}

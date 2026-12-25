@@ -1,0 +1,7 @@
+card "Breath of the Sleepless" {
+  oracle_id eb887067-4466-45da-8387-4444fdc723f8
+  cost {3}{U}
+  type Enchantment
+  spells Spirit you cast have flash
+  triggered whenever you cast a creature spell if not your turn: tap up to 1 target creature
+}

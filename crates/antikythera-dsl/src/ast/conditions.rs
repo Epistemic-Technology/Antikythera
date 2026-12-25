@@ -1257,6 +1257,9 @@ pub enum StaticCond {
     /// `that spell kicked`: "if that spell was kicked", the spell that
     /// triggered the ability (Bloodstone Goblin).
     ThatKicked,
+    /// `that spell teamwork`: "Whenever you cast a spell using teamwork"
+    /// (Virtual Assistant), the spell that triggered the ability.
+    ThatTeamwork,
     /// `sneak paid`, `his sneak paid`, `her sneak paid`: "this spell's
     /// sneak cost was paid" (an instant or sorcery), "its (his, her) sneak
     /// cost was paid" (CR 702.190). The pronoun: 0 its, 1 his, 2 her.

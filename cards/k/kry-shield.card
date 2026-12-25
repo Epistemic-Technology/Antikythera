@@ -1,0 +1,6 @@
+card "Kry Shield" {
+  oracle_id 2c4bd475-b8af-4916-b7a0-68abb8994138
+  cost {2}
+  type Artifact
+  activated {2}, {T}: prevent all damage from target creature you control this turn; that creature gets +0/+1 count where mana value of that target 1 until end of turn
+}

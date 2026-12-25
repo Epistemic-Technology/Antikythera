@@ -1,0 +1,6 @@
+card "Song of Serenity" {
+  oracle_id 4c543799-1b72-4f32-a5be-475c0134ac0f
+  cost {1}{G}
+  type Enchantment
+  static creature with aura late: has can't attack, can't block
+}

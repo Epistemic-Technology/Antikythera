@@ -1,0 +1,8 @@
+card "Sand Scout" {
+  oracle_id ca9f9017-c952-4e89-b284-02396e6be0af
+  cost {1}{W}
+  type Creature — Human Scout
+  pt 2/2
+  triggered when this enters if opponent controls more lands: search Desert card to battlefield tapped
+  triggered once each turn whenever one or more land card put into your graveyard from anywhere: create 1 "1/1 red green white Sand Warrior creature"
+}

@@ -474,7 +474,7 @@ impl GameState {
 
     /// Store `r` until end of turn, locked to `target`; `share` is a
     /// divided shield's part (CR 601.2d).
-    fn store_replacement(
+    pub(in crate::engine::casting) fn store_replacement(
         &mut self,
         ctx: &EffectCtx,
         r: &crate::card::ReplacementAbility,

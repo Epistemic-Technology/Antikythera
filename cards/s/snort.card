@@ -1,0 +1,7 @@
+card "Snort" {
+  oracle_id ab94985c-5a3e-42c7-be10-29c5b638346b
+  cost {3}{R}
+  type Sorcery
+  spell: each player may discard hand and draw 5 cards; then this deals 5 damage to each opponent who does
+  flashback {5}{R}
+}

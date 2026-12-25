@@ -21,6 +21,7 @@ use crate::ast::{
 use crate::text::Text;
 
 mod counters;
+mod phrases;
 
 /// "+3/+3", "-3/-0": a zero part takes the other part's sign, as Oracle
 /// prints it.
@@ -501,6 +502,7 @@ pub(crate) fn pluralize(word: &str) -> String {
             return word.to_string();
         }
         "Elf" => return "Elves".to_string(),
+        "Pegasus" => return "Pegasi".to_string(),
         "Dwarf" => return "Dwarves".to_string(),
         "Wolf" => return "Wolves".to_string(),
         "Werewolf" => return "Werewolves".to_string(),
@@ -6537,7 +6539,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(antikythera_core::card::OnHost::PermanentYouControl) => {
             s.push_str(" attached to a permanent you control");
         }
-        None => {}
+        Some(antikythera_core::card::OnHost::Nothing) | None => {}
     }
     // "creature you control with a +1/+1 counter on it" (after the
     // controller, as Oracle prints it).
@@ -8074,7 +8076,12 @@ fn alt_cost_line(card: &Card, a: &crate::ast::AltCost) -> String {
     let mut parts = Vec::new();
     if a.others_gain > 0 {
         parts.push(format!(
-            "have each other player gain {} life",
+            "have {} gain {} life",
+            if a.one_gains {
+                "an opponent"
+            } else {
+                "each other player"
+            },
             a.others_gain
         ));
     }
@@ -33458,6 +33465,10 @@ fn lasting_text(l: antikythera_core::card::Lasting, ctx: &Ctx) -> String {
         Lasting::WhileTapped => "for as long as it remains tapped".to_string(),
         Lasting::YouControlSource => format!("for as long as you control {}", ctx.source_name()),
         Lasting::SourceTapped => format!("for as long as {} remains tapped", ctx.source_name()),
+        Lasting::SourceTappedControlled => format!(
+            "for as long as you control {n} and {n} remains tapped",
+            n = ctx.source_name()
+        ),
         Lasting::UntilCastFromExile => "until this card is cast from exile".to_string(),
         // No duration: "That token gains haste."
         Lasting::Forever => String::new(),
@@ -43256,6 +43267,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::NotKicked if has_gift(card) => "the gift wasn't promised".to_string(),
         StaticCond::NotKicked => format!("this {} wasn't kicked", kicked_noun(card)),
         StaticCond::ThatKicked => "that spell was kicked".to_string(),
+        StaticCond::ThatTeamwork => "that spell was cast using teamwork".to_string(),
         StaticCond::Impending => {
             "this permanent's impending cost was paid and it has a time counter on it".to_string()
         }
@@ -51819,7 +51831,10 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .and_then(|r| r.oracle.take())
     });
     let text = around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)));
-    crate::printed::reword(&card.name, crate::wording::apply(&card.wordings, text))
+    crate::printed::reword(
+        &card.name,
+        crate::wording::apply(&card.wordings, phrases::as_printed(&card.name, text)),
+    )
 }
 
 /// [`oracle_text`] before the card's own wordings (`printed::ROWS`) are

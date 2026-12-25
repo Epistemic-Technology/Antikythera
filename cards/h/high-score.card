@@ -1,0 +1,7 @@
+card "High Score" {
+  oracle_id d81fc181-ecb0-43a5-88e8-c61aca3428d8
+  cost {2}{G}
+  type Enchantment
+  replace +1/+1 counters put on creature you control: plus one
+  triggered at beginning of your end step: draw 1 card if you control creature with greatest power of all on battlefield
+}

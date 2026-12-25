@@ -1,0 +1,8 @@
+card "Herald's Horn" {
+  oracle_id c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2
+  cost {3}
+  type Artifact
+  as this enters choose creature type
+  spells creature of chosen type you cast cost {1} less
+  triggered at beginning of your upkeep: look at top card; if it is creature of chosen type card, you may reveal it and put it into hand
+}

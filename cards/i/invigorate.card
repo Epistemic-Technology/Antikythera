@@ -1,0 +1,7 @@
+card "Invigorate" {
+  oracle_id 9264c198-76c7-4ac0-9334-37c691de1b54
+  cost {2}{G}
+  type Instant
+  alternative cost an opponent gains 3 life, if you control Forest
+  spell: target creature gets +4/+4
+}

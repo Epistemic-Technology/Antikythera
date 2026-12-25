@@ -768,6 +768,10 @@ pub enum Duration {
     /// "For as long as you control this creature" (CR 611.2b): while that
     /// object is on the battlefield under that player's control.
     WhileControlled(ObjId, PlayerId),
+    /// "For as long as you control this creature and it remains tapped"
+    /// (CR 611.2b): while that object is a tapped permanent under that
+    /// player's control.
+    WhileTappedControlled(ObjId, PlayerId),
     /// "Until this card is cast from exile": until that object leaves
     /// exile as it is cast (CR 601.2a); left another way, for good.
     WhileInExile(ObjId),
@@ -821,6 +825,7 @@ impl Duration {
             Duration::WhileOnBattlefield(_)
                 | Duration::WhileTapped(_)
                 | Duration::WhileControlled(..)
+                | Duration::WhileTappedControlled(..)
                 | Duration::WhileInExile(_)
                 | Duration::WhileCounter(..)
                 | Duration::WhileAttached(..)
@@ -8479,6 +8484,7 @@ impl GameState {
                     crate::card::OnHost::Land => c.is_land(),
                     crate::card::OnHost::CreatureOrLand => c.is_creature() || c.is_land(),
                     crate::card::OnHost::Permanent => true,
+                    crate::card::OnHost::Nothing => false,
                     crate::card::OnHost::CreatureYouControl => {
                         c.is_creature()
                             && self
@@ -9622,6 +9628,10 @@ impl GameState {
             return trigger_obj
                 .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.kicked()));
         }
+        if *cond == crate::card::StaticCondition::ThatTeamwork {
+            return trigger_obj
+                .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.teamwork()));
+        }
         // "Whenever a creature you control enters, if you cast it" (The
         // Sibsig Ceremony): "it" is the triggering object, which is the
         // source itself in "When this creature enters, if you cast it".
@@ -10095,6 +10105,7 @@ impl GameState {
             C::ManaSpent { that: true, .. }
             | C::ThatNoneSpent { .. }
             | C::ThatKicked
+            | C::ThatTeamwork
             | C::MoreVotes { .. }
             | C::NotTheirTurn
             | C::ThatLife { .. }
@@ -10683,7 +10694,12 @@ impl GameState {
             ) => self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you),
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
-            C::FirstSpellThisGame => self.player(you).first_spell == Some(source),
+            // Before any spell is cast, a card not yet cast would be the
+            // first (Once Upon a Time); a copy on the stack never is.
+            C::FirstSpellThisGame => match self.player(you).first_spell {
+                Some(s) => s == source,
+                None => self.objects.get(source).is_some_and(|o| !o.is_copy()),
+            },
             C::WasCast => self
                 .objects
                 .get(source)
@@ -12073,6 +12089,56 @@ impl GameState {
         self.spec_matches(caster, spec, target, source, x, true)
     }
 
+    /// "Target Aura attached to a creature you control" (Miracle Worker):
+    /// `f` with the host's controller judged. "You" is `you`, whoever
+    /// controls the Aura `id`; `status_ok` knows no player and takes the
+    /// Aura's own controller.
+    fn your_host_judged<'a>(
+        &self,
+        f: std::borrow::Cow<'a, crate::card::ObjFilter>,
+        id: ObjId,
+        you: PlayerId,
+    ) -> std::borrow::Cow<'a, crate::card::ObjFilter> {
+        use crate::card::OnHost;
+        let yours = |on: Option<OnHost>| {
+            matches!(
+                on,
+                Some(OnHost::CreatureYouControl | OnHost::PermanentYouControl)
+            )
+        };
+        if !yours(f.status.on) && f.or.is_none() {
+            return f;
+        }
+        let host = self.objects.get(id).and_then(|o| o.attached_to);
+        if host
+            .and_then(|h| self.objects.get(h))
+            .is_none_or(|h| h.controller != you)
+        {
+            // On another player's permanent: an Aura of that player's
+            // would pass, so its side asks for a host it can't have.
+            let mut f = f.into_owned();
+            let mut side = Some(&mut f);
+            while let Some(s) = side {
+                if yours(s.status.on) {
+                    s.status.on = Some(OnHost::Nothing);
+                }
+                side = s.or.as_deref_mut();
+            }
+            return std::borrow::Cow::Owned(f);
+        }
+        let mut f = f.into_owned();
+        let mut side = Some(&mut f);
+        while let Some(s) = side {
+            s.status.on = match s.status.on {
+                Some(OnHost::CreatureYouControl) => Some(OnHost::Creature),
+                Some(OnHost::PermanentYouControl) => Some(OnHost::Permanent),
+                on => on,
+            };
+            side = s.or.as_deref_mut();
+        }
+        std::borrow::Cow::Owned(f)
+    }
+
     /// Whether `target` answers `spec`'s description; `targeting`: also
     /// that it can be targeted (hexproof, shroud, protection, CR 115.5).
     /// Without, the objects "each" means for an overloaded spell (CR
@@ -12557,6 +12623,7 @@ impl GameState {
                     }
                     TargetSpec::Filtered(f) | TargetSpec::SpellOr(f) => {
                         let f = self.source_filter(self.pool.filter(f), source, x);
+                        let f = self.your_host_judged(f, id, caster);
                         f.matches(id, obj.controller, &c, source, Some(caster))
                             && self.status_ok(&f, id)
                             && self.its_controller_bound_ok(&f, id, source)

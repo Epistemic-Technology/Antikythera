@@ -1,0 +1,7 @@
+card "Fall of the Impostor" {
+  oracle_id 54deeeef-be90-4975-9213-8355ddf3ce0c
+  cost {1}{G}{W}
+  type Enchantment — Saga
+  triggered chapter 1, 2: put 1 +1/+1 counter on up to 1 target creature
+  triggered chapter 3: target opponent procedure exile their greatest creature
+}

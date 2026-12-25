@@ -1,0 +1,9 @@
+card "Serendib Djinn" {
+  oracle_id 683e7135-de54-49c8-a978-4f84628a6a91
+  cost {2}{U}{U}
+  type Creature — Djinn
+  pt 5/6
+  keywords flying
+  triggered at beginning of your upkeep: you sacrifice 1 land; if you sacrificed Island this way, deal 3 damage to you
+  triggered when you control no land: sacrifice this
+}

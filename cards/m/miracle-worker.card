@@ -1,0 +1,7 @@
+card "Miracle Worker" {
+  oracle_id 86ddbc56-3318-49cf-be95-78772ef87637
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {T}: destroy target Aura attached to your creature
+}

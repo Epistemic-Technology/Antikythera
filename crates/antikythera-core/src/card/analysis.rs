@@ -202,6 +202,7 @@ impl Effect {
                         crate::card::Procedure::ExileOneDiscardedCast
                             | crate::card::Procedure::MayReturnOneOfThem
                             | crate::card::Procedure::MayReturnOneOfThoseDragons
+                            | crate::card::Procedure::CounterEachOfBatchDraw
                     ))
             }
             // A question in some forms only. "look at the top nine cards

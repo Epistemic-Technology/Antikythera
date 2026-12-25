@@ -1,0 +1,9 @@
+card "Tifa, Martial Artist" {
+  oracle_id 0836c8d1-c453-4a3a-a52a-eb66839b8542
+  cost {1}{R}{G}{W}
+  type Legendary Creature — Human Monk
+  pt 4/4
+  short_name "Tifa"
+  melee
+  triggered whenever one or more creature you control with power 7 or greater deal combat damage to a player: untap all creature you control; if your turn and first combat phase, additional combat phase after this phase
+}

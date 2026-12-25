@@ -961,7 +961,8 @@ impl Compiler<'_> {
         let protection = card
             .abilities
             .iter()
-            .any(|a| matches!(a, Ability::Protection(_)))
+            // "Void Shields — Protection from ..." too (CR 207.2c).
+            .any(|a| matches!(unlabeled(a), Ability::Protection(_)))
             .then_some(antikythera_core::card::Keyword::ProtectionFromFilter);
         // CR 702.124n: "partner" means these too.
         let partner = card
@@ -4441,6 +4442,7 @@ impl Compiler<'_> {
             },
             StaticCond::NotKicked => StaticCondition::NotKicked,
             StaticCond::ThatKicked => StaticCondition::ThatKicked,
+            StaticCond::ThatTeamwork => StaticCondition::ThatTeamwork,
             StaticCond::Impending => StaticCondition::Impending,
             StaticCond::SneakPaid(p) => StaticCondition::SneakPaid(*p),
             StaticCond::SneakPaidThisTurn(p) => StaticCondition::SneakPaidThisTurn(*p),
@@ -6015,7 +6017,11 @@ impl Compiler<'_> {
             Recipient::TriggerSpellTarget => CoreRecipient::TriggerSpellTarget,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
-                CoreRecipient::Accepted
+                if d.player {
+                    CoreRecipient::Accepted
+                } else {
+                    CoreRecipient::AcceptedOpponents
+                }
             }
             Recipient::Declined(_) => CoreRecipient::Declined,
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
@@ -9507,6 +9513,10 @@ impl Compiler<'_> {
                         e,
                         Effect::DrawCards {
                             who: Some(Recipient::Declined(d)),
+                            ..
+                        }
+                        | Effect::GainLife {
+                            who: Recipient::Declined(d),
                             ..
                         } if d.tense == crate::ast::DeclinedTense::Does
                     )

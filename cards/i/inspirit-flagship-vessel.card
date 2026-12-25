@@ -1,0 +1,10 @@
+card "Inspirit, Flagship Vessel" {
+  oracle_id 554df866-3dbb-4811-8573-6033481591aa
+  cost {U}{R}{W}
+  type Legendary Artifact — Spacecraft
+  pt 5/5
+  station
+  station 1: triggered at beginning of your combat: up to 1 another target artifact procedure gets plus one or two charge counters
+  station 8: flying
+  station 8: static other artifact you control: has hexproof, indestructible
+}

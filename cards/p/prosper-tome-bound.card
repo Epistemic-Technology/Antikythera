@@ -1,0 +1,10 @@
+card "Prosper, Tome-Bound" {
+  oracle_id 1e9b0fd6-5aae-401a-8df5-d94ce6442696
+  cost {2}{B}{R}
+  type Legendary Creature — Tiefling Warlock
+  pt 1/4
+  short_name "Prosper"
+  keywords deathtouch
+  label "Mystic Arcanum" triggered at beginning of your end step: impulse 1 next turn first
+  label "Pact Boon" triggered whenever you play a land from exile or cast a spell from exile: create 1 "Treasure"
+}

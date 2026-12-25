@@ -269,14 +269,11 @@ what to build next.
   of the Past (the dying creature; tap or untap a group); Haunted One; Folk
   Hero; Mistform Warchief. (A cast from hand sharing a card type with a target
   is in: `that shares card type with target 1`, Counterlash.)
-- **Targets and groups.** [5] *(wording)* The card can be written but the
+- **Targets and groups.** [3] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Path of
-  Mettle // Metzali, Tower of Triumph; Dance of the Manse; Devastating Mastery
-  ("an opponent chooses up to two nonland permanents they control and returns
-  them": `an opponent` isn't a chooser); Fall of the Impostor ("Exile a
-  creature with the greatest power among creatures target opponent controls":
-  a chosen, not targeted, permanent of a target player declared in the same
-  phrase); The Animus (memory counters).
+  Mettle // Metzali, Tower of Triumph; Devastating Mastery ("an opponent
+  chooses up to two nonland permanents they control and returns them": `an
+  opponent` isn't a chooser); The Animus (memory counters).
 - **"The same name as" an object that isn't the source.** [4] Variants: in a
   search, in a count, in a return, in a filter; one card unplaced. A count of
   each affected creature's namesakes in a static (`count each same name as it
@@ -473,9 +470,6 @@ what to build next.
   T'Pring, Never Parted; Coffin Queen; Havengul Lich; Infinite Authority.
 - **Delayed returns of several or other players' objects.** [2] Cards: Endless
   Whispers; Rescue from the Underworld.
-- **Trigger wordings.** [1] *(wording)* One trigger event or condition each;
-  the card is expressible but renders differently from Oracle. Cards: Faldorn,
-  Dread Wolf Herald ("cast X or Y enters" as one trigger).
 - **Becomes-the-target triggers with a filter on what is targeted or on the
   targeting source.** [2] An opponent's creature targeted by your spell or
   ability; the target of an ability of a named land. Cards: Shay Cormac
@@ -605,11 +599,10 @@ what to build next.
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
-- **Damage sources named as Oracle names them.** [3] *(wording)* "A white
+- **Damage sources named as Oracle names them.** [2] *(wording)* "A white
   source" is printed "a white permanent"; spell sources and "creature sources"
-  of damage do not print as Oracle has them. Cards:
-  Martyrs of Korlis (colored source); Energy Storm (spell sources); Absorbing
-  Man and Titania ("creature sources").
+  of damage do not print as Oracle has them. Cards: Energy Storm (spell
+  sources); Absorbing Man and Titania ("creature sources").
 - **Token-creation replacements.** [2] By subtype, for any player's tokens and
   with an optional choice of two are in. Left: changing who controls the token.
   Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
@@ -700,8 +693,7 @@ what to build next.
   exists (`PlayerStaticKind::ProtectionFromChosen`), and a permanent's from
   the chosen color, parity or card type. Cards: Booby Trap.
 - **Animated lands: "that's still a land" against "It's still a land." and
-  plural lands.** [4] *(wording)* Cards: Living Lands;
-  Nature's Revolt; Ambush Commander; Life // Death.
+  plural lands.** [1] *(wording)* Cards: Life // Death.
 - **Becomes effects with characteristics the language lacks.** [1] Cards:
   Dancing Sword ("ward" inside a becomes and "isn't an Equipment").
 - **"For as long as" durations tied to a counter, an attachment or another
@@ -777,8 +769,8 @@ what to build next.
 - **A copy for each other object the spell could target.** [1] "Copy it for
   each other creature it could target" with a new target for each copy. Cards:
   Feather, Radiant Arbiter.
-- **"Cast it" against "cast the copy" or "cast that spell".** [2] *(wording)*
-  Cards: Mizzix's Mastery; Once Upon a Time.
+- **"Cast it" against "cast the copy" or "cast that spell".** [1] *(wording)*
+  Cards: Mizzix's Mastery.
 - **A copy whose target is a given object.** [2] The copy is made with its
   target set to a specific object rather than chosen anew. Cards: Exterminator
   Magmarch; Orvar, the All-Form.
@@ -787,8 +779,6 @@ what to build next.
   Mimeoplasm; Dermotaxi.
 - **Restricted or forced "enter as a copy".** [1] Cards: Ezri Dax, Newly
   Joined.
-- **Copy riders in Oracle's order.** [1] *(wording)* Cards: Malicious
-  Affliction.
 - **Copy exceptions' order and wording.** [1] *(wording)* Cards: Irenicus's
   Vile Duplication.
 - **An Aura that makes the enchanted creature a copy of a chosen creature.**
@@ -825,16 +815,15 @@ what to build next.
   "This creature's owner shuffles it into their library. If that player does,
   they reveal ... until a card named ~ is revealed. The player puts ..." with
   the owner as the actor); Nashi, Moon Sage's Scion.
-- **Graveyard returns of new shapes.** [3] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [2] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
   Gruesome Menagerie (three `return 1 creature card with mana value N from
   your graveyard to battlefield chosen` would return them one at a time; its
-  rulings have all three chosen first and entering together); Dance of the
-  Manse (artifact and/or enchantment cards "each with" mana value X; "If X is
-  6 or more, those permanents are 4/4 creatures"); Rescue from the Underworld
-  (the creature sacrificed as a cost returned later along with the target).
+  rulings have all three chosen first and entering together); Rescue from the
+  Underworld (the creature sacrificed as a cost returned later along with the
+  target).
 - **Returns from every graveyard, from another player's graveyard, or by each
   player.** [5] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
@@ -875,10 +864,6 @@ what to build next.
   effects that read a card's position in the graveyard. Cards: Krovikan
   Horror; Nether Shadow; Bone Dancer; Death Spark (position relative to a
   creature card).
-- **"Their owners'" against "its owner's" after a group, and the reverse.** [3]
-  *(wording)* Includes "Put all creatures on the bottom of their owners'
-  libraries" for "each creature ... its owner's library". Cards: Planar Guide;
-  Wormfang Behemoth (the reverse case); Harmonic Convergence.
 - **Counts over all players' or another player's zones.** [1] Cards in all
   hands; a count taken per player. Cards: Collapsing Borders.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
@@ -926,8 +911,6 @@ what to build next.
   token's ability returns the exiled card with a given name. Cards: Sengir
   Nosferatu.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
-- **"To your hand" in a return.** [1] *(wording)* Cards: Phenomenon
-  Investigators.
 - **"Exile it instead" into "their graveyard".** [1] *(wording)* Cards: Arcane
   Heist.
 - **Return and search filters by an ability the card has.** "Card with
@@ -1055,14 +1038,13 @@ what to build next.
   reading the counters a target had when it left. Cards: Kianne, Dean of
   Substance // Imbraham, Dean of Theory (study counters); Altaïr Ibn-La'Ahad
   (memory counters); Draugr Necromancer; The Animus.
-- **Token descriptions the renderer prints differently from Oracle.** [4]
+- **Token descriptions the renderer prints differently from Oracle.** [2]
   *(wording)* A named token printed by its stats ("Vibranium token", "Walker
   tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
   legendary token named Keimi with a sentence whose subject joins the source
   and that token; a token's colors before the type; a token's abilities as a
   separate "It has" sentence. Cards: Hansk, Slayer Zealot ("Walker tokens");
-  Boris Devilboon (word order); Tatsunari, Toad Rider (joined subject); Sand
-  Scout (colors before the type).
+  Tatsunari, Toad Rider (joined subject).
 - **Cards with rad counters.** [4] The counters and their trigger are done;
   these need another form. Cards: The Master, Transcendent; Mariposa Military
   Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
@@ -1134,15 +1116,11 @@ what to build next.
   Sabertooth Cobra.
 - **"Each of your postcombat main phases" for "your second main phase".** [1]
   *(wording)* Cards: Brazen Cannonade.
-- **"Those creatures don't untap during their controller's next untap step" in
-  Oracle's variants.** [1] *(wording)* Cards: Mana Vapors.
 - **A trigger at an enchanted player's phases.** [1] "At the beginning of each
   of enchanted player's postcombat main phases": the engine has the extra
   phase, with no card-language form. Cards: Shadow of the Second Sun.
 - **An additional beginning phase.** [1] An extra beginning phase added to a
   turn. Cards: Shadow of the Second Sun.
-- **"The first combat phase of your turn".** [1] *(wording)* Cards: Tifa,
-  Martial Artist.
 
 ## Players, life and multiplayer
 
@@ -1187,8 +1165,7 @@ what to build next.
 - **Life-total amounts in counts.** [1] *(wording)* "The amount of life you
   gained" without "this turn" and "the life you've lost". Cards: Field-Tested
   Frying Pan (life gained).
-- **"If it isn't that player's turn".** [2] *(wording)* Cards: Tataru Taru;
-  Breath of the Sleepless.
+- **"If it isn't that player's turn".** [1] *(wording)* Cards: Tataru Taru.
 - **Seats to the left or right.** [3] Cards: Inniaz, the Gale Force; Aminatou,
   the Fateshifter; Barroom Brawl.
 - **Team play.** [2] A reference to "your team", teams or teammates. Cards:
@@ -1199,16 +1176,14 @@ what to build next.
   Blade-Blossom; Elektra, Femme Fatale.
 - **"You and that player each draw".** [1] *(wording)* Also "another target
   player". Cards: Splinter, Aging Champion ("another target player").
-- **"Their graveyard" printed for "that player's".** [1] *(wording)* Cards:
-  Origin of Black Widow.
-- **"Each player who drew a card this way".** [2] *(wording)* Cards: Kwain,
-  Itinerant Meddler; Snort.
-- **A dropped "you".** [2] *(wording)* Cards: Mu Yanling; Curse of Clinging
-  Webs.
+- **A dropped "you".** [1] *(wording)* Cards: Curse of Clinging Webs.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
-- **"You each" as a subject.** [1] *(wording)* Cards: Keen Duelist.
+- **Cards chosen from an untargeted player's graveyard.** [1] The player is the
+  owner of the targeted cards, all from one graveyard, and does something
+  later. Cards: Lodestone Bauble ("from a player's graveyard ... That player
+  draws a card at the beginning of the next turn's upkeep").
 - **"One of their opponents".** [1] *(wording)* Cards: Antagonism.
 
 ## Keyword mechanics
@@ -1368,11 +1343,6 @@ what to build next.
   cast spells from your hand without paying their mana costs" (only the
   static `cast free from hand spells` exists). Cards: Yusri, Fortune's
   Flame.
-- **You choosing the greatest-power creature a target opponent controls.** [1]
-  The spell's controller, not the opponent, picks among the tied creatures.
-  Defect: "A Saga chapter's `exile 1 creature ... target opponent controls
-  chosen` is removed for want of a target" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Fall of the Impostor.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
   gate but carries the wrong meaning. Defect: "A creature type chosen for a
   spell is chosen on resolution rather than on cast" in [section
@@ -1408,10 +1378,9 @@ what to build next.
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
   creatures are Vampires in addition").
-- **Aura and Equipment attachments.** [2] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [1] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Bronzehide Lion; Miracle Worker (an Aura
-  attached to a creature you control).
+  what they are attached to. Cards: Bronzehide Lion.
 - **Conditions the language lacks, one per card.** [3] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
   ("nine or more lands with different names"); Happily Ever After (six card
@@ -1481,11 +1450,9 @@ what to build next.
   Minsc & Boo, Timeless Heroes ("its power"); Wondrous Crucible ("it" for "that
   card" or "the copy"); Gyrus, Waker of Corpses (the same); Loki, God of Lies
   ("those creatures" for a single target); Energy Arc (the same).
-- **Filter wordings.** [5] *(wording)* The order and form of the qualities in a
-  filter. Cards: Herald's Horn (the quality after "you cast", as in "Creature
-  spells you cast of the chosen type"); Archon of Valor's Reach; Psychic
-  Allergy; Renewed Solidarity; Academy Elite ("instant and sorcery cards" in a
-  count).
+- **Filter wordings.** [2] *(wording)* The order and form of the qualities in
+  a filter. Cards: Renewed Solidarity; Academy Elite ("instant and sorcery
+  cards" in a count).
 - **Commander wordings.** [13] *(wording)* Phrases about commanders that the
   renderer does not print as Oracle does. Cards: Jeska's Will ("if you control
   a commander as you cast this spell"); Akroma's Will (the same); Klauth's
@@ -1495,12 +1462,11 @@ what to build next.
   Ironsoul Enforcer ("or a commander you control"); Jocasta, Automaton Avenger
   (the same); Cultist of the Absolute (difference not recorded); Sanctum of
   Eternity (difference not recorded).
-- **Where a "for each" clause, duration or timing is placed.** [8] *(wording)*
+- **Where a "for each" clause, duration or timing is placed.** [6] *(wording)*
   A leading "For each X, <effect>" and its reverse; a leading or trailing
   duration or timing. Cards: Captain America, Liberator; Release to Memory;
   Canoptek Scarab Swarm; Murmuration; Woodvine Elemental; Big Apple, 3 a.m.
-  (the reverse placement); Kry Shield (duration or timing); Basandra, Battle
-  Seraph (duration or timing).
+  (the reverse placement).
 - **Pronouns and possessives.** [5] *(wording)* "him", "she", "they" in place
   of the self-reference the renderer prints, "he"/"she" not reaching
   possessives and counts, and other possessives that differ from Oracle. Cards:
@@ -1518,11 +1484,10 @@ what to build next.
   "where X is"); Superior Numbers (the same); Arwen, Weaver of Hope (the same);
   Volcanic Wind ("X is fixed as you cast"); Fire Nation Turret ("fifty" as a
   word); Knuckles the Echidna ("thirty" as a word).
-- **Small grammar and spelling differences.** [6] *(wording)* Tense, irregular
+- **Small grammar and spelling differences.** [3] *(wording)* Tense, irregular
   plurals, capitals and stray words. Cards: Gunner Conscript ("if it was
-  enchanted"); Serendib Djinn ("if you sacrifice"); Thurid, Mare of Destiny
-  ("Pegasi"); Captain America, Unbowed (capital in "Soldiers"); Gandalf, Party
-  Guest ("you may may"); RMS Titanic ("and" printed for ", then").
+  enchanted"); Gandalf, Party Guest ("you may may"); RMS Titanic ("and"
+  printed for ", then").
 - **"An additional {B}" or "additional cards".** [1] *(wording)* Cards:
   Malignant Growth.
 - **Forms that gate with the wrong meaning.** [36] The form that prints the

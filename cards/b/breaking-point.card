@@ -1,0 +1,6 @@
+card "Breaking Point" {
+  oracle_id a648b9ed-810a-41db-af40-3b5b4658db90
+  cost {1}{R}{R}
+  type Sorcery
+  spell: any player may this deals 6 damage to you; if no one does, destroy all creature without regeneration this way
+}

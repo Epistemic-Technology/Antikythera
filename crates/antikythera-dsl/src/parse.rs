@@ -2269,7 +2269,9 @@ impl P {
                 // `each other player gains 6 life`: a cost part of its own,
                 // before any other.
                 let mut others_gain = 0;
-                if self.eat_words(&["each", "other", "player", "gains"]) {
+                let one_gains = self.at_words(&["an", "opponent", "gains"]);
+                if one_gains || self.at_words(&["each", "other", "player", "gains"]) {
+                    self.pos += if one_gains { 3 } else { 4 };
                     others_gain = self.number()?;
                     self.expect_word("life")?;
                     if self.peek() == Some(&Tok::Comma) {
@@ -2279,6 +2281,7 @@ impl P {
                             cost: crate::ast::Cost::default(),
                             count,
                             others_gain,
+                            one_gains,
                             cond_late: false,
                             label: None,
                             flash,
@@ -2324,6 +2327,7 @@ impl P {
                     cost,
                     count,
                     others_gain,
+                    one_gains,
                     cond_late,
                     label: None,
                     flash,
@@ -11881,6 +11885,9 @@ impl P {
         if self.eat_words(&["that", "spell", "kicked"]) {
             return Ok(StaticCond::ThatKicked);
         }
+        if self.eat_words(&["that", "spell", "teamwork"]) {
+            return Ok(StaticCond::ThatTeamwork);
+        }
         // Two kickers (CR 702.33f): `kicked first` ("if it was kicked
         // with its {R} kicker"), `kicked second`, `kicked twice`.
         for (i, w) in ["first", "second", "twice"].iter().enumerate() {
@@ -13604,6 +13611,11 @@ impl P {
         }
         if self.eat_words(&["for", "as", "long", "as", "this", "remains", "tapped"]) {
             return Some(Lasting::SourceTapped);
+        }
+        if self.eat_words(&[
+            "for", "as", "long", "as", "you", "control", "this", "and", "this", "remains", "tapped",
+        ]) {
+            return Some(Lasting::SourceTappedControlled);
         }
         if self.eat_words(&["for", "as", "long", "as", "this", "remains"]) {
             return Some(Lasting::SourceOnBattlefield);
@@ -40067,7 +40079,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 }
                 Ok(Trigger::BlocksOrBlocked(obj))
             }
-            "blocks" if self.at_word("a") || self.at_word("an") => {
+            "blocks"
+                if self.at_word("a")
+                    || self.at_word("an")
+                    || self.at_words(&["one", "or", "more"]) =>
+            {
                 self.block_pair(obj, true, false)
             }
             // "Whenever this creature blocks two or more creatures".

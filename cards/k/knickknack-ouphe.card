@@ -1,0 +1,8 @@
+card "Knickknack Ouphe" {
+  oracle_id 55adf2f0-f023-4f41-ae9d-3c002e9e6e8d
+  cost {X}{G}
+  type Creature — Ouphe
+  pt 1/1
+  enters with x +1/+1 counters
+  triggered when this enters: dig x reveal take any Aura with mana value x or less card may onto battlefield rest bottom random reword
+}

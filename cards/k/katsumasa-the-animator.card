@@ -1,0 +1,10 @@
+card "Katsumasa, the Animator" {
+  oracle_id 80ba76a6-cc48-4820-bc0b-c9ec18088a3b
+  cost {2}{U}{U}
+  type Legendary Creature — Moonfolk Artificer
+  pt 3/3
+  short_name "Katsumasa"
+  keywords flying
+  activated {2}{U}: until end of turn, target noncreature artifact you control becomes artifact creature and gains flying; if target 1 is non-Vehicle, target 1 has base power and toughness 1/1 until end of turn
+  triggered at beginning of your upkeep: put 1 +1/+1 counter on up to 3 target noncreature artifact
+}

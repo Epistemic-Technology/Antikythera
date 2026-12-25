@@ -540,4 +540,26 @@ procedures! {
     PlusCounterOnIt: "plus counter on it" => "put a +1/+1 counter on it";
     /// Coveted Jewel.
     DrawThreeAndTakeThis: "draw three and take this" => "{who} draws three cards and gains control of {this}. Untap it";
+    /// Kwain, Itinerant Meddler.
+    DrawForLife: "each may draw for life" => "each player may draw a card, then each player who drew a card this way gains 1 life";
+    /// Liliana's Talent.
+    DestroyDamager: "destroy damaging creature" => "destroy that creature";
+    /// Vulture, Feathered Fiend.
+    CounterEachOfBatchDraw: "counter on each of the batch and draw" => "put a +1/+1 counter on each of those creatures and draw a card";
+    /// Fall of the Impostor.
+    ExileGreatestOf: "exile their greatest creature" => "exile a creature with the greatest power among creatures {who} controls";
+    /// Full Flowering.
+    PopulateX: "populate X times" => "populate X times";
+    /// Keen Duelist.
+    RevealTopDuel: "reveal top cards against you" => "you and {who} each reveal the top card of your library. You each lose life equal to the mana value of the card revealed by the other player. You each put the card you revealed into your hand";
+    /// Inspirit, Flagship Vessel.
+    PlusOneOrTwoCharge: "gets plus one or two charge counters" => "put your choice of a +1/+1 counter or two charge counters on {who}";
+    /// Dance of the Manse, after the return.
+    ReturnedAreFourFours: "returned permanents become four fours" => "those permanents are 4/4 creatures in addition to their other types";
+    /// Druid of Purification.
+    EachMayChooseDestroyed: "each may choose artifact or enchantment destroyed" => "starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way";
+    /// Papalymo Totolymo.
+    LosersSacrificeGreatest: "opponents who lost life sacrifice greatest" => "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control";
+    /// Mutational Advantage.
+    ShieldCountered: "shield permanents with counters" => "permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this turn";
 }

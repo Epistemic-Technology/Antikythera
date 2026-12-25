@@ -1,0 +1,6 @@
+card "Forget" {
+  oracle_id 619ef7e1-33cd-4470-a1d4-83c5f1f5c31e
+  cost {U}{U}
+  type Sorcery
+  spell: target player discards 2 cards then draws count that many discarded this way cards
+}

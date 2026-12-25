@@ -22,6 +22,9 @@ impl GameState {
                 Duration::WhileOnBattlefield(id) => on(id).is_some(),
                 Duration::WhileTapped(id) => on(id).is_some_and(|o| o.tapped),
                 Duration::WhileControlled(id, p) => on(id).is_some_and(|o| o.controller == p),
+                Duration::WhileTappedControlled(id, p) => {
+                    on(id).is_some_and(|o| o.tapped && o.controller == p)
+                }
                 Duration::WhileCounter(id, k) => on(id).is_some_and(|o| o.counters(k) > 0),
                 Duration::WhileAttached(aura, host) => {
                     on(aura).is_some_and(|o| o.attached_to == Some(host))

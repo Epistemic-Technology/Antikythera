@@ -1,0 +1,8 @@
+card "The Horus Heresy" {
+  oracle_id fc315174-d063-41dd-9379-11d95c5fd4ed
+  cost {3}{U}{B}{R}
+  type Enchantment — Saga
+  triggered chapter 1: for each opponent, gain control of up to 1 target nonlegendary creature that opponent controls for as long as this remains
+  triggered chapter 2: draw count each unowned creature you control cards
+  triggered chapter 3: starting with you, each player chooses 1 creature; destroy those creatures
+}

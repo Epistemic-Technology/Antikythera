@@ -1,0 +1,7 @@
+card "Galadriel's Dismissal" {
+  oracle_id e46d0b57-5eec-4ab6-b9a7-a5c5cc01cc34
+  cost {W}
+  type Instant
+  kicker {2}{W}
+  spell: target creature phases out; if kicked, each single creature target player controls phases out instead
+}

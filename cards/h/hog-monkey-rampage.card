@@ -1,0 +1,6 @@
+card "Hog-Monkey Rampage" {
+  oracle_id 9e5df175-5f91-47f7-957c-63bac31f0858
+  cost {1}{R/G}
+  type Instant
+  spell: choose target creature you control and target creature an opponent controls; put 1 +1/+1 counter on the full target 1 if target 1 is with power 4 or greater; then those targets fight each other
+}

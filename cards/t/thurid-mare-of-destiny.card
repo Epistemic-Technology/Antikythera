@@ -1,0 +1,10 @@
+card "Thurid, Mare of Destiny" {
+  oracle_id 0b96cd7a-2132-4ff2-9666-6e2fbd0a2160
+  cost {2}{W}{W}
+  type Legendary Creature — Pegasus
+  pt 2/4
+  short_name "Thurid"
+  keywords flying, lifelink
+  triggered whenever you cast a Pegasus or Unicorn or Horse creature spell: copy it
+  static other Pegasus or Unicorn or Horse you control: +1/+1
+}

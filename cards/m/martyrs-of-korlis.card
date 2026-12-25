@@ -1,0 +1,7 @@
+card "Martyrs of Korlis" {
+  oracle_id 7ca54a23-f8eb-4982-b4ee-7392e2f2a1b3
+  cost {3}{W}{W}
+  type Creature — Human
+  pt 1/6
+  replace damage from artifact to you while this is untapped: redirect to this
+}

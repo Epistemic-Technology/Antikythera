@@ -1,0 +1,7 @@
+card "Boris Devilboon" {
+  oracle_id 913aed6d-60c3-4d08-baf8-359e2c41a797
+  cost {3}{B}{R}
+  type Legendary Creature — Zombie Wizard
+  pt 2/2
+  activated {2}{B}{R}, {T}: create 1 "1/1 black and red Demon creature named Minor Demon"
+}

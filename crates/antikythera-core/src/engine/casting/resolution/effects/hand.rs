@@ -952,6 +952,12 @@ impl GameState {
                 _ => None,
             })
             .collect();
+        self.cross_reveal(&ps);
+    }
+
+    /// Each of `ps` reveals the top card of their library, loses life equal
+    /// to the mana value of the other's, and takes their own.
+    pub(in crate::engine::casting) fn cross_reveal(&mut self, ps: &[PlayerId]) {
         let tops: SmallVec<[Option<ObjId>; 2]> = ps
             .iter()
             .map(|p| self.player(*p).library.last().copied())

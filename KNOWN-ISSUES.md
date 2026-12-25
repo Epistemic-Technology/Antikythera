@@ -30,10 +30,11 @@ it happens, the cards, and the rule or code it concerns.
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
-| 4. Multiplayer only | 15 |
+| 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 155 |
 | 6. Card-language traps | 158 |
+| 6. Card-language traps | 161 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -814,6 +815,10 @@ Right with two players, wrong with three or more.
 
 ### Triggered abilities
 
+- **"One or more of your opponents" is one opponent at a time.** Contaminant
+  Grafter ("deal combat damage to one or more players") triggers once for
+  each player dealt damage; Molten Lavamancer names only the first opponent
+  damaged, which its "only once each turn" hides.
 - **"When one or more of your opponents are dealt combat damage" names only
   the first opponent as its triggering player.** `OpponentsDealtCombatDamage`
   joins all combat damage dealt at once as one batch (`join_batch`): with
@@ -844,6 +849,9 @@ Right with two players, wrong with three or more.
 
 ### Players and life
 
+- **"You may have an opponent gain 3 life" gives it to every opponent.**
+  Invigorate's cost is `each other player gains` in other words
+  (`AltCost::one_gains`); its caster should choose one opponent.
 - **"For each opponent, ..." happens once, assuming two players.** Hapatra,
   the Desert Frost, Lich's Relic, Riptide Gearhulk, Celebrate the
   Mountain-king, The Theorist, Jace Beleren.
@@ -987,6 +995,9 @@ the feature they also need.
 
 ### Targets
 
+- **`for each opponent, ... target creature that player controls` has no
+  target**, though it prints right; write `that opponent controls` (The Horus
+  Heresy).
 - **`exile 2 target ...; delayed target 1: return those cards` returns only the
   first.** It prints "Return them ..."; write `delayed exiled them: return the
   exiled cards ...` (Temporal Tribulation).
@@ -1079,6 +1090,12 @@ the feature they also need.
 
 ### Triggered abilities
 
+- **`put 1 +1/+1 counter on the batch` does nothing after a combat damage
+  trigger.** Vulture, Feathered Fiend has a procedure for it.
+- **After `whenever creature deals damage to enchanted permanent`, `it` and
+  `that creature` are the damaged permanent**, printed as if they were the
+  creature. `procedure destroy damaging creature` is the other one
+  (Liliana's Talent).
 - **`triggered when this dies if enchanted` never triggers**, though it prints
   "if it's enchanted": the condition looks at the permanent once it is gone.
   Gunner Conscript waits for a form that looks back (CR 603.10a).
@@ -1246,6 +1263,9 @@ the feature they also need.
 
 ### Continuous effects and characteristics
 
+- **`creature you control thatare orlist Rat or Squirrel` applies `you
+  control` to the first type only.** Write it after the list (Swarmyard
+  Massacre).
 - **`attached only to` on an Aura is not enforced.** `AttachOnly` limits what
   Equipment may be attached to; on an Aura the restriction is ignored. Only
   Equipment use the form.
@@ -1302,6 +1322,11 @@ the feature they also need.
 
 ### Zones and hidden information
 
+- **`delayed this: ..., return those cards to battlefield` returns the source
+  itself.** Write `delayed exiled them: ...` (Planar Guide).
+- **After `you may put 1 ... card onto battlefield chosen; if you do`, `it` is
+  not the permanent put.** `if it is Equipment card, you may attach it` never
+  attaches; write `that token` in both places (Vault 101: Birthday Party).
 - **`for each <permanent> destroyed this way its controller: deal 1 damage to
   that player ...` does nothing**, and prints "its controller stenchs of Evil
   deals ...". The block works with `create` and the like (Stench of Evil).

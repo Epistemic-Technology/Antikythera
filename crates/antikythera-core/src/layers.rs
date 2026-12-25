@@ -434,6 +434,7 @@ impl Work<'_> {
                 crate::card::OnHost::CreatureOrLand => h.is_creature() || h.is_land(),
                 // The effect's controller is judged by `matching`.
                 crate::card::OnHost::Permanent | crate::card::OnHost::PermanentYouControl => true,
+                crate::card::OnHost::Nothing => false,
                 crate::card::OnHost::CreatureYouControl => {
                     h.is_creature()
                         && host_id
@@ -1329,6 +1330,7 @@ fn condition_attach_ok(
                 crate::card::OnHost::Land => hc.is_land(),
                 crate::card::OnHost::CreatureOrLand => hc.is_creature() || hc.is_land(),
                 crate::card::OnHost::Permanent => true,
+                crate::card::OnHost::Nothing => false,
                 crate::card::OnHost::CreatureYouControl => {
                     hc.is_creature() && work.controller_of(h) == you
                 }

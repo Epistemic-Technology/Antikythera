@@ -1,0 +1,10 @@
+card "U.S.S. Enterprise-C, Time-Tossed" {
+  oracle_id f2768bab-a6a4-490a-a676-fbfbfefdd8b8
+  cost {5}
+  type Legendary Artifact — Spacecraft
+  pt 6/6
+  short_name "U.S.S. Enterprise-C"
+  triggered when this enters or dies: you may discard hand; if you do, draw count each discarded this way cards
+  station
+  station 3: flying
+}

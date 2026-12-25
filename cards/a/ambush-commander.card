@@ -1,0 +1,8 @@
+card "Ambush Commander" {
+  oracle_id e75b2a97-b28d-43fe-8b1e-ba87a09f339c
+  cost {3}{G}{G}
+  type Creature — Elf
+  pt 2/2
+  static each Forest you control: base 1/1, set color green, add type creature, add subtype Elf
+  activated {1}{G}, sacrifice Elf: target creature gets +3/+3
+}

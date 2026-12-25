@@ -1,0 +1,10 @@
+card "Hawkeye, Avenging Archer" {
+  oracle_id e90d6903-5415-4ddf-88c0-15ddd8614bde
+  cost {2}{U}{R}
+  type Legendary Creature — Human Archer Hero
+  pt 3/4
+  short_name "Hawkeye"
+  keywords reach
+  triggered whenever creature an opponent controls dealt damage by this this turn dies: draw 1 card
+  activated {T}: deal 1 damage to any target
+}

@@ -1,0 +1,7 @@
+card "Chrome Mox" {
+  oracle_id ec3d4466-547c-4e02-b1b5-a156ec4637e9
+  cost {0}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 1 nonartifact nonland card from your hand chosen
+  activated {T}: add exiled color
+}

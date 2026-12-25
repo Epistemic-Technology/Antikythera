@@ -1,0 +1,9 @@
+card "Allosaurus Shepherd" {
+  oracle_id 98295bdc-db58-4e1f-ad4c-63092aea207e
+  cost {G}
+  type Creature — Elf Shaman
+  pt 1/1
+  this spell can't be countered
+  spells green you control can't be countered
+  activated {4}{G}{G}: until end of turn, each single Elf creature you control has base power and toughness 5/5 and becomes Dinosaur in addition
+}

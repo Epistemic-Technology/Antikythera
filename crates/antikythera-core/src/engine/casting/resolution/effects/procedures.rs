@@ -4,6 +4,7 @@
 mod combat;
 mod payments;
 mod permanents;
+mod phrases;
 mod seats;
 
 use crate::card::{
@@ -197,6 +198,18 @@ impl GameState {
             | P::LoyaltyTwiceThis
             | P::MayReturnOneOfThem
             | P::MayReturnOneOfThoseDragons => self.board_procedure(ctx, what, it, them),
+            P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
+            P::DrawForLife
+            | P::DestroyDamager
+            | P::CounterEachOfBatchDraw
+            | P::ExileGreatestOf
+            | P::PopulateX
+            | P::RevealTopDuel
+            | P::PlusOneOrTwoCharge
+            | P::ReturnedAreFourFours
+            | P::EachMayChooseDestroyed
+            | P::LosersSacrificeGreatest
+            | P::ShieldCountered => self.phrase_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

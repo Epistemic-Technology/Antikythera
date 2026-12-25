@@ -1,0 +1,8 @@
+card "Count Nefaria" {
+  oracle_id 5ec4f81e-ede4-4d45-b768-16583f6f5b8d
+  cost {6}{B}
+  type Legendary Creature — Human Villain
+  pt 6/6
+  this spell costs {3} less if have sacrificed permanent this turn
+  keywords flying
+}

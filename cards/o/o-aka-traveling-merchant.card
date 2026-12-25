@@ -1,0 +1,7 @@
+card "O'aka, Traveling Merchant" {
+  oracle_id ed0fc294-de9b-4c64-b97d-e3a41fd2f46a
+  cost {1}{U}
+  type Legendary Creature — Human Citizen
+  pt 1/2
+  activated {T}, remove 1 counter from a nonland permanent you control: draw 1 card
+}

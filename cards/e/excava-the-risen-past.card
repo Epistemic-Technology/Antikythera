@@ -1,0 +1,9 @@
+card "Excava, the Risen Past" {
+  oracle_id 77216636-f76d-4c5e-b1ac-ab1844753f05
+  cost {2}{R}{W}
+  type Legendary Creature — Spirit Horse
+  pt 3/3
+  short_name "Excava"
+  keywords flying, haste
+  triggered whenever this attacks: return up to 1 target artifact or creature or non-Aura enchantment card with mana value 3 or less from your graveyard to battlefield with 1 finality counter; it is 1/1 Spirit creature with flying in addition
+}

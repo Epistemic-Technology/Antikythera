@@ -1,0 +1,8 @@
+card "The Blue Spirit" {
+  oracle_id 497e9c7c-a16d-43e5-a7ec-04153aa2566a
+  cost {3}{U}
+  type Legendary Creature — Human Rogue Ally
+  pt 2/4
+  spells first creature you cast cost {0} less and flash
+  triggered whenever nontoken creature you control enters if during combat: draw 1 card
+}

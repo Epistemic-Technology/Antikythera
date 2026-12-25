@@ -1,0 +1,10 @@
+card "Cloud, Ex-SOLDIER" {
+  oracle_id 653f0452-5802-4639-86c2-1500c3964fcb
+  cost {2}{R}{G}{W}
+  type Legendary Creature — Human Soldier Mercenary
+  pt 4/4
+  short_name "Cloud"
+  keywords haste
+  triggered when this enters: attach up to one target Equipment you control to this
+  triggered whenever this attacks: draw count each attacking creature you control with equipment cards; then if this named is with power 7 or greater, create 2 "Treasure"
+}
