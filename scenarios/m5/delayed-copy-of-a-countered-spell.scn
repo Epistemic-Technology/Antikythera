@@ -1,0 +1,59 @@
+# "When you next cast ... this turn, copy it": the spell as it last existed on
+# the stack, if it was countered first (CR 608.2h, 707.10).
+
+scenario "Jeong Jeong: the Lesson countered, its copy still resolves" {
+  # Ruling: "They resolve even if the spell is countered before the copy is created."
+  battlefield A: "Jeong Jeong, the Deserter", 4 "Mountain"
+  battlefield B: "Hill Giant" with 2 -1/-1, 2 "Island"
+  hand A: "Firebending Lesson"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jeong Jeong, the Deserter"
+  turn 1 A: wait
+  turn 1 A: cast "Firebending Lesson" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Firebending Lesson" in response to "Firebending Lesson"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Najal: the spell countered, its copy still resolves" {
+  battlefield A: "Najal, the Storm Runner", 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_attackers A: accept "Najal, the Storm Runner"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 12
+}
+
+scenario "Rimefire Torque: the spell countered, its copy still resolves" {
+  battlefield A: "Rimefire Torque" with 3 charge, "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rimefire Torque"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Jace Reawakened: the spell countered, its copy still resolves" {
+  battlefield A: "Jace Reawakened" with 6 loyalty, "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

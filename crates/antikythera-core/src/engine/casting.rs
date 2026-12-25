@@ -10971,7 +10971,12 @@ impl GameState {
     ) {
         let spells: SmallVec<[ObjId; 2]> = match what {
             Recipient::Source => smallvec::smallvec![ctx.source],
-            Recipient::TriggeringObject => ctx.trigger_obj.into_iter().collect(),
+            // A delayed trigger's "copy it" too: the spell as it last
+            // existed on the stack if it was countered first (CR 608.2h;
+            // Jeong Jeong's ruling).
+            Recipient::TriggeringObject | Recipient::SameObject => {
+                ctx.trigger_obj.into_iter().collect()
+            }
             other => self
                 .recipients(ctx, other)
                 .into_iter()
