@@ -93,3 +93,20 @@ scenario "PutDoubleFacedCardOntoBattlefieldTest.test_WakeThePast" {
   turn 1 begin_combat A: check has A "Thaumatic Compass" haste
   run_through turn 1 end
 }
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_WakeToSlaughter" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  hand A: "Wake to Slaughter"
+  battlefield A: 5 "Badlands"
+  graveyard A: "Kytheon, Hero of Akros"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wake to Slaughter" any_cost targeting auto
+  target A: "Kytheon, Hero of Akros"
+  target A: "Grizzly Bears"
+  target B: "Grizzly Bears"
+  turn 1 begin_combat A: check has A "Kytheon, Hero of Akros" haste
+  run_through turn 2 upkeep
+  assert exile A contains 1 "Kytheon, Hero of Akros"
+}
