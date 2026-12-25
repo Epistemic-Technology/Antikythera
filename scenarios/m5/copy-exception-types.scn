@@ -1,0 +1,49 @@
+# "Except it's a Shapeshifter Rogue in addition to its other types": a copy that
+# isn't a creature doesn't get the creature types (CR 205.3d), and doesn't have
+# them when it becomes a creature later (Glasspool Mimic's ruling).
+
+scenario "Glasspool Mimic: a copy of an animated land is only a land, and stays without the added types" {
+  # Rulings: it copies what was printed, so "it won't be a creature"; and "If Glasspool Mimic isn't a
+  # creature ... it won't be a Shapeshifter Rogue, even if it becomes a creature later."
+  battlefield A: "Mishra's Factory", 6 "Island", 5 "Mountain"
+  hand A: "Glasspool Mimic", "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: cast "Glasspool Mimic"
+  turn 1 A: copy "Mishra's Factory"
+  turn 1 postcombat_main A: cast "Stone Rain" targeting oldest A "Mishra's Factory"
+  run_to turn 1 begin_combat
+  assert is not newest A "Mishra's Factory" creature
+  assert is newest A "Mishra's Factory" land
+  assert is not newest A "Mishra's Factory" Rogue
+  turn 3 A: activate "Mishra's Factory"
+  run_to turn 3 begin_combat
+  assert is "Mishra's Factory" creature
+  assert is not "Mishra's Factory" Rogue
+}
+
+scenario "Phantasmal Image: a copy of an animated land isn't an Illusion" {
+  battlefield A: "Mishra's Factory", 3 "Island"
+  hand A: "Phantasmal Image"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Mishra's Factory"
+  run_to turn 1 begin_combat
+  assert is newest A "Mishra's Factory" land
+  assert is not newest A "Mishra's Factory" Illusion
+}
+
+scenario "Glasspool Mimic: a copy of a creature is a Shapeshifter Rogue too" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Glasspool Mimic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glasspool Mimic"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is newest A "Grizzly Bears" Bear
+  assert is newest A "Grizzly Bears" Rogue
+  assert is newest A "Grizzly Bears" Shapeshifter
+}

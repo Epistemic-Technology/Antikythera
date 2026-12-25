@@ -81,6 +81,21 @@ impl TypeSet {
         self.0 & (1 << (t as u16)) != 0
     }
 
+    /// Whether an object with these card types can have the subtype `s` (CR
+    /// 205.3d).
+    pub fn can_have(self, s: Subtype) -> bool {
+        match s.card_type() {
+            Some(CardType::Creature) => {
+                self.contains(CardType::Creature) || self.contains(CardType::Kindred)
+            }
+            Some(CardType::Instant) => {
+                self.contains(CardType::Instant) || self.contains(CardType::Sorcery)
+            }
+            Some(t) => self.contains(t),
+            None => true,
+        }
+    }
+
     pub const fn contains_all(self, other: TypeSet) -> bool {
         self.0 & other.0 == other.0
     }
