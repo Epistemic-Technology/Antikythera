@@ -5725,13 +5725,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         let mut g = f.clone();
         g.status.unchosen = false;
         g.status.shares_chosen = None;
-        if f.status.unchosen && f.unchosen_wording == UnchosenWording::Other {
+        if f.status.unchosen && f.unchosen_wording == UnchosenWording::Plain {
             g.relation = Relation::Other;
         }
         let mut s = filter_phrase_one(&g, card, plural_form);
         if f.status.unchosen {
             match f.unchosen_wording {
-                UnchosenWording::Other => {}
+                UnchosenWording::Plain => {}
                 UnchosenWording::NotChosen => s.push_str(" not chosen this way"),
                 // "creatures other than Zenos yae Galvus and the chosen
                 // creature".

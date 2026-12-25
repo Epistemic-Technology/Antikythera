@@ -2294,6 +2294,7 @@ impl Compiler<'_> {
                 filter.who = Some(Who::You);
                 filter.relation = antikythera_core::card::Relation::Other;
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -2309,6 +2310,7 @@ impl Compiler<'_> {
             }
             if let Ability::Mechanic(Mechanic::Haunt) = a {
                 let exile = AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -2524,6 +2526,7 @@ impl Compiler<'_> {
                 && way.exile_copied
             {
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -9278,6 +9281,7 @@ impl Compiler<'_> {
                 let ability = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -9526,6 +9530,7 @@ impl Compiler<'_> {
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -10172,6 +10177,7 @@ impl Compiler<'_> {
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -13073,6 +13079,7 @@ impl Compiler<'_> {
             });
         }
         Ok(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -13095,6 +13102,7 @@ impl Compiler<'_> {
     ) -> AbilityDef {
         let from_hand = keyword.is_some();
         AbilityDef::Activated(ActivatedAbility {
+            free_targets: 0,
             counted: false,
             from_graveyard: cost.exile_self,
             from_exile: false,
@@ -13419,6 +13427,7 @@ impl Compiler<'_> {
                 cycling,
                 ..
             } => AbilityDef::Activated(ActivatedAbility {
+                free_targets: separate_words(targets, effects),
                 cost: self.cost(cost),
                 targets: {
                     let ts = self.targets(targets, effects);
@@ -13562,6 +13571,7 @@ impl Compiler<'_> {
                 from_exile,
                 limit,
             } => AbilityDef::Triggered(TriggeredAbility {
+                free_targets: separate_words(targets, effects),
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
@@ -14891,6 +14901,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     };
                     let cond = self.pool.intern_condition(StaticCondition::OffspringPaid);
                     AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -14949,6 +14960,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         return self.err(format!("unknown token \"{SERVO}\""));
                     };
                     AbilityDef::Triggered(TriggeredAbility {
+                        free_targets: 0,
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         from_exile: false,
@@ -14963,6 +14975,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // put the rest on the bottom of your library in a random
                 // order."
                 Mechanic::Hideaway(n) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -14975,6 +14988,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // player, if it isn't renowned, put N +1/+1 counters on it
                 // and it becomes renowned."
                 Mechanic::Renown(n) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15189,6 +15203,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         .other();
                     f.tapped = Some(false);
                     AbilityDef::Activated(ActivatedAbility {
+                        free_targets: 0,
                         counted: false,
                         cost: CoreCost {
                             sacrifice: Some(CoreSacCost::Filter(f)),
@@ -15234,6 +15249,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         or_more: m.more,
                     };
                     AbilityDef::Activated(ActivatedAbility {
+                        free_targets: 0,
                         counted: false,
                         cost: CoreCost {
                             mana: cost.clone(),
@@ -15259,6 +15275,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     })
                 }
                 Mechanic::Saddle(n) => AbilityDef::Activated(ActivatedAbility {
+                    free_targets: 0,
                     counted: false,
                     cost: CoreCost {
                         crew: *n,
@@ -15335,6 +15352,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     let sacrifice =
                         self.pool
                             .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                                free_targets: 0,
                                 limit: antikythera_core::card::TurnLimit::None,
                                 from_graveyard: false,
                                 from_exile: false,
@@ -15388,6 +15406,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // where X is the tapped creature's power." Approximated as
                 // an attack trigger (the choice is made as it resolves).
                 Mechanic::Enlist => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15405,6 +15424,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // to a player, that player exiles the top card of their
                 // library."
                 Mechanic::Ingest => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15423,6 +15443,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // CR 702.174b: "When this permanent enters, if its gift
                 // cost was paid, [effect]."
                 Mechanic::Gift(kind) => AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     from_exile: false,
@@ -15622,6 +15643,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             // and only while the Class is level 1: it is an ability of the
             // level 1 stage alone.
             Ability::ClassLevel { level, cost } => AbilityDef::Activated(ActivatedAbility {
+                free_targets: 0,
                 counted: false,
                 cost: CoreCost {
                     mana: cost.clone(),
@@ -15650,6 +15672,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 let c = self.static_cond(cond);
                 let i = self.pool.intern_condition(c);
                 AbilityDef::Triggered(antikythera_core::card::TriggeredAbility {
+                    free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
                     trigger: TriggerSpec::BeginningOfStep {
                         step: antikythera_core::turn::Step::End,
@@ -17481,13 +17504,8 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
 /// up to X cards. Then they draw a card for each card discarded this way."
 /// (Mishra's Command): "they" is that player, the first target (CR
 /// 608.2c), as there is no triggering player.
-/// `CardDef::free_targets` for a spell: its targets that are a "target"
-/// word of their own, written alike by another such word ("Target
-/// creature gets +1/+1 until end of turn. Target creature gets +1/+1
-/// until end of turn.", Seeds of Strength); the same object may be
-/// chosen for each (CR 115.3). "Two target creatures" is one word: one
-/// instruction names both. Only a spell with plain targets and no
-/// kicker, where the compiled targets keep the written order.
+/// `CardDef::free_targets` for a spell (`separate_words`). Only a spell
+/// with no kicker, where the compiled targets keep the written order.
 fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     if card.kicked_drops.is_some()
         || card.unkicked_targets.is_some()
@@ -17499,12 +17517,21 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         Ability::Spell { targets, effects } => Some((targets, effects)),
         _ => None,
     })?;
+    Some(separate_words(targets, effects)).filter(|b| *b != 0)
+}
+
+/// The targets of a spell or ability that are a "target" word of their
+/// own, written alike by another such word ("Target creature gets +1/+1
+/// until end of turn. Target creature gets +1/+1 until end of turn.",
+/// Seeds of Strength; "earthbend 1, then earthbend 1", Dai Li Agents), as
+/// a bit set; the same object may be chosen for each (CR 115.3). "Two
+/// target creatures" is one word: one instruction names both. None with a
+/// variable group, which the compiled targets move last.
+fn separate_words(targets: &[Target], effects: &[Sentence]) -> u16 {
     if !(2..=16).contains(&targets.len())
-        || targets
-            .iter()
-            .any(|t| matches!(t, Target::UpTo(_) | Target::Many { .. }))
+        || targets.iter().any(|t| matches!(t, Target::Many { .. }))
     {
-        return None;
+        return 0;
     }
     let mut free = 0u16;
     for (i, s) in targets.iter().enumerate() {
@@ -17515,7 +17542,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         }
     }
     if free == 0 {
-        return None;
+        return 0;
     }
     let mut named = 0u16;
     for e in effects.iter().flat_map(|s| &s.effects) {
@@ -17532,7 +17559,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         }
         named |= single;
     }
-    Some(free & named).filter(|b| *b != 0)
+    free & named
 }
 
 /// The indexes of the card's counts read in `root` (`Num::Count`), one

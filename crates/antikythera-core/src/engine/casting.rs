@@ -6569,7 +6569,7 @@ impl GameState {
                 if !payable {
                     continue;
                 }
-                if !self.targets_available(p, &ab.targets, Some(id)) {
+                if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None) {
                     continue;
                 }
                 // A modal ability needs a mode it can choose (CR 700.2).
@@ -10386,6 +10386,9 @@ impl GameState {
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
         let specs: Vec<TargetSpec> =
             crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        // CR 115.3: two like "target" words may name one object here too.
+        let free_targets = self.free_targets_of(copy);
+        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
         for i in 0..self.objects[copy].targets.len() {
             let Some(spec) = crate::card::spec_for(&specs, i) else {
                 break;
@@ -10400,7 +10403,14 @@ impl GameState {
             options.extend(
                 self.legal_targets(controller, spec, Some(source))
                     .into_iter()
-                    .filter(|t| *t != current && !self.objects[copy].targets.contains(t))
+                    .filter(|t| {
+                        *t != current
+                            && !self.objects[copy]
+                                .targets
+                                .iter()
+                                .enumerate()
+                                .any(|(j, c)| c == t && !(free(i) && free(j)))
+                    })
                     .map(Choice::Target),
             );
             if options.len() < 2 {

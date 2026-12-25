@@ -5128,9 +5128,10 @@ pub struct Sentence {
 /// printed.
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum UnchosenWording {
-    /// `unchosen`: "other".
+    /// `unchosen`: "other". (Not named `Other`: the compiler tells a
+    /// filter that says "other" by that name.)
     #[default]
-    Other,
+    Plain,
     /// `not chosen this way`: "... not chosen this way".
     NotChosen,
     /// `except chosen this way`: "... except <noun> chosen this way".

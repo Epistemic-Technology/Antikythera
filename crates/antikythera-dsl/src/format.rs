@@ -9703,7 +9703,7 @@ fn filter_one(f: &Filter) -> String {
     if f.status.same_name {
         words.push("with same name".to_string());
     }
-    if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
+    if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Plain {
         words.push("unchosen".to_string());
     }
     match f.relation {
@@ -10375,7 +10375,7 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.unchosen {
         match f.unchosen_wording {
-            crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
+            crate::ast::UnchosenWording::Plain | crate::ast::UnchosenWording::AndChosen => {}
             crate::ast::UnchosenWording::NotChosen => words.push("not chosen this way".to_string()),
             crate::ast::UnchosenWording::Except => {
                 words.push("except chosen this way".to_string());

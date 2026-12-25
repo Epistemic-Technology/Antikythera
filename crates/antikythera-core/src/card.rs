@@ -14586,6 +14586,12 @@ impl TriggerSpec {
 /// A triggered ability (CR 603).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct TriggeredAbility {
+    /// Its targets that are each a "target" word of their own, written
+    /// alike ("earthbend 1, then earthbend 1", Dai Li Agents), as a bit
+    /// set: the same object may be chosen for each (CR 115.3), as for
+    /// `CardDef::free_targets`.
+    #[serde(default)]
+    pub free_targets: u16,
     pub trigger: TriggerSpec,
     pub condition: Option<Condition>,
     /// Targets chosen when the ability is put on the stack (CR 603.3d).
@@ -14875,6 +14881,12 @@ impl ManaRestriction {
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // independent restrictions
 pub struct ActivatedAbility {
+    /// Its targets that are each a "target" word of their own, written
+    /// alike ("earthbend 1, then earthbend 1", Dai Li Agents), as a bit
+    /// set: the same object may be chosen for each (CR 115.3), as for
+    /// `CardDef::free_targets`.
+    #[serde(default)]
+    pub free_targets: u16,
     pub cost: Cost,
     pub targets: Vec<TargetSpec>,
     pub effects: Vec<Effect>,
@@ -15772,6 +15784,15 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// `free_targets` of a triggered or activated ability.
+    pub fn free_targets(&self) -> u16 {
+        match self {
+            AbilityDef::Triggered(t) => t.free_targets,
+            AbilityDef::Activated(a) => a.free_targets,
+            _ => 0,
+        }
+    }
+
     /// Targets chosen when this ability goes on the stack.
     pub fn targets(&self) -> &[TargetSpec] {
         match self {
@@ -17803,6 +17824,7 @@ impl CardPool {
         debug_assert_eq!(pool.subtype("Aura"), Subtype::AURA);
         debug_assert_eq!(pool.subtype("Saga"), Subtype::SAGA);
         pool.prowess = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17821,6 +17843,7 @@ impl CardPool {
             }],
         }));
         pool.exalted = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17838,6 +17861,7 @@ impl CardPool {
         // CR 702.25a: "Whenever a creature without flanking blocks this
         // creature, the blocking creature gets -1/-1 until end of turn."
         pool.flanking = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17856,6 +17880,7 @@ impl CardPool {
         // CR 702.74a: "When this permanent enters, if its evoke cost was
         // paid, its controller sacrifices it."
         pool.evoke = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17867,6 +17892,7 @@ impl CardPool {
             }],
         }));
         pool.exploit = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17878,6 +17904,7 @@ impl CardPool {
         // CR 702.147a: "When this creature attacks, sacrifice it at end of
         // combat."
         let sac = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17892,6 +17919,7 @@ impl CardPool {
             }],
         }));
         pool.decayed = pool.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -17924,6 +17952,7 @@ impl CardPool {
                 TriggerSpec::Enters(TriggerObj::This)
             };
             pool.builtins[i] = pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17935,6 +17964,7 @@ impl CardPool {
         }
         pool.builtins[Builtin::DashReturn as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17950,6 +17980,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Cipher as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17960,6 +17991,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::WarpExile as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17973,6 +18005,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Ripple as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17983,6 +18016,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Conspire as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -17993,6 +18027,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::SiegeDefeated as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18008,6 +18043,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Paradigm as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18021,6 +18057,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Epic as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18034,6 +18071,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::EarthbendReturn as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18054,6 +18092,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::Miracle as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18064,6 +18103,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::SuspendCast as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18074,6 +18114,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::BlitzSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18089,6 +18130,7 @@ impl CardPool {
             }));
         pool.builtins[Builtin::CleanupSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18111,6 +18153,7 @@ impl CardPool {
                 .build(),
         );
         let ward = AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
@@ -18138,6 +18181,7 @@ impl CardPool {
             (CounterKind::PlusOnePlusOne, 1),
         ] {
             let id = pool.register(AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 from_graveyard: false,
                 from_exile: false,
@@ -18349,6 +18393,7 @@ impl CardPool {
                 .build(),
         );
         self.embalm_grant = self.register(AbilityDef::Activated(ActivatedAbility {
+            free_targets: 0,
             cost: Cost {
                 exile_self: true,
                 own_mana: true,
@@ -18407,6 +18452,7 @@ impl CardPool {
     fn add_designations(&mut self) {
         let trig = |effects: Vec<Effect>| {
             AbilityDef::Triggered(TriggeredAbility {
+                free_targets: 0,
                 limit: crate::card::TurnLimit::None,
                 trigger: TriggerSpec::Reflexive,
                 condition: None,
@@ -18451,6 +18497,7 @@ impl CardPool {
         // CR 603.7: "... sacrifices it at end of combat", a delayed
         // trigger about the blocking creature.
         let sac = self.register(AbilityDef::Triggered(TriggeredAbility {
+            free_targets: 0,
             limit: crate::card::TurnLimit::None,
             trigger: TriggerSpec::BeginningOfStep {
                 step: crate::turn::Step::EndOfCombat,

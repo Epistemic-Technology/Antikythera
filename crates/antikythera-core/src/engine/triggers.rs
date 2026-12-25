@@ -4617,9 +4617,10 @@ impl GameState {
             _ => None,
         };
         if modal == Some(false)
-            || !self.targets_available_for(
+            || !self.free_targets_available(
                 t.controller,
                 &specs,
+                self.pool.ability(t.ability.ability).free_targets(),
                 Some(t.ability.source),
                 t.ability.trigger_player,
             )
