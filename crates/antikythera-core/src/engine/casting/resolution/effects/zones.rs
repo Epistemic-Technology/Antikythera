@@ -25,7 +25,25 @@ impl GameState {
             return;
         }
         let ts = self.recipients(ctx, what);
-        let ts = self.with_merged_siblings(&ctx.targets, ts);
+        let mut ts = self.with_merged_siblings(&ctx.targets, ts);
+        // "Return ... target card from your graveyard to your hand": not
+        // if this resolution has already put that card onto the
+        // battlefield, chosen for both targets (Badlands Revival; CR
+        // 115.3, 400.7).
+        if let Recipient::Target(i) = what
+            && let Some(Target::Object(was)) = ctx.targets.get(i)
+            && self
+                .lki
+                .get(was)
+                .is_some_and(|l| l.object.zone == Zone::Graveyard)
+        {
+            ts.retain(|t| {
+                !matches!(*t, Target::Object(id) if self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield))
+            });
+        }
         let together = self.begin_together(ts.len());
         let mut returned = 0u32;
         for t in ts {
@@ -650,18 +668,17 @@ impl GameState {
         // still in its owner's graveyard, is exiled; its "When the
         // creature it haunts dies" ability watches that creature from
         // exile (702.55c).
-        // CR 702.72a: the source still on the battlefield, another
-        // permanent of its controller's matching the filter is exiled
-        // (the first option; declining sacrifices the source).
+        // CR 702.72a: another permanent of its controller's matching the
+        // filter is exiled (the first option; declining sacrifices the
+        // source). CR 118.12a: that may be done though the source has left
+        // the battlefield; its return ability has then resolved already, so
+        // the card stays exiled, and no "championed with this" triggers.
         let p = ctx.controller;
-        let Some(me) = self
+        let me = ctx.source;
+        let here = self
             .objects
-            .get(ctx.source)
-            .filter(|o| o.zone == Zone::Battlefield)
-            .map(|_| ctx.source)
-        else {
-            return;
-        };
+            .get(me)
+            .is_some_and(|o| o.zone == Zone::Battlefield);
         let cands: Vec<ObjId> = self
             .permanents_of(p)
             .filter(|id| {
@@ -676,7 +693,7 @@ impl GameState {
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
         if let Choice::Sacrifice(id) = options[k] {
             let new = self.move_object(id, Zone::Exile, true);
-            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+            if here && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                 self.link_exile(me, new, false);
                 // "When a Faerie is championed with this creature,
                 // ..." (Mistbind Clique).
@@ -690,7 +707,7 @@ impl GameState {
                     }
                 }
             }
-        } else {
+        } else if here {
             self.sacrifice(me);
         }
     }
@@ -1026,21 +1043,6 @@ impl GameState {
             if !matches!(o.zone, Zone::Exile | Zone::Graveyard) {
                 continue;
             }
-            // CR 303.4g: an Aura that can't legally enchant the
-            // host stays where it is.
-            if let Some(h) = host {
-                let spec = self
-                    .pool
-                    .get(o.def)
-                    .enchant()
-                    .unwrap_or(TargetSpec::Creature);
-                if !self.is_legal_attachment(spec, h) {
-                    continue;
-                }
-            }
-            if hostless && self.pool.get(o.def).enchant().is_some() {
-                continue;
-            }
             let controller = if *under_you {
                 ctx.controller
             } else if *under_opponent {
@@ -1048,6 +1050,19 @@ impl GameState {
             } else {
                 o.owner
             };
+            // CR 303.4g: an Aura that can't legally enchant the
+            // host stays where it is.
+            if let Some(h) = host
+                && !match self.pool.get(o.def).enchant() {
+                    Some(spec) => self.could_enchant(id, spec, h, controller),
+                    None => self.is_legal_attachment(TargetSpec::Creature, h),
+                }
+            {
+                continue;
+            }
+            if hostless && self.pool.get(o.def).enchant().is_some() {
+                continue;
+            }
             // CR 712.14a: "return it to the battlefield
             // transformed": a transforming double-faced card enters
             // back face up; any other card stays where it is.
@@ -1133,7 +1148,8 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
-            any = true;
+            // One that can't enter stays where it is (CR 303.4g, 614.17).
+            any |= new != id;
             if group {
                 entered.push(new);
             }

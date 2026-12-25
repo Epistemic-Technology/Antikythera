@@ -1,0 +1,34 @@
+# CR 701.9c: a card discarded that goes to exile instead of the graveyard was
+# still discarded, so "each opponent who didn't discard a nonland card this
+# way" leaves its owner out.
+
+scenario "Kroxa: a card discarded into exile by Leyline of the Void was still discarded" {
+  battlefield A: "Swamp", "Mountain", "Leyline of the Void"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Shock"
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  assert life B 20
+}
+
+scenario "Kroxa: a discarded madness card, exiled, was a nonland card discarded" {
+  # CR 702.35a.
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Fiery Temper"
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Fiery Temper"
+  assert life B 20
+}
+
+scenario "Kroxa: a land card discarded into exile still costs 3 life" {
+  battlefield A: "Swamp", "Mountain", "Leyline of the Void"
+  hand A: "Kroxa, Titan of Death's Hunger"
+  hand B: "Forest"
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert life B 17
+}

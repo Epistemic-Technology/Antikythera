@@ -99,13 +99,13 @@ impl GameState {
         }
         effects.sort_by_key(|(t, _, _)| *t);
         // CR 110.2a: a permanent's controller is the player it entered
-        // under, before control effects.
+        // under, before control effects; through phasing too (CR 702.26d).
         if !self.entered_under.is_empty() {
             let objects = &self.objects;
             self.entered_under.retain(|(id, _)| {
                 objects
                     .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
             });
         }
         let mut desired: Vec<(ObjId, PlayerId)> = self
@@ -137,6 +137,8 @@ impl GameState {
             // CR 302.6: not controlled continuously since the new
             // controller's turn began.
             o.controlled_since_turn_start = false;
+            // CR 702.30a: its new controller owes its echo.
+            o.marks |= crate::state::OBJ_ECHO_DUE;
             // CR 702.62a: haste "until you lose control of the spell or
             // the permanent it becomes".
             if o.alt == crate::state::AltCast::Suspend {

@@ -1,0 +1,75 @@
+# Which zone a moved card's power, toughness or mana value is read in (CR
+# 608.2h and the cards' rulings).
+
+# "... as it exists in your graveyard": Cruel Somnophage counts itself there.
+scenario "Cragganwick Cremator: Cruel Somnophage discarded counts itself" {
+  battlefield A: 4 "Mountain"
+  graveyard B: "Grizzly Bears", "Hill Giant"
+  hand A: "Cragganwick Cremator", "Cruel Somnophage // Can't Wake Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cragganwick Cremator"
+  turn 1 A: trigger "Cragganwick Cremator" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# "Note that the card is in the opponent's hand when Talara's Bane checks its
+# toughness": Tarmogoyf doesn't count itself, so it is 0/1.
+scenario "Talara's Bane: the toughness is the card's in the hand" {
+  battlefield A: 2 "Swamp"
+  hand A: "Talara's Bane"
+  hand B: "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Talara's Bane" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Tarmogoyf"
+  assert life A 21
+}
+
+scenario "Grave Researcher: a creature copying something else still loses the card's mana value" {
+  # Ruling: "determined by the mana value of the card in your graveyard, not the creature once it's on the battlefield."
+  battlefield A: "Grave Researcher", "Swamp", "Ornithopter"
+  library A: "Island", "Island"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Clone"
+  start turn 3 A
+  turn 3 A: cast "Reanimate" targeting "Clone"
+  turn 3 A: copy "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+  assert life A 16
+}
+
+scenario "Reanimate: a Clone copying Ornithopter still costs Clone's mana value" {
+  battlefield A: "Swamp", "Ornithopter"
+  graveyard A: "Clone"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Clone"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+  assert life A 16
+}
+
+scenario "Phyrexian Delver: a Clone copying Ornithopter still costs Clone's mana value" {
+  battlefield A: 5 "Swamp", "Ornithopter"
+  graveyard A: "Clone"
+  hand A: "Phyrexian Delver"
+  turn 1 A: cast "Phyrexian Delver"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+  assert life A 16
+}
+
+# "Use the mana value of the card as it last existed in the graveyard".
+scenario "Sister Hospitaller: a Clone copying Ornithopter still gains Clone's mana value" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Ornithopter"
+  graveyard A: "Clone"
+  hand A: "Sister Hospitaller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sister Hospitaller"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ornithopter"
+  assert life A 24
+}

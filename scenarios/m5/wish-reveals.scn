@@ -1,0 +1,35 @@
+# CR 701.20a: "reveal an artifact card you own from outside the game": every
+# player has seen the card put into the hand.
+
+scenario "Karn: -2's card from the sideboard is revealed" {
+  battlefield A: "Karn, the Great Creator" with 5 loyalty
+  sideboard A: "Ensnaring Bridge", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 end
+  assert hand A contains "Ensnaring Bridge"
+  assert known B "Ensnaring Bridge"
+}
+
+scenario "Cunning Wish shows the opponent the card" {
+  battlefield A: 3 "Island"
+  sideboard A: "Opt", "Divination"
+  hand A: "Cunning Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cunning Wish"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+  assert known B "Opt"
+}
+
+# "Put a card you own from outside the game into your hand" reveals nothing.
+scenario "Mastermind's Acquisition doesn't" {
+  battlefield A: 4 "Swamp"
+  sideboard A: "Divination"
+  hand A: "Mastermind's Acquisition"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mastermind's Acquisition" mode 2
+  run_to turn 1 end
+  assert hand A contains "Divination"
+  assert unknown B "Divination"
+}

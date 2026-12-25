@@ -1,0 +1,27 @@
+# `illegal trigger "X" targeting "Y"` when X's ability is one of several
+# waiting to go on the stack: Y must be refused, and a legal target is taken.
+
+scenario "Emptiness: a creature card with mana value 4 is no target, one with X is" {
+  # Evoked for {W}{W}, so the sacrifice trigger waits beside it. Ruling: "If a
+  # card in a graveyard has {X} in its mana cost, X is considered to be 0."
+  battlefield A: 2 "Plains", "Leyline of Vitality"
+  graveyard A: "Hill Giant", "Endless One"
+  hand A: "Emptiness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emptiness" evoked
+  illegal turn 1 A: trigger "Emptiness" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Endless One"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Inti, Seneschal of the Sun: only an attacking creature gets the counter" {
+  battlefield A: "Inti, Seneschal of the Sun", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Inti, Seneschal of the Sun"
+  turn 1 A: accept "Inti, Seneschal of the Sun"
+  illegal turn 1 A: trigger "Inti, Seneschal of the Sun" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Inti, Seneschal of the Sun" +1/+1 1
+}

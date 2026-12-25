@@ -1,0 +1,15 @@
+# CR 614.12a and the ruling on these lands: "If one of these lands enters at
+# the same time as any number of basic lands, those other lands are not counted
+# when determining if this land enters tapped or untapped."
+
+scenario "Agna Qel'a and Castle Vantress: beside an Island entering with them by Manabond, both are tapped" {
+  battlefield A: "Manabond"
+  hand A: "Island", "Agna Qel'a", "Castle Vantress", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: accept "Manabond"
+  run_to turn 2 upkeep
+  assert untapped "Island"
+  assert tapped "Agna Qel'a"
+  assert tapped "Castle Vantress"
+  assert graveyard A contains "Shock"
+}

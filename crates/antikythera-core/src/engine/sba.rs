@@ -263,6 +263,11 @@ impl GameState {
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
                 acted = true;
             }
+            // CR 702.131b, 702.195a: counted before anything here leaves
+            // (a tenth permanent the legend rule removes).
+            if self.mark_sources > 0 && self.count_designations() {
+                acted = true;
+            }
             // 704.5a, 704.5b, 704.5c
             for i in 0..self.num_players() {
                 let p = PlayerId(u8::try_from(i).unwrap_or(0));
@@ -589,7 +594,7 @@ impl GameState {
             if !self.pairs.is_empty() && self.unpair() {
                 acted = true;
             }
-            // 702.131b, 702.179a: ascend and start your engines!.
+            // 702.145, 702.179a: daybound and start your engines!.
             if self.mark_sources > 0 && self.designation_sba() {
                 acted = true;
             }

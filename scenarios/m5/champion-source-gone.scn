@@ -1,0 +1,47 @@
+# CR 702.72a, 118.12a: "sacrifice it unless you exile another" lets its
+# controller exile one though the champion has left the battlefield.
+
+scenario "Mistbind Clique: destroyed before champion resolves, a Faerie may still be exiled for good" {
+  # CR 702.72a "sacrifice it unless you exile another [object] you control" is, by 118.12a, "you may exile
+  # another; if you don't, sacrifice it": the choice doesn't depend on the source still being there.
+  # The linked return ability has already resolved, finding nothing (607.2k).
+  battlefield A: 4 "Island", "Faerie Miscreant"
+  battlefield B: 2 "Swamp"
+  hand A: "Mistbind Clique"
+  hand B: "Go for the Throat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 B: cast "Go for the Throat" targeting "Mistbind Clique" in response to trigger "Mistbind Clique"
+  turn 1 A: choose "Faerie Miscreant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mistbind Clique"
+  assert exile A contains "Faerie Miscreant"
+}
+
+scenario "Mistbind Clique: destroyed before champion resolves, the Faerie may be kept" {
+  battlefield A: 4 "Island", "Faerie Miscreant"
+  battlefield B: 2 "Swamp"
+  hand A: "Mistbind Clique"
+  hand B: "Go for the Throat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 B: cast "Go for the Throat" targeting "Mistbind Clique" in response to trigger "Mistbind Clique"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mistbind Clique"
+  assert battlefield A contains "Faerie Miscreant"
+}
+
+scenario "Changeling Hero: destroyed before champion resolves, a creature may still be exiled" {
+  battlefield A: 5 "Plains", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand A: "Changeling Hero"
+  hand B: "Go for the Throat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Hero"
+  turn 1 B: cast "Go for the Throat" targeting "Changeling Hero" in response to trigger "Changeling Hero"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Changeling Hero"
+  assert exile A contains "Hill Giant"
+}

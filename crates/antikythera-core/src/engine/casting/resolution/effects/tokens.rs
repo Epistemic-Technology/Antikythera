@@ -71,15 +71,7 @@ impl GameState {
                     // protection from it (a Role and protection
                     // from enchantments).
                     let protected = |st: &Self, h: ObjId| {
-                        st.characteristics(h).is_some_and(|c| {
-                            c.protected_from(
-                                &st.printed(token),
-                                st.objects[h].controller != ctx.controller,
-                                &st.pool,
-                                false,
-                                0,
-                            )
-                        })
+                        st.protected_from_attachment(&st.printed(token), None, h, ctx.controller)
                     };
                     if let Some(h) = on_battlefield(self, t)
                         && self.is_legal_attachment(spec, h)
@@ -90,6 +82,7 @@ impl GameState {
                     }
                 }
                 if hosts.is_empty() {
+                    ctx.created_tokens.clear();
                     return;
                 }
                 hosts
@@ -423,7 +416,7 @@ impl GameState {
         };
         let x = except_from.or_else(|| {
             except.then(|| {
-                self.except_card(ctx.source)
+                self.except_card(ctx)
                     .expect("a resolving spell or its last known information exists")
             })
         });

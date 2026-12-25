@@ -3,7 +3,7 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
+    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
     ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -192,7 +192,7 @@ impl GameState {
     /// The effects of a conditional that holds. An instruction among them
     /// that can do nothing doesn't bring on an "Otherwise" after it: only a
     /// "you may" declined inside does ("if you don't, ...").
-    fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+    pub(super) fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
         let outer = std::mem::replace(&mut ctx.idle, Idle::No);
         for e in effects {
             self.apply_effect(ctx, e);
@@ -379,7 +379,9 @@ impl GameState {
         // revealing (X can be 0).
         let any_reveal =
             act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
-        if did == 0 && !any_reveal {
+        // Only some of them: not done, for "if you do".
+        let short = !up_to && n != u32::MAX as usize && did < n;
+        if short || did == 0 && !any_reveal {
             ctx.did = false;
         } else if matches!(
             act,
@@ -574,11 +576,32 @@ impl GameState {
         }
     }
 
-    /// `Effect::Reflexive`.
+    /// `Effect::ReflexiveTokens`.
+    pub(in crate::engine::casting) fn reflexive_tokens_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    ) {
+        let made: SmallVec<[ObjId; 2]> = ctx
+            .created_tokens
+            .iter()
+            .copied()
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.def == token))
+            .collect();
+        for id in made.into_iter().take(if each { usize::MAX } else { 1 }) {
+            self.reflexive_effect(ctx, ability, each.then_some(id));
+        }
+    }
+
+    /// `Effect::Reflexive`; `about` is the token it is about, for one of
+    /// several (`Effect::ReflexiveTokens`).
     pub(in crate::engine::casting) fn reflexive_effect(
         &mut self,
         ctx: &EffectCtx,
         ability: AbilityId,
+        about: Option<ObjId>,
     ) {
         if ctx.did {
             let def = self
@@ -633,7 +656,7 @@ impl GameState {
                     // to target creature you control": the
                     // reflexive ability carries what the ability
                     // just created as its object ("that token").
-                    trigger_obj: ctx.created.or(host).or(ctx.trigger_obj),
+                    trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
                     trigger_player: ctx.trigger_player,
                     trigger_amount: ctx.trigger_amount,
                 },
@@ -871,6 +894,52 @@ impl GameState {
         kinds.get(i).copied()
     }
 
+    /// The permanents chosen for a `ChooseAct` that takes them off the
+    /// battlefield, all at once.
+    fn leave_together(
+        &mut self,
+        ctx: &mut EffectCtx,
+        act: crate::card::ChooseAct,
+        leaving: &[ObjId],
+    ) {
+        use crate::card::ChooseAct;
+        // CR 610.3a: the source has already left: nothing is exiled.
+        if matches!(act, ChooseAct::ExileUntil { .. })
+            && on_battlefield(self, Target::Object(ctx.source)).is_none()
+        {
+            return;
+        }
+        let together = self.begin_together(leaving.len());
+        for &id in leaving {
+            if on_battlefield(self, Target::Object(id)).is_none() {
+                continue;
+            }
+            match act {
+                ChooseAct::Sacrifice => self.sacrifice(id),
+                ChooseAct::Destroy => {
+                    self.destroy(id);
+                }
+                ChooseAct::Bounce => {
+                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
+                }
+                ChooseAct::PermanentToTop => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, true));
+                }
+                ChooseAct::Exile => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
+                }
+                _ => {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    ctx.created = Some(new);
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(ctx.source, new, true);
+                    }
+                }
+            }
+        }
+        self.end_together(together);
+    }
+
     /// `Effect::ChooseAct`: the controller chooses `n` candidates (up to
     /// `n` with `up_to`) and each is acted on; returns how many were.
     /// Without `up_to`, nothing happens unless all `n` can be chosen.
@@ -903,7 +972,14 @@ impl GameState {
         } else {
             n
         };
-        if n == 0 || (!up_to && cands.len() < n) {
+        // Fewer than asked for: as many as there are (CR 609.3). What is a
+        // cost in effect ("you may ...", "unless you ...", "if you can't")
+        // is all or nothing, and its holder looks first (`can_do`). "Exile
+        // this spell and four cards named ~" likewise.
+        if n == 0
+            || cands.is_empty() && !up_to
+            || act == ChooseAct::ExileWithThisSpell && !up_to && cands.len() < n
+        {
             // "Choose up to that many creatures ... Put a stun counter on
             // each of them." with none to choose (Suppression Ray, no
             // {E} paid): "them" is nothing, not an earlier group.
@@ -924,6 +1000,9 @@ impl GameState {
         let mut done = 0;
         let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut returning: Vec<ObjId> = Vec::new();
+        // Permanents that leave the battlefield: all chosen first, then they
+        // leave at once (CR 603.10a).
+        let mut leaving: SmallVec<[ObjId; 4]> = SmallVec::new();
         // "with total mana value 4 or less": what is left of the bound.
         let mut budget = match act {
             ChooseAct::GraveyardToBattlefield {
@@ -950,7 +1029,7 @@ impl GameState {
             } else if matches!(
                 act,
                 ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield
-            ) || (!up_to && cands.len() == n - done)
+            ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
             } else {
@@ -1060,10 +1139,12 @@ impl GameState {
                     }
                 }
                 ChooseAct::Transform => self.transform_by_effect(id),
-                ChooseAct::Sacrifice => self.sacrifice(id),
-                ChooseAct::Destroy => {
-                    self.destroy(id);
-                }
+                ChooseAct::Sacrifice
+                | ChooseAct::Destroy
+                | ChooseAct::Exile
+                | ChooseAct::ExileUntil { .. }
+                | ChooseAct::Bounce
+                | ChooseAct::PermanentToTop => leaving.push(id),
                 ChooseAct::UnattachFromYours => {
                     if let Some(from) = self.objects[id].attached_to.take() {
                         self.cbump();
@@ -1113,7 +1194,7 @@ impl GameState {
                 ChooseAct::HandToBottom => {
                     self.move_object(id, Zone::Library, false);
                 }
-                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop | ChooseAct::PermanentToTop => {
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     ctx.created = Some(self.move_object(id, Zone::Library, true));
                 }
                 ChooseAct::GraveyardToBottom | ChooseAct::GraveyardShuffle => {
@@ -1131,26 +1212,7 @@ impl GameState {
                 | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
                 }
-                ChooseAct::Exile => {
-                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
-                }
-                ChooseAct::ExileUntil { .. } => {
-                    // CR 610.3a: the source has already left: nothing is
-                    // exiled.
-                    if self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let new = self.move_object(id, Zone::Exile, true);
-                        ctx.created = Some(new);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(ctx.source, new, true);
-                        }
-                    }
-                }
-                ChooseAct::Bounce
-                | ChooseAct::ExileToHand
+                ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
                 | ChooseAct::ReturnFromGraveyardOpponentChooses
                 | ChooseAct::ReturnRandomFromGraveyard
@@ -1237,6 +1299,7 @@ impl GameState {
             }
             done += 1;
         }
+        self.leave_together(ctx, act, &leaving);
         if let ChooseAct::GraveyardToBattlefield {
             tapped, counter, ..
         } = act

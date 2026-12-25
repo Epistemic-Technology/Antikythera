@@ -1,0 +1,49 @@
+# A permission to cast a card from the graveyard that doesn't say how it is
+# paid for leaves the card's own alternative costs open (CR 118.9a, 601.2b).
+
+scenario "Kethis, the Hidden Hand: a legendary card may be cast for an alternative cost, reduced too" {
+  # Ruling: "You may also pay alternative costs." Zurgo's dash {1}{R}, less {1}.
+  battlefield A: "Kethis, the Hidden Hand", "Mountain"
+  graveyard A: "Isamaru, Hound of Konda", "Isamaru, Hound of Konda", "Zurgo Bellstriker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kethis, the Hidden Hand"
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Zurgo Bellstriker" from graveyard dashed
+  turn 1 A: attack "Zurgo Bellstriker"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert hand A contains "Zurgo Bellstriker"
+}
+
+scenario "Leonardo, Cutting Edge: cast from the graveyard with Kethis for its sneak cost" {
+  # CR 702.190a names no zone the spell must be cast from.
+  battlefield A: "Kethis, the Hidden Hand", "Grizzly Bears", "Plains"
+  graveyard A: "Urborg, Tomb of Yawgmoth", "Urborg, Tomb of Yawgmoth", "Leonardo, Cutting Edge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kethis, the Hidden Hand"
+  turn 1 A: choose "Urborg, Tomb of Yawgmoth"
+  turn 1 A: choose "Urborg, Tomb of Yawgmoth"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "Leonardo, Cutting Edge"
+}
+
+scenario "Lurrus of the Dream-Den: a card dashed from the graveyard uses up the turn's cast" {
+  # "Once during each of your turns, you may cast a permanent spell with mana
+  # value 2 or less from your graveyard."
+  battlefield A: "Lurrus of the Dream-Den", 3 "Mountain", "Forest", "Plains"
+  graveyard A: "Zurgo Bellstriker", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zurgo Bellstriker" from graveyard dashed
+  turn 1 A: wait
+  illegal turn 1 A: cast "Savannah Lions" from graveyard
+  turn 1 A: attack "Zurgo Bellstriker"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert hand A contains "Zurgo Bellstriker"
+  assert graveyard A contains "Savannah Lions"
+}

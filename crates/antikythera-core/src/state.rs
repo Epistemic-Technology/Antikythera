@@ -132,9 +132,14 @@ pub const OBJ_PREPARED: u16 = 8;
 /// Suspected (CR 701.60): it has menace and "can't block" for as long as
 /// it is suspected.
 pub const OBJ_SUSPECTED: u16 = 16;
-/// Came onto the battlefield since its echo was last dealt with (CR
-/// 702.30a): set as it enters, cleared by its echo trigger.
+/// Came under its controller's control since the beginning of their last
+/// upkeep (CR 702.30a): set as it enters and as its controller changes,
+/// and turned into `OBJ_ECHO_OWED` as their next upkeep begins.
 pub const OBJ_ECHO_DUE: u16 = 32;
+/// Had `OBJ_ECHO_DUE` as its controller's latest upkeep began, so echo
+/// triggers in that upkeep and no later one, paid or not
+/// (`Condition::EchoDue`).
+pub const OBJ_ECHO_OWED: u16 = 1 << 15;
 /// "If it would leave the battlefield, exile it instead of putting it
 /// anywhere else" (unearth, CR 702.84a; Whip of Erebos): set by
 /// `Effect::ExileOnLeave`, for this object only (CR 400.7).
@@ -190,8 +195,9 @@ impl GameObject {
     pub const fn suspected(&self) -> bool {
         self.marks & OBJ_SUSPECTED != 0
     }
+    /// `Condition::EchoDue`, from the beginning of its controller's upkeep.
     pub const fn echo_due(&self) -> bool {
-        self.marks & OBJ_ECHO_DUE != 0
+        self.marks & OBJ_ECHO_OWED != 0
     }
     pub const fn exile_on_leave(&self) -> bool {
         self.marks & OBJ_EXILE_ON_LEAVE != 0
@@ -1212,18 +1218,8 @@ impl Characteristics {
     /// has (creature types without Creature or Kindred, land types without
     /// Land, an Equipment's type without Artifact, ...).
     pub fn retain_typed_subtypes(&mut self) {
-        use crate::card::CardType;
         let types = self.types;
-        self.subtypes.retain(|s| match s.card_type() {
-            Some(CardType::Creature) => {
-                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
-            }
-            Some(CardType::Instant) => {
-                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
-            }
-            Some(t) => types.contains(t),
-            None => true,
-        });
+        self.subtypes.retain(|s| types.can_have(*s));
     }
 
     /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
@@ -3088,6 +3084,11 @@ pub struct GameState {
     /// lifelink source's damage gains its controller, gained once for the
     /// source's total when the damage is done (CR 120.3f, 702.15b).
     pub lifelink_batch: Option<Vec<(ObjId, PlayerId, u32)>>,
+    /// While `lifelink_batch` is open: the -1/-1 counters damage from
+    /// sources with wither or infect puts on each creature (CR 120.3d),
+    /// with the first source's controller, put together when the damage is
+    /// done.
+    pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -3790,6 +3791,20 @@ impl GameState {
     }
 
     fn emit_now(&mut self, event: Event) {
+        // CR 702.131b, 702.195a: the tenth permanent gives the city's
+        // blessing as it enters, before what that triggers is judged
+        // (Bifur, Melodic Rider's rulings).
+        if self.mark_sources > 0
+            && matches!(
+                event,
+                Event::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
+            self.count_designations();
+        }
         // Cheap test first: nothing on the battlefield (or just leaving it)
         // can have a triggered ability on most boards.
         let may_trigger = event.watch_bit() != 0
@@ -3835,6 +3850,14 @@ impl GameState {
             id = self.lki.get(&id)?.moved_to?;
         }
         None
+    }
+
+    /// The counters on `id`, as it last existed if it has left (CR 608.2h).
+    fn counters_or_had(&self, id: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+            .map_or(0, |o| o.counters(kind))
     }
 
     /// Whether the card `id` was has, since it first moved, been moved
@@ -6460,6 +6483,7 @@ impl GameState {
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
@@ -7261,14 +7285,19 @@ impl GameState {
         if xd.copy_except.as_ref().is_some_and(|ce| ce.colors_exactly) {
             c.colors = crate::mana::ColorSet::default();
         }
+        if let Some(ce) = &xd.copy_except {
+            c.types = c.types.union(ce.types);
+        }
+        // CR 205.3d: a copy that isn't a creature doesn't get the creature
+        // types ("except it's a Shapeshifter Rogue in addition to its other
+        // types", Glasspool Mimic's ruling), even if it becomes one later.
         for s in &xd.except_subtype_ids {
-            if !c.subtypes.contains(s) {
+            if !c.subtypes.contains(s) && c.types.can_have(*s) {
                 c.subtypes.push(*s);
             }
         }
         if let Some(ce) = &xd.copy_except {
             c.keywords = c.keywords.union(ce.keywords);
-            c.types = c.types.union(ce.types);
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }
@@ -8320,29 +8349,65 @@ impl GameState {
     /// CR 702.16c: a permanent with protection can't be enchanted or
     /// equipped by something with the quality.
     pub fn protected_attachment(&self, attachment: ObjId, target: ObjId) -> bool {
-        match (
-            self.characteristics(target),
-            self.characteristics(attachment),
-        ) {
-            (Some(t), Some(a)) => {
-                t.protected_from(
-                    &a,
-                    self.objects[attachment].controller != self.objects[target].controller,
-                    &self.pool,
-                    false,
-                    0,
-                ) || self.cast_this_turn_protected(&t, attachment)
-                    // "can't be enchanted by other Auras" (Consecrate
-                    // Land): another Aura so marked is attached to it.
-                    || (a.has_subtype(crate::card::Subtype::AURA)
-                        && self.battlefield.iter().any(|x| {
-                            *x != attachment
-                                && self.objects[*x].attached_to == Some(target)
-                                && self.pool.get(self.objects[*x].def).no_other_auras
-                        }))
-            }
-            _ => false,
-        }
+        self.characteristics(attachment).is_some_and(|a| {
+            let controller = self.objects[attachment].controller;
+            self.protected_from_attachment(&a, Some(attachment), target, controller)
+        })
+    }
+
+    /// `protected_attachment` for an Aura or Equipment with the
+    /// characteristics `a` that `controller` controls or will control;
+    /// `id` is the object, if it exists yet.
+    pub(crate) fn protected_from_attachment(
+        &self,
+        a: &Characteristics,
+        id: Option<ObjId>,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        let Some(t) = self.characteristics(target) else {
+            return false;
+        };
+        t.protected_from(
+            a,
+            controller != self.objects[target].controller,
+            &self.pool,
+            false,
+            0,
+        ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
+            // "can't be enchanted by other Auras" (Consecrate Land):
+            // another Aura so marked is attached to it.
+            || (a.has_subtype(crate::card::Subtype::AURA)
+                && self.battlefield.iter().any(|x| {
+                    Some(*x) != id
+                        && self.objects[*x].attached_to == Some(target)
+                        && self.pool.get(self.objects[*x].def).no_other_auras
+                }))
+    }
+
+    /// Whether the Aura `aura`, on the battlefield or about to be put
+    /// there, could be attached to `target` under `controller`'s control:
+    /// its enchant ability `spec` allows it and nothing else forbids it (CR
+    /// 303.4i, 701.3b, 702.16c). An Aura that couldn't stays where it is.
+    pub(crate) fn could_enchant(
+        &self,
+        aura: ObjId,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.is_legal_attachment_for(spec, target, controller)
+            && self.other_aura_ok(spec, aura, target)
+            && self.objects.get(aura).is_some_and(|o| {
+                let c = if o.zone == Zone::Battlefield {
+                    self.characteristics(aura)
+                } else {
+                    Some(self.zone_characteristics(aura, o))
+                };
+                !c.is_some_and(|c| {
+                    self.protected_from_attachment(&c, Some(aura), target, controller)
+                })
+            })
     }
 
     /// The player an "Enchant player" Aura is attached to ("enchanted
@@ -8960,7 +9025,7 @@ impl GameState {
             .filter(|id| *id != except)
             .filter(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 f.matches(*id, o.owner, &c, Some(except), Some(p)) && self.status_ok(f, *id)
             })
             .collect();
@@ -9656,23 +9721,15 @@ impl GameState {
                     .any(|p| p != you && self.player(p).life < l)
             }
             C::BasicLandTypes(n) => self.basic_land_types(you) >= *n as usize,
-            C::SourceCountersHad { kind, n } => {
-                self.objects
-                    .get(source)
-                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                    .map_or(0, |o| o.counters(*kind))
-                    >= *n
-            }
+            C::SourceCountersHad { kind, n } => self.counters_or_had(source, *kind) >= *n,
             C::SourceCounters { kind, n, at_least } => {
-                let have = self.objects.get(source).map_or(0, |o| o.counters(*kind));
+                let have = self.counters_or_had(source, *kind);
                 if *at_least { have >= *n } else { have <= *n }
             }
             C::SourceCounterParity { even } => {
-                let have = self
-                    .objects
-                    .get(source)
-                    .map_or(0, |o| o.counters(crate::card::CounterKind::Any));
-                have.is_multiple_of(2) == *even
+                self.counters_or_had(source, crate::card::CounterKind::Any)
+                    .is_multiple_of(2)
+                    == *even
             }
             C::OpponentPoisonAtLeast(n) => self
                 .players_in_game()

@@ -1610,6 +1610,7 @@ impl GameState {
     fn extra_turn_contest(&mut self) {
         let mut left = self.in_turn_order();
         while !left.is_empty() {
+            self.own_event();
             let mut exiled: Vec<(PlayerId, u32)> = Vec::new();
             for p in &left {
                 let Some(top) = self.player(*p).library.last().copied() else {
@@ -1972,6 +1973,7 @@ impl GameState {
                 break;
             }
             let mv = self.mana_value(&self.objects[top]);
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, false);
             if self.is_in(new, Zone::Exile) {
                 total += mv;
@@ -2014,6 +2016,7 @@ impl GameState {
         while let Some(top) = self.player(me).library.last().copied() {
             let ok = self.mana_value(&self.objects[top]) < cap
                 && instant_or_sorcery(self.card_chars(top).types);
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, false);
             if ok {
                 self.may_cast_this_turn(ctx, new, true);

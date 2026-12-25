@@ -237,12 +237,14 @@ impl Effect {
             Effect::Counter { dest, .. } => {
                 F::ASKS.when(matches!(dest, CounteredTo::LibraryTopOrBottom))
             }
-            Effect::PutInLibrary { place, .. } => F::ASKS.when(matches!(
-                place,
-                LibraryPlace::TopOrBottom
-                    | LibraryPlace::FromTopOrBottom(_)
-                    | LibraryPlace::ChosenTopOrBottom
-            )),
+            Effect::PutInLibrary { what, place, .. } => F::ASKS.when(
+                matches!(
+                    place,
+                    LibraryPlace::TopOrBottom
+                        | LibraryPlace::FromTopOrBottom(_)
+                        | LibraryPlace::ChosenTopOrBottom
+                ) || place.keeps_order() && what.may_be_several(),
+            ),
             // A question whenever it is applied.
             Effect::YouMay(..)
             | Effect::ChooseSkipThisTurn { .. }
@@ -548,6 +550,7 @@ impl Effect {
             | Effect::CrossReveal { .. }
             | Effect::Pay { .. }
             | Effect::Reflexive(..)
+            | Effect::ReflexiveTokens { .. }
             | Effect::OnExiledReturn(..)
             | Effect::SetBasePt { .. }
             | Effect::SetBasePtVar { .. }
@@ -840,7 +843,7 @@ impl CardPool {
             names_granter: a.sacrifices_granter()
                 || facts.has(EffectFacts::NAMES_GRANTER)
                 || effects.iter().any(|e| {
-                    matches!(e, Effect::Reflexive(r)
+                    matches!(e, Effect::Reflexive(r) | Effect::ReflexiveTokens { ability: r, .. }
                         if self.names_granter.get(r.0 as usize).copied().unwrap_or(false))
                 }),
             keeps_batch: facts.has(EffectFacts::NAMES_BATCH),

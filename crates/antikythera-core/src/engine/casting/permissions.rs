@@ -215,7 +215,7 @@ impl GameState {
                                 .is_some_and(|f| self.pool.get(*f).is_creature())
                         }))
                 }
-                Choice::CastFace { card, face } => {
+                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
                     !(creatures
                         && self.objects.get(*card).is_some_and(|o| {
                             self.pool
@@ -252,7 +252,7 @@ impl GameState {
                 | Choice::CastMutate(id)
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id) => !in_hand(id),
-                Choice::CastFace { card, .. } => !in_hand(card),
+                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !in_hand(card),
                 _ => true,
             };
             if !allowed {
@@ -285,15 +285,17 @@ impl GameState {
                     })
                 }
                 // CR 715.3a-b, 712.11c: judged as the face being cast.
-                Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
-                    self.cast_from_hand_only(*card, p)
-                        || self
-                            .pool
-                            .get(o.def)
-                            .faces
-                            .get(usize::from(*face))
-                            .is_some_and(|f| self.spell_banned(p, *card, *f))
-                }),
+                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
+                    !self.objects.get(*card).is_some_and(|o| {
+                        self.cast_from_hand_only(*card, p)
+                            || self
+                                .pool
+                                .get(o.def)
+                                .faces
+                                .get(usize::from(*face))
+                                .is_some_and(|f| self.spell_banned(p, *card, *f))
+                    })
+                }
                 Choice::Cast(id)
                 | Choice::CastEvoke(id)
                 | Choice::CastDash(id)
@@ -383,7 +385,7 @@ impl GameState {
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id)
                 | Choice::CastDisturb(id) => !banned(id),
-                Choice::CastFace { card, .. } => !banned(card),
+                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !banned(card),
                 _ => true,
             };
             if !allowed {
@@ -411,6 +413,7 @@ impl GameState {
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastDisturb(_)
                 | Choice::CastFaceDown(_) => false,
                 _ => true,
@@ -496,7 +499,8 @@ impl GameState {
     /// its mana cost: evoke, "rather than pay this spell's mana cost", dash
     /// and the like. They go with any permission to cast the card that
     /// doesn't say how it is paid for (CR 118.9a, 601.2b), from exile or the
-    /// top of a library as from the hand; warp and sneak only `from_hand`.
+    /// top of a library as from the hand; warp only `from_hand` (CR
+    /// 702.185a).
     #[inline(never)]
     #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
     pub(super) fn own_way_options(
@@ -524,7 +528,8 @@ impl GameState {
                 | Choice::CastBestow(x)
                 | Choice::CastMutate(x)
                 | Choice::CastOverload(x)
-                | Choice::CastAwaken(x) => *x == id,
+                | Choice::CastAwaken(x)
+                | Choice::CastSneak(x) => *x == id,
                 _ => false,
             })
         {
@@ -569,7 +574,7 @@ impl GameState {
         }
         // CR 702.190a: cast for the sneak cost during its controller's
         // declare blockers step, an unblocked attacker to return.
-        if from_hand && def.sneak.is_some() && self.sneak_castable(p, def, id, sources) {
+        if def.sneak.is_some() && self.sneak_castable(p, def, id, sources) {
             options.push(Choice::CastSneak(id));
         }
         // CR 702.188a: cast for the web-slinging cost, a tapped
@@ -1038,7 +1043,7 @@ impl GameState {
         let land = def.is_land();
         let chars = match face {
             Some(f) => self.printed(f),
-            None => self.base_characteristics(o),
+            None => self.zone_characteristics(card, o),
         };
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
@@ -1205,7 +1210,7 @@ impl GameState {
         if !(o.zone == Zone::Hand || top) || o.owner != p {
             return None;
         }
-        let chars = self.base_characteristics(o);
+        let chars = self.zone_characteristics(card, o);
         let mv = self.mana_value(o);
         for (who, f, _) in &self.next_spell_free {
             if *who == p

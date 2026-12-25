@@ -1136,6 +1136,46 @@ impl GameState {
         }
     }
 
+    /// What happens next is an event of its own for "one or more" triggers
+    /// (CR 603.2c), though the instruction goes on: cards exiled one at a
+    /// time "until ..." (cascade, discover).
+    pub(super) fn own_event(&mut self) {
+        self.batch_from = self.next_timestamp;
+        self.batch_kind = 0;
+    }
+
+    /// `source` leaves the battlefield with others at once: what it
+    /// triggered for one that went before it, by an ability that doesn't
+    /// look back ("put into a graveyard from anywhere", CR 603.6c,
+    /// 603.10a), didn't trigger.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn untrigger_from_anywhere(&mut self, source: ObjId) {
+        let from = self.batch_from;
+        let mut i = 0;
+        while i < self.pending_triggers.len() {
+            let p = &self.pending_triggers[i];
+            let ability = p.ability.ability;
+            if p.timestamp < from
+                || p.ability.source != source
+                || !matches!(self.pool.ability(ability),
+                    AbilityDef::Triggered(t) if t.trigger.from_anywhere())
+            {
+                i += 1;
+                continue;
+            }
+            let ts = p.timestamp;
+            self.pending_triggers.remove(i);
+            self.batch_kept.retain(|(t, _)| *t != ts);
+            if let Some(at) = self.log.iter().rposition(|e| {
+                matches!(e, Event::Triggered { source: s, ability: a, .. }
+                    if *s == source && *a == ability)
+            }) {
+                self.log.remove(at);
+            }
+        }
+    }
+
     /// Counts one more object into a waiting "one or more" trigger of
     /// this ability and source, if there is one (CR 603.2c: it triggers
     /// once for the objects entering together); every instance of it, when
@@ -3362,7 +3402,10 @@ impl GameState {
                         .is_some_and(|t| t.zone == Zone::Battlefield))
                 .then_some((Some(*target), Some(w.controller)))
             }
-            // CR 603.2c: once per spell or ability: on the controller as a
+            // Once for each of them that becomes a target, however often
+            // the spell or ability targets it (the rulings on Unsettled
+            // Mariner and Leovold). With "and/or at least one permanent",
+            // once per spell or ability (CR 603.2c): on the controller as a
             // target (players are emitted first), else on the first
             // permanent they control among its targets.
             (TriggerSpec::YouOrYoursTargeted { whose, .. }, Event::PlayerTargeted { player, by }) => {
@@ -3371,7 +3414,11 @@ impl GameState {
                     .then_some((Some(*by), Some(by_ctl)))
             }
             (
-                TriggerSpec::YouOrYoursTargeted { whose, another, .. },
+                TriggerSpec::YouOrYoursTargeted {
+                    whose,
+                    and_or,
+                    another,
+                },
                 Event::Targeted { target, by },
             ) => {
                 let b = self.objects.get(*by)?;
@@ -3384,6 +3431,9 @@ impl GameState {
                 };
                 if !whose_ok(*whose, by_ctl) || !mine(*target) {
                     return None;
+                }
+                if !*and_or {
+                    return Some((Some(*by), Some(by_ctl)));
                 }
                 let first = b.targets.iter().find(|t| match t {
                     Target::Player(p) => *p == w.controller,
@@ -3822,8 +3872,18 @@ impl GameState {
                 if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
+                // CR 603.6c: "from anywhere" is no leaves-the-battlefield
+                // ability, so a source that left in the same event doesn't
+                // see it.
+                if from.is_none() && !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if !whose_ok(*whose, o.owner) || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if !whose_ok(*whose, o.owner)
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -3855,6 +3915,11 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
                 (*from != Zone::Exile && o.kind == crate::state::ObjKind::Card)
                     .then_some((Some(*new), Some(o.owner)))
@@ -3918,8 +3983,17 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if o.owner != w.controller || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if o.owner != w.controller
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -3935,8 +4009,14 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if o.zone != Zone::Graveyard || o.kind != crate::state::ObjKind::Card {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -4512,7 +4592,13 @@ impl GameState {
                         let c = match self.objects.get(*source) {
                             Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
                             Some(_) => None,
-                            None => self.lki.get(source).map(|l| l.characteristics),
+                            // Not a card cycled from a hand or embalmed
+                            // from a graveyard (CR 109.2).
+                            None => self
+                                .lki
+                                .get(source)
+                                .filter(|l| l.object.zone == Zone::Battlefield)
+                                .map(|l| l.characteristics),
                         }?;
                         let ok = (mask & crate::card::NONMANA_ARTIFACT != 0
                             && c.types.contains(crate::card::CardType::Artifact))

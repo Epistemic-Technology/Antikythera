@@ -106,12 +106,6 @@ touch the most played cards come first.
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
-- **A card cast by a granted retrace or jump-start skips its own mandatory
-  additional cost.** Six granting retrace to Sparkhunter Masticore ("As an
-  additional cost, discard a card"): it is cast discarding the land alone.
-  A fix needs `additional_of` to join the two costs, but a `Cost` holds one
-  discard with one filter (a land, and another card), and the offer in
-  `grants.rs` judges only the granted one.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
@@ -430,13 +424,6 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **An effect that sets an artifact subtype keeps the old artifact subtypes.**
-  CR 205.1a: a subtype an effect sets replaces the subtypes of its set.
-  Vraska, the Silencer's returned card is "a Treasure artifact" and should
-  have no other subtypes (its ruling), but `AddSubtype` keeps an Equipment's
-  type. Subtypes of a card type the object loses are dropped
-  (`Characteristics::retain_typed_subtypes`). The fix needs a
-  set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
@@ -454,16 +441,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **An effect that moves an Aura ignores protection.**
-  `reattach_same_controller` and `attach` check `is_legal_attachment` but
-  not `protected_attachment`, so a black Aura is offered and attached to a
-  creature with protection from black, and then goes to the graveyard. It
-  should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
-  Graft; Simic Guildmage and Glamer Spinners use the same effect. Codsworth,
-  Handy Helper: the same with Equipment, and with an Aura whose enchant
-  ability forbids the new host for another reason than its card type ("enchant
-  creature you don't control"). `AttachmentTest`.
-  `scenarios/m5/legacy-faults-open.scn`.
 - **A split card's combined mana cost isn't equal to the same cost printed
   whole.** "Different mana costs" compares symbols as they are listed, so
   Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
@@ -558,6 +535,11 @@ touch the most played cards come first.
   battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
   Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
   the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **A card revealed from a hand and put into the library isn't known.**
+  `GameObject::revealed` isn't kept for the card Vendilion Clique's
+  controller chose once its owner puts it on the bottom, though every player
+  saw it and knows where it is (CR 701.20a). It affects only what an agent
+  may look at. `scenarios/m5/clique-revealed-card.scn`.
 - **"Can block an additional creature" doesn't add up.**
   `Combat::block_capacity` reads the keyword once, so two activations of
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
@@ -694,14 +676,6 @@ hand first.
   one. CR 601.3 lets the player choose.
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
-- **A card cast by a granted retrace can't be cast for its alternative cost.**
-  Under Wrenn and Six's emblem, Skewer the Critics should be castable for its
-  spectacle cost and a discarded land: retrace is an additional cost (CR
-  702.81a, 118.9d). The engine marks the spell `AltCast::Retrace`, which takes
-  the place an alternative cost would have, so a fix keeps retrace apart from
-  `GameObject::alt` and offers each way the card has with it
-  (`card_grant_options`, `cast_way_of`, `additional_of`). Scenario:
-  `scenarios/m5/retrace-alternative-cost.scn`.
 - **Of several permanents granting an alternative cost, the first is used.**
   Leyline of Mutation with Conspiracy Unraveler: the player should choose
   which to use. `granted_alt` returns the first that applies and the

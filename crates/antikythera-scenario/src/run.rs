@@ -210,6 +210,9 @@ struct Runner {
     pending_kicked: bool,
     /// `paying_life N` on the cast being made (CR 601.2b).
     pending_life: Option<u32>,
+    /// While `pending_life` waits to be asked for: who pays it, and their
+    /// life total before the cast or activation.
+    life_before: Option<(PlayerId, i32)>,
     /// `conspired` on the cast being made (CR 702.78a).
     pending_conspired: bool,
     /// `other_cost` on the cast being made.
@@ -402,6 +405,7 @@ impl Runner {
             pending_discard: None,
             pending_kicked: false,
             pending_life: None,
+            life_before: None,
             pending_conspired: false,
             pending_other_cost: false,
             pending_splice: Vec::new(),
@@ -1959,6 +1963,32 @@ impl Runner {
         })
     }
 
+    /// Remember the life total a scripted `paying_life N` comes off.
+    fn note_life_before(&mut self, p: PlayerId) {
+        self.life_before = self.pending_life.map(|_| (p, self.state().player(p).life));
+    }
+
+    /// `paying_life N` that the engine never asked about: nothing to say
+    /// when paying N symbols with life was the only way to pay (the life
+    /// is gone), else the cast went ahead without it.
+    fn check_life_paid(&mut self) -> Res<()> {
+        let (Some((p, before)), Some(n)) = (self.life_before.take(), self.pending_life) else {
+            return Ok(());
+        };
+        self.pending_life = None;
+        let paid = before - self.state().player(p).life;
+        if n == 0 || i64::from(paid) >= 2 * i64::from(n) {
+            return Ok(());
+        }
+        fail(
+            self.current_cast_line().max(self.current_ability_line()),
+            format!(
+                "`paying_life {n}` was never asked for: {} life was paid",
+                paid.max(0)
+            ),
+        )
+    }
+
     /// X for the spell being cast: the scripted `x N`, else 0.
     fn choose_x(&mut self, d: &Decision) -> Res<ChoiceId> {
         let Some(x) = self.pending_x.take() else {
@@ -2595,12 +2625,29 @@ impl Runner {
         0
     }
 
+    /// The `trigger` line `i` for `source` is supplying the targets: whether
+    /// it is `illegal`, and then which of `idxs` gives the legal ones.
+    fn note_illegal(&mut self, i: usize, idxs: &[usize], source: &str) {
+        self.pending_illegal = self.actions[i].illegal;
+        self.legal_after_illegal = self
+            .pending_illegal
+            .then(|| {
+                idxs.iter().copied().find(|&j| {
+                    j != i
+                        && !self.actions[j].illegal
+                        && matches!(&self.actions[j].action,
+                            Action::Trigger { source: s, .. } if s == source)
+                })
+            })
+            .flatten();
+    }
+
     /// Several of the player's triggers wait to go on the stack: the first
     /// unfired scripted `trigger` naming one of their sources goes next;
     /// otherwise the engine's first option.
     fn order_triggers(&mut self, d: &Decision, pos: Position) -> ChoiceId {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
-        for i in idxs {
+        for &i in &idxs {
             let a = self.actions[i].clone();
             let Action::Trigger {
                 source,
@@ -2622,6 +2669,9 @@ impl Runner {
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
+                if !targets.is_empty() {
+                    self.note_illegal(i, &idxs, source);
+                }
                 self.pending_division.clone_from(divide);
                 if mode.is_some() {
                     self.pending_mode = *mode;
@@ -2678,14 +2728,7 @@ impl Runner {
                     );
                 }
                 self.pending_targets = Some(targets.clone());
-                self.pending_illegal = self.actions[i].illegal;
-                self.legal_after_illegal = if self.pending_illegal {
-                    idxs.iter()
-                        .copied()
-                        .find(|&j| j != i && !self.actions[j].illegal)
-                } else {
-                    None
-                };
+                self.note_illegal(i, &idxs, &source);
             } else {
                 return Ok(0);
             }
@@ -2794,6 +2837,7 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        self.check_life_paid()?;
         self.pending_targets = None;
         // CR 723.5: a controlled player's cards are cast by the player
         // controlling them, whose line this is.
@@ -2939,7 +2983,8 @@ impl Runner {
                             // adventure, a prepare spell).
                             // `can_play`: a land face only.
                             if verbs[0] != "activate"
-                                && let Choice::CastFace { card, face } = c
+                                && let Choice::CastFace { card, face }
+                                | Choice::CastFaceAlt { card, face } = c
                             {
                                 let st = self.state();
                                 let def = st.pool.get(st.objects[*card].def);
@@ -3055,6 +3100,7 @@ impl Runner {
                 )? {
                     Some(idx) => {
                         self.pending_life = *life;
+                        self.note_life_before(d.player);
                         return Ok(idx);
                     }
                     None => continue,
@@ -3131,9 +3177,14 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastEvoke(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastDash(self.own_way_card(a.line, whose, name, *from_graveyard)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3165,9 +3216,19 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastImpending(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
@@ -3187,9 +3248,19 @@ impl Runner {
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *overloaded {
-                        Choice::CastOverload(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastOverload(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastAwaken(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -3226,7 +3297,16 @@ impl Runner {
                         // The top card of the library, cast by a permission
                         // paying life (Bolas's Citadel) beside one for its
                         // mana cost.
-                        Choice::CastAlt(self.in_hand_or_playable(a.line, whose, name)?)
+                        match (
+                            self.in_hand_or_playable(a.line, whose, name),
+                            self.face_in_hand(whose, name),
+                        ) {
+                            // A half or an Adventure, by its own name.
+                            (Err(_), Some(Choice::CastFace { card, face })) => {
+                                Choice::CastFaceAlt { card, face }
+                            }
+                            (r, _) => Choice::CastAlt(r?),
+                        }
                     } else if *from_graveyard {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
@@ -3293,6 +3373,7 @@ impl Runner {
             let (Choice::PlayLand(id)
             | Choice::Cast(id)
             | Choice::CastFace { card: id, .. }
+            | Choice::CastFaceAlt { card: id, .. }
             | Choice::CastFaceDown(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
@@ -3316,7 +3397,14 @@ impl Runner {
             // `any_cost`: not castable the way written, so whichever way
             // the card is offered.
             let any_cost = matches!(&a.action, Action::Cast { any_cost: true, .. });
-            let found = index_of(d, &option).or_else(|| {
+            // That face for an alternative cost, ahead of the card's others.
+            let face_alt = match option {
+                Choice::CastFace { card, face } if any_cost => {
+                    index_of(d, &Choice::CastFaceAlt { card, face })
+                }
+                _ => None,
+            };
+            let found = index_of(d, &option).or(face_alt).or_else(|| {
                 any_cost
                     .then(|| {
                         d.options.iter().position(|c| {
@@ -3598,6 +3686,7 @@ impl Runner {
                             Action::Cast { life, .. } => *life,
                             _ => None,
                         };
+                        self.note_life_before(d.player);
                         self.pending_kicks = match &a.action {
                             Action::Cast { kicks, .. } => *kicks,
                             _ => None,
@@ -4161,6 +4250,7 @@ impl Runner {
                 Choice::Cast(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFace { card: id, .. }
+                | Choice::CastFaceAlt { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastDisturb(id)
                 | Choice::CastHarmonize { card: id, .. } => pred(*id),
@@ -4990,6 +5080,16 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+    }
+
+    /// The card cast for an alternative cost of its own: in the graveyard
+    /// when the line says so (Kethis, the Hidden Hand).
+    fn own_way_card(&self, line: usize, p: PlayerId, name: &str, graveyard: bool) -> Res<ObjId> {
+        if graveyard {
+            self.in_graveyard(line, p, name)
+        } else {
+            self.in_hand_or_playable(line, p, name)
+        }
     }
 
     /// A card in `p`'s hand, else an exiled card they may play or the top
@@ -5914,6 +6014,12 @@ impl Runner {
             Choice::CastFace { card, face } => {
                 format!("cast face {face} of {}", self.describe_ids(&[*card]))
             }
+            Choice::CastFaceAlt { card, face } => {
+                format!(
+                    "cast face {face} of {} alternative",
+                    self.describe_ids(&[*card])
+                )
+            }
             Choice::CastFaceDown(id) => format!("cast {} face down", self.describe_ids(&[*id])),
             Choice::Unlock { .. } | Choice::IgnoreSearchBan(_) => c.describe(self.state()),
             Choice::CastEvoke(id) => format!("cast {} evoked", self.describe_ids(&[*id])),
@@ -6316,6 +6422,29 @@ mod tests {
             None
         );
         let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
+        assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `paying_life N` that nothing asked about: fine where life was the
+    /// only way to pay, a failure where the mana paid it all.
+    #[test]
+    fn paying_life_never_asked_for_fails() {
+        let run = |setup: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  {setup}
+  hand A: "Gut Shot"
+  turn 1 A: cast "Gut Shot" paying_life 1 targeting player B
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(run(r#"battlefield A: "Mountain""#), None);
+        assert_eq!(run("life A 20"), None);
+        // 1 life: only {R} can pay (CR 119.4), and nothing is asked.
+        let m = run("life A 1\n  battlefield A: \"Mountain\"").expect("ignored");
         assert!(m.contains("never asked"), "{m}");
     }
 

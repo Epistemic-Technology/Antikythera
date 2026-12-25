@@ -1,0 +1,47 @@
+# CR 701.22d, 701.25d: a scry or surveil of an empty library still happens
+# for "whenever you scry or surveil".
+
+scenario "Matoya: a scry of an empty library still triggers" {
+  # CR 701.22d: the ability triggers "even if some or all of those actions were impossible."
+  # Matoya's draw from the empty library then loses the game on turn 1.
+  battlefield A: "Matoya, Archon Elder"
+  hand A: "Temple of Mystery"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: play "Temple of Mystery"
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+scenario "Matoya: a surveil of an empty library still triggers" {
+  # CR 701.25d, likewise.
+  battlefield A: "Matoya, Archon Elder"
+  hand A: "Undercity Sewers"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: play "Undercity Sewers"
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+scenario "Flamespeaker Adept: a scry of an empty library pumps it" {
+  battlefield A: "Flamespeaker Adept"
+  hand A: "Temple of Mystery"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: play "Temple of Mystery"
+  run_to turn 1 begin_combat
+  assert pt "Flamespeaker Adept" 4 3
+}
+
+scenario "Thoughtbound Phantasm: a surveil of an empty library counts" {
+  battlefield A: "Thoughtbound Phantasm"
+  hand A: "Undercity Sewers"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: play "Undercity Sewers"
+  run_to turn 1 begin_combat
+  assert counters "Thoughtbound Phantasm" +1/+1 1
+}
