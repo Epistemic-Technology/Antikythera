@@ -2862,6 +2862,10 @@ pub struct GameState {
     /// follows it for these (`EffectCtx::source_left` is for a source gone
     /// in response).
     pub moved_source_known: Vec<ObjId>,
+    /// When the keyword counters of a kind on a permanent were last added to
+    /// (CR 613.7c: each of the kind then has that timestamp). One that
+    /// entered with them isn't listed: they have its own timestamp.
+    pub counter_stamps: Vec<(ObjId, crate::card::CounterKind, Timestamp)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// While paying for a spell that convoke, improvise, delve or waterbend

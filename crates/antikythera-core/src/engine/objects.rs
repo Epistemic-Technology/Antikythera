@@ -3783,6 +3783,20 @@ impl GameState {
         };
         let before = o.counters(kind);
         o.add_counters(kind, n);
+        if kind.keyword().is_some() {
+            let t = self.tick();
+            let objects = &self.objects;
+            self.counter_stamps.retain(|(x, k, _)| {
+                (*x, *k) != (id, kind)
+                    && objects
+                        .get(*x)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+            });
+            self.counter_stamps.push((id, kind, t));
+        }
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
         self.shield_counters |= kind == CounterKind::Shield;
         self.trigger_counters |= kind.triggers();
         let by = self.effect_controller.unwrap_or(o.controller);

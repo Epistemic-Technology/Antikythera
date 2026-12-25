@@ -948,6 +948,7 @@ impl GameState {
             convoked: Vec::new(),
             distributing: Vec::new(),
             moved_source_known: Vec::new(),
+            counter_stamps: Vec::new(),
             spending: None,
             helped: None,
             spent_watchers: 0,
