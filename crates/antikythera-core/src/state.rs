@@ -8851,6 +8851,23 @@ impl GameState {
         }
     }
 
+    /// Whether `card`, put onto the battlefield by `p` without being cast,
+    /// could enter: an Aura needs something on the battlefield it could
+    /// enchant (CR 303.4g). Any other card could, and an Aura that enchants
+    /// a player.
+    pub(crate) fn aura_has_host(&self, card: ObjId, p: PlayerId) -> bool {
+        let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
+            return true;
+        };
+        matches!(
+            spec,
+            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
+        ) || self
+            .battlefield
+            .iter()
+            .any(|h| self.could_enchant(card, spec, *h, p))
+    }
+
     /// Whether the Aura card `card` (in any zone) could enchant the
     /// permanent `host` under `p`'s control: its enchant ability, and
     /// nothing keeping it off (CR 303.4a, 303.4f, 702.16c). A host that
