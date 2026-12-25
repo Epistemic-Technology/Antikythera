@@ -1,0 +1,6 @@
+card "Blood Lust" {
+  oracle_id 55a253f9-f44d-4898-af83-fea68b7b279d
+  cost {1}{R}
+  type Instant
+  spell: target creature procedure plus four minus up to four
+}

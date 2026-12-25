@@ -1,0 +1,8 @@
+card "Ral and the Implicit Maze" {
+  oracle_id 3affd37a-d4f6-488a-b30f-8e824b640687
+  cost {3}{R}{R}
+  type Enchantment — Saga
+  triggered chapter 1: this deals 2 damage to each creature or planeswalker your opponents control
+  triggered chapter 2: you may discard 1 card; if you do, procedure exile two play them until next turn ends
+  triggered chapter 3: create 1 "Spellgorger Weird token"
+}

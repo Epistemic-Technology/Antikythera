@@ -281,6 +281,21 @@ pub const STACK_LEGENDARY: u8 = 1 << 2;
 /// cost (CR 606.3).
 pub const STACK_LOYALTY: u8 = 1 << 3;
 
+/// `TargetSpec::OnStack::quals`: "from a colorless source".
+pub const STACK_FROM_COLORLESS: u8 = 1 << 4;
+
+/// `TargetSpec::OnStack::quals`: "from a noncreature source".
+pub const STACK_FROM_NONCREATURE: u8 = 1 << 5;
+
+/// `TargetSpec::OnStack::quals`: "from an artifact, creature, enchantment,
+/// or land" (Interdict).
+pub const STACK_FROM_PERMANENT: u8 = 1 << 6;
+
+/// `TargetSpec::OnStack::quals`: "that targets only a single permanent or
+/// player" (Radiate): however many times it targets that one (its
+/// rulings).
+pub const STACK_ONE_TARGET: u8 = 1 << 7;
+
 /// A variable number of targets of one kind (CR 601.2c): at least `min`,
 /// at most `max` (any number if `None`); X is the spell's X.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]

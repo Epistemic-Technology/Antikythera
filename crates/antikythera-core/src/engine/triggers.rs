@@ -4250,6 +4250,17 @@ impl GameState {
                     bearer: Some(b),
                 },
             ) => whose_ok(*whose, *player).then_some((Some(*b), Some(*player))),
+            (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::CreateFirstTokens,
+                    whose,
+                },
+                Event::TokenCreated {
+                    obj, controller, ..
+                },
+            ) => (whose_ok(*whose, *controller)
+                && self.tallied(crate::card::TurnEvent::TokensCreated, *controller) == 1)
+                .then_some((Some(*obj), Some(*controller))),
             // CR 111.2: "Whenever you create a token".
             (
                 TriggerSpec::Acts {

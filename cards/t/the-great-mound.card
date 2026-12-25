@@ -1,0 +1,7 @@
+card "The Great Mound" {
+  oracle_id 6b78e417-44f8-4ab6-9d3c-e71704fc648e
+  type Land
+  mana {C}
+  activated {3}, {T}: create 1 tapped "Vibranium"
+  activated {6}, {T}: draw 1 cards
+}

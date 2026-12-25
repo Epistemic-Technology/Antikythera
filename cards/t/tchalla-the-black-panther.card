@@ -1,0 +1,8 @@
+card "T'Challa, the Black Panther" {
+  oracle_id ae10eb15-28e7-46d1-9a2e-85763d93febf
+  cost {1}{G}{W}
+  type Legendary Creature — Human Noble Hero
+  pt 2/2
+  triggered whenever this enters or attacks: create 1 tapped "Vibranium"
+  triggered whenever you cast artifact with mana value 4 or greater spell: put 2 +1/+1 counters on this
+}

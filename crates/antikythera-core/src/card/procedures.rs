@@ -232,4 +232,79 @@ procedures! {
     DiscardHandExileThree: "discard hand exile three play" => "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way";
     /// Bound.
     ExileThisCard: "exile this card" => "exile this card";
+    /// Radiate.
+    CopyForEachOther: "copy for each other target" => "choose {who}. Copy that spell for each other permanent or player the spell could target. Each copy targets a different one of those permanents and players";
+    /// Radiant Performer.
+    CopyEitherForEachOther: "copy either for each other target" => "choose {who}. Copy that spell or ability for each other permanent or player the spell or ability could target. Each copy targets a different one of those permanents and players";
+    /// Frontline Heroism, after it creates the token.
+    CopyThatOntoToken: "copy that spell onto token" => "copy that spell. The copy targets that token";
+    /// Shiko and Narset, Unified.
+    CopyThatIfItTargets: "copy that spell if it targets else draw" => "copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card";
+    /// Battle for Bretagard, chapter III.
+    CopyDifferentTokens: "copy tokens with different names" => "choose any number of artifact tokens and/or creature tokens you control with different names. For each of them, create a token that's a copy of it";
+    /// Red Sun's Twilight.
+    CopyDestroyedArtifacts: "copy destroyed artifacts" => "for each artifact destroyed this way, create a token that's a copy of it. Those tokens gain haste";
+    /// Fractured Identity, after `exile target nonland permanent`.
+    OthersCopyIt: "others copy it" => "each player other than its controller creates a token that's a copy of it";
+    /// Parallel Evolution.
+    EachCreatureTokenCopied: "each creature token copied" => "for each creature token on the battlefield, its controller creates a token that's a copy of that creature";
+    /// Haunting Imitation, whose `except` block says the exceptions.
+    CopyRevealedCreatures: "copy revealed creatures" => "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return {this} to its owner's hand";
+    /// Grist, the Plague Swarm, whose `except` block says the exceptions.
+    CopyGraveyardCreatures: "copy graveyard creatures" => "for each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect";
+    /// Awaken the Maelstrom.
+    CopyOneOfYours: "copy a permanent you control" => "create a token that's a copy of a permanent you control";
+    /// Awaken the Maelstrom.
+    DistributeThree: "distribute three counters among yours" => "distribute three +1/+1 counters among one, two, or three creatures you control";
+    /// Invasion of Alara.
+    ExileTwoCastOne: "exile until two cast one keep one" => "exile cards from the top of your library until you exile two nonland cards with mana value 4 or less. You may cast one of those two cards without paying its mana cost. Put one of them into your hand. Then put the other cards exiled this way on the bottom of your library in a random order";
+    /// Brudiclad, Telchor Engineer.
+    TokensBecomeCopies: "other tokens become chosen token" => "then you may choose a token you control. If you do, each other token you control becomes a copy of that token";
+    /// March from Velis Vel.
+    LandsBecomeCopies: "lands of a type become copies" => "choose a nonbasic land type. Each land you control of that type becomes a copy of {who} until end of turn and gains haste until end of turn";
+    /// Vision Charm.
+    LandTypeBecomesBasic: "land type becomes basic type" => "choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn";
+    /// Celestial Judgment.
+    KeepOnePerPower: "keep one creature per power" => "for each different power among creatures on the battlefield, choose a creature with that power. Destroy each creature not chosen this way";
+    /// Fell the Mighty.
+    DestroyPowerGreater: "destroy creatures with greater power" => "destroy all creatures with power greater than {who}'s power";
+    /// Winnow.
+    DestroyIfNamesake: "destroy if namesake" => "destroy {who} if another permanent with the same name is on the battlefield";
+    /// Sigardian Zealot.
+    PumpDifferentPowers: "pump creatures with different powers" => "choose any number of creatures with different powers. Each of them gets +X/+X and gains vigilance until end of turn, where X is this creature's power";
+    /// Blood Lust.
+    BloodLust: "plus four minus up to four" => "if {who} has toughness 5 or greater, it gets +4/-4 until end of turn. Otherwise, it gets +4/-X until end of turn, where X is its toughness minus 1";
+    /// Conformer Shuriken, granted to a creature.
+    CountersForDifference: "counters for difference in power" => "if that creature has greater power than this creature, put a number of +1/+1 counters on this creature equal to the difference";
+    /// Sentinel.
+    BaseToughnessFromPower: "base toughness from power" => "this creature's base toughness becomes equal to 1 plus the power of {who}";
+    /// Wall of Tombstones.
+    BaseToughnessFromGraveyard: "base toughness from graveyard" => "this creature's base toughness becomes equal to 1 plus the number of creature cards in your graveyard";
+    /// Halfdane.
+    BaseSizeOfTarget: "base size of target until next upkeep" => "{this}'s base power and toughness become equal to the power and toughness of {who} until the end of your next upkeep";
+    /// Shyft.
+    BecomesColorsOfChoice: "may become colors of choice" => "you may have this creature become the color or colors of your choice";
+    /// Xathrid Gorgon.
+    Petrified: "petrified" => "it gains defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated";
+    /// Interdict, after countering the ability.
+    StopActivated: "stop its other activations" => "that permanent's activated abilities can't be activated this turn";
+    /// Stick Together.
+    KeepParty: "keep a party" => "each player chooses a party from among creatures they control, then sacrifices the rest";
+    /// Braids, Arisen Nightmare.
+    SacrificeSharedType: "sacrifice shared type" => "you may sacrifice an artifact, creature, enchantment, land, or planeswalker. If you do, each opponent may sacrifice a permanent of their choice that shares a card type with it. For each opponent who doesn't, that player loses 2 life and you draw a card";
+    /// Twist Allegiance.
+    SwapCreatures: "swap creatures" => "you and {who} each gain control of all creatures the other controls until end of turn. Untap those creatures. Those creatures gain haste until end of turn";
+    /// Reins of Power, whose target is named already.
+    SwapCreaturesThat: "swap creatures with that opponent" => "you and that opponent each gain control of all creatures the other controls until end of turn";
+    /// Perplexing Chimera.
+    ExchangeWithSpell: "exchange with that spell" => "exchange control of this creature and that spell. If you do, you may choose new targets for the spell";
+    /// Blim, Comedic Genius.
+    LoseForUnowned: "lose for permanents not owned" => "each player loses life and discards cards equal to the number of permanents they control but don't own";
+    /// Hofri Ghostforge, whose `except` block says the exceptions: the token
+    /// is linked to the card this exiled (CR 607.2).
+    ExileAndCopySpirit: "exile it and copy as Spirit" => "exile it. If you do, create a token that's a copy of that creature, except it's a Spirit in addition to its other types and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard.\"";
+    /// Ral and the Implicit Maze, chapter II.
+    ExileTwoPlayNextTurn: "exile two play them until next turn ends" => "exile the top two cards of your library. You may play them until the end of your next turn";
+    /// Grist, the Plague Swarm: the token its ability just created.
+    DeathtouchCounterOnToken: "deathtouch counter on the token" => "put a deathtouch counter on the token if a black card was milled this way";
 }

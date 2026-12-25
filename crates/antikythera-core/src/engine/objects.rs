@@ -2303,6 +2303,7 @@ impl GameState {
         let id = self.new_object(def, controller, Zone::Command);
         self.objects[id].kind = ObjKind::Token;
         let new = self.put_onto_battlefield_with(id, controller, enter);
+        self.log_event(crate::card::TurnEvent::TokensCreated, controller, 1);
         self.emit(Event::TokenCreated {
             obj: new,
             def,
@@ -2427,6 +2428,7 @@ impl GameState {
             o.targets.push(crate::state::Target::Player(p));
             self.cbump();
         }
+        self.log_event(crate::card::TurnEvent::TokensCreated, controller, 1);
         self.emit(Event::TokenCreated {
             obj: new,
             def,

@@ -1,0 +1,7 @@
+card "Halfdane" {
+  oracle_id 2ee13155-a3b8-4cad-8e68-5d2c5aba3bb4
+  cost {1}{W}{U}{B}
+  type Legendary Creature — Shapeshifter
+  pt 3/3
+  triggered at beginning of your upkeep: target creature other than this procedure base size of target until next upkeep
+}

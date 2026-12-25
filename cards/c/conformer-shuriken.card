@@ -1,0 +1,7 @@
+card "Conformer Shuriken" {
+  oracle_id 8e7681ba-6412-4165-b374-5636feec216d
+  cost {2}
+  type Legendary Artifact — Equipment
+  static equipped: has ability { triggered whenever this attacks: tap target creature defending player controls; target 1 procedure counters for difference in power }
+  equip {2}
+}

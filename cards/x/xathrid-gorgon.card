@@ -1,0 +1,8 @@
+card "Xathrid Gorgon" {
+  oracle_id 1e65fac0-23fc-4a32-bd36-4e3f7ebfe33d
+  cost {5}{B}
+  type Creature — Gorgon
+  pt 3/6
+  keywords deathtouch
+  activated {2}{B}, {T}: put 1 petrification counter on target creature; target 1 procedure petrified
+}

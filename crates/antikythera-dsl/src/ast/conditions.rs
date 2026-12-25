@@ -1036,6 +1036,9 @@ pub enum StaticCond {
     Night,
     /// `gained 3 life this turn`: "you've gained 3 or more life this turn".
     LifeGainedThisTurn(u32),
+    /// `created token this turn`: "you created a token this turn" (Bennie
+    /// Bracks, Zoologist).
+    CreatedTokenThisTurn,
     /// `committed crime this turn`: "you've committed a crime this turn".
     CrimeThisTurn,
     /// `your main phase`: "it's your main phase"; `your combat phase`:

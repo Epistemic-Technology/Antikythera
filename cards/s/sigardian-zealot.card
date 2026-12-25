@@ -1,0 +1,7 @@
+card "Sigardian Zealot" {
+  oracle_id 30aecffc-bbbf-44d0-8002-0ee5982f27b9
+  cost {4}{G}
+  type Creature — Human Cleric
+  pt 3/3
+  triggered at beginning of your combat: procedure pump creatures with different powers
+}

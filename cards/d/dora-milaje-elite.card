@@ -1,0 +1,9 @@
+card "Dora Milaje Elite" {
+  oracle_id 406f1982-5d0c-4dba-9010-28b1c6a3602c
+  cost {1}{W}
+  type Creature — Human Warrior
+  pt 2/2
+  keywords first strike
+  triggered when this enters if opponent controls more lands: create 1 tapped "Vibranium"
+  activated sacrifice this: each Legendary permanent you control gains indestructible
+}

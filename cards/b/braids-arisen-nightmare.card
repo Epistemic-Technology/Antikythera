@@ -1,0 +1,7 @@
+card "Braids, Arisen Nightmare" {
+  oracle_id e0445c80-fa53-4c3e-881e-940e9fce7f57
+  cost {1}{B}{B}
+  type Legendary Creature — Nightmare
+  pt 3/3
+  triggered at beginning of your end step: procedure sacrifice shared type
+}

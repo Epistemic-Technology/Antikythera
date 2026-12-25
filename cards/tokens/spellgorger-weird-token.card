@@ -1,0 +1,8 @@
+token "Spellgorger Weird token" {
+  name "Spellgorger Weird"
+  cost {2}{R}
+  type Creature — Weird
+  color red
+  pt 2/2
+  triggered whenever you cast a noncreature spell: put 1 +1/+1 counters on this
+}

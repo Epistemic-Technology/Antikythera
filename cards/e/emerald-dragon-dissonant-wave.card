@@ -1,0 +1,14 @@
+card "Emerald Dragon // Dissonant Wave" {
+  oracle_id c5632f18-7904-4a29-82be-6a6ef8e85e18
+  layout adventure
+  layout adventure
+  cost {4}{G}{G}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, trample
+  face "Dissonant Wave" {
+    cost {2}{G}
+    type Instant — Adventure
+    spell: counter target activated or triggered ability from a noncreature source
+  }
+}

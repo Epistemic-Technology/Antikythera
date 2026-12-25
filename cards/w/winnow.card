@@ -1,0 +1,9 @@
+card "Winnow" {
+  oracle_id 1b2ad355-3f1e-4c8b-93ee-848934646b23
+  cost {1}{W}
+  type Instant
+  spell {
+    target nonland permanent procedure destroy if namesake
+    draw 1 cards
+  }
+}

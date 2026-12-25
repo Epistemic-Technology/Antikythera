@@ -604,7 +604,12 @@ impl GameState {
     /// With `all` (CR 115.7a, "change the targets"), unless every target is
     /// changed to another legal one, none is.
     #[allow(clippy::too_many_lines)] // one pass over the targets, kept whole
-    fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId, all: bool) {
+    pub(in crate::engine::casting) fn choose_new_targets(
+        &mut self,
+        obj: ObjId,
+        chooser: PlayerId,
+        all: bool,
+    ) {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
         };

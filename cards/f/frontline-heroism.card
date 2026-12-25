@@ -1,0 +1,7 @@
+card "Frontline Heroism" {
+  oracle_id 4c340b82-22e1-445a-b236-82471b442031
+  cost {2}{R}
+  type Enchantment
+  triggered when this enters: create 1 "1/1 red Soldier creature with haste"
+  triggered whenever you cast spell that targets only a single creature you control: create 1 "1/1 red Soldier creature with haste", then procedure copy that spell onto token
+}

@@ -348,6 +348,147 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
 /// comma token.
 pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["opponent", "or", "battle"], TargetSpec::OpponentOrBattle),
+    // Radiate, Radiant Performer.
+    (
+        &[
+            "instant",
+            "or",
+            "sorcery",
+            "spell",
+            "that",
+            "targets",
+            "only",
+            "a",
+            "single",
+            "permanent",
+            "or",
+            "player",
+        ],
+        TargetSpec::OnStack {
+            spells: true,
+            activated: false,
+            triggered: false,
+            source: None,
+            yours: false,
+            single: false,
+            instant_sorcery: true,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_ONE_TARGET,
+            targeting: None,
+        },
+    ),
+    (
+        &[
+            "spell",
+            "or",
+            "ability",
+            "that",
+            "targets",
+            "only",
+            "a",
+            "single",
+            "permanent",
+            "or",
+            "player",
+        ],
+        TargetSpec::OnStack {
+            spells: true,
+            activated: true,
+            triggered: true,
+            source: None,
+            yours: false,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_ONE_TARGET,
+            targeting: None,
+        },
+    ),
+    // "from a colorless source" (Abstruse Archaic), "from a noncreature
+    // source" (Dissonant Wave), and Interdict.
+    (
+        &[
+            "activated",
+            "or",
+            "triggered",
+            "ability",
+            "you",
+            "control",
+            "from",
+            "a",
+            "colorless",
+            "source",
+        ],
+        TargetSpec::OnStack {
+            spells: false,
+            activated: true,
+            triggered: true,
+            source: None,
+            yours: true,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_FROM_COLORLESS,
+            targeting: None,
+        },
+    ),
+    (
+        &[
+            "activated",
+            "or",
+            "triggered",
+            "ability",
+            "from",
+            "a",
+            "noncreature",
+            "source",
+        ],
+        TargetSpec::OnStack {
+            spells: false,
+            activated: true,
+            triggered: true,
+            source: None,
+            yours: false,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_FROM_NONCREATURE,
+            targeting: None,
+        },
+    ),
+    (
+        &[
+            "activated",
+            "ability",
+            "from",
+            "an",
+            "artifact",
+            ",",
+            "creature",
+            ",",
+            "enchantment",
+            ",",
+            "or",
+            "land",
+        ],
+        TargetSpec::OnStack {
+            spells: false,
+            activated: true,
+            triggered: false,
+            source: None,
+            yours: false,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: antikythera_core::card::STACK_FROM_PERMANENT,
+            targeting: None,
+        },
+    ),
     // `another target battle or opponent` (Invasion of Regatha): with
     // `another`, `OtherBattleOrOpponent`.
     (&["battle", "or", "opponent"], TargetSpec::OpponentOrBattle),
@@ -11102,6 +11243,9 @@ impl P {
         }
         if self.eat_words(&["discarded", "this", "turn"]) {
             return Ok(StaticCond::DiscardedThisTurn);
+        }
+        if self.eat_words(&["created", "token", "this", "turn"]) {
+            return Ok(StaticCond::CreatedTokenThisTurn);
         }
         if self.eat_word("night") {
             return Ok(StaticCond::Night);
@@ -29293,6 +29437,9 @@ impl P {
         if self.eat_words(&["life", "you", "gained", "this", "turn"]) {
             return Ok(CountExpr::LifeGainedThisTurn { ve: false });
         }
+        if self.eat_words(&["tokens", "you", "created", "this", "turn"]) {
+            return Ok(CountExpr::TokensCreatedThisTurn);
+        }
         if self.eat_words(&["life", "you've", "gained", "this", "turn"]) {
             return Ok(CountExpr::LifeGainedThisTurn { ve: true });
         }
@@ -32804,7 +32951,21 @@ impl P {
         }
         // "target spell or ability that targets a permanent you control"
         // (Not of This World).
-        if self.at_words(&["spell", "or", "ability", "that", "targets"]) {
+        if self.at_words(&["spell", "or", "ability", "that", "targets"])
+            && !self.at_words(&[
+                "spell",
+                "or",
+                "ability",
+                "that",
+                "targets",
+                "only",
+                "a",
+                "single",
+                "permanent",
+                "or",
+                "player",
+            ])
+        {
             self.pos += 3;
             return Ok(Target::SpellOrAbility(Filter {
                 targeting: self.spell_targeting()?,
@@ -36916,6 +37077,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 (
                     &["you", "create", "a", "token"][..],
                     A::CreateToken,
+                    Who::You,
+                ),
+                (
+                    &[
+                        "you", "create", "one", "or", "more", "tokens", "for", "the", "first",
+                        "time", "each", "turn",
+                    ][..],
+                    A::CreateFirstTokens,
                     Who::You,
                 ),
                 (&["you", "pay", "life"][..], A::PayLife, Who::You),

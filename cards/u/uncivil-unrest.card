@@ -1,0 +1,7 @@
+card "Uncivil Unrest" {
+  oracle_id bd655e8b-f192-4635-9e23-357b6f89ef8f
+  cost {4}{R}
+  type Enchantment
+  replace nontoken creature you control enter: riot
+  replace damage from creature you control with +1/+1 counter to any: double
+}

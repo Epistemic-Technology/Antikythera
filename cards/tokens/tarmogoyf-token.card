@@ -1,0 +1,8 @@
+token "Tarmogoyf token" {
+  name "Tarmogoyf"
+  cost {1}{G}
+  type Creature — Lhurgoyf
+  color green
+  pt 0/1
+  static this: cda pt card types in graveyards +1
+}

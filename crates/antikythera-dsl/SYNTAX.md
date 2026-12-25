@@ -9879,6 +9879,16 @@ player) pairs.
 | `replace an opponent begins extra turn: skip` | "If an opponent would begin an extra turn, that player skips that turn instead." (Stranglehold). |
 | `if you do, put 1 +1/+1 counter on it; if it is Unicorn, put 2 +1/+1 counters on it instead` | The "instead" sentence replaces what follows "if you do", so it too happens only if you did (Emiel the Blessed). |
 
+### Tokens created, and sources of abilities (g14)
+
+| Form | Oracle text |
+|---|---|
+| `whenever you create one or more tokens for the first time each turn` | The same words (Akim, the Soaring Wind): the player's first token created in the turn, whether or not this was there. |
+| `if created token this turn` | "if you created a token this turn" (Bennie Bracks, Zoologist). |
+| `count where tokens you created this turn` | "X ..., where X is the number of tokens you created this turn" (Thalisse, Reverent Medium). |
+| `target activated or triggered ability you control from a colorless source`, `target activated or triggered ability from a noncreature source`, `target activated ability from an artifact, creature, enchantment, or land` | The same words (Abstruse Archaic, Dissonant Wave, Interdict): the source as it is, or as it last existed (CR 113.7a). |
+| `target instant or sorcery spell that targets only a single permanent or player`, `target spell or ability that targets only a single permanent or player` | The same words (Radiate, Radiant Performer): several targets that are all that one count (their rulings). |
+
 ### One-off instructions: `procedure` (g03)
 
 `procedure <words>`, or `<who> procedure <words>` (`each player`, `target player`, ...), is one instruction only one or two cards print, run by the engine as a whole (`Effect::Procedure`). The table in `crates/antikythera-core/src/card/procedures.rs` holds each one's words and Oracle text; nothing else may follow `procedure`. Use an ordinary form when one says the same thing.
@@ -9989,6 +9999,43 @@ player) pairs.
 | `whenever you scry one or more to bottom` | "Whenever you choose to put one or more cards on the bottom of your library while scrying"; that many is the trigger's amount | The Temporal Anchor |
 | `when you sacrifice this while casting spell with emerge` | "When you sacrifice this creature while casting a spell with emerge" | Foul Emissary |
 | `whenever one or more cards are put into library from anywhere` | "Whenever one or more cards are put into a library from anywhere" (not from a library) | Dutiful Knowledge Seeker; Wan Shi Tong |
+| `<target> procedure copy for each other target` | "choose {who}. Copy that spell for each other permanent or player the spell could target. Each copy targets a different one of those permanents and players" | Radiate. |
+| `<target> procedure copy either for each other target` | "choose {who}. Copy that spell or ability for each other permanent or player the spell or ability could target. Each copy targets a different one of those permanents and players" | Radiant Performer. |
+| `procedure copy that spell onto token` | "copy that spell. The copy targets that token" | Frontline Heroism, after it creates the token. |
+| `procedure copy that spell if it targets else draw` | "copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card" | Shiko and Narset, Unified. |
+| `procedure copy tokens with different names` | "choose any number of artifact tokens and/or creature tokens you control with different names. For each of them, create a token that's a copy of it" | Battle for Bretagard, chapter III. |
+| `procedure copy destroyed artifacts` | "for each artifact destroyed this way, create a token that's a copy of it. Those tokens gain haste" | Red Sun's Twilight. |
+| `procedure others copy it` | "each player other than its controller creates a token that's a copy of it" | Fractured Identity, after `exile target nonland permanent`. |
+| `procedure each creature token copied` | "for each creature token on the battlefield, its controller creates a token that's a copy of that creature" | Parallel Evolution. |
+| `procedure copy revealed creatures` | "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return {this} to its owner's hand" | Haunting Imitation, whose `except` block says the exceptions. |
+| `procedure copy graveyard creatures` | "for each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect" | Grist, the Plague Swarm, whose `except` block says the exceptions. |
+| `procedure copy a permanent you control` | "create a token that's a copy of a permanent you control" | Awaken the Maelstrom. |
+| `procedure distribute three counters among yours` | "distribute three +1/+1 counters among one, two, or three creatures you control" | Awaken the Maelstrom. |
+| `procedure exile until two cast one keep one` | "exile cards from the top of your library until you exile two nonland cards with mana value 4 or less. You may cast one of those two cards without paying its mana cost. Put one of them into your hand. Then put the other cards exiled this way on the bottom of your library in a random order" | Invasion of Alara. |
+| `procedure other tokens become chosen token` | "then you may choose a token you control. If you do, each other token you control becomes a copy of that token" | Brudiclad, Telchor Engineer. |
+| `<target> procedure lands of a type become copies` | "choose a nonbasic land type. Each land you control of that type becomes a copy of {who} until end of turn and gains haste until end of turn" | March from Velis Vel. |
+| `procedure land type becomes basic type` | "choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn" | Vision Charm. |
+| `procedure keep one creature per power` | "for each different power among creatures on the battlefield, choose a creature with that power. Destroy each creature not chosen this way" | Celestial Judgment. |
+| `<target> procedure destroy creatures with greater power` | "destroy all creatures with power greater than {who}'s power" | Fell the Mighty. |
+| `<target> procedure destroy if namesake` | "destroy {who} if another permanent with the same name is on the battlefield" | Winnow. |
+| `procedure pump creatures with different powers` | "choose any number of creatures with different powers. Each of them gets +X/+X and gains vigilance until end of turn, where X is this creature's power" | Sigardian Zealot. |
+| `<target> procedure plus four minus up to four` | "if {who} has toughness 5 or greater, it gets +4/-4 until end of turn. Otherwise, it gets +4/-X until end of turn, where X is its toughness minus 1" | Blood Lust. |
+| `procedure counters for difference in power` | "if that creature has greater power than this creature, put a number of +1/+1 counters on this creature equal to the difference" | Conformer Shuriken, granted to a creature. |
+| `<target> procedure base toughness from power` | "this creature's base toughness becomes equal to 1 plus the power of {who}" | Sentinel. |
+| `procedure base toughness from graveyard` | "this creature's base toughness becomes equal to 1 plus the number of creature cards in your graveyard" | Wall of Tombstones. |
+| `<target> procedure base size of target until next upkeep` | "{this}'s base power and toughness become equal to the power and toughness of {who} until the end of your next upkeep" | Halfdane. |
+| `procedure may become colors of choice` | "you may have this creature become the color or colors of your choice" | Shyft. |
+| `procedure petrified` | "it gains defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated" | Xathrid Gorgon. |
+| `procedure stop its other activations` | "that permanent's activated abilities can't be activated this turn" | Interdict, after countering the ability. |
+| `procedure keep a party` | "each player chooses a party from among creatures they control, then sacrifices the rest" | Stick Together. |
+| `procedure sacrifice shared type` | "you may sacrifice an artifact, creature, enchantment, land, or planeswalker. If you do, each opponent may sacrifice a permanent of their choice that shares a card type with it. For each opponent who doesn't, that player loses 2 life and you draw a card" | Braids, Arisen Nightmare. |
+| `<target> procedure swap creatures` | "you and {who} each gain control of all creatures the other controls until end of turn. Untap those creatures. Those creatures gain haste until end of turn" | Twist Allegiance. |
+| `procedure deathtouch counter on the token` | "put a deathtouch counter on the token if a black card was milled this way" | Grist, Voracious Larva: the token just created. |
+| `procedure swap creatures with that opponent` | "you and that opponent each gain control of all creatures the other controls until end of turn" | Reins of Power, whose target is named already. |
+| `procedure exchange with that spell` | "exchange control of this creature and that spell. If you do, you may choose new targets for the spell" | Perplexing Chimera. |
+| `procedure exile it and copy as Spirit` | "exile it. If you do, create a token that's a copy of that creature, except it's a Spirit ... and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard.\"" | Hofri Ghostforge, whose `except` block says the exceptions: the token is linked to the card (CR 607.2). |
+| `procedure exile two play them until next turn ends` | "exile the top two cards of your library. You may play them until the end of your next turn" | Ral and the Implicit Maze. |
+| `procedure lose for permanents not owned` | "each player loses life and discards cards equal to the number of permanents they control but don't own" | Blim, Comedic Genius. |
 
 ### Partner keywords and forms for the cards that have them
 

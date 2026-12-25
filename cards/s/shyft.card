@@ -1,0 +1,7 @@
+card "Shyft" {
+  oracle_id 40c3007a-be6c-4400-9139-12b9ca098ac4
+  cost {4}{U}
+  type Creature — Shapeshifter
+  pt 4/2
+  triggered at beginning of your upkeep: procedure may become colors of choice
+}

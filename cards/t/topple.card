@@ -1,0 +1,6 @@
+card "Topple" {
+  oracle_id 75eb30cc-688d-400a-abe3-5319b79fcbae
+  cost {2}{W}
+  type Sorcery
+  spell: exile target creature with greatest power of all on battlefield
+}

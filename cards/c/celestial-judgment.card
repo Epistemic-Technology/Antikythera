@@ -1,0 +1,6 @@
+card "Celestial Judgment" {
+  oracle_id d18c40cd-0f38-498b-8882-10381a831751
+  cost {4}{W}{W}
+  type Sorcery
+  spell: procedure keep one creature per power
+}

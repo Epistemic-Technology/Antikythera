@@ -1,0 +1,6 @@
+card "Radiate" {
+  oracle_id 2e5163bd-9b8a-4d1e-9ba9-8666c7348dfd
+  cost {3}{R}{R}
+  type Instant
+  spell: target instant or sorcery spell that targets only a single permanent or player procedure copy for each other target
+}

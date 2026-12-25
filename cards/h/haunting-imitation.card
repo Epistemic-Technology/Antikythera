@@ -1,0 +1,11 @@
+card "Haunting Imitation" {
+  oracle_id c96ed5b2-6286-4f54-becb-c07f54335e63
+  cost {2}{U}
+  type Sorcery
+  spell: procedure copy revealed creatures
+  except {
+    pt 1/1
+    subtypes Spirit
+    keywords flying
+  }
+}

@@ -1,0 +1,13 @@
+card "Hofri Ghostforge" {
+  oracle_id 663d451b-f848-41cc-b541-0c6fe37d3d54
+  cost {3}{R}{W}
+  type Legendary Creature — Dwarf Cleric
+  pt 4/5
+  static Spirit you control: +1/+1, has trample, haste
+  triggered whenever another nontoken creature you control dies: procedure exile it and copy as Spirit
+  except {
+    subtypes Spirit
+    noun token
+    triggered when this leaves the battlefield: return exiled card to graveyard
+  }
+}

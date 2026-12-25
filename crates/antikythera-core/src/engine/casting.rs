@@ -10456,76 +10456,53 @@ impl GameState {
         let Some(spell) = ctx.trigger_obj else {
             return;
         };
-        let Some(o) = self
-            .objects
-            .get(spell)
-            .filter(|o| o.zone == Zone::Stack)
-            .or_else(|| self.lki.get(&spell).map(|l| &l.object))
-        else {
-            return;
-        };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
-        let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
-            return;
-        };
-        let current = o.targets[i];
-        // CR 707.10d: each of a copy's targets is the one creature, which
-        // must be legal for each instance of the word "target", one that
-        // was declined ("up to one") too; seen from the original spell's
-        // controller (Ink-Treader Nephilim's ruling).
-        let caster = o.controller;
-        let mut legal: Option<Vec<Target>> = None;
-        for n in 0..o.targets.len() {
-            let Some(spec) = crate::card::spec_for(&specs, n) else {
-                return;
-            };
-            let here = self.legal_targets(caster, spec, Some(spell));
-            match &mut legal {
-                Some(l) => l.retain(|t| here.contains(t)),
-                None => legal = Some(here.into_iter().collect()),
-            }
-        }
-        let legal = legal.unwrap_or_default();
-        let mut each: SmallVec<[ObjId; 4]> = self
+        let legal = self.other_targets_of(spell);
+        let mut each: Vec<Target> = self
             .recipients(ctx, among)
             .into_iter()
-            .filter(|t| *t != current && legal.contains(t))
-            .filter_map(|t| match t {
-                Target::Object(id) => Some(id),
-                Target::Player(_) => None,
-            })
+            .filter(|t| matches!(t, Target::Object(_)) && legal.contains(t))
             .collect();
         // Beamsplitter Mage: one of them, the controller's choice.
         if one && each.len() > 1 {
-            let options: Vec<Choice> = each
-                .iter()
-                .map(|id| Choice::Target(Target::Object(*id)))
-                .collect();
+            let index = self
+                .objects
+                .get(spell)
+                .or_else(|| self.lki.get(&spell).map(|l| &l.object))
+                .and_then(|o| o.targets.iter().position(|t| !t.is_none()))
+                .unwrap_or(0);
+            let options: Vec<Choice> = each.iter().copied().map(Choice::Target).collect();
             let k = self.choose_mid(
                 ctx.controller,
-                DecisionKind::CopyTarget { spell, index: i },
+                DecisionKind::CopyTarget { spell, index },
                 options,
             );
             let chosen = each.get(k).copied();
             each = chosen.into_iter().collect();
         }
+        self.copy_onto_each(ctx, spell, each);
+    }
+
+    /// A copy of `spell` for each of `each`, targeting it.
+    pub(super) fn copy_onto_each(
+        &mut self,
+        ctx: &mut EffectCtx,
+        spell: ObjId,
+        mut each: Vec<Target>,
+    ) {
         while !each.is_empty() {
             // The copier puts the copies on the stack in the order they
             // choose (CR 707.10, 405.3): the next copy's target asked
             // while two or more remain, battlefield order the default.
             let k = if each.len() > 1 {
-                let options: Vec<Choice> = each
-                    .iter()
-                    .map(|id| Choice::Target(Target::Object(*id)))
-                    .collect();
+                let options: Vec<Choice> = each.iter().copied().map(Choice::Target).collect();
                 self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
             } else {
                 0
             };
-            let id = each.remove(k);
+            let t = each.remove(k);
             // "This spell can't be copied." (CR 101.2).
             if self
-                .copy_spell_object_with(spell, ctx.controller, false, None, Some(id))
+                .copy_spell_object_with(spell, ctx.controller, false, None, Some(t))
                 .is_none()
             {
                 ctx.did = false;
@@ -10534,15 +10511,59 @@ impl GameState {
         }
     }
 
+    /// What `spell`, a spell or ability on the stack with a single target
+    /// (or as it last existed there), could target instead.
+    pub(super) fn other_targets_of(&self, spell: ObjId) -> Vec<Target> {
+        let Some(o) = self
+            .objects
+            .get(spell)
+            .filter(|o| o.zone == Zone::Stack)
+            .or_else(|| self.lki.get(&spell).map(|l| &l.object))
+        else {
+            return Vec::new();
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let Some(current) = o.targets.iter().copied().find(|t| !t.is_none()) else {
+            return Vec::new();
+        };
+        // An ability's targets are judged from its source.
+        let source = o.ability.map_or(spell, |sa| sa.source);
+        // CR 707.10d: each of a copy's targets is the one creature, which
+        // must be legal for each instance of the word "target", one that
+        // was declined ("up to one") too; seen from the original spell's
+        // controller (Ink-Treader Nephilim's ruling).
+        let caster = o.controller;
+        let mut legal: Option<Vec<Target>> = None;
+        for n in 0..o.targets.len() {
+            let Some(spec) = crate::card::spec_for(&specs, n) else {
+                return Vec::new();
+            };
+            let here = self.legal_targets(caster, spec, Some(source));
+            match &mut legal {
+                Some(l) => l.retain(|t| here.contains(t)),
+                None => legal = Some(here.into_iter().collect()),
+            }
+        }
+        let mut legal = legal.unwrap_or_default();
+        legal.retain(|t| *t != current);
+        legal
+    }
+
     /// CR 707.10, 707.10b: a copy of the ability object `orig` on the
     /// stack, with its source, mode, X, and targets, controlled by
     /// `controller` (who may choose new targets with `new_targets`). A
     /// copy of an activated ability isn't activated.
     #[cold]
     #[inline(never)]
-    fn copy_ability_object(&mut self, of: ObjId, controller: PlayerId, new_targets: bool) -> ObjId {
+    fn copy_ability_object(
+        &mut self,
+        of: ObjId,
+        controller: PlayerId,
+        new_targets: bool,
+        retarget: Option<Target>,
+    ) -> ObjId {
         let orig = self.objects[of].clone();
-        self.copy_ability_from(orig, of, controller, new_targets)
+        self.copy_ability_from(orig, of, controller, new_targets, retarget)
     }
 
     /// `copy_ability_object` of `orig`, the ability `of` as it is or as it
@@ -10553,6 +10574,7 @@ impl GameState {
         of: ObjId,
         controller: PlayerId,
         new_targets: bool,
+        retarget: Option<Target>,
     ) -> ObjId {
         let timestamp = self.tick();
         let copy = self.objects.insert(crate::state::GameObject {
@@ -10562,6 +10584,7 @@ impl GameState {
             ..orig
         });
         self.stack.push(copy);
+        self.retarget_copy(copy, retarget);
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
             .x_chosen(of)
@@ -10582,6 +10605,17 @@ impl GameState {
         }
         self.emit_targeted_objects(copy);
         copy
+    }
+
+    /// Each target of `copy` becomes `to`.
+    fn retarget_copy(&mut self, copy: ObjId, to: Option<Target>) {
+        if let (Some(to), Some(o)) = (to, self.objects.get_mut(copy)) {
+            for t in &mut o.targets {
+                if !t.is_none() {
+                    *t = to;
+                }
+            }
+        }
     }
 
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
@@ -10657,7 +10691,7 @@ impl GameState {
         controller: PlayerId,
         new_targets: bool,
         except: Option<crate::card::CardRef>,
-        retarget: Option<ObjId>,
+        retarget: Option<Target>,
     ) -> Option<ObjId> {
         let orig = match self.objects.get(of) {
             // CR 707.10: an activated or triggered ability on the stack is
@@ -10671,7 +10705,7 @@ impl GameState {
                 }) {
                     return None;
                 }
-                return Some(self.copy_ability_object(of, controller, new_targets));
+                return Some(self.copy_ability_object(of, controller, new_targets, retarget));
             }
             Some(o) if o.zone == Zone::Stack && o.kind == ObjKind::Card => o.clone(),
             Some(_) => return None,
@@ -10689,7 +10723,13 @@ impl GameState {
                     }) {
                         return None;
                     }
-                    return Some(self.copy_ability_from(orig, of, controller, new_targets));
+                    return Some(self.copy_ability_from(
+                        orig,
+                        of,
+                        controller,
+                        new_targets,
+                        retarget,
+                    ));
                 }
                 _ => return None,
             },
@@ -10718,14 +10758,8 @@ impl GameState {
                 AltCast::None
             };
             o.targets.clone_from(&orig.targets);
-            if let Some(id) = retarget {
-                for t in &mut o.targets {
-                    if !t.is_none() {
-                        *t = Target::Object(id);
-                    }
-                }
-            }
         }
+        self.retarget_copy(copy, retarget);
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
             .x_chosen(of)

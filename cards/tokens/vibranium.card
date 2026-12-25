@@ -1,0 +1,6 @@
+token "Vibranium" {
+  name "Vibranium"
+  type Artifact
+  keywords indestructible
+  mana {C} not to cast nonartifact spell
+}

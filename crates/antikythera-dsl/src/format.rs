@@ -8982,6 +8982,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceAllCounters { it } => {
             format!("counters on {}", if *it { "it" } else { "this" })
         }
+        CountExpr::TokensCreatedThisTurn => "tokens you created this turn".to_string(),
         CountExpr::SacrificedThisTurn => "permanents sacrificed this turn".to_string(),
         CountExpr::SacrificedThisTurnAnyone => "permanents anyone sacrificed this turn".to_string(),
         CountExpr::TwoToX => "two to x".to_string(),
@@ -11503,6 +11504,9 @@ pub fn acts_words(
         A::Enlists => "whenever this enlists a creature".to_string(),
         A::CompletesDungeon => "whenever you complete a dungeon".to_string(),
         A::CreateToken => "whenever you create a token".to_string(),
+        A::CreateFirstTokens => {
+            "whenever you create one or more tokens for the first time each turn".to_string()
+        }
         A::PayLife => "whenever you pay life".to_string(),
         A::Fights => "whenever a creature you control fights".to_string(),
         A::Mutates => "whenever a creature you control mutates".to_string(),
@@ -14604,6 +14608,7 @@ fn static_cond(c: &StaticCond) -> String {
             )
         }
         StaticCond::DiscardedThisTurn => "discarded this turn".to_string(),
+        StaticCond::CreatedTokenThisTurn => "created token this turn".to_string(),
         StaticCond::Night => "night".to_string(),
         StaticCond::LifeGainedThisTurn(n) => format!("gained {n} life this turn"),
         StaticCond::CrimeThisTurn => "committed crime this turn".to_string(),

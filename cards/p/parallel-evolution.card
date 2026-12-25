@@ -1,0 +1,7 @@
+card "Parallel Evolution" {
+  oracle_id 963cfdbe-775c-4267-a617-66f10e9d7f4f
+  cost {3}{G}{G}
+  type Sorcery
+  spell: procedure each creature token copied
+  flashback {4}{G}{G}{G}
+}

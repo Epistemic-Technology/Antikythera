@@ -1,0 +1,14 @@
+card "Invasion of Alara // Awaken the Maelstrom" {
+  oracle_id 8faa4330-07bb-4b65-810a-bbce29d3cd42
+  layout transform
+  layout transform
+  cost {W}{U}{B}{R}{G}
+  type Battle — Siege
+  defense 7
+  triggered when this enters: procedure exile until two cast one keep one
+  face "Awaken the Maelstrom" {
+    type Sorcery
+    static this: cda color all
+    spell: target player draws 2 cards; you may put artifact card from hand onto battlefield; procedure copy a permanent you control; procedure distribute three counters among yours; destroy target permanent an opponent controls
+  }
+}

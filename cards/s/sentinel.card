@@ -1,0 +1,7 @@
+card "Sentinel" {
+  oracle_id c30e8efb-d097-4388-8d5c-1037ccc29fba
+  cost {4}
+  type Artifact Creature — Shapeshifter
+  pt 1/1
+  activated {0}: target creature blocking or blocked by this procedure base toughness from power
+}
