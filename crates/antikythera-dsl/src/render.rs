@@ -44580,7 +44580,6 @@ fn turn_time_text(t: antikythera_core::card::TurnTime) -> &'static str {
         T::YourUpkeep => "during your upkeep",
         T::AnyUpkeep => "during any upkeep step",
         T::OpponentUpkeep => "during an opponent's upkeep",
-        T::AnyUpkeep => "during any upkeep step",
         T::OpponentAfterUpkeep => "during an opponent's turn after their upkeep step",
         T::OpponentEnd => "during each opponent's end step",
         T::Combat => "during combat",

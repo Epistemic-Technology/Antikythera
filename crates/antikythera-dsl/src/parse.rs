@@ -37305,7 +37305,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
         }
-        if self.eat_words(&["you", "create", "one", "or", "more"]) {
+        // Not "you create one or more tokens for the first time each turn"
+        // (Akim), which is its own trigger below.
+        if !self.at_words(&[
+            "you", "create", "one", "or", "more", "tokens", "for", "the", "first",
+        ]) && self.eat_words(&["you", "create", "one", "or", "more"])
+        {
             let f = self.filter()?;
             if f.status.token != Some(true) {
                 return self.fail("`you create one or more` needs a token");
