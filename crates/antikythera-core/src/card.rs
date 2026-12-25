@@ -15836,6 +15836,9 @@ pub struct ActivatedAbility {
     /// (`StaticCondition::ActivatedThisTurn`).
     #[serde(default)]
     pub counted: bool,
+    /// The keyword equip (CR 702.6a).
+    #[serde(default)]
+    pub equip: bool,
     /// Who may activate it (CR 602.1): `None`, its controller; `Any`,
     /// "Any player may activate this ability."; `Opponents`, "Only your
     /// opponents may activate this ability." The activating player pays
@@ -15845,15 +15848,11 @@ pub struct ActivatedAbility {
 }
 
 impl ActivatedAbility {
-    /// An equip ability (CR 702.6a): it attaches its source to its target.
+    /// An equip ability (CR 702.6a). Not every ability that attaches its
+    /// source as a sorcery is one: reconfigure (CR 702.151a) isn't, nor is
+    /// Bound by Moonsilver's.
     pub fn is_equip(&self) -> bool {
-        matches!(
-            self.effects.first(),
-            Some(Effect::Attach {
-                what: Recipient::Source,
-                to: Recipient::Target(0),
-            })
-        ) && self.sorcery_speed
+        self.equip
     }
 
     /// A loyalty ability (CR 606.3), "0:" ones included.
@@ -19366,6 +19365,7 @@ impl CardPool {
             text: "Embalm".to_string(),
             reduction: None,
             counted: false,
+            equip: false,
             activators: None,
         }));
     }
