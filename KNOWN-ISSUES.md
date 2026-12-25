@@ -30,9 +30,9 @@ it happens, the cards, and the rule or code it concerns.
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 17 |
-| 4. Multiplayer only | 15 |
+| 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 151 |
+| 6. Card-language traps | 157 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -813,6 +813,10 @@ Right with two players, wrong with three or more.
 
 ### Triggered abilities
 
+- **"One or more of your opponents" is one opponent at a time.** Contaminant
+  Grafter ("deal combat damage to one or more players") triggers once for
+  each player dealt damage; Molten Lavamancer names only the first opponent
+  damaged, which its "only once each turn" hides.
 - **"When one or more of your opponents are dealt combat damage" names only
   the first opponent as its triggering player.** `OpponentsDealtCombatDamage`
   joins all combat damage dealt at once as one batch (`join_batch`): with
@@ -843,6 +847,9 @@ Right with two players, wrong with three or more.
 
 ### Players and life
 
+- **"You may have an opponent gain 3 life" gives it to every opponent.**
+  Invigorate's cost is `each other player gains` in other words
+  (`AltCost::one_gains`); its caster should choose one opponent.
 - **"For each opponent, ..." happens once, assuming two players.** Hapatra,
   the Desert Frost, Lich's Relic, Riptide Gearhulk, Celebrate the
   Mountain-king, The Theorist, Jace Beleren.
@@ -986,6 +993,9 @@ the feature they also need.
 
 ### Targets
 
+- **`for each opponent, ... target creature that player controls` has no
+  target**, though it prints right; write `that opponent controls` (The Horus
+  Heresy).
 - **`all Aura attached to target 1` after a variable target group takes
   only the group's first target's Auras.** `AttachedTo::Target` names one
   target; write `attached to them` (`AttachedTo::Targets`), as Silence the
@@ -1072,6 +1082,12 @@ the feature they also need.
 
 ### Triggered abilities
 
+- **`put 1 +1/+1 counter on the batch` does nothing after a combat damage
+  trigger.** Vulture, Feathered Fiend has a procedure for it.
+- **After `whenever creature deals damage to enchanted permanent`, `it` and
+  `that creature` are the damaged permanent**, printed as if they were the
+  creature. `procedure destroy damaging creature` is the other one
+  (Liliana's Talent).
 - **`exile that card and create ...` in a card-to-graveyard trigger exiles
   nothing.** In "Whenever a creature card is put into an opponent's graveyard
   from their library, exile that card and create a 2/2 black Zombie creature
@@ -1228,6 +1244,9 @@ the feature they also need.
 
 ### Continuous effects and characteristics
 
+- **`creature you control thatare orlist Rat or Squirrel` applies `you
+  control` to the first type only.** Write it after the list (Swarmyard
+  Massacre).
 - **`attached only to` on an Aura is not enforced.** `AttachOnly` limits what
   Equipment may be attached to; on an Aura the restriction is ignored. Only
   Equipment use the form.
@@ -1284,6 +1303,11 @@ the feature they also need.
 
 ### Zones and hidden information
 
+- **`delayed this: ..., return those cards to battlefield` returns the source
+  itself.** Write `delayed exiled them: ...` (Planar Guide).
+- **After `you may put 1 ... card onto battlefield chosen; if you do`, `it` is
+  not the permanent put.** `if it is Equipment card, you may attach it` never
+  attaches; write `that token` in both places (Vault 101: Birthday Party).
 - **"Exile a creature you control" as an activation cost links nothing.** The
   exiled card is not linked to the permanent whose cost exiled it, so "the
   exiled card" after such a cost would find nothing. The Soul Stone and the

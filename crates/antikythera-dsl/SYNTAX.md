@@ -10230,6 +10230,10 @@ counters from" a player take in all three.
 | `if no creatures attacked this turn` | "if no creatures attacked this turn", whoever controlled them |
 | `whenever you create one or more creature token` | "Whenever you create one or more creature tokens": once for tokens created together (CR 603.2c) |
 
+A card that needs only other words for what an ordinary form prints, the
+meaning being the same, has a row in `crates/antikythera-dsl/src/render/phrases.rs`:
+the sentence as printed and as Oracle has it.
+
 One-card instructions (see "One-off instructions: `procedure`"):
 
 | Form | Text | Card |
