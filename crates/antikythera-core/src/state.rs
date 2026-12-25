@@ -5246,6 +5246,9 @@ impl GameState {
                 let o = &self.objects[*id];
                 let name = o.chosen.card_ref()?;
                 let ctl = o.controller;
+                // A permanent that has lost its abilities bans nothing
+                // (CR 613.1f; a land made a basic type, CR 305.7).
+                let has = self.characteristics(*id)?.abilities;
                 Some(
                     self.pool
                         .get(o.def)
@@ -5255,7 +5258,7 @@ impl GameState {
                             crate::card::AbilityDef::PlayerStatic {
                                 kind: crate::card::PlayerStaticKind::ChosenName(ban),
                                 ..
-                            } => Some((*ban, name, ctl)),
+                            } if has.contains(a) => Some((*ban, name, ctl)),
                             _ => None,
                         }),
                 )
