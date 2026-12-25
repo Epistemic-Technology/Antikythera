@@ -1350,10 +1350,9 @@ the feature they also need.
   empty hand, the reanimated creature is sacrificed. `that card` binds right
   but prints "It gains haste". Unchecked report.
 - **`return that card to your hand` has no referent in a trigger that works
-  from the graveyard.** Pyre Zombie: `if you do, return that card to your
-  hand` gates Match, but the mana is paid and the card stays in the graveyard.
-  The form that works prints "return this card to your hand", not "return it".
-  Unchecked report.
+  from the graveyard.** `if you do, return that card to your hand` gates
+  Match, but the mana is paid and the card stays in the graveyard. Write `if
+  you do, return this to hand`, which prints "return it" too (Pyre Zombie).
 - **A second independent `if it is creature card` re-checks a card the first
   branch already moved.** Bison Whistle: the form gates Match, but the second
   check sees the card already put onto the battlefield and moves it again

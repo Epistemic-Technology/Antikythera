@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 1197
+- A card that waits on two features is listed under each. About 1188
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,33 +30,33 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 32 | 145 |
+| Casting and costs | 32 | 143 |
 | Mana and payment | 13 | 25 |
 | Targets and filters | 27 | 98 |
 | Triggered abilities | 50 | 162 |
 | Replacement and prevention | 16 | 60 |
-| Continuous effects and characteristics | 32 | 62 |
+| Continuous effects and characteristics | 32 | 61 |
 | Copying | 18 | 33 |
-| Zones, digs and searches | 55 | 174 |
+| Zones, digs and searches | 55 | 172 |
 | Combat | 28 | 69 |
 | Counters and tokens | 16 | 65 |
 | Card faces, face-down and merged permanents | 12 | 13 |
 | Turn structure | 11 | 20 |
-| Players, life and multiplayer | 29 | 96 |
-| Keyword mechanics | 30 | 88 |
+| Players, life and multiplayer | 29 | 95 |
+| Keyword mechanics | 30 | 87 |
 | Choices and randomness | 20 | 74 |
 | Counts, conditions and one-off effects | 19 | 55 |
-| Wording families and the rest | 26 | 140 |
+| Wording families and the rest | 26 | 138 |
 
 ## The features with the most cards waiting
 
 1. Digs, searches and reveals over another player's library, or performed by another player (25; zones, digs and searches)
-2. Forms that gate with the wrong meaning (22; wording families and the rest)
+2. Forms that gate with the wrong meaning (21; wording families and the rest)
 3. One-off cost parts, each needing a cost form of its own (18; casting and costs)
 4. A trigger on a player attacking, or on a creature attacking one of your opponents (18; triggered abilities)
 5. Triggers on keyword actions and events that have no trigger (16; triggered abilities)
-6. Keywords granted to spells as they are cast or to the next spell (16; keyword mechanics)
-7. How a card refers to itself (16; wording families and the rest)
+6. How a card refers to itself (16; wording families and the rest)
+7. Keywords granted to spells as they are cast or to the next spell (15; keyword mechanics)
 8. Commanders and the command zone (15; players, life and multiplayer)
 9. Random choices (15; choices and randomness)
 10. Another player making the choice an effect needs (15; choices and randomness)
@@ -74,8 +74,8 @@ what to build next.
 22. Back-references naming the wrong noun or pronoun (12; wording families and the rest)
 23. Free or {1} casts with filters (11; casting and costs)
 24. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
-25. Variable power and toughness forms (11; continuous effects and characteristics)
-26. Keywords that `has`, `gains` and a granting static don't take (11; keyword mechanics)
+25. Keywords that `has`, `gains` and a granting static don't take (11; keyword mechanics)
+26. Variable power and toughness forms (10; continuous effects and characteristics)
 
 ## Casting and costs
 
@@ -149,14 +149,13 @@ what to build next.
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
-- **Keyword costs that are not mana.** [8] Evoke, cumulative upkeep,
+- **Keyword costs that are not mana.** [6] Evoke, cumulative upkeep,
   replicate and buyback with a non-mana cost, and Heart of Bogardan's unpaid
   trigger. A kicker cost that isn't mana is also missing, with no card
   named. (`cumulative upkeep: <effect>` takes gaining life, adding mana,
   flipping a coin, a counter on a chosen permanent and gaining control of
   one.) Cards: Decomposition (cumulative upkeep); Aboroth (cumulative
-  upkeep); Glacial Chasm (cumulative upkeep); Psychic Vortex (cumulative
-  upkeep); Morinfen (cumulative upkeep); Psionic Ritual (replicate);
+  upkeep); Psychic Vortex (cumulative upkeep); Psionic Ritual (replicate);
   Flowstone Flood (buyback); Heart of Bogardan.
 - **Alternative costs with no form.** [6] Including the Shoal cycle's "you may
   exile a [color] card with mana value X from your hand rather than pay this
@@ -805,13 +804,13 @@ what to build next.
 - **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
   abilities" needs a layer-6 effect on graveyard cards; characteristics are
   derived for the battlefield only. Cards: Yixlid Jailer.
-- **Variable power and toughness forms.** [11] Power and toughness from an
+- **Variable power and toughness forms.** [10] Power and toughness from an
   exiled, revealed or linked card (the last exiled creature's power, toughness
   and types; a card exiled as the permanent enters; twice a revealed card's);
   "+X/+Y" or a create or becomes with two different amounts; "becomes an X/X"
   with a count; base toughness alone; base power and toughness from another
   creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
-  Daya Ancestor; Testament of Faith; Karn, Silver Golem; Wall of Tombstones;
+  Daya Ancestor; Testament of Faith; Wall of Tombstones;
   Sentinel; Halfdane; Duplicant (last exiled creature's power, toughness and
   types; the layers read an exiled card's characteristic-defining power and
   toughness as printed inside a pass, `GameState::cda_off_battlefield`, so an
@@ -1111,9 +1110,9 @@ what to build next.
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; Brimaz, Blight of Oreskos; White Glove
   Gourmand; The Lady of Otaria.
-- **Cards from outside the game.** [4] Bringing in a card you own from outside
+- **Cards from outside the game.** [2] Bringing in a card you own from outside
   the game, sometimes with a filter. Cards: Spawnsire of Ulamog; Research //
-  Development; Living Wish (with a filter); Burning Wish (with a filter).
+  Development.
 - **Each player using their own cards among those exiled with a permanent.**
   [2] A permission, put or return that every player applies to the cards they
   own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
@@ -1526,8 +1525,8 @@ what to build next.
   Webs.
 - **"Of their choice" added or missing.** [1] *(wording)* Cards: Shattergang
   Brothers (added).
-- **"Your opponents control" counted in total.** [2] *(wording)* Cards:
-  Turbulent Crater; Call the Coppercoats.
+- **"Your opponents control" counted in total.** [1] *(wording)* Cards:
+  Call the Coppercoats.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
@@ -1539,11 +1538,11 @@ what to build next.
 
 ## Keyword mechanics
 
-- **Keywords granted to spells as they are cast or to the next spell.** [16]
+- **Keywords granted to spells as they are cast or to the next spell.** [15]
   Cascade; convoke; storm; sunburst; undaunted; casualty to the first spell;
   replicate; blitz; evoke; split second by mana spent; cascade by Treasure
   mana; flash to the next spell; freerunning. Cards: Sloppity Bilepiper;
-  Yidris, Maelstrom Wielder; TARDIS; Flockchaser Phantom; Storm, Force of
+  Yidris, Maelstrom Wielder; TARDIS; Storm, Force of
   Nature; Solar Array; Lux Artillery; Võx, Child of the Collective; Anhelo,
   the Painter; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
   Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
@@ -1915,9 +1914,9 @@ what to build next.
   "Creatures"); Song of Serenity (the same); Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
   God of Winter; Allosaurus Shepherd.
-- **Lists of types.** [7] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
+- **Lists of types.** [6] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
   split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Fíli and Kíli,
-  Joyous; Gallifrey Council Chamber; Vision, Spectral Synthezoid; Swarmyard
+  Joyous; Vision, Spectral Synthezoid; Swarmyard
   Massacre; Relic of Sauron ("and/or"); Unfinished Business ("and/or").
 - **Amount wordings.** [8] *(wording)* How an amount is phrased or where it is
   placed. Cards: Jack of Hearts, Volatile Hero ("damage equal to" against
@@ -1934,15 +1933,15 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [22] The form that prints the
+- **Forms that gate with the wrong meaning.** [21] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
   Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton,
   Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite Rebellion;
-  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Necropotence; Pyre
-  Zombie; Rinoa, Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to
+  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Necropotence;
+  Rinoa, Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to
   Victory; Swashbuckler Extraordinaire; The Promise of Kahless; Vengeful
   Regrowth; Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [3] Cards:
