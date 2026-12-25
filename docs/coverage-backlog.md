@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 1198
+- A card that waits on two features is listed under each. About 1160
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,52 +30,50 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 32 | 145 |
+| Casting and costs | 32 | 132 |
 | Mana and payment | 13 | 25 |
 | Targets and filters | 27 | 98 |
-| Triggered abilities | 50 | 162 |
+| Triggered abilities | 50 | 161 |
 | Replacement and prevention | 16 | 60 |
-| Continuous effects and characteristics | 32 | 62 |
+| Continuous effects and characteristics | 31 | 59 |
 | Copying | 18 | 33 |
-| Zones, digs and searches | 55 | 174 |
+| Zones, digs and searches | 53 | 159 |
 | Combat | 28 | 69 |
-| Counters and tokens | 16 | 65 |
+| Counters and tokens | 16 | 64 |
 | Card faces, face-down and merged permanents | 12 | 13 |
 | Turn structure | 11 | 20 |
-| Players, life and multiplayer | 29 | 96 |
-| Keyword mechanics | 30 | 88 |
-| Choices and randomness | 20 | 74 |
+| Players, life and multiplayer | 29 | 95 |
+| Keyword mechanics | 30 | 87 |
+| Choices and randomness | 20 | 73 |
 | Counts, conditions and one-off effects | 19 | 55 |
-| Wording families and the rest | 26 | 141 |
+| Wording families and the rest | 26 | 138 |
 
 ## The features with the most cards waiting
 
-1. Digs, searches and reveals over another player's library, or performed by another player (25; zones, digs and searches)
-2. Forms that gate with the wrong meaning (23; wording families and the rest)
+1. Digs, searches and reveals over another player's library, or performed by another player (24; zones, digs and searches)
+2. Forms that gate with the wrong meaning (21; wording families and the rest)
 3. One-off cost parts, each needing a cost form of its own (18; casting and costs)
 4. A trigger on a player attacking, or on a creature attacking one of your opponents (18; triggered abilities)
 5. Triggers on keyword actions and events that have no trigger (16; triggered abilities)
-6. Keywords granted to spells as they are cast or to the next spell (16; keyword mechanics)
-7. How a card refers to itself (16; wording families and the rest)
-8. Commanders and the command zone (15; players, life and multiplayer)
+6. How a card refers to itself (16; wording families and the rest)
+7. Commanders and the command zone (15; players, life and multiplayer)
+8. Keywords granted to spells as they are cast or to the next spell (15; keyword mechanics)
 9. Random choices (15; choices and randomness)
 10. Another player making the choice an effect needs (15; choices and randomness)
 11. Draws replaced by an effect (14; replacement and prevention)
 12. Counters of any kind moved, chosen, copied or counted by kind (14; counters and tokens)
 13. Cost changes by a count, a target or a property the cost modifier can't take (13; casting and costs)
-14. Casting or playing other players' cards (13; casting and costs)
-15. Damage triggers with a filter on the source, the recipient or the batch (13; triggered abilities)
-16. One-off trigger events and conditions (13; triggered abilities)
-17. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
-18. Counts of this turn's tallies (13; counts, conditions and one-off effects)
-19. Commander wordings (13; wording families and the rest)
-20. Conditions on one creature's turn history (12; combat)
-21. The number of opponents you have (12; players, life and multiplayer)
-22. Back-references naming the wrong noun or pronoun (12; wording families and the rest)
-23. Free or {1} casts with filters (11; casting and costs)
-24. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
-25. Variable power and toughness forms (11; continuous effects and characteristics)
-26. Keywords that `has`, `gains` and a granting static don't take (11; keyword mechanics)
+14. Damage triggers with a filter on the source, the recipient or the batch (13; triggered abilities)
+15. One-off trigger events and conditions (13; triggered abilities)
+16. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
+17. Counts of this turn's tallies (13; counts, conditions and one-off effects)
+18. Commander wordings (13; wording families and the rest)
+19. Conditions on one creature's turn history (12; combat)
+20. The number of opponents you have (12; players, life and multiplayer)
+21. Back-references naming the wrong noun or pronoun (12; wording families and the rest)
+22. Casting or playing other players' cards (11; casting and costs)
+23. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
+24. Keywords that `has`, `gains` and a granting static don't take (11; keyword mechanics)
 
 ## Casting and costs
 
@@ -1894,9 +1892,9 @@ what to build next.
   "Creatures"); Song of Serenity (the same); Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
   God of Winter; Allosaurus Shepherd.
-- **Lists of types.** [7] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
+- **Lists of types.** [6] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
   split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Fíli and Kíli,
-  Joyous; Gallifrey Council Chamber; Vision, Spectral Synthezoid; Swarmyard
+  Joyous; Vision, Spectral Synthezoid; Swarmyard
   Massacre; Relic of Sauron ("and/or"); Unfinished Business ("and/or").
 - **Amount wordings.** [8] *(wording)* How an amount is phrased or where it is
   placed. Cards: Jack of Hearts, Volatile Hero ("damage equal to" against
@@ -1913,15 +1911,14 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [22] The form that prints the
+- **Forms that gate with the wrong meaning.** [21] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
   Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Hashaton,
   Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite Rebellion;
-  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Laquatus's Champion
-  ([section 2](../KNOWN-ISSUES.md#triggered-abilities)); Necropotence; Rinoa,
+  Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis; Necropotence; Rinoa,
   Angel Wing; Selfless Exorcist; Storm King's Thunder; Surge to Victory;
   Swashbuckler Extraordinaire; The Promise of Kahless; Vengeful Regrowth;
   Vronos, Masked Inquisitor.

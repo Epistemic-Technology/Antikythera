@@ -2538,6 +2538,10 @@ pub struct GameState {
     /// began, so "except the first one you draw in each of your draw
     /// steps" (Bard, King of Dale) knows the first (CR 504.1).
     pub drawn_before_draw_step: u32,
+    /// The game was set up to start in the draw step that the starting
+    /// player skips (CR 103.8a), so that step has no draw. Cleared as the
+    /// step begins.
+    pub set_up_in_first_draw: bool,
     /// Battlefield objects whose definition has a control-changing static
     /// ability (Control Magic), and stored effects with a control part;
     /// `sync_control` does nothing while both are zero.
