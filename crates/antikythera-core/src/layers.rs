@@ -3307,6 +3307,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                 });
             }
             c.keywords = c.keywords.difference(*k);
+            // CR 702.11e: losing hexproof loses "hexproof from" too.
+            if k.contains(crate::card::Keyword::Hexproof)
+                && c.keywords.contains(crate::card::Keyword::HexproofFromFilter)
+            {
+                lose_hexproof_from(c, state);
+            }
         }
         Modification::RemoveAllAbilities => {
             c.keywords = crate::card::KeywordSet::NONE;
@@ -3346,6 +3352,25 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::SwitchPt => std::mem::swap(&mut c.power, &mut c.toughness),
     }
     let _ = id;
+}
+
+/// CR 702.11e: an object that loses hexproof loses its "hexproof from
+/// [quality]" abilities. (`HexproofFromFilter` stands for `Untargetable`
+/// too, "can't be the target of ...", which isn't hexproof and stays.)
+#[cold]
+fn lose_hexproof_from(c: &mut Characteristics, state: &GameState) {
+    use crate::card::AbilityDef as A;
+    c.abilities
+        .retain(|a| !matches!(state.pool.ability(*a), A::HexproofFrom(_)));
+    if !c
+        .abilities
+        .iter()
+        .any(|a| matches!(state.pool.ability(*a), A::Untargetable(_)))
+    {
+        c.keywords = c
+            .keywords
+            .difference(KeywordSet::of([crate::card::Keyword::HexproofFromFilter]));
+    }
 }
 
 /// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c; keyword

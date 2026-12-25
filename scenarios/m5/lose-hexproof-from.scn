@@ -1,0 +1,36 @@
+# CR 702.11e: an effect that makes an object lose hexproof makes it lose
+# "hexproof from [quality]" too.
+
+scenario "Shadowspear takes Knight of Grace's hexproof from black" {
+  battlefield A: "Shadowspear", 3 "Swamp"
+  battlefield B: "Knight of Grace"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shadowspear"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Knight of Grace"
+  run_to turn 1 end
+  assert graveyard B contains "Knight of Grace"
+}
+
+scenario "Knight of Grace can't be the target of Doom Blade before that" {
+  battlefield A: "Shadowspear", 3 "Swamp"
+  battlefield B: "Knight of Grace"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Doom Blade" targeting "Knight of Grace"
+  run_to turn 1 end
+  assert battlefield B contains "Knight of Grace"
+}
+
+scenario "The Fire Nation Drill takes Knight of Grace's hexproof from black" {
+  battlefield A: "The Fire Nation Drill", 3 "Swamp"
+  battlefield B: "Knight of Grace"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Fire Nation Drill"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Knight of Grace"
+  run_to turn 1 end
+  assert graveyard B contains "Knight of Grace"
+}
