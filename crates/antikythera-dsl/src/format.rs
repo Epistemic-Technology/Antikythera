@@ -6993,6 +6993,9 @@ impl Fmt {
                 },
                 self.line(inner, t)
             ),
+            Effect::IfYouDo(inner) if inner.len() > 1 => {
+                format!("if you do {{ {} }}", self.line(inner, t))
+            }
             Effect::IfYouDo(inner) => format!("if you do, {}", self.line(inner, t)),
             Effect::IfYouDoOr(c, inner) => {
                 format!("if you do or {}, {}", static_cond(c), self.line(inner, t))

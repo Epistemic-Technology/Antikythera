@@ -514,12 +514,6 @@ touch the most played cards come first.
 
 ### Combat
 
-- **Maximum Carnage's chapter I misses creatures that enter after it
-  resolves.** Its ruling: it "affects all creatures until your next turn,
-  regardless of whether or not they were on the battlefield at the time the
-  ability resolved". Only the creatures there as it resolves are made to
-  attack, so a Raging Goblin cast afterwards need not.
-  `scenarios/unconfirmed/choices-open.scn`.
 - **Ninjutsu and sneak disagree on when the creature is attacking.** A
   ninjutsu creature is marked attacking before its enters event, a sneaking
   one after, so enters triggers that look at attacking creatures see different

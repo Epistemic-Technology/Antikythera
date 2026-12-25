@@ -596,8 +596,7 @@ pub struct AltCost {
     pub condition: Option<u16>,
     /// "you may have each other player gain 6 life rather than pay this
     /// spell's mana cost": paid by each other player gaining this much
-    /// life (a cost the caster can always pay, CR 118.3; it is paid even
-    /// if they can't gain life).
+    /// life. It can't be paid while one of them can't gain life (CR 119.7).
     pub others_gain: u32,
     /// "Evoke—Exile a white card from your hand." (CR 702.74a): the
     /// card's evoke cost, which isn't mana alone; a spell cast for it is
