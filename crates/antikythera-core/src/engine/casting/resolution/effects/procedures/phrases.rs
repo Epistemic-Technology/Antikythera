@@ -13,6 +13,7 @@ use smallvec::smallvec;
 impl GameState {
     /// The procedures of this module: `it` and `them` are the object and
     /// the player `who` names.
+    #[allow(clippy::too_many_lines)] // one arm per procedure
     pub(super) fn phrase_procedure(
         &mut self,
         ctx: &mut EffectCtx,
