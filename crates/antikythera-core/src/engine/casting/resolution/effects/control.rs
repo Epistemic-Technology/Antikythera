@@ -189,6 +189,7 @@ impl GameState {
             controlled: p,
             combat_only,
             turn: None,
+            combat: 0,
         });
         // "After that turn, that player takes an extra turn.": one
         // for each such effect, whichever controls the turn.

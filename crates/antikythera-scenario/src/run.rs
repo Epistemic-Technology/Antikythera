@@ -3099,6 +3099,7 @@ impl Runner {
                 sacrifice,
                 discard,
                 targets,
+                divide,
                 ..
             } = &a.action
             {
@@ -3113,6 +3114,7 @@ impl Runner {
                 )? {
                     Some(idx) => {
                         self.pending_life = *life;
+                        self.pending_division.clone_from(divide);
                         self.note_life_before(d.player);
                         return Ok(idx);
                     }
