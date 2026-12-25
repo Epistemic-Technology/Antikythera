@@ -181,19 +181,16 @@ impl GameState {
                     // A foretold modal double-faced card's other face, for
                     // its foretell cost (CR 702.143a).
                     AltCast::Foretell
-                } else if self.objects[card].zone == Zone::Exile
-                    && self.exile_casts.as_ref().is_some_and(|e| {
-                        e.playable.iter().any(|pe| {
-                            pe.card == card
-                                && pe.player == player
-                                && pe.free
-                                && pe.allows_face(Some(usize::from(face)))
-                        })
-                    })
-                {
-                    // "... without paying its mana cost" (Narset,
-                    // Enlightened Master): as an Adventure too (CR 715.3).
-                    AltCast::Free
+                } else if self.objects[card].zone == Zone::Exile {
+                    // The same for one airbent or plotted (CR 701.65a,
+                    // 702.170d), or by a permission "without paying its
+                    // mana cost" (Narset, Enlightened Master; CR 715.3).
+                    match (self.objects[card].alt, f) {
+                        (AltCast::Airbent, _) => AltCast::Airbend,
+                        (AltCast::Plotted, _) => AltCast::Free,
+                        (_, Some(f)) => self.playable_alternative(player, card, face, f),
+                        _ => AltCast::None,
+                    }
                 } else {
                     AltCast::None
                 };
@@ -206,6 +203,27 @@ impl GameState {
             Choice::Cast(id) => self.cast_way_of(player, id),
             _ => return None,
         })
+    }
+
+    /// The alternative cost a permission to play the exiled `card` has
+    /// `player` cast its face number `i`, `face`, for, if one does
+    /// (`PlayableExile::alternative`).
+    fn playable_alternative(&self, player: PlayerId, card: ObjId, i: u8, face: CardRef) -> AltCast {
+        let d = self.pool.get(face);
+        self.exile_casts
+            .as_ref()
+            .and_then(|e| {
+                e.playable
+                    .iter()
+                    .filter(|pe| {
+                        pe.card == card
+                            && pe.player == player
+                            && pe.allows_face(Some(usize::from(i)))
+                    })
+                    .map(|pe| pe.alternative(d))
+                    .find(|a| *a != AltCast::None)
+            })
+            .unwrap_or(AltCast::None)
     }
 
     /// A graveyard card given flashback {0} until end of turn, without

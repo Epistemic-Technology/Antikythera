@@ -329,6 +329,24 @@ impl PlayableExile {
     /// `faces`: every way allowed.
     pub const FACES_ALL: u8 = 0;
 
+    /// The alternative cost the permission has a spell with the
+    /// characteristics `def` cast for: "without paying its mana cost",
+    /// "by waterbending {X}", "pay life equal to its mana value"; or
+    /// `AltCast::None`, its own costs.
+    pub fn alternative(&self, def: &crate::card::CardDef) -> AltCast {
+        // "You may cast Equipment spells this way without paying their
+        // mana costs." (Nahiri, Forged in Fury).
+        if self.free || (self.rider.free_equipment && def.is_equipment()) {
+            AltCast::Free
+        } else if self.rider.waterbend {
+            AltCast::Waterbend
+        } else if self.rider.life {
+            AltCast::PayLife
+        } else {
+            AltCast::None
+        }
+    }
+
     /// Whether the permission lets the card be cast as its face `face`
     /// (`None`: the card itself).
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
