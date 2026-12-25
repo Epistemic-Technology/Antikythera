@@ -1,0 +1,115 @@
+# CR 616.1: rebound (CR 702.88a), buyback (702.27a), and "if a spell cast this
+# way would be put into your graveyard, exile it instead" replace the same move
+# of a resolving spell to the graveyard. Its controller chooses which of them,
+# or of other effects that would replace it, applies.
+
+scenario "Rebound and Magus of the Will: rebound, the first option" {
+  # Rebound's ruling: with another effect that would put the spell elsewhere
+  # than the graveyard, you choose which to apply.
+  battlefield A: "Magus of the Will", 3 "Swamp", "Plains", "Grizzly Bears"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Will"
+  turn 1 A: wait
+  turn 1 A: cast "Emerge Unscathed" targeting "Grizzly Bears"
+  turn 3 upkeep A: cast "Emerge Unscathed" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Emerge Unscathed"
+}
+
+scenario "Rebound and Magus of the Will: exiled by the Magus, it doesn't rebound" {
+  battlefield A: "Magus of the Will", 3 "Swamp", "Plains", "Grizzly Bears"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Will"
+  turn 1 A: wait
+  turn 1 A: cast "Emerge Unscathed" targeting "Grizzly Bears"
+  turn 1 A: apply "Magus of the Will"
+  run_to turn 3 precombat_main
+  assert exile A contains "Emerge Unscathed"
+}
+
+scenario "Rebound and Rest in Peace: exiled by Rest in Peace, it doesn't rebound" {
+  battlefield A: "Plains", "Grizzly Bears", "Rest in Peace"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emerge Unscathed" targeting "Grizzly Bears"
+  turn 1 A: apply "Rest in Peace"
+  run_to turn 3 precombat_main
+  assert exile A contains "Emerge Unscathed"
+}
+
+scenario "Rebound and Feather: Feather's, the first option, returns it" {
+  battlefield A: "Feather, the Redeemed", "Plains"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emerge Unscathed" targeting "Feather, the Redeemed"
+  run_to turn 2 upkeep
+  assert hand A contains "Emerge Unscathed"
+}
+
+scenario "Rebound and Feather: rebound chosen, Feather returns nothing" {
+  battlefield A: "Feather, the Redeemed", "Plains"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emerge Unscathed" targeting "Feather, the Redeemed"
+  turn 1 A: apply "rebound"
+  turn 1 end A: check exile A contains "Emerge Unscathed"
+  run_to turn 2 upkeep
+  assert exile A contains "Emerge Unscathed"
+  assert hand A lacks "Emerge Unscathed"
+}
+
+scenario "Rebound chosen over Feather: cast again at the next upkeep" {
+  battlefield A: "Feather, the Redeemed", "Plains", "Grizzly Bears"
+  hand A: "Emerge Unscathed"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Emerge Unscathed" targeting "Feather, the Redeemed"
+  turn 1 A: apply "rebound"
+  turn 3 upkeep A: cast "Emerge Unscathed" targeting "Grizzly Bears"
+  run_to turn 3 draw
+  # Feather exiles this one, cast from exile, and returns it at the end step.
+  assert exile A contains "Emerge Unscathed"
+  assert battlefield A contains "Feather, the Redeemed"
+}
+
+scenario "Kess and buyback: buyback, the first option" {
+  # Kess's ruling: a spell cast this way may go to another zone, "perhaps
+  # because it had buyback".
+  battlefield A: "Kess, Dissident Mage", 6 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Capsize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Capsize" from graveyard kicked targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Capsize"
+}
+
+scenario "Kess and buyback: exile chosen instead" {
+  battlefield A: "Kess, Dissident Mage", 6 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Capsize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Capsize" from graveyard kicked targeting "Grizzly Bears"
+  turn 1 A: apply "exile for the way it was cast"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Capsize"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Feather and buyback: Feather's exile chosen, returned at the end step" {
+  battlefield A: "Feather, the Redeemed", 6 "Island"
+  hand A: "Capsize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Capsize" kicked targeting "Feather, the Redeemed"
+  turn 1 A: apply "Feather, the Redeemed"
+  turn 1 postcombat_main A: check exile A contains "Capsize"
+  run_to turn 2 upkeep
+  assert hand A contains "Capsize"
+}

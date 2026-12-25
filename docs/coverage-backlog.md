@@ -33,7 +33,7 @@ what to build next.
 | Casting and costs | 29 | 85 |
 | Mana and payment | 12 | 17 |
 | Targets and filters | 26 | 60 |
-| Triggered abilities | 43 | 115 |
+| Triggered abilities | 43 | 114 |
 | Replacement and prevention | 15 | 39 |
 | Continuous effects and characteristics | 28 | 41 |
 | Copying | 14 | 23 |
@@ -46,7 +46,7 @@ what to build next.
 | Keyword mechanics | 29 | 70 |
 | Choices and randomness | 13 | 45 |
 | Counts, conditions and one-off effects | 13 | 34 |
-| Wording families and the rest | 26 | 134 |
+| Wording families and the rest | 26 | 133 |
 
 ## The features with the most cards waiting
 
@@ -457,10 +457,9 @@ what to build next.
   ability of the enchanted artifact "without {T} in its activation cost");
   Chandra's Regulator ("a loyalty ability of a Chandra planeswalker", and
   copying that ability).
-- **Two events in one trigger.** [3] "Enters or attacks"; "enters or becomes
-  monstrous"; "attacks or enters attacking"; "attacks or dies"; the source
-  dying or another object's zone move. Cards: Kindred Discovery; Protector of
-  the Wastes; Arni Metalbrow.
+- **Two events in one trigger.** [2] "Enters or attacks"; "enters or becomes
+  monstrous"; "attacks or dies"; the source dying or another object's zone
+  move. Cards: Kindred Discovery; Protector of the Wastes.
 - **Triggers on a land being played or put onto the battlefield, with a
   filter.** [4] Cards: Hidden Herd; Tourach's Chant; Nature's Wrath; The
   Lost and the Damned. (`whenever you play Island`, a played land with a

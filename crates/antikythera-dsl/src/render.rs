@@ -18976,7 +18976,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 } else {
                     // "a creature card with mana value 3 or less".
-                    with_article(&cards_phrase(f, ctx.card, false))
+                    let phrase = with_article(&cards_phrase(f, ctx.card, false));
+                    // "with mana value less than that creature's mana
+                    // value" (Arni Metalbrow).
+                    if f.same == Some(crate::ast::SameRef::LesserManaValue) {
+                        phrase.replacen(
+                            " with lesser mana value",
+                            " with mana value less than that creature's mana value",
+                            1,
+                        )
+                    } else {
+                        phrase
+                    }
                 }
             };
             // "a creature card and/or a land card".
@@ -29707,11 +29718,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
             inner,
         } => {
-            let (third, rest) = its_controller_clause(inner, ctx);
             let v = match verb {
                 antikythera_core::card::ThisWay::PutInGraveyard => "put into a graveyard",
                 v => crate::ast::this_way_word(*v),
             };
+            // "For each land destroyed this way, Stench of Evil deals 1
+            // damage to that land's controller unless they pay {2}.": the
+            // source acts, not the controller.
+            let damage = match inner.as_slice() {
+                [s] => match s.effects.as_slice() {
+                    [Effect::UnlessPays { effect, .. }] => {
+                        matches!(**effect, Effect::DealDamage { .. })
+                    }
+                    [Effect::DealDamage { .. }] => true,
+                    _ => false,
+                },
+                _ => false,
+            };
+            if damage {
+                let what = filter_phrase(filter, ctx.card, false);
+                let body = sentences(inner, ctx);
+                return Clause::imperative(format!(
+                    "for each {what} {v} this way, {}",
+                    body.trim_end_matches('.').replacen(
+                        " to that player",
+                        &format!(" to that {what}'s controller"),
+                        1
+                    )
+                ));
+            }
+            let (third, rest) = its_controller_clause(inner, ctx);
             Clause::imperative(format!(
                 "for each {} {v} this way, its controller {third} {rest}",
                 filter_phrase(filter, ctx.card, false)
@@ -46820,6 +46856,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         ", if it had power greater than {}'s power",
                         this_ref(card)
                     );
+                }
+                // "When this creature dies, if it was enchanted" (Gunner
+                // Conscript): as it last existed.
+                Some(crate::ast::TrigCond::Static(
+                    c @ (StaticCond::Enchanted | StaticCond::Equipped),
+                )) if matches!(trigger, Trigger::Dies(TriggerObj::This)) => {
+                    out.push_str(if *c == StaticCond::Enchanted {
+                        ", if it was enchanted"
+                    } else {
+                        ", if it was equipped"
+                    });
                 }
                 Some(crate::ast::TrigCond::Static(StaticCond::NotYourTurn))
                     if out.to_lowercase().ends_with("whenever you draw a card") =>

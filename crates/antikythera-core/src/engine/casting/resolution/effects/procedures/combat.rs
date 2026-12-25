@@ -41,6 +41,10 @@ impl GameState {
             P::NonWallsAttack => {
                 for id in self.non_walls_of(active) {
                     self.demand_attack(Some(id), active, me);
+                    // "each of those creatures" (`DestroyIdleOfThose`).
+                    if let Some(d) = self.attack_demands.last_mut() {
+                        d.those_of = Some(ctx.source);
+                    }
                 }
             }
             P::DestroyIdle => {
@@ -51,7 +55,7 @@ impl GameState {
                 let those: Vec<ObjId> = self
                     .attack_demands
                     .iter()
-                    .filter(|d| d.by == me && d.span == DemandSpan::ThisTurn)
+                    .filter(|d| d.those_of == Some(ctx.source))
                     .filter_map(|d| d.creature)
                     .collect();
                 let ids: Vec<ObjId> = self
@@ -226,6 +230,7 @@ impl GameState {
             by,
             created: self.turn_number,
             started: None,
+            those_of: None,
         });
     }
 

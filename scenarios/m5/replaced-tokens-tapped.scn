@@ -62,3 +62,28 @@ scenario "Jinnie Fay: a Dog instead of a tapped and attacking copy is tapped" {
   assert battlefield A contains 1 "Dog"
   assert tapped "Dog"
 }
+
+# Incubate N creates "an Incubator token that enters the battlefield with N
+# +1/+1 counters on it" (CR 701.53a): the counters are the effect's, not the
+# Incubator's characteristics.
+scenario "Jinnie Fay: a Dog made instead of an Incubator has the incubate counters" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Chrome Host Seedshark", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  answer A: yes
+  answer A: "2"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield A lacks "Incubator"
+  assert power "Dog" 4
+}
+
+scenario "Chatterfang: the Squirrel beside an Incubator has its counters too" {
+  battlefield A: "Chatterfang, Squirrel General", "Chrome Host Seedshark", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert counters "Incubator" +1/+1 1
+  assert power "Squirrel" 2
+}

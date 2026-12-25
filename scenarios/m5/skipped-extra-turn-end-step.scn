@@ -20,3 +20,55 @@ scenario "Ugin's Nexus: Final Fortune's extra turn is skipped, so the game isn't
   run_to turn 5 upkeep
   assert not game_over
 }
+
+scenario "Stranglehold: Last Chance's extra turn is skipped, so the game isn't lost" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Stranglehold"
+  hand A: "Last Chance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Last Chance"
+  run_to turn 5 upkeep
+  assert not game_over
+}
+
+scenario "Last Chance: taken, the extra turn's end step loses the game" {
+  battlefield A: 2 "Mountain"
+  hand A: "Last Chance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Last Chance"
+  run_to end
+  assert winner B
+  assert turn 2
+}
+
+scenario "Ugin's Nexus: Chance for Glory's extra turn is skipped, so the game isn't lost" {
+  battlefield A: 2 "Mountain", "Plains", "Ugin's Nexus", "Grizzly Bears"
+  hand A: "Chance for Glory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chance for Glory"
+  run_to turn 5 upkeep
+  assert not game_over
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "Stranglehold: Alchemist's Gambit's extra turn is skipped, so the game isn't lost" {
+  # Its ruling: skip the extra turn and the delayed ability never triggers.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Stranglehold"
+  hand A: "Alchemist's Gambit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alchemist's Gambit"
+  run_to turn 5 upkeep
+  assert not game_over
+  assert exile A contains "Alchemist's Gambit"
+}
+
+scenario "Alchemist's Gambit: taken, the extra turn's end step loses the game" {
+  battlefield A: 3 "Mountain"
+  hand A: "Alchemist's Gambit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alchemist's Gambit"
+  run_to end
+  assert winner B
+  assert turn 2
+}

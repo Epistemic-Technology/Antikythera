@@ -1,0 +1,81 @@
+# Forms that passed the gate but did something other than what they print.
+
+scenario "Gunner Conscript dies enchanted: one Junk" {
+  # CR 603.10a: "if it was enchanted" looks back at it as it left.
+  battlefield A: "Gunner Conscript", "Unholy Strength" on "Gunner Conscript"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Junk"
+}
+
+scenario "Gunner Conscript dies enchanted and equipped: two Junks" {
+  battlefield A: "Gunner Conscript", "Unholy Strength" on "Gunner Conscript", "Leonin Scimitar" on "Gunner Conscript"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Junk"
+}
+
+scenario "Gunner Conscript dies bare: no Junk" {
+  battlefield A: "Gunner Conscript", "Leonin Scimitar"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Gunner Conscript"
+  run_to turn 2 end
+  assert battlefield A contains 0 "Junk"
+}
+
+scenario "Stench of Evil: 1 damage for each Plains to its own controller" {
+  battlefield A: 4 "Swamp", "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Stench of Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stench of Evil"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+  assert battlefield B contains 0 "Plains"
+}
+
+scenario "Stench of Evil: {2} paid stops 1 of the damage" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand A: "Stench of Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stench of Evil"
+  answer B: yes
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Arni Metalbrow: a cheaper creature from hand attacks too" {
+  battlefield A: "Arni Metalbrow", "Hill Giant", 2 "Mountain"
+  hand A: "Grizzly Bears", "Air Elemental"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Hill Giant"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Air Elemental"
+  assert life B 15
+}
+
+scenario "Arni Metalbrow: not one of the attacker's own mana value" {
+  # "mana value less than that creature's mana value".
+  battlefield A: "Arni Metalbrow", "Hill Giant", 2 "Mountain"
+  hand A: "Grizzly Bears", "Ogre Resister"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Hill Giant"
+  answer A: yes
+  illegal turn 2 declare_attackers A: choose "Ogre Resister"
+  run_to turn 2 end
+  assert hand A contains "Ogre Resister"
+}

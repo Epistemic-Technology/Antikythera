@@ -96,3 +96,28 @@ scenario "the Leveler last: the same" {
 "#,
     );
 }
+
+/// `delayed target 1: return those cards` after a phrase with two targets
+/// is about both of them.
+#[test]
+fn those_cards_in_a_delayed_ability_are_all_the_targets() {
+    run_with(
+        r#"card "Test Exile" {
+  cost {U}
+  type Instant
+  spell: exile 2 target creature you control; delayed target 1: return those cards to battlefield under its owner's control at beginning of the next end step
+}
+"#,
+        r#"
+scenario "both come back" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Island"
+  hand A: "Test Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Test Exile" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+"#,
+    );
+}

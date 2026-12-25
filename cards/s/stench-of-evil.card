@@ -1,0 +1,6 @@
+card "Stench of Evil" {
+  oracle_id 14062abe-14df-4dbe-ad7b-530e5f6c4988
+  cost {2}{B}{B}
+  type Sorcery
+  spell: destroy all Plains; for each land destroyed this way its controller: deal 1 damage to that player unless that player pays {2}
+}

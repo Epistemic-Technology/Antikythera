@@ -2193,6 +2193,50 @@ impl GameState {
         self.payable(p, &sources, &ps.mana_pool, req, ps.life, None)
     }
 
+    /// The sources `p` may pay `req` from as an effect resolves, without
+    /// what the permanents of `keep` would make by leaving the battlefield.
+    fn sources_keeping(&self, p: PlayerId, req: &ManaRequirement, keep: &[ObjId]) -> Sources {
+        let sources = self.mana_sources(p);
+        let all = if self.restricted_mana_possible() {
+            self.with_restricted(p, &sources, cost_spend(req))
+        } else {
+            None
+        };
+        self.without_leaving(all.as_ref().unwrap_or(&sources), keep)
+    }
+
+    /// `can_pay` with the permanents of `keep` still on the battlefield
+    /// afterwards.
+    pub(in crate::engine) fn can_pay_keeping(
+        &self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        keep: &[ObjId],
+    ) -> bool {
+        let sources = self.sources_keeping(p, req, keep);
+        let ps = self.player(p);
+        let barred = Barred {
+            source: None,
+            leaving: keep,
+        };
+        self.payable_barred(p, &sources, &ps.mana_pool, req, ps.life, barred)
+    }
+
+    /// `pay`, as `can_pay_keeping`.
+    pub(in crate::engine) fn pay_keeping(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        keep: &[ObjId],
+    ) {
+        let sources = self.sources_keeping(p, req, keep);
+        let barred = Barred {
+            source: None,
+            leaving: keep,
+        };
+        self.pay_from_barred(p, req, &sources, barred);
+    }
+
     /// Whether `p` could pay `req` from `sources` and `pool`: the
     /// canonical plan (`payment_plan_from`), else one that activates
     /// `p`'s mana abilities (all but `exclude`'s, the source of an ability

@@ -107,10 +107,58 @@ pub(crate) struct Enter {
     /// putting it into your graveyard" may still replace the move
     /// (Obstinate Baloth).
     pub discard_enters: bool,
-    /// Not yet entering either: a resolving spell whose buyback was paid,
-    /// going to its owner's hand instead of the graveyard (CR 702.27a)
-    /// unless another effect replaces the move first.
-    pub bought_back: bool,
+    /// Not yet entering either: the resolving spell's own replacements of
+    /// its move to the graveyard (`OwnWay` bits), unless another effect
+    /// replaces the move first.
+    pub own_ways: u8,
+}
+
+/// What may replace a resolving instant or sorcery's move to its owner's
+/// graveyard (CR 608.2n) by its own rules, the way it was cast, or an effect
+/// about it: its controller chooses among them and what else would replace
+/// the move (CR 616.1). In the order offered.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum OwnWay {
+    /// To its owner's hand (CR 702.27a).
+    Buyback,
+    /// "Exile that card with a dream counter on it"
+    /// (`GameState::exile_on_resolve`).
+    Counter,
+    /// Feather, the Redeemed (`GameState::exile_then_on_resolve`).
+    Later,
+    /// "Exile that spell ... it becomes plotted."
+    Plot,
+    /// CR 702.88a.
+    Rebound,
+    /// "If a spell cast this way would be put into your graveyard, exile it
+    /// instead." (Kess, Dissident Mage), or flashback.
+    Cast,
+}
+
+impl OwnWay {
+    pub(crate) const ALL: [OwnWay; 6] = [
+        OwnWay::Buyback,
+        OwnWay::Counter,
+        OwnWay::Later,
+        OwnWay::Plot,
+        OwnWay::Rebound,
+        OwnWay::Cast,
+    ];
+
+    pub(crate) const fn bit(self) -> u8 {
+        1 << self as u8
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            OwnWay::Buyback => "buyback",
+            OwnWay::Counter => "exile with a counter",
+            OwnWay::Later => "exile and return later",
+            OwnWay::Plot => "plot",
+            OwnWay::Rebound => "rebound",
+            OwnWay::Cast => "exile for the way it was cast",
+        }
+    }
 }
 
 impl Enter {
@@ -282,12 +330,15 @@ impl Proposed {
             | Proposed::AddCounters { obj: id, .. }
             | Proposed::Destroy { obj: id, .. } => controller_of(*id),
             Proposed::ZoneChange {
-                obj, controller, ..
+                obj,
+                controller,
+                enter,
+                ..
             } => {
                 if state
                     .objects
                     .get(*obj)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .is_some_and(|o| o.zone == Zone::Battlefield || enter.own_ways != 0)
                 {
                     controller_of(*obj)
                 } else {
@@ -314,8 +365,8 @@ enum Key {
     Compleated,
     /// The discarded card's own (`Enter::discard_enters`).
     DiscardEnters,
-    /// The resolving spell's own buyback (`Enter::bought_back`).
-    Buyback,
+    /// One of the resolving spell's own (`Enter::own_ways`).
+    Own(OwnWay),
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -384,22 +435,32 @@ impl GameState {
         self.propose_with(ev, &mut applied)
     }
 
-    /// The resolving `spell` whose buyback was paid goes to its owner's
-    /// hand (CR 702.27a). An effect that would send it elsewhere than the
-    /// graveyard (Magus of the Will, Rest in Peace) may be applied instead:
-    /// its controller chooses (CR 616.1).
-    pub(super) fn buy_back(&mut self, spell: ObjId) {
+    /// The resolving `spell` leaves the stack for its owner's graveyard,
+    /// which `ways` (`OwnWay` bits) and any other effect that sends it
+    /// elsewhere (Magus of the Will, Rest in Peace) may replace: its
+    /// controller chooses which applies (CR 616.1). The object it became,
+    /// and the way applied, if one was.
+    pub(super) fn leave_resolved(&mut self, spell: ObjId, ways: u8) -> (ObjId, Option<OwnWay>) {
         let controller = self.objects[spell].owner;
-        self.propose(Proposed::ZoneChange {
-            obj: spell,
-            to: Zone::Graveyard,
-            to_top: true,
-            controller,
-            enter: Enter {
-                bought_back: true,
-                ..Enter::default()
+        let mut applied = Applied::new();
+        let new = self.propose_with(
+            Proposed::ZoneChange {
+                obj: spell,
+                to: Zone::Graveyard,
+                to_top: true,
+                controller,
+                enter: Enter {
+                    own_ways: ways,
+                    ..Enter::default()
+                },
             },
+            &mut applied,
+        );
+        let way = applied.iter().find_map(|k| match k {
+            Key::Own(w) => Some(*w),
+            _ => None,
         });
+        (new.unwrap_or(spell), way)
     }
 
     /// Cheap gate: could anything replace `ev`?
@@ -444,7 +505,7 @@ impl GameState {
                 ..
             } => {
                 enter.discard_enters
-                    || enter.bought_back
+                    || enter.own_ways != 0
                     || self
                         .objects
                         .get(*obj)
@@ -1496,34 +1557,43 @@ impl GameState {
                 },
             );
         }
-        // CR 702.27a, 616.1: the spell's buyback, the first option.
+        // CR 616.1: the resolving spell's own ways, the first options.
         if let Proposed::ZoneChange {
             obj,
             to: Zone::Graveyard,
             enter,
             ..
         } = ev
-            && enter.bought_back
-            && !applied.contains(&Key::Buyback)
+            && enter.own_ways != 0
+            && !applied.iter().any(|k| matches!(k, Key::Own(_)))
             && let Some(o) = self.objects.get(*obj)
         {
-            out.insert(
-                0,
-                Candidate {
-                    key: Key::Buyback,
-                    def: o.def,
+            let own = OwnWay::ALL
+                .into_iter()
+                .filter(|w| enter.own_ways & w.bit() != 0)
+                .map(|w| Candidate {
+                    key: Key::Own(w),
+                    // Feather's name, for its effect.
+                    def: self
+                        .later_source(*obj)
+                        .filter(|_| w == OwnWay::Later)
+                        .unwrap_or(o.def),
                     source: *obj,
                     controller: o.controller,
                     ability: ReplacementAbility {
                         replaces: Replaces::ThisToGraveyard,
-                        replacement: Replacement::Instead(Zone::Hand),
+                        replacement: Replacement::Instead(if w == OwnWay::Buyback {
+                            Zone::Hand
+                        } else {
+                            Zone::Exile
+                        }),
                         then: Vec::new(),
                         condition: None,
                         joined: false,
                         may: false,
                     },
-                },
-            );
+                });
+            out.splice(0..0, own.collect::<Vec<_>>());
         }
         // CR 122.1c: shield counters protect the permanent they're on.
         if let Some(obj) = Self::shield_object(ev)
@@ -2662,7 +2732,7 @@ impl GameState {
                         | Key::Shield(_)
                         | Key::Compleated
                         | Key::DiscardEnters
-                        | Key::Buyback,
+                        | Key::Own(_),
                     ) => None,
                 };
                 // CR 614.9: the effect does nothing if the new recipient has
@@ -3282,8 +3352,8 @@ impl GameState {
                     ..
                 },
             ) => {
-                // (A spell bought back says so by going to the hand.)
-                if c.key != Key::Buyback {
+                // (A spell's own way shows in where it goes.)
+                if !matches!(c.key, Key::Own(_)) {
                     self.emit(Event::Replaced { by: c.def });
                 }
                 enter.redirected |= self.linking.is_some_and(|l| l != c.source);
@@ -4448,6 +4518,19 @@ impl GameState {
 
     // ----- decisions in the middle of an event ------------------------------------
 
+    /// The card whose effect exiles the resolving `spell` to do something
+    /// with it later (Feather, the Redeemed).
+    fn later_source(&self, spell: ObjId) -> Option<CardRef> {
+        let e = self
+            .exile_then_on_resolve
+            .iter()
+            .find(|e| e.spell == spell)?;
+        self.objects
+            .get(e.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&e.source).map(|l| l.object.def))
+    }
+
     /// CR 616.1: the affected player chooses which of several applicable
     /// effects applies next.
     fn choose_replacement(&mut self, player: PlayerId, candidates: &[Candidate]) -> usize {
@@ -4456,7 +4539,19 @@ impl GameState {
             .enumerate()
             .map(|(index, c)| Choice::Replacement { index, def: c.def })
             .collect();
-        self.choose_mid(player, DecisionKind::ChooseReplacement, options)
+        // Several of the spell's own ways have only its name.
+        let labels = if candidates.iter().any(|c| matches!(c.key, Key::Own(_))) {
+            candidates
+                .iter()
+                .map(|c| match c.key {
+                    Key::Own(w) => w.label().to_owned(),
+                    _ => self.pool.get(c.def).name.clone(),
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        self.choose_mid_labeled(player, DecisionKind::ChooseReplacement, options, labels)
     }
 
     /// "Any number of" `cands`, chosen one at a time as an event is

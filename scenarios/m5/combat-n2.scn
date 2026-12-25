@@ -1,0 +1,64 @@
+# What combat forms remember: whom or what the damage was dealt to, and which
+# creatures an ability made attack.
+
+scenario "Zurgo and Ojutai: two battles damaged at once trigger it twice" {
+  # Its ruling: once for each player or battle dealt combat damage.
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 7 defense, "Invasion of Zendikar" with 7 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Zendikar"
+  answer A: "Forest"
+  answer A: done
+  answer A: "Forest"
+  answer A: done
+  run_to turn 2 end
+  assert hand A contains 2 "Forest"
+}
+
+scenario "Zurgo and Ojutai: two Dragons damaging one battle trigger it once" {
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 12 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Dominaria"
+  answer A: "Forest"
+  answer A: done
+  run_to turn 2 end
+  assert hand A contains 1 "Forest"
+}
+
+scenario "Zurgo and Ojutai: a trigger returns only a Dragon that damaged its own battle" {
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Invasion of Dominaria" with 7 defense, "Invasion of Zendikar" with 7 defense
+  library A: 9 "Forest"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai" at "Invasion of Dominaria", "Shivan Dragon" at "Invasion of Zendikar"
+  answer A: "Forest"
+  answer A: "Shivan Dragon"
+  answer A: "Forest"
+  answer A: "Zurgo and Ojutai"
+  run_to turn 2 end
+  assert hand A contains "Shivan Dragon"
+  assert hand A contains "Zurgo and Ojutai"
+}
+
+scenario "Maddening Imp: a Wall another effect made attack isn't one of those creatures" {
+  # "Non-Wall creatures ... destroy each of those creatures that didn't attack".
+  battlefield A: "Maddening Imp", "Alluring Siren"
+  battlefield B: "Wall of Stone"
+  start turn 2 B upkeep
+  turn 2 precombat_main A: activate "Maddening Imp"
+  turn 2 precombat_main A: activate "Alluring Siren" targeting "Wall of Stone"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Wall of Stone"
+}
+
+scenario "Maddening Imp: gone by the end step, its creature that stayed home still dies" {
+  battlefield A: "Maddening Imp"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 3 B precombat_main
+  turn 3 precombat_main A: activate "Maddening Imp"
+  turn 3 postcombat_main B: cast "Shock" targeting "Maddening Imp"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Maddening Imp"
+  assert graveyard B contains "Grizzly Bears"
+}

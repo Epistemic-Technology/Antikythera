@@ -670,6 +670,9 @@ pub struct AttackDemand {
     pub created: u32,
     /// For a `NextTurn` one, the turn it applies in, once begun.
     pub started: Option<u32>,
+    /// The permanent whose ability says "each of those creatures" of the
+    /// creatures it made attack (Maddening Imp).
+    pub those_of: Option<ObjId>,
 }
 
 /// A block declared this turn (`GameState::blocks_this_turn`).
@@ -6326,12 +6329,6 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
-            // A spell Feather, the Redeemed is to exile, cast with
-            // flashback: which effect exiles it is asked as it resolves
-            // (CR 616.1).
-            || (!self.exile_then_on_resolve.is_empty()
-                && !self.stack.is_empty()
-                && !self.stack_stays(action))
             || self.dredge_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
@@ -6455,6 +6452,13 @@ impl GameState {
                     }
                     None => {
                         d.has_mid_choice()
+                            // Bought back, rebounding, or to be exiled as
+                            // it resolves: which of two such effects
+                            // applies is asked (CR 616.1).
+                            || match self.own_ways(*id) {
+                                0 => false,
+                                w => replacers >= 1 || w.count_ones() >= 2,
+                            }
                             // What a card spliced onto it asks (CR
                             // 702.47b).
                             || (!self.splices.is_empty()
@@ -10022,6 +10026,21 @@ impl GameState {
                 } else {
                     crate::card::Subtype::EQUIPMENT
                 };
+                // "When this creature dies, if it was enchanted" (Gunner
+                // Conscript): what was attached to it as it left (CR
+                // 603.10a), an Aura in the graveyard by now.
+                if let Some(l) = self.lki.get(&source)
+                    && l.object.zone == Zone::Battlefield
+                    && self
+                        .objects
+                        .get(source)
+                        .is_none_or(|o| o.zone != Zone::Battlefield)
+                {
+                    return l.attached.iter().any(|id| {
+                        self.characteristics_or_lki(*id)
+                            .is_some_and(|c| c.has_subtype(want))
+                    });
+                }
                 self.battlefield.iter().any(|id| {
                     self.objects[*id].attached_to == Some(source)
                         && self
