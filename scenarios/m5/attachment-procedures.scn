@@ -232,6 +232,23 @@ scenario "Remove Enchantments: returned and destroyed" {
   assert battlefield B contains "Spidersilk Armor"
 }
 
+# CR 608.2c: "Then destroy all other ..." looks after the return. Control Magic
+# returned, the creature is its owner's again, and the Pacifism on it is not
+# attached to a permanent the caster controls.
+scenario "Remove Enchantments: a returned Control Magic takes its creature out of the second part" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant"
+  battlefield A: "Control Magic" on "Hill Giant"
+  hand A: "Remove Enchantments"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: cast "Remove Enchantments"
+  run_to turn 1 end
+  assert hand A contains "Control Magic"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Pacifism"
+}
+
 # "exile that card. If you do": the Bears dealt damage by the equipped
 # creature dies this turn.
 scenario "Unscythe, Killer of Kings: a Zombie for the dead" {
@@ -292,4 +309,45 @@ scenario "Rhuk, Hexgold Nabber: takes the Equipment of the dead" {
   turn 2 end B: cast "Murder" targeting "Hill Giant"
   run_to turn 2 cleanup
   assert attached "Bonesplitter" to "Rhuk, Hexgold Nabber"
+}
+
+# Fumble's rulings: all to one creature they can all be attached to.
+# Paladin en-Vec (protection from black) can't hold Unholy Strength.
+scenario "Fumble: only a creature that all of them can be attached to" {
+  battlefield A: 2 "Island", "Paladin en-Vec", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant", "Unholy Strength" on "Hill Giant"
+  hand A: "Fumble"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fumble" targeting "Hill Giant"
+  run_to turn 2 end
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert attached "Unholy Strength" to "Grizzly Bears"
+}
+
+# Its ruling: they then stay on the battlefield unattached, and the Auras go
+# to their owners' graveyards (CR 704.5m).
+scenario "Fumble: no creature can hold them all, none is attached" {
+  battlefield A: 2 "Island", "Paladin en-Vec"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant", "Unholy Strength" on "Hill Giant"
+  hand A: "Fumble"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fumble" targeting "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Bonesplitter"
+  assert graveyard B contains "Unholy Strength"
+  assert pt "Paladin en-Vec" 2 2
+}
+
+# CR 301.5c: Konda's Banner can be attached only to a legendary creature, so
+# the Bonesplitter stays loose with it.
+scenario "Fumble: an Equipment that can't go there keeps the others off" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Isamaru, Hound of Konda", "Bonesplitter" on "Isamaru, Hound of Konda", "Konda's Banner" on "Isamaru, Hound of Konda"
+  hand A: "Fumble"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fumble" targeting "Isamaru, Hound of Konda"
+  run_to turn 2 end
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Konda's Banner"
+  assert pt "Grizzly Bears" 2 2
 }

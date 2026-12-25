@@ -1,0 +1,9 @@
+card "Silver Surfer, Galactus's Herald" {
+  oracle_id be02005c-0e37-4dba-ac8e-3c69d06bbec2
+  cost {5}
+  type Legendary Creature — Alien Hero
+  pt 4/5
+  keywords flying
+  triggered when this enters: you may search card named "Galactus, Devourer of Worlds" reveal to hand
+  triggered whenever this deals combat damage to a player: demand target creature attack chosen player until end of your next turn
+}

@@ -217,3 +217,27 @@ scenario "Hulk's Thunderclap: castable with nothing for its last target" {
   run_to turn 1 postcombat_main
   assert graveyard B contains "Grizzly Bears"
 }
+
+# Its ruling: the mana cost of the permanent copied counts, not the card's.
+scenario "The First Tyrannic War: a Clone of an {X} creature gets the counters" {
+  battlefield A: 2 "Forest", 2 "Island", "Mountain"
+  battlefield B: "Mistcutter Hydra" with 2 +1/+1
+  hand A: "The First Tyrannic War", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The First Tyrannic War"
+  turn 1 A: copy "Mistcutter Hydra"
+  run_to turn 1 postcombat_main
+  assert counters A "Mistcutter Hydra" +1/+1 5
+}
+
+# The same, the other way round.
+scenario "The First Tyrannic War: an {X} creature entering as a copy of one without" {
+  battlefield A: 2 "Forest", 2 "Island", "Mountain"
+  battlefield B: "Memnite"
+  hand A: "The First Tyrannic War", "Mockingbird"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The First Tyrannic War"
+  turn 1 A: copy "Memnite"
+  run_to turn 1 postcombat_main
+  assert counters A "Memnite" +1/+1 0
+}

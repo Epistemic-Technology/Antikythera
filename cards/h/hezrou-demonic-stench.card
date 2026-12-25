@@ -1,0 +1,13 @@
+card "Hezrou // Demonic Stench" {
+  oracle_id 65d257c2-b3be-4244-a74c-bc4b5d7cedc3
+  layout adventure
+  cost {5}{B}{B}
+  type Creature — Frog Demon
+  pt 6/6
+  triggered whenever one or more creatures you control become blocked: each single blocking creature gets -1/-1
+  face "Demonic Stench" {
+    cost {B}
+    type Instant — Adventure
+    spell: each single creature that blocked this turn gets -1/-1
+  }
+}

@@ -170,13 +170,17 @@ impl GameState {
                     .battlefield
                     .iter()
                     .copied()
-                    .filter(|h| *h != was && self.is_creature_on_battlefield(*h))
+                    .filter(|h| {
+                        // One creature they can all be attached to; with
+                        // none, they all stay unattached (its rulings).
+                        *h != was
+                            && self.is_creature_on_battlefield(*h)
+                            && things.iter().all(|a| self.could_attach(*a, *h))
+                    })
                     .collect();
                 if let Some(h) = self.pick_from(me, &hosts) {
                     for a in things {
-                        if self.could_attach(a, h) {
-                            self.attach(a, h);
-                        }
+                        self.attach(a, h);
                     }
                 }
             }
@@ -372,35 +376,16 @@ impl GameState {
         self.shuffle_library(me);
     }
 
-    /// Remove Enchantments: both sets are worked out before anything moves
-    /// ("all other").
+    /// Remove Enchantments: the player's own are returned, then "all other"
+    /// ones are looked for as things are after that (CR 608.2c): a creature
+    /// a returned Control Magic held is no longer the player's.
     fn remove_enchantments(&mut self, me: PlayerId) {
-        let mut back = Vec::new();
-        let mut gone = Vec::new();
-        for id in self.battlefield.clone() {
-            let Some(c) = self.characteristics(id) else {
-                continue;
-            };
-            let o = &self.objects[id];
-            let mine = o.controller == me && c.types.contains(crate::card::CardType::Enchantment);
-            let on = c.has_subtype(Subtype::AURA)
-                && o.attached_to.is_some_and(|h| {
-                    self.objects.get(h).is_some_and(|h| h.controller == me)
-                        || (self
-                            .combat
-                            .as_ref()
-                            .is_some_and(|c| c.attacker(h).is_some())
-                            && self.is_creature_on_battlefield(h))
-                });
-            if mine || on {
-                if o.owner == me {
-                    back.push(id);
-                } else {
-                    gone.push(id);
-                }
-            }
-        }
-        self.move_all(back, Zone::Hand);
+        let (back, _) = self.enchantments_on_side(me);
+        self.move_all(back.clone(), Zone::Hand);
+        self.sync_control();
+        let (own, mut gone) = self.enchantments_on_side(me);
+        // The player's own that the return only now brought in.
+        gone.extend(own.into_iter().filter(|id| !back.contains(id)));
         let together = self.begin_together(gone.len());
         for id in gone {
             if self.is_in(id, Zone::Battlefield) {
@@ -410,13 +395,39 @@ impl GameState {
         self.end_together(together);
     }
 
+    /// The enchantments `me` controls and the Auras attached to permanents
+    /// `me` controls or to attacking creatures: those `me` owns, and the
+    /// others.
+    fn enchantments_on_side(&self, me: PlayerId) -> (Vec<ObjId>, Vec<ObjId>) {
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                let Some(c) = self.characteristics(*id) else {
+                    return false;
+                };
+                let o = &self.objects[*id];
+                o.controller == me && c.types.contains(crate::card::CardType::Enchantment)
+                    || c.has_subtype(Subtype::AURA)
+                        && o.attached_to.is_some_and(|h| {
+                            self.objects.get(h).is_some_and(|h| h.controller == me)
+                                || (self
+                                    .combat
+                                    .as_ref()
+                                    .is_some_and(|c| c.attacker(h).is_some())
+                                    && self.is_creature_on_battlefield(h))
+                        })
+            })
+            .partition(|id| self.objects[*id].owner == me)
+    }
+
     fn is_aura_or_equipment(&self, id: ObjId) -> bool {
         self.characteristics(id)
             .is_some_and(|c| c.has_subtype(Subtype::AURA) || c.has_subtype(Subtype::EQUIPMENT))
     }
 
     /// Whether the Aura or Equipment `a` could be attached to `host` (CR
-    /// 701.3b); `attach` itself asks an Equipment's other questions.
+    /// 701.3b).
     fn could_attach(&self, a: ObjId, host: ObjId) -> bool {
         let aura = self
             .characteristics(a)
@@ -424,7 +435,7 @@ impl GameState {
         if aura {
             self.aura_could_enchant(a, host, self.objects[a].controller)
         } else {
-            !self.protected_attachment(a, host)
+            a != host && self.equipment_could_attach(a, host)
         }
     }
 

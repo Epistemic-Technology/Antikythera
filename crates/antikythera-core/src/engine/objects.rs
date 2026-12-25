@@ -411,7 +411,38 @@ impl GameState {
         &mut self,
         id: ObjId,
         controller: PlayerId,
+        enter: Enter,
+    ) -> ObjId {
+        self.put_onto_battlefield_judged(id, controller, enter, None)
+    }
+
+    /// "If its mana cost contains {X}, it enters with ..." (The First
+    /// Tyrannic War): with `n` counters if what `id` enters as, a copy of
+    /// another permanent perhaps, has {X} in its mana cost (its ruling).
+    pub(super) fn put_onto_battlefield_if_x(
+        &mut self,
+        id: ObjId,
+        controller: PlayerId,
+        kind: CounterKind,
+        n: u32,
+    ) -> ObjId {
+        self.put_onto_battlefield_judged(id, controller, Enter::default(), Some((kind, n)))
+    }
+
+    fn has_x_in_cost(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| self.pool.get(o.def).mana_cost.has_x())
+    }
+
+    /// `put_onto_battlefield_with`, and with the counters `if_x` if the mana
+    /// cost it has once any copy is chosen contains {X}.
+    fn put_onto_battlefield_judged(
+        &mut self,
+        id: ObjId,
+        controller: PlayerId,
         mut enter: Enter,
+        if_x: Option<(CounterKind, u32)>,
     ) -> ObjId {
         // CR 303.4f: an Aura put onto the battlefield without being cast
         // is attached to an object its controller chooses that it could
@@ -441,6 +472,9 @@ impl GameState {
             .filter(|_| self.enters_choice_cards > 0)
             .map(|o| (o.def, o.except, o.sized));
         self.copy_before_entering(id, controller, &mut enter);
+        if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
+            enter = enter.add_counters(kind, n);
+        }
         let host = match self.objects.get(id) {
             Some(o)
                 if !hosted
@@ -3750,6 +3784,16 @@ impl GameState {
                 }
                 if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
                     self.combat_damaged_players_this_turn.push((source, p));
+                    if let (Some(ctl), true) = (
+                        controller,
+                        src.as_ref()
+                            .is_some_and(crate::state::Characteristics::is_creature),
+                    ) {
+                        self.log_event(TurnEvent::CreatureHitPlayer, ctl, 1);
+                    }
+                }
+                if combat {
+                    self.combat_hits_this_turn.push(source);
                 }
                 if combat {
                     self.log_event(TurnEvent::CombatDamageTaken, p, amount);

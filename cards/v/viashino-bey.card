@@ -1,0 +1,7 @@
+card "Viashino Bey" {
+  oracle_id d9c9b933-74f4-4898-bbb8-2da76b86ccda
+  cost {2}{R}{R}
+  type Creature — Lizard
+  pt 4/3
+  requirement if this attacks all creatures you control attack
+}

@@ -10245,6 +10245,46 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure each may exile hand and draw energy paid` | "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn" | Wheel of Potential, after `you may pay any energy`. |
 | `procedure exile until nonland suspended` | "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend" | Kang Prime. |
 | `procedure reveal until three suspended` | "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order" | Sibylline Soothsayer. |
+| `procedure tap idle and damage` | "tap all untapped creatures {who} controls that didn't attack this turn. {This} deals damage to the player equal to the number of creatures tapped this way" | Angel's Trumpet |
+| `procedure active player's creatures attack` | "creatures the active player controls attack this turn if able" | Siren's Call |
+| `procedure destroy idle creatures` | "destroy all non-Wall creatures that player controls that didn't attack this turn. Ignore this effect for each creature the player didn't control continuously since the beginning of the turn" | Siren's Call |
+| `procedure active player's non-walls attack` | "non-Wall creatures the active player controls attack this turn if able" | Maddening Imp |
+| `procedure destroy those idle` | "destroy each of those creatures that didn't attack this turn" | Maddening Imp |
+| `procedure destroy those not attacking` | "destroy all untapped non-Wall creatures {who} controls that didn't attack, except for creatures the player hasn't controlled continuously since the beginning of the turn" | Total War |
+| `procedure destroy blockers and blocked` | "destroy each creature that blocked or was blocked this turn" | Heat Stroke |
+| `procedure tap and freeze its blockers` | "tap all creatures that blocked {this} this turn. They don't untap during their controller's next untap step" | Joven's Ferrets |
+| `procedure damage two unless new` | "it deals 2 damage to you unless it came under your control this turn" | Erg Raiders |
+| `procedure may reselect attacked` | "you may reselect which player or permanent {who} is attacking" | Portal Mage |
+| `procedure may reselect attacked for each` | "for each attacking creature, you may reselect which player or permanent that creature is attacking" | Windshaper Planetar |
+| `procedure sacrifice damager` | "each opponent sacrifices a creature of their choice that dealt combat damage to you this turn" | Witch-king of Angmar |
+| `procedure may return one of those dragons` | "you may return one of those Dragons to its owner's hand" | Zurgo and Ojutai: one of the creatures that dealt the damage |
+| `procedure must be blocked this combat` | "that creature must be blocked this combat if able" | Neyith of the Dire Hunt |
+| `procedure another combat after this combat` | "after this combat phase, there is an additional combat phase" | Raphael |
+| `procedure plus counter on it` | "put a +1/+1 counter on it" | Air Nomad Student |
+| `procedure draw three and take this` | "{who} draws three cards and gains control of {this}. Untap it" | Coveted Jewel |
+
+## Combat: attack and block history, caps, requirements and taxes
+
+| Form | Meaning |
+|---|---|
+| `whenever one or more creatures you control become blocked` | "Whenever one or more creatures you control become blocked" (Hezrou) |
+| `whenever one or more creatures you control fight or become blocked` | "Whenever one or more creatures you control fight or become blocked" (Neyith of the Dire Hunt) |
+| `whenever one or more creatures an opponent controls attack you and aren't blocked` | "Whenever one or more creatures an opponent controls attack you and aren't blocked" (Coveted Jewel; "that player" is the attacking player) |
+| `whenever combat damage is dealt to you or a planeswalker you control` | "Whenever combat damage is dealt to you or a planeswalker you control" (Vengeful Pharaoh; once for you and once for each planeswalker) |
+| `whenever one or more creatures deal combat damage to you` | "Whenever one or more creatures deal combat damage to you" (Witch-king of Angmar) |
+| `whenever one or more dragons you control deal combat damage to a player or battle` | "Whenever one or more Dragons you control deal combat damage to a player or battle" (Zurgo and Ojutai; once for each player) |
+| `whenever this is dealt noncombat damage` | "Whenever {this} is dealt noncombat damage" (Smaug the Impenetrable; the damage is `that much`) |
+| `whenever this deals combat damage to a player for the first time each turn` | "Whenever {this} deals combat damage to a player for the first time each turn" (Raphael, Tag Team Tough) |
+| `whenever creature you control attacks or enters attacking` | "Whenever a creature you control attacks or enters attacking" (CR 508.4: entering attacking is no attack) |
+| `whenever this enters during declare attackers` | "Whenever {this} enters during the declare attackers step" (Portal Mage) |
+| `no more than 2 creatures can attack you each combat`, `no more than 2 creatures can block each combat` | Caps (CR 508.1c, 509.1b). `you` counts only creatures attacking the player, not their planeswalkers or battles (Crawlspace). |
+| `requirement each opponent attacks with at least one creature` | "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh) |
+| `requirement if creature an opponent controls attacks all of theirs attack`, `requirement if creature you control attacks this attacks`, `requirement if this attacks all creatures you control attack` | Requirements on a whole declaration (CR 508.1d; War's Toll, Ekundu Cyclops, Viashino Bey): a creature that must pay to attack is not asked for. |
+| `tax attacking planeswalkers {1}`, `tax nonblack attacking you {2}`, `tax attacking you or planeswalkers {W/P}`, `tax green attacking a land`, `tax this blocking power 3 or greater {1}` | Attack and block taxes (Onakke Oathkeeper; Elephant Grass; Norn's Annex, where the attacking player says how many are paid with 2 life; Flooded Woodlands: "... unless their controller sacrifices a land of their choice for each green creature they control that's attacking"; Hipparion). |
+| `demand target creature attack any next combat`, `demand target creature attack chosen player until end of your next turn` | "... attacks during its controller's next combat phase if able"; "until the end of your next turn, ... attacks that player each combat if able". Without a chosen player, `chosen player` is the triggering one. |
+| `this was blocked this turn`, `this blocked or was blocked by blue creature this turn` | Conditions on what the source blocked or was blocked by this turn (Fyndhorn Druid, Sea Troll). |
+| `before combat damage`, `after combat`, `during opponent turn before attackers`, `during opponent turn before combat` | Timing (CR 602.5b), as in `cast only before combat damage`. The first and the last two are about the turn's first combat. |
+| `count each creatures you controlled dealt combat damage to player this turn` | "for each creature you controlled that dealt combat damage to a player this turn" (Excess) |
 
 ### Phrases printed in other words: `wording` (g13)
 

@@ -1,0 +1,8 @@
+card "Onakke Oathkeeper" {
+  oracle_id 080df9eb-c26b-494a-96b4-d7e47e501866
+  cost {1}{W}
+  type Creature — Ogre Spirit
+  pt 0/4
+  tax attacking planeswalkers {1}
+  activated {4}{W}{W}, exile this from graveyard: return target planeswalker card from your graveyard to battlefield
+}

@@ -1191,12 +1191,33 @@ impl GameState {
         let distinct = effects
             .iter()
             .any(|e| matches!(e, Effect::GainControl { .. }));
-        let payable = effects.iter().all(|e| match e {
-            Effect::ChooseAct { act, filter, .. } if distinct => {
-                self.act_candidates(ctx, *act, filter).len() >= n as usize
-            }
-            _ => self.can_do(ctx, e),
+        // The counters put on a chosen creature (Sheltering Ancient), or on
+        // the permanent itself (Aboroth): not where they can't be put (CR
+        // 118.3; Melira, Sylvok Outcast). With no age counter nothing is
+        // to be paid.
+        let on_chosen = effects.iter().find_map(|e| match e {
+            Effect::AddCounters {
+                kind,
+                to: Recipient::CreatedObject,
+                ..
+            } => Some(*kind),
+            _ => None,
         });
+        let payable = n == 0
+            || effects.iter().all(|e| match e {
+                Effect::ChooseAct { act, filter, .. } if distinct => {
+                    self.act_candidates(ctx, *act, filter).len() >= n as usize
+                }
+                Effect::ChooseAct { act, filter, .. } if on_chosen.is_some() => {
+                    !self.counter_hosts(ctx, *act, filter, on_chosen).is_empty()
+                }
+                Effect::AddCounters {
+                    kind,
+                    to: Recipient::Source,
+                    ..
+                } => !self.counters_denied(id, *kind),
+                _ => self.can_do(ctx, e),
+            });
         let paid = payable
             && self.choose_mid(
                 ctx.controller,
@@ -1208,12 +1229,45 @@ impl GameState {
         if paid {
             for _ in 0..n {
                 for e in effects {
-                    self.apply_effect(ctx, e);
+                    if on_chosen.is_some()
+                        && let Effect::ChooseAct { act, filter, .. } = e
+                    {
+                        let hosts = self.counter_hosts(ctx, *act, filter, on_chosen);
+                        ctx.created = match hosts.len() {
+                            0 => None,
+                            1 => Some(hosts[0]),
+                            _ => {
+                                let options = hosts.iter().map(|h| Choice::Sacrifice(*h)).collect();
+                                let k = self.choose_mid(
+                                    ctx.controller,
+                                    DecisionKind::ChooseCard,
+                                    options,
+                                );
+                                hosts.get(k).copied()
+                            }
+                        };
+                    } else {
+                        self.apply_effect(ctx, e);
+                    }
                 }
             }
         } else {
             self.sacrifice(id);
         }
+    }
+
+    /// What a cost of putting a `kind` counter on a permanent `act` chooses
+    /// may choose: those the counter can be put on (CR 118.3).
+    fn counter_hosts(
+        &self,
+        ctx: &EffectCtx,
+        act: crate::card::ChooseAct,
+        filter: &crate::card::ObjFilter,
+        kind: Option<CounterKind>,
+    ) -> Vec<ObjId> {
+        let mut hosts = self.act_candidates(ctx, act, filter);
+        hosts.retain(|h| kind.is_none_or(|k| !self.counters_denied(*h, k)));
+        hosts
     }
 }
 

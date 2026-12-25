@@ -2087,6 +2087,9 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// The source of each combat damage dealt to a player this turn, once
+    /// for each time (`CombatTrigger::FirstCombatDamage`).
+    pub combat_hits_this_turn: Vec<ObjId>,
     /// The same for damage the source dealt as a creature ("if you've
     /// been dealt damage by two or more creatures this turn", Inferno
     /// Trap): a planeswalker that pinged, then dealt damage as a creature,
@@ -3420,6 +3423,23 @@ impl GameState {
         mv
     }
 
+    /// The mana value of an object as it is, or as it last existed (CR
+    /// 608.2h): of a spell, with X as chosen for it, also once it has left
+    /// the stack (CR 202.3e). `None` for an object never known.
+    pub fn mana_value_or_lki(&self, id: ObjId) -> Option<u32> {
+        if self.objects.contains_key(id) {
+            return Some(self.spell_mana_value(id));
+        }
+        self.lki.get(&id).map(|l| {
+            let mut mv = self.mana_value(&l.object);
+            let cost = &self.pool.get(l.object.def).mana_cost;
+            if l.object.zone == Zone::Stack && cost.has_x() {
+                mv += cost.mana_value_x(l.x) - cost.mana_value();
+            }
+            mv
+        })
+    }
+
     /// A filtered turn count (`TurnCount::filter`) of `p`'s events, or with
     /// none every player's, from the turn's list of the objects involved:
     /// attackers and entered permanents judged as they are or as they last
@@ -4650,12 +4670,42 @@ impl GameState {
     }
 
     /// Whether no more than one creature can attack (with `block`, block)
-    /// each combat (`PlayerStaticKind::OneCombatant`, Silent Arbiter).
-    pub fn one_combatant_limit(&self, block: bool) -> bool {
-        self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(_, kind)| kind == crate::card::PlayerStaticKind::OneCombatant { block })
+    /// each combat (`PlayerStaticKind::CombatantLimit`, Silent Arbiter); `usize::MAX`
+    /// without one.
+    pub fn combatant_limit(&self, block: bool) -> usize {
+        self.combatant_limit_of(|_, b, you| b == block && !you)
+    }
+
+    /// How many times `source` dealt combat damage to a player this turn.
+    pub fn combat_hits(&self, source: ObjId) -> usize {
+        self.combat_hits_this_turn
+            .iter()
+            .filter(|s| **s == source)
+            .count()
+    }
+
+    /// The most creatures that can attack the defending player
+    /// (`CombatantLimit` with `you`, Crawlspace: not those attacking their
+    /// planeswalkers or battles).
+    pub fn attack_player_limit(&self, defender: PlayerId) -> usize {
+        self.combatant_limit_of(|p, _, you| you && p == defender)
+    }
+
+    fn combatant_limit_of(&self, about: impl Fn(PlayerId, bool, bool) -> bool) -> usize {
+        if self.player_static_sources == 0 {
+            return usize::MAX;
+        }
+        self.player_statics()
+            .filter_map(|(p, kind)| match kind {
+                crate::card::PlayerStaticKind::CombatantLimit { block, most, you }
+                    if about(p, block, you) =>
+                {
+                    Some(usize::from(most))
+                }
+                _ => None,
+            })
+            .min()
+            .unwrap_or(usize::MAX)
     }
 
     /// Whether no more than one creature can attack the planeswalker `pw`
@@ -7427,6 +7477,31 @@ impl GameState {
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
             c.subtypes.retain(|s| !s.is_creature_type());
+            // CR 707.9d: a characteristic-defining ability that defines the
+            // creature types or colors the exception sets isn't copied
+            // (changeling, "~ is every creature type", "~ is also a
+            // Cleric"; devoid, "~ is all colors").
+            let sets_colors = ce.colors != crate::mana::ColorSet::default();
+            c.keywords = c
+                .keywords
+                .difference(crate::card::KeywordSet::of([Keyword::Changeling]));
+            if sets_colors {
+                c.keywords = c
+                    .keywords
+                    .difference(crate::card::KeywordSet::of([Keyword::Devoid]));
+            }
+            let pool = &self.pool;
+            c.abilities.retain(|a| {
+                !matches!(pool.ability(*a), crate::card::AbilityDef::Static(s)
+                if s.condition.is_none()
+                    && s.affected.relation == crate::card::Relation::This
+                    && s.parts.iter().all(|m| match m {
+                        crate::card::Modification::AllCreatureTypes => true,
+                        crate::card::Modification::AddSubtype(t) => t.is_creature_type(),
+                        crate::card::Modification::CdaColors(_) => sets_colors,
+                        _ => false,
+                    }))
+            });
             // "he's a legendary Human Mercenary Villain creature" (Taskmaster,
             // Mercenary Mimic): the card types named instead of its own,
             // and none of the subtypes of the ones it loses (CR 707.9b,
@@ -7437,7 +7512,7 @@ impl GameState {
             }
             // "he's a legendary Human Mercenary Villain creature": no
             // colors named, its colors stay.
-            if ce.colors != crate::mana::ColorSet::default() {
+            if sets_colors {
                 c.colors = crate::mana::ColorSet::default();
             }
         }
@@ -10605,9 +10680,12 @@ impl GameState {
             // "Cast this spell only before attackers are declared." (Master
             // Warcraft): before the turn's first combat's declaration (the
             // card's rulings), not a later combat's beginning.
-            C::During(t @ crate::card::TurnTime::BeforeAttackers) => {
-                self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you)
-            }
+            C::During(
+                t @ (crate::card::TurnTime::BeforeAttackers
+                | crate::card::TurnTime::BeforeCombatDamage
+                | crate::card::TurnTime::OpponentBeforeAttackers
+                | crate::card::TurnTime::OpponentBeforeCombat),
+            ) => self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you),
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
             C::FirstSpellThisGame => self.player(you).first_spell == Some(source),
@@ -10729,6 +10807,11 @@ impl GameState {
                 self.attackers_this_turn.contains(&source)
                     || self.blockers_this_turn.contains(&source)
             }
+            H::WasBlockedThisTurn => self.blocks_this_turn.iter().any(|b| b.attacker == source),
+            H::BlockedWithColorThisTurn(c) => self.blocks_this_turn.iter().any(|b| {
+                (b.attacker == source && b.blocker_c.colors.contains(c))
+                    || (b.blocker == source && b.attacker_c.colors.contains(c))
+            }),
         }
     }
 
@@ -10950,12 +11033,7 @@ impl GameState {
         {
             let mut g = f.clone();
             g.same = None;
-            let mv = of.and_then(|id| {
-                self.objects
-                    .get(id)
-                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
-                    .map(|o| self.mana_value(o))
-            });
+            let mv = of.and_then(|id| self.mana_value_or_lki(id));
             let bound = match (same.what, mv) {
                 (crate::card::SameWhat::LesserManaValue, Some(v)) if v > 0 => Some((
                     crate::card::Cmp::AtMost,
@@ -10981,16 +11059,10 @@ impl GameState {
         {
             let mut g = f.clone();
             g.same = None;
-            match of.and_then(|id| {
-                self.objects
-                    .get(id)
-                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
-            }) {
-                Some(o) => {
-                    g.mana_value = Some((
-                        crate::card::Cmp::AtMost,
-                        u8::try_from(self.mana_value(o)).unwrap_or(u8::MAX),
-                    ));
+            match of.and_then(|id| self.mana_value_or_lki(id)) {
+                Some(v) => {
+                    g.mana_value =
+                        Some((crate::card::Cmp::AtMost, u8::try_from(v).unwrap_or(u8::MAX)));
                 }
                 None => g.named = Some((crate::card::NameId::NONE, true)),
             }
@@ -11430,7 +11502,12 @@ impl GameState {
                         && d.started == Some(u32::from(self.combats_this_turn))
                 }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
-                crate::card::DemandSpan::UntilYourNextTurn => true,
+                crate::card::DemandSpan::UntilYourNextTurn
+                | crate::card::DemandSpan::UntilEndOfYourNextTurn => true,
+                // Bound to the combat as it begins (`begin_combat`).
+                crate::card::DemandSpan::NextCombat => {
+                    d.started == Some(u32::from(self.combats_this_turn))
+                }
             };
             let whose = match d.creature {
                 Some(c) => c == id,
@@ -11489,7 +11566,12 @@ impl GameState {
                     .attached_to
                     .and_then(|h| self.objects.get(h))
                     .is_some_and(|h| h.zone == Zone::Battlefield && h.controller == defender),
-                AttackRequirement::AtLeastOneYou => o.controller == defender,
+                AttackRequirement::AtLeastOneYou
+                | AttackRequirement::AtLeastOne
+                | AttackRequirement::OpponentsAllAttack => o.controller == defender,
+                AttackRequirement::ThisAlsoAttacks | AttackRequirement::YoursAttackWithThis => {
+                    o.controller == self.active_player
+                }
             };
             aimed
                 && self.characteristics(*src).is_some_and(|c| {
@@ -11779,13 +11861,7 @@ impl GameState {
                 controller(id) != controller(trig) && a.types.intersects(b.types)
             }
             crate::card::SameWhat::LesserManaValue => {
-                let mv = |x: ObjId| {
-                    self.objects
-                        .get(x)
-                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
-                        .map(|o| self.mana_value(o))
-                };
-                match (mv(id), mv(trig)) {
+                match (self.mana_value_or_lki(id), self.mana_value_or_lki(trig)) {
                     (Some(a), Some(b)) => a < b,
                     _ => false,
                 }

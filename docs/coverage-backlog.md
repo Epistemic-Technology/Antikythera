@@ -75,16 +75,15 @@ what to build next.
 
 - **One-off cost parts, each needing a cost form of its own.** [10] Cost
   components the language lacks; the variant is given after the card where the
-  backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off
-  parts). Cards: Heart of Kiran (crew paid with loyalty counters); Hipparion (a
-  block tax by power); Seasoned Tactician (exile the top N cards); Captain
-  America, First Avenger (unattach an Equipment); Hidden Retreat (a hand card
-  put on top); Caller of the Hunt (choose a creature type);
-  Scrap Welder (the X-setting sacrifice works, as Sidisi, Regent of the
-  Mire's; missing is "with mana value less than X": `Cmp` has no strict "less
-  than", and the six places that fill X into a filter's mana value only add to
-  it); Bloodthirsty Adversary (a repeated payment); The Book of Vile Darkness;
-  Back from the Brink.
+  backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off parts).
+  Cards: Heart of Kiran (crew paid with loyalty counters); Seasoned Tactician
+  (exile the top N cards); Captain America, First Avenger (unattach an
+  Equipment); Hidden Retreat (a hand card put on top); Caller of the Hunt
+  (choose a creature type); Scrap Welder (the X-setting sacrifice works, as
+  Sidisi, Regent of the Mire's; missing is "with mana value less than X": `Cmp`
+  has no strict "less than", and the six places that fill X into a filter's
+  mana value only add to it); Bloodthirsty Adversary (a repeated payment); The
+  Book of Vile Darkness; Back from the Brink.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [8] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -396,11 +395,11 @@ what to build next.
 - **Triggers on keyword actions and events that have no trigger.** [10] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
-  Ollenbock (a creature trains); Grudge Keeper (players finish voting); Neyith
-  of the Dire Hunt (a creature fights); Marvo, Deep Operative (clash);
-  Rohirrim Chargers (exerting a creature); Aegis of the Legion (mentor); Lo
-  and Li, Royal Advisors (milling); Kalamax, the Stormsire (copying an
-  instant); Shah of Naar Isle ("this creature's echo cost is paid").
+  Ollenbock (a creature trains); Grudge Keeper (players finish voting); Marvo,
+  Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of the
+  Legion (mentor); Lo and Li, Royal Advisors (milling); Kalamax, the Stormsire
+  (copying an instant); Shah of Naar Isle ("this creature's echo cost is
+  paid").
 - **Zone-move triggers with zones or filters the trigger can't name.** [8] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
@@ -526,8 +525,6 @@ what to build next.
   reveal. Cards: God-Eternal Kefnet.
 - **Paying "before that step".** [2] A delayed effect a player can stop by
   paying before the named step. Cards: Quenchable Fire; Glass Asp.
-- **Other effects after a damage-source trigger.** [1] Variants named: double
-  damage, "to another player". Cards: Witch-king of Angmar.
 - **"For the first time each turn" on a trigger.** [1] *(wording)* Cards: Danny
   Pink.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
@@ -712,9 +709,6 @@ what to build next.
   this Equipment remains attached to it", "for as long as this remains
   tapped", "for as long as you control this Saga". Cards: Giant Oyster
   (remains tapped).
-- **"This combat" durations and one duration per clause.** [1] An effect that
-  lasts for this combat, and a sentence whose clauses each carry their own
-  duration. Cards: Sizzling Soloist.
 - **Conditional or new-count characteristic-defining power and toughness.**
   [1] New counts ("as long as attacking" switching the count exists; `base
   <kind> counters` sets base power and toughness from the affected
@@ -964,24 +958,21 @@ what to build next.
   an opponent"; blocked or was blocked; alone; during combat; fought; "isn't
   attacking or blocking"; and "attacked or blocked since your last upkeep", a
   record that lasts from one upkeep to the next. Cards: Taigam, Ojutai Master;
-  Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
-  Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
+  Aggression; Wolverine, Best There Is; Thijarian Witness; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
 - **Forced attacks aimed at a player or planeswalker, or for a set time.** [4]
-  Requirements a resolving ability leaves are in (`demand ... attack you|this|any
-  this turn|next turn|until your next turn`, `GameState::attack_demands`), and
-  the statics `requirement all creatures attack enchanted controller` and
-  `requirement each opponent attacks you with at least one creature`
-  (`AbilityDef::AttackRequirement`); what is left are one-combat spans and
-  choices. Cards: Sizzling Soloist (during the next
-  combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
-  Devourer of Worlds.
+  Requirements a resolving ability leaves are in (`demand ... attack
+  you|this|any this turn|next turn|until your next turn`,
+  `GameState::attack_demands`), and the statics `requirement all creatures
+  attack enchanted controller` and `requirement each opponent attacks you with
+  at least one creature` (`AbilityDef::AttackRequirement`); what is left are
+  one-combat spans and choices. Cards: The Brothers' War; Galactus, Devourer of
+  Worlds.
 - **Attack taxes for a turn or with a filter.** [6] An attack tax until your
   next turn is in (`creatures can't attack you or planeswalkers unless pays 2
   each until your next turn`, `GameState::attack_you_taxes`), and one on every
-  attacker or blocker this turn (`whole attack tax this turn`); with a
-  filter, not. Cards: Nils, Discipline Enforcer; Elephant Grass;
-  Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
+  attacker or blocker this turn (`whole attack tax this turn`); with a filter,
+  not. Cards: Nils, Discipline Enforcer.
 - **The creatures a creature blocked or was blocked by.** [2] The relation
   itself is in (`it blocked this turn`, `that was blocked by that target 1
   this combat`, `ObjFilter::blocked_with`; a death limited to combat is
@@ -1005,11 +996,6 @@ what to build next.
   Puppeteer's "exactly one other creature" also needs a reference to that
   creature ("that creature has base power and toughness ..."). Cards: Creepy
   Puppeteer.
-- **Non-mana attack costs.** [1] A cost to attack that is not mana. One done
-  by the attacker's controller is in (`can't attack unless you sacrifice 2
-  Island chosen`, `AbilityDef::AttackCost`); missing is Phyrexian mana in an
-  attack tax on other players' creatures (`CombatTax::generic` is generic
-  mana only). Cards: Norn's Annex.
 - **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
   (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
   Ungoliant); noncombat damage dealt to a permanent this turn is in
@@ -1017,9 +1003,6 @@ what to build next.
   Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
-- **A requirement of at least one attacker.** [1] Trove of Temptation's
-  (`requirement each opponent attacks you with at least one creature`) is in.
-  Cards: Seeker of Slaanesh.
 - **"If no opponent has more life than that player" on an attack.** [2]
   *(wording)* Cards: Hardy Outlander; Sword Coast Sailor.
 - **"Tapped and attacking that player" or "attacking" alone.** [2] *(wording)*
@@ -1416,9 +1399,8 @@ what to build next.
   combat damage; landfall-style counts. Cards: Gnoll War Band; Estinien
   Varlineau; Delightful Discovery; Asmira, Holy Avenger; Reaper's Scythe; Call
   Forth the Tempest; Rootha, Mastering the Moment; Thought Sponge; Blaster
-  Hulk; Indulge // Excess; Moraug, Fury of Akoum; You've Been Caught Stealing
-  ("for each opponent who was dealt damage"; also needs "each creature blocks
-  this turn if able").
+  Hulk; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each opponent
+  who was dealt damage"; also needs "each creature blocks this turn if able").
 - **Reflexive and "this way" references.** [1] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Shilgengar, Sire of Famine ("If you sacrificed an Angel this

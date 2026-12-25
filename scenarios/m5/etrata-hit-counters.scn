@@ -1,0 +1,45 @@
+# Etrata, the Silencer: cards with hit counters, and the shuffle.
+
+# Ruling: "If Etrata's ability exiles a token creature, it won't count".
+scenario "Etrata: an exiled token isn't a third card" {
+  battlefield A: "Etrata, the Silencer", "Helm of the Host" on "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Soldier"
+  turn 3 A: attack "Etrata, the Silencer", "Etrata, the Silencer", "Etrata, the Silencer"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Soldier"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Hill Giant"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert not game_over
+  assert exile B count 2
+}
+
+# Three cards do lose the game.
+scenario "Etrata: the third card exiled loses the game" {
+  battlefield A: "Etrata, the Silencer", "Helm of the Host" on "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 3 A: attack "Etrata, the Silencer", "Etrata, the Silencer", "Etrata, the Silencer"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Serra Angel"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Hill Giant"
+  turn 3 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert winner A
+}
+
+# Ruling, CR 701.24c: she stays where she went and her owner shuffles. Unshuffled,
+# the Shock on top would be drawn on turn 3.
+scenario "Etrata: gone in response, the library is shuffled all the same" {
+  seed 3
+  battlefield A: "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears", "Island"
+  hand B: "Unsummon"
+  library A: "Shock", 30 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etrata, the Silencer"
+  turn 1 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  turn 1 combat_damage B: cast "Unsummon" targeting "Etrata, the Silencer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Etrata, the Silencer"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A lacks "Shock"
+}

@@ -1,0 +1,7 @@
+card "Caverns of Despair" {
+  oracle_id a1034a02-36cf-4586-a001-9dc3fb76e904
+  cost {2}{R}{R}
+  type World Enchantment
+  no more than 2 creatures can attack each combat
+  no more than 2 creatures can block each combat
+}

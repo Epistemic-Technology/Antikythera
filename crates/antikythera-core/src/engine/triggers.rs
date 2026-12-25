@@ -218,7 +218,7 @@ impl GameState {
                         | TriggerSpec::Batch(_)
                         | TriggerSpec::OpponentsDealtCombatDamage { .. }
                         | TriggerSpec::OpponentsCreaturesExcessNoncombat
-                );
+                ) || matches!(t.trigger, TriggerSpec::Combat(c) if c.batched());
                 // "Whenever you discard one or more cards, exile them from
                 // your graveyard." (Toluz, Clever Conductor; CR 603.2c):
                 // the discarded cards, kept as they are in the hand (the
@@ -256,7 +256,7 @@ impl GameState {
                         // 120.3a; "each creature deals 1 damage to its
                         // controller").
                         | TriggerSpec::LosesLife { .. }
-                );
+                ) || matches!(t.trigger, TriggerSpec::Combat(c) if c.per_player());
                 // "exile that many cards": those put on the bottom.
                 let event_amount = match (&t.trigger, event) {
                     (TriggerSpec::ScriesToBottom, Event::Scried { down, .. }) => *down,
@@ -275,11 +275,11 @@ impl GameState {
                 // "you may return one of them to its owner's hand" (Kaito,
                 // Dancing Shadow): the creatures that dealt the damage.
                 let dealer = match (&t.trigger, event) {
-                    (TriggerSpec::CreaturesDealCombatDamage(_), Event::Damage { source, .. })
-                        if self.pool.ability_keeps_batch(ability) =>
-                    {
-                        Some(*source)
-                    }
+                    (
+                        TriggerSpec::CreaturesDealCombatDamage(_)
+                        | TriggerSpec::Combat(crate::card::CombatTrigger::DragonsDamage),
+                        Event::Damage { source, .. },
+                    ) if self.pool.ability_keeps_batch(ability) => Some(*source),
                     _ => None,
                 };
                 if player_batch
@@ -1862,6 +1862,131 @@ impl GameState {
         one
     }
 
+    /// `TriggerSpec::Combat`: the object and the player of the event if
+    /// `what` triggers on it.
+    #[allow(clippy::too_many_lines)] // one arm per event
+    fn combat_trigger(
+        &self,
+        what: crate::card::CombatTrigger,
+        event: &Event,
+        w: &Watcher,
+    ) -> Option<(Option<ObjId>, Option<PlayerId>)> {
+        use crate::card::{CombatTrigger as T, KeywordAction};
+        let me = w.controller;
+        let controller = |id: ObjId| self.objects.get(id).map(|o| o.controller);
+        let creature = |id: ObjId| self.characteristics(id).is_some_and(|c| c.is_creature());
+        // A creature the damage killed at once is still there: state-based
+        // actions come later.
+        match (what, event) {
+            (T::GroupBlocked | T::GroupFightsOrBlocked, Event::Blocked { attacker }) => {
+                (controller(*attacker) == Some(me)).then_some((None, None))
+            }
+            (
+                T::GroupFightsOrBlocked,
+                Event::Acted {
+                    player,
+                    action: KeywordAction::Fights,
+                    ..
+                },
+            ) => (*player == me).then_some((None, None)),
+            (T::GroupUnblocked, Event::Unblocked { attacker }) => {
+                let at = self.combat.as_ref()?.attacker(*attacker)?.attacking;
+                let p = controller(*attacker)?;
+                (at == Target::Player(me) && p != me).then_some((None, Some(p)))
+            }
+            (
+                T::DamageToYouOrPlaneswalker,
+                Event::Damage {
+                    target,
+                    combat: true,
+                    ..
+                },
+            ) => match target {
+                Target::Player(p) => (*p == me).then_some((None, None)),
+                Target::Object(id) => (controller(*id) == Some(me)
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_planeswalker()))
+                .then_some((Some(*id), None)),
+            },
+            (
+                T::GroupDamagesYou,
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) => (*p == me && creature(*source)).then_some((None, None)),
+            (
+                T::DragonsDamage,
+                Event::Damage {
+                    source,
+                    target,
+                    combat: true,
+                    ..
+                },
+            ) => {
+                let dragon = self.pool.subtype_lookup("Dragon")?;
+                if controller(*source) != Some(me)
+                    || !self
+                        .characteristics(*source)
+                        .is_some_and(|c| c.has_subtype(dragon))
+                {
+                    return None;
+                }
+                match target {
+                    Target::Player(p) => Some((None, Some(*p))),
+                    Target::Object(b) => self
+                        .characteristics(*b)
+                        .is_some_and(|c| c.is_battle())
+                        .then_some((None, None)),
+                }
+            }
+            (
+                T::NoncombatDamageToThis,
+                Event::Damage {
+                    target: Target::Object(id),
+                    combat: false,
+                    ..
+                },
+            ) => (*id == w.source).then_some((Some(*id), None)),
+            (
+                T::FirstCombatDamage,
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) => (*source == w.source && self.combat_hits(*source) == 1)
+                .then_some((Some(*source), Some(*p))),
+            (T::AttacksOrEntersAttacking, Event::Attack { attacker, .. }) => {
+                let p = controller(*attacker)?;
+                (p == me).then_some((Some(*attacker), Some(p)))
+            }
+            (
+                T::AttacksOrEntersAttacking,
+                Event::Acted {
+                    player,
+                    obj: Some(id),
+                    action: KeywordAction::EntersAttacking,
+                    ..
+                },
+            ) => (*player == me).then_some((Some(*id), Some(*player))),
+            (
+                T::EntersDuringAttackers,
+                Event::ZoneChange {
+                    new,
+                    to: Zone::Battlefield,
+                    ..
+                },
+            ) => (*new == w.source && self.step == crate::turn::Step::DeclareAttackers)
+                .then_some((Some(*new), Some(me))),
+            _ => None,
+        }
+    }
+
     /// Whether `spec` on `w` triggers on `event`; if so, the triggering
     /// object and player.
     #[allow(clippy::too_many_lines)] // one arm per trigger kind
@@ -2395,6 +2520,7 @@ impl GameState {
             (TriggerSpec::CreaturesBlock, Event::Block { .. }) => {
                 self.first_block_event.then_some((None, Some(w.controller)))
             }
+            (TriggerSpec::Combat(what), _) => self.combat_trigger(*what, event, w),
             (TriggerSpec::BlocksMany(what, n), Event::Block { blocker, attacker }) => {
                 let c = self.combat.as_ref()?;
                 if c.blocked_by(*blocker).is_some_and(|first| first != *attacker)
@@ -3698,9 +3824,9 @@ impl GameState {
                 let ok = first(&|c| c.types.contains(crate::card::CardType::Instant))
                     || first(&|c| c.types.contains(crate::card::CardType::Sorcery))
                     || first(&|c| {
-                        c.subtypes
-                            .iter()
-                            .any(|s| self.pool.subtype_name(*s) == "Otter")
+                        self.pool
+                            .subtype_lookup("Otter")
+                            .is_some_and(|s| c.has_subtype(s))
                             && Some(self.pool.get(c.def).name.as_str()) != name
                     });
                 (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
@@ -5913,6 +6039,9 @@ fn chapters_crossed(mask: u16, before: u32, n: u32) -> u16 {
 /// permanent you control", once for each of them (Elesh Norn's ruling).
 fn once_per_damage(spec: &TriggerSpec) -> bool {
     use crate::card::DamageVictim;
+    if let TriggerSpec::Combat(c) = spec {
+        return c.per_damage();
+    }
     matches!(
         spec,
         TriggerSpec::DealtDamage(_)

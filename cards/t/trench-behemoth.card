@@ -1,0 +1,8 @@
+card "Trench Behemoth" {
+  oracle_id dc2b1863-b45c-4213-ad89-5e39432daca7
+  cost {5}{U}{U}
+  type Creature — Kraken
+  pt 7/7
+  activated return 1 land you control: untap this; it gains hexproof
+  label "Landfall" triggered whenever land you control enters: demand target creature an opponent controls attack any next combat
+}

@@ -1,0 +1,6 @@
+card "Heat Stroke" {
+  oracle_id a8127c04-f67f-4780-86bf-bb24480ec51a
+  cost {2}{R}
+  type Enchantment
+  triggered at end of combat: procedure destroy blockers and blocked
+}

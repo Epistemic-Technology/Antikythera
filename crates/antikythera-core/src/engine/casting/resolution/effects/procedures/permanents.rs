@@ -89,9 +89,11 @@ impl GameState {
                     .filter(|id| {
                         self.objects[*id].kind == ObjKind::Token
                             && self.characteristics(*id).is_some_and(|c| {
-                                (c.is_creature() || c.types.contains(CardType::Artifact))
-                                    && c.name != NameId::NONE
+                                c.is_creature() || c.types.contains(CardType::Artifact)
                             })
+                            // CR 201.2b: only objects with names have
+                            // different names.
+                            && self.name_id_of(*id) != NameId::NONE
                     })
                     .collect();
                 let mut chosen = Vec::new();
@@ -589,7 +591,7 @@ impl GameState {
 
     // ----- shared steps -----------------------------------------------------
 
-    fn creatures(&self) -> Vec<ObjId> {
+    pub(super) fn creatures(&self) -> Vec<ObjId> {
         self.battlefield
             .iter()
             .copied()
@@ -606,8 +608,12 @@ impl GameState {
         self.characteristics_or_lki(id).map_or(0, |c| c.power)
     }
 
+    /// The name of a permanent; `NameId::NONE` for a face-down one, which
+    /// has none (CR 708.2a).
     fn name_id_of(&self, id: ObjId) -> NameId {
-        self.characteristics(id).map_or(NameId::NONE, |c| c.name)
+        self.characteristics(id)
+            .and_then(|c| self.name_key(&c))
+            .unwrap_or(NameId::NONE)
     }
 
     fn last_controller(&self, id: ObjId) -> Option<PlayerId> {
@@ -619,12 +625,12 @@ impl GameState {
     }
 
     /// The source, if it is still on the battlefield (CR 400.7).
-    fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
+    pub(super) fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
         self.current_object(ctx.source)
             .filter(|id| !ctx.source_left && self.is_in(*id, Zone::Battlefield))
     }
 
-    fn destroy_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn destroy_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.destroy(*id);
@@ -632,7 +638,7 @@ impl GameState {
         self.end_together(together);
     }
 
-    fn sacrifice_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn sacrifice_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.sacrifice(*id);

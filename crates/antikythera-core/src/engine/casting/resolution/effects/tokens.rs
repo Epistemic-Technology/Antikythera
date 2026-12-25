@@ -111,7 +111,10 @@ impl GameState {
                     // CR 614.1a: token-creation replacement effects.
                     for (def, k) in self.tokens_to_create(p, token, n) {
                         for _ in 0..k {
-                            let id = self.create_token_with(def, p, tapped && def == token);
+                            // Tokens created instead of these, or beside
+                            // them, enter tapped too (Jinnie Fay's and
+                            // Chatterfang's rulings).
+                            let id = self.create_token_with(def, p, tapped);
                             if def == token
                                 && let Some(h) = host
                             {
@@ -431,6 +434,13 @@ impl GameState {
             // CR 608.2h: a target that left uses its last known
             // information (Vesuvan Duplimancy).
             Recipient::TriggerSpellTarget => ctx.trigger_other,
+            // "Whenever you discard a creature card, ... a copy of that
+            // card" (Hashaton, Scarab's Fist) with the card gone from the
+            // graveyard, or from exile for its madness.
+            Recipient::TriggeringCard => ctx
+                .trigger_obj
+                .and_then(|o| self.lki.get(&o)?.moved_to)
+                .filter(|id| !self.objects.contains_key(*id)),
             // The Aura and what it enchanted left at once: what it was on
             // as it last existed. An Aura that went to the graveyard
             // because its host had left was on nothing (Followed
@@ -471,6 +481,8 @@ impl GameState {
                 // it last was on the stack (CR 608.2h).
                 .filter(|l| {
                     l.object.zone == Zone::Battlefield
+                        || (*of == Recipient::TriggeringCard
+                            && matches!(l.object.zone, Zone::Graveyard | Zone::Exile))
                         || (l.object.zone == Zone::Stack
                             && matches!(l.object.kind, ObjKind::Card | ObjKind::Token))
                 })
@@ -481,7 +493,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);
@@ -516,7 +528,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy(id, maker, x, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);
@@ -538,7 +550,7 @@ impl GameState {
                         let new = if d == def {
                             self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
                         } else {
-                            self.create_token(d, maker)
+                            self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
                         ctx.created_tokens.push(new);
