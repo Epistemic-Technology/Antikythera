@@ -1,0 +1,56 @@
+# A player who pays life loses that much life (CR 119.4), so an effect that
+# replaces a loss of life applies to it (CR 614.1a). How much may be paid and
+# how much was paid stay the amount of the cost.
+
+scenario "Bloodletter of Aclazotz: an opponent's fetch land costs 2 on your turn, 1 on theirs" {
+  battlefield A: "Bloodletter of Aclazotz"
+  battlefield B: 2 "Polluted Delta"
+  library B: "Swamp", "Island", "Island", "Island"
+  turn 1 B: activate "Polluted Delta"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  turn 2 B: activate "Polluted Delta"
+  run_to turn 2 postcombat_main
+  assert life B 17
+}
+
+scenario "Bloodletter of Aclazotz: its controller's payments aren't doubled" {
+  battlefield A: "Bloodletter of Aclazotz", "Polluted Delta"
+  library A: "Swamp", "Island"
+  turn 1 A: activate "Polluted Delta"
+  run_to turn 1 postcombat_main
+  assert life A 19
+}
+
+scenario "Two Bloodletters of Aclazotz: a life payment while activating is doubled twice" {
+  battlefield A: 2 "Bloodletter of Aclazotz"
+  battlefield B: "Polluted Delta"
+  library B: "Swamp", "Island"
+  turn 1 B: activate "Polluted Delta"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Bloodletter of Aclazotz: 1 life is enough to pay 1, and then 2 are lost" {
+  # CR 119.4 asks for a life total of at least the payment, not the loss.
+  life B 1
+  battlefield A: "Bloodletter of Aclazotz"
+  battlefield B: "Polluted Delta"
+  library B: "Swamp", "Island"
+  turn 1 B: activate "Polluted Delta"
+  run_to end
+  assert winner A
+  assert turn 1
+}
+
+scenario "Bloodletter of Aclazotz: Phyrexian mana paid with life, and Font of Agonies sees the 2 paid" {
+  # {R/P} in Gut Shot, 2 life: 4 lost, two blood counters.
+  battlefield A: "Bloodletter of Aclazotz"
+  battlefield B: "Font of Agonies"
+  hand B: "Gut Shot"
+  turn 1 B: cast "Gut Shot" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 16
+  assert counters "Font of Agonies" blood 2
+}

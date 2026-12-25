@@ -127,6 +127,14 @@ impl GameState {
             }
             i += 1;
         }
+        // CR 119.7: a player who can't gain life can't receive a higher
+        // total. (The identity always stays.)
+        let no_gain: Vec<bool> = ps.iter().map(|p| self.cant_gain_life(*p)).collect();
+        perms.retain(|q| {
+            q.iter()
+                .enumerate()
+                .all(|(at, from)| !no_gain[at] || lives[*from] <= lives[at])
+        });
         let labels: Vec<String> = perms
             .iter()
             .map(|q| {
@@ -148,7 +156,7 @@ impl GameState {
         for (at, p) in ps.iter().enumerate() {
             let diff = lives[chosen[at]] - lives[at];
             match diff.cmp(&0) {
-                std::cmp::Ordering::Less => self.change_life(*p, diff),
+                std::cmp::Ordering::Less => self.lose_life(*p, diff.unsigned_abs()),
                 std::cmp::Ordering::Greater => self.gain_life(*p, diff.unsigned_abs()),
                 std::cmp::Ordering::Equal => {}
             }
@@ -188,23 +196,31 @@ impl GameState {
         else {
             return;
         };
-        // CR 701.12b: not if either life total can't change.
-        if self.life_cant_change(me) || self.life_cant_change(them) {
-            return;
-        }
-        let (mine, theirs) = (self.player(me).life, self.player(them).life);
-        // CR 701.12c: each gains or loses the life necessary to
-        // equal the other's former total.
-        let (loser, gainer, diff) = match mine.cmp(&theirs) {
-            std::cmp::Ordering::Equal => return,
-            std::cmp::Ordering::Greater => (me, them, mine - theirs),
-            std::cmp::Ordering::Less => (them, me, theirs - mine),
+        ctx.did = self.exchange_life_totals(me, them) == Some(me);
+    }
+
+    /// `a` and `b` exchange life totals (CR 701.12c): each gains or loses
+    /// the life necessary to equal the other's former total. The player who
+    /// lost life, or `None` if nothing changed.
+    fn exchange_life_totals(&mut self, a: PlayerId, b: PlayerId) -> Option<PlayerId> {
+        let (la, lb) = (self.player(a).life, self.player(b).life);
+        let (loser, gainer, diff) = match la.cmp(&lb) {
+            std::cmp::Ordering::Equal => return None,
+            std::cmp::Ordering::Greater => (a, b, la - lb),
+            std::cmp::Ordering::Less => (b, a, lb - la),
         };
+        // CR 701.12a, 119.7-119.8: all of the exchange or none of it.
+        if self.life_cant_change(loser)
+            || self.life_cant_change(gainer)
+            || self.cant_gain_life(gainer)
+        {
+            return None;
+        }
         // The loss is life lost (CR 701.12c): its replacements and
         // floors apply (Bloodletter of Aclazotz).
         self.lose_life(loser, diff.unsigned_abs());
         self.gain_life(gainer, diff.unsigned_abs());
-        ctx.did = loser == me;
+        Some(loser)
     }
 
     /// `Effect::ExchangeLifePt`.
@@ -231,13 +247,13 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return;
         };
-        // CR 701.12b: an exchange that can't happen completely
-        // doesn't happen at all.
-        if self.life_cant_change(p) {
-            return;
-        }
         let value = i32::from(if toughness { c.toughness } else { c.power });
         let life = self.player(p).life;
+        // CR 701.12a, 701.12g: an exchange that can't happen completely
+        // doesn't happen at all.
+        if self.life_cant_change(p) || (life < value && self.cant_gain_life(p)) {
+            return;
+        }
         if life < value {
             self.gain_life(p, (value - life).unsigned_abs());
         } else if life > value {
@@ -278,18 +294,7 @@ impl GameState {
         if a == b {
             return;
         }
-        // CR 701.12c: each gains or loses the life necessary to
-        // equal the other's former total.
-        let (la, lb) = (self.player(a).life, self.player(b).life);
-        let (loser, gainer, diff) = match la.cmp(&lb) {
-            std::cmp::Ordering::Equal => return,
-            std::cmp::Ordering::Greater => (a, b, la - lb),
-            std::cmp::Ordering::Less => (b, a, lb - la),
-        };
-        // The loss is life lost (CR 701.12c): its replacements and
-        // floors apply (Bloodletter of Aclazotz).
-        self.lose_life(loser, diff.unsigned_abs());
-        self.gain_life(gainer, diff.unsigned_abs());
+        self.exchange_life_totals(a, b);
     }
 
     /// `Effect::LifeBecomesHalfStarting`.
@@ -379,7 +384,7 @@ impl GameState {
                 if life > 0 {
                     self.gain_life(p, life.unsigned_abs());
                 } else if life < 0 {
-                    self.change_life(p, life);
+                    self.lose_life(p, life.unsigned_abs());
                 }
             }
         }

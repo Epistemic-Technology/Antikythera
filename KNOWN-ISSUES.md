@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 116 |
+| 2. Wrong in a specific interaction | 115 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 132 |
-| 7. Tools and performance | 64 |
+| 6. Card-language traps | 153 |
+| 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
 
@@ -253,6 +253,17 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
+- **A permanent with a tap mana ability and a sacrifice mana ability gives
+  only one of them to a spell.** Payment doesn't tap it for mana and then
+  sacrifice it for more (CR 601.2g, 605.3a): Tooth of Ramos alone can't cast
+  White Knight. `ability_plan`, `plan_with_abilities` in ability_mana.rs.
+  Tooth, Eye, Skull and Horn of Ramos. Heart of Ramos, written `activated {T}:
+  add {R}`, can be tapped and then sacrificed by hand, but payment alone still
+  uses one.
+- **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
+  deals 2 damage to that player unless they pay {2}`, "they" is taken as the
+  clause's subject, the enchantment (CR 118.12a). `unless that player pays
+  {2}` plays right but prints other words, so it doesn't pass the gate.
 
 ### Targets
 
@@ -280,6 +291,13 @@ touch the most played cards come first.
   relation to the ability's source (CR 400.7; only the trigger for Jackdaw
   Savior's own death finds it, CR 400.7e).
   `JackdawSaviorTest.test_Simultaneous`.
+- **Tovolar's Packleader can choose itself as "another target Wolf or Werewolf
+  you control".** `another target <subtype> or <subtype>` loses "another", so
+  the source can be the creature that fights. `target other Wolf or Werewolf
+  you control` prints the same and works, but the formatter (format.rs) writes
+  it as the first form, and the format round-trip test wants card files as the
+  formatter writes them: the parser or the formatter has to change with the
+  card.
 
 ### Triggered abilities
 
@@ -420,9 +438,6 @@ touch the most played cards come first.
   two creatures; the rules don't say which. The engine uses one card's (3,
   Gisela, for Brisela); XMage's `MeldTest.testMeld3` discards at least 7. Not
   settled which is right: a sum or a choice are the other readings.
-- **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
-  count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
-  1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
@@ -445,6 +460,13 @@ touch the most played cards come first.
   Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two
   (CR 709.4b makes them the same). Embodiment of Agonies.
   `EmbodimentOfAgoniesTest`.
+- **A blocking rule written `static <group>: has ability { can't block ... }`
+  stops applying to a creature that loses all abilities.** "Cowards can't
+  block Warriors" is a rule the source makes, not an ability of each Coward
+  (CR 509.1b, 613.1f). Boldwyr Intimidator, Kargan Intimidator, Canopy Cover.
+  About 40 files have the form with `can't block` or `can't be blocked`; it is
+  right only where the Oracle text does grant an ability, and they aren't
+  checked.
 
 ### Copying
 
@@ -529,11 +551,14 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
-- **Banding gained from an effect can't form a band.** `DefFlags::BANDING`
-  is set from printed keywords only, so with no printed banding on the
-  battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
-  Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
-  the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
+  set from printed keywords only, so with no printed banding on the
+  battlefield the band step is skipped (CR 702.22c). For the same reason the
+  attacking player, not the defending one, divides the damage when a blocker
+  has gained banding (`damage_assigner`; CR 702.22j). Helm of Chatzuk, Icatian
+  Infantry; Baton of Morale, Formation and Fortified Area grant it the same
+  way, as do Soraya the Falconer, Dire Wolves, Beast Walkers and Cooperation.
+  `scenarios/m5/legacy-faults-open.scn`.
 - **A card revealed from a hand and put into the library isn't known.**
   `GameObject::revealed` isn't kept for the card Vendilion Clique's
   controller chose once its owner puts it on the bottom, though every player
@@ -544,6 +569,11 @@ touch the most played cards come first.
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
   509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
   Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
+- **A lone block by a creature that can't block alone is offered.**
+  `finish_blocks` then clears it, so the outcome is right, but an illegal
+  option is listed (CR 506.5, 509.1b): `blocks_alone_illegally` is used on the
+  list only when there are blocking requirements. Jackal Familiar, Bonded
+  Horncrest, Craven Hulk, Mogg Flunkies, Ember Beast, Loyal Pegasus.
 
 ### Card faces, face-down and merged permanents
 
@@ -623,6 +653,10 @@ touch the most played cards come first.
   asks only that both have one controller, so after Insurrection the two stay
   paired; another player gaining control of either unpairs them (CR 702.95e).
   Trusted Forcemage. `SoulbondKeywordTest`.
+- **Ripple moves the cards to exile and back instead of revealing them in the
+  library.** "Put into exile from your library" triggers see them (CR
+  701.20b): Laelia, the Blade Reforged gets a counter. Surging Aether, Surging
+  Dementia, Surging Flame, Surging Might, Surging Sentinels, Thrumming Stone.
 
 ### Choices and prompts
 
@@ -940,8 +974,8 @@ the feature they also need.
   Backlog: "One-off cost parts, each needing a cost form of its own" in
   [Casting and costs](docs/coverage-backlog.md#casting-and-costs).
 - **`cast free it` from the graveyard gates and does not work.** Thunderblade
-  Charge's trigger casting itself from the graveyard without paying its mana
-  cost; the card is not written.
+  Charge, whose trigger casts it from the graveyard without paying its mana
+  cost, is written `cast free this`.
 - **A creature type chosen for a spell is chosen on resolution rather than on
   cast.** Selective Snare's type should be chosen as the spell is cast; the
   card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
@@ -951,6 +985,13 @@ the feature they also need.
 - **`unless they sacrifice another creature` on an Aura allows the enchanted
   creature.** "Another" is read relative to the Aura: Unnatural Hunger
   gates, but its enchanted creature can be the one sacrificed.
+- **A front face's `cast only if` also blocks casting the Adventure face.**
+  Twice Upon a Time // Unlikely Meeting gates, but with `cast only if you
+  control 2 Doctor` on the front, Unlikely Meeting can't be cast until its
+  caster controls two Doctors. The card is not in.
+- **`flashback {R}{R}, sacrifice X Mountain` sacrifices one Mountain whatever
+  X is.** Firecat Blitz with X 3 makes three tokens for one Mountain. The card
+  is not in.
 
 ### Mana and payment
 
@@ -966,6 +1007,9 @@ the feature they also need.
   but renders "add mana in any combination of colors equal to the total power
   of attacking creatures", not "add X mana ... where X is the total power
   ...". Not confirmed; the card is not written.
+- **A granted `activated {T}: add {C}{C} on costs with x` on lands makes an X
+  spell uncastable.** Nexos gates Match, but with it and a Mountain and a
+  Forest, Blaze isn't offered, even for X 0. The card is not in.
 
 ### Targets
 
@@ -1053,6 +1097,9 @@ the feature they also need.
   enclosing index while the reflexive's sentences compile, so a reflexive
   `target N` equal to it compiles as "the group to the end of the list" of the
   reflexive's own targets. Harmless with one reflexive target; no card known.
+- **`target enchanted creature` accepts a creature with no Aura.** `enchanted`
+  isn't judged there. Write `target creature with aura` (Ramses Overdark, Nyx
+  Herald). The compiler should refuse the first form.
 
 ### Triggered abilities
 
@@ -1109,11 +1156,6 @@ the feature they also need.
   players other than the triggering player.** Write `each other than that
   player` for the latter (Zenith Chronicler does). The corpus's `each other
   player sacrifices` cards mean the opponents, which is right.
-- **"This way" and "the exiled card" read nothing in a reflexive ability that
-  resolves later.** `count where ... revealed this way` is 0 (Invasion of
-  Tarkir // Defiant Thundermaw) and the exiled card's mana value is 0
-  (Cemetery Desecrator). Neither card is in. Any accepted card reading "this
-  way" in a reflexive ability should be checked.
 - **`it` in a delayed "whenever a creature blocks this turn" trigger does not
   bind to the blocking creature.** Battle Cry: `delayed this: whenever
   creature blocks this turn, it gets +0/+1 until end of turn` gates Match, but
@@ -1138,12 +1180,10 @@ the feature they also need.
   beginning of the next end step` gates Match, but the planeswalkers never
   phase out. Forms that do phase out render "Choose up to two ... It phases
   out". Unchecked report; card not written.
-- **`counter that creature` in a filtered `becomes targeted by opponent`
-  trigger has no spell to counter.** The back-reference names nothing, so the
-  counter does nothing (Diffusion Sliver, not in).
 - **`Recipient::TriggerSpellCreatures` keeps creature targets only.** A
   trigger whose recipients are a spell's "artifact or creature" targets drops
-  the artifacts (Vesuvan Duplimancy, not in).
+  the artifacts (Vesuvan Duplimancy is written `that targeted artifact or
+  creature`).
 - **After `you may discard any number cards chosen`, the ability's `that much`
   becomes the number discarded.** Right for Miasma Demon; a trigger with its
   own amount ("whenever you gain life, you may discard any number of cards
@@ -1167,12 +1207,49 @@ the feature they also need.
   Necro-Alchemist gates, but the draw is offered when that player, not the
   ability's controller, is left out of the count (CR 109.5): on an
   opponent's turn the offer is the wrong way round. The card is not in.
+- **`its` in a cast trigger's "that creature enters with" is the source, not
+  the spell.** Runadi, Behemoth Caller: `that spell enters with count where
+  its mana value minus 4 additional +1/+1 counters` prints as Oracle does but
+  reads Runadi's mana value, so no counters are put. The card is not in.
+- **`on it` in a spell-cast trigger is the spell cast.** Adaptive Training
+  Post: `if this has fewer than 3 charge counters, put 1 charge counter on it`
+  prints as Oracle does, but no counter reaches the source. The card is not
+  in.
+- **`that creature` after `whenever creature dealt damage by enchanted this
+  turn dies` is the creature that died.** Vampiric Embrace gates Match, but
+  the enchanted creature gets no counter. The card is not in.
+- **`it deals damage equal power of it to each blocking creature` deals none
+  in a combat damage trigger.** Electryte gates Match. Close to "`it` after
+  `whenever this deals damage to an opponent:` is not the source". The card is
+  not in.
+- **`choose opponent; that player sacrifices 1 creature` makes nobody
+  sacrifice.** The first row of Myrkul's Edict; the card is not in.
+- **`that player` under `whenever you cast your first spell during each
+  opponent's turn` is you.** Blightwing Bandit's `impulse 1 remains look then
+  face down from that player any type it` gates Match but exiles from your own
+  library, not the active opponent's. The card is not in.
+- **`x` in a delayed "when you next cast a spell" trigger isn't the cast
+  spell's X.** Brass Infiniscope: `you gain half down x life` gates Match but
+  gains 0 for a Blaze with X 3. The card is not in.
+- **`choose another target player; this deals damage ... to chosen player` in
+  a cast trigger deals no damage.** The Lord of Pain, with `equal mana value
+  of that spell`, prints as Oracle does and does nothing. The card is not in.
+- **`triggered whenever creature of chosen type dies` never triggers.**
+  Species Specialist, choosing Bear: its controller's Grizzly Bears dies and
+  nothing goes on the stack. It also prints "this creature or another creature
+  of the chosen type". The card is not in.
+- **`creature you control with mana value 4 or greater dies` ignores the mana
+  value.** Caldaia Guardian gates Match but triggers on a Grizzly Bears. The
+  card is not in.
 
 ### Replacement and prevention
 
 - **`dealt damage by enchanted this turn` is read only by replacement
   effects and dies triggers.** Kumano's Blessing and Scythe of the Wretched
   use it there; anywhere else the condition is not judged.
+- **`it` in a replacement of damage to the equipped creature isn't that
+  creature.** Panther Habit: `prevent and { put that much +1/+1 counters on it
+  }` gates Match, but the creature gets no counters. The card is not in.
 
 ### Continuous effects and characteristics
 
@@ -1233,9 +1310,9 @@ the feature they also need.
   Ghostforge: the copy dies and the card stays in exile. Card not in. Backlog:
   "The Hofri Ghostforge link" in [Zones, digs and
   searches](docs/coverage-backlog.md#zones-digs-and-searches).
-- **`becomes a copy of that target 1` copies nothing once the target was
-  returned to hand.** It should use last known information (CR 707.4); Absorb
-  Identity, not in.
+- **`exile 1 creature card from your graveyard chosen; create token copy of
+  it` copies the spell, not the card.** Mordor on the March exiles the card
+  and then makes a token copy of itself. The card is not in.
 
 ### Zones and hidden information
 
@@ -1355,6 +1432,10 @@ the feature they also need.
   half when looking at library cards.
 - **"Reveal X" cards as a quantity gates and does not work.** Nightshade
   Assassin's "reveal X black cards from your hand".
+- **`it gains ...` after `search ... card to battlefield` doesn't reach the
+  card found.** Savage Order gates Match, but the Dinosaur isn't
+  indestructible. Close to "`it gains ...` after `if revealed creature card,
+  put it onto battlefield`". The card is not in.
 
 ### Combat
 
@@ -1428,6 +1509,11 @@ the feature they also need.
   `Recipient::CreatedTokens`; only `AddCounters` is rewritten to
   `ThoseObjects`). `those permanents` (Temporal Firestorm) names the chosen
   ones.
+- **`put ... counters on this` after a `create`, or `on it` after a
+  `manifest`, isn't the new permanent.** After `create 1 "0/0 ..."`, `on this`
+  is the source and the token dies: write `on that token` (Recon Craft Theta).
+  After `manifest`, `on it` is the spell: write `on that card` (Wildcall).
+
 ### Card faces, face-down and merged permanents
 
 - **`as this transforms: <effects>` takes no snapshot.** An effect there that
@@ -1444,6 +1530,9 @@ the feature they also need.
   in). Backlog: "You choosing the greatest-power creature a target opponent
   controls" in [Choices and
   randomness](docs/coverage-backlog.md#choices-and-randomness).
+- **`exile that card if it is instant or sorcery card` judges the face-down
+  creature, not the card.** Cryptic Pursuit: a manifested Lightning Bolt that
+  dies stays in the graveyard. The card is not in.
 
 ### Players and life
 
@@ -1473,6 +1562,12 @@ the feature they also need.
   there, so the effect applies to no one. The form still gates.
 - **`you lose X life` in an ability with a count reads the source's own X.**
   It gates and loses 0 life. Write `lose count where ... this life`.
+- **`toughness of that target 1` after `target player sacrifices 1 creature`
+  is 0.** Target 1 is the player, so no life is gained. Write `toughness of
+  that sacrificed creature` (Consuming Vapors).
+- **`them` after `tap this and all <group>` leaves out `this`.** Rohgahh of
+  Kher Keep: after `then an opponent gains control of them` only the Kobolds
+  change control. The card is not in.
 
 ### Keyword mechanics
 
@@ -1500,7 +1595,7 @@ the feature they also need.
   player's "may".
 - **`spell { choose one { ... } then return ... chosen }` skips the chosen
   mode.** The return's options are computed first and the mode never runs
-  (Blood on the Snow, not in).
+  (Blood on the Snow is written with the return in each mode).
 - **An `otherwise` after an `if ... revealed this way` check isn't the negated
   check.** The `otherwise` branch does not run exactly when the check fails.
 - **A sentence holding the word `chosen` is read as a `... chosen` act.**
@@ -1516,6 +1611,15 @@ the feature they also need.
   condition holds `repeat this process`; with a condition inside a condition
   (`if A, if B, repeat this process`) the outer condition's list would become
   the process. No card known.
+- **`you may discard N cards; if you do` accepts fewer than N.** With one card
+  in hand, `you may discard 2 cards; if you do` takes the one card and carries
+  on. Write `discard 2 cards chosen` (Old One Eye). Ill-Timed Explosion still
+  has the bare form, with `when you do`; it matters only when its own draw
+  comes up short.
+- **`otherwise` after two `if` sentences negates only the second.** Misfortune
+  Teller: `if target 1 was creature, ...; if target 1 was land, ...;
+  otherwise, you gain 3 life` gates Match, but exiling a creature card also
+  gains the 3 life. The card is not in.
 
 ### Wording only
 
@@ -1645,10 +1749,6 @@ wrong. What the runner can't express is here too, not in the backlog.
   pass's own hot spots are `matching`'s inlined `ObjFilter::matches` (about
   190 instructions an object) and `static_masks`. `next_may_not_untap` shows
   at 3.9% only because the turn's first pass lands there.
-- **Every move to or from a graveyard invalidates the characteristics cache.**
-  The move `cbump`s for characteristic-defining abilities with nothing gating
-  it on a graveyard reader being in play. Gating needs a reliable
-  per-definition "a static reads graveyards" fact (a `hand_static`-like walk).
 - **State snapshots are about 9% of a random-deck game, and most meet no
   question.** 478 of 709 snapshots in 20 random games met no question. Most
   are a Pass that resolves ("you may" abilities, `has_mid_choice` spells,
@@ -1685,16 +1785,11 @@ wrong. What the runner can't express is here too, not in the backlog.
   same game in release). Possibly quadratic in modifications; not traced, and
   probably one cause. Batching the passes of one effect's token creations, or
   an incremental pass for a plain token, would fix the first.
-- **Start-up takes 2.6 s and peaks at 1.2 GB (2026-12-23), up from 0.70 s
-  and 434 MB.** The compiler makes some decisions by printing a card's whole
-  ability tree with `{:?}` and searching the text (`compile.rs`: `card`, and
-  about 20 other places), several times for each card; the profile also shows
-  large moves of `ast::Card`. Walking the tree instead would fix the first; a
-  lower peak needs each card compiled as it is parsed, which `compile_order`
-  and the by-name map stand in the way of. Rendering every
-  card's Oracle text for `CardDef::oracle_text` was 14% of start-up
-  instructions (lazy rendering would need the AST kept, and `link_exiles`
-  reads the text); dropping the pool at exit 2.5%.
+- **Start-up takes about 0.9 s with cores free, 1.6 s on one, and peaks at 570
+  MB (2026-12-24).** What remains is each ability stored twice, Oracle text
+  printed for every card, and `ast::Filter` (640 bytes) held inline; going
+  lower needs the engine's card types changed or a cache of the compiled pool
+  on disk. See [the performance log](docs/history/performance-log.md).
 - **`Engine::new` is about 5% of a mono-red mirror game.** Not investigated
   further.
 - **`GameRecord::from_engine` clones every deck card's name for every game.**
@@ -1789,8 +1884,10 @@ wrong. What the runner can't express is here too, not in the backlog.
 - **Scenario runner: permanents of one name can't be told apart.** A bare
   token name takes the first token of that name ("Spirit" is the 0/0);
   `activate` can't tell two permanents of one name apart.
-- **Scenario runner: a mana ability can't be scripted as an action.** The
-  engine offers none at priority; it taps for mana while paying.
+- **Scenario runner: a card file's `mana` line can't be scripted as an
+  action.** The engine doesn't offer it at priority; it taps for the mana
+  while paying. A mana ability written `activated {T}: add ...` is offered,
+  and `activate` takes it.
 - **Scenario runner: `x N` on a spell cast by a trigger isn't passed on.** No
   corpus card pays X for such a cast.
 - **Cost reductions on a prepared spell copy have no scenario.** The path is

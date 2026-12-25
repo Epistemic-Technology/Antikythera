@@ -1,0 +1,97 @@
+# Life totals are exchanged wholly or not at all (CR 701.12a, 701.12c): not if
+# the player with less can't gain life (119.7) or either total can't change.
+
+scenario "Mister Negative: a player who can't gain life stops the exchange" {
+  life A 20
+  life B 17
+  battlefield A: 6 "Plains", "Swamp", "Erebos, God of the Dead"
+  hand A: "Mister Negative"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mister Negative"
+  turn 1 A: trigger "Mister Negative" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert hand A count 0
+}
+
+scenario "Mister Negative: a player who can't gain life may give up a higher total" {
+  life A 17
+  life B 20
+  battlefield A: 6 "Plains", "Swamp", "Erebos, God of the Dead"
+  hand A: "Mister Negative"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mister Negative"
+  turn 1 A: trigger "Mister Negative" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert hand A count 0
+}
+
+scenario "Soul Conduit: a player who can't gain life stops the exchange" {
+  life A 20
+  life B 17
+  battlefield A: 6 "Plains", "Soul Conduit", "Erebos, God of the Dead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+
+scenario "Soul Conduit: a life total that can't change stops the exchange" {
+  life A 20
+  life B 17
+  battlefield A: 6 "Plains", "Soul Conduit"
+  battlefield B: "Platinum Emperion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+
+scenario "Soul Conduit: nothing in the way" {
+  life A 20
+  life B 17
+  battlefield A: 6 "Plains", "Soul Conduit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+}
+
+scenario "Tree of Perdition: an opponent who can't gain life keeps 5, and the Tree its toughness" {
+  # CR 701.12g.
+  life B 5
+  battlefield A: "Tree of Perdition", "Erebos, God of the Dead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Perdition" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 5
+  assert pt "Tree of Perdition" 0 13
+}
+
+scenario "Tree of Perdition: an opponent who can't gain life still loses down to 13" {
+  battlefield A: "Tree of Perdition", "Erebos, God of the Dead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Perdition" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert pt "Tree of Perdition" 0 20
+}
+
+scenario "Reverse the Sands: a player who can't gain life can't be given the higher total" {
+  # CR 119.7: keeping the totals is all that is left.
+  life A 20
+  life B 5
+  battlefield A: 8 "Plains", "Erebos, God of the Dead"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 5
+}

@@ -6113,9 +6113,8 @@ impl Compiler<'_> {
                 CoreRecipient::TriggeringPlayer
             }
             Recipient::AttackingPlayer => CoreRecipient::AttackingPlayer,
-            Recipient::DefendingPlayer | Recipient::DefendingPlayerWord => {
-                CoreRecipient::DefendingPlayer
-            }
+            Recipient::DefendingPlayer => CoreRecipient::DefendingPlayer,
+            Recipient::DefendingPlayerWord => CoreRecipient::DefendingPlayerOnly,
             Recipient::ControllerOf(i)
             | Recipient::ThatControllerOf(i)
             | Recipient::TargetController(i)

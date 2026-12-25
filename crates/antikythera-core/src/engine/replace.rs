@@ -204,7 +204,7 @@ pub(crate) enum Proposed {
         player: PlayerId,
         amount: u32,
     },
-    /// A player would lose life (not by paying it). `floor`: the loss
+    /// A player would lose life, by paying it too (CR 119.4). `floor`: the loss
     /// comes from damage, so "damage that would reduce your life total to
     /// less than 1 reduces it to 1 instead" (Worship) caps it as it is
     /// applied, after the replacements that change the loss (CR 616.1:
@@ -2079,8 +2079,11 @@ impl GameState {
                 locked != Some(Target::Object(src))
                     && self.source_matches(f, src, source, controller)
             }
-            // CR 609.7a: the source chosen as the effect was created.
-            Affects::Chosen(_) => lock.chosen == Some(src),
+            // CR 609.7a: the source chosen as the effect was created; CR
+            // 609.7b: only while it still has the properties asked for.
+            Affects::Chosen(f) => {
+                lock.chosen == Some(src) && self.source_matches(f, src, source, controller)
+            }
             Affects::Except(f) => !self.source_matches(f, src, source, controller),
         }
     }
@@ -4093,7 +4096,13 @@ impl GameState {
                     .filter(|p| *p != controller)
                     .collect();
                 let def = self.objects[obj].def;
+                // The opponent can't pay tribute for a creature that can't
+                // have counters put on it (Solemnity's ruling).
+                let denied = self.counter_deniers > 0
+                    && crate::layers::compute_entering(self, obj, controller)
+                        .has(Keyword::CantHaveCounters);
                 let chosen = match opponents.as_slice() {
+                    _ if denied => None,
                     [] => None,
                     [one] => Some(*one),
                     many => {
@@ -4338,6 +4347,16 @@ impl GameState {
     /// nor does compleated's among them (it takes from the counters the
     /// planeswalker's own rules give).
     fn commute(candidates: &[Candidate]) -> bool {
+        // Two doublings of a loss of life (two Bloodletters of Aclazotz):
+        // nothing to ask, also while a cost is being paid.
+        if candidates.iter().all(|c| {
+            c.ability.then.is_empty()
+                && !c.ability.may
+                && matches!(c.ability.replaces, Replaces::LoseLife { .. })
+                && c.ability.replacement == Replacement::Double
+        }) {
+            return true;
+        }
         candidates
             .iter()
             .filter(|c| c.key != Key::Compleated)

@@ -1412,6 +1412,15 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // CR 609.7a: a permanent spell chosen as a source of damage is still
+        // the chosen source as the permanent it becomes.
+        if old.zone == Zone::Stack && to == Zone::Battlefield {
+            for r in &mut self.replacements {
+                if r.chosen == Some(id) {
+                    r.chosen = Some(new);
+                }
+            }
+        }
         // CR 702.51c: the permanent remembers what convoked its spell.
         if !self.convoked.is_empty()
             && old.zone == Zone::Stack
@@ -3252,9 +3261,8 @@ impl GameState {
         self.propose(Proposed::GainLife { player: p, amount });
     }
 
-    /// CR 119.3: a player loses life (damage included), subject to
-    /// replacement effects. Life paid as a cost goes to `change_life`
-    /// directly.
+    /// CR 119.3: a player loses life (damage and life paid included),
+    /// subject to replacement effects.
     pub(super) fn lose_life(&mut self, p: PlayerId, amount: u32) {
         // "Your life total can't change." (CR 119.8).
         if amount == 0 || self.life_cant_change(p) {
@@ -3445,7 +3453,9 @@ impl GameState {
     /// pay life while your library has at least that many cards in it,
     /// exile that many cards from the top of your library instead."
     /// (Ashiok, Wicked Manipulator): not optional, never split (its
-    /// rulings).
+    /// rulings). Life paid is life lost (CR 119.4), so what replaces a loss
+    /// of life applies to it (Bloodletter of Aclazotz); the amount paid
+    /// stays `life`.
     pub(super) fn pay_life(&mut self, p: PlayerId, life: i32) {
         if life <= 0 || self.life_cant_change(p) {
             return;
@@ -3465,7 +3475,7 @@ impl GameState {
         // Each payment is its own loss of life.
         self.batch_from = self.next_timestamp;
         self.batch_kind = 0;
-        self.change_life(p, -life);
+        self.lose_life(p, life.unsigned_abs());
         // "Whenever you pay life" (Font of Agonies).
         self.emit(Event::Acted {
             player: p,
