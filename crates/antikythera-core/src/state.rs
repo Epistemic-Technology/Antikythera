@@ -6118,7 +6118,7 @@ impl GameState {
                             // asks as it enters, before `renamed` is set.
                             || d.flags().has_renames()
                             || (self.legendary_count >= 1 && d.is_legendary())
-                            || (replacers >= 1 && d.modifies_entering())
+                            || (replacers >= 1 && (d.modifies_entering() || d.compleated))
                             // "Other Spiders you control have riot."
                             // (Spider-Punk): another permanent's "you may"
                             // as this one enters.

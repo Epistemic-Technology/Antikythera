@@ -566,6 +566,7 @@ impl GameState {
         enter: Enter,
         life_symbols: u8,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
+        let compleated_less = 2 * u32::from(life_symbols);
         let mut counters = SmallVec::new();
         // "exile it with a void counter on it" (Dauthi Voidwalker): the
         // counters an exile event gives (CR 122.1).
@@ -600,8 +601,15 @@ impl GameState {
         if d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0 {
             // CR 702.150a: compleated, "that many loyalty counters minus
             // two for each of those mana symbols".
-            let less = if d.compleated {
-                2 * u32::from(life_symbols)
+            // Taken off here unless it was ordered among other replacement
+            // effects (`OwnScale::Compleated`).
+            let ordered = enter
+                .own_scales
+                .iter()
+                .flatten()
+                .any(|s| s.scale == super::replace::OwnScale::Compleated);
+            let less = if d.compleated && !ordered {
+                compleated_less
             } else {
                 0
             };
@@ -640,6 +648,11 @@ impl GameState {
                     super::replace::OwnScale::PlusOne if in_event => {}
                     super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
                     super::replace::OwnScale::Halve => *n >>= s.times.min(31),
+                    super::replace::OwnScale::Compleated => {
+                        if *kind == CounterKind::Loyalty {
+                            *n = n.saturating_sub(compleated_less);
+                        }
+                    }
                 }
             }
             if of_kind {
