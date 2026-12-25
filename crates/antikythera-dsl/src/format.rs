@@ -11168,7 +11168,7 @@ fn states(f: &Filter) -> States {
 /// one filter ("untapped artifact or creature").
 fn leads(base: &Filter, alt: &Filter) -> bool {
     !alt.subtypes.is_empty()
-        && !(base.subtypes.is_empty() && base.types.is_empty() && base.any_types.is_empty())
+        && (!base.subtypes.is_empty() || !base.types.is_empty() || !base.any_types.is_empty())
 }
 
 /// "basic Forest or Plains card": both are basic. (A "basic land card or

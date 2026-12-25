@@ -17029,6 +17029,7 @@ impl GameState {
 
     /// Apply a resolving object's effects in order. For a "both" mode
     /// (CR 700.2), the second mode's effects see their own targets.
+    #[allow(clippy::too_many_lines)] // what spans several instructions
     pub(super) fn apply_effects(
         &mut self,
         ctx: &mut EffectCtx,

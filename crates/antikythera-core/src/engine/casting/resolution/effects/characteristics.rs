@@ -13,7 +13,7 @@ use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{
-    Affected, Chosen, ContinuousEffect, Duration, GameState, SpellColor, Target, Zone,
+    Affected, Chosen, ContinuousEffect, Duration, GameState, ObjKind, SpellColor, Target, Zone,
 };
 use smallvec::SmallVec;
 
@@ -702,9 +702,17 @@ impl GameState {
     /// resolving object's next instructions say (`begin_enters_as`): the
     /// effects apply to it from here on and follow it
     /// (`ThisWayLog::entering_as`).
-    #[cold]
-    #[inline(never)]
     pub(in crate::engine) fn give_enters_as(&mut self, id: ObjId) {
+        if self
+            .this_way
+            .as_ref()
+            .is_none_or(|log| log.enters_as.is_none())
+            || self.objects.get(id).is_none_or(|o| {
+                o.kind != ObjKind::Card || matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            })
+        {
+            return;
+        }
         let Some(e) = self.this_way.as_mut().and_then(|log| {
             log.entering_as.push(id);
             let e = log.enters_as.as_mut()?;

@@ -464,16 +464,7 @@ impl GameState {
         {
             return id;
         }
-        if self
-            .this_way
-            .as_ref()
-            .is_some_and(|log| log.enters_as.is_some())
-            && self.objects.get(id).is_some_and(|o| {
-                o.kind == ObjKind::Card && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
-            })
-        {
-            self.give_enters_as(id);
-        }
+        self.give_enters_as(id);
         // The copy comes first: a card entering as a copy of an Aura
         // (Estrid's Invocation, returned from exile) is one here.
         let before = self
