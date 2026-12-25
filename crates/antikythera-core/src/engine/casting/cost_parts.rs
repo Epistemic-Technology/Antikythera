@@ -154,7 +154,13 @@ impl GameState {
             C::ExileOwnSpell => {
                 let cands = self.own_instants_and_sorceries(p);
                 for c in self.choose_cost_picks(p, cands, 1, None, false) {
-                    self.move_object(c, Zone::Exile, true);
+                    // CR 707.10a: a copy of a spell ceases to exist off the
+                    // stack.
+                    if self.objects[c].cast.copy() {
+                        self.remove_from_game(c);
+                    } else {
+                        self.move_object(c, Zone::Exile, true);
+                    }
                 }
             }
             // The greatest mana values first, as few as will do; then any
