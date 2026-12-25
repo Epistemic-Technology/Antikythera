@@ -4823,6 +4823,23 @@ impl GameState {
             })
     }
 
+    /// `abilities_lost`, for an ability kept off
+    /// `Characteristics::abilities` (disguise): a permanent whose other
+    /// abilities are all keywords has lost them when those are gone.
+    pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let d = self.pool.get(o.def);
+        if !d.ability_ids.is_empty() {
+            return self.abilities_lost(id);
+        }
+        !d.keywords.is_empty()
+            && self
+                .characteristics(id)
+                .is_some_and(|c| !c.keywords.intersects(d.keywords))
+    }
+
     /// The abilities printed on permanent (or emblem) `id`, none once it
     /// has lost them (`abilities_lost`): what a scan for one kind of static
     /// ability reads.

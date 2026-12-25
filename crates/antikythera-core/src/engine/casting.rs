@@ -8971,10 +8971,14 @@ impl GameState {
                             let o = &self.objects[*id];
                             !chosen.contains(id)
                                 && !self.pool.is_face_down(o.def)
+                                // A copy has the disguise it copied (CR
+                                // 707.2); one that lost its abilities has
+                                // none (CR 613.1f).
                                 && matches!(
-                                    self.pool.get(o.card).morph.as_deref(),
+                                    self.pool.get(o.def).morph.as_deref(),
                                     Some((_, crate::card::MorphKind::Disguise))
                                 )
+                                && !self.printed_abilities_lost(*id)
                         })
                         .map(|id| Choice::Target(Target::Object(id)))
                         .collect();
@@ -12082,6 +12086,11 @@ impl GameState {
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         // Grafdigger's Cage: it stays where it is, as itself.
         if self.enter_banned(obj) {
+            return false;
+        }
+        // A Clone cloaked or manifested is a 2/2 with no such ability (CR
+        // 708.2a, 708.3).
+        if self.pool.is_face_down(self.objects[obj].def) {
             return false;
         }
         // The face it enters as: a back face cast transformed (Lazotep
