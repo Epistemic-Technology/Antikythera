@@ -257,7 +257,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        let c = self.base_characteristics(&self.objects[*id]);
+                        let c = self.zone_characteristics(*id, &self.objects[*id]);
                         !chosen.iter().any(|(x, _)| x == id)
                             && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                             && self.status_ok(filter, *id)
@@ -1303,7 +1303,7 @@ impl GameState {
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
                         o.zone == Zone::Exile && {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
                         }
                     })
@@ -1345,7 +1345,7 @@ impl GameState {
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {
                         o.zone == Zone::Exile && {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
                         }
                     })
