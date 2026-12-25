@@ -592,14 +592,16 @@ impl GameState {
         count: Num,
         who: Recipient,
         looker: Recipient,
+        reorder: bool,
     ) {
-        // Looking at the top cards keeps their order; the controller
-        // knows them where they are.
+        // The player who looks knows the cards where they end up.
         let n = self.eval_num(count, ctx) as usize;
         let mut bits = 0u8;
+        let mut orders = None;
         for t in self.recipients(ctx, looker) {
             if let Target::Player(p) = t {
                 bits |= 1 << p.index().min(7);
+                orders = orders.or(Some(p));
             }
         }
         for t in self.recipients(ctx, who) {
@@ -614,8 +616,14 @@ impl GameState {
                 .take(n)
                 .copied()
                 .collect();
-            for id in top {
-                self.objects[id].revealed |= bits;
+            for id in &top {
+                self.objects[*id].revealed |= bits;
+            }
+            // "..., then put them back in any order": as the player who
+            // looked chooses (CR 608.2d).
+            if reorder && let Some(looker) = orders {
+                self.scry_order_top(looker, p, &top, &[]);
+                self.bump();
             }
         }
     }

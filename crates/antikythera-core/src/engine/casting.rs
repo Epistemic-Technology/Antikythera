@@ -14821,8 +14821,13 @@ impl GameState {
             // 903.4f: the game has no commanders, so no mana.
             // `Effect::RollAgain` is read by the `Effect::RollDie` above.
             Effect::Modes(_) | Effect::AddManaCommander { .. } | Effect::RollAgain => {}
-            Effect::LookAtTop { count, who, looker } => {
-                self.look_at_top_effect(ctx, *count, *who, *looker);
+            Effect::LookAtTop {
+                count,
+                who,
+                looker,
+                reorder,
+            } => {
+                self.look_at_top_effect(ctx, *count, *who, *looker, *reorder);
             }
             Effect::TopToBottom { count, reveal } => {
                 self.top_to_bottom_effect(ctx, *count, *reveal);

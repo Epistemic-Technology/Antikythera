@@ -10697,10 +10697,16 @@ impl Compiler<'_> {
                 count: *count,
                 reveal: *reveal,
             }),
-            Effect::LookAtTop { count, of, by, .. } => out.push(CoreEffect::LookAtTop {
+            Effect::LookAtTop {
+                count,
+                of,
+                by,
+                only,
+            } => out.push(CoreEffect::LookAtTop {
                 count: *count,
                 who: r(of.unwrap_or(Recipient::You)),
                 looker: r(by.unwrap_or(Recipient::You)),
+                reorder: !*only,
             }),
             Effect::RevealTop { who, look, .. } => out.push(CoreEffect::RevealTop {
                 who: r(who.unwrap_or(Recipient::You)),

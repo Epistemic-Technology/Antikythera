@@ -5964,7 +5964,8 @@ player`: "... of target player's library, then put them back in any
 order"; `look at top 3 of target player only` ends at "Look at the top
 three cards of target player's library."; `that player looks at top 3 of
 you`: "That player looks at the top three cards of your library, then puts
-them back in any order": the looker knows the cards where they are),
+them back in any order": the looker chooses the order, except with `only`,
+and knows the cards where they are),
 `split top 3 into hand, top, bottom` ("Look at the top three cards of your
 library. Put one of those cards into your hand, one on top of your
 library, and one on the bottom of your library."; `into hand, graveyard,

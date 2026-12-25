@@ -9378,7 +9378,8 @@ pub enum Effect {
         dig_graveyard: bool,
     },
     /// "Look at the top three cards of your library, then put them back in
-    /// any order" (the engine keeps the order). `who` owns the library
+    /// any order" (`reorder`: the looker chooses the order; without it the
+    /// cards are only looked at). `who` owns the library
     /// ("target player's library") and `looker` looks ("That player looks
     /// at the top three cards of your library"): the looker knows those
     /// cards where they are (`GameObject::revealed`).
@@ -9386,6 +9387,8 @@ pub enum Effect {
         count: Num,
         who: Recipient,
         looker: Recipient,
+        #[serde(default)]
+        reorder: bool,
     },
     /// "You may put those cards on the bottom of your library in any
     /// order." (Petals of Insight, after a look at the top three), and with
