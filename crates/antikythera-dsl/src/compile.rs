@@ -4708,7 +4708,8 @@ impl Compiler<'_> {
             StaticCond::WasntCastFromHand => StaticCondition::Not(Box::new(
                 StaticCondition::CastFrom(antikythera_core::state::Zone::Hand),
             )),
-            StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
+            StaticCond::WasCast => StaticCondition::WasCast,
+            StaticCond::WasCastPassive => StaticCondition::ItWasCast,
             StaticCond::FirstSpellThisGame => StaticCondition::FirstSpellThisGame,
             StaticCond::RevealedManaValuesAtLeast(n) => StaticCondition::CountAtLeast(
                 Box::new(antikythera_core::card::CountExpr::DifferentManaValuesInHand),
@@ -5798,7 +5799,6 @@ impl Compiler<'_> {
         }
     }
 
-    /// `s` ("another target creature") as other than an earlier target
     /// `s` ("another target creature card from your graveyard") as other
     /// than the triggering object's card rather than the source; any other
     /// spec as it is.
@@ -5837,6 +5837,7 @@ impl Compiler<'_> {
         }
     }
 
+    /// `s` ("another target creature") as other than an earlier target
     /// rather than the source; any other spec as it is.
     fn other_than_first(&mut self, s: TargetSpec) -> TargetSpec {
         use antikythera_core::card::{ObjFilter, Relation};
@@ -8040,15 +8041,15 @@ impl Compiler<'_> {
                 times,
                 new_targets,
                 except,
-                ..
                 gains,
+                ..
             } => out.push(CoreEffect::CopySpells {
                 what: r(*what),
                 times: *times,
                 new_targets: *new_targets,
                 except: *except,
-            }),
                 gains: *gains,
+            }),
             Effect::BecomeCopy {
                 of,
                 except,
@@ -12860,10 +12861,10 @@ impl Compiler<'_> {
             Trigger::CreaturesDealCombatDamage(f) => {
                 TriggerSpec::CreaturesDealCombatDamage(self.filter(f))
             }
-            Trigger::NoncombatDamageEqualToughness => TriggerSpec::NoncombatDamageEqualToughness,
             Trigger::OpponentDealtCombatDamageBy(f) => {
                 TriggerSpec::OpponentDealtCombatDamageBy(self.filter(f))
             }
+            Trigger::NoncombatDamageEqualToughness => TriggerSpec::NoncombatDamageEqualToughness,
             Trigger::SingleTargetSpellDamage => TriggerSpec::SingleTargetSpellDamage,
             Trigger::OpponentsCreaturesExcessNoncombat => {
                 TriggerSpec::OpponentsCreaturesExcessNoncombat

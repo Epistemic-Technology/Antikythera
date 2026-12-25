@@ -1770,7 +1770,8 @@ both until end of turn.
 `triggered when this enters if he was cast: ...` prints "When Anti-Venom
 enters, if he was cast, ..." (`it was cast`, `she was cast`, `they were
 cast` are the same condition, printed by the card's pronoun): the
-condition of `you cast it`.
+condition of `you cast it`, whoever cast it (`whenever creature enters if it
+was cast`, Mirror of Life Trapping: an opponent's too).
 `this spell can't be countered`: "This spell can't be countered." (CR
 101.2: a spell or ability that would counter it, ward included, does
 nothing to it). `this spell can't be copied`: "This spell can't be

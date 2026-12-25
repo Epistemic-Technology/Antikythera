@@ -9538,6 +9538,7 @@ impl GameState {
             && matches!(
                 cond,
                 crate::card::StaticCondition::WasCast
+                    | crate::card::StaticCondition::ItWasCast
                     | crate::card::StaticCondition::CastFrom(_)
                     | crate::card::StaticCondition::CameFrom { .. }
                     | crate::card::StaticCondition::NoManaSpent
@@ -10589,7 +10590,7 @@ impl GameState {
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
             C::FirstSpellThisGame => self.player(you).first_spell == Some(source),
-            C::WasCast => self
+            C::WasCast | C::ItWasCast => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))

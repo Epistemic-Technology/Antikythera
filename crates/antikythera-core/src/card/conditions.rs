@@ -759,6 +759,9 @@ pub enum StaticCondition {
     /// you control enters, if you cast it", `GameState::condition_for`);
     /// so for `CastFrom`.
     WasCast,
+    /// "if it was cast" (Mirror of Life Trapping): `WasCast`, whoever cast
+    /// the triggering object.
+    ItWasCast,
     /// "If this spell is the first spell you've cast this game" (First
     /// Contact): the source is the first spell its controller cast this
     /// game (`PlayerState::first_spell`; a copy wasn't cast).
