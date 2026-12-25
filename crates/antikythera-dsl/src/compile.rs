@@ -2932,6 +2932,11 @@ impl Compiler<'_> {
                 let second = soulbond_trigger(true);
                 b = b.ability(self.ability(&second)?);
             }
+            // CR 702.63a: vanishing's second trigger, "When the last time
+            // counter is removed from this permanent, sacrifice it."
+            if let Ability::Mechanic(Mechanic::Vanishing(_)) = a {
+                b = b.ability(self.ability(&vanishing_sacrifice())?);
+            }
             // Modular—Sunburst (CR 702.43b): modular's dies trigger beside
             // the sunburst counters.
             if let Ability::Mechanic(Mechanic::ModularSunburst) = a {
@@ -11975,6 +11980,16 @@ impl Compiler<'_> {
                     to: r(*to),
                     rule,
                 });
+                // Vanishing is two abilities (CR 702.63a).
+                if let Ability::Mechanic(Mechanic::Vanishing(_)) = &**ability {
+                    let def = self.granted_ability(&vanishing_sacrifice())?;
+                    let id = self.pool.register_ability(def);
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                        rule: false,
+                    });
+                }
             }
             // The loss first, then each grant: later timestamps in layer 6
             // (CR 613.7), so the granted abilities stay.
@@ -12003,7 +12018,12 @@ impl Compiler<'_> {
                     effects.clear();
                 }
                 let mut grants = Vec::new();
-                for a in abilities {
+                // Vanishing is two abilities (CR 702.63a; Maelstrom Djinn).
+                let second = abilities
+                    .iter()
+                    .any(|a| matches!(a, Ability::Mechanic(Mechanic::Vanishing(_))))
+                    .then(vanishing_sacrifice);
+                for a in abilities.iter().chain(&second) {
                     let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
@@ -16438,6 +16458,24 @@ fn soulbond_trigger(triggering: bool) -> Ability {
     }
 }
 
+/// Vanishing's "When the last time counter is removed from this permanent,
+/// sacrifice it." (CR 702.63a), however it is removed.
+fn vanishing_sacrifice() -> Ability {
+    Ability::Triggered {
+        limit: antikythera_core::card::TurnLimit::None,
+        from_graveyard: false,
+        from_exile: false,
+        trigger: Trigger::LastCounterRemoved {
+            kind: antikythera_core::card::CounterKind::Time,
+        },
+        condition: None,
+        targets: Vec::new(),
+        effects: vec![Sentence::new(vec![Effect::Sacrifice {
+            what: Recipient::Source,
+        }])],
+    }
+}
+
 /// Unleash's "This permanent can't block as long as it has a +1/+1 counter
 /// on it." (CR 702.98a).
 /// An equip ability for this cost (CR 702.6a): attach to the target as a
@@ -16879,9 +16917,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.63a: "At the beginning of your upkeep, if this permanent
         // has a time counter on it, remove a time counter from it" and
         // "When the last time counter is removed from this permanent,
-        // sacrifice it." The sacrifice is part of the upkeep trigger here
-        // rather than a trigger of its own: it happens as the last counter
-        // is removed this way (not when another effect removes it).
+        // sacrifice it." (`vanishing_sacrifice`, added beside this one).
         Mechanic::Vanishing(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -16896,24 +16932,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 at_least: true,
             })),
             targets: Vec::new(),
-            effects: vec![
-                Sentence::new(vec![E::Counters(CounterEffect::RemoveCounters {
-                    kind: antikythera_core::card::CounterKind::Time,
-                    count: Num::N(1),
-                    to: Recipient::Source,
-                })]),
-                Sentence::new(vec![E::IfCondition(
-                    StaticCond::SourceCounters {
-                        kind: antikythera_core::card::CounterKind::Time,
-                        n: 0,
-                        at_least: false,
-                    },
-                    one(E::Sacrifice {
-                        what: Recipient::Source,
-                    }),
-                    crate::ast::IfWording::Lead,
-                )]),
-            ],
+            effects: one(E::Counters(CounterEffect::RemoveCounters {
+                kind: antikythera_core::card::CounterKind::Time,
+                count: Num::N(1),
+                to: Recipient::Source,
+            })),
         },
         Mechanic::Soulbond => soulbond_trigger(false),
         // CR 702.32a: "At the beginning of your upkeep, remove a fade
