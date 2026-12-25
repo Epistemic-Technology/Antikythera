@@ -112,11 +112,11 @@ They were left because changing which static abilities are refreshed is a change
 |---|---|---|---|
 | `ActivatedAbility::is_mana_ability` | `card.rs` | CR 605.1a: no target, not loyalty, `adds_mana` | From `Effect::facts` |
 | `plain_tap_mana`, `plain_tap_restricted` | `card.rs` | "{T}: Add {C}" written as an activated ability, which payment taps like a land | Not plain: handled as any activated mana ability |
-| `effect_kinds` | `engine/ability_mana.rs` | The kinds of mana an effect could add (CR 106.7), for "any type a land could produce" | None. It knows `AddMana`, `AddManaOneOf`, `AddManaTimes`, `AddManaCombination`, `AddManaTwoColors` and three holders; the other ten ways to add mana count as producing nothing |
+| `effect_kinds` | `engine/ability_mana.rs` | The kinds of mana an effect could add (CR 106.7), for "any type a land could produce" | None for an effect that adds no mana. It names each of the fifteen effects that add mana and the four holders `Effect::adds_mana` looks inside; a debug build stops at a mana effect it doesn't name. "Any type a land could produce" itself is followed from land to land (`lands_could_produce_chained`) |
 | `mana_made_into` | `engine/ability_mana.rs` | The mana one activation would add now, for payment | `None`: payment won't activate the ability itself. Safe |
 | `rest_ok` | `engine/ability_mana.rs` | Whether payment may apply what a mana ability does besides its mana | No. Safe |
 
-These need the game state, or are private to payment, so they stay with it. `effect_kinds` is the one with an unsafe default.
+These need the game state, or are private to payment, so they stay with it.
 
 ### Others
 
