@@ -4011,11 +4011,11 @@ impl Compiler<'_> {
     }
 
     /// "Choose up to five {P} worth of modes. You may choose the same mode
-    /// more than once." (CR 700.2d, 700.2i): every nonempty combination of
-    /// the modes, repeats allowed, whose pawprints total at most `limit`,
-    /// each mode's instances in printed order. The combinations are listed
-    /// in dictionary order of their modes' numbers (1, 1+1, 1+1+1, ...,
-    /// 1+2, ..., 2, ...).
+    /// more than once." (CR 700.2d, 700.2i): every combination of the
+    /// modes, repeats allowed, whose pawprints total at most `limit`, each
+    /// mode's instances in printed order. The combinations are listed in
+    /// dictionary order of their modes' numbers (1, 1+1, 1+1+1, ..., 1+2,
+    /// ..., 2, ...), then no modes at all (the Seasons' ruling).
     fn pawprint_modes(
         &mut self,
         limit: u8,
@@ -4043,6 +4043,7 @@ impl Compiler<'_> {
         let weights: Vec<u8> = modes.iter().map(|(w, _)| *w).collect();
         let mut sets = Vec::new();
         combos(&weights, 0, limit, &mut Vec::new(), &mut sets);
+        sets.push(Vec::new());
         let mut out = Vec::new();
         for set in sets {
             let mut m = CoreMode {
@@ -4078,6 +4079,9 @@ impl Compiler<'_> {
                 .map(|i| singles[*i].text.as_str())
                 .collect::<Vec<_>>()
                 .join(" + ");
+            if set.is_empty() {
+                m.text = "no mode".to_string();
+            }
             out.push(m);
         }
         Ok(out)
