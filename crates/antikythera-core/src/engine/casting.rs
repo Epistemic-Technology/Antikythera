@@ -16135,15 +16135,10 @@ impl GameState {
     ) {
         // "deals 2 damage to any target and 1 damage to another target"
         // (Arc Trail): damage instructions in a row are dealt at once, one
-        // life gain for a lifelink source (CR 120.3f).
-        let deals = |e: &Effect| {
-            matches!(
-                e,
-                Effect::DealDamage { .. }
-                    | Effect::DealDamageDivided { .. }
-                    | Effect::DealDamageEvenly { .. }
-            )
-        };
+        // life gain for a lifelink source (CR 120.3f). Those of different
+        // modes (or fused halves) are followed one after the other (CR
+        // 700.2, 608.2c: Fiery Confluence).
+        let next_mode = |i: usize| splits.iter().any(|(e, _)| *e == i);
         let mut run: Option<bool> = None;
         // "Return target creature card ... to the battlefield. That creature
         // is a black Zombie in addition to its other colors and types": the
@@ -16172,12 +16167,17 @@ impl GameState {
                 }
                 self.held_keep = true;
             }
-            if !deals(effect) {
-                if let Some(began) = run.take() {
-                    self.end_simultaneous_damage(began);
-                    self.damage_run = false;
-                }
-            } else if run.is_none() && effects.get(i + 1).is_some_and(deals) {
+            if (!deals_damage(effect) || next_mode(i))
+                && let Some(began) = run.take()
+            {
+                self.end_simultaneous_damage(began);
+                self.damage_run = false;
+            }
+            if deals_damage(effect)
+                && run.is_none()
+                && !next_mode(i + 1)
+                && effects.get(i + 1).is_some_and(deals_damage)
+            {
                 run = Some(self.begin_simultaneous_damage());
                 self.damage_from = self.next_timestamp;
                 self.damage_run = true;
@@ -16425,4 +16425,15 @@ fn dig_fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
     if let Some(alt) = g.or.as_deref_mut() {
         dig_fill_mv_x(alt, x);
     }
+}
+
+/// Whether `e` is a plain damage instruction: those in a row are dealt at
+/// once (`GameState::apply_effects`).
+fn deals_damage(e: &Effect) -> bool {
+    matches!(
+        e,
+        Effect::DealDamage { .. }
+            | Effect::DealDamageDivided { .. }
+            | Effect::DealDamageEvenly { .. }
+    )
 }
