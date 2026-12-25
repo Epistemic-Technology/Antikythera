@@ -1,0 +1,68 @@
+# CR 608.2g: "A spell you cast this way can be the target of a later spell you
+# cast this way." (Etali, Primal Storm's ruling)
+
+scenario "Etali: a spell cast this way can be the target of a later one" {
+  # Ruling: "if you exile Twincast and Lightning Strike, you can cast Lightning Strike and then cast Twincast targeting it"
+  battlefield A: "Etali, Primal Storm"
+  library A: "Twincast", "Plains"
+  library B: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etali, Primal Storm"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Lightning Bolt" targeting player B
+  turn 1 declare_attackers A: cast "Twincast" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 8
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Twincast"
+}
+
+scenario "Etali: Twincast with no spell to copy stays exiled" {
+  battlefield A: "Etali, Primal Storm"
+  library A: "Twincast", "Plains"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etali, Primal Storm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Twincast"
+}
+
+scenario "Etali: Twincast can't target a creature spell cast before it" {
+  battlefield A: "Etali, Primal Storm"
+  library A: "Twincast", "Plains"
+  library B: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etali, Primal Storm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Twincast"
+}
+
+scenario "Villainous Wealth: a spell cast this way can be the target of a later one" {
+  battlefield A: 2 "Island", 2 "Swamp", 2 "Forest"
+  hand A: "Villainous Wealth"
+  library B: "Twincast", "Lightning Bolt", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Villainous Wealth" x 3 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# "cast up to two instant and/or sorcery spells"
+scenario "Invoke Calamity: the second spell copies the first" {
+  battlefield A: 5 "Mountain"
+  hand A: "Invoke Calamity"
+  graveyard A: "Twincast", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invoke Calamity"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Twincast"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Twincast"
+}

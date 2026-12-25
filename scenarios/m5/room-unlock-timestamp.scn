@@ -1,0 +1,48 @@
+# "Porcelain Gallery's ability overrides all previous effects that set the base
+# power and toughness of creatures you control to specific values. Any power- or
+# toughness-setting effects that start to apply to a creature you control after
+# Porcelain Gallery is unlocked will overwrite this effect on that creature."
+# (its ruling): an unlocked half's static abilities apply as of the unlocking.
+
+scenario "Porcelain Gallery: unlocked after Turn to Frog, it makes the Frog N/N" {
+  battlefield A: "Dollmaker's Shop", "Craw Wurm", "Hill Giant", "Grizzly Bears", 6 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 upkeep B: cast "Turn to Frog" targeting "Craw Wurm"
+  turn 1 A: unlock "Porcelain Gallery"
+  run_to turn 1 postcombat_main
+  assert pt "Craw Wurm" 3 3
+  assert is "Craw Wurm" Frog
+}
+
+scenario "Porcelain Gallery: Turn to Frog after it is unlocked wins" {
+  battlefield A: "Dollmaker's Shop", "Craw Wurm", "Hill Giant", "Grizzly Bears", 6 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Porcelain Gallery"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert pt "Craw Wurm" 1 1
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Lecture Hall: unlocked after Turn to Frog, it gives hexproof" {
+  battlefield A: "Restricted Office", "Craw Wurm", 9 "Island"
+  hand A: "Turn to Frog"
+  start turn 1 A upkeep
+  turn 1 upkeep A: cast "Turn to Frog" targeting "Craw Wurm"
+  turn 1 A: unlock "Lecture Hall"
+  run_to turn 1 postcombat_main
+  assert has "Craw Wurm" hexproof
+}
+
+scenario "Lecture Hall: unlocking the other half doesn't renew it" {
+  battlefield A: "Lecture Hall", "Craw Wurm", 2 "Island", 4 "Plains"
+  hand A: "Turn to Frog"
+  start turn 1 A upkeep
+  turn 1 upkeep A: cast "Turn to Frog" targeting "Craw Wurm"
+  turn 1 A: unlock "Restricted Office"
+  run_to turn 1 postcombat_main
+  assert has not "Craw Wurm" hexproof
+}

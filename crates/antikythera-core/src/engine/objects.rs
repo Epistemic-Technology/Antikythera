@@ -4780,7 +4780,27 @@ impl GameState {
         if unlocked[usize::from(door)] {
             return;
         }
+        // "Porcelain Gallery's ability overrides all previous effects that
+        // set the base power and toughness ... effects that start to apply
+        // ... after Porcelain Gallery is unlocked will overwrite this" (its
+        // ruling): an unlocked half's static abilities apply as of now. The
+        // permanent has one such timestamp, so a half already unlocked with
+        // static abilities of its own keeps it.
+        let statics = |half: crate::card::CardRef| {
+            self.pool
+                .get(half)
+                .abilities
+                .iter()
+                .any(|a| matches!(a, crate::card::AbilityDef::Static(_)))
+        };
+        let other = 1 - door;
+        let restamp = statics(doors.half(door))
+            && !(unlocked[usize::from(other)] && statics(doors.half(other)));
         unlocked[usize::from(door)] = true;
+        if restamp {
+            let t = self.tick();
+            self.set_effect_timestamp(id, t);
+        }
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, false, false);
         self.objects[id].def = doors.def_for(unlocked);
@@ -4890,6 +4910,18 @@ impl GameState {
         self.count_sources(flags, legend, false);
         self.battlefield.retain(|x| *x != id);
         self.objects[id].zone = Zone::PhasedOut;
+        // CR 702.26f: "for as long as you control it", "for as long as it
+        // remains on the battlefield" end as it phases out.
+        if let Some(e) = &mut self.exile_casts {
+            e.playable.retain(|pe| {
+                pe.source != id
+                    || !matches!(
+                        pe.until,
+                        crate::card::PlayUntil::WhileYouControlSource
+                            | crate::card::PlayUntil::WhileSourceRemains
+                    )
+            });
+        }
         self.phased_out.push(crate::state::PhasedOut {
             id,
             controller,

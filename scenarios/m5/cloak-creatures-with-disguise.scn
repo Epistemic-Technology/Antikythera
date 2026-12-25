@@ -1,0 +1,30 @@
+# "face-up creatures you control with disguise": the abilities they have now.
+
+scenario "Expose the Culprit: a Clone of a creature with disguise has disguise" {
+  # Disguise is a copiable ability (CR 707.2); the Clone card is a creature card, cloaked as itself.
+  battlefield A: 5 "Mountain", 4 "Island"
+  battlefield B: "Shady Informant"
+  hand A: "Clone", "Expose the Culprit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Shady Informant"
+  turn 1 A: wait
+  turn 1 A: cast "Expose the Culprit" mode 2
+  turn 1 A: choose "Shady Informant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield B contains "Shady Informant"
+}
+
+scenario "Expose the Culprit: a creature that lost its abilities has no disguise" {
+  # Turn to Frog: loses all abilities, so it isn't a creature "with disguise" (CR 613.1f).
+  battlefield A: 2 "Mountain", 2 "Island", "Shady Informant"
+  hand A: "Turn to Frog", "Expose the Culprit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Shady Informant"
+  turn 1 A: wait
+  turn 1 A: cast "Expose the Culprit" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shady Informant"
+  assert battlefield A lacks "face-down creature"
+}

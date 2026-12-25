@@ -8979,10 +8979,14 @@ impl GameState {
                             let o = &self.objects[*id];
                             !chosen.contains(id)
                                 && !self.pool.is_face_down(o.def)
+                                // A copy has the disguise it copied (CR
+                                // 707.2); one that lost its abilities has
+                                // none (CR 613.1f).
                                 && matches!(
-                                    self.pool.get(o.card).morph.as_deref(),
+                                    self.pool.get(o.def).morph.as_deref(),
                                     Some((_, crate::card::MorphKind::Disguise))
                                 )
+                                && !self.printed_abilities_lost(*id)
                         })
                         .map(|id| Choice::Target(Target::Object(id)))
                         .collect();
@@ -10979,7 +10983,12 @@ impl GameState {
     ) {
         let spells: SmallVec<[ObjId; 2]> = match what {
             Recipient::Source => smallvec::smallvec![ctx.source],
-            Recipient::TriggeringObject => ctx.trigger_obj.into_iter().collect(),
+            // A delayed trigger's "copy it" too: the spell as it last
+            // existed on the stack if it was countered first (CR 608.2h;
+            // Jeong Jeong's ruling).
+            Recipient::TriggeringObject | Recipient::SameObject => {
+                ctx.trigger_obj.into_iter().collect()
+            }
             other => self
                 .recipients(ctx, other)
                 .into_iter()
@@ -10989,6 +10998,13 @@ impl GameState {
                 })
                 .collect(),
         };
+        // "When you cast this spell, copy it X times" (Photon Blast
+        // Barrage): X is the spell's. Any other X is this ability's own
+        // (Gogo, Master of Mimicry; CR 107.3a, 107.3k).
+        let own_x = matches!(
+            what,
+            Recipient::Source | Recipient::TriggeringObject | Recipient::SameObject
+        );
         let x = except.then(|| self.resolving_def(ctx));
         // "The copy gains haste": not part of what it copies (CR 707.2).
         let (x, gained) = if gains { (None, x) } else { (x, None) };
@@ -10996,8 +11012,7 @@ impl GameState {
         // spells copied and their copies (`Recipient::ThoseSpells`).
         let mut those: Vec<ObjId> = spells.to_vec();
         for spell in spells {
-            // "Copy it X times": the copied spell's X.
-            let n = if times == crate::card::Num::X {
+            let n = if own_x && times == crate::card::Num::X {
                 self.x_chosen(spell).unwrap_or(ctx.x)
             } else {
                 self.eval_num(times, ctx)
@@ -12079,6 +12094,11 @@ impl GameState {
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         // Grafdigger's Cage: it stays where it is, as itself.
         if self.enter_banned(obj) {
+            return false;
+        }
+        // A Clone cloaked or manifested is a 2/2 with no such ability (CR
+        // 708.2a, 708.3).
+        if self.pool.is_face_down(self.objects[obj].def) {
             return false;
         }
         // The face it enters as: a back face cast transformed (Lazotep
@@ -13697,10 +13717,7 @@ impl GameState {
         // CR 613.7e: it receives a new timestamp as it becomes attached.
         if self.objects[obj].zone == Zone::Battlefield {
             let t = self.tick();
-            match self.attached_at.iter_mut().find(|(o, _)| *o == obj) {
-                Some((_, at)) => *at = t,
-                None => self.attached_at.push((obj, t)),
-            }
+            self.set_effect_timestamp(obj, t);
         }
         self.cbump();
         if let Some(from) = old {

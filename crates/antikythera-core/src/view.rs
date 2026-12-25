@@ -855,6 +855,7 @@ mod tests {
             controller: a,
             controlled: b,
             combat_only: false,
+            combat: 0,
             turn: Some(s.turn_number),
         });
         assert!(s.controls_player(a, b) && !s.controls_player(b, a));
