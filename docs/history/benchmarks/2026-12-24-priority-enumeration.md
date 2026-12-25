@@ -14,8 +14,9 @@ In short:
   predicates were unified is real as work done (1.5% more instructions,
   2.0% with the commits after it) but hardly shows in wall time. It was one
   lookup made at every listing, and the first fix removes it.
-- The largest costs left are not in listing: choosing a card name (about 69% of
-  one random deck's play), and the state copies made for snapshots.
+- The largest costs left were not in listing: choosing a card name (about 69%
+  of one random deck's play, fixed since: item 1 of the list at the end),
+  and the state copies made for snapshots.
 
 ## Method
 
@@ -292,14 +293,17 @@ function that did not change has a larger share than before:
 ## What is left, in order
 
 1. **Choosing a card name** (`choose_kind`, the `CardName` branch in
-   `engine/casting.rs`). 69% of random-207's play and 11% of jund-uw's.
-   Each such choice hashes the name of every card in the pool into a set
-   and sorts the result. Build the sorted, deduplicated table of nameable
-   cards once per pool, and at a choice only filter it and move the names
-   the chooser knows to the front. It belongs with the pool in `card.rs`.
-   About a day. Expected: random-207 around three times faster, jund-uw
-   10%. Risk low to medium: the order of the options is part of a game
-   record, so the seeded record batches must come out byte for byte.
+   `engine/casting.rs`). Done on 2026-12-25. It was 69% of random-207's
+   play and 11% of jund-uw's: each such choice hashed the name of every
+   card in the pool into a set and sorted the result. The pool now keeps
+   its nameable cards in name order (`CardPool::nameable`), and a choice
+   filters that list and puts the names the chooser knows first. The
+   options' labels are built only when the question is put to the player,
+   not when the action is replayed with the answer. Instructions for 60
+   more games, iter build: random-207 2,706 M to 1,067 M (-61%), jund-uw
+   4,506 M to 4,152 M (-8%). The order of the options is part of a game
+   record: 840 seeded games came out byte for byte the same. See the
+   [performance log](../performance-log.md).
 2. **State copies for snapshots** (`Engine::snapshot`, `GameState::clone`).
    63% of the replacement deck's play, 25 to 27% of jund-uw, naya-jund and
    random-204, 7 to 9% of copy, random-201 and random-207. Being worked on

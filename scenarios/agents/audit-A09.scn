@@ -1617,8 +1617,11 @@ scenario "Nesting Dovehawk copies the creature token you choose" {
 
 scenario "Copper Tablet and Nekusar under an opponent's control still hit the right player" {
   battlefield B: "Copper Tablet", "Nekusar, the Mindrazer"
-  run_to turn 1 precombat_main
-  assert life A 18
+  # Turn 3, A's second: the starting player has no draw step on turn 1 (CR 103.8a).
+  start turn 3 A
+  run_to turn 3 precombat_main
+  # Copper Tablet's 1, then 1 for each of A's two draws.
+  assert life A 17
   assert life B 20
 }
 

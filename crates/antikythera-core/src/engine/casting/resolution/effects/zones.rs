@@ -21,6 +21,7 @@ impl GameState {
         what: Recipient,
     ) {
         if what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+            ctx.nothing_done();
             return;
         }
         let ts = self.recipients(ctx, what);
@@ -87,6 +88,7 @@ impl GameState {
                 let o = &self.objects[id];
                 if o.zone == Zone::Stack && o.cast.copy() {
                     self.remove_from_game(id);
+                    returned += 1;
                     continue;
                 }
                 let to =
@@ -101,6 +103,11 @@ impl GameState {
             }
         }
         self.end_together(together);
+        // "You may return this to its owner's hand. If you do, ..." with
+        // it already gone (CR 608.2c).
+        if returned == 0 {
+            ctx.nothing_done();
+        }
         // "Return all cards exiled with Asmodeus to their owner's
         // hand and you lose that much life.": outside a triggered
         // ability, "that much" is the number returned.
@@ -726,18 +733,15 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
     ) {
-        if what == Recipient::Source && self.source_left_with_trigger(ctx) {
-            ctx.did = false;
-            // "... then return her": nor does that find her.
-            ctx.source_left = true;
+        let ts = self.recipients(ctx, what);
+        // "Whenever another creature you control dies, exile this, then
+        // return her ..." (Liliana, Heretical Healer) with her gone: "if
+        // you do" sees nothing done, and the return doesn't find her.
+        if what == Recipient::Source && ctx.source_left && ts.is_empty() {
+            ctx.nothing_done();
             return;
         }
-        let ts = self.recipients(ctx, what);
-        // "Exile up to one target ... If you do, ..." (Thief of
-        // Existence) with no target chosen: nothing was exiled.
-        if ts.is_empty() && matches!(what, Recipient::Target(_) | Recipient::Targets(..)) {
-            ctx.did = false;
-        }
+        let mut any = false;
         let together = self.begin_together(ts.len());
         for t in ts {
             // A permanent, or a card in a graveyard ("exile target
@@ -781,14 +785,36 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
                 continue;
             }
             if let Some(id) = id {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
+                any = true;
+                // "Exile it, then return up to two target ... cards from
+                // your graveyard" (Celestial Gatekeeper) with itself among
+                // the targets: the card in exile isn't the card targeted
+                // (its ruling, CR 400.7).
+                if what == Recipient::Source {
+                    for (i, t) in ctx.targets.iter().enumerate() {
+                        if *t == Target::Object(id)
+                            && let Some(l) = ctx.legal.get_mut(i)
+                        {
+                            *l = false;
+                        }
+                    }
+                }
             }
         }
         self.end_together(together);
+        // "You may exile it. If you do, ..." (Arena Rector) with the card
+        // gone from the graveyard, or "exile up to one target ... If you
+        // do, ..." (Thief of Existence) with no target: nothing was exiled
+        // (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
+        }
     }
 
     /// `Effect::ExileUntilHost`.
@@ -899,8 +925,11 @@ impl GameState {
         };
         if *what == crate::card::Recipient::Source
             && (self.source_left_graveyard(ctx)
-                || (ctx.source_left && self.source_left_with_trigger(ctx)))
+                // It left before the ability resolved, and not by what the
+                // ability has done since.
+                || (ctx.source_left && self.recipients(ctx, *what).is_empty()))
         {
+            ctx.nothing_done();
             return;
         }
         // CR 303.4f: "attached to that creature": the host must
@@ -966,6 +995,7 @@ impl GameState {
         // permanents they became are the group (CR 400.7).
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
+        let mut any = false;
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1095,9 +1125,15 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
+            any = true;
             if group {
                 entered.push(new);
             }
+        }
+        // "You may return target Equipment card ... to the battlefield. If
+        // you do, ...": nothing was returned (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
         if group && let Some(log) = self.this_way.as_mut() {
             log.group = entered;
@@ -1733,34 +1769,6 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
-    }
-
-    /// "Whenever another creature you control dies, exile this, then
-    /// return her ..." (Liliana, Heretical Healer): an ability triggered
-    /// by something else whose source has left the battlefield since.
-    /// The source is a new object the ability can't find (CR 400.7).
-    fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
-        // A batch trigger ("whenever one or more other Cats you control
-        // die", Ajani, Nacatl Pariah) may name no one object.
-        // "When this enters, ... exile it" is about the source, but it
-        // left after the ability triggered (Archfiend's Vessel's ruling);
-        // "when this dies, exile it" follows it to the graveyard.
-        let on_entering = || {
-            self.stack
-                .last()
-                .and_then(|s| self.objects.get(*s)?.ability)
-                .is_some_and(|a| {
-                    a.source == ctx.source
-                        && matches!(self.pool.ability(a.ability), AbilityDef::Triggered(t)
-                            if matches!(t.trigger, crate::card::TriggerSpec::Enters(_)))
-                })
-        };
-        !self.objects.contains_key(ctx.source)
-            && (ctx.trigger_obj != Some(ctx.source) || on_entering())
-            && self
-                .lki
-                .get(&ctx.source)
-                .is_some_and(|l| l.object.zone == Zone::Battlefield)
     }
 
     /// Up to `cap` of the cards `cands` that a search found, chosen one

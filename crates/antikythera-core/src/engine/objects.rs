@@ -1092,6 +1092,27 @@ impl GameState {
         if prepared {
             self.note_prepared(new);
         }
+        // CR 400.7a: an effect that changed the permanent spell's color
+        // applies to the permanent too.
+        if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
+            let mut i = 0;
+            while i < self.spell_colors.len() {
+                if self.spell_colors[i].spell != id {
+                    i += 1;
+                    continue;
+                }
+                let s = self.spell_colors.remove(i);
+                self.effects.push(crate::state::ContinuousEffect {
+                    source: Some(s.source),
+                    controller: s.controller,
+                    timestamp: s.timestamp,
+                    duration: s.duration,
+                    affected: Affected::Objects(smallvec::smallvec![new]),
+                    parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
+                });
+                self.cbump();
+            }
+        }
         // "enters ... as a Mutant in addition to its other types" (Master
         // Biomancer, CR 614.1c): an effect from the moment it enters.
         if to == Zone::Battlefield
@@ -1345,6 +1366,7 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield {
             // CR 506.4: a permanent that leaves the battlefield leaves combat.
+            self.note_combat_left(id);
             self.remove_from_combat(id);
             self.count_sources(old_flags, self.legend_of(&old), false);
         }
@@ -4286,6 +4308,7 @@ impl GameState {
                 },
             );
         }
+        self.note_combat_left(id);
         self.remove_from_combat(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {

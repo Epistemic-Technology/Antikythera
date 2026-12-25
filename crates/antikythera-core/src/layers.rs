@@ -169,10 +169,53 @@ impl Work<'_> {
         }
     }
 
+    /// Whether `source` is attached to `id`.
+    fn is_host(&self, source: Option<ObjId>, id: ObjId) -> bool {
+        source
+            .and_then(|s| self.state.objects.get(s))
+            .and_then(|o| o.attached_to)
+            == Some(id)
+    }
+
     /// Objects a filter matches, judged for an effect from `source`
     /// controlled by `controller`.
     fn matching(
         &self,
+        filter: &ObjFilter,
+        source: Option<ObjId>,
+        controller: Option<PlayerId>,
+    ) -> SmallVec<[ObjId; 4]> {
+        self.matching_in(&self.chars, filter, source, controller)
+    }
+
+    /// What a live effect applies to. One that only changes the rules
+    /// ("creatures with power 3 or greater don't untap ...", Meekstone;
+    /// "creatures without flying can't block this turn", Falter) is judged
+    /// by the characteristics all the layers leave (CR 613.11), which a
+    /// first pass finds.
+    fn affected_by(&self, l: &Live) -> SmallVec<[ObjId; 4]> {
+        let filter = l.filter.as_ref().expect("filter or locked set");
+        let late = filter_reads_late(filter)
+            && l.parts.iter().all(|p| match p {
+                Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
+                Modification::AddAbility(a) => {
+                    matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
+                }
+                _ => false,
+            });
+        if late {
+            self.needs_settled.set(true);
+            if let Some(settled) = &self.settled {
+                return self.matching_in(settled, filter, l.source, l.controller);
+            }
+        }
+        self.matching(filter, l.source, l.controller)
+    }
+
+    /// `matching`, judged by `chars` (in `ids` order).
+    fn matching_in(
+        &self,
+        chars: &[Characteristics],
         filter: &ObjFilter,
         source: Option<ObjId>,
         controller: Option<PlayerId>,
@@ -253,12 +296,16 @@ impl Work<'_> {
                 let affectable = self.state.objects[*id].zone == Zone::Battlefield
                     || self.entering.is_some_and(|(e, _)| e == *id);
                 let c = if in_step {
-                    &self.chars[i]
+                    &chars[i]
                 } else {
-                    &self.chars[self.index[id]]
+                    &chars[self.index[id]]
                 };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
+                    // "Enchanted creature gets +1/+1 for each other
+                    // creature you control" (Bravado): not the source's
+                    // host.
+                    && !(filter.not_attached && self.is_host(source, *id))
                     // A creature a card is encoded on has its combat
                     // damage trigger (CR 702.99a): not one with no
                     // abilities (Muraganda Petroglyphs).
@@ -808,12 +855,7 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
         // Lock affected sets of effects starting now (CR 613.6).
         for &i in &here {
             if live[i].affected.is_none() {
-                let l = &live[i];
-                let set = work.matching(
-                    l.filter.as_ref().expect("filter or locked set"),
-                    l.source,
-                    l.controller,
-                );
+                let set = work.affected_by(&live[i]);
                 live[i].affected = Some(set);
             }
         }
@@ -824,11 +866,8 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
             // finds what it applies to once that one has applied ("Vehicle
             // creatures you control are the chosen creature type" after the
             // Vehicle is crewed, Lifecraft Engine).
-            if !live[i].started
-                && waited.contains(&i)
-                && let Some(filter) = &live[i].filter
-            {
-                let set = work.matching(filter, live[i].source, live[i].controller);
+            if !live[i].started && waited.contains(&i) && live[i].filter.is_some() {
+                let set = work.affected_by(&live[i]);
                 live[i].affected = Some(set);
             }
             if !live[i].started {
@@ -1056,6 +1095,15 @@ fn filter_reads_pt(f: &ObjFilter) -> bool {
         || f.or.as_deref().is_some_and(filter_reads_pt)
 }
 
+/// Whether a filter looks at what is final only after layer 6: power,
+/// toughness or keywords.
+fn filter_reads_late(f: &ObjFilter) -> bool {
+    filter_reads_pt(f)
+        || !f.keywords.is_empty()
+        || !f.not_keywords.is_empty()
+        || f.or.as_deref().is_some_and(filter_reads_late)
+}
+
 /// Whether a condition looks at power or toughness, or at the source's
 /// keywords: final only after a later layer than its own.
 fn condition_reads_pt(cond: &StaticCondition) -> bool {
@@ -1103,7 +1151,14 @@ fn stored_effects(state: &GameState) -> Vec<Live> {
                 origin: Origin::Stored(i),
                 source: e.source,
                 controller: Some(controller.unwrap_or(e.controller)),
-                timestamp: e.timestamp,
+                // Only an effect that changes the rules is over a filter (CR
+                // 611.2c); it gives no ability, so what loses its abilities
+                // later is under it still (Venser, the Sojourner's ruling).
+                timestamp: if filter.is_some() {
+                    Timestamp::MAX
+                } else {
+                    e.timestamp
+                },
                 affected,
                 filter,
                 parts: e.parts.clone(),
@@ -1455,12 +1510,12 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             // defending player controls an artifact land'" (Tanglewalker):
             // the source need not attack itself; the player one of your
             // attackers attacks (two players: the opponent).
-            let Some(d) = state.defending_player_of(source, you).or_else(|| {
+            let Some(d) = state.defending_player_of(source).or_else(|| {
                 state.combat.as_ref().and_then(|c| {
                     c.attackers
                         .iter()
                         .find(|a| state.objects.get(a.id).is_some_and(|o| o.controller == you))
-                        .and_then(|a| state.defending_player_of(a.id, you))
+                        .and_then(|a| state.defending_player_of(a.id))
                 })
             }) else {
                 return false;
@@ -2438,7 +2493,9 @@ fn per_count(
                     f.as_ref().is_none_or(|f| {
                         let o = &state.objects[**id];
                         let c = state.base_characteristics(o);
-                        f.matches(**id, o.owner, &c, None, Some(you))
+                        // While its card is there, the source isn't "other"
+                        // (Boneyard Mycodrax off the battlefield; CR 604.3).
+                        f.matches(**id, o.owner, &c, source, Some(you))
                             // "for each card with cycling in your
                             // graveyard": qualities of the card.
                             && GameState::card_quals_ok(&f.status, state.pool.get(o.def))

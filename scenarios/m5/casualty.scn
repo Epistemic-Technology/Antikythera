@@ -41,3 +41,15 @@ scenario "casualty: the copy may have a new target" {
   assert battlefield B contains "Hill Giant"
   assert damage "Hill Giant" 2
 }
+
+# CR 702.153a: only a creature with power N or greater can be sacrificed.
+scenario "casualty 2: a creature with power 1 can't pay it" {
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Fugitive Wizard"
+  battlefield B: "Hill Giant"
+  hand A: "Light 'Em Up"
+  illegal turn 1 A: cast "Light 'Em Up" sacrificing "Fugitive Wizard" targeting "Hill Giant"
+  turn 1 A: cast "Light 'Em Up" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Fugitive Wizard"
+}

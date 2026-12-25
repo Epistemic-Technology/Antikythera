@@ -15,7 +15,8 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::Tap`.
-    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
+    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+        let mut any = false;
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 let was = self.objects[id].tapped;
@@ -25,8 +26,14 @@ impl GameState {
                 // tapped (its ruling; CR 608.2c).
                 if !was && self.objects[id].tapped {
                     self.note_tapped_for_cost(id);
+                    any = true;
                 }
             }
+        }
+        // "You may tap this creature. If you do, ...": not if it was
+        // tapped already or is gone (CR 608.2c, 701.26a).
+        if !any {
+            ctx.nothing_done();
         }
     }
 

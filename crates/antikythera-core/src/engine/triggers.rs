@@ -3694,7 +3694,12 @@ impl GameState {
                 self.add_zone_types_in(owner, &mut c, true);
                 // "leaves an opponent's graveyard" (`not_own`, Erebos's
                 // Titan): a card another player owns.
+                // CR 603.10a: it looks back to before the card left, when a
+                // source that came back with it, or is it, wasn't on the
+                // battlefield (Skeleton Crew's ruling).
                 ((owner == w.controller) != filter.status.not_own
+                    && w.source != *new
+                    && !self.entered_at_once.contains(&w.source)
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
             }
@@ -4606,6 +4611,63 @@ impl GameState {
             .collect()
     }
 
+    /// Whether a triggered ability whose source has already left the zone it
+    /// was in can still find the card (CR 400.7): one that triggered on that
+    /// very move (CR 400.7e), an Aura's on the enchanted permanent leaving
+    /// (CR 400.7f), and a delayed or reflexive one made after the move by the
+    /// effect that moved it (CR 400.7j). A source that left after the
+    /// ability triggered (a creature dealt lethal damage as it dealt its
+    /// own), or together with the object that set it off, is a new object
+    /// the ability can't find.
+    #[cold]
+    #[inline(never)]
+    fn trigger_finds_source(&self, t: &PendingTrigger) -> bool {
+        let sa = &t.ability;
+        let AbilityDef::Triggered(tr) = self.pool.ability(sa.ability) else {
+            return true;
+        };
+        // `id` had left its zone when the ability triggered.
+        let moved_before = |id: ObjId| {
+            !self.objects.contains_key(id)
+                && self
+                    .lki
+                    .get(&id)
+                    .and_then(|l| self.objects.get(l.moved_to?))
+                    .is_none_or(|new| new.timestamp < t.timestamp)
+        };
+        // An Aura put into the graveyard for having nothing to enchant left
+        // after the ability triggered; what it enchanted, before.
+        let aura = sa.trigger_obj.is_some_and(|host| {
+            host != sa.source
+                && self
+                    .lki
+                    .get(&sa.source)
+                    .is_some_and(|l| l.object.attached_to == Some(host))
+                && moved_before(host)
+        });
+        if aura {
+            return true;
+        }
+        if !moved_before(sa.source) {
+            return false;
+        }
+        if sa.trigger_obj == Some(sa.source) {
+            // A delayed trigger is about the object as it was when the
+            // trigger was made (`Effect::Delayed`): "return this at the
+            // beginning of the next end step", made while it was on the
+            // battlefield, doesn't find it once it has left.
+            tr.trigger.watch_mask() != crate::card::WATCH_STEP_BEGIN
+        } else {
+            // Set off by something else: only an ability an effect made.
+            !self
+                .pool
+                .get(sa.def)
+                .ability_ids
+                .iter()
+                .any(|a| *a == sa.ability)
+        }
+    }
+
     /// Put pending trigger `i` on the stack as an ability object; targets
     /// are then chosen (CR 603.3d). An ability that needs a target with no
     /// legal choice is removed instead.
@@ -4624,9 +4686,10 @@ impl GameState {
             _ => None,
         };
         if modal == Some(false)
-            || !self.targets_available_for(
+            || !self.free_targets_available(
                 t.controller,
                 &specs,
+                self.pool.ability(t.ability.ability).free_targets(),
                 Some(t.ability.source),
                 t.ability.trigger_player,
             )
@@ -4668,6 +4731,12 @@ impl GameState {
             sized: 0,
         });
         self.stack.push(obj);
+        if !self.objects.contains_key(t.ability.source) && self.trigger_finds_source(&t) {
+            // Entries of abilities countered before resolving go here.
+            let objects = &self.objects;
+            self.moved_source_known.retain(|o| objects.contains_key(*o));
+            self.moved_source_known.push(obj);
+        }
         if let Some(other) = t.trigger_other {
             self.trigger_others.push((obj, other));
         }
@@ -4947,11 +5016,10 @@ impl GameState {
             },
             x,
             counts: self.pool.counts_owner(sa.ability),
-            source_left: matches!(self.pool.ability(sa.ability), AbilityDef::Activated(_))
-                && !self.objects.contains_key(sa.source)
-                && match self.cost_moved_source.iter().position(|o| *o == id) {
+            source_left: !self.objects.contains_key(sa.source)
+                && match self.moved_source_known.iter().position(|o| *o == id) {
                     Some(i) => {
-                        self.cost_moved_source.swap_remove(i);
+                        self.moved_source_known.swap_remove(i);
                         false
                     }
                     None => true,

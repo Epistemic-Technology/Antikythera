@@ -1,0 +1,67 @@
+# "Another target creature" after a first target is other than that target
+# (CR 115.3, 601.2c); the ability's source may be chosen.
+
+scenario "Itzquinth can be bitten by another Dinosaur" {
+  battlefield A: "Mountain", 3 "Forest", "Colossal Dreadmaw"
+  hand A: "Itzquinth, Firstborn of Gishath"
+  turn 1 A: cast "Itzquinth, Firstborn of Gishath"
+  turn 1 A: accept "Itzquinth, Firstborn of Gishath"
+  turn 1 A: trigger "Itzquinth, Firstborn of Gishath" targeting "Colossal Dreadmaw", "Itzquinth, Firstborn of Gishath"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Itzquinth, Firstborn of Gishath"
+}
+
+scenario "Ulvenwald Tracker can be the creature fought" {
+  battlefield A: "Ulvenwald Tracker", "Hill Giant", 2 "Forest"
+  turn 1 A: activate "Ulvenwald Tracker" targeting "Hill Giant", "Ulvenwald Tracker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ulvenwald Tracker"
+}
+
+scenario "Ulvenwald Tracker alone has nothing to fight" {
+  battlefield A: "Ulvenwald Tracker", 2 "Forest"
+  illegal turn 1 A: activate "Ulvenwald Tracker" targeting "Ulvenwald Tracker", "Ulvenwald Tracker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ulvenwald Tracker"
+}
+
+scenario "Drakuseth can be one of the two other targets" {
+  battlefield A: "Drakuseth, Maw of Flames"
+  turn 1 A: attack "Drakuseth, Maw of Flames"
+  turn 1 A: trigger "Drakuseth, Maw of Flames" targeting player B, "Drakuseth, Maw of Flames"
+  run_to turn 1 postcombat_main
+  assert life B 9
+  assert damage "Drakuseth, Maw of Flames" 3
+}
+
+# Three targets, each unlike the others: two players alone aren't enough.
+scenario "Cone of Flame can't be cast with only two legal targets" {
+  battlefield A: 5 "Mountain"
+  hand A: "Cone of Flame"
+  illegal turn 1 A: cast "Cone of Flame" targeting player A, player B, player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Cone of Flame"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Cone of Flame with exactly three legal targets" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Cone of Flame"
+  turn 1 A: cast "Cone of Flame" targeting player A, "Craw Wurm", player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert damage "Craw Wurm" 2
+  assert life B 17
+}
+
+scenario "Incremental Growth can't be cast with only two creatures" {
+  battlefield A: 5 "Forest", "Hill Giant", "Grizzly Bears"
+  hand A: "Incremental Growth"
+  illegal turn 1 A: cast "Incremental Growth" targeting "Hill Giant", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Incremental Growth"
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 2 2
+}

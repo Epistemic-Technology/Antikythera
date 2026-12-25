@@ -437,19 +437,10 @@ touch the most played cards come first.
   type. Subtypes of a card type the object loses are dropped
   (`Characteristics::retain_typed_subtypes`). The fix needs a
   set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
-  Planeswalker types are interned among the creature types, so a
-  planeswalker made only a creature keeps them.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
   casts while another player controls Teferi.
-- **The Kingpin of Crime's affected group is fixed as the ability resolves.**
-  The keyword is granted until end of turn to the creatures that qualify then;
-  a creature that later has toughness greater than its power isn't covered (CR
-  611.2c). CR 611.2c locks the set only for an effect that changes
-  characteristics; this one changes how combat damage is assigned, so the
-  fix needs a rule effect over a filter judged continuously (no such
-  `Affected` form is built today), not a keyword grant.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
@@ -466,17 +457,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **"Target spell or permanent becomes <color>" does nothing to a spell.**
-  `Effect::BecomeColor` acts only through `on_battlefield`, so the spell
-  keeps its color (CR 105.3): Purelace on a Shock aimed at a creature with
-  protection from white doesn't stop it. Chaoslace and
-  Eight-and-a-Half-Tails fail too; Thoughtlace, Lifelace, Deathlace and
-  Moonlace share the form. `scenarios/m5/legacy-faults-open.scn`.
-- **A creature spell given a color loses it when it becomes a permanent.**
-  Blind Seer recolours a creature spell on the stack, but the permanent has
-  its printed colors; it should keep the chosen color for the effect's
-  duration (CR 400.7a and the card's ruling). Illusion // Reality shares the
-  form. `scenarios/m5/legacy-faults-open.scn`.
 - **An effect that moves an Aura ignores protection.**
   `reattach_same_controller` and `attach` check `is_legal_attachment` but
   not `protected_attachment`, so a black Aura is offered and attached to a
@@ -587,13 +567,6 @@ touch the most played cards come first.
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
   509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
   Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
-- **"If defending player controls" on an activated ability reads the
-  activating player's opponent.** `StaticCondition::DefenderControls` in
-  `GameState::condition_now` tests an opponent of the activating player, so
-  Arcum's Sleigh used on an opponent's turn is refused with its controller's
-  own snow land and allowed by the attacker's. The nonactive player is the
-  defending player whoever activates (CR 506.2). Kjeldoran Guard has the
-  same condition. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 
@@ -1029,6 +1002,10 @@ the feature they also need.
   target; write `attached to them` (`AttachedTo::Targets`), as Silence the
   Believers is written. The compiler should refuse the `target N` form for a
   group.
+- **`linked player` remembers one player.** Soul Scourge or Laquatus's
+  Champion with its enters trigger doubled or copied (Panharmonicon,
+  Strionic Resonator): only the player targeted last gains the life when it
+  leaves.
 - **`except for artifact, land, or Phyrexian` with commas excepts only the
   first.** `destroy all other permanent except for artifact, land, or
   Phyrexian` gates Match ("except for artifacts, lands, and Phyrexians") but
@@ -1520,7 +1497,8 @@ the feature they also need.
   opponent who didn't draws 1 card` gates Match, but an opponent with no land
   in hand never draws. Unchecked report.
 - **"that player" outside a trigger, with no earlier target naming a player,
-  means nobody.** It falls back to the triggering player, which does not exist
+  means nobody.** (A targeted spell, or a permanent or graveyard card of an
+  opponent, does name one.) It falls back to the triggering player, which does not exist
   there, so the effect applies to no one. The form still gates.
 - **`you lose X life` in an ability with a count reads the source's own X.**
   It gates and loses 0 life. Write `lose count where ... this life`.
@@ -1644,12 +1622,10 @@ wrong. What the runner can't express is here too, not in the backlog.
   returned, so `choose "Elvish Visionary"` cannot pick it), or a card moved
   into a library earlier in the resolution (Spin into Myth). The Another Round
   scenario relies on the unscripted first option there.
-- **Scenario runner: an `illegal` line with `mode N` doesn't check the mode.**
-  It reports "was legal" or "mode N is not available", so a mode that can't be
-  chosen can't be tested as a refusal (Captain James T. Kirk, Set Phasers to .
-  . .). It judges the plain cast, so that mode's targets aren't tested either,
-  and `illegal ... trigger "X" mode M` fails the scenario ("mode M is not
-  available") instead of passing.
+- **Scenario runner: an `illegal trigger` line with `mode N` can't test an
+  unavailable mode.** `illegal ... trigger "X" mode M` fails the scenario
+  ("mode M is not available") instead of passing. (`illegal cast` and
+  `illegal activate` do check the mode.)
 - **Scenario runner: an `illegal trigger` line can't be checked when the
   trigger has no legal target.** The trigger is removed unasked before the
   line is checked.

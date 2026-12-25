@@ -480,7 +480,7 @@ pub(crate) fn listed_pair(colors: antikythera_core::mana::ColorSet) -> (char, ch
     }
 }
 
-fn pluralize(word: &str) -> String {
+pub(crate) fn pluralize(word: &str) -> String {
     // Creature types with irregular or unchanged plurals.
     match word {
         "Plains" | "Equipment" | "Kavu" | "Aurochs" | "Sheep" | "Fish" | "Moonfolk" | "Kithkin"
@@ -3479,6 +3479,7 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringPlayer
             | Recipient::AnotherPlayer
             | Recipient::ThatOwner(_)
+            | Recipient::LinkedPlayer
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::ThatOpponent(_) => "that opponent".to_string(),
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
@@ -4848,6 +4849,7 @@ fn target_noun(t: &Target) -> String {
         Target::Spec(s) => match s {
             TargetSpec::Any
             | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherTarget
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyOpponentChooses
@@ -4999,7 +5001,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
     match s {
         TargetSpec::OnStack { .. } => unreachable!("above"),
         TargetSpec::Any => "any target",
-        TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
+        TargetSpec::AnyOther | TargetSpec::AnyOtherTarget | TargetSpec::AnyOtherHost => {
+            "any other target"
+        }
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
         TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",
@@ -5725,13 +5729,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         let mut g = f.clone();
         g.status.unchosen = false;
         g.status.shares_chosen = None;
-        if f.status.unchosen && f.unchosen_wording == UnchosenWording::Other {
+        if f.status.unchosen && f.unchosen_wording == UnchosenWording::Plain {
             g.relation = Relation::Other;
         }
         let mut s = filter_phrase_one(&g, card, plural_form);
         if f.status.unchosen {
             match f.unchosen_wording {
-                UnchosenWording::Other => {}
+                UnchosenWording::Plain => {}
                 UnchosenWording::NotChosen => s.push_str(" not chosen this way"),
                 // "creatures other than Zenos yae Galvus and the chosen
                 // creature".

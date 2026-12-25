@@ -1,0 +1,20 @@
+# Convoke applies to the total cost, a kicker or buyback included (CR 601.2f,
+# 702.51a), so an extra cost only it can pay is offered.
+
+scenario "Kavu Primarch kicked and convoked" {
+  battlefield A: 6 "Forest", 2 "Grizzly Bears"
+  hand A: "Kavu Primarch"
+  turn 1 A: cast "Kavu Primarch" kicked
+  run_to turn 1 postcombat_main
+  assert pt "Kavu Primarch" 7 7
+  assert counters "Kavu Primarch" +1/+1 4
+  assert tapped all "Grizzly Bears"
+}
+
+scenario "Sprout Swarm bought back by convoke" {
+  battlefield A: 4 "Forest", "Hill Giant"
+  hand A: "Sprout Swarm"
+  turn 1 A: cast "Sprout Swarm" kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sprout Swarm"
+}

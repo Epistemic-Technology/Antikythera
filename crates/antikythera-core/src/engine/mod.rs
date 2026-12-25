@@ -947,7 +947,7 @@ impl GameState {
             spent_mana: Vec::new(),
             convoked: Vec::new(),
             distributing: Vec::new(),
-            cost_moved_source: Vec::new(),
+            moved_source_known: Vec::new(),
             spending: None,
             spent_watchers: 0,
             valiant_watchers: 0,
@@ -974,6 +974,8 @@ impl GameState {
             damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
+            entered_at_once: Vec::new(),
+            worlds_at_once: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,
@@ -2028,10 +2030,14 @@ impl GameState {
                         TargetSpec::OtherCreature
                         | TargetSpec::OtherPermanent
                         | TargetSpec::AnyOther
+                        | TargetSpec::AnyOtherTarget
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::OtherPlayer => true,
                         TargetSpec::Filtered(f) => {
-                            self.pool.filter(f).relation == crate::card::Relation::Other
+                            matches!(
+                                self.pool.filter(f).relation,
+                                crate::card::Relation::Other | crate::card::Relation::OtherTarget
+                            )
                         }
                         _ => false,
                     };
@@ -2054,11 +2060,7 @@ impl GameState {
                         .max(self.mode_segment(spell, next_target));
                     // Separate "target" words of a spell may name the same
                     // object (`CardDef::free_targets`).
-                    let free_targets = if is_ability {
-                        0
-                    } else {
-                        self.pool.get(def).free_targets
-                    };
+                    let free_targets = self.free_targets_of(spell);
                     let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
                     let mut options: Vec<Choice> = self
                         .legal_targets(caster, spec, source)
@@ -2101,7 +2103,9 @@ impl GameState {
                         Some((have, ..)) if have > 0 => Some(next_target),
                         Some(_) => None,
                         None => (seg..next_target).find(|&i| {
-                            specs[i] == spec && chosen.get(i).is_some_and(|t| !t.is_none())
+                            specs[i] == spec
+                                && !(free(i) && free(next_target))
+                                && chosen.get(i).is_some_and(|t| !t.is_none())
                         }),
                     };
                     if let Some(first) = first_of_group
@@ -2870,7 +2874,7 @@ impl GameState {
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker)
+                        .damage_divisions(attacker, &assigned)
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -4895,9 +4899,9 @@ impl GameState {
                 o.controller != active
                     && o.tapped
                     && self.characteristics(*id).is_some_and(|c| {
-                        c.has(Keyword::UntapsDuringOthers)
-                            && !c.has(Keyword::DoesntUntap)
-                            && !(no_creatures && c.is_creature())
+                        // "Doesn't untap during its controller's untap
+                        // step" (Meekstone) isn't about this one.
+                        c.has(Keyword::UntapsDuringOthers) && !(no_creatures && c.is_creature())
                     })
             })
             .collect();
@@ -4963,7 +4967,9 @@ impl GameState {
                 self.finish_untap(active, &[], &[]);
             }
             Step::Draw => {
-                // CR 103.8a: the starting player skips their first draw.
+                // CR 103.8a: the starting player skips this step on their
+                // first turn (`end_step`); a game set up to start in it has
+                // no draw.
                 self.drawn_before_draw_step = self.tallied(crate::card::TurnEvent::Drew, active);
                 if !(self.turn_number == 1 && active == self.starting_player) {
                     self.draw_n(active, 1);
@@ -5871,6 +5877,15 @@ impl GameState {
                 };
                 self.begin_phase(after);
                 next = after;
+            }
+            // CR 103.8a: the starting player skips the draw step of their
+            // first turn; nothing triggers at its beginning.
+            if added.is_none()
+                && next == Step::Draw
+                && self.turn_number == 1
+                && self.active_player == self.starting_player
+            {
+                next = Step::PrecombatMain;
             }
             if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
                 self.players[ap].skip_draw -= 1;

@@ -1,0 +1,29 @@
+# Amass (CR 701.47a): the player chooses among their Army creatures, and the
+# one chosen becomes the amassed type in addition to its other types.
+
+scenario "Treason of Isengard: a Zombie Army amassed with Orcs is also an Orc" {
+  battlefield A: 3 "Island", "Zombie Army" with 1 +1/+1
+  hand A: "Treason of Isengard"
+  graveyard A: "Shock"
+  turn 1 A: cast "Treason of Isengard" targeting none
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert counters "Zombie Army" +1/+1 3
+  assert is "Zombie Army" orc
+  assert is "Zombie Army" zombie
+  # For good, not until end of turn.
+  run_to turn 2 precombat_main
+  assert is "Zombie Army" orc
+}
+
+scenario "Saruman the White: the player chooses which Army gets the counters" {
+  battlefield A: "Saruman the White", 2 "Mountain", "Orc Army" with 1 +1/+1, "Zombie Army" with 1 +1/+1
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: choose "Zombie Army"
+  run_to turn 1 postcombat_main
+  assert counters "Zombie Army" +1/+1 3
+  assert counters "Orc Army" +1/+1 1
+}
