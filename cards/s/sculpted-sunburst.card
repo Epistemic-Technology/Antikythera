@@ -1,0 +1,6 @@
+card "Sculpted Sunburst" {
+  oracle_id aee0388f-544e-4c28-a34f-29cc0a97d424
+  cost {3}{W}{W}
+  type Sorcery
+  spell: procedure creatures chosen by power exile the rest
+}

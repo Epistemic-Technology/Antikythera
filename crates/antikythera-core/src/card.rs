@@ -21098,11 +21098,20 @@ impl Builder {
     /// creature and paying the emerge cost reduced by that creature's mana
     /// value."
     #[must_use]
-    pub fn emerge(mut self, cost: ManaCost) -> Self {
+    pub fn emerge(self, cost: ManaCost) -> Self {
+        self.emerge_from(cost, CardType::Creature)
+    }
+
+    /// "Emerge from artifact {5}{B}{B}" (CR 702.119b): what is sacrificed.
+    #[must_use]
+    pub fn emerge_from(mut self, cost: ManaCost, from: CardType) -> Self {
         self.0.alt_cost = Some(Box::new(AltCost {
             cost: Cost {
                 mana: cost,
-                sacrifice: Some(SacCost::Filter(ObjFilter::creatures())),
+                sacrifice: Some(SacCost::Filter(ObjFilter {
+                    types: TypeSet::of([from]),
+                    ..ObjFilter::default()
+                })),
                 ..Cost::default()
             },
             count: 1,

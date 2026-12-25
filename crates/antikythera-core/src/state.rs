@@ -2645,6 +2645,10 @@ pub struct GameState {
     /// "Until your next turn, creatures can't attack you.": the protected
     /// players, each until their next turn begins.
     pub attack_you_bans: Vec<PlayerId>,
+    /// "Creatures that player controls can't attack you or planeswalkers
+    /// you control until your next turn" (Orzhov Advokist): who can't, and
+    /// whom, until that player's next turn begins.
+    pub attack_bans_until: Vec<(PlayerId, PlayerId)>,
     /// "Until your next turn, creatures can't attack you or planeswalkers
     /// you control unless their controller pays {2} for each of those
     /// creatures." (Forbidding Spirit): (protected player, generic mana
@@ -4611,7 +4615,7 @@ impl GameState {
         {
             return true;
         }
-        if !self.attack_bans.is_empty()
+        if (!self.attack_bans.is_empty() || !self.attack_bans_until.is_empty())
             && let Some(a) = self.objects.get(attacker)
         {
             // "They can't attack this turn" (Peace in Our Time): the pair
@@ -4630,7 +4634,10 @@ impl GameState {
                     })
                     .map(|o| o.controller),
             };
-            if protected.is_some_and(|q| self.attack_bans.contains(&(a.controller, q))) {
+            if protected.is_some_and(|q| {
+                let pair = (a.controller, q);
+                self.attack_bans.contains(&pair) || self.attack_bans_until.contains(&pair)
+            }) {
                 return true;
             }
         }

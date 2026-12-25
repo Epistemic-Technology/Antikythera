@@ -1,0 +1,7 @@
+card "Kudzu" {
+  oracle_id 51ca5965-ae39-4e51-8948-9a230a03f906
+  cost {1}{G}{G}
+  type Enchantment — Aura
+  enchant land
+  triggered when enchanted land becomes tapped: destroy it; procedure land's controller moves this
+}

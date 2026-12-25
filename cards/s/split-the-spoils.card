@@ -1,0 +1,6 @@
+card "Split the Spoils" {
+  oracle_id 48ad5bd6-9568-4813-be29-99aef8b9327a
+  cost {2}{G}
+  type Sorcery
+  spell: up to 5 target permanent card from your graveyard procedure exile in piles opponent chooses
+}

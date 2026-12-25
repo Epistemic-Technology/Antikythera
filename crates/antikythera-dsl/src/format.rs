@@ -6143,8 +6143,9 @@ impl Fmt {
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))
             }
-            Effect::ChooseExiledThisWay(f) => {
-                format!("choose {} card exiled this way", filter(f))
+            Effect::ChooseExiledThisWay(f, among) => {
+                let from = if *among { "from among " } else { "" };
+                format!("choose {} card {from}exiled this way", filter(f))
             }
             Effect::ChooseExiledCard(k) => {
                 format!(
@@ -9791,6 +9792,9 @@ pub fn filter(f: &Filter) -> String {
             antikythera_core::card::TargetChooser::Opponent => "opponent",
             antikythera_core::card::TargetChooser::ThatPlayer => "their",
             antikythera_core::card::TargetChooser::TriggeringController => "its controller",
+            antikythera_core::card::TargetChooser::TriggeringControllersFoe => "its controller foe",
+            antikythera_core::card::TargetChooser::You => "your",
+            antikythera_core::card::TargetChooser::DefendingPlayer => "defending player",
         };
         return format!("{} of {by} choice", filter(&g));
     }
@@ -16492,6 +16496,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 crate::ast::Mechanic::Prowl(c) => format!("prowl {c}"),
                 crate::ast::Mechanic::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Mechanic::Emerge(c) => format!("emerge {c}"),
+                crate::ast::Mechanic::EmergeFromArtifact(c) => {
+                    format!("emerge from artifact {c}")
+                }
                 crate::ast::Mechanic::Blitz(c) => format!("blitz {}", cost_text(c)),
                 crate::ast::Mechanic::Prototype(c, p, t) => format!("prototype {c} {p}/{t}"),
                 crate::ast::Mechanic::Annihilator(n) => format!("annihilator {n}"),

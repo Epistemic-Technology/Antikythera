@@ -1422,11 +1422,16 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Miracle(c)) => {
                     b = b.miracle(c.clone());
                 }
-                Ability::Mechanic(Mechanic::Emerge(c)) => {
+                Ability::Mechanic(m @ (Mechanic::Emerge(c) | Mechanic::EmergeFromArtifact(c))) => {
                     if card.alt_cost.is_some() {
                         return self.err("emerge and an alternative cost of the card's own");
                     }
-                    b = b.emerge(c.clone());
+                    let from = if matches!(m, Mechanic::Emerge(_)) {
+                        antikythera_core::card::CardType::Creature
+                    } else {
+                        antikythera_core::card::CardType::Artifact
+                    };
+                    b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
                     if card.alt_cost.is_some() {
@@ -2747,6 +2752,7 @@ impl Compiler<'_> {
                             | Mechanic::Prowl(_)
                             | Mechanic::Miracle(_)
                             | Mechanic::Emerge(_)
+                            | Mechanic::EmergeFromArtifact(_)
                             | Mechanic::Offering(_)
                             | Mechanic::Replicate(_)
                             | Mechanic::Multikicker(_)
@@ -9223,7 +9229,7 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
-            Effect::ChooseExiledThisWay(f) => {
+            Effect::ChooseExiledThisWay(f, _) => {
                 let filter = self.filter(f);
                 out.push(CoreEffect::ChooseExiledThisWay { filter });
             }
@@ -10206,6 +10212,11 @@ impl Compiler<'_> {
                             // "If a land was destroyed this way, ...
                             // Otherwise, ..." (Dire-Strain Rampage).
                             | CoreEffect::IfThisWay { .. }
+                            // Faramir, Prince of Ithilien.
+                            | CoreEffect::Procedure {
+                                what: antikythera_core::card::Procedure::DrawUnlessAttacked,
+                                ..
+                            }
                             // "If no one does, ..." (Book Burning).
                             | CoreEffect::AnyPlayerMay { .. }
                             // "You may choose a nonland card from it. If
@@ -15685,6 +15696,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::Prowl(_)
                 | Mechanic::Miracle(_)
                 | Mechanic::Emerge(_)
+                | Mechanic::EmergeFromArtifact(_)
                             | Mechanic::Offering(_)
                 | Mechanic::Replicate(_)
                 | Mechanic::Multikicker(_)
@@ -17945,6 +17957,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Prowl(_)
         | Mechanic::Miracle(_)
         | Mechanic::Emerge(_)
+        | Mechanic::EmergeFromArtifact(_)
         | Mechanic::Offering(_)
         | Mechanic::BattleCry
         | Mechanic::Rampage(_)

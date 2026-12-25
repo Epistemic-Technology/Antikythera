@@ -1,0 +1,8 @@
+card "Boreas Charger" {
+  oracle_id f6dae324-cc79-4093-8cce-667015c1de6d
+  cost {2}{W}
+  type Creature — Pegasus
+  pt 2/1
+  keyword flying
+  triggered when this leaves the battlefield: procedure search Plains for difference
+}

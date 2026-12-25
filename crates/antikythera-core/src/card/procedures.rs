@@ -609,4 +609,46 @@ procedures! {
     BaseSpellsYouOwn: "base size of your spent spells" => "until end of turn, creatures you control have base power and toughness X/X, where X is the number of cards you own in exile and in your graveyard that are instant cards, are sorcery cards, and/or have an Adventure";
     /// The Promise of Kahless: other than the creature just sacrificed.
     ReturnOtherWarriors: "return other Klingons and Warriors" => "return all other Klingon and Warrior creature cards from your graveyard to the battlefield";
+    /// Eye of Doom.
+    EachDoomCounter: "each puts doom counter" => "each player chooses a nonland permanent and puts a doom counter on it";
+    /// Rakdos Augermage.
+    DiscardsOfOthersChoice: "discards of each other's choice" => "reveal your hand and discard a card of {who}'s choice. Then that player reveals their hand and discards a card of your choice";
+    /// Sphinx Ambassador.
+    SearchThenTheyName: "search library then they name" => "search {who}'s library for a card, then that player chooses a card name. If you searched for a creature card that doesn't have that name, you may put it onto the battlefield under your control. Then that player shuffles";
+    /// Burning of Xinye.
+    EachDestroysFourLands: "each destroys four lands" => "you destroy four lands you control, then {who} destroys four lands they control";
+    /// Kudzu.
+    LandsControllerMovesAura: "land's controller moves this" => "that land's controller may attach {this} to a land of their choice";
+    /// Sculpted Sunburst.
+    ExileUnchosenCreatures: "creatures chosen by power exile the rest" => "choose a creature you control, then each opponent chooses a creature they control with equal or lesser power. If you chose a creature this way, exile each creature not chosen by any player this way";
+    /// Nebuchadnezzar.
+    RevealRandomDiscardNamed: "reveal X at random discard named" => "{who} reveals X cards at random from their hand. Then that player discards all cards with that name revealed this way";
+    /// Wand of Ith.
+    RandomDiscardUnlessLife: "reveal at random discard unless life" => "{who} reveals a card at random from their hand. If it's a land card, that player discards it unless they pay 1 life. If it isn't a land card, the player discards it unless they pay life equal to its mana value";
+    /// Boreas Charger.
+    PlainsForDifference: "search Plains for difference" => "choose an opponent who controls more lands than you. Search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle";
+    /// Demonic Hordes.
+    TapAndLoseLandUnlessPaid: "tap and lose land unless paid" => "unless you pay {B}{B}{B}, tap {this} and sacrifice a land of an opponent's choice";
+    /// Infectious Rage.
+    RandomHost: "return attached at random" => "choose a creature at random {this} can enchant. Return this card to the battlefield attached to that creature";
+    /// Necrotic Plague.
+    ReturnAttachedToFoes: "its controller chooses return attached" => "its controller chooses {who}. Return this card from its owner's graveyard to the battlefield attached to that creature";
+    /// Maddening Hex.
+    CurseMovesOn: "attach to another opponent at random" => "attach {this} to another one of your opponents chosen at random";
+    /// Split the Spoils.
+    TwoPilesOpponentChooses: "exile in piles opponent chooses" => "exile {who} and separate them into two piles. An opponent chooses one of those piles. Put that pile into your hand and the other into your graveyard";
+    /// Yusri, Fortune's Flame.
+    FlipChosenNumber: "flip chosen number of coins" => "choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, {this} deals 2 damage to you. If you won five flips this way, you may cast spells from your hand this turn without paying their mana costs";
+    /// Chef's Kiss, after it gains control of the target spell.
+    CopyThenReselectAtRandom: "copy then reselect at random" => "copy {who}, then reselect the targets at random for the spell and the copy. The new targets can't be you or a permanent you control";
+    /// Infernal Denizen.
+    OpponentMayTakeCreature: "tap and opponent may take creature" => "tap {this}, and an opponent may gain control of a creature you control of their choice for as long as {this} remains on the battlefield";
+    /// Raiding Party.
+    PlainsSparedByTapping: "Plains spared by tapping" => "each player may tap any number of untapped white creatures they control. For each creature tapped this way, that player chooses up to two Plains. Then destroy all Plains that weren't chosen this way by any player";
+    /// Orzhov Advokist.
+    EachMayCounterThenPeace: "each may counter then not attack you" => "each player may put two +1/+1 counters on a creature they control. If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn";
+    /// Faramir, Prince of Ithilien, at the chosen player's end step.
+    DrawUnlessAttacked: "draw if they didn't attack you" => "you draw a card if they didn't attack you that turn";
+    /// Endless Whispers, at the next end step.
+    TakesThisCard: "puts this card onto battlefield" => "{who} puts this card from its owner's graveyard onto the battlefield under their control";
 }

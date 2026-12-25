@@ -1,0 +1,9 @@
+card "Capricious Hellraiser" {
+  oracle_id eb7b024c-da9b-4544-8648-0ac0395cf7fc
+  cost {3}{R}{R}{R}
+  type Creature — Phyrexian Dragon
+  pt 4/4
+  this spell costs {3} less if 9 cards in your graveyard
+  keyword flying
+  triggered when this enters: exile 3 card from your graveyard at random; choose noncreature, nonland card from among exiled this way and copy that created it may cast free
+}

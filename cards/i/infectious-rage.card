@@ -1,0 +1,8 @@
+card "Infectious Rage" {
+  oracle_id ed0402d7-02cb-4763-a661-82280d6c9af8
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/-1
+  triggered when enchanted creature dies: procedure return attached at random
+}
