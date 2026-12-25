@@ -10951,6 +10951,11 @@ impl GameState {
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
+                // `started` holds the combat's number in its turn.
+                crate::card::DemandSpan::ThisCombat => {
+                    d.created == self.turn_number
+                        && d.started == Some(u32::from(self.combats_this_turn))
+                }
                 crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
                 crate::card::DemandSpan::UntilYourNextTurn => true,
             };

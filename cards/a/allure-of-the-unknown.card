@@ -1,0 +1,6 @@
+card "Allure of the Unknown" {
+  oracle_id 252d9b25-45a1-40ca-b563-4cdefc791a44
+  cost {3}{B}{R}
+  type Sorcery
+  spell: whole reveal six; whole opponent exiles and casts
+}

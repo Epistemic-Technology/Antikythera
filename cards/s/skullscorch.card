@@ -1,0 +1,6 @@
+card "Skullscorch" {
+  oracle_id b52788ff-9956-400a-bf26-17e58f673af0
+  cost {R}{R}
+  type Sorcery
+  spell: target player discards 2 card at random unless that player may this deals 4 damage to you
+}

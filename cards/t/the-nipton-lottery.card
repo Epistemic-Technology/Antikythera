@@ -1,0 +1,6 @@
+card "The Nipton Lottery" {
+  oracle_id 8af798a9-2198-4f39-aa6d-5420a0f1203c
+  cost {2}{B}{R}
+  type Sorcery
+  spell: whole random creature; you gain control of that created creature until end of turn; untap it; it gains haste until end of turn; then destroy all unchosen creature
+}

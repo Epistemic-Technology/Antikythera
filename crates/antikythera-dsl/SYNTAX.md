@@ -7667,6 +7667,18 @@ tokens". `choose target creature then roll d20` ("Choose target creature,
 then roll a d20.") names the target the rows act on (`that target 1`)
 before the roll; it is the ability's target, chosen as usual.
 
+A roll with no `result` lines is a number: the count `die result` is "the
+result" (`you create count where die result "Treasure"`: "You create a
+number of Treasure tokens equal to the result.", Ancient Copper Dragon),
+also in a `when you do` after it ("where X is the result"). `roll d20 minus
+count where hand cards` is "Roll a d20 and subtract the number of cards in
+your hand.", `roll d20 plus ...` "roll a d20 and add ..." (CR 706.2b): the
+rows and `die result` read the result, never below 0, and `result 0 or
+less: discard hand` prints "If the result is 0 or less, discard your
+hand." before the table (The Deck of Many Things). A single row for one
+number is a sentence, not a table: `roll d4` with `result 1: ...` prints
+"roll a four-sided die. If the result is 1, ..." (Arden Angel).
+
 `flip coin` is "flip a coin" (CR 705); `flip 5 coins` is "Flip five coins." (no call is made), and the count `coins heads` after it "the number of coins that came up heads"; the sentence after it, `if you win
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
@@ -9834,6 +9846,16 @@ player) pairs.
 | `you gain count each 2 exile foretold card life`; `add {W}{U} only to foretell or cast with foretell spells`; `return target with foretell card from your graveyard to hand` | "You gain 2 life for each foretold card you own in exile.", "Spend this mana only to foretell cards or cast spells that have foretell.", "Return target card with foretell from your graveyard to your hand." (Niko Defies Destiny): `with foretell` is a card with foretell (CR 702.143), judged on the card; `only to foretell or cast <filter> spells` (the plural) prints "foretell cards or cast spells that have ...". |
 | `split top 2 reveal opponent into hand rest exile with silver counter`; `put 1 with silver counter card you own from exile into hand chosen` | "Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it." and "Put a card you own with a silver counter on it from exile into your hand." (Karn, Scion of Urza): `exile with <kind> counter` as a `split` destination exiles each card with one counter of that kind (CR 122.6); the chosen act takes a card you own in exile, face up or face down, matching the filter, into your hand. |
 | `additional cost may sacrifice one or more creature`, then `additional cost copies` | "As an additional cost to cast this spell, you may sacrifice one or more creatures. When you do, copy this spell for each creature sacrificed this way." (Plumb the Forbidden): the same cost as `may sacrifice any number` (the number is X, scenarios `x 2 sacrificing ...`); `additional cost copies` after it is a trigger as the spell becomes cast that copies it once for each permanent sacrificed (CR 603.12, 707.10), none with none sacrificed. |
+
+#### Cards a player chooses, and whole sentences (group g10, 2026-12-24)
+
+| DSL | Oracle text |
+|---|---|
+| `pick [may] [N] [<filter> card] from <where> by <player or opponent>` | A player chooses cards as the effect resolves (CR 608.2d; not targeted). `from your graveyard` ("defending player chooses a nonlegendary creature card in your graveyard", Drana, the Last Bloodchief), `from their graveyard` ("target opponent chooses an artifact card in their graveyard", Scrounge), `pick ... from each graveyard by you` ("for each player, choose ... in that player's graveyard", Breach the Multiverse), `from targets` ("an opponent chooses one of them", the targets still legal, Wake to Slaughter), `from exiled` ("an opponent chooses one of those cards", or with a filter "a nonland card exiled this way"), `from revealed` ("... from among them", after `whole reveal five`). `opponent` is "an opponent", the next in turn order. In a scenario that player `choose`s each card by name; with `may`, `choose done` stops. The chosen card is then `that card`. |
+| `picked <where>` | Where the cards chosen, or those left, go: `picked to hand` "return that card to your hand"; `picked onto battlefield` "put that card onto the battlefield under your control"; `picked all onto battlefield` "put those cards ..."; `picked onto battlefield rest graveyard` "put that card onto the battlefield and the rest into your graveyard"; `picked onto battlefield under their control` "put it onto the battlefield under their control" (the chooser's); `picked other onto battlefield` "return the other to the battlefield under your control"; `picked rest onto battlefield` "put the rest onto the battlefield under your control"; `picked left rest to hand` "leave the chosen cards in your graveyard and put the rest into your hand"; `picked shuffled in` "shuffle that card into your library"; `picked you return with additional counter` "you return that card to the battlefield with an additional +1/+1 counter on it". The rows are `PICK_ACTS` in `ast.rs`. |
+| `whole <words> [by <player or target>]` | Sentences one or two cards print, each with the engine effects it means: the table `ROWS` in `whole.rs` holds the words, the text and the effects (`whole bid life`, Pain's Reward; `whole guess name by target opponent`, Liar's Pendulum; `whole types return`, Patriarch's Bidding). `by` names the player or creature the text calls `{who}`. A guess is `choose "1"` for yes and `choose "2"` for no by the player guessing; a secretly chosen number or a bid is `choose "7"`. |
+| `choose opponent at random`; `demand this attack chosen player this combat` | "choose an opponent at random" (the game's pick), "this creature attacks that player this combat if able." (Ruhan of the Fomori, CR 508.1d): for the combat phase under way only. |
+| `choose one at random { mode: ... }` | "choose one at random —" (Cult of Skaro): the mode is the game's pick as the ability is put on the stack. |
 
 ### One-off instructions: `procedure` (g03)
 

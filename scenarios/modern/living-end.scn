@@ -144,8 +144,8 @@ scenario "cascade: Bloodbraid Elf finds Brazen Borrower and casts Petty Theft; t
   target A: "Hill Giant"
   turn 1 A: wait
   turn 1 A: check exile A contains "Brazen Borrower"
-  turn 1 A: cast "Brazen Borrower"
-  run_to turn 1 begin_combat
+  turn 1 postcombat_main A: cast "Brazen Borrower"
+  run_to turn 1 end
   assert hand B contains "Hill Giant"
   assert battlefield A contains "Brazen Borrower"
   assert battlefield A contains "Bloodbraid Elf"

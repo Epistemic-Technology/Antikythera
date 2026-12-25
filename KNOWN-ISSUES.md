@@ -663,6 +663,11 @@ touch the most played cards come first.
   Duneblast, Mount Doom, Archfiend of Depravity) makes one choice and reads
   it next. A card choosing twice before "the rest" would read the second.
   `scenarios/m5/player-choices.scn`.
+- **A state trigger is judged only as a player would get priority.** A state
+  true for a moment inside one resolution is missed (CR 603.8): with
+  Porphyry Nodes and a single creature, Momentary Blink exiling and returning
+  it should trigger "When there are no creatures on the battlefield" (its
+  ruling), and doesn't.
 
 ## 3. The engine chooses for the player
 
@@ -856,8 +861,10 @@ Right with two players, wrong with three or more.
   Wishclaw Talisman).
 - **"An opponent chooses" is put to the next opponent in turn order.** The
   controller should choose which opponent: Murmurs from Beyond ("an opponent
-  chooses one of them"), Tasigur, the Golden Fang, and "an opponent chooses"
-  among searched cards. One target per player likewise assumes two players.
+  chooses one of them"), Tasigur, the Golden Fang, "an opponent chooses"
+  among searched cards, and `pick ... by opponent` and the opponent's guesses
+  and casts of `whole` (Wake to Slaughter, Gollum, Scheming Guide, Allure of
+  the Unknown). One target per player likewise assumes two players.
   Backlog: "Another player making the choice an effect needs" in [Choices and
   randomness](docs/coverage-backlog.md#choices-and-randomness).
 - **"Each opponent may ... or ..." and "unless that player sacrifices" act on
