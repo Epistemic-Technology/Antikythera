@@ -109,7 +109,7 @@ impl GameState {
                     let kept = self.pick_exactly(p, lands.clone(), 3);
                     gone.extend(lands.into_iter().filter(|id| !kept.contains(id)));
                 }
-                self.sacrifice_together(&gone);
+                self.sacrifice_all(&gone);
             }
             P::SacrificeTenth => {
                 let mut gone = Vec::new();
@@ -125,7 +125,7 @@ impl GameState {
                     let n = theirs.len().div_ceil(10);
                     gone.extend(self.pick_exactly(p, theirs, n));
                 }
-                self.sacrifice_together(&gone);
+                self.sacrifice_all(&gone);
             }
             P::ArtifactsForLife => {
                 let all: Vec<(ObjId, PlayerId, u32)> = self
@@ -136,11 +136,7 @@ impl GameState {
                         (id, o.controller, self.mana_value(o))
                     })
                     .collect();
-                let together = self.begin_together(all.len());
-                for (id, ..) in &all {
-                    self.destroy_with(*id, false);
-                }
-                self.end_together(together);
+                self.destroy_together(all.iter().map(|(id, ..)| *id), false);
                 for (_, p, mv) in all {
                     self.gain_life(p, mv);
                 }
@@ -245,14 +241,6 @@ impl GameState {
                     .iter()
                     .any(|k| most.contains(*k) && c.colors.contains(*k))
             })
-    }
-
-    fn sacrifice_together(&mut self, ids: &[ObjId]) {
-        let together = self.begin_together(ids.len());
-        for id in ids {
-            self.sacrifice(*id);
-        }
-        self.end_together(together);
     }
 
     /// `ids` phase out until `by` leaves the battlefield (CR 610.3,

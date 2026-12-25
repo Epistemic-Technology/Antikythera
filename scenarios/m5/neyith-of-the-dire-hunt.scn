@@ -1,0 +1,34 @@
+# "you may pay {2}{R/G}. If you do, double target creature's power until end
+# of turn. That creature must be blocked this combat if able."
+
+# "That creature must be blocked" is part of what paying buys (CR 608.2c: the
+# whole text is read together). No ruling says so outright.
+scenario "Neyith: not paid, neither doubled nor to be blocked" {
+  battlefield A: "Neyith of the Dire Hunt", "Hill Giant", 3 "Forest"
+  battlefield B: "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: trigger "Neyith of the Dire Hunt" targeting "Hill Giant"
+  turn 2 A: decline "Neyith of the Dire Hunt"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 17
+  assert untapped all "Forest"
+}
+
+# "This combat" (CR 511.3): in a second one the creature needn't be blocked,
+# though its power is doubled until end of turn.
+scenario "Neyith: the second combat has no such requirement" {
+  battlefield A: "Neyith of the Dire Hunt", "Hill Giant", 9 "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Relentless Assault"
+  start turn 2 A precombat_main
+  turn 2 A: trigger "Neyith of the Dire Hunt" targeting "Hill Giant"
+  turn 2 begin_combat A: accept "Neyith of the Dire Hunt"
+  turn 2 A: attack "Hill Giant"
+  turn 2 postcombat_main A: cast "Relentless Assault"
+  turn 2 begin_combat combat 2 A: decline "Neyith of the Dire Hunt"
+  turn 2 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert damage "Wall of Stone" 6
+  assert life B 14
+}

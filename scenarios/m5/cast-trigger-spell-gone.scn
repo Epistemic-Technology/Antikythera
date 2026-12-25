@@ -1,0 +1,31 @@
+# "Whenever you cast a spell, you may put it on the bottom of its owner's
+# library. If you do, ...": the spell countered in response is another object
+# in the graveyard (CR 400.7), which the ability can't find.
+
+scenario "Neera: the spell countered in response, nothing is revealed" {
+  battlefield A: "Neera, Wild Mage", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  library A: "Hill Giant", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 precombat_main B: cast "Counterspell" targeting "Shock" in response to trigger "Neera, Wild Mage"
+  run_to turn 2 end
+  assert graveyard A contains "Shock"
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 2
+}
+
+scenario "Neera: not countered, it goes to the library and she digs" {
+  battlefield A: "Neera, Wild Mage", "Mountain"
+  hand A: "Shock"
+  library A: "Hill Giant", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 A: accept "Neera, Wild Mage"
+  run_to turn 2 end
+  assert life B 20
+  assert graveyard A lacks "Shock"
+  assert battlefield A contains "Hill Giant"
+}

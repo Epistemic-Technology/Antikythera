@@ -386,13 +386,7 @@ impl GameState {
         let (own, mut gone) = self.enchantments_on_side(me);
         // The player's own that the return only now brought in.
         gone.extend(own.into_iter().filter(|id| !back.contains(id)));
-        let together = self.begin_together(gone.len());
-        for id in gone {
-            if self.is_in(id, Zone::Battlefield) {
-                self.destroy(id);
-            }
-        }
-        self.end_together(together);
+        self.destroy_together(gone, true);
     }
 
     /// The enchantments `me` controls and the Auras attached to permanents

@@ -1,0 +1,183 @@
+# Permanents destroyed at once are judged on the battlefield as it is before
+# any of them leaves (CR 608.2c, 701.8, 702.12b).
+
+# Knight Exemplar's ruling: "only Knight Exemplar is destroyed".
+scenario "Day of Judgment: Knight Exemplar first, another Knight after it" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Knight Exemplar", "White Knight"
+  hand A: "Day of Judgment"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Day of Judgment"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Knight Exemplar"
+  assert battlefield B contains "White Knight"
+}
+
+scenario "Day of Judgment: the other Knight first" {
+  battlefield A: 4 "Plains"
+  battlefield B: "White Knight", "Knight Exemplar"
+  hand A: "Day of Judgment"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Day of Judgment"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Knight Exemplar"
+  assert battlefield B contains "White Knight"
+}
+
+# "They can't be regenerated" is the other loop.
+scenario "Shatterstorm: Inspirit at eight counters and another artifact" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Inspirit, Flagship Vessel" with 8 charge, "Leonin Scimitar"
+  hand A: "Shatterstorm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shatterstorm"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Inspirit, Flagship Vessel"
+  assert battlefield B contains "Leonin Scimitar"
+}
+
+# The permanents chosen by a procedure.
+scenario "Druid of Purification: Inspirit and what it made indestructible" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Darksteel Relic", "Leonin Scimitar", "Inspirit, Flagship Vessel" with 8 charge
+  hand A: "Druid of Purification"
+  turn 1 A: cast "Druid of Purification"
+  # Inspirit gives the others hexproof (and indestructible); itself has neither.
+  turn 1 A: choose "Inspirit, Flagship Vessel"
+  turn 1 B: choose "Leonin Scimitar"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Inspirit, Flagship Vessel"
+  assert battlefield B contains "Leonin Scimitar"
+}
+
+# The other way round: one that is indestructible only once another of them
+# has gone wasn't as both were destroyed.
+scenario "Day of Judgment: Erebos's Titan and its opponent's last creature" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Erebos's Titan"
+  hand A: "Day of Judgment"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Day of Judgment"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Erebos's Titan"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# The same for state-based actions (CR 704.3: performed at once): both have
+# lethal damage.
+scenario "Pyroclasm: Erebos's Titan, hurt already, and its opponent's last creature" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Erebos's Titan"
+  hand A: "Lightning Bolt", "Pyroclasm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Erebos's Titan"
+  turn 2 A: wait
+  turn 2 A: cast "Pyroclasm"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Erebos's Titan"
+}
+
+# Hyena Umbra's ruling: "If a spell or ability would destroy both an Aura with
+# umbra armor and the creature it's enchanting at the same time, umbra armor's
+# effect will save the enchanted creature". The Aura entered first.
+scenario "Akroma's Vengeance: the Aura with umbra armor first" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hyena Umbra" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Akroma's Vengeance"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+scenario "Akroma's Vengeance: the enchanted creature first" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Akroma's Vengeance"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+# What gives the Auras umbra armor is destroyed with them.
+scenario "Akroma's Vengeance: Umbra Mystic goes too" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Umbra Mystic", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Akroma's Vengeance"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Umbra Mystic"
+  assert graveyard B contains "Holy Strength"
+}
+
+# "If another creature you control with a +1/+1 counter on it would be
+# destroyed, instead remove all +1/+1 counters from it ..."
+scenario "Day of Judgment: Dr. McCoy saves another as he goes" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Dr. McCoy, Surly Surgeon", "Grizzly Bears" with 1 +1/+1
+  hand A: "Day of Judgment"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Day of Judgment"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Dr. McCoy, Surly Surgeon"
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# A regeneration shield is the creature's own, whatever goes first.
+scenario "Day of Judgment: Drudge Skeletons regenerate" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Knight Exemplar", "Drudge Skeletons", "Swamp"
+  hand A: "Day of Judgment"
+  start turn 2 A precombat_main
+  turn 2 B: activate "Drudge Skeletons"
+  turn 2 A: wait
+  turn 2 A: cast "Day of Judgment"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Knight Exemplar"
+  assert battlefield B contains "Drudge Skeletons"
+}
+
+# Sacrificed at once: "During your end step, Warrior tokens you control have
+# 'This token can't be sacrificed.'"
+scenario "All Is Dust: Zurgo's Warrior tokens can't be sacrificed with him" {
+  battlefield A: 7 "Mountain", "Vedalken Orrery"
+  battlefield B: "Zurgo, Thunder's Decree", 2 "Warrior", "Grizzly Bears"
+  hand A: "All Is Dust"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "All Is Dust"
+  run_to turn 2 cleanup
+  assert graveyard B contains "Zurgo, Thunder's Decree"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains 2 "Warrior"
+}
+
+scenario "Sweltering Suns: Dr. McCoy saves another with lethal damage too" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Dr. McCoy, Surly Surgeon", "Grizzly Bears" with 1 +1/+1
+  hand A: "Sweltering Suns"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Sweltering Suns"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Dr. McCoy, Surly Surgeon"
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# Lethal damage (CR 704.5g) is still there once Knight Exemplar has gone.
+scenario "Sweltering Suns: Knight Exemplar and another Knight both die" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Knight Exemplar", "White Knight"
+  hand A: "Sweltering Suns"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Sweltering Suns"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Knight Exemplar"
+  assert graveyard B contains "White Knight"
+}

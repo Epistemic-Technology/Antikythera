@@ -351,6 +351,9 @@ pub enum Action {
         /// `discarding "X"` for a "discard a card" cost.
         discard: Option<String>,
         targets: Vec<TargetRef>,
+        /// `dividing 5, 3`: each target's share of a divided amount (CR
+        /// 602.2b, 601.2d), in target order.
+        divide: Vec<u32>,
         /// `in response to "X"`: only while that spell is on the stack.
         respond_to: Option<String>,
     },

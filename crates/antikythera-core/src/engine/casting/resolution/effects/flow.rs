@@ -927,6 +927,10 @@ impl GameState {
         {
             return;
         }
+        if act == ChooseAct::Destroy {
+            self.destroy_together(leaving.iter().copied(), true);
+            return;
+        }
         let together = self.begin_together(leaving.len());
         for &id in leaving {
             if on_battlefield(self, Target::Object(id)).is_none() {
@@ -934,9 +938,6 @@ impl GameState {
             }
             match act {
                 ChooseAct::Sacrifice => self.sacrifice(id),
-                ChooseAct::Destroy => {
-                    self.destroy(id);
-                }
                 ChooseAct::Bounce => {
                     ctx.created = Some(self.move_object(id, Zone::Hand, false));
                 }
