@@ -1375,7 +1375,10 @@ impl GameState {
         // "Cycling—Sacrifice a land." (Edge of Autumn): one option per
         // permanent that could be sacrificed, none without one.
         if let Some(SacCost::Filter(f)) = &ab.cost.sacrifice {
-            let c = self.sacrifice_candidates(p, f, id);
+            let mut c = self.sacrifice_candidates(p, f, id);
+            if ab.cost.returns_tapped() && self.activation_mana(id, ab, p).total() > 0 {
+                c.extend(self.returns_tapped_for_mana(p, f, id));
+            }
             if c.len() < ab.cost.chosen_count() {
                 return;
             }

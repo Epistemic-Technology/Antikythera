@@ -5554,6 +5554,25 @@ impl GameState {
         out
     }
 
+    /// "{2}, Return a tapped creature you control to its owner's hand":
+    /// the untapped creatures matching `f` but for that, which may be
+    /// tapped for mana first and then returned (CR 602.2b, 601.2g-h;
+    /// `tap_returned_for_mana`).
+    #[cold]
+    pub(super) fn returns_tapped_for_mana(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+    ) -> Vec<ObjId> {
+        let mut untapped = f.clone();
+        untapped.tapped = Some(false);
+        let sources = self.mana_sources(p);
+        let mut out = self.sacrifice_candidates(p, &untapped, source);
+        out.retain(|c| sources.iter().any(|(id, _)| id == c) && !self.sacrifices_for_mana(*c));
+        out
+    }
+
     /// What `p` could behold for `b` (CR 701.69a): matching permanents
     /// they control, then matching cards in their hand, never `this` (the
     /// spell being cast). For "and exile it" the hand comes first: the
@@ -6844,6 +6863,9 @@ impl GameState {
                     }
                     Some(SacCost::Filter(f)) => {
                         let mut c = self.sacrifice_candidates(p, f, id);
+                        if req.total() > 0 && ab.cost.returns_tapped() {
+                            c.extend(self.returns_tapped_for_mana(p, f, id));
+                        }
                         // "{Q}, Untap two tapped blue creatures you
                         // control" (Crackleburr): the source, untapped by
                         // {Q}, isn't one of them.
@@ -8375,6 +8397,14 @@ impl GameState {
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {
             sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
+        }
+        // "Return a tapped creature you control": an untapped one chosen
+        // for it is tapped for mana first (`returns_tapped_for_mana`).
+        if req.total() > 0
+            && ab.cost.returns_tapped()
+            && let Some(c) = sacrifice
+        {
+            self.tap_returned_for_mana(controller, c, &req, &mut sources);
         }
         // What is given up for the cost can't be sacrificed for mana first
         // (`Barred::leaving`), a Treasure for Fountainport's {2}. An offer
