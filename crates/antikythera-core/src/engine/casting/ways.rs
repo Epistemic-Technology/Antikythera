@@ -549,7 +549,7 @@ impl GameState {
             req.add(&c.mana.requirements(0));
         }
         let targets = self.objects[b.id].targets.len();
-        self.add_splice_and_strive(b.id, def, targets, req);
+        self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), req);
     }
 
     /// The definition of `b`'s card (`GameObject::card`), not the face
