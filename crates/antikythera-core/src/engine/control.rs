@@ -144,6 +144,9 @@ impl GameState {
             if o.alt == crate::state::AltCast::Suspend {
                 o.alt = crate::state::AltCast::None;
             }
+            if !self.stack.is_empty() {
+                self.note_source_broke(id, crate::state::SourceBroke::Lost, Some(from));
+            }
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
             // "You control" filters read the controller.

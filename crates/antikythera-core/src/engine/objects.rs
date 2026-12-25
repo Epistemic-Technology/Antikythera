@@ -3343,11 +3343,33 @@ impl GameState {
                 // permanent may have become illegal (CR 704.5m).
                 self.sba_touch();
             }
+            if !self.stack.is_empty() {
+                self.note_source_broke(id, crate::state::SourceBroke::Untapped, None);
+            }
             // CR 611.2b: "for as long as it remains tapped" may end.
             if self.linked_durations > 0 {
                 self.sba_touch();
             }
             self.emit(Event::Untapped { obj: id });
+        }
+    }
+
+    /// Note `how` of the abilities on the stack whose source is `id`, those
+    /// `of` controls if given (`GameState::source_broke`).
+    pub(super) fn note_source_broke(
+        &mut self,
+        id: ObjId,
+        how: crate::state::SourceBroke,
+        of: Option<PlayerId>,
+    ) {
+        let (stack, objects) = (&self.stack, &self.objects);
+        self.source_broke.retain(|(s, _)| stack.contains(s));
+        for s in stack {
+            if objects.get(*s).is_some_and(|o| {
+                o.ability.is_some_and(|a| a.source == id) && of.is_none_or(|p| o.controller == p)
+            }) {
+                self.source_broke.push((*s, how));
+            }
         }
     }
 

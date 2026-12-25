@@ -665,6 +665,14 @@ pub struct CombatChooser {
     pub must_block: bool,
 }
 
+/// What happened to the source of an ability on the stack
+/// (`GameState::source_broke`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum SourceBroke {
+    Untapped,
+    Lost,
+}
+
 /// An attack requirement (`GameState::attack_demands`).
 #[derive(Copy, Clone, Debug)]
 pub struct AttackDemand {
@@ -2383,6 +2391,12 @@ pub struct GameState {
     /// The cards drawn this turn, as the objects they became in the hand
     /// ("cards in your hand drawn this turn", Sylvan Library).
     pub drawn_this_turn: SmallVec<[ObjId; 4]>,
+    /// Abilities on the stack whose source has become untapped (`Untapped`)
+    /// or left their controller's control (`Lost`) since they were put
+    /// there: "for as long as it remains tapped" or "for as long as you
+    /// control it" is over before it began, tapped or controlled again or
+    /// not (CR 611.2b). May name abilities that have left the stack.
+    pub source_broke: Vec<(ObjId, SourceBroke)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,

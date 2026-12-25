@@ -756,6 +756,7 @@ impl GameState {
             splices: Vec::new(),
             goads: Vec::new(),
             drawn_this_turn: smallvec::SmallVec::new(),
+            source_broke: Vec::new(),
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,

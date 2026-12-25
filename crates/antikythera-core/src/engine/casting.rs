@@ -14738,6 +14738,30 @@ impl GameState {
                 .get(ctx.source)
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         };
+        // CR 611.2b: over before the effect began, even if the source is
+        // tapped or controlled again by now (Rubinia Soulsinger's ruling).
+        if !self.source_broke.is_empty() {
+            use crate::card::Lasting as L;
+            use crate::state::SourceBroke as B;
+            let ends = |how: B| match lasting {
+                L::SourceTapped => how == B::Untapped,
+                L::YouControlSource => how == B::Lost,
+                L::SourceTappedControlled => true,
+                _ => false,
+            };
+            if self.stack.last().is_some_and(|s| {
+                self.source_broke
+                    .iter()
+                    .any(|(b, how)| b == s && ends(*how))
+                    && self
+                        .objects
+                        .get(*s)
+                        .and_then(|o| o.ability)
+                        .is_some_and(|a| a.source == ctx.source)
+            }) {
+                return;
+            }
+        }
         match lasting {
             crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves
                 if !source_ok() =>
