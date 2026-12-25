@@ -874,8 +874,7 @@ impl GameState {
             return false;
         }
         // CR 702.119a: emerge, reduced by the mana value of the creature
-        // sacrificed: some creature must leave the rest payable without
-        // its own mana.
+        // sacrificed: some creature must leave the rest payable.
         if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {

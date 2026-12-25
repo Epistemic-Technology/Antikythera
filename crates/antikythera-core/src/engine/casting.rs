@@ -8611,7 +8611,7 @@ impl GameState {
             self.objects
                 .get(*s)
                 .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.sacrifices_for_mana(*s)
+                && self.makes_mana_once(*s)
         });
         {
             let caster = self.objects[spell].controller;
