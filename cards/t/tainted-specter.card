@@ -1,0 +1,8 @@
+card "Tainted Specter" {
+  oracle_id fc638800-6aec-4a48-ad2c-c9a5ce93c236
+  cost {3}{B}
+  type Creature — Specter
+  pt 2/2
+  keywords flying
+  activated {1}{B}{B}, {T}, sorcery: target player procedure discards unless a card on top
+}

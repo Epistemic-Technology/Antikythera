@@ -1,0 +1,6 @@
+card "Incite Rebellion" {
+  oracle_id 26bbc473-cf99-4a82-b432-604757a832c4
+  cost {4}{R}{R}
+  type Sorcery
+  spell: procedure damage for own creatures
+}

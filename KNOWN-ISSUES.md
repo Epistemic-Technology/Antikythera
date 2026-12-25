@@ -1383,10 +1383,6 @@ the feature they also need.
   the form gates Match, but the second check sees the card already put onto
   the battlefield and moves it again (Appa went to the battlefield, then to
   hand). The card language has no else-if form. Unchecked report.
-- **A bite from a card just exiled from a graveyard deals no damage.**
-  Selfless Exorcist: `exile target creature card from a graveyard; that target
-  1 bites this` gates Match, but the exiled card deals no damage to the
-  Exorcist. Unchecked report.
 - **`other` in a mass return from the graveyard does not exclude the creature
   sacrificed to pay for it.** The Promise of Kahless: `return all andlist
   other Klingon or Warrior creature card from your graveyard` gates Match, but
@@ -1517,15 +1513,15 @@ the feature they also need.
   another way: `this deals count equal half down that players life damage to
   each player` (it has no scenario).
 - **`they control` in a per-player damage count is read as the opponent, not
-  each damaged player.** Acidic Soil (not in): `deal count equal land they
-  control damage to each player` gates Match, but with A on 4 lands and B on 5
-  it deals 5 to both. The form that counts per damaged player prints "that
-  player controls" instead of "they control". Unchecked report.
+  each damaged player.** `deal count equal land they control damage to
+  each player` gates Match, but with A on 4 lands and B on 5 it deals 5 to
+  both. Write `theirs they land` (Acidic Soil), which counts per damaged
+  player and prints "they control", or `their land` for "that player
+  controls".
 - **`for each player, deal count equal creature they control damage to that
-  player and each creature that player controls` deals no damage.** Incite
-  Rebellion (not in): the form gates Match but deals nothing when both players
-  have creatures. The `their creature` form that counts per player prints
-  "that player controls" instead of "they control". Unchecked report.
+  player and each creature that player controls` deals no damage.** The
+  form gates Match but deals nothing when both players
+  have creatures. Incite Rebellion is `procedure damage for own creatures` instead.
 - **"Each opponent who didn't" tracks only discard and sacrifice, not putting a
   land onto the battlefield.** Kynaios and Tiro of Meletis (written as a
   `procedure` instead): `each player does you may put land card from hand onto

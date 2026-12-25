@@ -11251,6 +11251,12 @@ impl P {
             self.pos += 8 + usize::from(not);
             return Ok(StaticCond::HostCombatDamagedCreature { not });
         }
+        // "if Wolverine dealt damage to another creature this turn".
+        if self.eat_words(&[
+            "this", "dealt", "damage", "to", "another", "creature", "this", "turn",
+        ]) {
+            return Ok(StaticCond::SourceDamagedOtherCreature);
+        }
         // "if it has dealt 10 or more damage to that player this turn"
         // (Vessel of the All-Consuming).
         if self.at_words(&["this", "dealt"])
@@ -20589,6 +20595,16 @@ impl P {
                 Ok(Effect::PlayerRule {
                     who: subject,
                     kind: antikythera_core::card::PlayerRuleKind::CantLose,
+                })
+            }
+            // Teferi's Protection.
+            "can't"
+                if subject == Recipient::You
+                    && self.eat_words(&["change", "life", "until", "your", "next", "turn"]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn,
                 })
             }
             // "Until end of turn, your life total can't change" (Flare of
@@ -30207,6 +30223,9 @@ impl P {
         if self.eat_words(&["theirs", "opponent"]) {
             return Ok(CountExpr::TheirPermanentsOpponent(self.filter()?));
         }
+        if self.eat_words(&["theirs", "they"]) {
+            return Ok(CountExpr::TheirPermanentsThey(self.filter()?));
+        }
         // `opponents didn't discard 2 nonland card`, `those opponents
         // didn't discard 1 card with mana value 4 or greater`.
         if self.at_words(&["opponents", "didn't", "discard"])
@@ -30280,6 +30299,14 @@ impl P {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
+        }
+        // Phyrexian Processor, Nameless Race, Wood Elemental.
+        for (words, forests) in [(["life", "paid"], false), (["Forests", "sacrificed"], true)] {
+            for (this, it) in [("it", true), ("this", false)] {
+                if self.eat_words(&[words[0], words[1], "as", this, "entered"]) {
+                    return Ok(CountExpr::NotedEntering { forests, it });
+                }
+            }
         }
         // `exiled card's mana value` (Living Lore).
         if self.at_words(&["exiled", "card's"]) {
@@ -43003,6 +43030,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         || self.eat_word("equipped"))
                 {
                     Outcome::RedirectToAttached
+                } else if next.is_none() && self.eat_words(&["controller", "of", "that", "source"])
+                {
+                    Outcome::Redirect {
+                        to: RedirectTo::SourceController,
+                        next,
+                    }
                 } else if self.eat_word("you") {
                     Outcome::Redirect {
                         to: RedirectTo::You,

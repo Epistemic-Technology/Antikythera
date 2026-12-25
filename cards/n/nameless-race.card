@@ -1,0 +1,8 @@
+card "Nameless Race" {
+  oracle_id 35a717ea-bd32-4714-b402-de7f15398e52
+  cost {3}{B}
+  type Creature
+  keywords trample
+  as this enters: procedure pay life up to their white
+  static this: cda pt life paid as it entered
+}

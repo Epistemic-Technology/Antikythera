@@ -1,0 +1,160 @@
+# "If this land would enter, sacrifice ... instead. If you do, put this land
+# onto the battlefield. If you don't, put it into its owner's graveyard."
+# (`as this enters: procedure enters for ...`): CR 614.1, 614.12.
+
+scenario "enters for a price: Lotus Vale takes two untapped lands of your choice" {
+  battlefield A: "Plains", "Forest", "Island", "Swamp" tapped
+  hand A: "Lotus Vale"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lotus Vale"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Lotus Vale"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Swamp"
+  assert graveyard A contains "Plains"
+  assert graveyard A contains "Island"
+}
+
+# An instruction does as much as it can (CR 609.3): the one untapped land
+# is sacrificed, but not two were.
+scenario "enters for a price: with one untapped land Lotus Vale takes it and is lost" {
+  battlefield A: "Plains", "Swamp" tapped
+  hand A: "Lotus Vale"
+  start turn 1 A precombat_main
+  turn 1 A: play "Lotus Vale"
+  run_to turn 1 end
+  assert graveyard A contains "Lotus Vale"
+  assert graveyard A contains "Plains"
+  assert battlefield A contains "Swamp"
+  assert battlefield A lacks "Lotus Vale"
+}
+
+scenario "enters for a price: Lotus Vale never enters, so nothing sees it enter" {
+  battlefield A: "Steppe Lynx"
+  hand A: "Lotus Vale"
+  turn 1 A: play "Lotus Vale"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lotus Vale"
+  assert pt "Steppe Lynx" 0 1
+}
+
+scenario "enters for a price: Lotus Vale adds three mana of one color" {
+  battlefield A: "Lotus Vale", 2 "Forest"
+  hand A: "Ball Lightning", "Boros Reckoner"
+  turn 1 A: cast "Ball Lightning"
+  run_to turn 1 end
+  assert tapped "Lotus Vale"
+  assert untapped_count "Forest" 2
+  assert battlefield A contains "Ball Lightning"
+}
+
+scenario "enters for a price: Scorched Ruins" {
+  battlefield A: 2 "Mountain"
+  hand A: "Scorched Ruins"
+  turn 1 A: play "Scorched Ruins"
+  run_to turn 1 end
+  assert battlefield A contains "Scorched Ruins"
+  assert graveyard A contains 2 "Mountain"
+}
+
+scenario "enters for a price: Kjeldoran Outpost takes a Plains, tapped too" {
+  battlefield A: "Plains" tapped, "Forest"
+  hand A: "Kjeldoran Outpost"
+  start turn 1 A precombat_main
+  turn 1 A: play "Kjeldoran Outpost"
+  run_to turn 1 end
+  assert battlefield A contains "Kjeldoran Outpost"
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Plains"
+}
+
+scenario "enters for a price: Kjeldoran Outpost without a Plains goes to the graveyard" {
+  battlefield A: "Forest"
+  battlefield B: "Plains"
+  hand A: "Kjeldoran Outpost"
+  turn 1 A: play "Kjeldoran Outpost"
+  run_to turn 1 end
+  assert graveyard A contains "Kjeldoran Outpost"
+  assert battlefield A contains "Forest"
+  assert battlefield B contains "Plains"
+}
+
+scenario "enters for a price: Soldevi Excavations needs the Island untapped" {
+  battlefield A: "Island" tapped
+  hand A: "Soldevi Excavations"
+  start turn 1 A precombat_main
+  turn 1 A: play "Soldevi Excavations"
+  run_to turn 1 end
+  assert graveyard A contains "Soldevi Excavations"
+  assert battlefield A contains "Island"
+}
+
+scenario "enters for a price: Balduvian Trading Post, then its damage" {
+  battlefield A: "Mountain"
+  hand A: "Balduvian Trading Post"
+  turn 1 A: play "Balduvian Trading Post"
+  run_to turn 1 end
+  assert battlefield A contains "Balduvian Trading Post"
+  assert graveyard A contains "Mountain"
+}
+
+scenario "enters for a price: Heart of Yavimaya, then a boost" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Heart of Yavimaya"
+  turn 1 A: play "Heart of Yavimaya"
+  turn 1 A: activate "Heart of Yavimaya" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "enters for a price: Lake of the Dead" {
+  battlefield A: "Swamp"
+  hand A: "Lake of the Dead"
+  turn 1 A: play "Lake of the Dead"
+  run_to turn 1 end
+  assert battlefield A contains "Lake of the Dead"
+  assert graveyard A contains "Swamp"
+}
+
+# Its ruling: "If you don't discard a land card, Mox Diamond never enters."
+scenario "enters for a price: Mox Diamond for a land card" {
+  hand A: "Mox Diamond", "Forest", "Shock"
+  turn 1 A: cast "Mox Diamond"
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Mox Diamond"
+  assert graveyard A contains "Forest"
+  assert hand A contains "Shock"
+}
+
+scenario "enters for a price: Mox Diamond may be let go" {
+  hand A: "Mox Diamond", "Forest"
+  turn 1 A: cast "Mox Diamond"
+  answer A: done
+  run_to turn 1 end
+  assert graveyard A contains "Mox Diamond"
+  assert hand A contains "Forest"
+}
+
+scenario "enters for a price: Mox Diamond without a land card" {
+  hand A: "Mox Diamond", "Shock"
+  turn 1 A: cast "Mox Diamond"
+  run_to turn 1 end
+  assert graveyard A contains "Mox Diamond"
+  assert hand A contains "Shock"
+}
+
+# However it is put onto the battlefield, the price is asked.
+scenario "enters for a price: Lotus Vale put onto the battlefield by an ability" {
+  battlefield A: "Forest", "Island", "Sakura-Tribe Scout"
+  hand A: "Lotus Vale"
+  start turn 3 A
+  turn 3 A: activate "Sakura-Tribe Scout"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Lotus Vale"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Island"
+}

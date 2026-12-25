@@ -1,0 +1,32 @@
+# Converted from XMage's cards/cost/sacrifice/SacrificeLandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SacrificeLandTest.testMultiple" {
+  # Not asked here: "sacrifice an untapped Island instead" is an instruction, not a choice (Soldevi Excavations): only which land is asked, and the test passes without the yes
+  # from cards/cost/sacrifice/SacrificeLandTest.java
+  hand A: "Soldevi Excavations"
+  battlefield A: "Island"
+  hand A: "Heart of Yavimaya"
+  battlefield A: "Forest"
+  hand A: "Lake of the Dead"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Soldevi Excavations"
+  # XMage asks: answer A: yes
+  answer A: "Island"
+  turn 3 precombat_main A: play "Heart of Yavimaya"
+  # XMage asks: answer A: yes
+  answer A: "Forest"
+  turn 5 precombat_main A: play "Lake of the Dead"
+  # XMage asks: answer A: yes
+  answer A: "Swamp"
+  run_through turn 5 precombat_main
+  assert battlefield A contains 1 "Soldevi Excavations"
+  assert graveyard A contains 1 "Island"
+  assert battlefield A contains 1 "Heart of Yavimaya"
+  assert graveyard A contains 1 "Forest"
+  assert battlefield A contains 1 "Lake of the Dead"
+  assert graveyard A contains 1 "Swamp"
+}

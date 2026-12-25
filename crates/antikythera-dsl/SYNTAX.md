@@ -2531,7 +2531,8 @@ turn` ("You can't lose the game this turn and your opponents can't win the
 game this turn.", Angel's Grace), `you life floor this turn` ("until end of
 turn, damage that would reduce your life total to less than 1 reduces it to
 1 instead"), and `you can't change life this turn` ("until end of turn,
-your life total can't change", Flare of Fortitude): the statics `you can't
+your life total can't change", Flare of Fortitude; `until your next turn`
+likewise, Teferi's Protection): the statics `you can't
 lose the game`, `life floor 1`, and `your life total can't change` for the
 controller until the turn ends.
 `you win game` ("You win the game.", CR 104.2b): every opponent loses,
@@ -3253,7 +3254,8 @@ be destroyed, all damage is removed from it and the Aura is destroyed
 instead; it applies even if the permanent can't be regenerated); in a `this turn, replace` effect also `prevent
 next time` ("The next time a red source of your choice would deal damage
 to you this turn, prevent that damage.": a shield for one damage event,
-CR 615.7) and redirection (CR 614.9): `redirect to this`, `redirect to
+CR 615.7) and redirection (CR 614.9): `redirect to controller of that
+source` (Harsh Judgment, Reverberation), `redirect to this`, `redirect to
 target creature` (a new target, declared after the event's), and
 `redirect next 1 to ...` ("The next 1 damage that would be dealt to this
 creature this turn is dealt to target creature you control instead."),
@@ -8622,6 +8624,9 @@ Forms that change only how Oracle words what an existing form does:
 | `investigate count each 2 discarded this way` | "investigate twice for each card discarded this way" (Tamiyo Meets the Story Circle) |
 | `count foreach flip you win` | "For each flip you win, ..." (Goblin Traprunner): the coins that came up heads after `flip N coins` (no call is made); a single token created for each prints "token that's tapped and attacking" |
 | `put count each life you gained +1/+1 counters on target creature` | "put a +1/+1 counter on target creature for each 1 life you gained" (Cradle of Vitality): the triggering life gain's amount, as `that much` |
+| `cda pt life paid as it entered`, `sized count where life paid as this entered` | "power and toughness are each equal to the life paid as it entered" (Nameless Race, Phyrexian Processor), the number noted by an `as this enters: procedure pay ...`; `Forests sacrificed as it entered` (Wood Elemental). |
+| `if this dealt damage to another creature this turn` | "if Wolverine dealt damage to another creature this turn". |
+| `deal count equal theirs they land damage to each player` | "deals damage to each player equal to the number of lands they control" (Acidic Soil): the same count as `their land`. |
 | `deal count equal theirs opponent tapped creature damage to each opponent` | "deals damage to each opponent equal to the number of tapped creatures that opponent controls" (Mjölnir, Storm Hammer): the same count as `their tapped creature` |
 | `deal count equal Swamp they control damage to that player` | "deals damage to that player equal to the number of Swamps they control" (Karma): the triggering player's permanents |
 | `count equal times that spell kicked` | "equal to the number of times that spell was kicked" (Rumbling Aftershocks): the triggering spell's kicks (once for a single kicker, CR 702.33d) |
@@ -10456,6 +10461,30 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure puts two plus counters on a creature of theirs` | "{who} chooses a creature they control and puts two +1/+1 counters on it" |
 | `procedure puts a plus counter on each creature of theirs` | "{who} puts a +1/+1 counter on each creature they control" |
 | `procedure exiles top card and may play it free` | "{who} exiles the top card of their library. Until that player's next end step, they may play that card without paying its mana cost" |
+| `as this enters: procedure enters for two untapped lands` | "If {this} would enter, sacrifice two untapped lands instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Lotus Vale, Scorched Ruins |
+| `as this enters: procedure enters for a Plains` | "If {this} would enter, sacrifice a Plains instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Kjeldoran Outpost |
+| `as this enters: procedure enters for an untapped Island` | "If {this} would enter, sacrifice an untapped Island instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Soldevi Excavations |
+| `as this enters: procedure enters for a Swamp` | "If {this} would enter, sacrifice a Swamp instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Lake of the Dead |
+| `as this enters: procedure enters for an untapped Mountain` | "If {this} would enter, sacrifice an untapped Mountain instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Balduvian Trading Post |
+| `as this enters: procedure enters for a Forest` | "If {this} would enter, sacrifice a Forest instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Heart of Yavimaya |
+| `as this enters: procedure enters for a discarded land` | "If {this} would enter, you may discard a land card instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard" | Mox Diamond |
+| `as this enters: procedure pay any life` | "pay any amount of life" | Phyrexian Processor |
+| `as this enters: procedure pay life up to their white` | "pay any amount of life. The amount you pay can't be more than the total number of white nontoken permanents your opponents control plus the total number of white cards in their graveyards" | Nameless Race |
+| `as this enters: procedure sacrifice untapped Forests` | "sacrifice any number of untapped Forests" | Wood Elemental |
+| `as this enters: procedure discard creatures for keyword counters` | "discard any number of creature cards. It enters with a flying counter on it if a card discarded this way has flying. The same is true for first strike, double strike, deathtouch, hexproof, haste, indestructible, lifelink, menace, reach, trample, and vigilance" | Indominus Rex, Alpha |
+| `procedure damage for own destroyed artifacts` | "{this} deals damage to each player equal to the number of artifacts they controlled that were put into a graveyard this way" | Builder's Bane |
+| `procedure damage for own creatures` | "for each player, {this} deals damage to that player and each creature that player controls equal to the number of creatures they control" | Incite Rebellion |
+| `procedure damage for more lands` | "{this} deals damage to each opponent who controls more lands than you equal to the difference" | Spiteful Repossession |
+| `procedure damage for white in hand` | "{who} reveals their hand. {this} deals damage to that player equal to the number of white cards in their hand" | Inquisition |
+| `procedure twice artifact damage as life` | "you gain X life, where X is twice the damage dealt to you so far this turn by artifacts" | Reverse Polarity |
+| `procedure discards unless a card on top` | "{who} discards a card unless they put a card from their hand on top of their library. If that player discards a card this way, {this} deals 1 damage to each creature and each player" | Tainted Specter |
+| `procedure exiles top and plays it` | "{who} exiles the top card of their library. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able" | Omen Machine |
+| `procedure shrink damaging creatures` | "the base power and toughness of each creature that dealt damage to it this turn become 0/2" | Brine Hag |
+| `procedure destroy damaging creatures unless life` | "for each creature that dealt damage to {this} this turn, destroy that creature unless its controller pays 2 life. A creature destroyed this way can't be regenerated" | Giant Albatross |
+| `procedure one damage to player or planeswalker` | "{this} deals 1 damage to {who} or a planeswalker that player controls" | Curse of the Pierced Heart |
+| `procedure sacrifice sharing a type to return` | "you may sacrifice a permanent that shares a card type with the chosen card. If you do, return the chosen card from your graveyard to the battlefield and it gains "If this permanent would leave the battlefield, exile it instead of putting it anywhere else."" | Spirit-Sister's Call |
+| `procedure counter to exile then cast` | "counter {who}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost" | Transcendent Dragon |
+| `procedure counter and take` | "counter {who}. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard" | Desertion |
 
 ### Graveyards, exile and casting from them: `procedure` (g02)
 

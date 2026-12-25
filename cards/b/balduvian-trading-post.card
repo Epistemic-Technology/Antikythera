@@ -1,0 +1,7 @@
+card "Balduvian Trading Post" {
+  oracle_id 7647940e-c99c-401c-ad1d-9ec730f66b6f
+  type Land
+  as this enters: procedure enters for an untapped Mountain
+  activated {T}: add {C}{R}
+  activated {1}, {T}: deal 1 damage to target attacking creature
+}
