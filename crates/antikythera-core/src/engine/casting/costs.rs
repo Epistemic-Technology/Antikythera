@@ -1132,12 +1132,14 @@ impl GameState {
     }
 
     /// "X is the mana value of the exiled card" (Soul Foundry, Prototype
-    /// Portal; CR 107.3): the mana value of the first card exiled with
-    /// `source` still in exile, or `None` with none.
+    /// Portal; CR 107.3): the mana value of the card exiled with `source`,
+    /// of all of them together when its trigger exiled several (Delney,
+    /// Streetwise Lookout; CR 607.3), or `None` with none.
     pub(in crate::engine) fn exiled_mv_x(&self, source: ObjId) -> Option<u32> {
-        let card = self.exiled_with(source).next()?;
-        let o = self.objects.get(card)?;
-        Some(self.mana_value(o))
+        self.exiled_with(source)
+            .filter_map(|card| self.objects.get(card))
+            .map(|o| self.mana_value(o))
+            .reduce(|a, b| a + b)
     }
 
     /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana
