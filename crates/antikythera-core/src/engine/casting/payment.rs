@@ -2603,7 +2603,7 @@ impl GameState {
         source: ObjId,
         ab: &crate::card::ActivatedAbility,
     ) -> Sources {
-        let sources = self.mana_sources(p);
+        let sources = self.own_source_last(self.mana_sources(p), source);
         if !self.restricted_mana_possible() {
             return sources;
         }
@@ -2611,6 +2611,31 @@ impl GameState {
         let ways = crate::card::SpendWays::of_ability(ab);
         self.with_restricted(p, &sources, Spend::Ability(c.as_ref(), ways))
             .unwrap_or(sources)
+    }
+
+    /// `sources` with `source`'s own mana after the other permanents', so
+    /// that an ability isn't paid for by tapping its source while something
+    /// else could (Mutavault animated to attack; the player chooses the
+    /// mana abilities, CR 601.2g, 602.2b, and isn't asked), but before
+    /// those that sacrifice themselves for mana.
+    fn own_source_last(&self, sources: Sources, source: ObjId) -> Sources {
+        let Some(first) = sources.iter().position(|(id, _)| *id == source) else {
+            return sources;
+        };
+        if sources[first..].iter().all(|(id, _)| *id == source) {
+            return sources;
+        }
+        let (own, rest): (Sources, Sources) =
+            sources.iter().copied().partition(|(id, _)| *id == source);
+        let at = rest
+            .iter()
+            .position(|(id, _)| self.sacrifices_for_mana(*id))
+            .unwrap_or(rest.len());
+        let mut out = Sources::new();
+        out.extend(rest[..at].iter().copied());
+        out.extend(own);
+        out.extend(rest[at..].iter().copied());
+        out
     }
 
     /// The sources `p` may tap to unlock a door (`unlock`) or turn a
