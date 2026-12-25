@@ -329,6 +329,24 @@ impl PlayableExile {
     /// `faces`: every way allowed.
     pub const FACES_ALL: u8 = 0;
 
+    /// The alternative cost the permission has a spell with the
+    /// characteristics `def` cast for: "without paying its mana cost",
+    /// "by waterbending {X}", "pay life equal to its mana value"; or
+    /// `AltCast::None`, its own costs.
+    pub fn alternative(&self, def: &crate::card::CardDef) -> AltCast {
+        // "You may cast Equipment spells this way without paying their
+        // mana costs." (Nahiri, Forged in Fury).
+        if self.free || (self.rider.free_equipment && def.is_equipment()) {
+            AltCast::Free
+        } else if self.rider.waterbend {
+            AltCast::Waterbend
+        } else if self.rider.life {
+            AltCast::PayLife
+        } else {
+            AltCast::None
+        }
+    }
+
     /// Whether the permission lets the card be cast as its face `face`
     /// (`None`: the card itself).
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
@@ -2560,6 +2578,16 @@ pub struct GameState {
     /// creatures." (Forbidding Spirit): (protected player, generic mana
     /// per attacker), each until that player's next turn begins.
     pub attack_you_taxes: Vec<(PlayerId, u32)>,
+    /// "This turn, creatures can't attack unless their controller pays {X}
+    /// for each attacking creature they control." (War Tax; `true`:
+    /// "can't block", War Cadence; CR 508.1d, 509.1d): the generic mana
+    /// per creature, until the turn ends.
+    pub turn_combat_taxes: Vec<(bool, u32)>,
+    /// "Until end of turn, if you tap a land you control for mana, it
+    /// produces {U} instead of any other type." (Deep Water): the effect's
+    /// controller, what it covers and what it makes of the mana, until end
+    /// of turn. Counted in `eot_mana_triggers`.
+    pub turn_mana_shifts: Vec<(PlayerId, crate::card::ObjFilter, crate::card::Replacement)>,
     /// "You choose which creatures block this turn ..." (Master
     /// Warcraft, Odric, Brutal Hordechief; `Effect::ChooseBlocks`,
     /// `ChooseAttackers`), latest last; cleared as each turn begins.
@@ -7956,28 +7984,36 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn has_ability_of(&self, id: ObjId, o: &GameObject, mana: bool, nonmana: bool) -> bool {
-        use crate::card::AbilityDef;
         let c = if o.zone == Zone::Battlefield {
             self.characteristics(id)
         } else {
             Some(self.base_characteristics(o))
         };
-        c.is_some_and(|c| {
-            (mana && c.land_mana().next().is_some())
-                || c.abilities.iter().any(|a| match self.pool.ability(*a) {
-                    AbilityDef::Activated(ab) => {
-                        if ab.is_mana_ability() {
-                            mana
-                        } else {
-                            nonmana
-                        }
+        c.is_some_and(|c| self.chars_have_ability(&c, mana, nonmana))
+    }
+
+    /// `has_ability_of` for the characteristics `c`.
+    pub(crate) fn chars_have_ability(
+        &self,
+        c: &Characteristics,
+        mana: bool,
+        nonmana: bool,
+    ) -> bool {
+        use crate::card::AbilityDef;
+        (mana && c.land_mana().next().is_some())
+            || c.abilities.iter().any(|a| match self.pool.ability(*a) {
+                AbilityDef::Activated(ab) => {
+                    if ab.is_mana_ability() {
+                        mana
+                    } else {
+                        nonmana
                     }
-                    AbilityDef::TapForMana(_)
-                    | AbilityDef::SacForMana(_)
-                    | AbilityDef::RestrictedMana { .. } => mana,
-                    _ => false,
-                })
-        })
+                }
+                AbilityDef::TapForMana(_)
+                | AbilityDef::SacForMana(_)
+                | AbilityDef::RestrictedMana { .. } => mana,
+                _ => false,
+            })
     }
 
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
@@ -8054,6 +8090,7 @@ impl GameState {
             return false;
         }
         if (q.has_mana_ability && !self.has_ability_of(id, o, true, false))
+            || (q.no_mana_ability && self.has_ability_of(id, o, true, false))
             || (q.has_nonmana_activated && !self.has_ability_of(id, o, false, true))
             || (q.could_produce_c
                 && (o.zone != Zone::Battlefield || !self.could_produce_colorless(id)))

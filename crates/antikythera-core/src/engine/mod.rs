@@ -863,6 +863,8 @@ impl GameState {
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
             attack_you_taxes: Vec::new(),
+            turn_combat_taxes: Vec::new(),
+            turn_mana_shifts: Vec::new(),
             combat_choosers: Vec::new(),
             search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
@@ -1288,9 +1290,12 @@ impl GameState {
                             // triggered ability still resolving when it was
                             // offered (Return the Favor off Chimil, the
                             // Inner Sun), gone by now (CR 601.2c).
-                            if (alt == crate::state::AltCast::None
-                                || self.pool.get(def).modes().is_some())
-                                && !self.exile_castable_as(p, card, alt, def)
+                            // Nor with a split second spell cast before
+                            // it on the stack (CR 702.61a).
+                            if self.split_second_on_stack()
+                                || (alt == crate::state::AltCast::None
+                                    || self.pool.get(def).modes().is_some())
+                                    && !self.exile_castable_as(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
@@ -1981,6 +1986,9 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
+                            let spare = granted_rest.as_ref().map(|c| {
+                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
                             } else if emerge {
@@ -2020,9 +2028,16 @@ impl GameState {
                                 c
                             }
                             .into_iter()
+                            // One the spell's own additional cost can spare.
+                            .filter(|c| spare.as_ref().is_none_or(|s| s.contains(c)))
                             .map(Choice::Sacrifice)
                             .collect();
                             if options.is_empty() {
+                                if spare.is_some() {
+                                    // Paid neither way (CR 733.1).
+                                    self.undo_cast(spell, false);
+                                    continue;
+                                }
                                 unreachable!("cast offered without a permanent to sacrifice");
                             }
                             return StepResult::Decision(Decision {
@@ -2382,9 +2397,11 @@ impl GameState {
                     }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
-                    // much life (CR 119.4). Only a permanent with such an
-                    // ability makes a target cost life: with none in play,
-                    // no target is asked about.
+                    // much life to pay (CR 119.4, 119.8), besides the rest
+                    // of the cost and its Phyrexian symbols (CR 601.2f).
+                    // Only a permanent with such an ability makes a target
+                    // cost life: with none in play, no target is asked
+                    // about.
                     if !is_ability
                         && self.pool.targeted_life
                         && self
@@ -2392,16 +2409,34 @@ impl GameState {
                             .iter()
                             .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
                     {
-                        let life = self.player(caster).life;
+                        let owed = i32::try_from(self.life_owed(spell)).unwrap_or(i32::MAX);
+                        let life = self.payable_cost_life(caster).saturating_sub(owed);
+                        // (An emerge cost isn't known before its sacrifice.)
+                        let req = self.cast_requirements(spell, None);
+                        let symbols = req.phyrexian_count() > 0 && !self.pool.get(def).emerge;
+                        let sources = self.spell_sources(spell);
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             let need = self.targets_life(spell, Some(*t));
-                            need == 0 || i64::from(need) <= i64::from(life)
+                            if need == 0 {
+                                return true;
+                            }
+                            let left = life.saturating_sub(i32::try_from(need).unwrap_or(i32::MAX));
+                            left >= 0
+                                && (!symbols
+                                    || self.payable(
+                                        caster,
+                                        &sources,
+                                        &self.player(caster).mana_pool,
+                                        &req,
+                                        left,
+                                        None,
+                                    ))
                         });
                     }
                     // An ability whose cost depends on its first target
                     // ("costs {1} less if it targets ...").
-                    if next_target == 0
+                    if (next_target == 0 || self.target_costs_in_play())
                         && is_ability
                         && let Some(sa) = self.objects[spell].ability
                         && let crate::card::AbilityDef::Activated(ab) =
@@ -5542,6 +5577,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one line per state that ends with the turn
     fn finish_cleanup(&mut self) {
         self.combat_durations = 0;
         // Only permanents are dealt damage (CR 120.3), and a permanent
@@ -5621,6 +5657,15 @@ impl GameState {
         // "Until end of turn, whenever a player taps an Island for mana"
         // (High Tide) ended with them.
         self.mana_trigger_sources -= std::mem::take(&mut self.eot_mana_triggers);
+        // "Until end of turn, if you tap a land you control for mana, it
+        // produces {U} instead of any other type." (Deep Water).
+        if !self.turn_mana_shifts.is_empty() {
+            self.turn_mana_shifts.clear();
+            self.cbump();
+        }
+        // "This turn, creatures can't attack unless their controller pays
+        // {X} for each attacking creature they control." (War Tax).
+        self.turn_combat_taxes.clear();
         if !self.spell_grants.is_empty() {
             self.spell_grants.clear();
         }

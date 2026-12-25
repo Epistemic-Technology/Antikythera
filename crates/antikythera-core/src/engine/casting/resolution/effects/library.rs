@@ -6,7 +6,7 @@ use crate::card::{
     Num, ObjFilter, Recipient, SearchTo, TargetSpec,
 };
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::{EffectCtx, dig_any_x, dig_fill_mv_x};
+use crate::engine::casting::{EffectCtx, dig_any_x, dig_fill_mv_x, mv_fits};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, ObjKind, Target, Zone};
@@ -1116,6 +1116,24 @@ impl GameState {
                 f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)
             })
         };
+        // "You may cast a spell from among them without paying its mana
+        // cost": the faces of a card that can be cast so, each judged as
+        // the spell it would be (CR 601.3e, 709.3a, 712.11c, 715.3a).
+        let cast_faces = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
+            let main = s.objects[id].def;
+            let mut faces = s.castable_faces(p, id, AltCast::Free);
+            faces.retain(|face| {
+                let d = s.pool.get(*face);
+                if *face == main {
+                    return matches(s, f, id);
+                }
+                f.is_none_or(|f| {
+                    mv_fits(f, d.mana_cost.mana_value())
+                        && f.matches(id, p, &s.printed(*face), Some(ctx.source), Some(p))
+                })
+            });
+            faces
+        };
         let lib = &self.player(p).library;
         let top: Vec<ObjId> = if *until {
             // CR 701.20: from the top down until the `n`th matching
@@ -1215,12 +1233,15 @@ impl GameState {
                     .copied()
                     .filter(|id| {
                         !taken.contains(id)
-                            && matches(self, f, *id)
-                            && bound.is_none_or(|b| used + mv(self, *id) <= b)
                             // "You may cast a spell from among them
                             // without paying its mana cost": one
                             // that can be cast so.
-                            && (!*cast || self.exile_castable(p, *id, AltCast::Free))
+                            && if *cast {
+                                !cast_faces(self, f, *id).is_empty()
+                            } else {
+                                matches(self, f, *id)
+                            }
+                            && bound.is_none_or(|b| used + mv(self, *id) <= b)
                             && !powers.contains(&power(self, *id))
                     })
                     .map(|id| Choice::Target(Target::Object(id)))
@@ -1242,7 +1263,13 @@ impl GameState {
                     self.choose_mid(p, DecisionKind::SearchLibrary, options.clone())
                 };
                 match options[k] {
-                    Choice::Target(Target::Object(id)) => taken.push(id),
+                    Choice::Target(Target::Object(id)) => {
+                        if *cast {
+                            let faces = cast_faces(self, f, id);
+                            self.choose_cast_face(p, id, &faces);
+                        }
+                        taken.push(id);
+                    }
                     _ if also.is_some() => {}
                     _ => break,
                 }

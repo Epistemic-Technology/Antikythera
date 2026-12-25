@@ -1,0 +1,6 @@
+card "Brotherhood Headquarters" {
+  oracle_id 0d3a06d5-5bb9-4733-a55b-9e2c75de6b6e
+  type Land
+  mana {C}
+  mana any only to cast Assassin spell or to activate of Assassin plus freerunning
+}

@@ -392,6 +392,16 @@ impl GameState {
                 _ => b.x,
             };
             adjust_generic(&mut req, self.cost_delta(b.p, def, b.id, changers, x));
+            // The changers' colored part: "Black spells you cast cost {B}
+            // more to cast." (Derelor) before any reduction (CR 601.2f).
+            let (less, only, more) = if changers.is_empty() {
+                ([0; 5], [0; 5], [0; 5])
+            } else {
+                self.changer_less_colors(b.p, def, b.id, changers, b.x)
+            };
+            for (c, n) in more.into_iter().enumerate() {
+                req.colored[c] += n;
+            }
             // "This spell costs {2}{U} less to cast if ...": the colored
             // part, generic mana where the cost has too little of a color
             // (CR 601.2f).
@@ -406,7 +416,6 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers, b.x);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
@@ -907,10 +916,16 @@ impl GameState {
         if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {
-            return !self
-                .emerge_options(p, &f, id, &req, srcs, Spend::Spell(printed, id))
-                .is_empty()
-                && self.additional_payable(p, &def.additional, id);
+            let pays = |req: &ManaRequirement, c: &Cost| {
+                !self
+                    .emerge_options(p, &f, id, req, srcs, Spend::Spell(printed, id))
+                    .is_empty()
+                    && self.additional_payable(p, c, id)
+            };
+            return pays(&req, &def.additional)
+                || def.additional_or.as_deref().is_some_and(|c| {
+                    pays(&self.cost_of(&CostBasis { other: true, ..*b }, changers), c)
+                });
         }
         if def.additional_or.is_some() || def.additional.taps_chosen() {
             let option = |other: bool, c: &Cost| {

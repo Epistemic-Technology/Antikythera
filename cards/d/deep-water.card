@@ -1,0 +1,6 @@
+card "Deep Water" {
+  oracle_id cf9ef041-5396-4f18-8233-42d667db0888
+  cost {U}{U}
+  type Enchantment
+  activated {U}: this turn, replace tapped for mana land you control: produces {U}
+}

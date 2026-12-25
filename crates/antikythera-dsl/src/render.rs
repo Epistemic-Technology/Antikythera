@@ -1081,6 +1081,19 @@ fn plural_spells(f: &Filter, card: &Card, join: &str) -> String {
             s
         }
     };
+    // "Dwarf, Equipment, and Saga spells" (Fíli and Kíli).
+    if f.or.as_ref().is_some_and(|alt| alt.or.is_some()) {
+        let mut names = Vec::new();
+        let mut side = Some(f);
+        while let Some(g) = side {
+            let mut own = g.clone();
+            own.or = None;
+            names.push(one(&own));
+            side = g.or.as_deref();
+        }
+        let last = names.pop().unwrap_or_default();
+        return format!("{}, {join} {last} spells", names.join(", "));
+    }
     if let Some(alt) = &f.or {
         let (b, a) = crate::format::factor_qualifiers(f, alt);
         return format!("{} {join} {} spells", one(&b), one(&a));
@@ -1167,6 +1180,11 @@ fn spend_rule(card: &Card, r: &crate::ast::ManaRestriction) -> String {
             } else {
                 let _ = write!(s, " or {} with {{X}} in its mana cost", a_spell(x, card));
             }
+        }
+        // "cast an Assassin spell or a spell that has freerunning, or to
+        // activate ..." (Brotherhood Headquarters).
+        if r.ways.has(SpendWays::FREERUNNING) {
+            s.push_str(" or a spell that has freerunning,");
         }
         let s = format!("cast {s}");
         // "Spend this mana only to foretell cards or cast spells that
@@ -6260,6 +6278,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else {
             " with a mana ability"
         });
+    }
+    if f.status.no_mana_ability {
+        s.push_str(" without mana abilities");
     }
     if f.status.has_nonmana_activated {
         s.push_str(if plural_form {
@@ -21948,6 +21969,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let mut text = crate::whole::ROWS[usize::from(*row)]
                 .text
+                .sub(". {this}", &format!(". {}", capitalize(&this)))
                 .sub("{this}", &this);
             if let Some(w) = who {
                 let w = ctx.subj(*w);
@@ -29543,13 +29565,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let when = match wording {
                 1 => "When that mana is spent to cast",
                 2 => "If that mana is spent on",
+                4 => "If that mana is spent to cast",
                 3 => "If any of that mana is spent on",
                 _ => "When you spend this mana to cast",
             };
             Clause::imperative(format!(
                 "{}. {when} {}, {}",
                 lowercase_first(body.trim_end_matches('.')),
-                a_spell(spells, ctx.card),
+                a_spell(spells, ctx.card).replacen("a Non-", "a non-", 1),
                 lowercase_first(rider.trim_end_matches('.'))
             ))
         }
@@ -37097,6 +37120,9 @@ fn bare_spell_source(f: &Filter) -> bool {
 /// renders the until-end-of-turn form a spell creates.
 #[allow(clippy::many_single_char_names, clippy::too_many_lines)]
 fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
+    if let Some(t) = mana_shift_text(r, ctx, this_turn) {
+        return t;
+    }
     let mut out = match (&r.event, &r.outcome) {
         // `damage instant or sorcery would deal to you or other permanent
         // you control: prevent`: "If a spell would deal damage to you or
@@ -45428,6 +45454,13 @@ impl PrintedAhead<'_> {
 
 fn ability_text_fresh(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     let text = wording_fixups(card, ability_text_raw(card, a, lookup));
+    // "Add {B}, then add an additional {B} for each charge counter removed
+    // this way." (the Mana Batteries).
+    if let Some((head, rest)) = text.cut(", then add {")
+        && rest.has("counter removed this way")
+    {
+        return format!("{head}, then add an additional {{{rest}");
+    }
     // Quoted abilities in a list end inside the quote with the list's
     // punctuation, not their own period: 'It gains "This creature attacks
     // each combat if able" and "When ..."', '... gains haste, "When ...,"
@@ -47385,6 +47418,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             off_turn,
             less_colors,
             colored_only,
+            colored_more,
             per_caster,
             per_spell,
             and_abilities,
@@ -47409,6 +47443,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         off_turn: *off_turn,
                         less_colors: *less_colors,
                         colored_only: *colored_only,
+                        colored_more: *colored_more,
                         per_caster: *per_caster,
                         per_spell: *per_spell,
                         and_abilities: false,
@@ -47447,6 +47482,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         off_turn: *off_turn,
                         less_colors: *less_colors,
                         colored_only: *colored_only,
+                        colored_more: *colored_more,
                         per_caster: false,
                         per_spell: *per_spell,
                         and_abilities: *and_abilities,
@@ -47491,6 +47527,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     Who::Opponents => " your opponents cast",
                     Who::Any => "",
                 };
+                // "Black spells you cast cost {B} more to cast." (Derelor).
+                if *colored_more {
+                    return format!(
+                        "{}{whose}{} cost {amount} more to cast.",
+                        cost_spells_subject(filter, card),
+                        spell_from_text(*from)
+                    );
+                }
                 // "Minotaur spells you cast cost {B}{R} less to cast. This
                 // effect reduces only the amount of colored mana you pay."
                 // (Ragemonger); "Spells of the chosen type you cast ..."
@@ -48525,6 +48569,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!(
                     "Echo\u{2014}{}.",
                     cost_text(c, &mut Ctx::new(card, lookup, &[]))
+                )
+            }
+            // "Cumulative upkeep—Pay {B} and 1 life." (Infernal Darkness).
+            crate::ast::Mechanic::CumulativeUpkeepCost(cost)
+                if cost.life > 0 && !cost.mana.symbols().is_empty() =>
+            {
+                format!(
+                    "Cumulative upkeep\u{2014}Pay {} and {} life.",
+                    cost.mana, cost.life
                 )
             }
             crate::ast::Mechanic::CumulativeUpkeepCost(cost) => {
@@ -50316,6 +50369,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             per,
             pay,
             cond,
+            target,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
             // "During your turn, equip abilities you activate cost {1}
@@ -50351,6 +50405,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 },
                 AbilityClass::Equip => "Equip abilities",
                 AbilityClass::Loyalty => "Loyalty abilities",
+                AbilityClass::Cycling => "Cycling abilities",
             };
             let who = match activator {
                 Some(RulePlayers::You) => " you activate",
@@ -50433,8 +50488,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 None => (by.to_string(), String::new()),
             };
+            // "... that target a Merfolk you control ..." (Kopala).
+            let that = target.as_ref().map_or_else(String::new, |f| {
+                format!(" that target {}", filter_a(f, card))
+            });
             format!(
-                "{}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
+                "{}{who}{of}{pre}{that} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
                 what(what_word),
                 if *more { "more" } else { "less" }
             )
@@ -51391,6 +51450,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
 /// (`Effect::PickCards`, `Effect::Whole`): the first of each pair, as the
 /// clauses print by themselves, becomes the second.
 const AROUND_PICKS: &[(&str, &str)] = &[
+    // Power Sink.
+    (
+        "If that player doesn't, that player tap all lands",
+        "If that player doesn't, they tap all lands",
+    ),
     // Emergent Ultimatum: the shuffle comes with the card put back.
     (
         " permanent cards with different names, exile them, then shuffle. An opponent chooses one of those cards.",
@@ -51433,6 +51497,7 @@ fn around_picks(text: String) -> String {
         && !text.contains("for each player, choose")
         && !text.contains("For each player, choose")
         && !text.contains("guesses")
+        && !text.contains("that player tap all lands")
     {
         return text;
     }
@@ -53624,4 +53689,76 @@ fn redirect_amount(n: u32) -> String {
     } else {
         n.to_string()
     }
+}
+
+/// "If a land is tapped for mana, it produces {B} instead of any other
+/// type [and amount]." and kin (CR 106.12, 614.1a), for a static ability or
+/// (`this_turn`) an effect until end of turn.
+fn mana_shift_text(r: &Replacement, ctx: &Ctx, this_turn: bool) -> Option<String> {
+    let Replaces::TappedForMana {
+        what,
+        two_or_more: false,
+    } = &r.event
+    else {
+        return None;
+    };
+    let mut bare = what.clone();
+    let mine = bare.who.take() == Some(Who::You);
+    let (kinds, one) = match &r.outcome {
+        Outcome::Produces { kinds, one } => (*kinds, *one),
+        // "If tapped for mana, Plains produce {R}, Islands produce {G}, ...
+        // and Forests produce {B} instead of any other type." (Naked
+        // Singularity).
+        Outcome::ProducesByType(to) => {
+            let parts: Vec<String> = antikythera_core::mana::Color::ALL
+                .into_iter()
+                .zip(to)
+                .filter_map(|(c, m)| {
+                    let land = c.basic_land_type();
+                    let s = if land == "Plains" { "" } else { "s" };
+                    m.map(|m| format!("{land}{s} produce {{{}}}", m.letter()))
+                })
+                .collect();
+            return Some(format!(
+                "If tapped for mana, {} instead of any other type.",
+                match parts.split_last() {
+                    Some((last, rest)) if !rest.is_empty() =>
+                        format!("{}, and {last}", rest.join(", ")),
+                    _ => parts.concat(),
+                }
+            ));
+        }
+        _ => return None,
+    };
+    let color = antikythera_core::mana::Color::ALL
+        .into_iter()
+        .find(|c| kinds == 1 << (*c as u8));
+    let made = match color {
+        Some(c) => format!("{{{}}}", c.letter()),
+        None if kinds == 1 << 5 => "colorless mana".to_string(),
+        None if one => "one mana of a color of your choice".to_string(),
+        None => "mana of a color of your choice".to_string(),
+    };
+    // Resolved: "if you tap a land you control", "if a player taps a
+    // nonbasic land"; "if you tap a land for mana, it produces one mana ..."
+    // (Harvest Mage).
+    let head = match (this_turn, mine) {
+        (false, _) => format!("If {} is tapped for mana", filter_a(what, ctx.card)),
+        (true, true) if one => format!(
+            "Until end of turn, if you tap {} for mana",
+            filter_a(&bare, ctx.card)
+        ),
+        (true, true) => format!(
+            "Until end of turn, if you tap {} for mana",
+            filter_a(what, ctx.card)
+        ),
+        (true, false) => format!(
+            "Until end of turn, if a player taps {} for mana",
+            filter_a(what, ctx.card)
+        ),
+    };
+    let amount = if one { " and amount" } else { "" };
+    Some(format!(
+        "{head}, it produces {made} instead of any other type{amount}."
+    ))
 }

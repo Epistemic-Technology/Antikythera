@@ -1,0 +1,36 @@
+# A granted alternative cost that takes a permanent (Herigast: "Each creature
+# spell you cast has emerge.") and an additional cost that takes one too: both
+# are paid, with different permanents (CR 118.9d, 601.2h).
+
+scenario "Herigast: Goremand with emerge sacrifices two creatures" {
+  battlefield A: "Herigast, Erupting Nullkite", 4 "Swamp", "Grizzly Bears", "Raging Goblin"
+  hand A: "Goremand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goremand" alternative sacrificing "Grizzly Bears"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goremand"
+  assert battlefield A contains "Herigast, Erupting Nullkite"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Raging Goblin"
+}
+
+scenario "Herigast: with no other creature Goremand can't be cast with emerge" {
+  battlefield A: "Herigast, Erupting Nullkite", 5 "Swamp"
+  hand A: "Goremand"
+  illegal turn 1 A: cast "Goremand" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Goremand"
+}
+
+# Emerge {1}{G} less 1 for the Goblin, plus the {3}.
+scenario "Herigast: Bayou Groff with emerge and its {3}" {
+  battlefield A: "Herigast, Erupting Nullkite", 5 "Forest", "Raging Goblin"
+  hand A: "Bayou Groff"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bayou Groff" alternative other_cost sacrificing "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bayou Groff"
+  assert battlefield A contains "Herigast, Erupting Nullkite"
+  assert graveyard A contains "Raging Goblin"
+}

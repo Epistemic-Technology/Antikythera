@@ -1,0 +1,6 @@
+card "War Cadence" {
+  oracle_id 49d0fdd6-cc8f-4fe1-a6bd-4321dac18404
+  cost {2}{R}
+  type Enchantment
+  activated {X}{R}: whole block tax this turn
+}

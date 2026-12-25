@@ -1,0 +1,8 @@
+card "Kopala, Warden of Waves" {
+  oracle_id 0237cccc-3161-4d91-8e69-e3d315dcb246
+  cost {1}{U}{U}
+  type Legendary Creature — Merfolk Wizard
+  pt 2/2
+  spells your opponents cast that target Merfolk you control cost {2} more
+  abilities your opponents activate that target Merfolk you control cost {2} more
+}

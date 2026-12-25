@@ -179,6 +179,7 @@ impl GameState {
                     .saturating_mul(*g)
             })
             .fold(0, u32::saturating_add);
+        let lasting = lasting.saturating_add(self.turn_tax(false, set.len()));
         lasting.saturating_add(self.combat_tax(|scope, controller, attached| match scope {
             TaxScope::AttackingYou { planeswalkers, .. } => attacking(controller, planeswalkers),
             TaxScope::Enchanted { attack: true, .. } | TaxScope::This { attack: true, .. } => {
@@ -198,7 +199,18 @@ impl GameState {
         if self.attack_rule_sources == 0 || blocks.is_empty() {
             return 0;
         }
-        self.combat_tax(|scope, _, attached| match scope {
+        let lasting = if self.turn_combat_taxes.is_empty() {
+            0
+        } else {
+            let mut blockers: SmallVec<[ObjId; 4]> = SmallVec::new();
+            for (b, _) in blocks {
+                if !blockers.contains(b) {
+                    blockers.push(*b);
+                }
+            }
+            self.turn_tax(true, blockers.len())
+        };
+        lasting.saturating_add(self.combat_tax(|scope, _, attached| match scope {
             TaxScope::Enchanted { block: true, .. } | TaxScope::This { block: true, .. } => {
                 usize::from(blocks.iter().any(|(b, _)| Some(*b) == attached))
             }
@@ -223,7 +235,17 @@ impl GameState {
                 blockers.len()
             }
             _ => 0,
-        })
+        }))
+    }
+
+    /// What the turn's combat taxes (`GameState::turn_combat_taxes`; `block`:
+    /// those on blocking) ask for `n` creatures.
+    fn turn_tax(&self, block: bool, n: usize) -> u32 {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        self.turn_combat_taxes
+            .iter()
+            .filter(|(b, _)| *b == block)
+            .fold(0, |sum, (_, g)| sum.saturating_add(n.saturating_mul(*g)))
     }
 
     /// The taxes of every `AbilityDef::CombatTax` on the battlefield whose
