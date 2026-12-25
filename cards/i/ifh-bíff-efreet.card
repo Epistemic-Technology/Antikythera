@@ -1,0 +1,8 @@
+card "Ifh-Bíff Efreet" {
+  oracle_id e503a4f2-a785-4e7a-89a7-a9b24fb98831
+  cost {2}{G}{G}
+  type Creature — Efreet
+  pt 3/3
+  keywords flying
+  activated {G}, any player: deal 1 damage to each creature with flying and each player
+}

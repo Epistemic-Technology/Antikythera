@@ -1,0 +1,7 @@
+card "Hot Springs" {
+  oracle_id 123880ad-7b54-4ab0-82eb-c78b12ab89a7
+  cost {1}{G}
+  type Enchantment — Aura
+  enchant land you control
+  static enchanted: has ability { activated {T}: prevent next 1 damage to any target this turn }
+}

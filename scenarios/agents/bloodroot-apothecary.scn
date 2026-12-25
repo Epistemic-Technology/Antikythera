@@ -1,0 +1,18 @@
+scenario "Bloodroot Apothecary gives both players Treasures and poisons a sacrifice" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Treasure"
+  hand A: "Bloodroot Apothecary"
+  turn 1 precombat_main A: cast "Bloodroot Apothecary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Treasure"
+  assert battlefield B contains 2 "Treasure"
+}
+scenario "Bloodroot Apothecary: an opponent sacrificing a noncreature token gets two poison counters" {
+  battlefield A: "Bloodroot Apothecary"
+  battlefield B: "Treasure"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert poison B 2
+}

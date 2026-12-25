@@ -1,0 +1,18 @@
+scenario "Kavu Lair draws for a big creature's controller" {
+  battlefield A: "Kavu Lair"
+  battlefield B: 6 "Forest"
+  hand B: "Craw Wurm"
+  library B: "Island", "Island", "Island"
+  start turn 2 B
+  turn 2 B: cast "Craw Wurm"
+  run_to turn 2 end
+  assert hand B count 2
+  assert hand A count 0
+}
+scenario "Kavu Lair ignores a small creature" {
+  battlefield A: "Kavu Lair", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 0
+}

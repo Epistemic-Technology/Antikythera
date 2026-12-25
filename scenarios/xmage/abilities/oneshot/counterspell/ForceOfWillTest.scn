@@ -1,0 +1,67 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/ForceOfWillTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ForceOfWillTest.testWithBlueCardsInHand" {
+  # from cards/abilities/oneshot/counterspell/ForceOfWillTest.java
+  hand A: "Thoughtseize"
+  battlefield A: "Swamp"
+  hand B: "Force of Will"
+  hand B: 2 "Remand"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thoughtseize" any_cost targeting player B
+  turn 1 precombat_main B: cast "Force of Will" alternative targeting any "Thoughtseize"
+  answer B: "Remand"
+  run_through turn 1 cleanup
+  assert life A 20
+  assert life B 19
+  assert hand A count 0
+  assert graveyard A count 1
+  assert hand B count 1
+  assert graveyard B count 1
+  assert exile B contains 1 "Remand"
+}
+
+scenario "ForceOfWillTest.testWithLavinia" {
+  # from cards/abilities/oneshot/counterspell/ForceOfWillTest.java
+  battlefield A: "Lavinia, Azorius Renegade"
+  hand A: "Balduvian Bears"
+  battlefield A: 2 "Forest"
+  hand B: "Force of Will"
+  hand B: "Remand"
+  battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Balduvian Bears" any_cost targeting auto
+  turn 1 precombat_main B: cast "Force of Will" alternative targeting auto
+  target B: "Balduvian Bears"
+  answer B: "Remand"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert graveyard B contains 1 "Force of Will"
+  assert exile B contains 1 "Remand"
+  assert life B 19
+}
+
+scenario "ForceOfWillTest.testWithBoromir" {
+  # from cards/abilities/oneshot/counterspell/ForceOfWillTest.java
+  battlefield A: "Boromir, Warden of the Tower"
+  hand A: "Balduvian Bears"
+  battlefield A: 2 "Forest"
+  hand B: "Force of Will"
+  hand B: "Remand"
+  battlefield B: 5 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Balduvian Bears" any_cost targeting auto
+  turn 1 precombat_main B: cast "Force of Will" alternative targeting auto
+  target B: "Balduvian Bears"
+  answer B: "Remand"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert graveyard B contains 1 "Force of Will"
+  assert exile B contains 1 "Remand"
+  assert life B 19
+}

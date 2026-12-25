@@ -1,0 +1,8 @@
+card "Trynn, Champion of Freedom" {
+  oracle_id 76771556-3eb7-4f87-aaeb-32ea81105aa2
+  cost {3}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  partner with "Silvar, Devourer of the Free"
+  triggered at beginning of your end step if attacked this turn: create 1 "1/1 white Human Soldier creature"
+}

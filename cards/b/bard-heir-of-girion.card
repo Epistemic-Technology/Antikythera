@@ -1,0 +1,9 @@
+card "Bard, Heir of Girion" {
+  oracle_id b0e88bd6-50a3-48d7-a15f-ec51f6bced0d
+  cost {2}{W}{U}
+  type Legendary Creature — Human Archer
+  pt 4/4
+  keywords reach, vigilance
+  static other creature you control: +1/+1
+  triggered whenever you attack: draw 1 cards
+}

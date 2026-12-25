@@ -1,0 +1,11 @@
+scenario "damage becomes -1/-1 counters, one removed at upkeep" {
+  battlefield A: "Lichenthrope", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Lichenthrope"
+  run_to turn 1 begin_combat
+  assert counters "Lichenthrope" -1/-1 2
+  assert pt "Lichenthrope" 3 3
+  assert damage "Lichenthrope" 0
+  run_to turn 3 precombat_main
+  assert counters "Lichenthrope" -1/-1 1
+}

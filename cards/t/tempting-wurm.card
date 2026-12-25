@@ -1,0 +1,7 @@
+card "Tempting Wurm" {
+  oracle_id a2976426-108b-43a6-ab04-f71afac79893
+  cost {1}{G}
+  type Creature — Wurm
+  pt 5/5
+  triggered when this enters: each opponent does you may put any number andor artifact or creature or enchantment or land card from hand onto battlefield chosen
+}

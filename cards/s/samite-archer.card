@@ -1,0 +1,8 @@
+card "Samite Archer" {
+  oracle_id 5322a218-6a0c-4d86-835a-c87eb52aaf6a
+  cost {1}{W}{U}
+  type Creature — Human Cleric Archer
+  pt 1/1
+  activated {T}: prevent next 1 damage to any target this turn
+  activated {T}: deal 1 damage to any target
+}

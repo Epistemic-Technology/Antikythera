@@ -1,0 +1,10 @@
+scenario "combat damage lets the creature hit a creature" {
+  battlefield A: "Hill Giant", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Commando Raid"
+  turn 1 A: cast "Commando Raid" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Grizzly Bears"
+}

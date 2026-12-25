@@ -1,0 +1,6 @@
+token "1/1 black Fungus Zombie creature named Cordyceps Infected" {
+  name "Cordyceps Infected"
+  color black
+  type Creature — Fungus Zombie
+  pt 1/1
+}

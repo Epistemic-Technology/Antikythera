@@ -1,0 +1,8 @@
+card "Molting Harpy" {
+  oracle_id c8dcb8d8-ae27-43ac-88e7-e59f2656e0ce
+  cost {B}
+  type Creature — Harpy Mercenary
+  pt 2/1
+  keywords flying
+  triggered at beginning of your upkeep: sacrifice this unless you pay {2}
+}

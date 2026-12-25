@@ -1,0 +1,8 @@
+card "Spined Fluke" {
+  oracle_id 3c880ac2-0b22-4f7e-a55a-381de235e971
+  cost {2}{B}
+  type Creature — Worm Horror
+  pt 5/1
+  triggered when this enters: sacrifice 1 creature chosen
+  activated {B}: regenerate this
+}

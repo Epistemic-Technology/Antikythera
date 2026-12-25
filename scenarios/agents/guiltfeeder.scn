@@ -1,0 +1,8 @@
+scenario "unblocked attack drains per graveyard card" {
+  battlefield A: "Guiltfeeder"
+  graveyard B: "Grizzly Bears", "Shock", "Forest"
+  graveyard A: "Shock"
+  turn 1 declare_attackers A: attack "Guiltfeeder"
+  run_to turn 1 end
+  assert life B 17
+}

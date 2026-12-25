@@ -1,0 +1,9 @@
+card "Thunderscape Battlemage" {
+  oracle_id 9aa66e7d-d5e3-4c48-9c68-b61ff2af0b1a
+  cost {2}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  kicker {1}{B} and {G}
+  triggered when this enters if kicked first: target player discards 2 cards
+  triggered when this enters if kicked second: destroy target enchantment
+}

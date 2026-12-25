@@ -1,0 +1,8 @@
+card "Tenacious Tosk" {
+  oracle_id 48c2dc82-7bed-4730-8b8b-1970b743414f
+  cost {3}{G}
+  type Creature — Tosk Rogue
+  pt 4/4
+  can't be blocked by more than one creature
+  triggered whenever this deals combat damage to a player: put 1 +1/+1 counters on this
+}

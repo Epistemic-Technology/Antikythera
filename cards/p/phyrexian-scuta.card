@@ -1,0 +1,8 @@
+card "Phyrexian Scuta" {
+  oracle_id af2845cf-8770-4efa-8a83-bf9eb4122b78
+  cost {3}{B}
+  type Creature — Phyrexian Zombie
+  pt 3/3
+  kicker pay 3 life
+  kicked with 2 +1/+1 counters
+}

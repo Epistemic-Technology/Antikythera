@@ -1,0 +1,6 @@
+card "Donatello's Science Lesson" {
+  oracle_id cd61a01c-dfe1-4c1e-8063-7f90fcd0c452
+  cost {2}{U}
+  type Instant
+  spell: tap up to 2 target creatures; up to 2 target players each draws 1 card
+}

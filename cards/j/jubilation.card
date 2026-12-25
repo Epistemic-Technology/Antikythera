@@ -1,0 +1,8 @@
+card "Jubilation" {
+  oracle_id 2cf04076-adc4-4831-a3b8-9120d516f204
+  cost {5}{G}
+  type Creature — Elemental Incarnation
+  pt 5/5
+  triggered when this enters: each creature you control gets +2/+2 and gains trample
+  encore {7}{G}{G}
+}

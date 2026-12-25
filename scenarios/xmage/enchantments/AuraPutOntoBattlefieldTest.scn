@@ -2,6 +2,21 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_GlasswingGrace" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Replenish"
+  battlefield A: 4 "Plains"
+  graveyard A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Replenish" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_JourneyToEternity" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   hand A: "Open the Vaults"
@@ -14,6 +29,19 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_JourneyToEternity" 
   answer A: "Grizzly Bears"
   run_through turn 1 end
   assert attached any "Journey to Eternity" to any "Grizzly Bears"
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldWithoutLegalObject_GlasswingGrace" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Replenish"
+  battlefield A: 4 "Plains"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Replenish" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A lacks "Glasswing Grace"
+  assert graveyard A contains 1 "Glasswing Grace"
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AcademyResearchers" {
@@ -88,6 +116,20 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibu
   run_through turn 1 precombat_main
   assert attached any "Glasswing Grace" to any "Inkling"
   assert pt any A "Inkling" 4 3
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_IridescentDrake" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Iridescent Drake"
+  battlefield A: 4 "Island"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Iridescent Drake" any_cost targeting auto
+  target A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Iridescent Drake"
+  assert pt any A "Iridescent Drake" 4 4
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_LightPawsEmperorsVoice" {

@@ -1,0 +1,8 @@
+card "Iceberg" {
+  oracle_id cff3fba2-9c5d-4e98-9ff0-0cc0b3bc8dbe
+  cost {X}{U}{U}
+  type Enchantment
+  enters with X ice counters
+  activated {3}: put 1 ice counters on this
+  activated remove 1 ice counters from this: add {C}
+}

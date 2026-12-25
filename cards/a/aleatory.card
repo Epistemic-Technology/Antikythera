@@ -1,0 +1,10 @@
+card "Aleatory" {
+  oracle_id da4cab2d-0068-440f-ba7c-f2d4e5fa976e
+  cost {1}{R}
+  type Instant
+  cast only during combat after blockers
+  spell {
+    flip coin; if you win the flip, target creature gets +1/+1 until end of turn
+    delayed this: draw 1 cards at beginning of the next turn's upkeep
+  }
+}

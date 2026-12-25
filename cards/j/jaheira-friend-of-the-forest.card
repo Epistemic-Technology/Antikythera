@@ -1,0 +1,8 @@
+card "Jaheira, Friend of the Forest" {
+  oracle_id 0aeeb0d7-15a3-4722-ad67-8fc7fe89220d
+  cost {2}{G}
+  type Legendary Creature — Human Elf Druid
+  pt 2/3
+  static Token you control: has ability { mana {G} }
+  keywords choose a background
+}

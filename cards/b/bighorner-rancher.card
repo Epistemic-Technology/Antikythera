@@ -1,0 +1,9 @@
+card "Bighorner Rancher" {
+  oracle_id 826e6a6f-3b66-4225-87ee-04e345e047b3
+  cost {4}{G}
+  type Creature — Human Ranger
+  pt 2/5
+  keywords vigilance
+  activated {T}: add {G} count equal greatest power creature you control
+  activated sacrifice this: you gain count equal greatest toughness other creature you control life
+}

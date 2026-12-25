@@ -1,0 +1,8 @@
+card "Ersatz Gnomes" {
+  oracle_id ea016b84-7f77-42e7-bd14-2e62a1e35f3b
+  cost {3}
+  type Artifact Creature — Gnome
+  pt 1/1
+  activated {T}: target spell becomes colorless indefinitely
+  activated {T}: target permanent becomes colorless
+}

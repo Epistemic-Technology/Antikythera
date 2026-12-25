@@ -1,0 +1,15 @@
+scenario "a Bear for each nontoken creature that died" {
+  hand A: "Caller of the Claw", "Lightning Bolt"
+  battlefield A: "Forest", "Forest", "Forest", "Mountain", "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 end A: cast "Caller of the Claw"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Bear"
+}
+scenario "no deaths, no Bears" {
+  hand A: "Caller of the Claw"
+  battlefield A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Caller of the Claw"
+  run_through turn 1 precombat_main
+  assert battlefield A lacks "Bear"
+}

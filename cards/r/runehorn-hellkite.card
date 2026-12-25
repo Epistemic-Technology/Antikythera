@@ -1,0 +1,8 @@
+card "Runehorn Hellkite" {
+  oracle_id a3f2c946-409f-4093-b4db-c954d3480a72
+  cost {5}{R}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  activated {5}{R}, exile this from graveyard: each player discards hand then draws 7 cards
+}

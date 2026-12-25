@@ -1,0 +1,9 @@
+scenario "stationed raider is a flying creature; hexproof on your turn" {
+  battlefield A: "K'Vort-Class Raider", "Hill Giant", "Craw Wurm"
+  turn 1 A: activate "K'Vort-Class Raider"
+  turn 1 A: wait
+  turn 1 A: activate "K'Vort-Class Raider"
+  run_to turn 1 begin_combat
+  assert has "K'Vort-Class Raider" flying
+  assert has "Craw Wurm" hexproof
+}

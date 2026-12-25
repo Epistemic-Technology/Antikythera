@@ -1,0 +1,9 @@
+scenario "Burning Sands makes the dead creature's controller sacrifice a land" {
+  battlefield A: "Burning Sands", "Mountain"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert battlefield A contains "Mountain"
+}

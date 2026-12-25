@@ -1,0 +1,20 @@
+scenario "gained reach blocks a flyer" {
+  battlefield A: "Wind Drake"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand B: "Treetop Defense"
+  start turn 3 A
+  turn 3 A: attack "Wind Drake"
+  turn 3 declare_attackers B: cast "Treetop Defense"
+  turn 3 B: block "Wind Drake" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Wind Drake"
+}
+
+scenario "not castable when not attacked" {
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand B: "Treetop Defense"
+  start turn 3 A
+  illegal turn 3 precombat_main B: cast "Treetop Defense"
+  run_to turn 3 end
+}

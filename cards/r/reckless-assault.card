@@ -1,0 +1,6 @@
+card "Reckless Assault" {
+  oracle_id 320820e4-3c7e-4e4d-b23c-63bf13a68e73
+  cost {2}{B}{R}
+  type Enchantment
+  activated {1}, pay 2 life: deal 1 damage to any target
+}

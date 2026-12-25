@@ -1,0 +1,8 @@
+card "Stunt Double" {
+  oracle_id a7ff1b64-8eab-4309-892c-17a619cd302e
+  cost {3}{U}
+  type Creature — Shapeshifter
+  pt 0/0
+  keywords flash
+  enters as copy of creature
+}

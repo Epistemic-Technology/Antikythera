@@ -1,0 +1,14 @@
+card "Night // Day" {
+  oracle_id cb32ab3e-ef76-4afb-959f-f8cc2d18416e
+  layout split
+  face "Night" {
+    cost {B}
+    type Instant
+    spell: target creature gets -1/-1
+  }
+  face "Day" {
+    cost {2}{W}
+    type Instant
+    spell: each creature target player controls gets +1/+1
+  }
+}

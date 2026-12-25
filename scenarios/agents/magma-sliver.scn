@@ -1,0 +1,6 @@
+scenario "a Sliver pumps by the number of Slivers" {
+  battlefield A: "Magma Sliver", "Muscle Sliver"
+  turn 1 A: activate "Muscle Sliver" targeting "Magma Sliver"
+  run_to turn 1 begin_combat
+  assert power "Magma Sliver" 6
+}

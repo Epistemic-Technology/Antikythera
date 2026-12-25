@@ -1,0 +1,6 @@
+card "Hallowed Ground" {
+  oracle_id ee8fd844-4551-4e44-9740-00d2e76eb337
+  cost {1}{W}
+  type Enchantment
+  activated {W}{W}: return target nonsnow land you control to hand
+}

@@ -1,0 +1,8 @@
+card "Lead-Belly Chimera" {
+  oracle_id e8fb2323-3eed-45a6-bfc4-44292c8b3697
+  cost {4}
+  type Artifact Creature — Chimera
+  pt 2/2
+  keywords trample
+  activated sacrifice this: put 1 +2/+2 counters on target Chimera creature; target 1 gains trample indefinitely
+}

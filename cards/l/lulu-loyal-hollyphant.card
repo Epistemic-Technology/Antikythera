@@ -1,0 +1,9 @@
+card "Lulu, Loyal Hollyphant" {
+  oracle_id d99197b9-143a-462f-ace4-f35228ba082e
+  cost {3}{W}
+  type Legendary Creature — Elephant Angel
+  pt 3/2
+  keywords flying
+  triggered at beginning of your end step if permanent you controlled left this turn: put 1 +1/+1 counter on each tapped creature you control then untap them
+  keywords choose a background
+}

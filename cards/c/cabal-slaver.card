@@ -1,0 +1,7 @@
+card "Cabal Slaver" {
+  oracle_id 22a189a9-e755-4cbb-b419-5ba2e5acbe1b
+  cost {2}{B}
+  type Creature — Human Cleric
+  pt 2/1
+  triggered whenever Goblin deals combat damage to a player: that player discards 1 cards
+}

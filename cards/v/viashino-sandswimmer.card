@@ -1,0 +1,7 @@
+card "Viashino Sandswimmer" {
+  oracle_id 1d82f01a-29be-4756-8745-e2c04bf77c61
+  cost {2}{R}{R}
+  type Creature — Lizard
+  pt 3/2
+  activated {R}: flip coin; if you win the flip, return this to its owner's hand; if you lose the flip, sacrifice this creature
+}

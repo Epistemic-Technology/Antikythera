@@ -1,0 +1,6 @@
+card "Political Trickery" {
+  oracle_id e0eaa43f-1c46-4299-9ecd-5f4a32d292cd
+  cost {2}{U}
+  type Sorcery
+  spell: exchange control of target land you control and target land an opponent controls
+}

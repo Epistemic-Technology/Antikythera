@@ -1,0 +1,8 @@
+card "Iron-Heart Chimera" {
+  oracle_id fe7c70dd-76ff-4958-9973-6452c7f071ed
+  cost {4}
+  type Artifact Creature — Chimera
+  pt 2/2
+  keywords vigilance
+  activated sacrifice this: put 1 +2/+2 counters on target Chimera creature; target 1 gains vigilance indefinitely
+}

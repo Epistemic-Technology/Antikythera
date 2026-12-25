@@ -1,0 +1,8 @@
+card "Wall of Tears" {
+  oracle_id 5825d718-6a32-4f4c-9b56-1a50051cfe28
+  cost {1}{U}
+  type Creature — Wall
+  pt 0/4
+  keywords defender
+  triggered whenever this blocks a creature: delayed that creature: return that creature to hand at end of combat
+}

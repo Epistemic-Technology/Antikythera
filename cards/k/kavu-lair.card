@@ -1,0 +1,6 @@
+card "Kavu Lair" {
+  oracle_id 4dd0594d-5b11-4350-a926-294a67d9fc3b
+  cost {2}{G}
+  type Enchantment
+  triggered whenever creature with power 4 or greater enters: its controller draws 1 card
+}

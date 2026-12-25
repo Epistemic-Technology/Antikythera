@@ -1,0 +1,9 @@
+card "Singer of Swift Rivers" {
+  oracle_id 7df43670-c948-464d-9bb9-db672e755f0c
+  cost {1}{G}{U}
+  type Creature — Merfolk Shaman
+  pt 3/2
+  keywords flash
+  triggered when this enters: put 1 shield counters on another target creature you control
+  spells Merfolk you cast have flash
+}

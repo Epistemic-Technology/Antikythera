@@ -1,0 +1,9 @@
+card "Bind" {
+  oracle_id 2b9557df-7158-4ada-be77-5c346851a568
+  cost {1}{G}
+  type Instant
+  spell {
+    counter target activated ability
+    draw 1 cards
+  }
+}

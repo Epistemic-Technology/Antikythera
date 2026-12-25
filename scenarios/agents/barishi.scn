@@ -1,0 +1,11 @@
+scenario "Barishi exiles itself and shuffles creature cards back" {
+  battlefield A: "Barishi", 3 "Swamp"
+  graveyard A: "Grizzly Bears", "Shock"
+  hand A: "Murder"
+  library A:
+  turn 1 precombat_main A: cast "Murder" targeting "Barishi"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Barishi"
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}

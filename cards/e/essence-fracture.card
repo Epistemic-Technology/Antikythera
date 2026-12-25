@@ -1,0 +1,7 @@
+card "Essence Fracture" {
+  oracle_id 31a49fb9-1081-46c3-a352-0444869afdc9
+  cost {3}{U}{U}
+  type Sorcery
+  spell: return two target creatures to hand
+  cycling {2}{U}
+}

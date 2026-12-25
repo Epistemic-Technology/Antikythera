@@ -1,0 +1,48 @@
+# Converted from XMage's cards/triggers/damage/DealsCombatDamageTriggerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DealsCombatDamageTriggerTest.triggerSourceDealsDamage" {
+  # from cards/triggers/damage/DealsCombatDamageTriggerTest.java
+  lenient combat
+  battlefield A: "Drinker of Sorrow"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Drinker of Sorrow" at player B
+  answer A: "Memnite"
+  run_through turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains 1 "Drinker of Sorrow"
+  assert graveyard A contains 1 "Memnite"
+}
+
+scenario "DealsCombatDamageTriggerTest.noTriggerOtherDealsDamage" {
+  # from cards/triggers/damage/DealsCombatDamageTriggerTest.java
+  lenient combat
+  battlefield A: "Drinker of Sorrow"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Memnite" at player B
+  run_through turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 1 "Drinker of Sorrow"
+  assert battlefield A contains 1 "Memnite"
+}
+
+scenario "DealsCombatDamageTriggerTest.triggerTwoSourcesDealDamage" {
+  # from cards/triggers/damage/DealsCombatDamageTriggerTest.java
+  lenient combat
+  battlefield A: 2 "Drinker of Sorrow"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Drinker of Sorrow" at player B
+  turn 1 A: attack "Drinker of Sorrow" at player B
+  answer A: "Whenever"
+  answer A: "Drinker of Sorrow"
+  answer A: "Drinker of Sorrow"
+  run_through turn 1 postcombat_main
+  assert life B 10
+  assert graveyard A contains 2 "Drinker of Sorrow"
+}

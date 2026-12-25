@@ -1,0 +1,7 @@
+card "Nefashu" {
+  oracle_id 9391f8ee-3435-400c-8a50-79a75de18a90
+  cost {4}{B}{B}
+  type Creature — Zombie Mutant
+  pt 5/3
+  triggered whenever this attacks: up to 5 target creature each gets -1/-1
+}

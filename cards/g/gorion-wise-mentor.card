@@ -1,0 +1,8 @@
+card "Gorion, Wise Mentor" {
+  oracle_id 195bd8fe-581c-44ed-b7f8-e800df3502ff
+  cost {G}{W}{U}
+  type Legendary Creature — Human Wizard
+  pt 3/4
+  keywords vigilance
+  triggered whenever you cast Adventure spell: you may copy it new targets
+}

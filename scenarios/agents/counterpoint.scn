@@ -1,0 +1,13 @@
+scenario "counter and recast from graveyard" {
+  battlefield A: 3 "Island", 2 "Swamp"
+  battlefield B: 3 "Mountain", "Forest"
+  hand A: "Counterpoint"
+  hand B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterpoint" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}

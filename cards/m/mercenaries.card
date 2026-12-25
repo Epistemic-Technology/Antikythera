@@ -1,0 +1,7 @@
+card "Mercenaries" {
+  oracle_id 9d96671c-7a98-48ec-b479-bc451e18264d
+  cost {3}{W}
+  type Creature — Human Mercenary
+  pt 3/3
+  activated {3}, any player: this turn, replace damage from this to you: prevent next time
+}

@@ -1,0 +1,11 @@
+scenario "the entering creature's controller sacrifices a creature or land" {
+  battlefield A: "Tainted Aether"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 B: choose "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains 2 "Forest"
+}

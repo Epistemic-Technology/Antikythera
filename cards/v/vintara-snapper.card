@@ -1,0 +1,7 @@
+card "Vintara Snapper" {
+  oracle_id 57c5cbd6-432d-4d48-9fc6-5b8a6eb223f1
+  cost {G}{G}
+  type Creature — Turtle
+  pt 2/2
+  static this: has shroud as long as you control no untapped land
+}

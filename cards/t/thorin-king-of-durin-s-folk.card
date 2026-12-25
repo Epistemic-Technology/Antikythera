@@ -1,0 +1,8 @@
+card "Thorin, King of Durin's Folk" {
+  oracle_id 6aabead3-3c81-40b8-8a8d-8f817094d84d
+  cost {3}{R}{W}
+  type Legendary Creature — Dwarf Noble
+  pt 4/4
+  triggered whenever this or Dwarf you control enters: create 1 "Treasure"
+  static other Dwarf you control: +1/+0 count each artifact token you control
+}

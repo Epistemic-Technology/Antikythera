@@ -1,0 +1,7 @@
+card "Mogg Jailer" {
+  oracle_id 423659f1-1b48-4a2b-a1dc-f39fd62c6b6a
+  cost {1}{R}
+  type Creature — Goblin
+  pt 2/2
+  can't attack if defending player controls untapped creature with power 2 or less
+}

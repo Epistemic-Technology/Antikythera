@@ -1,0 +1,10 @@
+scenario "combat damage is dealt again to the chosen player" {
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Mountain", "Swamp", "Forest", "Plains"
+  hand A: "Saskia the Unyielding"
+  turn 1 A: cast "Saskia the Unyielding"
+  turn 1 A: choose "player B"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 16
+}

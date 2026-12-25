@@ -1,0 +1,9 @@
+card "Golgari Grave-Troll" {
+  oracle_id 686f4a37-b5e4-46d4-9e0e-11794b2d12cd
+  cost {4}{G}
+  type Creature — Troll Skeleton
+  pt 0/0
+  enters with count each graveyard creature +1/+1 counters
+  activated {1}, remove 1 +1/+1 counters from this: regenerate this creature
+  dredge 6
+}

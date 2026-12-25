@@ -1,0 +1,8 @@
+card "Hatchery Sliver" {
+  oracle_id 6227fb65-d7ef-4bc6-a076-9aa10941632c
+  cost {1}{G}
+  type Creature — Sliver
+  pt 2/2
+  replicate {1}{G}
+  spells each Sliver you cast have replicate
+}

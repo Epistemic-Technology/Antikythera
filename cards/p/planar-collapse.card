@@ -1,0 +1,6 @@
+card "Planar Collapse" {
+  oracle_id 82bccc9f-f700-4f1f-b89e-bea63d973161
+  cost {1}{W}
+  type Enchantment
+  triggered at beginning of your upkeep if on battlefield 4 creature: sacrifice this and destroy all creatures without regeneration
+}

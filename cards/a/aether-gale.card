@@ -1,0 +1,6 @@
+card "Aether Gale" {
+  oracle_id b21d6482-1b3a-47e6-98a5-3067f5f3818b
+  cost {3}{U}{U}
+  type Sorcery
+  spell: return 6 target nonland permanent to hand
+}

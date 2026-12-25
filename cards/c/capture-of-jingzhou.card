@@ -1,0 +1,6 @@
+card "Capture of Jingzhou" {
+  oracle_id 89aa65d9-2502-40b0-90b6-b25a8e9f6155
+  cost {3}{U}{U}
+  type Sorcery
+  spell: you take extra turn
+}

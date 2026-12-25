@@ -221,7 +221,12 @@ fn format_inner(card: &Card) -> String {
     }
     if let Some(c) = card.cast_only.as_deref() {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
-        let c = static_cond(c);
+        // "Cast this spell only during your turn." (Seedtime).
+        let c = if *c == StaticCond::DuringYourTurn {
+            "during your turn".to_string()
+        } else {
+            static_cond(c)
+        };
         let pre = card
             .cast_only_label
             .as_ref()
@@ -681,6 +686,10 @@ impl Fmt {
                 }
             }),
             Recipient::SourceCard => "this card".to_string(),
+            // "return that spell to its owner's hand" (Krark, the Thumbless).
+            Recipient::TriggeringObject if SPELL_TRIGGER.with(std::cell::Cell::get) => {
+                "that spell".to_string()
+            }
             Recipient::TriggeringObject | Recipient::SameThat => "that creature".to_string(),
             Recipient::TheTriggeringObject => "the creature".to_string(),
             Recipient::TriggeringOneOfThem => "one of them".to_string(),
@@ -3481,7 +3490,7 @@ impl Fmt {
                 Some(w) => {
                     let v = match w {
                         Recipient::You => "draw",
-                        Recipient::YouAndTarget(_) => "each draw",
+                        Recipient::YouAndTarget(_) | Recipient::YouAndThatPlayer => "each draw",
                         _ => "draws",
                     };
                     format!(
@@ -5952,10 +5961,13 @@ impl Fmt {
                 to,
                 toughness,
                 of,
+                toughness_only,
                 triple,
                 times,
             } => {
-                let pt = if *toughness {
+                let pt = if *toughness_only {
+                    "toughness"
+                } else if *toughness {
                     "power and toughness"
                 } else {
                     "power"
@@ -10155,6 +10167,7 @@ fn filter_one(f: &Filter) -> String {
     }
     match f.who {
         Some(Who::You) if f.they_control => words.push("they control".to_string()),
+        Some(Who::You) if f.team_controls => words.push("your team controls".to_string()),
         Some(Who::You) => words.push("you control".to_string()),
         Some(Who::Opponents) if f.dont_control => words.push("you don't control".to_string()),
         Some(Who::Opponents) if f.your_opponents && f.per_opponent => {
@@ -11915,6 +11928,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::AttacksBattle(o) => format!("whenever {} attacks a battle", trigger_obj(o)),
+        Trigger::AttacksOneOfYourOpponents(o) => {
+            format!("whenever {} attacks one of your opponents", trigger_obj(o))
+        }
         Trigger::AttacksOpponent(o) => {
             format!("whenever {} attacks an opponent", trigger_obj(o))
         }
@@ -11931,6 +11947,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 trigger_obj(o)
             )
         }
+        Trigger::WinsFlip { whose: Who::Any } => "whenever a player wins a coin flip".to_string(),
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
         Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
@@ -13897,11 +13914,17 @@ fn static_cond(c: &StaticCond) -> String {
                 (OppDid::HadEnter, Some(f)) => {
                     format!("opponent had {num}{} enter this turn", filter(f))
                 }
-                (OppDid::Cast, Some(f)) => format!("opponent cast {} spell this turn", filter(f)),
+                (OppDid::Cast, Some(f)) => {
+                    // `blue spell`: a colour alone, not "blue permanent".
+                    let text = filter(f);
+                    let noun = text.strip_suffix(" permanent").unwrap_or(&text);
+                    format!("opponent cast {noun} spell this turn")
+                }
                 (OppDid::HasCast, Some(f)) => {
                     format!("opponent has cast {} spell this turn", filter(f))
                 }
                 (OppDid::GainedLife, _) => "opponent gained life this turn".to_string(),
+                (OppDid::LostLife, _) => "player other than you lost life this turn".to_string(),
                 (OppDid::Searched, _) => "opponent searched library this turn".to_string(),
                 (OppDid::Drew, _) => format!("opponent drew {n} cards this turn"),
                 (OppDid::CardsToGraveyard, _) => {
@@ -14468,6 +14491,9 @@ fn static_cond(c: &StaticCond) -> String {
             "all cards exiled with this share a card type".to_string()
         }
         StaticCond::Monarch => "you are monarch".to_string(),
+        StaticCond::Initiative => "you have initiative".to_string(),
+        StaticCond::TeamGainedLife => "your team gained life this turn".to_string(),
+        StaticCond::NoPermanentsLeftThisTurn => "no permanents left this turn".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
         StaticCond::CompletedDungeonNamed { dungeon, negated } => format!(
             "{}completed {}",
@@ -14695,6 +14721,15 @@ fn restriction_base_text(r: &crate::ast::ManaRestriction) -> String {
 
 #[allow(clippy::too_many_lines)] // one arm per statement kind
 fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter]) {
+    // Only the trigger being formatted says whether "that spell" is its
+    // object; an ability inside or after it starts without one.
+    let outer = SPELL_TRIGGER.with(|c| c.replace(false));
+    ability_line(out, ability, indent, groups);
+    SPELL_TRIGGER.with(|c| c.set(outer));
+}
+
+#[allow(clippy::too_many_lines)]
+fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter]) {
     match ability {
         Ability::Keyword(k) => {
             let _ = writeln!(out, "{indent}keyword {}", keyword_name(*k));
@@ -16233,6 +16268,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Champion(f) => format!("champion {}", filter(f)),
                 crate::ast::Mechanic::Offering(f) => format!("offering {}", filter(f)),
                 crate::ast::Mechanic::PartnerWith(name) => format!("partner with {name:?}"),
+                crate::ast::Mechanic::PartnerKind(kind) => format!("partner {kind:?}"),
                 crate::ast::Mechanic::Devour(None, n) => format!("devour {n}"),
                 crate::ast::Mechanic::Devour(Some(k), n) => {
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())
@@ -16357,6 +16393,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Companion(text) => {
             let _ = writeln!(out, "{indent}companion \"{text}\"");
+        }
+        Ability::CommanderLine { color } => {
+            let line = if *color {
+                "commander color"
+            } else {
+                "can be your commander"
+            };
+            let _ = writeln!(out, "{indent}{line}");
         }
         Ability::DeckAnyNumber => {
             let _ = writeln!(out, "{indent}deck any number");

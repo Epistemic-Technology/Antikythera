@@ -1,0 +1,8 @@
+card "Amazing Spider-Girl" {
+  oracle_id 7a6c4216-7aff-41d4-8d79-bd1ac0b263ae
+  cost {3}{W}{W}
+  type Legendary Creature — Spider Human Hero
+  pt 5/4
+  web slinging {2}{W}
+  keyword flying, vigilance
+}

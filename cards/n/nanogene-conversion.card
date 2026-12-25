@@ -1,0 +1,9 @@
+card "Nanogene Conversion" {
+  oracle_id c06d1127-a269-453f-9c06-e9c424998eb7
+  cost {3}{U}
+  type Sorcery
+  spell: choose target creature you control; each single other creature becomes a copy of that target 1 with exceptions until end of turn
+  except {
+    not legendary
+  }
+}

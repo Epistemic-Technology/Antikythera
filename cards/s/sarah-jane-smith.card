@@ -1,0 +1,8 @@
+card "Sarah Jane Smith" {
+  oracle_id da268892-b190-4eee-9a2b-b0b9bb763033
+  cost {1}{W}
+  type Legendary Creature — Human Detective
+  pt 2/1
+  triggered once each turn whenever you cast historic spell: investigate
+  keywords doctor's companion
+}

@@ -1,0 +1,6 @@
+card "Subversion" {
+  oracle_id 0772c5d2-9189-47e2-b0ee-13babd94ea93
+  cost {3}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: each opponent loses 1 life; you gain count equal life lost this way life
+}

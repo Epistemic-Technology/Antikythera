@@ -1,0 +1,7 @@
+token "0/0 colorless Shapeshifter creature with changeling and deathtouch" {
+  name "Shapeshifter"
+  type Creature — Shapeshifter
+  pt 0/0
+  color
+  keywords changeling, deathtouch
+}

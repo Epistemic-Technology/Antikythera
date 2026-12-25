@@ -1,0 +1,12 @@
+scenario "divine-sacrament 1" {
+  battlefield A: "Divine Sacrament", "Savannah Lions", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Savannah Lions" 3 2
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "divine-sacrament 2" {
+  battlefield A: "Divine Sacrament", "Savannah Lions"
+  graveyard A: 7 "Plains"
+  run_to turn 1 precombat_main
+  assert pt "Savannah Lions" 4 3
+}

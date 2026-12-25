@@ -1,0 +1,6 @@
+card "Pyrostatic Pillar" {
+  oracle_id 3b5b87da-5a00-449a-97ef-fa1e2c1c4b4b
+  cost {1}{R}
+  type Enchantment
+  triggered whenever a player casts with mana value 3 or less spell: deal 2 damage to that player
+}

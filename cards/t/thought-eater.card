@@ -1,0 +1,8 @@
+card "Thought Eater" {
+  oracle_id 88e18dc9-8b11-4369-9860-a687925cdcb4
+  cost {1}{U}
+  type Creature — Beast
+  pt 2/2
+  keywords flying
+  hand size -3
+}

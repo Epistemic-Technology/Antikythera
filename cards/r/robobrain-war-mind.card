@@ -1,0 +1,9 @@
+card "Robobrain War Mind" {
+  oracle_id 6f9390ec-08b5-4761-8cb1-5d60190b9661
+  cost {3}{U}
+  type Artifact Creature — Robot
+  pt */5
+  static this: cda power hand
+  triggered when this enters: you get count equal artifact creature you control energy
+  triggered whenever this attacks: you may pay 3 energy; if you do, draw a card
+}

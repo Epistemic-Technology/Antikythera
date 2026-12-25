@@ -1,0 +1,6 @@
+card "Spirit Cairn" {
+  oracle_id ae896d87-59c7-4d8d-a137-9e471d3e174e
+  cost {2}{W}
+  type Enchantment
+  triggered whenever a player discards a card: you may pay {W}; if you do, create 1 "1/1 white Spirit creature with flying"
+}

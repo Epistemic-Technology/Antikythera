@@ -1,0 +1,6 @@
+card "Noble Stand" {
+  oracle_id 1aa1e34c-b2ff-4750-9e73-5707a8f49bfb
+  cost {4}{W}
+  type Enchantment
+  triggered whenever creature you control blocks: you gains 2 life
+}

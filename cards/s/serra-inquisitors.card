@@ -1,0 +1,7 @@
+card "Serra Inquisitors" {
+  oracle_id 3c6a32e8-0c2a-45cb-8b79-c7f022fe5129
+  cost {4}{W}
+  type Creature — Human Cleric
+  pt 3/3
+  triggered whenever this blocks or becomes blocked by one or more black creature: this gets +2/+0 until end of turn
+}

@@ -1,0 +1,7 @@
+card "Flora Colossus" {
+  oracle_id 04dce348-be42-443a-a88d-c47436ba2ec4
+  cost {5}{G}{G}
+  type Creature — Treefolk
+  keywords hexproof
+  static this: cda pt count land you control
+}

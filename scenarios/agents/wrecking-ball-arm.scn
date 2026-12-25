@@ -1,0 +1,9 @@
+scenario "Wrecking Ball Arm makes a legend 7/7 that small creatures can't block" {
+  battlefield A: "Wrecking Ball Arm", "Isamaru, Hound of Konda", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Wrecking Ball Arm" targeting "Isamaru, Hound of Konda"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  illegal turn 1 declare_blockers B: block "Isamaru, Hound of Konda" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}

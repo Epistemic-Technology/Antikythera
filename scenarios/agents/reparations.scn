@@ -1,0 +1,21 @@
+scenario "draw when an opponent targets you" {
+  battlefield A: "Reparations"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 1
+}
+
+scenario "draw when an opponent targets your creature" {
+  battlefield A: "Reparations", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}

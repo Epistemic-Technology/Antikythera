@@ -1,0 +1,7 @@
+card "Multani's Harmony" {
+  oracle_id 81c223a5-5ff2-43e5-bd0b-25c4f72b2150
+  cost {G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { mana any }
+}

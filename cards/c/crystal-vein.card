@@ -1,0 +1,6 @@
+card "Crystal Vein" {
+  oracle_id 616d6013-24f4-4999-9bf3-5b0764e52fa6
+  type Land
+  mana {C}
+  activated {T}, sacrifice this: add {C}{C}
+}

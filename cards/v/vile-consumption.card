@@ -1,0 +1,6 @@
+card "Vile Consumption" {
+  oracle_id b6a005db-e7e2-4b88-bc8a-c257bcc31cf5
+  cost {1}{U}{B}
+  type Enchantment
+  static creature: has ability { triggered at beginning of your upkeep: sacrifice this unless you pay 1 life }
+}

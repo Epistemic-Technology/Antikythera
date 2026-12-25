@@ -1,0 +1,18 @@
+scenario "level 2 reveals until an artifact; level 3 copies an artifact each end step" {
+  battlefield A: "Artificer Class", 9 "Island"
+  library A: "Forest", "Mind Stone", "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Artificer Class"
+  turn 1 A: wait
+  turn 1 A: activate "Artificer Class"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Mind Stone"
+}
+scenario "the first artifact spell each turn costs 1 less" {
+  battlefield A: "Artificer Class", 1 "Island"
+  hand A: "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+}

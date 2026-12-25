@@ -1,0 +1,9 @@
+card "Merchant of Venom" {
+  oracle_id 3918eaa7-5a34-4d6a-be93-a95e733d041b
+  cost {3}{B}
+  type Creature — Cat Warlock
+  pt 1/1
+  keywords menace
+  triggered when this enters: each player sacrifices 1 creature
+  triggered whenever a player sacrifices permanent: put 1 +1/+1 counter on this
+}

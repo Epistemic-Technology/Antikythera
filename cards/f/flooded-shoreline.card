@@ -1,0 +1,6 @@
+card "Flooded Shoreline" {
+  oracle_id 01fd889f-1839-44b9-b936-0e62c8f8a730
+  cost {U}{U}
+  type Enchantment
+  activated {U}{U}, return 2 Island you control: return target creature to hand
+}

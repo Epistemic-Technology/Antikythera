@@ -1,0 +1,6 @@
+card "Impending Disaster" {
+  oracle_id cf0799f3-ef64-4fcc-924a-5265e52c9727
+  cost {1}{R}
+  type Enchantment
+  triggered at beginning of your upkeep if on battlefield 7 land: sacrifice this and destroy all land
+}

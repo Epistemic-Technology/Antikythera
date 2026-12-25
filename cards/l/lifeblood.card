@@ -1,0 +1,6 @@
+card "Lifeblood" {
+  oracle_id a205cbbf-b16f-44c0-9299-175c36cd86db
+  cost {2}{W}{W}
+  type Enchantment
+  triggered whenever Mountain an opponent controls becomes tapped: you gain 1 life
+}

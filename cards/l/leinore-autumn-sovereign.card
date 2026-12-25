@@ -1,0 +1,7 @@
+card "Leinore, Autumn Sovereign" {
+  oracle_id cd47eedd-57cb-460d-b339-4785f63a5475
+  cost {2}{G}{W}
+  type Legendary Creature — Human Noble
+  pt 0/4
+  label "Coven" triggered at beginning of your combat: put 1 +1/+1 counter on up to 1 target creature you control; then if 3 different powers, draw 1 card
+}

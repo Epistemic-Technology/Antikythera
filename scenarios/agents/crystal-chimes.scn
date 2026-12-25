@@ -1,0 +1,9 @@
+scenario "chimes return enchantments only" {
+  battlefield A: "Crystal Chimes", 3 "Plains"
+  graveyard A: "Price of Knowledge", "Grizzly Bears"
+  turn 1 A: activate "Crystal Chimes"
+  run_to turn 1 end
+  assert hand A contains "Price of Knowledge"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Crystal Chimes"
+}

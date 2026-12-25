@@ -1,0 +1,7 @@
+card "Multani, Maro-Sorcerer" {
+  oracle_id bce5b327-7da1-4136-b76f-069e2fef5d2a
+  cost {4}{G}{G}
+  type Legendary Creature — Elemental Sorcerer
+  keywords shroud
+  static this: cda pt all hands
+}

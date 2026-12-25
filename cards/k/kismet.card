@@ -1,0 +1,6 @@
+card "Kismet" {
+  oracle_id 81fdd1c4-d43b-4f8b-8712-7c2bf45a3e0b
+  cost {3}{W}
+  type Enchantment
+  replace andlist artifact or creature or land your opponents control enter: tapped
+}

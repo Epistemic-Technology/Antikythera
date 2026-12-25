@@ -1,0 +1,9 @@
+card "Defiling Daemogoth" {
+  oracle_id d3f7095a-b287-4858-9d08-242cf18e87cb
+  cost {3}{B}{B}
+  type Creature — Demon
+  pt 5/4
+  keywords menace
+  triggered whenever creature you control deals combat damage to a player: you gain 1 life
+  triggered at beginning of your end step: each opponent loses count where life you gained this turn life
+}

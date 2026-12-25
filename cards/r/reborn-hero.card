@@ -1,0 +1,8 @@
+card "Reborn Hero" {
+  oracle_id 5562b4bd-1485-47d4-a087-d93dafc37272
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords vigilance
+  label "Threshold" static as long as threshold, this: has ability { triggered when this dies: you may pay {W}{W}; if you do, return this card to battlefield under your control }
+}

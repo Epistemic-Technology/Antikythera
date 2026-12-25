@@ -1,0 +1,14 @@
+scenario "franklin-richards-ascendant 1" {
+  battlefield A: "Franklin Richards, Ascendant", "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "franklin-richards-ascendant 2" {
+  battlefield A: "Franklin Richards, Ascendant"
+  library A: "Grizzly Bears", "Plains"
+  run_to turn 1 declare_attackers
+  assert battlefield A lacks "Grizzly Bears"
+}

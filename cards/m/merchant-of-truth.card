@@ -1,0 +1,9 @@
+card "Merchant of Truth" {
+  oracle_id 84275aab-f718-4896-b61c-63bf49fb483b
+  cost {2}{W}{W}
+  type Creature — Angel Detective
+  pt 2/5
+  keywords flying
+  triggered whenever a nontoken creature you control dies: investigate
+  static Clue you control: has exalted
+}

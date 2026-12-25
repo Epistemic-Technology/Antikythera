@@ -1,0 +1,8 @@
+card "Scavenging Ghoul" {
+  oracle_id 68c0c04e-b0d5-4721-83bf-bf18e8b7e680
+  cost {3}{B}
+  type Creature — Zombie
+  pt 2/2
+  triggered at beginning of every end step: put count each creature died this turn corpse counters on this
+  activated remove 1 corpse counter from this: regenerate this creature
+}

@@ -1,0 +1,6 @@
+scenario "end step draws and blights a creature you control" {
+  battlefield A: "Sinister Gnarlbark"
+  run_to turn 2 upkeep
+  assert hand A count 1
+  assert counters "Sinister Gnarlbark" -1/-1 1
+}

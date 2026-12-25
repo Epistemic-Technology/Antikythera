@@ -1,0 +1,11 @@
+scenario "sacrifice for counters, remove them to shrink" {
+  battlefield A: "Vish Kal, Blood Arbiter", "Hill Giant"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Vish Kal, Blood Arbiter" +1/+1 3
+  assert graveyard A contains "Hill Giant"
+  turn 1 end A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Serra Angel"
+  run_through turn 1 end
+  assert pt "Serra Angel" 1 1
+}

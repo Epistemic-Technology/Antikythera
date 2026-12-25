@@ -1,0 +1,21 @@
+scenario "damaged player may discard to copy" {
+  battlefield A: 2 "Mountain"
+  hand A: "Chain of Plasma"
+  hand B: "Plains"
+  turn 1 A: cast "Chain of Plasma" targeting player B
+  turn 1 B: accept "Chain of Plasma"
+  target B: player A
+  answer B: yes
+  run_to turn 1 end
+  assert life B 17
+  assert life A 17
+  assert graveyard B contains "Plains"
+}
+scenario "nothing to discard, no copy" {
+  battlefield A: 2 "Mountain"
+  hand A: "Chain of Plasma"
+  turn 1 A: cast "Chain of Plasma" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 20
+}

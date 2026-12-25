@@ -75,6 +75,41 @@ scenario "KickerTest.test_Multikicker_DontUse" {
   assert pt any A "Apex Hawks" 2 2
 }
 
+scenario "KickerTest.test_AndOr_UseOr" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Plains"
+  hand A: "Sunscape Battlemage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sunscape Battlemage" any_cost targeting auto
+  answer A: no
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Sunscape Battlemage"
+  assert hand A count 2
+}
+
+scenario "KickerTest.test_AndOr_UseAnd" {
+  # from cards/abilities/keywords/KickerTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Plains"
+  battlefield A: 2 "Forest"
+  hand A: "Sunscape Battlemage"
+  battlefield B: 2 "Birds of Paradise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sunscape Battlemage" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "When "
+  target A: "Birds of Paradise"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Birds of Paradise"
+  assert battlefield A contains 1 "Sunscape Battlemage"
+  assert hand A count 2
+}
+
 scenario "KickerTest.test_Conditional_TriggeredAbilityMustSeeMultikickedStatus" {
   # from cards/abilities/keywords/KickerTest.java
   hand A: "Thornscape Battlemage"

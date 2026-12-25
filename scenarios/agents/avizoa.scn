@@ -1,0 +1,10 @@
+scenario "pumps and skips the next untap step" {
+  battlefield A: "Avizoa", "Plains" tapped
+  start turn 3 A precombat_main
+  turn 3 A: activate "Avizoa"
+  illegal turn 3 postcombat_main A: activate "Avizoa"
+  run_to turn 3 end
+  assert pt "Avizoa" 4 4
+  run_to turn 5 precombat_main
+  assert tapped "Plains"
+}

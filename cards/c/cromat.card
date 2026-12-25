@@ -1,0 +1,11 @@
+card "Cromat" {
+  oracle_id 376601b6-fe51-4e2d-8ec6-98f965d649a3
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Illusion
+  pt 5/5
+  activated {W}{B}: destroy target creature blocking or blocked by this
+  activated {U}{R}: this gains flying until end of turn
+  activated {B}{G}: regenerate this
+  activated {R}{W}: this gets +1/+1 until end of turn
+  activated {G}{U}: put this on top of its owner's library
+}

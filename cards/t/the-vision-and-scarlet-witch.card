@@ -1,0 +1,8 @@
+card "The Vision and Scarlet Witch" {
+  oracle_id 33219792-f0a7-4849-bfca-70ee2d410b9e
+  cost {2}{R}{R}
+  type Legendary Artifact Creature — Mutant Hero
+  pt 3/3
+  keywords flying
+  triggered whenever you cast a spell: add {R} and put 1 +1/+1 counters on this
+}

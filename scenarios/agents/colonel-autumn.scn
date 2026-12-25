@@ -1,0 +1,10 @@
+scenario "Colonel Autumn exploits and pumps the team" {
+  battlefield A: "Plains", "Swamp", "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Colonel Autumn"
+  turn 1 A: cast "Colonel Autumn"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Colonel Autumn" +1/+1 1
+}

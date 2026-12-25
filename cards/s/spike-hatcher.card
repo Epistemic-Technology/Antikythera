@@ -1,0 +1,9 @@
+card "Spike Hatcher" {
+  oracle_id 726fe7a4-49b3-4b67-9d8c-6b334d0fd915
+  cost {6}{G}
+  type Creature — Spike
+  pt 0/0
+  enters with 6 +1/+1 counters
+  activated {2}, remove 1 +1/+1 counters from this: put 1 +1/+1 counters on target creature
+  activated {1}, remove 1 +1/+1 counters from this: regenerate this creature
+}

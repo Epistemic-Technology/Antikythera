@@ -1,0 +1,8 @@
+card "Crimson Roc" {
+  oracle_id acc7d3b8-60f2-4f3b-9cf9-b6b39627d8f6
+  cost {4}{R}
+  type Creature — Bird
+  pt 2/2
+  keywords flying
+  triggered whenever this blocks a creature without flying: this gets +1/+0 and gains first strike until end of turn
+}

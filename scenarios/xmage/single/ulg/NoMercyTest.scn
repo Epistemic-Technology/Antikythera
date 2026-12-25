@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/ulg/NoMercyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NoMercyTest.testDamageTrigger" {
+  # from cards/single/ulg/NoMercyTest.java
+  lenient combat
+  battlefield B: "No Mercy"
+  battlefield A: "Grappler Spider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grappler Spider" at player B
+  run_through turn 1 end
+  assert life A 20
+  assert life B 18
+  assert battlefield A lacks "Grappler Spider"
+  assert graveyard A contains 1 "Grappler Spider"
+}

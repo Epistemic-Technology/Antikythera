@@ -1,0 +1,6 @@
+card "Tower of the Magistrate" {
+  oracle_id ac08fae8-208c-4602-8d39-9bfd29b53a5e
+  type Land
+  activated {T}: add {C}
+  activated {1}, {T}: target creature gains protection from artifacts until end of turn
+}

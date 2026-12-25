@@ -1,0 +1,10 @@
+scenario "2 plus Soldiers and Warriors" {
+  battlefield A: "Aysen Crusader", "Goblin Piker", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Aysen Crusader" 3 3
+}
+scenario "alone it is 2/2" {
+  battlefield A: "Aysen Crusader"
+  run_to turn 1 precombat_main
+  assert pt "Aysen Crusader" 2 2
+}

@@ -1,0 +1,9 @@
+card "Glistening Sphere" {
+  oracle_id 15679808-baba-4a11-b111-f313ce24197f
+  cost {3}
+  type Artifact
+  enters tapped
+  triggered when this enters: proliferate
+  mana any
+  label "Corrupted" activated {T}, if opponent poison 3 or more: add any 3
+}

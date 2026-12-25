@@ -1,0 +1,8 @@
+card "Sautekh Immortal" {
+  oracle_id 7388a797-d40d-4783-a281-d17bc159b856
+  cost {2}{B}
+  type Artifact Creature — Necron
+  pt 2/2
+  keywords flash
+  label "Elite Troops" enters with count each creature died this turn +1/+1 counters
+}

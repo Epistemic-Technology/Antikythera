@@ -1,0 +1,13 @@
+card "Topaz Dragon // Entropic Cloud" {
+  oracle_id ca8535f2-1f96-4836-bd32-5e952f9bee72
+  layout adventure
+  cost {4}{B}{B}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, deathtouch
+  face "Entropic Cloud" {
+    cost {1}{B}
+    type Instant — Adventure
+    spell: each creature you control gains deathtouch
+  }
+}

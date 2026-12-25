@@ -1,0 +1,9 @@
+card "Urza, Chief Artificer" {
+  oracle_id 9deced63-80d0-419e-a5ac-71b06ba1459e
+  cost {3}{W}{U}{B}
+  type Legendary Creature — Human Artificer
+  pt 4/5
+  affinity for artifact creature
+  static artifact creature you control: has menace
+  triggered at beginning of your end step: create 1 "0/0 colorless Construct artifact creature with artifact pump"
+}

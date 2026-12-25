@@ -1,0 +1,11 @@
+scenario "each player takes damage for their artifacts at their own upkeep" {
+  battlefield A: "Ancient Runes", "Sol Ring"
+  battlefield B: 2 "Sol Ring"
+  start turn 1 A precombat_main
+  run_to turn 2 draw
+  assert life B 18
+  assert life A 20
+  run_to turn 3 draw
+  assert life A 19
+  assert life B 18
+}

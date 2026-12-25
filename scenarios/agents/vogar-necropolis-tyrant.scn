@@ -1,0 +1,20 @@
+scenario "vogar grows on a death during your turn and draws when it dies" {
+  battlefield A: "Vogar, Necropolis Tyrant", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Vogar, Necropolis Tyrant" +1/+1 1
+  turn 1 postcombat_main A: cast "Murder" targeting "Vogar, Necropolis Tyrant"
+  run_to turn 1 end
+  assert hand A count 1
+}
+scenario "a death during the opponent's turn does not count" {
+  battlefield A: "Vogar, Necropolis Tyrant"
+  battlefield B: "Grizzly Bears", 3 "Swamp"
+  hand B: "Murder"
+  battlefield A: "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 end
+  assert counters "Vogar, Necropolis Tyrant" +1/+1 0
+}

@@ -1,0 +1,6 @@
+card "Valorous Charge" {
+  oracle_id 1f51fea2-ce19-44ef-a330-65cc0fafcd64
+  cost {1}{W}{W}
+  type Sorcery
+  spell: each White creature gets +2/+0
+}

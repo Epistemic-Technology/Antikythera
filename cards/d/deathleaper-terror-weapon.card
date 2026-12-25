@@ -1,0 +1,8 @@
+card "Deathleaper, Terror Weapon" {
+  oracle_id 8e22495d-a921-4c91-ada3-79098851e5d4
+  cost {2}{R}{G}
+  type Legendary Creature — Tyranid
+  pt 3/3
+  keywords flash, haste
+  label "Flesh Hooks" static creatures you control that entered this turn: has double strike
+}

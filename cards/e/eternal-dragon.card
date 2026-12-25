@@ -1,0 +1,9 @@
+card "Eternal Dragon" {
+  oracle_id 04d8615c-3883-4251-9790-1d8a4a40e142
+  cost {5}{W}{W}
+  type Creature — Dragon Spirit
+  pt 5/5
+  keywords flying
+  activated {3}{W}{W}, from graveyard, during your upkeep: return this to hand
+  plainscycling {2}
+}

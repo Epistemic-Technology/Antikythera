@@ -1,0 +1,7 @@
+token "1/1 blue Jellyfish creature with flying" {
+  name "Jellyfish"
+  type Creature — Jellyfish
+  pt 1/1
+  color blue
+  keywords flying
+}

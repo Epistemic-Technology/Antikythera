@@ -1,0 +1,8 @@
+card "Willow Priestess" {
+  oracle_id 630eab2b-c1fd-46bb-8ae0-ff837e46db1c
+  cost {2}{G}{G}
+  type Creature — Faerie Druid
+  pt 2/2
+  activated {T}: you may put Faerie permanent card from hand onto battlefield
+  activated {2}{G}: target green creature gains protection from black
+}

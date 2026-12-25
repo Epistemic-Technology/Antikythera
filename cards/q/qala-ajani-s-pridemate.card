@@ -1,0 +1,9 @@
+card "Qala, Ajani's Pridemate" {
+  oracle_id 1fc1b0d7-7f15-4d00-bc8f-e06489afd425
+  cost {3}{W}
+  type Legendary Creature — Cat Warrior
+  pt 3/3
+  triggered whenever this attacks: each other attacking creature you control gets +1/+0 count where counters on this
+  triggered whenever you gain life: put 1 +1/+1 counters on this
+  activated {3}{W}: you gains 1 life
+}

@@ -1,0 +1,10 @@
+scenario "exiles and gives a token" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Contraband Livestock"
+  seed 1
+  turn 1 A: cast "Contraband Livestock" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Boar"
+}

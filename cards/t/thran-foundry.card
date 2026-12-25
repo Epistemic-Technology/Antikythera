@@ -1,0 +1,6 @@
+card "Thran Foundry" {
+  oracle_id 88079144-8d8e-4f98-9bee-3762540c94ca
+  cost {1}
+  type Artifact
+  activated {1}, {T}, exile this: target player shuffles graveyard into library
+}

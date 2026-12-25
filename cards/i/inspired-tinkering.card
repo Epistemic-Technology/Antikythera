@@ -1,0 +1,9 @@
+card "Inspired Tinkering" {
+  oracle_id 3088b09b-1dce-4fc9-99de-2ca9c752eb12
+  cost {4}{R}
+  type Sorcery
+  spell {
+    impulse 3 next turn first
+    create 3 "Treasure"
+  }
+}

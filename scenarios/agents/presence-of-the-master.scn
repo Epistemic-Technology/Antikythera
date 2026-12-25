@@ -1,0 +1,8 @@
+scenario "Presence of the Master counters an enchantment spell" {
+  battlefield A: "Presence of the Master", 3 "Swamp"
+  hand A: "Demonic Lore"
+  turn 1 A: cast "Demonic Lore"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Demonic Lore"
+  assert hand A count 0
+}

@@ -1,0 +1,6 @@
+card "Caltrops" {
+  oracle_id b13f97b3-56ae-4131-a93b-b162c8ff7cca
+  cost {3}
+  type Artifact
+  triggered whenever a creature attacks: this deals 1 damage to it
+}

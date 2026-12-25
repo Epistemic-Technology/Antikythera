@@ -1,0 +1,21 @@
+# Converted from XMage's cards/triggers/TuvasaTheSunlitTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TuvasaTheSunlitTest.testWithStriveSpell" {
+  # from cards/triggers/TuvasaTheSunlitTest.java
+  battlefield A: "Plains"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  battlefield A: "Tuvasa the Sunlit"
+  hand A: "Burgeoning"
+  hand A: "Ajani's Welcome"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Burgeoning" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Ajani's Welcome" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A count 1
+}

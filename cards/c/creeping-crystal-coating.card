@@ -1,0 +1,8 @@
+card "Creeping Crystal Coating" {
+  oracle_id c23f2546-bf9e-4390-b6f7-c616920e04ca
+  cost {2}{G}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  static enchanted: +0/+3, has ability { triggered whenever this attacks: create 1 "Food" }
+}

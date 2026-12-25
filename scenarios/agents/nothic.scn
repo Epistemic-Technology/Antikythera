@@ -1,0 +1,10 @@
+scenario "dies, roll a d20, draw and lose life" {
+  seed 7
+  battlefield A: "Nothic", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Nothic"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Nothic"
+  assert life A 19
+  assert hand A count 1
+}

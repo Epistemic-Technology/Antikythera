@@ -1,0 +1,7 @@
+card "Overtaker" {
+  oracle_id 71668016-cefb-43d2-a84c-47956cffd71e
+  cost {1}{U}
+  type Creature — Merfolk Spellshaper
+  pt 1/1
+  activated {3}{U}, {T}, discard 1 card: untap target creature and gain control of it until end of turn; that creature gains haste
+}

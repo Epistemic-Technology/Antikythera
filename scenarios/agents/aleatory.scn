@@ -1,0 +1,16 @@
+scenario "castable after blockers; draws at the next upkeep" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Aleatory"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Aleatory" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  run_to turn 2 precombat_main
+  assert hand A count 1
+}
+scenario "not castable in the main phase" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Aleatory"
+  illegal turn 1 A: cast "Aleatory" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

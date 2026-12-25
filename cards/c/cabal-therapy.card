@@ -1,0 +1,7 @@
+card "Cabal Therapy" {
+  oracle_id 018107d1-ebf7-4657-bc91-c8374af55cc5
+  cost {B}
+  type Sorcery
+  spell: choose nonland card name; target player reveals hand and discards all with that name card
+  flashback sacrifice creature
+}

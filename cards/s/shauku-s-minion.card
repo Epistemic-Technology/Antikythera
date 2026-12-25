@@ -1,0 +1,7 @@
+card "Shauku's Minion" {
+  oracle_id 5cf1d7c3-6ebe-440b-88c8-33b7f6aa0d7c
+  cost {1}{B}{R}
+  type Creature — Human Minion
+  pt 2/2
+  activated {B}{R}, {T}: deal 2 damage to target white creature
+}

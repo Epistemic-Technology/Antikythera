@@ -1,0 +1,8 @@
+card "Fyndhorn Pollen" {
+  oracle_id 2f18967d-c2cd-449d-a288-df6343672743
+  cost {2}{G}
+  type Enchantment
+  cumulative upkeep {1}
+  static creature: -1/-0
+  activated {1}{G}: all creatures gets -1/-0
+}

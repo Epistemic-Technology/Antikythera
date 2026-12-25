@@ -1,0 +1,7 @@
+card "Forcemage Advocate" {
+  oracle_id c8c5cd28-4f27-424d-92bc-e7d6f15a5f9f
+  cost {1}{G}
+  type Creature — Centaur Shaman
+  pt 2/1
+  activated {T}: return target card from an opponent's graveyard to its owner's hand; put 1 +1/+1 counter on target creature
+}

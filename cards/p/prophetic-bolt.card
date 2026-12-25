@@ -1,0 +1,6 @@
+card "Prophetic Bolt" {
+  oracle_id d5e4bf5e-1a66-4315-8c82-640c27977b88
+  cost {3}{U}{R}
+  type Instant
+  spell: deal 4 damage to any target; dig 4 take card rest bottom reword
+}

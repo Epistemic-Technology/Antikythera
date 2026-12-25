@@ -1,0 +1,8 @@
+card "Odylic Wraith" {
+  oracle_id 613fa223-856e-49c4-8952-224895e00b5e
+  cost {3}{B}
+  type Creature — Wraith
+  pt 2/2
+  keywords swampwalk
+  triggered whenever this deals damage to player: that player discards 1 cards
+}

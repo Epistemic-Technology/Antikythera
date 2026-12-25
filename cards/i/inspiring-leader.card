@@ -1,0 +1,6 @@
+card "Inspiring Leader" {
+  oracle_id d46dcc75-55ff-4226-a392-a49755d269d2
+  cost {2}{W}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { static creature token you control: +2/+2 }
+}

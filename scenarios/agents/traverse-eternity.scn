@@ -1,0 +1,7 @@
+scenario "Traverse Eternity draws for the greatest historic mana value" {
+  battlefield A: 4 "Island", "Mind Stone", "Hill Giant"
+  hand A: "Traverse Eternity"
+  turn 1 A: cast "Traverse Eternity"
+  run_to turn 1 end
+  assert hand A count 2
+}

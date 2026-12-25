@@ -1,0 +1,6 @@
+card "Deny the Witch" {
+  oracle_id ddff34d8-715b-4d6a-8ced-7ff5c4c911bc
+  cost {1}{W}{U}{B}
+  type Instant
+  spell: counter target spell, activated ability, or triggered ability; its controller loses count equal creature you control life
+}

@@ -1,0 +1,8 @@
+card "Crusading Knight" {
+  oracle_id 59385809-3223-4bc2-a824-9bab257c917a
+  cost {2}{W}{W}
+  type Creature — Human Knight
+  pt 2/2
+  keywords protection from black
+  static this: +1/+1 count each Swamp your opponents control
+}

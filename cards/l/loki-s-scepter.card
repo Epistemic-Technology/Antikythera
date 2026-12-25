@@ -1,0 +1,7 @@
+card "Loki's Scepter" {
+  oracle_id 5f8941d8-f8f7-4ec3-86c3-88af8829080b
+  cost {2}{R}
+  type Legendary Artifact
+  triggered when this enters: gain control of target creature until end of turn; untap that target 1; until end of turn, target 1 becomes Villain in addition and gains haste
+  mana any
+}

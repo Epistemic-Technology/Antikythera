@@ -1,0 +1,16 @@
+scenario "opponent's Sliver gets the ability too" {
+  battlefield A: "Mindwhip Sliver", "Muscle Sliver", 2 "Swamp"
+  hand B: "Grizzly Bears"
+  turn 1 A: activate "Muscle Sliver" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Muscle Sliver"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Mindwhip Sliver"
+}
+scenario "sorcery timing only" {
+  battlefield A: "Mindwhip Sliver", 2 "Swamp"
+  hand B: "Grizzly Bears"
+  illegal turn 1 begin_combat A: activate "Mindwhip Sliver" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}

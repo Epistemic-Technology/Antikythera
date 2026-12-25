@@ -1,0 +1,9 @@
+card "Iron Man, Modern Marvel" {
+  oracle_id 507fc71d-0dfc-4bfe-bc71-de88162c39a1
+  cost {2}{U}{U}
+  type Legendary Artifact Creature — Human Hero
+  pt 3/3
+  keywords flying
+  static other artifact creature you control: +1/+1
+  triggered whenever this attacks if you control other artifact creature: draw 1 cards
+}

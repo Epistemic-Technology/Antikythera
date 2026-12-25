@@ -1,0 +1,6 @@
+card "Extinction" {
+  oracle_id f3f01fe8-0a2c-4afa-94d2-268d27c0d252
+  cost {4}{B}
+  type Sorcery
+  spell: destroy each creature of creature type of choice
+}

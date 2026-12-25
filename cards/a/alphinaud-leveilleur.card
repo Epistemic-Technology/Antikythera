@@ -1,0 +1,9 @@
+card "Alphinaud Leveilleur" {
+  oracle_id d16783a4-9980-451b-9af0-33866980bc8d
+  cost {3}{U}
+  type Legendary Creature — Elf Wizard
+  pt 2/4
+  partner with "Alisaie Leveilleur"
+  keyword vigilance
+  label "Eukrasia" triggered whenever you cast your second spell each turn: draw 1 cards
+}

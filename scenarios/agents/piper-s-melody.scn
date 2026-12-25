@@ -1,0 +1,11 @@
+scenario "shuffles back creature cards" {
+  battlefield A: "Forest"
+  hand A: "Piper's Melody"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Piper's Melody" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Grizzly Bears"
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert library A contains "Hill Giant"
+}

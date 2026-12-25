@@ -1,0 +1,6 @@
+card "Liberate" {
+  oracle_id f17e6c85-4813-4b0f-a0e9-d295822e9bb5
+  cost {1}{W}
+  type Instant
+  spell: exile target creature you control; delayed target 1: return that card to battlefield at beginning of the next end step
+}

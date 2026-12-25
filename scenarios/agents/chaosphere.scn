@@ -1,0 +1,10 @@
+scenario "non-flyers can block flyers; flyers cannot block non-flyers" {
+  battlefield A: "Chaosphere", "Serra Angel", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Wind Drake"
+  turn 1 declare_attackers A: attack "Serra Angel", "Hill Giant"
+  illegal turn 1 declare_blockers B: block "Hill Giant" with "Wind Drake"
+  turn 1 declare_blockers B: block "Serra Angel" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Grizzly Bears"
+}

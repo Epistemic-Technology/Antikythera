@@ -1,0 +1,8 @@
+card "Ian Chesterton" {
+  oracle_id 32c9ce8c-a19d-49e4-bc6d-c7182fa00b51
+  cost {2}{W}
+  type Legendary Creature — Human Scientist
+  pt 2/3
+  label "Science Teacher" spells each Saga you cast have replicate
+  keywords doctor's companion
+}

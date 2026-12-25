@@ -1,0 +1,6 @@
+token "The Blackjack" {
+  type Legendary Artifact — Vehicle
+  pt 3/3
+  keywords flying
+  crew 2
+}

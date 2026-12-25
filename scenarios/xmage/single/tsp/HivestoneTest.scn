@@ -21,3 +21,19 @@ scenario "HivestoneTest.abilityCheckTest" {
   assert pt any A "Grizzly Bears" 3 3
   assert pt any B "Runeclaw Bear" 2 2
 }
+
+scenario "HivestoneTest.rootSliverTest" {
+  # from cards/single/tsp/HivestoneTest.java
+  hand A: "Grizzly Bears"
+  battlefield A: "Hivestone"
+  battlefield A: "Root Sliver"
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Grizzly Bears" in response to "Grizzly Bears"
+  run_through turn 1 begin_combat
+  assert graveyard A count 1
+}

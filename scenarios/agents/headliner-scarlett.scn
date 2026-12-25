@@ -1,0 +1,19 @@
+scenario "opponent's creatures can't block" {
+  battlefield A: 4 "Mountain"
+  hand A: "Headliner Scarlett"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Headliner Scarlett"
+  turn 1 A: trigger "Headliner Scarlett" targeting player B
+  turn 1 A: attack "Headliner Scarlett"
+  illegal turn 1 B: block "Headliner Scarlett" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "exiled card may be played that turn" {
+  battlefield A: "Headliner Scarlett"
+  library A: "Forest", 3 "Mountain"
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}

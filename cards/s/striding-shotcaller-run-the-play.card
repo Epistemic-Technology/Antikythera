@@ -1,0 +1,14 @@
+card "Striding Shotcaller // Run the Play" {
+  oracle_id 10389ff7-2ea4-4413-90cc-0e3ca268c64d
+  layout prepare
+  cost {G}{U}
+  type Creature — Troll Druid
+  pt 0/4
+  keywords reach
+  triggered whenever one or more creature you control deal combat damage to a player: this becomes prepared
+  face "Run the Play" {
+    cost {X}{G}{U}
+    type Sorcery
+    spell: put 1 +1/+1 counter on up to X target creature; those targets gain flying until end of turn; draw 1 card
+  }
+}

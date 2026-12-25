@@ -1,0 +1,8 @@
+card "Kindred Boon" {
+  oracle_id f04441b0-755c-4e7b-a9e4-4e03b8175ab6
+  cost {2}{W}{W}
+  type Enchantment
+  as this enters choose creature type
+  activated {1}{W}: put 1 divinity counter on target creature you control of chosen type
+  static each creature you control with divinity counter: has indestructible
+}

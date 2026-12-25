@@ -1,0 +1,7 @@
+card "Festering Evil" {
+  oracle_id 0581b047-ffa1-42cc-a175-b7bf928e279e
+  cost {3}{B}{B}
+  type Enchantment
+  triggered at beginning of your upkeep: deal 1 damage to each creature and each player
+  activated {B}{B}, sacrifice this: deal 3 damage to each creature and each player
+}

@@ -1,0 +1,11 @@
+scenario "blocker is stolen at end of combat" {
+  battlefield A: "Tolarian Entrancer"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A
+  turn 1 A: attack "Tolarian Entrancer"
+  turn 1 B: block "Tolarian Entrancer" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tolarian Entrancer"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}

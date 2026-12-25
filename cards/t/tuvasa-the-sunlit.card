@@ -1,0 +1,9 @@
+card "Tuvasa the Sunlit" {
+  oracle_id 6a83d976-8087-48d7-b6f5-63efb8329e99
+  cost {G}{W}{U}
+  type Legendary Creature — Merfolk Shaman
+  pt 1/1
+  short_name "Tuvasa"
+  static this: +1/+1 count each enchantment you control
+  triggered whenever you cast your first enchantment spell each turn: draw 1 card
+}

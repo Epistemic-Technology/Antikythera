@@ -1,0 +1,9 @@
+card "Nightmare Unmaking" {
+  oracle_id 285fecb7-f872-454d-ac2f-bc5615c70cd8
+  cost {3}{B}{B}
+  type Sorcery
+  choose one {
+    mode: exile each single creature with power greater than count equal hand
+    mode: exile each single creature with power less than count equal hand
+  }
+}

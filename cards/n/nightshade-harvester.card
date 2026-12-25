@@ -1,0 +1,7 @@
+card "Nightshade Harvester" {
+  oracle_id 875c3db1-2752-48e7-9664-bbb12120c032
+  cost {3}{B}
+  type Creature — Elf Shaman
+  pt 2/2
+  triggered whenever land an opponent controls enters: that player loses 1 life; put 1 +1/+1 counters on this
+}

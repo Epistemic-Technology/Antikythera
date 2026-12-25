@@ -1,0 +1,9 @@
+card "Wall of Deceit" {
+  oracle_id 73714a40-5e8d-4aea-87fe-5aa0db53d6ff
+  cost {1}{U}
+  type Creature — Wall
+  pt 0/5
+  keywords defender
+  activated {3}: turn face down this
+  morph {U}
+}

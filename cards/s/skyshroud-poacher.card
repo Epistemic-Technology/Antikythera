@@ -1,0 +1,7 @@
+card "Skyshroud Poacher" {
+  oracle_id 4f5921c1-b932-4d6b-bb8e-01992578abdc
+  cost {2}{G}{G}
+  type Creature — Human Rebel
+  pt 2/2
+  activated {3}, {T}: search Elf permanent card to battlefield
+}

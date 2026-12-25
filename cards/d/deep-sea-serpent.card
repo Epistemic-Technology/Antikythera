@@ -1,0 +1,7 @@
+card "Deep-Sea Serpent" {
+  oracle_id 7fbb98cc-585c-4184-97f5-9b3d3ebdb1e5
+  cost {4}{U}{U}
+  type Creature — Serpent
+  pt 5/5
+  can't attack unless defending player controls Island
+}

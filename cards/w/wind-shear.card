@@ -1,0 +1,6 @@
+card "Wind Shear" {
+  oracle_id fa683059-b9de-4063-ae71-597ed4e2df30
+  cost {2}{G}
+  type Instant
+  spell: all attacking creature with flying get -2/-2 and lose flying until end of turn
+}

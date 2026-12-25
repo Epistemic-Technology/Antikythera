@@ -1,0 +1,8 @@
+card "Selenia, Dark Angel" {
+  oracle_id 3db1ac09-e35a-4f50-97c4-f65dbc28daef
+  cost {3}{W}{B}
+  type Legendary Creature — Phyrexian Angel
+  pt 3/3
+  keywords flying
+  activated pay 2 life: return this to its owner's hand
+}

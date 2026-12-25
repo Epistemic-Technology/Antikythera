@@ -1,0 +1,7 @@
+card "Bonecaller Cleric" {
+  oracle_id fe8d2874-c626-4d4e-a7f5-11c175a2b3bb
+  cost {1}{B}
+  type Creature — Human Cleric
+  pt 2/1
+  activated {3}{B}, sacrifice this, sorcery: return target creature card from your graveyard to battlefield
+}

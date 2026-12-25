@@ -1,0 +1,12 @@
+scenario "artifacts with mana value X or less enter, the rest go to the graveyard" {
+  battlefield A: 6 "Mountain"
+  hand A: "Saheeli's Directive"
+  library A: "Sol Ring", "Ornithopter", "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saheeli's Directive" x 3
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sol Ring"
+  assert graveyard A contains "Grizzly Bears"
+}

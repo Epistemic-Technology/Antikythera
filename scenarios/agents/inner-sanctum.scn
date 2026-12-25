@@ -1,0 +1,20 @@
+scenario "damage to your creatures is prevented and upkeep costs life" {
+  battlefield A: "Inner Sanctum", "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 upkeep A: accept "Inner Sanctum"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert life A 18
+  assert counters "Inner Sanctum" age 1
+}
+
+scenario "declining the upkeep sacrifices it" {
+  battlefield A: "Inner Sanctum"
+  turn 1 upkeep A: decline "Inner Sanctum"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Inner Sanctum"
+  assert life A 20
+}

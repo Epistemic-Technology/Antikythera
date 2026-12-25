@@ -1,0 +1,156 @@
+# Faults found by auditing Legacy cards, still open. Each scenario is skipped
+# with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
+
+# CR 702.22c. DefFlags::BANDING is set only from a card's printed keywords, so
+# GameState::banding_sources is 0 and FormBands is skipped for granted banding.
+scenario "Helm of Chatzuk grants banding for a band" {
+  skip "known issue: Banding gained from an effect can't form a band"
+  battlefield A: "Helm of Chatzuk", "Goblin Piker", "Hill Giant", "Plains"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Helm of Chatzuk" targeting "Goblin Piker"
+  turn 1 A: attack "Goblin Piker", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_blockers A: check has "Goblin Piker" banding
+  turn 1 B: block "Goblin Piker" with "Craw Wurm"
+  turn 1 A: assign "Craw Wurm" to "Goblin Piker" 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Goblin Piker"
+  assert damage "Craw Wurm" 0
+}
+
+# CR 509.1a; abilities that let a creature block an additional creature are cumulative
+# (rulings: Act of Heroism, Echo Circlet, High Ground). block_capacity reads one keyword: always 2.
+scenario "Anurid Swarmsnapper activated twice blocks three" {
+  skip "known issue: 'Can block an additional creature' doesn't add up"
+  battlefield A: "Anurid Swarmsnapper", 4 "Forest"
+  battlefield B: "Suntail Hawk", "Fugitive Wizard", "Llanowar Elves"
+  start turn 2 B
+  turn 2 upkeep A: activate "Anurid Swarmsnapper"
+  turn 2 upkeep A: activate "Anurid Swarmsnapper"
+  turn 2 B: attack "Suntail Hawk", "Fugitive Wizard", "Llanowar Elves"
+  turn 2 A: block "Suntail Hawk" with "Anurid Swarmsnapper"
+  turn 2 A: block "Fugitive Wizard" with "Anurid Swarmsnapper"
+  turn 2 A: block "Llanowar Elves" with "Anurid Swarmsnapper"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# CR 400.7a and Blind Seer's ruling: the permanent keeps the color until end of turn.
+scenario "Blind Seer recolours a creature spell and the creature it becomes" {
+  skip "known issue: A creature spell given a color loses it when it becomes a permanent"
+  battlefield A: "Blind Seer", 2 "Island"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: activate "Blind Seer" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 A: choose red
+  run_to turn 2 postcombat_main
+  assert is "Grizzly Bears" red
+  assert is not "Grizzly Bears" green
+}
+
+# as Helm of Chatzuk above; a sister card.
+scenario "Icatian Infantry gains banding and leads a band" {
+  skip "known issue: Banding gained from an effect can't form a band"
+  battlefield A: "Icatian Infantry", "Hill Giant", "Plains"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Icatian Infantry"
+  turn 1 A: attack "Icatian Infantry", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Icatian Infantry" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Effect::BecomeColor applies only on the battlefield (casting.rs), so a spell is never
+# recoloured by a lace (CR 105.3, 702.16b, 608.2b). A sister of Blind Seer.
+scenario "Purelace makes a Shock white, so protection from white stops it" {
+  skip "known issue: 'Target spell or permanent becomes <color>' does nothing to a spell"
+  battlefield A: "Plains", "Black Knight"
+  battlefield B: "Mountain"
+  hand A: "Purelace"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Black Knight"
+  turn 2 A: cast "Purelace" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Black Knight"
+}
+
+# as Purelace above.
+scenario "Eight-and-a-Half-Tails turns a Shock white, then protects from it" {
+  skip "known issue: 'Target spell or permanent becomes <color>' does nothing to a spell"
+  battlefield A: "Eight-and-a-Half-Tails", "Black Knight", 1 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Black Knight"
+  turn 2 A: activate "Eight-and-a-Half-Tails" ability 2 targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Black Knight"
+}
+
+# an activation condition "only if defending player controls ..." reads
+# any opponent of the activating player (StaticCondition::DefenderControls in
+# GameState::condition_now), not the defending player. CR 506.2: in the combat
+# phase the nonactive player is the defending player, whoever activates.
+scenario "Arcum's Sleigh: as the defending player, its controller's snow land counts" {
+  skip "known issue: 'If defending player controls' on an activated ability reads the activating player's opponent"
+  battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Snow-Covered Forest"
+  battlefield B: "Gray Ogre"
+  turn 2 B: attack "Gray Ogre"
+  turn 2 declare_attackers A: activate "Arcum's Sleigh" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert has "Hill Giant" vigilance
+}
+
+# The converse: the attacking player's snow land doesn't allow it.
+scenario "Arcum's Sleigh: the attacking player's snow land doesn't count" {
+  skip "known issue: 'If defending player controls' on an activated ability reads the activating player's opponent"
+  battlefield A: "Arcum's Sleigh", "Hill Giant", 2 "Forest"
+  battlefield B: "Gray Ogre", "Snow-Covered Forest"
+  turn 2 B: attack "Gray Ogre"
+  turn 2 declare_attackers A: check cannot_activate "Arcum's Sleigh"
+  run_to turn 2 postcombat_main
+}
+
+# moving an Aura (Engine::reattach_same_controller, Engine::attach)
+# ignores protection: the Aura is attached to the protected creature and put
+# into the graveyard as a state-based action. White Knight has protection from
+# black, so the Aura can't be attached to it and doesn't move (CR 702.16c,
+# 701.3b, 303.4j).
+scenario "Crown of the Ages can't move a black Aura to a creature with protection from black" {
+  skip "known issue: An effect that moves an Aura ignores protection"
+  battlefield A: "Crown of the Ages", "Hill Giant", "White Knight", 4 "Plains"
+  battlefield A: "Unholy Strength" on "Hill Giant"
+  turn 1 A: activate "Crown of the Ages" targeting "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Unholy Strength" to "Hill Giant"
+}
+
+# The same fault on an accepted card.
+scenario "Aura Graft can't move a black Aura to a creature with protection from black" {
+  skip "known issue: An effect that moves an Aura ignores protection"
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "White Knight"
+  battlefield B: "Unholy Strength" on "Hill Giant"
+  hand A: "Aura Graft"
+  turn 1 A: cast "Aura Graft" targeting "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Unholy Strength" to "Hill Giant"
+  assert battlefield A contains "Unholy Strength"
+}
+
+# CR 700.2d: the same mode may be chosen three times, so no creature is needed.
+scenario "Wretched Confluence: three times the draw mode with no creature anywhere" {
+  skip "known issue: A 'choose three, you may choose the same mode more than once' spell isn't offered when one of its modes has no target"
+  library A: 3 "Swamp"
+  battlefield A: 5 "Swamp"
+  hand A: "Wretched Confluence"
+  turn 1 A: cast "Wretched Confluence" mode 1 targeting player A, player A, player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+}

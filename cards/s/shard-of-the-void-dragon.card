@@ -1,0 +1,9 @@
+card "Shard of the Void Dragon" {
+  oracle_id d04d2434-121e-4420-abfc-fa21ad5577c3
+  cost {4}{B}{B}{B}
+  type Creature — C'tan
+  pt 7/7
+  keywords flying
+  label "Spear of the Void Dragon" triggered whenever this attacks: each opponent sacrifices 1 nonland permanent
+  label "Matter Absorption" triggered whenever artifact dies or is put into exile from battlefield: put 2 +1/+1 counters on this
+}

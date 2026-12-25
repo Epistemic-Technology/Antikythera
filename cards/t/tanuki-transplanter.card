@@ -1,0 +1,8 @@
+card "Tanuki Transplanter" {
+  oracle_id 4d1c7f42-19ef-405e-9edc-50a81b78f97c
+  cost {3}{G}
+  type Artifact Creature — Equipment Dog
+  pt 2/4
+  triggered whenever this or equipped creature attacks: keep mana add {G} count equal power of it
+  reconfigure {3}
+}

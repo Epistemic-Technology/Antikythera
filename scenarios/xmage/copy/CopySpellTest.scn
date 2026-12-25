@@ -2,6 +2,35 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CopySpellTest.copyChainOfVapor" {
+  skip "known issue: Scenario runner: a converted `target ...: none` doesn't decline a 'may sacrifice' (ran: copies of 'Island' in B's Graveyard is 2, expected 1)"
+  # from cards/copy/CopySpellTest.java
+  hand A: "Chain of Vapor"
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Silvercoat Lion"
+  battlefield B: 10 "Pillarfield Ox"
+  battlefield B: 10 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Chain of Vapor" any_cost targeting any "Pillarfield Ox"
+  target B: "Island"
+  answer B: yes
+  answer B: yes
+  target B: "Silvercoat Lion"
+  target A: "Island"
+  answer A: yes
+  answer A: yes
+  target A: "Pillarfield Ox"
+  target B: none
+  run_through turn 1 begin_combat
+  assert hand A contains 1 "Silvercoat Lion"
+  assert hand B contains 2 "Pillarfield Ox"
+  assert battlefield A contains 9 "Silvercoat Lion"
+  assert battlefield B contains 8 "Pillarfield Ox"
+  assert graveyard A contains 1 "Island"
+  assert graveyard B contains 1 "Island"
+}
+
 scenario "CopySpellTest.ZadaHedronGrinderBoost" {
   # from cards/copy/CopySpellTest.java
   hand A: "Angelic Blessing"

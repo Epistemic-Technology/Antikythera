@@ -1,0 +1,6 @@
+card "Hematite Talisman" {
+  oracle_id 586601dd-ac73-4451-848d-f21e64feb6a9
+  cost {2}
+  type Artifact
+  triggered whenever a player casts red spell: you may pay {3}; if you do, untap target permanent
+}

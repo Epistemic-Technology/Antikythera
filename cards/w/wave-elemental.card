@@ -1,0 +1,7 @@
+card "Wave Elemental" {
+  oracle_id d8eed5f7-8724-45c7-b6fc-dcfcc400f09a
+  cost {2}{U}{U}
+  type Creature — Elemental
+  pt 2/3
+  activated {U}, {T}, sacrifice this: tap up to 3 target creatures without flying
+}

@@ -1,0 +1,9 @@
+card "Tomb Blade" {
+  oracle_id c857de66-f4e0-4e97-ad01-fac623af8225
+  cost {4}{B}{B}
+  type Artifact Creature — Necron
+  pt 5/4
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player loses count equal creature they control life unless they sacrifice creature
+  unearth {6}{B}{B}
+}

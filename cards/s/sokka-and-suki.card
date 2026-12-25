@@ -1,0 +1,8 @@
+card "Sokka and Suki" {
+  oracle_id e84becc0-6e15-4a74-aec0-9746b86ab5cc
+  cost {U}{R}{W}
+  type Legendary Creature — Human Warrior Ally
+  pt 3/3
+  triggered whenever this or Ally you control enters: attach up to 1 target Equipment you control to that creature
+  triggered whenever Equipment you control enters: create 1 "1/1 white Ally creature"
+}

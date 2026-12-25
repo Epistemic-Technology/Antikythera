@@ -1,0 +1,11 @@
+scenario "entering deals damage equal to its power" {
+  battlefield A: 4 "Mountain"
+  hand A: "Pyrogoyf"
+  graveyard A: "Shock", "Mountain"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Pyrogoyf"
+  turn 1 A: trigger "Pyrogoyf" targeting player B
+  run_to turn 1 postcombat_main
+  assert pt "Pyrogoyf" 3 4
+  assert life B 17
+}

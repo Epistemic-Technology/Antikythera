@@ -1,0 +1,8 @@
+card "Viconia, Drow Apostate" {
+  oracle_id 22e36922-a81a-4a0c-b698-51b48bd91ce6
+  cost {2}{B}
+  type Legendary Creature — Elf Cleric
+  pt 2/3
+  triggered at beginning of your upkeep if 4 creature cards in your graveyard: return 1 creature card from your graveyard to hand at random
+  keywords choose a background
+}

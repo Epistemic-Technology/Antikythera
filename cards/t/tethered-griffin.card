@@ -1,0 +1,8 @@
+card "Tethered Griffin" {
+  oracle_id 909e1bff-237a-4259-9c0f-419185681782
+  cost {W}
+  type Creature — Griffin
+  pt 2/3
+  keywords flying
+  triggered when you control no enchantment: sacrifice this
+}

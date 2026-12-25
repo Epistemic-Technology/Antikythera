@@ -1,0 +1,9 @@
+scenario "Ant-Man can't be blocked by bigger creatures and makes Treasures" {
+  battlefield A: "Ant-Man, Elusive Avenger"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Ant-Man, Elusive Avenger"
+  illegal turn 1 B: block "Ant-Man, Elusive Avenger" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains 1 "Treasure"
+}

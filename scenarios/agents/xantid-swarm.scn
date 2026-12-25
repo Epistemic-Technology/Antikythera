@@ -1,0 +1,10 @@
+scenario "attacking stops the defending player from casting" {
+  battlefield A: "Xantid Swarm"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Xantid Swarm"
+  illegal turn 1 declare_blockers B: cast "Shock" targeting "Xantid Swarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Xantid Swarm"
+}

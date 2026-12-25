@@ -1,0 +1,8 @@
+card "Suq'Ata Assassin" {
+  oracle_id db43b866-13e0-4336-a580-b64fe1ee5954
+  cost {1}{B}{B}
+  type Creature — Human Assassin
+  pt 1/1
+  keywords fear
+  triggered whenever this attacks and isn't blocked: defending player gets 1 poison counters
+}

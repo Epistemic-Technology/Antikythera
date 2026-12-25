@@ -1,0 +1,8 @@
+card "Alora, Merry Thief" {
+  oracle_id a26432ff-ae60-454d-a6de-fec3feafa669
+  cost {2}{U}
+  type Legendary Creature — Halfling Rogue
+  pt 3/2
+  triggered whenever you attack: up to 1 target attacking creature can't be blocked; delayed target 1: return that creature to hand at beginning of the next end step
+  keywords choose a background
+}

@@ -1,0 +1,8 @@
+card "Black Scarab" {
+  oracle_id 2774d8b3-dc5f-4281-b4c5-cb003fef0ab2
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { can't be blocked by black creature }
+  static enchanted: +2/+2 as long as opponent controls black permanent
+}

@@ -1,0 +1,10 @@
+card "Artificer Class" {
+  oracle_id 6dccf583-1045-4058-86cc-ebbcc8de080e
+  cost {1}{U}
+  type Enchantment — Class
+  spells first artifact you cast cost {1} less
+  level 2 {1}{U}
+  triggered when this becomes level 2: reveal until artifact card; put that card into hand and the rest on bottom of library random
+  level 3 {5}{U}
+  triggered at beginning of your end step: create token copy of target artifact you control
+}

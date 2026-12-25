@@ -1,0 +1,9 @@
+card "Drown in Dreams" {
+  oracle_id d3cec4b5-bc93-44a2-a29d-3478f0a5dac6
+  cost {X}{2}{U}
+  type Instant
+  choose one or both if may you control a commander {
+    mode: target player draws X cards
+    mode: target player mills twice X cards
+  }
+}

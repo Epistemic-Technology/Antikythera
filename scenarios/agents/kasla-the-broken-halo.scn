@@ -1,0 +1,8 @@
+scenario "another convoke spell scries and draws" {
+  battlefield A: "Kasla, the Broken Halo", 6 "Mountain"
+  hand A: "Stoke the Flames"
+  turn 1 precombat_main A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 1
+}

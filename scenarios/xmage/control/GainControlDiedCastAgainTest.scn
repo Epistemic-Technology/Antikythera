@@ -1,0 +1,62 @@
+# Converted from XMage's cards/control/GainControlDiedCastAgainTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GainControlDiedCastAgainTest.testBoostEffectsWorksForControllerOfElesh" {
+  # from cards/control/GainControlDiedCastAgainTest.java
+  lenient combat
+  battlefield B: 4 "Plains"
+  battlefield B: 3 "Swamp"
+  battlefield B: "Volrath's Stronghold"
+  battlefield B: "Elesh Norn, Grand Cenobite"
+  battlefield B: "Kalonian Tusker"
+  battlefield A: "Keiga, the Tide Star"
+  battlefield A: "Kalonian Tusker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Elesh Norn, Grand Cenobite"
+  turn 2 A: block "Elesh Norn, Grand Cenobite" with "Keiga, the Tide Star"
+  target A: "Elesh Norn, Grand Cenobite"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Elesh Norn, Grand Cenobite"
+  assert pt any A "Kalonian Tusker" 5 5
+  assert pt any B "Kalonian Tusker" 1 1
+}
+
+scenario "GainControlDiedCastAgainTest.testBoostEffectsWorkForController" {
+  # from cards/control/GainControlDiedCastAgainTest.java
+  lenient combat
+  battlefield B: 6 "Plains"
+  battlefield B: 6 "Swamp"
+  hand B: "Akroma's Vengeance"
+  battlefield B: "Volrath's Stronghold"
+  hand B: "Elesh Norn, Grand Cenobite"
+  battlefield B: "Darksteel Gargoyle"
+  battlefield A: 6 "Island"
+  hand A: "Keiga, the Tide Star"
+  battlefield A: "Darksteel Gargoyle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Elesh Norn, Grand Cenobite" any_cost targeting auto
+  turn 3 precombat_main A: cast "Keiga, the Tide Star" any_cost targeting auto
+  turn 4 B: attack "Elesh Norn, Grand Cenobite"
+  turn 4 A: block "Elesh Norn, Grand Cenobite" with "Keiga, the Tide Star"
+  target A: "Elesh Norn, Grand Cenobite"
+  turn 4 postcombat_main B: cast "Akroma's Vengeance" any_cost targeting auto
+  turn 5 end B: activate "Volrath's Stronghold" targeting any "Elesh Norn, Grand Cenobite"
+  turn 6 precombat_main B: cast "Elesh Norn, Grand Cenobite" any_cost targeting auto
+  run_through turn 6 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Keiga, the Tide Star"
+  assert graveyard A contains 1 "Keiga, the Tide Star"
+  assert battlefield B contains 1 "Elesh Norn, Grand Cenobite"
+  assert graveyard B lacks "Elesh Norn, Grand Cenobite"
+  assert graveyard B contains 1 "Akroma's Vengeance"
+  assert battlefield A contains 1 "Darksteel Gargoyle"
+  assert battlefield B contains 1 "Darksteel Gargoyle"
+  assert pt any A "Darksteel Gargoyle" 1 1
+  assert pt any B "Darksteel Gargoyle" 5 5
+}

@@ -1,0 +1,6 @@
+card "Feast of Succession" {
+  oracle_id c3601f22-7b22-4116-8633-ba67841524bd
+  cost {4}{B}{B}
+  type Sorcery
+  spell: all creatures gets -4/-4; become monarch
+}

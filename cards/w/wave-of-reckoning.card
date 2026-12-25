@@ -1,0 +1,6 @@
+card "Wave of Reckoning" {
+  oracle_id 24f7143c-d43a-4120-baa0-0235b15d8186
+  cost {4}{W}
+  type Sorcery
+  spell: each single creature bites itself
+}

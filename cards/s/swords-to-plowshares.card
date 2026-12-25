@@ -1,0 +1,6 @@
+card "Swords to Plowshares" {
+  oracle_id b1544f21-7e98-461b-aed5-e748b0168c52
+  cost {W}
+  type Instant
+  spell: exile target creature; its controller gains count equal power of target 1 life
+}

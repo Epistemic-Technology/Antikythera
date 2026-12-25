@@ -1,0 +1,6 @@
+card "Still Life" {
+  oracle_id 55159adc-36f0-4088-8930-5d9b45f76365
+  cost {1}{G}{G}
+  type Enchantment
+  activated {G}{G}: this becomes 4/3 Centaur creature in addition until end of turn
+}

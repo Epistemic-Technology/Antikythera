@@ -1,0 +1,8 @@
+card "Resurrection Orb" {
+  oracle_id b410f294-cbb6-4016-981f-808fd9b7bbae
+  cost {2}
+  type Artifact — Equipment
+  static equipped: has lifelink
+  triggered whenever equipped creature dies: delayed triggering card: return that card to battlefield at beginning of the next end step
+  equip {4}
+}

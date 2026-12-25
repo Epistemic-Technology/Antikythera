@@ -1,0 +1,8 @@
+card "Unstable Hulk" {
+  oracle_id 8d01c85c-5f83-4514-b81c-4165051d5722
+  cost {1}{R}{R}
+  type Creature — Goblin Mutant
+  pt 2/2
+  morph {3}{R}{R}
+  triggered when this is turned face up: this gets +6/+6 and gains trample until end of turn; you skip next turn
+}

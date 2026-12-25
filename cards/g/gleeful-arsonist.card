@@ -1,0 +1,8 @@
+card "Gleeful Arsonist" {
+  oracle_id 9025b3ce-f6ae-431d-9eb5-02d713b8c9b8
+  cost {2}{R}
+  type Creature — Human Wizard
+  pt 1/2
+  triggered whenever an opponent casts noncreature spell: this bites that player
+  keyword undying
+}

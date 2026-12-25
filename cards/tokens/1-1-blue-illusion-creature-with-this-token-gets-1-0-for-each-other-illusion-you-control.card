@@ -1,0 +1,7 @@
+token "1/1 blue Illusion creature with \"This token gets +1/+0 for each other Illusion you control.\"" {
+  name "Illusion"
+  type Creature — Illusion
+  pt 1/1
+  color blue
+  static this: +1/+0 count each other Illusion you control
+}

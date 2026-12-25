@@ -1,0 +1,7 @@
+card "Scalding Salamander" {
+  oracle_id fcca3c9d-a2b6-4f29-b43c-2f061074a332
+  cost {2}{R}
+  type Creature — Salamander
+  pt 2/1
+  triggered whenever this attacks: you may this deals 1 damage to each creature without flying defending player controls
+}

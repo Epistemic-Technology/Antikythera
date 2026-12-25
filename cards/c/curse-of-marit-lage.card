@@ -1,0 +1,7 @@
+card "Curse of Marit Lage" {
+  oracle_id 6fde4790-4186-4786-aa1a-b6a53bfadc1c
+  cost {3}{R}{R}
+  type Enchantment
+  triggered when this enters: tap each Island
+  static Island: has doesn't untap during its controller's untap step
+}

@@ -1,0 +1,7 @@
+card "River Delta" {
+  oracle_id 4c6c064c-da61-4c7a-9607-8fb4490ff9a6
+  type Land
+  static this: has doesn't untap during its controller's untap step if this has 1 or more depletion counters
+  triggered at beginning of your upkeep: remove 1 depletion counters from this
+  activated {T}: add {U} or {B}; put 1 depletion counters on this
+}

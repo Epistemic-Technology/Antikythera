@@ -1,0 +1,7 @@
+card "Dwarven Strike Force" {
+  oracle_id 66dd0e68-f5ec-45e5-991f-d588aa726387
+  cost {4}{R}
+  type Creature — Dwarf Berserker
+  pt 4/3
+  activated discard 1 card at random: this gains first strike, haste
+}

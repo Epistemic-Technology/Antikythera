@@ -1,0 +1,6 @@
+card "Grasp of Fate" {
+  oracle_id 1b26a54f-6c27-4940-b77e-2a66175c5eff
+  cost {1}{W}{W}
+  type Enchantment
+  triggered whenever this enters: for each opponent, exile up to 1 target nonland that opponent controls until this leaves
+}

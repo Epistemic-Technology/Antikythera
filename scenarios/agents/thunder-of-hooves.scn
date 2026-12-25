@@ -1,0 +1,13 @@
+scenario "thunder-of-hooves 1" {
+  battlefield A: 4 "Mountain", "Rumbling Baloth"
+  battlefield B: "Rumbling Baloth", "Grizzly Bears", "Serra Angel"
+  hand A: "Thunder of Hooves"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Thunder of Hooves"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Serra Angel" 0
+}
+

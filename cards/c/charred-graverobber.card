@@ -1,0 +1,9 @@
+card "Charred Graverobber" {
+  oracle_id 960cff3b-678c-404e-a643-ac5e91e6b50c
+  cost {2}{B}
+  type Creature — Skeleton Mercenary
+  pt 3/1
+  triggered when this enters: return target outlaw card from your graveyard to hand
+  escape {3}{B}{B} exile 4
+  escapes with 1 +1/+1 counters
+}

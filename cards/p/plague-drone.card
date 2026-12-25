@@ -1,0 +1,8 @@
+card "Plague Drone" {
+  oracle_id 9552fc97-9e6d-4307-bf58-30bf956356bf
+  cost {3}{B}
+  type Creature — Demon
+  pt 3/3
+  keywords flying
+  label "Rot Fly" replace an opponent gains life: lose life
+}

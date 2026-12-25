@@ -1,0 +1,8 @@
+card "MJ, Rising Star" {
+  oracle_id 06f647a7-ee53-42bd-8c73-53a0c6ede34a
+  cost {2}{W}
+  type Legendary Creature — Human Performer
+  pt 2/3
+  keywords vigilance
+  triggered whenever you gain life: put 1 +1/+1 counters on this
+}

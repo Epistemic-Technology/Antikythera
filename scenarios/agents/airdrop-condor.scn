@@ -1,0 +1,7 @@
+scenario "airdrop-condor 1" {
+  battlefield A: "Airdrop Condor", "Goblin Piker", "Mountain", "Mountain"
+  turn 1 A: activate "Airdrop Condor" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin Piker"
+  assert life B 18
+}

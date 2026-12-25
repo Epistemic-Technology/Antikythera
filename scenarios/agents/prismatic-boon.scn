@@ -1,0 +1,13 @@
+scenario "protection from red counters a bolt's target" {
+  battlefield A: "Plains", "Island", "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Prismatic Boon"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: cast "Prismatic Boon" x 1 targeting "Grizzly Bears" in response to "Lightning Bolt"
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+  assert damage "Grizzly Bears" 0
+}

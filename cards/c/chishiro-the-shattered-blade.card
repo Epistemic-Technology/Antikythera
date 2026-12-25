@@ -1,0 +1,8 @@
+card "Chishiro, the Shattered Blade" {
+  oracle_id c98a4af3-3e58-4927-9a60-d2664cf0b139
+  cost {2}{R}{G}
+  type Legendary Creature — Snake Samurai
+  pt 4/4
+  triggered whenever Aura or Equipment you control enters: create 1 "2/2 red Spirit creature with menace"
+  triggered at beginning of your end step: put 1 +1/+1 counter on each modified creature you control
+}

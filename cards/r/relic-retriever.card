@@ -1,0 +1,8 @@
+card "Relic Retriever" {
+  oracle_id 689c41e9-800a-4998-bb04-74bf90141035
+  cost {1}{R}
+  type Creature — Spirit Monkey
+  pt 2/1
+  keywords first strike
+  triggered at beginning of every end step if card left your graveyard this turn: create 1 "Treasure"
+}

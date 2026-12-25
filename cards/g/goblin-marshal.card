@@ -1,0 +1,8 @@
+card "Goblin Marshal" {
+  oracle_id 4bc91d7d-37aa-475c-8fe9-763975d51add
+  cost {4}{R}{R}
+  type Creature — Goblin Warrior
+  pt 3/3
+  echo {4}{R}{R}
+  triggered when this enters or dies: create 2 "1/1 red Goblin creature"
+}

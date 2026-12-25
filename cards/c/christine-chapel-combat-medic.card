@@ -1,0 +1,8 @@
+card "Christine Chapel, Combat Medic" {
+  oracle_id 330e8a18-d224-4416-b59d-02b749c3a674
+  cost {3}{G}
+  type Legendary Creature — Human Doctor
+  pt 2/2
+  label "Strange new worlds" triggered when this enters: you gains count equal differently named land you control life
+  triggered whenever you gain life: put 2 +1/+1 counters on this
+}

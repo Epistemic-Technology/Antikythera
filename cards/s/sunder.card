@@ -1,0 +1,6 @@
+card "Sunder" {
+  oracle_id fddc93a2-912e-402a-9d0e-34f778e659ea
+  cost {3}{U}{U}
+  type Instant
+  spell: return all land to hand
+}

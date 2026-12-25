@@ -1,0 +1,9 @@
+card "Scytheclaw" {
+  oracle_id a75ddd9c-2574-46e9-ac85-58082789ff3e
+  cost {5}
+  type Artifact — Equipment
+  living weapon
+  static enchanted: +1/+1
+  triggered whenever enchanted creature deals combat damage to a player: that player loses half life
+  equip {3}
+}

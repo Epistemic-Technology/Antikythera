@@ -1,0 +1,6 @@
+card "Begin the Invasion" {
+  oracle_id 4feca1da-dcc8-440c-8933-bab91782b015
+  cost {X}{W}{U}{B}{R}{G}
+  type Sorcery
+  spell: search up to X battle card with different names to battlefield
+}

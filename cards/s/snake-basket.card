@@ -1,0 +1,6 @@
+card "Snake Basket" {
+  oracle_id 12236231-7c6e-4edc-87dc-737115843185
+  cost {4}
+  type Artifact
+  activated {X}, sacrifice this, sorcery: create X "1/1 green Snake creature"
+}

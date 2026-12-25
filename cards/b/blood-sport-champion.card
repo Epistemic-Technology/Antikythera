@@ -1,0 +1,9 @@
+card "Blood-Sport Champion" {
+  oracle_id 9d08cc9b-2b26-49de-80aa-962a358bfc1a
+  cost {1}{B}
+  type Creature — Klingon Warrior
+  pt 2/2
+  kicker {2}
+  keyword deathtouch
+  triggered when this enters if kicked: each other creature you control gains deathtouch
+}

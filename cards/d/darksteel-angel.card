@@ -1,0 +1,9 @@
+card "Darksteel Angel" {
+  oracle_id d0259f7d-9bd7-4722-8fb9-439768308516
+  cost {9}
+  type Artifact Creature — Angel
+  pt 4/4
+  keywords flying, indestructible
+  you can't lose the game
+  replace -1/-1 counters put on creature you control: prevent
+}

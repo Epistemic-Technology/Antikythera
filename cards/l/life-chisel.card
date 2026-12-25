@@ -1,0 +1,6 @@
+card "Life Chisel" {
+  oracle_id 2493fe65-2ecb-418f-8e4e-797f83475c73
+  cost {4}
+  type Artifact
+  activated sacrifice creature, during your upkeep: you gain count equal toughness of the sacrificed creature life
+}

@@ -1,0 +1,6 @@
+card "Ashen Powder" {
+  oracle_id d906965a-0f33-4d75-8abe-66f2cf4817b8
+  cost {2}{B}{B}
+  type Sorcery
+  spell: put target creature card from an opponent's graveyard onto battlefield under your control
+}

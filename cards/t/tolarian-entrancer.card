@@ -1,0 +1,7 @@
+card "Tolarian Entrancer" {
+  oracle_id 50c8c7e2-1b45-44b2-a50b-3b514d4c4c42
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered whenever this becomes blocked by a creature: delayed that creature: gain control of that creature indefinitely at end of combat
+}

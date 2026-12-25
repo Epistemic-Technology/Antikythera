@@ -1,0 +1,7 @@
+card "Almost Perfect" {
+  oracle_id 617eae63-b5f8-4014-8269-7c66f4388ac7
+  cost {4}{G}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: base 9/10, has indestructible
+}

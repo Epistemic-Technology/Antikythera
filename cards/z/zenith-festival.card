@@ -1,0 +1,7 @@
+card "Zenith Festival" {
+  oracle_id 4dabba8c-0490-41ec-a03e-f7d0c9f0edb6
+  cost {X}{R}{R}
+  type Sorcery
+  spell: impulse X next turn it
+  harmonize {X}{R}{R}
+}

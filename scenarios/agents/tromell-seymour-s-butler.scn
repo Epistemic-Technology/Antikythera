@@ -1,0 +1,18 @@
+scenario "extra counter and proliferate for each nontoken that entered" {
+  battlefield A: "Tromell, Seymour's Butler", 5 "Forest"
+  hand A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Tromell, Seymour's Butler" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 1
+}
+scenario "proliferates once per nontoken creature that entered" {
+  battlefield A: "Tromell, Seymour's Butler", 3 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Tromell, Seymour's Butler"
+  turn 1 postcombat_main A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert tapped "Tromell, Seymour's Butler"
+}

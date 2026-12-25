@@ -1,0 +1,24 @@
+scenario "indestructible from hand, damage not prevented" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Ultimate Magic: Holy"
+  battlefield B: 3 "Swamp", "Mountain"
+  hand B: "Murder", "Shock"
+  turn 1 A: cast "Ultimate Magic: Holy"
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 18
+}
+
+scenario "cast from exile also prevents damage to you" {
+  battlefield A: 3 "Plains"
+  hand A: "Ultimate Magic: Holy"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: foretell "Ultimate Magic: Holy"
+  turn 3 A: cast "Ultimate Magic: Holy"
+  turn 3 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 4 upkeep
+  assert life A 20
+}

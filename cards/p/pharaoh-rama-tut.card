@@ -1,0 +1,8 @@
+card "Pharaoh Rama-Tut" {
+  oracle_id 2c02c8e3-943a-4c20-9dad-1408793a825e
+  cost {4}{U}
+  type Legendary Creature — Human Noble Villain
+  pt 4/4
+  ward {2}
+  triggered whenever you cast a noncreature spell: this connives
+}

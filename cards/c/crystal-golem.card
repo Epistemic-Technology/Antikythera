@@ -1,0 +1,7 @@
+card "Crystal Golem" {
+  oracle_id 82246ef2-4267-4daf-9463-908c2e142e7d
+  cost {4}
+  type Artifact Creature — Golem
+  pt 3/3
+  triggered at beginning of your end step: this phases out
+}

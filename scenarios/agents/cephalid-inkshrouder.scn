@@ -1,0 +1,13 @@
+scenario "Cephalid Inkshrouder: discard for shroud and unblockability" {
+  battlefield A: "Cephalid Inkshrouder", 1 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cephalid Inkshrouder" discarding "Forest"
+  illegal turn 1 declare_attackers A: cast "Shock" targeting "Cephalid Inkshrouder"
+  turn 1 A: attack "Cephalid Inkshrouder"
+  illegal turn 1 declare_blockers B: block "Cephalid Inkshrouder" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Forest"
+}

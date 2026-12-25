@@ -1,0 +1,6 @@
+card "Whirling Catapult" {
+  oracle_id 0987b5e9-0012-4189-8745-45f10e9557f3
+  cost {4}
+  type Artifact
+  activated {2}, exile top 2 cards of library: deal 1 damage to each creature with flying and each player
+}

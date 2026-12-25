@@ -1,0 +1,8 @@
+scenario "one-borg-evolved 1" {
+  battlefield A: "One, Borg Evolved", "Memnite", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert has "Memnite" flying
+  assert has "Memnite" double_strike
+  assert has "Memnite" lifelink
+  assert has not "Grizzly Bears" flying
+}

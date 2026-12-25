@@ -1,0 +1,6 @@
+card "Amnesia" {
+  oracle_id 8345187a-a210-49d7-bdce-10fb2909e050
+  cost {3}{U}{U}{U}
+  type Sorcery
+  spell: target player reveals their hand and discards all nonland cards
+}

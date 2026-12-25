@@ -20,3 +20,45 @@ scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
   assert battlefield A contains 1 "Elite Vanguard"
   assert pt any A "Elite Vanguard" 6 5
 }
+
+scenario "GainProtectionTest.testGainLooseProtectionByEnchantment" {
+  # from cards/protection/gain/GainProtectionTest.java
+  lenient combat
+  battlefield B: 3 "Plains"
+  battlefield B: "Brago, King Eternal"
+  hand B: "Pentarch Ward"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Pentarch Ward" any_cost targeting any "Brago, King Eternal"
+  answer B: "White"
+  turn 2 B: attack "Brago, King Eternal"
+  target B: "Pentarch Ward"
+  answer B: "Brago, King Eternal"
+  run_through turn 2 end_combat
+  assert life A 18
+  assert battlefield B contains 1 "Pentarch Ward"
+  assert hand B count 3
+}
+
+scenario "GainProtectionTest.testChoMannosBlessingContagion" {
+  # from cards/protection/gain/GainProtectionTest.java
+  battlefield A: "Soltari Visionary"
+  hand B: "Contagion"
+  hand B: "Warpath Ghoul"
+  hand A: "Cho-Manno's Blessing"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Contagion" alternative targeting any "Soltari Visionary"
+  answer B: "Warpath Ghoul"
+  turn 1 precombat_main A: cast "Cho-Manno's Blessing" any_cost targeting any "Soltari Visionary" in response to "Contagion"
+  answer A: "Black"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 19
+  assert exile B contains 1 "Warpath Ghoul"
+  assert graveyard B contains 1 "Contagion"
+  assert battlefield A contains 1 "Soltari Visionary"
+  assert battlefield A contains 1 "Cho-Manno's Blessing"
+  assert attached any "Cho-Manno's Blessing" to any "Soltari Visionary"
+}

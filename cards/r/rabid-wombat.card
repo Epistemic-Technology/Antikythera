@@ -1,0 +1,8 @@
+card "Rabid Wombat" {
+  oracle_id c886eeb5-f86f-48c8-9adb-af13015972b1
+  cost {2}{G}{G}
+  type Creature — Wombat
+  pt 0/1
+  keywords vigilance
+  static this: +2/+2 count each Aura attached to this
+}

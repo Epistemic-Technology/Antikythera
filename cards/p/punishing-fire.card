@@ -1,0 +1,7 @@
+card "Punishing Fire" {
+  oracle_id 1890ef1b-38e5-432d-b040-f33cea7814e7
+  cost {1}{R}
+  type Instant
+  spell: deal 2 damage to any target
+  triggered from graveyard whenever an opponent gains life: you may pay {R}; if you do, return this to hand
+}

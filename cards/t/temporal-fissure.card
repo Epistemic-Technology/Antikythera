@@ -1,0 +1,7 @@
+card "Temporal Fissure" {
+  oracle_id 8a9525f4-74a6-44f0-a1b1-d57937d7783b
+  cost {4}{U}
+  type Sorcery
+  spell: return target permanent to hand
+  storm
+}

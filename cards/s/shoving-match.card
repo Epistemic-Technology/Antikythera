@@ -1,0 +1,6 @@
+card "Shoving Match" {
+  oracle_id 1ef07ae5-3b04-45c8-a080-852b84da4fef
+  cost {2}{U}
+  type Instant
+  spell: until end of turn, all creatures gain ability { activated {T}: tap target creature }
+}

@@ -1,0 +1,6 @@
+card "Primal Order" {
+  oracle_id 63136274-df97-49ae-9efe-1385410e744b
+  cost {2}{G}{G}
+  type Enchantment
+  triggered at beginning of each player's upkeep step: deal count equal nonbasic land they control damage to that player
+}

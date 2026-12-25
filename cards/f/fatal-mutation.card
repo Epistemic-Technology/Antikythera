@@ -1,0 +1,7 @@
+card "Fatal Mutation" {
+  oracle_id 26d3077f-ad1f-47fb-a96d-8aac4bdef8a3
+  cost {B}
+  type Enchantment — Aura
+  enchant creature
+  triggered when enchanted creature is turned face up: destroy it without regeneration
+}

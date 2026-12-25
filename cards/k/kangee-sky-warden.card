@@ -1,0 +1,9 @@
+card "Kangee, Sky Warden" {
+  oracle_id 6a344d2e-fbd7-4ff9-9e2a-97ae69d60c66
+  cost {3}{W}{U}
+  type Legendary Creature — Bird Wizard
+  pt 3/3
+  keywords flying, vigilance
+  triggered whenever this attacks: each attacking creature with flying gets +2/+0
+  triggered whenever this blocks: each blocking creature with flying gets +0/+2
+}

@@ -1,0 +1,7 @@
+card "Saproling Symbiosis" {
+  oracle_id 69d22037-fbf7-44d2-81a7-7ce8e32f06ec
+  cost {3}{G}
+  type Sorcery
+  flash if pay {2} more
+  spell: create count each creature you control "1/1 green Saproling creature"
+}

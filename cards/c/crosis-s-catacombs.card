@@ -1,0 +1,6 @@
+card "Crosis's Catacombs" {
+  oracle_id e9a7dede-3968-4b0e-a707-419d46a6fec9
+  type Land — Lair
+  triggered whenever this enters: sacrifice this unless you return 1 non-Lair land you control to hand chosen
+  mana {U} or {B} or {R}
+}

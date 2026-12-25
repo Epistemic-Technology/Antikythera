@@ -1,0 +1,8 @@
+card "Donatello, Rad Scientist" {
+  oracle_id 671209d5-8b56-4ce7-94a0-d770d698c0df
+  cost {5}{U}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 5/6
+  keywords vigilance
+  triggered when this enters: tap up to 3 target creatures your opponents control; put 1 stun counters on each of them
+}

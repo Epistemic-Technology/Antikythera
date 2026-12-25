@@ -1,0 +1,7 @@
+card "Bio-Asset Allocator" {
+  oracle_id 1ca22ca0-eca3-4578-9746-47d443d5fb73
+  cost {3}{B}{B}
+  type Artifact Creature — Borg
+  pt 3/4
+  static Artifact creature you control: has ability { triggered whenever this attacks: each opponent loses 1 life and you gains 1 life }
+}

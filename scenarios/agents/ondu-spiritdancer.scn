@@ -1,0 +1,10 @@
+scenario "ondu copies the first enchantment each turn" {
+  battlefield A: "Ondu Spiritdancer", 8 "Swamp"
+  hand A: "Bad Moon", "Bad Moon"
+  turn 1 A: cast "Bad Moon"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Bad Moon"
+  turn 1 A: cast "Bad Moon"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Bad Moon"
+}

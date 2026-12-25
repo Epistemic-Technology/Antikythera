@@ -1,0 +1,8 @@
+scenario "Juntu Stakes keeps power 1 creatures tapped" {
+  battlefield A: "Juntu Stakes"
+  battlefield B: "Llanowar Elves" tapped, "Grizzly Bears" tapped
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert tapped "Llanowar Elves"
+  assert untapped "Grizzly Bears"
+}

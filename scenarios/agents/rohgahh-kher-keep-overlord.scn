@@ -1,0 +1,9 @@
+scenario "rohgahh dragon and kobold" {
+  battlefield A: "Rohgahh, Kher Keep Overlord", "Mountain", "Mountain", "Swamp"
+  hand A: "Crimson Kobolds"
+  turn 1 A: cast "Crimson Kobolds"
+  turn 1 A: accept "Rohgahh, Kher Keep Overlord"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dragon"
+  assert pt "Crimson Kobolds" 2 3
+}

@@ -1,0 +1,11 @@
+scenario "crag-saurian 1" {
+  battlefield A: "Mountain"
+  battlefield B: "Crag Saurian"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Crag Saurian"
+  run_to turn 2 end
+  assert battlefield A contains "Crag Saurian"
+  assert battlefield B lacks "Crag Saurian"
+}
+

@@ -1,0 +1,17 @@
+scenario "Centaur Chieftain with threshold pumps on entering" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  graveyard A: 7 "Plains"
+  hand A: "Centaur Chieftain"
+  turn 1 A: cast "Centaur Chieftain"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 3
+  assert has "Grizzly Bears" trample
+}
+scenario "no threshold, no pump" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  graveyard A: 6 "Plains"
+  hand A: "Centaur Chieftain"
+  turn 1 A: cast "Centaur Chieftain"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}

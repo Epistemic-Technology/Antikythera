@@ -1,0 +1,6 @@
+card "Archaeological Dig" {
+  oracle_id cf438848-da86-4db6-b3b8-4dd8570be3b8
+  type Land
+  mana {C}
+  activated {T}, sacrifice this: add any
+}

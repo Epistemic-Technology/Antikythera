@@ -1,0 +1,9 @@
+scenario "sets base power and toughness 5/5 and grants trample" {
+  battlefield A: "Creeperhulk", "Grizzly Bears", 2 "Forest"
+  turn 1 A: activate "Creeperhulk" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert has "Grizzly Bears" trample
+  assert life B 15
+}

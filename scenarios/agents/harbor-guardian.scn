@@ -1,0 +1,8 @@
+scenario "defending player draws when it attacks" {
+  battlefield A: "Harbor Guardian"
+  start turn 3 A
+  turn 3 A: attack "Harbor Guardian"
+  run_to turn 3 postcombat_main
+  assert hand B count 1
+  assert life B 17
+}

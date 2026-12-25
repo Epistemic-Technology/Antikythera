@@ -1,0 +1,7 @@
+scenario "Emberwilde Caliph's controller loses life equal to its damage" {
+  battlefield A: "Emberwilde Caliph"
+  turn 1 A: attack "Emberwilde Caliph"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 16
+}

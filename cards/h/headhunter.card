@@ -1,0 +1,8 @@
+card "Headhunter" {
+  oracle_id 83578de7-5488-4952-af47-8fe966897210
+  cost {1}{B}
+  type Creature — Human Cleric
+  pt 1/1
+  triggered whenever this deals combat damage to a player: that player discards 1 cards
+  morph {B}
+}

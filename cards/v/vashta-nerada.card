@@ -1,0 +1,8 @@
+card "Vashta Nerada" {
+  oracle_id 9ae26054-caf4-47a3-b4bb-3dc14a634740
+  cost {2}{B}
+  type Creature — Alien Horror
+  pt 1/1
+  keywords indestructible, shadow
+  label "Morbid" triggered at beginning of every end step if creature died this turn: put 1 +1/+1 counters on this
+}

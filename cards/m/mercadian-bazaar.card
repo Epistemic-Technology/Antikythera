@@ -1,0 +1,7 @@
+card "Mercadian Bazaar" {
+  oracle_id b02ab3c7-fe4a-443c-b860-ba971d3301b0
+  type Land
+  enters tapped
+  activated {T}: put 1 storage counters on this
+  activated {T}, remove any number storage counters from this: add {R} count each storage counters removed this way
+}

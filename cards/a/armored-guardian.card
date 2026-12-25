@@ -1,0 +1,8 @@
+card "Armored Guardian" {
+  oracle_id 46752289-01e8-4839-8889-49db1efd2e1a
+  cost {3}{W}{U}
+  type Creature — Cat Soldier
+  pt 2/5
+  activated {1}{W}{W}: target creature you control gains protection from color of choice
+  activated {1}{U}{U}: this gains shroud
+}

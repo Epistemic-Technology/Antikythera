@@ -1,0 +1,7 @@
+card "Dong Zhou, the Tyrant" {
+  oracle_id a1da64bc-8cff-4c89-9b9c-db0ddff5abc4
+  cost {4}{R}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  triggered when this enters: target creature an opponent controls bites that player
+}

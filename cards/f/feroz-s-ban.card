@@ -1,0 +1,6 @@
+card "Feroz's Ban" {
+  oracle_id 445dd350-5165-4516-8669-9233f5558605
+  cost {6}
+  type Artifact
+  spells creature cost {2} more
+}

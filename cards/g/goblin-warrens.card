@@ -1,0 +1,6 @@
+card "Goblin Warrens" {
+  oracle_id c1161505-1623-4475-a88e-2e48072cc2f1
+  cost {2}{R}
+  type Enchantment
+  activated {2}{R}, sacrifice 2 Goblin: create 3 "1/1 red Goblin creature"
+}

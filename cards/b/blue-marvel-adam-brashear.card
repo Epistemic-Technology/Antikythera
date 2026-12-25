@@ -1,0 +1,9 @@
+card "Blue Marvel, Adam Brashear" {
+  oracle_id 16f9368a-5da5-4397-a127-c96cdd115b7b
+  cost {3}{U}{U}
+  type Legendary Creature — Human Scientist Hero
+  pt 3/5
+  keywords flying
+  ward {2}
+  triggered whenever you draw your second card each turn: put 1 +1/+1 counters on this
+}

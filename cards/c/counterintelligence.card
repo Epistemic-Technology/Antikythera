@@ -1,0 +1,6 @@
+card "Counterintelligence" {
+  oracle_id 0c4e64d1-cdcf-4e96-8bf4-ed1414f6ad62
+  cost {2}{U}{U}
+  type Sorcery
+  spell: return 1 to 2 target creatures to hand
+}

@@ -1,0 +1,7 @@
+card "Eater of the Dead" {
+  oracle_id 3c414ace-fd04-4fac-9379-24f5910f20e4
+  cost {4}{B}
+  type Creature — Horror
+  pt 3/4
+  activated {0}: if this is tapped, exile target creature card from a graveyard and untap this creature
+}

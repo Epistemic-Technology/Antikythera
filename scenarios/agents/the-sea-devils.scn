@@ -1,0 +1,12 @@
+scenario "salamanders' damage is dealt to a creature that player controls after chapter III" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: "The Sea Devils"
+  turn 1 A: cast "The Sea Devils"
+  turn 5 A: attack "Alien Salamander"
+  turn 5 combat_damage A: trigger "The Sea Devils" targeting "Grizzly Bears"
+  run_to turn 5 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "The Sea Devils"
+}

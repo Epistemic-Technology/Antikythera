@@ -1,0 +1,6 @@
+card "Mishra's Helix" {
+  oracle_id 6b1552f2-df64-485a-8509-b1916edf19cf
+  cost {5}
+  type Artifact
+  activated {X}, {T}: tap X target lands
+}

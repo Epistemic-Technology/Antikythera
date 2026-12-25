@@ -1,0 +1,9 @@
+card "Rampaging Yao Guai" {
+  oracle_id d37e8f75-c7cb-4270-bb2f-0125e972ed15
+  cost {X}{G}{G}{G}
+  type Creature — Bear Mutant
+  pt 2/2
+  keywords vigilance, trample
+  enters with X +1/+1 counters
+  triggered when this enters: destroy any number of target andor artifact or enchantment with total mana value X or less
+}

@@ -1,0 +1,11 @@
+scenario "Darksteel Splicer makes one indestructible Golem against one opponent" {
+  battlefield A: 7 "Plains", 3 "Swamp"
+  hand A: "Darksteel Splicer", "Murder"
+  turn 1 A: cast "Darksteel Splicer"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Phyrexian Golem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Phyrexian Golem"
+  assert has "Phyrexian Golem" indestructible
+  assert graveyard A contains "Murder"
+}

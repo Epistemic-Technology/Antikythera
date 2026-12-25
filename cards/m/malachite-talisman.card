@@ -1,0 +1,6 @@
+card "Malachite Talisman" {
+  oracle_id 0be4877d-72ff-4951-aa52-f4f816abc844
+  cost {2}
+  type Artifact
+  triggered whenever a player casts green spell: you may pay {3}; if you do, untap target permanent
+}

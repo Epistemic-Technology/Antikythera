@@ -1,0 +1,8 @@
+card "Archivist of Oghma" {
+  oracle_id 08b13e1f-27ca-40a8-b5ed-88ac933d24bf
+  cost {1}{W}
+  type Creature — Halfling Cleric
+  pt 2/2
+  keywords flash
+  triggered whenever an opponent searches their library: you gain 1 life and draw 1 card
+}

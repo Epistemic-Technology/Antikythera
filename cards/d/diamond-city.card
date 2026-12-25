@@ -1,0 +1,7 @@
+card "Diamond City" {
+  oracle_id 88e29d50-1680-495d-be84-b92b4c9e636f
+  type Land
+  enters with 1 shield counter
+  mana {C}
+  activated {T}, if 2 creatures entered this turn: move 1 shield counter from this onto target creature
+}

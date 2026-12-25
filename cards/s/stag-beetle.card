@@ -1,0 +1,7 @@
+card "Stag Beetle" {
+  oracle_id 75b2da25-e551-4add-a252-6d4789366b5f
+  cost {3}{G}{G}
+  type Creature — Insect
+  pt 0/0
+  enters with count where other creature on battlefield +1/+1 counters
+}

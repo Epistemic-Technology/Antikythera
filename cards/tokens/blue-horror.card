@@ -1,0 +1,6 @@
+token "Blue Horror" {
+  type Creature — Demon Horror
+  pt 2/2
+  color blue red
+  triggered whenever you cast instant or sorcery spell: this deals 1 damage to any target
+}

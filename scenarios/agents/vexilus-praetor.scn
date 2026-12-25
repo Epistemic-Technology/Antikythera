@@ -1,0 +1,10 @@
+scenario "Vexilus Praetor has flash and vigilance" {
+  battlefield A: 4 "Plains"
+  hand A: "Vexilus Praetor"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Vexilus Praetor"
+  turn 3 A: attack "Vexilus Praetor"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert untapped "Vexilus Praetor"
+}

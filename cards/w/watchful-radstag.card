@@ -1,0 +1,8 @@
+card "Watchful Radstag" {
+  oracle_id 572afa0f-9e82-4899-b622-a7554625b9f4
+  cost {2}{G}
+  type Creature — Elk Mutant
+  pt 2/2
+  evolve
+  triggered whenever this evolves: create token copy of it
+}

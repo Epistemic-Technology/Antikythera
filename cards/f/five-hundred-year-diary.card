@@ -1,0 +1,8 @@
+card "Five Hundred Year Diary" {
+  oracle_id 9bdd6fea-d436-412b-a7b7-bbdba73dc986
+  cost {3}{U}
+  type Legendary Artifact — Book Clue
+  enters tapped
+  activated {T}: add {U} count each Clue you control
+  activated {2}, sacrifice this: draw 1 cards
+}

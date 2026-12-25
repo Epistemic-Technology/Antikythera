@@ -1,0 +1,7 @@
+card "Lilting Refrain" {
+  oracle_id f91a71b7-9bc0-4609-a312-ffede52dc0ad
+  cost {1}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: you may put 1 verse counters on this
+  activated sacrifice this: counter target spell unless its controller pays {X} count where verse counters on this
+}

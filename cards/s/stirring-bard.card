@@ -1,0 +1,9 @@
+card "Stirring Bard" {
+  oracle_id 2583836d-7fd3-47b3-9b69-6814efe54a90
+  cost {3}{R}
+  type Creature — Dragon Bard
+  pt 0/4
+  keywords defender
+  triggered when this enters: take initiative
+  label "Mantle of Inspiration" activated {T}: target creature gains menace, haste
+}

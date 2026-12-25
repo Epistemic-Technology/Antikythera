@@ -885,6 +885,17 @@ impl Compiler<'_> {
             .iter()
             .any(|a| matches!(a, Ability::Protection(_)))
             .then_some(antikythera_core::card::Keyword::ProtectionFromFilter);
+        // CR 702.124n: "partner" means these too.
+        let partner = card
+            .abilities
+            .iter()
+            .any(|a| {
+                matches!(
+                    a,
+                    Ability::Mechanic(Mechanic::PartnerWith(_) | Mechanic::PartnerKind(_))
+                )
+            })
+            .then_some(antikythera_core::card::Keyword::Partner);
         let evoke = card
             .abilities
             .iter()
@@ -917,6 +928,7 @@ impl Compiler<'_> {
             .then_some(antikythera_core::card::Keyword::LandwalkFilter);
         let keywords = keywords
             .chain(protection)
+            .chain(partner)
             .chain(evoke)
             .chain(hexproof_from)
             .chain(landwalk);
@@ -2571,6 +2583,7 @@ impl Compiler<'_> {
                 unlabeled(a),
                 Ability::Keyword(_)
                     | Ability::DeckAnyNumber
+                    | Ability::CommanderLine { .. }
                     | Ability::DeckUpTo(_)
                     | Ability::Companion(_)
                     | Ability::KeepsDamage
@@ -2661,6 +2674,7 @@ impl Compiler<'_> {
                             | Mechanic::StartYourEngines
                             | Mechanic::BecomesDay
                             | Mechanic::Daybound
+                            | Mechanic::PartnerKind(_)
                             | Mechanic::Nightbound
                             | Mechanic::Retrace
                             | Mechanic::JumpStart
@@ -4258,6 +4272,7 @@ impl Compiler<'_> {
                     OppDid::HadEnter => TurnEvent::Entered,
                     OppDid::Cast | OppDid::HasCast => TurnEvent::Cast,
                     OppDid::GainedLife => TurnEvent::LifeGained,
+                    OppDid::LostLife => TurnEvent::LifeLost,
                     OppDid::Drew => TurnEvent::Drew,
                     OppDid::CardsToGraveyard => TurnEvent::CardToGraveyard,
                     OppDid::Searched => TurnEvent::Searched,
@@ -4862,6 +4877,13 @@ impl Compiler<'_> {
             | StaticCond::DelveExiledSameKeyword
             | StaticCond::GraveyardCreatureSameKeyword => StaticCondition::ExiledWithShareType,
             StaticCond::Monarch => StaticCondition::Monarch,
+            StaticCond::Initiative => StaticCondition::Initiative,
+            StaticCond::TeamGainedLife => {
+                StaticCondition::happened(TurnEvent::LifeGained, TurnWho::You)
+            }
+            StaticCond::NoPermanentsLeftThisTurn => StaticCondition::Not(Box::new(
+                StaticCondition::happened(TurnEvent::PermanentLeft, TurnWho::Anyone),
+            )),
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CompletedDungeonNamed { dungeon, negated } => {
                 let c = StaticCondition::CompletedDungeonNamed(*dungeon);
@@ -8695,6 +8717,7 @@ impl Compiler<'_> {
             Effect::DoublePt {
                 to,
                 toughness,
+                toughness_only,
                 triple,
                 times,
                 ..
@@ -8702,6 +8725,7 @@ impl Compiler<'_> {
                 let d = CoreEffect::DoublePt {
                     to: r(*to),
                     toughness: *toughness,
+                    toughness_only: *toughness_only,
                     triple: *triple,
                 };
                 // "double target creature's power X times" (Exponential
@@ -11955,7 +11979,9 @@ impl Compiler<'_> {
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
             Trigger::AttacksBattle(o) => TriggerSpec::AttacksBattle(self.trigger_obj(o)),
-            Trigger::AttacksOpponent(o) => TriggerSpec::AttacksOpponent(self.trigger_obj(o)),
+            Trigger::AttacksOneOfYourOpponents(o) | Trigger::AttacksOpponent(o) => {
+                TriggerSpec::AttacksOpponent(self.trigger_obj(o))
+            }
             Trigger::UnlocksDoor => TriggerSpec::UnlocksDoor { door: 0 },
             Trigger::BecomesLevel(n) => TriggerSpec::BecomesStage(n - 1),
             Trigger::Chapter(ns) => TriggerSpec::Chapter(ns.iter().fold(0u16, |m, n| m | 1 << n)),
@@ -13188,7 +13214,7 @@ impl Compiler<'_> {
             Ability::LevelBand { .. } => {
                 return self.err("a level symbol is not an ability definition");
             }
-            Ability::DeckAnyNumber | Ability::DeckUpTo(_) | Ability::Companion(_) => {
+            Ability::DeckAnyNumber | Ability::CommanderLine { .. } | Ability::DeckUpTo(_) | Ability::Companion(_) => {
                 return self.err("a deck-building rule is not an ability");
             }
             Ability::KeepsDamage => {
@@ -14879,6 +14905,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::StartYourEngines
                 | Mechanic::BecomesDay
                 | Mechanic::Daybound
+                | Mechanic::PartnerKind(_)
                 | Mechanic::Nightbound => {
                     return self.err("a cost of the card, not an ability");
                 }
@@ -17093,6 +17120,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::BecomesDay
         | Mechanic::Daybound
         | Mechanic::Nightbound
+        | Mechanic::PartnerKind(_)
         | Mechanic::Fabricate(_)
         | Mechanic::Hideaway(_)
         | Mechanic::Renown(_)

@@ -1,0 +1,7 @@
+card "Beast Walkers" {
+  oracle_id 68dfc626-66d5-4a40-9410-2b15676ebcec
+  cost {1}{W}{W}
+  type Creature — Human Beast Soldier
+  pt 2/2
+  activated {G}: this gains banding
+}

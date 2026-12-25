@@ -1,0 +1,10 @@
+scenario "other creatures gain trample and ward" {
+  battlefield A: "Giant Ankheg", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+}

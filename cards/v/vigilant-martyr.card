@@ -1,0 +1,8 @@
+card "Vigilant Martyr" {
+  oracle_id 122dfe9f-e0e2-4f69-9637-289c956fd54a
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated sacrifice this: regenerate target creature
+  activated {W}{W}, {T}, sacrifice this: counter target spell that targets an enchantment
+}

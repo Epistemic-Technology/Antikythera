@@ -1,0 +1,8 @@
+card "Lancers en-Kor" {
+  oracle_id ef49dc78-9fd9-4cf8-af10-5a6b8ef7fc57
+  cost {3}{W}{W}
+  type Creature — Kor Soldier
+  pt 3/3
+  keywords trample
+  activated {0}: this turn, replace damage to this: redirect next 1 to target creature you control
+}

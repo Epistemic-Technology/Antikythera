@@ -1,0 +1,8 @@
+card "Aphetto Alchemist" {
+  oracle_id 867aa0b7-b814-4d33-a677-f6368c8e93c0
+  cost {1}{U}
+  type Creature — Human Wizard
+  pt 1/2
+  activated {T}: untap target artifact or creature
+  morph {U}
+}

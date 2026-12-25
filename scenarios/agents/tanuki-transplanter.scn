@@ -1,0 +1,18 @@
+scenario "attacking adds green that lasts past combat" {
+  battlefield A: "Tanuki Transplanter"
+  hand A: "Grizzly Bears"
+  turn 1 A: attack "Tanuki Transplanter"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 18
+}
+scenario "equipped creature's power counts" {
+  battlefield A: "Tanuki Transplanter", "Hill Giant", 3 "Forest"
+  hand A: "Centaur Courser"
+  turn 1 A: activate "Tanuki Transplanter" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Centaur Courser"
+  run_to turn 1 end
+  assert battlefield A contains "Centaur Courser"
+}

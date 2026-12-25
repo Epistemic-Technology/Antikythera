@@ -1,0 +1,7 @@
+card "Spectral Sliver" {
+  oracle_id b08d4381-1a75-4c59-9551-b3133f7495a3
+  cost {2}{B}
+  type Creature — Sliver Spirit
+  pt 2/2
+  static all Sliver creature: has ability { activated {2}: this gets +1/+1 }
+}

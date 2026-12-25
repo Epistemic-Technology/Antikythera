@@ -1,0 +1,9 @@
+card "Laser Screwdriver" {
+  oracle_id 9602b5f7-65f9-4447-815e-f60d3e4f7290
+  cost {3}
+  type Artifact
+  mana any
+  activated {1}, {T}: tap target artifact
+  activated {2}, {T}: surveil 1
+  activated {3}, {T}: goad target creature
+}

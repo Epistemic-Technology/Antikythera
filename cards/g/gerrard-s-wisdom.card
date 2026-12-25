@@ -1,0 +1,6 @@
+card "Gerrard's Wisdom" {
+  oracle_id 3e30e8f2-f437-4620-a3bc-dd9c29ae6570
+  cost {2}{W}{W}
+  type Sorcery
+  spell: you gain count each 2 hand life
+}

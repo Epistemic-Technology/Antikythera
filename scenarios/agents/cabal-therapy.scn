@@ -1,0 +1,21 @@
+scenario "Cabal Therapy discards every copy of the named card" {
+  battlefield A: "Swamp"
+  hand A: "Cabal Therapy"
+  hand B: 2 "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Cabal Therapy" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert hand B count 1
+}
+scenario "Cabal Therapy flashback sacrifices a creature and exiles the card" {
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Cabal Therapy"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Cabal Therapy" from graveyard targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A contains "Cabal Therapy"
+  assert graveyard B contains "Hill Giant"
+}

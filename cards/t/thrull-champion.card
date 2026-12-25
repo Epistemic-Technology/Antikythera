@@ -1,0 +1,8 @@
+card "Thrull Champion" {
+  oracle_id 728f0a3f-722d-4936-ade8-31883499f56d
+  cost {4}{B}
+  type Creature — Thrull
+  pt 2/2
+  static Thrull creature: +1/+1
+  activated {T}: gain control of target Thrull for as long as you control this
+}

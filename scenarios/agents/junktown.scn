@@ -1,0 +1,8 @@
+scenario "Junktown: sacrificed for three Junk tokens" {
+  battlefield A: "Junktown", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Junktown"
+  run_to turn 1 end
+  assert graveyard A contains "Junktown"
+  assert battlefield A contains 3 "Junk"
+}

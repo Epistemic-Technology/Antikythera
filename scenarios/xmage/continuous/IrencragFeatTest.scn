@@ -51,6 +51,24 @@ scenario "IrencragFeatTest.castThird" {
   assert battlefield A contains 3 "Dwarven Trader"
 }
 
+scenario "IrencragFeatTest.castThirdOnStack" {
+  # from cards/continuous/IrencragFeatTest.java
+  battlefield A: "Wizards of Thay"
+  battlefield A: 10 "Mountain"
+  hand A: "Irencrag Feat"
+  hand A: 4 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Irencrag Feat" any_cost targeting auto
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert hand A lacks "Lightning Bolt"
+  assert life B 8
+}
+
 scenario "IrencragFeatTest.castThirdNotOnStack" {
   # from cards/continuous/IrencragFeatTest.java
   battlefield A: 10 "Mountain"

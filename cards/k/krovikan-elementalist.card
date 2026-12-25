@@ -1,0 +1,8 @@
+card "Krovikan Elementalist" {
+  oracle_id 43e6fc44-8b23-4bff-91da-936019efe84b
+  cost {B}{B}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{R}: target creature gets +1/+0
+  activated {U}{U}: target creature you control gains flying; delayed target 1: sacrifice it at beginning of the next end step
+}

@@ -1,0 +1,7 @@
+token "1/1 red Goblin creature with attack rally" {
+  name "Goblin"
+  type Creature — Goblin
+  pt 1/1
+  color red
+  static creature you control: has attacks each combat if able
+}

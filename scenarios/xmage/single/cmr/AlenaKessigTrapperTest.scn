@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/cmr/AlenaKessigTrapperTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlenaKessigTrapperTest.test_alena" {
+  # from cards/single/cmr/AlenaKessigTrapperTest.java
+  battlefield A: "Alena, Kessig Trapper"
+  hand A: "Frost Walker"
+  hand A: 2 "Barbarian Horde"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: check cannot_cast "Barbarian Horde"
+  turn 3 precombat_main A: cast "Frost Walker" any_cost targeting auto
+  turn 3 postcombat_main A: check can_cast "Barbarian Horde"
+  turn 3 postcombat_main A: cast "Barbarian Horde" any_cost targeting auto
+  turn 5 precombat_main A: check cannot_cast "Barbarian Horde"
+  run_through turn 5 postcombat_main
+  assert battlefield A contains 1 "Barbarian Horde"
+  assert hand A contains 1 "Barbarian Horde"
+}

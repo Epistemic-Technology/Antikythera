@@ -1,0 +1,6 @@
+card "Borrowing the East Wind" {
+  oracle_id 79334732-8db1-4393-9fed-3cde3c572c5c
+  cost {X}{G}{G}
+  type Sorcery
+  spell: deal X damage to each creature with horsemanship and each player
+}

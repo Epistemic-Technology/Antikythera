@@ -1,0 +1,7 @@
+card "Mind Peel" {
+  oracle_id 4f424d94-1544-4086-a57d-2add17332094
+  cost {B}
+  type Sorcery
+  buyback {2}{B}{B}
+  spell: target player discards 1 cards
+}

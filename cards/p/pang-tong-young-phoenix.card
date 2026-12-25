@@ -1,0 +1,7 @@
+card "Pang Tong, \"Young Phoenix\"" {
+  oracle_id 6d9dc632-414e-480c-85ef-c2b98a6460ad
+  cost {1}{W}{W}
+  type Legendary Creature — Human Advisor
+  pt 1/2
+  activated {T}, during your turn before attackers: target creature gets +0/+2
+}

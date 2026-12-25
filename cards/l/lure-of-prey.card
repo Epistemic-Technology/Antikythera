@@ -1,0 +1,7 @@
+card "Lure of Prey" {
+  oracle_id 3c83ea11-7141-41a2-ba77-1ed2722dfe74
+  cost {2}{G}{G}
+  type Instant
+  cast only if opponent cast creature spell this turn
+  spell: you may put green creature card from hand onto battlefield
+}

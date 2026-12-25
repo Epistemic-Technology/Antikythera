@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/exo/PenanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PenanceTest.test_DamageOnCreature_Prevent" {
+  # from cards/single/exo/PenanceTest.java
+  lenient combat
+  battlefield A: "Penance"
+  battlefield B: "Goblin Piker"
+  battlefield A: "Caelorna, Coral Tyrant"
+  hand A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Penance" targeting auto
+  answer A: "Plains"
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  turn 2 A: block "Goblin Piker" with "Caelorna, Coral Tyrant"
+  run_through turn 2 postcombat_main
+  assert damage any A "Caelorna, Coral Tyrant" 0
+  assert tapped all "Goblin Piker"
+}
+
+scenario "PenanceTest.test_DamageOnYou_Prevent" {
+  # from cards/single/exo/PenanceTest.java
+  lenient combat
+  battlefield A: "Penance"
+  battlefield B: "Goblin Piker"
+  hand A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Penance" targeting auto
+  answer A: "Plains"
+  answer A: "Goblin Piker"
+  turn 2 B: attack "Goblin Piker" at player A
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert tapped all "Goblin Piker"
+}

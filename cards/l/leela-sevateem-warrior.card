@@ -1,0 +1,9 @@
+card "Leela, Sevateem Warrior" {
+  oracle_id 4ae972ea-d5d8-4064-9d91-5b2040d7dcbf
+  cost {3}{G}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  short_name "Leela"
+  triggered whenever an opponent draws a card except first in draw step: put 1 +1/+1 counter on this
+  keywords doctor's companion
+}

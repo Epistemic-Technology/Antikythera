@@ -1,0 +1,11 @@
+scenario "counter makes the bear a Rogue with menace and pumps Butch" {
+  battlefield A: "Butch DeLoria, Tunnel Snake", "Grizzly Bears", 2 "Swamp"
+  turn 1 A: activate "Butch DeLoria, Tunnel Snake" targeting "Grizzly Bears"
+  turn 1 A: attack "Butch DeLoria, Tunnel Snake"
+  run_to turn 1 declare_blockers
+  assert has "Grizzly Bears" menace
+  assert is "Grizzly Bears" rogue
+  assert is "Grizzly Bears" bear
+  assert counters "Grizzly Bears" menace 1
+  assert power "Butch DeLoria, Tunnel Snake" 3
+}

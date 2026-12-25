@@ -1,0 +1,10 @@
+scenario "Winding Canyons lets creature spells be cast at instant speed" {
+  battlefield A: "Winding Canyons", 4 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: activate "Winding Canyons" ability 2
+  turn 2 begin_combat A: wait
+  turn 2 begin_combat A: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

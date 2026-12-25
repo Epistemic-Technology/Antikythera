@@ -1,0 +1,8 @@
+card "Mystic Might" {
+  oracle_id 967eca77-d273-4fc6-97d1-df7d8cc6ff59
+  cost {U}
+  type Enchantment — Aura
+  enchant land you control
+  cumulative upkeep {1}{U}
+  static enchanted: has ability { activated {T}: target creature gets +2/+2 }
+}

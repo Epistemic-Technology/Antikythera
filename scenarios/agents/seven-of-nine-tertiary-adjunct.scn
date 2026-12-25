@@ -1,0 +1,16 @@
+scenario "discarding a nonland card charges an artifact" {
+  battlefield A: "Seven of Nine, Tertiary Adjunct", "Rod of Ruin"
+  hand A: "Shock"
+  turn 1 A: activate "Seven of Nine, Tertiary Adjunct"
+  turn 1 A: trigger "Seven of Nine, Tertiary Adjunct" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert counters "Rod of Ruin" charge 2
+}
+scenario "discarding a land does nothing more" {
+  battlefield A: "Seven of Nine, Tertiary Adjunct", "Rod of Ruin"
+  turn 1 A: activate "Seven of Nine, Tertiary Adjunct"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Plains"
+  assert counters "Rod of Ruin" charge 0
+}

@@ -1,0 +1,7 @@
+card "Spawning Grounds" {
+  oracle_id 1961dd92-db0b-4f02-b9c8-08f760f4051b
+  cost {6}{G}{G}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: create 1 "5/5 green Beast creature with trample" }
+}

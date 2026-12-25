@@ -1,0 +1,9 @@
+card "Exterminatus" {
+  oracle_id 8d90ffb5-63da-48d5-a5a2-7b61062556f6
+  cost {5}{W}{B}
+  type Sorcery
+  spell {
+  each nonland permanent your opponents control loses indestructible until end of turn
+  destroy all nonland permanent
+  }
+}

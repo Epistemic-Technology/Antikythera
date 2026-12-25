@@ -1,0 +1,7 @@
+card "Vault 75: Middle School" {
+  oracle_id e81fa87f-80ce-4db6-940e-d30309bc70e6
+  cost {2}{W}{W}
+  type Enchantment — Saga
+  triggered chapter 1: exile each creature with power 4 or greater
+  triggered chapter 2, 3: put 1 +1/+1 counters on each creature you control
+}

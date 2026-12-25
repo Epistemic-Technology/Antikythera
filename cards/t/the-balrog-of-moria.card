@@ -1,0 +1,10 @@
+card "The Balrog of Moria" {
+  oracle_id d73191d8-6f94-4fba-acd2-2d0490e3ac00
+  cost {4}{B}{B}{R}
+  type Legendary Creature — Avatar Demon
+  pt 8/8
+  keywords trample, haste
+  triggered when this dies: you may exile it; when you do, for each opponent, exile up to 1 target creature that opponent controls
+  cycling {3}{R}
+  triggered when you cycle this: create 2 "Treasure"
+}

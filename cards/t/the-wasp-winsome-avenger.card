@@ -1,0 +1,9 @@
+card "The Wasp, Winsome Avenger" {
+  oracle_id 4b706959-ea38-4808-870a-7c35d83f7ab2
+  cost {1}{U}
+  type Legendary Creature — Human Hero
+  pt 2/1
+  keywords flash, flying
+  triggered when this enters: target Hero gains hexproof
+  triggered whenever this attacks: tap target creature defending player controls
+}

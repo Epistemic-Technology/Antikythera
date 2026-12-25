@@ -1,0 +1,9 @@
+scenario "destroys a non-Wall blocker at end of combat" {
+  battlefield A: "Infernal Medusa"
+  battlefield B: "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Infernal Medusa"
+  turn 3 B: block "Infernal Medusa" with "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}

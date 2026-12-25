@@ -1,0 +1,6 @@
+card "Break Down" {
+  oracle_id 73094bde-5466-41a4-88f9-a98e67f5ed2e
+  cost {2}{G}
+  type Instant
+  spell: destroy target artifact or enchantment; create 1 "Junk"
+}

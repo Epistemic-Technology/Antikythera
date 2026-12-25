@@ -1,0 +1,8 @@
+card "Lu Xun, Scholar General" {
+  oracle_id ea658352-abef-4201-b20c-f5c5809d1d3e
+  cost {2}{U}{U}
+  type Legendary Creature — Human Soldier
+  pt 1/3
+  keywords horsemanship
+  triggered whenever this deals damage to opponent: you may draw 1 cards
+}

@@ -1,0 +1,12 @@
+scenario "power counts the hand, energy counts artifact creatures, attack pays to draw" {
+  battlefield A: "Island", "Island", "Island", "Island", "Island", "Island", "Ornithopter", "Ornithopter"
+  hand A: "Robobrain War Mind", "Plains", "Plains"
+  library A: "Grizzly Bears", "Plains", "Plains"
+  turn 1 A: cast "Robobrain War Mind"
+  run_to turn 1 begin_combat
+  assert power "Robobrain War Mind" 2
+  assert energy A 3
+  turn 3 A: attack "Robobrain War Mind"
+  run_to turn 3 postcombat_main
+  assert energy A 0
+}

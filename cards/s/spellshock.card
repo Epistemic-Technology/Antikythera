@@ -1,0 +1,6 @@
+card "Spellshock" {
+  oracle_id 6579bb00-3886-447b-a265-3e72e98bbe2c
+  cost {2}{R}
+  type Enchantment
+  triggered whenever a player casts a spell: deal 2 damage to that player
+}

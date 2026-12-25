@@ -1,0 +1,9 @@
+card "Timin, Youthful Geist" {
+  oracle_id 0a836332-5905-4afa-a442-47d0bcf8acea
+  cost {4}{U}
+  type Legendary Creature — Spirit
+  pt 3/4
+  partner with "Rhoda, Geist Avenger"
+  keyword flying
+  triggered at beginning of each combat: tap up to 1 target creature
+}

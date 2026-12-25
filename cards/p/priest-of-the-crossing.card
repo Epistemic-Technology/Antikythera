@@ -1,0 +1,8 @@
+card "Priest of the Crossing" {
+  oracle_id 524e5098-9c6d-43ad-80cb-52fd6d14ef53
+  cost {3}{W}
+  type Creature — Zombie Bird Cleric
+  pt 3/3
+  keywords flying
+  triggered at beginning of every end step: put count where creature you control died this turn +1/+1 counters on each creature you control
+}

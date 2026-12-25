@@ -1,0 +1,6 @@
+card "Restore" {
+  oracle_id cf3165bf-1d59-4e63-8650-bbda119e6335
+  cost {1}{G}
+  type Sorcery
+  spell: put target land card from a graveyard onto battlefield under your control
+}

@@ -1,0 +1,11 @@
+scenario "landfall makes an Elf that taps for blue or green" {
+  battlefield A: "Thranduil the Strategist"
+  hand A: "Forest", 2 "Giant Growth"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elf"
+  turn 3 A: cast "Giant Growth" targeting "Thranduil the Strategist"
+  turn 3 A: cast "Giant Growth" targeting "Thranduil the Strategist"
+  run_to turn 3 begin_combat
+  assert pt "Thranduil the Strategist" 10 10
+}

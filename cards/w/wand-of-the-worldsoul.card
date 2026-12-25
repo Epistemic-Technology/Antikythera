@@ -1,0 +1,8 @@
+card "Wand of the Worldsoul" {
+  oracle_id 3d175a59-c1b4-43b8-8a1f-f7cbcefe130e
+  cost {2}{W}
+  type Artifact
+  enters tapped
+  activated {T}: add {W}
+  activated {T}: next spell has convoke
+}

@@ -1,0 +1,9 @@
+card "Helitrooper" {
+  oracle_id a2900c79-8e55-49f9-b548-5890a753932e
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 1/2
+  keywords flying
+  triggered whenever this attacks: another target attacking creature gains flying
+  equip abilities targeting this cost {2} less
+}

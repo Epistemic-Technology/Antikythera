@@ -1,0 +1,6 @@
+card "Thumbscrews" {
+  oracle_id a8f1f55a-7a85-4338-b4d1-3d28f10f69a7
+  cost {2}
+  type Artifact
+  triggered at beginning of your upkeep if hand 5 or more: deal 1 damage to target opponent or planeswalker
+}

@@ -1,0 +1,9 @@
+card "Village Pillagers" {
+  oracle_id 54b44499-398b-47ad-b790-bd5b5994d1a6
+  cost {3}{R}{R}
+  type Creature — Goblin Warrior
+  pt 5/5
+  keywords wither
+  triggered when this enters: it deals 1 damage to each creature your opponents control
+  triggered whenever creature with counter an opponent controls dies: you create 1 tapped "Treasure"
+}

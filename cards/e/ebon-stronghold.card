@@ -1,0 +1,7 @@
+card "Ebon Stronghold" {
+  oracle_id 4d4b9512-d29d-4b99-9249-d37e1199a1f5
+  type Land
+  enters tapped
+  mana {B}
+  activated {T}, sacrifice this: add {B}{B}
+}

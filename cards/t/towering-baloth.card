@@ -1,0 +1,7 @@
+card "Towering Baloth" {
+  oracle_id 3607d700-5a05-4e68-8863-3514c68566ef
+  cost {6}{G}{G}
+  type Creature — Beast
+  pt 7/6
+  morph {6}{G}
+}

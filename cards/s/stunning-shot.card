@@ -1,0 +1,6 @@
+card "Stunning Shot" {
+  oracle_id 0c0bb9b0-e7e0-465e-826b-2e56032aed1b
+  cost {1}{W}
+  type Sorcery
+  spell: put 2 +1/+1 counters on up to 1 target creature you control; tap up to 1 target creature an opponent controls and put 1 stun counters on target 2
+}

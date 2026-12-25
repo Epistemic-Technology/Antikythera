@@ -1,0 +1,8 @@
+card "Harbor Guardian" {
+  oracle_id d72b69aa-fb61-441e-9b62-4534d7a32a69
+  cost {2}{W}{U}
+  type Creature — Gargoyle
+  pt 3/4
+  keywords reach
+  triggered whenever this attacks: defending player may draw 1 card
+}

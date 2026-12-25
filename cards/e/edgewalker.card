@@ -1,0 +1,7 @@
+card "Edgewalker" {
+  oracle_id 71a7f695-06b9-461d-9646-ffb975b375fc
+  cost {1}{W}{B}
+  type Creature — Human Cleric
+  pt 2/2
+  spells Cleric you cast cost {W}{B} less only colored
+}

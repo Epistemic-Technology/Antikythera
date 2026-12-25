@@ -1,0 +1,7 @@
+card "Picard, Steadfast Captain" {
+  oracle_id cda786aa-1259-45e8-a834-21c7ad0259a6
+  cost {4}{W}{W}
+  type Legendary Creature — Human Officer
+  pt 4/4
+  triggered whenever this enters or attacks: put 2 +1/+1 counters on another target creature you control
+}
