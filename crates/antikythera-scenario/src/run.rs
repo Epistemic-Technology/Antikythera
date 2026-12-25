@@ -3121,9 +3121,19 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand(a.line, whose, name)?)
+                        Choice::CastEvoke(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand(a.line, whose, name)?)
+                        Choice::CastDash(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3148,9 +3158,19 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand(a.line, whose, name)?)
+                        Choice::CastImpending(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
@@ -3170,16 +3190,19 @@ impl Runner {
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand(a.line, whose, name)?)
                     } else if *overloaded {
-                        // Or an exiled card the player may play (Chandra,
-                        // Pyromaster).
-                        match self.playable_in_exile(whose, name, false) {
-                            Some(id) if self.in_hand(a.line, whose, name).is_err() => {
-                                Choice::CastOverload(id)
-                            }
-                            _ => Choice::CastOverload(self.in_hand(a.line, whose, name)?),
-                        }
+                        Choice::CastOverload(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand(a.line, whose, name)?)
+                        Choice::CastAwaken(self.alternative_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -4980,6 +5003,27 @@ impl Runner {
                     self.describe_ids(&self.state().player(p).hand)
                 ),
             })
+    }
+
+    /// The card a cast for an alternative cost of its own names (evoke,
+    /// dash, overload): in the graveyard, if the action says so; else in
+    /// the hand, or in exile where the player may play it (Chandra,
+    /// Pyromaster).
+    fn alternative_card(
+        &self,
+        line: usize,
+        whose: PlayerId,
+        name: &str,
+        from_graveyard: bool,
+    ) -> Res<ObjId> {
+        if from_graveyard {
+            return self.in_graveyard(line, whose, name);
+        }
+        let hand = self.in_hand(line, whose, name);
+        match self.playable_in_exile(whose, name, false) {
+            Some(id) if hand.is_err() => Ok(id),
+            _ => hand,
+        }
     }
 
     fn in_graveyard(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {

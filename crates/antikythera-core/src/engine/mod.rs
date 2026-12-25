@@ -1969,8 +1969,10 @@ impl GameState {
                         if discard.is_none()
                             && (add.discard > 0 || (add.discard_x && self.x_of(spell) > 0))
                         {
-                            let options: Vec<Choice> = self
-                                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
+                            let mut cands =
+                                self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            self.keep_retrace_discard(caster, spell, &mut cands);
+                            let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
                                     card: id,

@@ -261,6 +261,11 @@ impl GameState {
             && live
             && let Some(alt) = self.granted_discard_way(id)
         {
+            // With an additional cost of the card's own, the discard is a
+            // rider (`cast_choice`).
+            if self.retraced_beside(id, gdef) {
+                return CastWay::new(id, AltCast::None);
+            }
             return CastWay {
                 flashback: matches!(alt, AltCast::JumpStart | AltCast::BeamMeUp),
                 ..CastWay::new(id, alt)
@@ -486,17 +491,51 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
-        let rider = if way.alt == AltCast::None
-            && !way.flashback
-            && self.objects[way.card].zone == Zone::Graveyard
-            && self.card_grants_live()
-            && (matches!(choice, Choice::CastPermitted(_))
-                || self.grave_way_open(way.card, self.pool.get(self.objects[way.card].def)))
-        {
-            self.grave_permission_as(player, way.card, way.face)
-                .cloned()
-        } else {
+        let card_def = self.pool.get(self.objects[way.card].def);
+        let rider = if self.objects[way.card].zone != Zone::Graveyard {
             None
+        } else {
+            match choice {
+                Choice::Cast(_) | Choice::CastPermitted(_) | Choice::CastFace { .. }
+                    if way.alt == AltCast::None && !way.flashback && self.card_grants_live() =>
+                {
+                    if matches!(choice, Choice::CastPermitted(_))
+                        || self.grave_way_open(way.card, card_def)
+                    {
+                        self.grave_permission_as(player, way.card, way.face)
+                            .cloned()
+                    } else if matches!(choice, Choice::Cast(_))
+                        && !self.granted_graveyard_cast.contains(&way.card)
+                        && self.retraced_beside(way.card, card_def)
+                    {
+                        self.discard_way_rider(way.card)
+                    } else {
+                        None
+                    }
+                }
+                // CR 118.9: for an alternative cost of the card's own, by
+                // the same permission or a retrace given it; not the ways
+                // the card says it may be cast from a graveyard.
+                Choice::CastEvoke(_)
+                | Choice::CastDash(_)
+                | Choice::CastImpending(_)
+                | Choice::CastWebSlinging(_)
+                | Choice::CastOverload(_)
+                | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
+                Choice::CastAlt(_) if way.alt == AltCast::AltCost && !card_def.blitz_graveyard => {
+                    self.alternative_permission(player, way.card, way.face)
+                }
+                Choice::CastSneak(_) if card_def.sneak.is_some() => {
+                    self.alternative_permission(player, way.card, way.face)
+                }
+                Choice::CastBestow(_) if !card_def.bestow_graveyard => {
+                    self.alternative_permission(player, way.card, way.face)
+                }
+                Choice::CastMutate(_) if !card_def.mutate_graveyard => {
+                    self.alternative_permission(player, way.card, way.face)
+                }
+                _ => None,
+            }
         };
         // "Once during each of your turns": that permission is used.
         if let Some(r) = &rider

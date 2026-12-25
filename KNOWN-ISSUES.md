@@ -106,12 +106,13 @@ touch the most played cards come first.
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
-- **A card cast by a granted retrace or jump-start skips its own mandatory
-  additional cost.** Six granting retrace to Sparkhunter Masticore ("As an
-  additional cost, discard a card"): it is cast discarding the land alone.
-  A fix needs `additional_of` to join the two costs, but a `Cost` holds one
-  discard with one filter (a land, and another card), and the offer in
-  `grants.rs` judges only the granted one.
+- **A card cast from the top of the library, or from among the cards exiled
+  with a permanent, isn't offered its own alternative costs.** Mulldrifter on
+  top under Future Sight can't be evoked (CR 118.9a, 702.74a). Cards an effect
+  exiles for its player to play, and graveyard cards, are offered them
+  (`own_alt_options`). For the top card `Choice::CastAlt` already means paying
+  life (Bolas's Citadel), and the once-a-turn permissions of both kinds are
+  used up only by `Choice::Cast` (`cast_choice`).
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
