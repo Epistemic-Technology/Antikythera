@@ -842,15 +842,48 @@ pub enum StaticCondition {
 }
 
 impl StaticCondition {
+    /// The conditions and the count this condition is made from: every
+    /// variant that holds a condition or a count is here, and only here
+    /// (`any` and the classifiers below go through it). A new variant
+    /// that holds one must be added, or a static ability reading through
+    /// it is not refreshed.
+    #[must_use]
+    pub fn held(&self) -> ([Option<&StaticCondition>; 2], Option<&CountExpr>) {
+        match self {
+            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => ([Some(a), Some(b)], None),
+            StaticCondition::Not(a)
+            | StaticCondition::AsCast(a)
+            | StaticCondition::ThatPlayer(a) => ([Some(a), None], None),
+            StaticCondition::CountAtLeast(c, _) | StaticCondition::CountAtLeastLibrary(c) => {
+                ([None, None], Some(c))
+            }
+            _ => ([None, None], None),
+        }
+    }
+
+    /// Whether `cond` holds of this condition or of one inside it ("and",
+    /// "or", "not", ...), or `count` of a count one of them compares
+    /// (searched through `CountExpr::any`).
+    pub fn any(
+        &self,
+        cond: &dyn Fn(&StaticCondition) -> bool,
+        count: &dyn Fn(&CountExpr) -> bool,
+    ) -> bool {
+        if cond(self) {
+            return true;
+        }
+        let (conds, c) = self.held();
+        c.is_some_and(|c| c.any(count)) || conds.into_iter().flatten().any(|s| s.any(cond, count))
+    }
+
     /// Whether the condition asks that the source be in a graveyard,
-    /// alone or as a side of "and" (`SourceInGraveyard`).
+    /// alone or inside another condition (`SourceInGraveyard`).
     #[must_use]
     pub fn asks_graveyard(&self) -> bool {
-        match self {
-            StaticCondition::SourceInGraveyard => true,
-            StaticCondition::And(a, b) => a.asks_graveyard() || b.asks_graveyard(),
-            _ => false,
-        }
+        self.any(
+            &|s| matches!(s, StaticCondition::SourceInGraveyard),
+            &|_| false,
+        )
     }
 
     /// Whether the condition reads a life total or poison count, alone or
@@ -860,22 +893,23 @@ impl StaticCondition {
     /// (`DefFlags::LIFE_CDA`).
     #[must_use]
     pub fn reads_life(&self) -> bool {
-        match self {
-            StaticCondition::OpponentLifeAtMost(_)
-            | StaticCondition::YourLife { .. }
-            | StaticCondition::YourLifeExactly(_)
-            | StaticCondition::LifeVsStarting { .. }
-            | StaticCondition::LifeAtMostHalfStarting
-            | StaticCondition::MoreLifeThanOpponent
-            | StaticCondition::AnyPlayerLifeAtMost(_)
-            | StaticCondition::EachPlayerLifeAtMost(_)
-            | StaticCondition::OpponentPoison(_) => true,
-            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
-                a.reads_life() || b.reads_life()
-            }
-            StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_life(),
-            _ => false,
-        }
+        self.any(
+            &|s| {
+                matches!(
+                    s,
+                    StaticCondition::OpponentLifeAtMost(_)
+                        | StaticCondition::YourLife { .. }
+                        | StaticCondition::YourLifeExactly(_)
+                        | StaticCondition::LifeVsStarting { .. }
+                        | StaticCondition::LifeAtMostHalfStarting
+                        | StaticCondition::MoreLifeThanOpponent
+                        | StaticCondition::AnyPlayerLifeAtMost(_)
+                        | StaticCondition::EachPlayerLifeAtMost(_)
+                        | StaticCondition::OpponentPoison(_)
+                )
+            },
+            &CountExpr::is_life,
+        )
     }
 
     /// Whether the condition reads cards in exile, alone or inside "and",
@@ -883,40 +917,42 @@ impl StaticCondition {
     /// invalidate the characteristics cache (`DefFlags::EXILE_STATIC`).
     #[must_use]
     pub fn reads_exile(&self) -> bool {
-        match self {
-            StaticCondition::OwnCardInExile
-            | StaticCondition::OpponentOwnsCardInExile
-            | StaticCondition::OwnInExile(_)
-            | StaticCondition::ExiledWith(_)
-            | StaticCondition::EverExiledWith(_)
-            | StaticCondition::TypesExiledWith(_)
-            | StaticCondition::ExiledWithShareType => true,
-            StaticCondition::CountAtLeast(c, _) => c.reads_exile(),
-            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
-                a.reads_exile() || b.reads_exile()
-            }
-            StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_exile(),
-            _ => false,
-        }
+        self.any(
+            &|s| {
+                matches!(
+                    s,
+                    StaticCondition::OwnCardInExile
+                        | StaticCondition::OpponentOwnsCardInExile
+                        | StaticCondition::OwnInExile(_)
+                        | StaticCondition::ExiledWith(_)
+                        | StaticCondition::EverExiledWith(_)
+                        | StaticCondition::TypesExiledWith(_)
+                        | StaticCondition::ExiledWithShareType
+                )
+            },
+            &CountExpr::is_exile,
+        )
     }
 
     /// Whether the condition reads the number of cards in a library ("as
     /// long as a library has twenty or fewer cards in it", Isleback
     /// Spawn), alone or inside "and", "or" or "not": a card entering or
     /// leaving a library must then invalidate the characteristics cache
-    /// (`DefFlags::LIBRARY_STATIC`).
+    /// (`DefFlags::LIBRARY_STATIC`). No count reads a library.
     #[must_use]
     pub fn reads_library(&self) -> bool {
-        match self {
-            StaticCondition::LibraryAtMost(_)
-            | StaticCondition::YourLibraryAtLeast(_)
-            | StaticCondition::LibraryEmpty => true,
-            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
-                a.reads_library() || b.reads_library()
-            }
-            StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_library(),
-            _ => false,
-        }
+        self.any(
+            &|s| {
+                matches!(
+                    s,
+                    StaticCondition::LibraryAtMost(_)
+                        | StaticCondition::YourLibraryAtLeast(_)
+                        | StaticCondition::LibraryEmpty
+                        | StaticCondition::CountAtLeastLibrary(_)
+                )
+            },
+            &|_| false,
+        )
     }
 
     /// "One or more events of this kind this turn".
@@ -933,13 +969,10 @@ impl StaticCondition {
     /// the turn log counts an event (`CardDef::history_static`).
     #[must_use]
     pub fn refreshes_with_turn_log(&self) -> bool {
-        match self {
-            StaticCondition::Happened { count, .. } => count.kind.refreshes(),
-            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
-                a.refreshes_with_turn_log() || b.refreshes_with_turn_log()
-            }
-            _ => false,
-        }
+        self.any(
+            &|s| matches!(s, StaticCondition::Happened { count, .. } if count.kind.refreshes()),
+            &CountExpr::is_history,
+        )
     }
 }
 

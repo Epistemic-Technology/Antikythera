@@ -4419,49 +4419,63 @@ impl CountExpr {
         if up { n.div_ceil(by) } else { n / by }
     }
 
+    /// The counts this count is made from: every variant that holds a
+    /// count is here, and only here (`any` and the `reads_*` classifiers
+    /// below go through it). A new variant that holds a count must be
+    /// added, or a static ability reading through it is not refreshed.
+    #[must_use]
+    pub fn held(&self) -> [Option<&CountExpr>; 2] {
+        match self {
+            CountExpr::Times(_, c)
+            | CountExpr::Plus(_, c)
+            | CountExpr::Difference(_, c)
+            | CountExpr::Less(_, c)
+            | CountExpr::AtLeast(_, c)
+            | CountExpr::Prime(c)
+            | CountExpr::AsCast(c)
+            | CountExpr::Divided { inner: c, .. } => [Some(c), None],
+            CountExpr::Sum(a, b) | CountExpr::Minus(a, b) => [Some(a), Some(b)],
+            _ => [None, None],
+        }
+    }
+
+    /// Whether `leaf` holds of this count or of a count inside it, however
+    /// deep ("half the highest life total among your opponents, rounded
+    /// up", Malignus).
+    pub fn any(&self, leaf: &dyn Fn(&CountExpr) -> bool) -> bool {
+        leaf(self) || self.held().into_iter().flatten().any(|c| c.any(leaf))
+    }
+
     /// Whether the count is the cards in a hand, possibly multiplied: a
     /// static that reads it must be re-read as hands change.
     pub fn reads_hand(&self) -> bool {
-        match self {
-            CountExpr::CardsInHand
-            | CountExpr::CardsInOpponentsHands
-            | CountExpr::OpponentMostCards
-            | CountExpr::ChosenHand { .. }
-            | CountExpr::HostHand => true,
-            // Through a wrapper ("half the highest life total among your
-            // opponents, rounded up", Malignus).
-            CountExpr::Times(_, inner)
-            | CountExpr::Plus(_, inner)
-            | CountExpr::Difference(_, inner)
-            | CountExpr::Less(_, inner)
-            | CountExpr::AtLeast(_, inner)
-            | CountExpr::Prime(inner)
-            | CountExpr::Divided { inner, .. } => inner.reads_hand(),
-            CountExpr::Minus(a, b) | CountExpr::Sum(a, b) => a.reads_hand() || b.reads_hand(),
-            _ => false,
-        }
+        self.any(&|c| {
+            matches!(
+                c,
+                CountExpr::CardsInHand
+                    | CountExpr::CardsInOpponentsHands
+                    | CountExpr::OpponentMostCards
+                    | CountExpr::ChosenHand { .. }
+                    | CountExpr::HostHand
+            )
+        })
     }
 
     /// Whether the count reads a life total, so a static ability using it
     /// must be recomputed as life totals change (`DefFlags::LIFE_CDA`).
     pub fn reads_life(&self) -> bool {
-        match self {
+        self.any(&Self::is_life)
+    }
+
+    /// `reads_life` of the count itself.
+    fn is_life(&self) -> bool {
+        matches!(
+            self,
             CountExpr::Life
-            | CountExpr::LifeBelowStarting
-            | CountExpr::HighestLife
-            | CountExpr::HighestOpponentLife => true,
-            // Through a wrapper ("half the highest life total among your
-            // opponents, rounded up", Malignus).
-            CountExpr::Times(_, inner)
-            | CountExpr::Plus(_, inner)
-            | CountExpr::Difference(_, inner)
-            | CountExpr::Less(_, inner)
-            | CountExpr::AtLeast(_, inner)
-            | CountExpr::Prime(inner)
-            | CountExpr::Divided { inner, .. } => inner.reads_life(),
-            CountExpr::Minus(a, b) | CountExpr::Sum(a, b) => a.reads_life() || b.reads_life(),
-            _ => false,
-        }
+                | CountExpr::LifeBelowStarting
+                | CountExpr::HighestLife
+                | CountExpr::HighestOpponentLife
+        )
     }
 
     /// Whether the count reads tapped state ("for each untapped permanent
@@ -4469,17 +4483,7 @@ impl CountExpr {
     /// using it must be recomputed as permanents tap
     /// (`DefFlags::TAP_STATIC`).
     pub fn reads_tapped(&self) -> bool {
-        match self {
-            CountExpr::Permanents(f) => f.tapped.is_some(),
-            CountExpr::Times(_, c)
-            | CountExpr::Plus(_, c)
-            | CountExpr::Difference(_, c)
-            | CountExpr::Less(_, c)
-            | CountExpr::AtLeast(_, c) => c.reads_tapped(),
-            CountExpr::Divided { inner, .. } => inner.reads_tapped(),
-            CountExpr::Sum(a, b) | CountExpr::Minus(a, b) => a.reads_tapped() || b.reads_tapped(),
-            _ => false,
-        }
+        self.any(&|c| matches!(c, CountExpr::Permanents(f) if f.tapped.is_some()))
     }
 
     /// Whether the count reads cards in exile ("the number of instant and
@@ -4488,42 +4492,37 @@ impl CountExpr {
     /// be recomputed as cards enter or leave exile
     /// (`DefFlags::EXILE_STATIC`).
     pub fn reads_exile(&self) -> bool {
-        match self {
+        self.any(&Self::is_exile)
+    }
+
+    /// `reads_exile` of the count itself.
+    fn is_exile(&self) -> bool {
+        matches!(
+            self,
             CountExpr::CardsInExile { .. }
-            | CountExpr::ExiledWith(_)
-            | CountExpr::ExiledStat(_)
-            | CountExpr::ExiledColors
-            | CountExpr::ExiledCardManaValue
-            | CountExpr::LastChosen
-            | CountExpr::ThoseStillExiled => true,
-            CountExpr::Times(_, c)
-            | CountExpr::Plus(_, c)
-            | CountExpr::Difference(_, c)
-            | CountExpr::Less(_, c)
-            | CountExpr::AtLeast(_, c)
-            | CountExpr::Prime(c) => c.reads_exile(),
-            CountExpr::Divided { inner, .. } => inner.reads_exile(),
-            CountExpr::Sum(a, b) | CountExpr::Minus(a, b) => a.reads_exile() || b.reads_exile(),
-            _ => false,
-        }
+                | CountExpr::ExiledWith(_)
+                | CountExpr::ExiledStat(_)
+                | CountExpr::ExiledColors
+                | CountExpr::ExiledCardManaValue
+                | CountExpr::LastChosen
+                | CountExpr::ThoseStillExiled
+        )
     }
 
     /// Whether the count reads the turn's history, so a static ability
     /// using it must be recomputed as that changes (`history_static`).
     pub fn reads_history(&self) -> bool {
-        match self {
+        self.any(&Self::is_history)
+    }
+
+    /// `reads_history` of the count itself.
+    fn is_history(&self) -> bool {
+        matches!(
+            self,
             CountExpr::Happened(_)
-            | CountExpr::HappenedTo { .. }
-            | CountExpr::HappenedToEnchanted(_) => true,
-            CountExpr::Times(_, c)
-            | CountExpr::Plus(_, c)
-            | CountExpr::Difference(_, c)
-            | CountExpr::Less(_, c)
-            | CountExpr::AtLeast(_, c) => c.reads_history(),
-            CountExpr::Divided { inner, .. } => inner.reads_history(),
-            CountExpr::Sum(a, b) | CountExpr::Minus(a, b) => a.reads_history() || b.reads_history(),
-            _ => false,
-        }
+                | CountExpr::HappenedTo { .. }
+                | CountExpr::HappenedToEnchanted(_)
+        )
     }
 }
 

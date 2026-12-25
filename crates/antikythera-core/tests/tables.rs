@@ -220,6 +220,69 @@ fn effect_facts_has_no_catch_all() {
     }
 }
 
+/// The variants of `enum name` in `source` whose fields include one of
+/// `holds`.
+fn holders(source: &str, name: &str, holds: &[&str]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut variant = String::new();
+    for l in block(source, &format!("pub enum {name} {{")) {
+        let code = l.trim_start();
+        if code.starts_with("//") || code.starts_with("#[") {
+            continue;
+        }
+        if let Some(v) = l.strip_prefix("    ")
+            && v.starts_with(|c: char| c.is_ascii_uppercase())
+        {
+            variant = v.chars().take_while(char::is_ascii_alphanumeric).collect();
+        }
+        if holds.iter().any(|h| code.contains(h)) {
+            out.insert(variant.clone());
+        }
+    }
+    out
+}
+
+/// `CountExpr::held` and `StaticCondition::held` name every variant that
+/// holds a count or a condition. The classifiers that decide when a
+/// static ability is refreshed (`reads_life`, `reads_exile`,
+/// `refreshes_with_turn_log`, ...) look inside a count or condition only
+/// through them: a holder left out is a read they don't see, and a stale
+/// characteristics cache.
+#[test]
+fn held_names_every_holder() {
+    let conditions = include_str!("../src/card/conditions.rs");
+    for (source, name, signature) in [
+        (
+            CARD,
+            "CountExpr",
+            "pub fn held(&self) -> [Option<&CountExpr>; 2] {",
+        ),
+        (
+            conditions,
+            "StaticCondition",
+            "pub fn held(&self) -> ([Option<&StaticCondition>; 2], Option<&CountExpr>) {",
+        ),
+    ] {
+        let body: Vec<&str> = source
+            .lines()
+            .skip_while(|l| l.trim() != signature)
+            .take_while(|l| *l != "    }")
+            .collect();
+        assert!(body.len() > 5, "`{name}::held` not found, or moved");
+        let all = holders(source, name, &["Box<CountExpr>", "Box<StaticCondition>"]);
+        assert!(all.len() >= 7, "only {all:?} hold one in `{name}`");
+        for v in &all {
+            let arm = format!("{name}::{v}");
+            assert!(
+                body.iter().any(|l| l
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != ':')
+                    .any(|w| w == arm)),
+                "`{name}::held` leaves out `{v}`, which holds a count or a condition"
+            );
+        }
+    }
+}
+
 #[test]
 fn literals_are_read() {
     assert_eq!(literal("262_144"), Some(262_144));
