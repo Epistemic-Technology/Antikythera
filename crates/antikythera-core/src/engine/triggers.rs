@@ -2311,7 +2311,7 @@ impl GameState {
                     .attackers
                     .iter()
                     .filter_map(|a| self.characteristics(a.id))
-                    .map(|ch| i32::from(ch.power.max(0)))
+                    .map(|ch| i32::from(ch.power))
                     .sum();
                 (total >= i32::from(*n)).then_some((None, Some(w.controller)))
             }

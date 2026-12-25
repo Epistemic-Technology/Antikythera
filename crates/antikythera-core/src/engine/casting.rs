@@ -2541,12 +2541,16 @@ impl GameState {
                 total: true,
                 ..
             } => {
+                // A negative power counts as it is; only the total can't be
+                // below 0 (CR 107.1b; Reign of the Pit's ruling).
                 return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved
+                    let total: i64 = log
+                        .moved
                         .iter()
                         .filter(|m| m.is(*verb))
-                        .map(|m| self.stat_value(m.old, *stat))
-                        .sum()
+                        .map(|m| self.signed_stat(m.old, *stat))
+                        .sum();
+                    u32::try_from(total.max(0)).unwrap_or(u32::MAX)
                 });
             }
             CountExpr::MovedStat {
@@ -2971,15 +2975,19 @@ impl GameState {
     /// An object's power, toughness, or mana value, as it last existed if
     /// it has left its zone (CR 608.2h); a negative value counts as 0.
     fn stat_value(&self, id: ObjId, stat: crate::card::Stat) -> u32 {
+        u32::try_from(self.signed_stat(id, stat).max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// `stat_value`, a negative power or toughness as it is.
+    fn signed_stat(&self, id: ObjId, stat: crate::card::Stat) -> i64 {
         use crate::card::Stat;
         match stat {
             Stat::Power | Stat::Toughness => self.characteristics_or_lki(id).map_or(0, |c| {
-                let v = if stat == Stat::Power {
+                i64::from(if stat == Stat::Power {
                     c.power()
                 } else {
                     c.toughness()
-                };
-                u32::try_from(v.max(0)).unwrap_or(0)
+                })
             }),
             Stat::ManaValue => {
                 let obj = self
@@ -2994,7 +3002,7 @@ impl GameState {
                         .iter()
                         .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
                         .count();
-                    self.mana_value(o) + self.x_of(id) * u32::try_from(xs).unwrap_or(0)
+                    i64::from(self.mana_value(o) + self.x_of(id) * u32::try_from(xs).unwrap_or(0))
                 })
             }
         }
@@ -4119,6 +4127,7 @@ impl GameState {
     /// controls, chosen; with none, nothing (CR 701.36b).
     fn populate(&mut self, ctx: &mut EffectCtx) {
         let p = ctx.controller;
+        ctx.earlier_tokens.append(&mut ctx.created_tokens);
         let tokens: SmallVec<[ObjId; 4]> = self
             .permanents_of(p)
             .filter(|id| {
@@ -4127,7 +4136,6 @@ impl GameState {
             })
             .collect();
         let of = match tokens.len() {
-        ctx.earlier_tokens.append(&mut ctx.created_tokens);
             0 => return,
             1 => tokens[0],
             _ => {
@@ -4149,6 +4157,7 @@ impl GameState {
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
+                    ctx.created_tokens.push(new);
                 }
             }
         }
@@ -4157,7 +4166,6 @@ impl GameState {
     /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
     /// controller wants them and it is still on the battlefield, otherwise
     /// N Servos.
-                    ctx.created_tokens.push(new);
     fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
         let p = ctx.controller;
         let here = self
@@ -10737,6 +10745,7 @@ impl GameState {
         times: crate::card::Num,
         new_targets: bool,
         except: bool,
+        gains: bool,
     ) {
         let spells: SmallVec<[ObjId; 2]> = match what {
             Recipient::Source => smallvec::smallvec![ctx.source],
@@ -10745,13 +10754,14 @@ impl GameState {
                 .recipients(ctx, other)
                 .into_iter()
                 .filter_map(|t| match t {
-        gains: bool,
                     Target::Object(id) => Some(id),
                     Target::Player(_) => None,
                 })
                 .collect(),
         };
         let x = except.then(|| self.resolving_def(ctx));
+        // "The copy gains haste": not part of what it copies (CR 707.2).
+        let (x, gained) = if gains { (None, x) } else { (x, None) };
         // "If you do, those spells gain wither." (Spinerock Tyrant): the
         // spells copied and their copies (`Recipient::ThoseSpells`).
         let mut those: Vec<ObjId> = spells.to_vec();
@@ -10760,8 +10770,6 @@ impl GameState {
             let n = if times == crate::card::Num::X {
                 self.x_chosen(spell).unwrap_or(ctx.x)
             } else {
-        // "The copy gains haste": not part of what it copies (CR 707.2).
-        let (x, gained) = if gains { (None, x) } else { (x, None) };
                 self.eval_num(times, ctx)
             };
             for _ in 0..n {
@@ -10770,6 +10778,9 @@ impl GameState {
                     ctx.did = false;
                     break;
                 };
+                if let Some(d) = gained {
+                    self.copy_gains(ctx, copy, d);
+                }
                 those.push(copy);
             }
         }
@@ -10778,17 +10789,6 @@ impl GameState {
         }
     }
 
-                if let Some(d) = gained {
-                    self.copy_gains(ctx, copy, d);
-                }
-    /// `Effect::CopyForEachTarget`: a copy of the triggering spell for each
-    /// object of `among` its single target could become (CR 707.10, 115.7).
-    #[cold]
-    #[inline(never)]
-    fn copy_for_each_target(&mut self, ctx: &mut EffectCtx, among: Recipient, one: bool) {
-        let Some(spell) = ctx.trigger_obj else {
-            return;
-        };
     /// "If the copy is a permanent spell, it gains haste and ...": what
     /// `from`'s `copy_except` lists, for the token the copy `copy` becomes,
     /// for as long as it is on the battlefield (`apply_spell_grants`). A
@@ -10813,6 +10813,14 @@ impl GameState {
         }
     }
 
+    /// `Effect::CopyForEachTarget`: a copy of the triggering spell for each
+    /// object of `among` its single target could become (CR 707.10, 115.7).
+    #[cold]
+    #[inline(never)]
+    fn copy_for_each_target(&mut self, ctx: &mut EffectCtx, among: Recipient, one: bool) {
+        let Some(spell) = ctx.trigger_obj else {
+            return;
+        };
         let legal = self.other_targets_of(spell);
         let mut each: Vec<Target> = self
             .recipients(ctx, among)
@@ -12227,6 +12235,9 @@ impl GameState {
                 // CR 400.7: a card that has since left the graveyard or
                 // exile, but not by what this resolution did, is a new
                 // object (Narcomoeba exiled in response).
+                // One that entered and has left the battlefield since is
+                // another object too (Lightning Bolt in response to
+                // "whenever a creature enters, exile it").
                 if let Some(o) = ctx.trigger_obj
                     && let Some(id) = self.current_object(o)
                     && (id == o
@@ -12236,9 +12247,6 @@ impl GameState {
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
                             })))
-                // One that entered and has left the battlefield since is
-                // another object too (Lightning Bolt in response to
-                // "whenever a creature enters, exile it").
                 {
                     out.push(Target::Object(id));
                 }
