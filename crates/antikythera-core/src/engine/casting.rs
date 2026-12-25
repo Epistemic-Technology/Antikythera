@@ -7229,6 +7229,8 @@ impl GameState {
                 | AltCast::PayEnergy
                 | AltCast::PayOne
                 | AltCast::DiscardCost
+                | AltCast::Airbend
+                | AltCast::Waterbend
                 | AltCast::Granted
         ) && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
