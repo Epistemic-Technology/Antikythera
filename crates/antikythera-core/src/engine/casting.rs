@@ -16017,7 +16017,7 @@ impl GameState {
 
     /// `Effect::DigSplit`: the top `count` cards of a library, one to each
     /// pile in turn, then the rest.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     fn dig_split(
         &mut self,
         ctx: &mut EffectCtx,
@@ -16075,7 +16075,13 @@ impl GameState {
                 s.move_object(id, Zone::Graveyard, false);
             }
             SplitDest::Bottom => {
-                s.move_object(id, Zone::Library, false);
+                let new = s.move_object(id, Zone::Library, false);
+                // The player who looked knows it there.
+                if let Some(o) = s.objects.get_mut(new)
+                    && o.zone == Zone::Library
+                {
+                    o.revealed |= bits;
+                }
             }
             SplitDest::Exile | SplitDest::ExileMay => {
                 s.move_object(id, Zone::Exile, false);

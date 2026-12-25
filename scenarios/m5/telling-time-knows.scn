@@ -1,0 +1,31 @@
+# The card Telling Time keeps on top is known to the player who looked, and
+# to no one else (CR 701.20, 401.3).
+
+scenario "Telling Time: the card kept on top is known to its player alone" {
+  battlefield A: 2 "Island"
+  hand A: "Telling Time"
+  library A: "Forest", "Plains", "Swamp", "Mountain"
+  turn 1 A: cast "Telling Time"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert known A "Swamp"
+  assert unknown B "Swamp"
+  assert known A "Plains"
+  assert unknown B "Plains"
+  assert unknown A "Mountain"
+}
+scenario "Telling Time: a card already on top" {
+  battlefield A: 2 "Island"
+  hand A: "Telling Time"
+  library A: "Forest", "Plains", "Swamp", "Mountain"
+  turn 1 A: cast "Telling Time"
+  turn 1 A: choose "Plains"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert known A "Forest"
+  assert unknown B "Forest"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+}
