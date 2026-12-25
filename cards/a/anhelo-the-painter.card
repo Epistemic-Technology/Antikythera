@@ -1,0 +1,8 @@
+card "Anhelo, the Painter" {
+  oracle_id d3c3f293-6790-4dce-900a-8af0464c2572
+  cost {U}{B}{R}
+  type Legendary Creature — Vampire Assassin
+  pt 1/3
+  keywords deathtouch
+  spells first instant or sorcery you cast have casualty 2
+}

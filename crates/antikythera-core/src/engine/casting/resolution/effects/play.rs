@@ -1160,7 +1160,7 @@ impl GameState {
     /// cast as the resolution finishes. With `more.paid`, its costs are
     /// paid as usual (offered only if they can be), with `more`'s rider.
     #[allow(clippy::too_many_lines)] // one branch per way of naming the card
-    fn cast_free(
+    pub(super) fn cast_free(
         &mut self,
         ctx: &mut EffectCtx,
         what: Option<Recipient>,
@@ -1245,6 +1245,7 @@ impl GameState {
                 return false;
             };
             if !(matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || o.zone == Zone::Library && more.from == CastFreeFrom::Library
                 || o.zone == Zone::Command && more.from == CastFreeFrom::Outside)
                 || more.owned && o.owner != p
             {
@@ -1287,6 +1288,7 @@ impl GameState {
                 return fits(st, id);
             }
             if !(matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || o.zone == Zone::Library && more.from == CastFreeFrom::Library
                 || o.zone == Zone::Command && more.from == CastFreeFrom::Outside)
                 || more.owned && o.owner != p
             {
@@ -1342,7 +1344,7 @@ impl GameState {
                     let ps = self.player(p);
                     ps.graveyard.iter().chain(ps.hand.iter()).copied().collect()
                 }
-                CastFreeFrom::OpponentGraveyards => Vec::new(),
+                CastFreeFrom::OpponentGraveyards | CastFreeFrom::Library => Vec::new(),
                 CastFreeFrom::HandGraveyardExile => {
                     let ps = self.player(p);
                     let mut all: Vec<ObjId> =

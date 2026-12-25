@@ -461,13 +461,102 @@ impl GameState {
             && o.zone == Zone::Battlefield
             && let Some(face) = self.pool.get(o.card).aura_face
         {
-            let (flags, legend) = (self.flags_of(o), self.legend_of(o));
-            self.count_sources(flags, legend, false);
-            self.objects[ctx.source].def = face;
-            let o = &self.objects[ctx.source];
-            let (flags, legend) = (self.flags_of(o), self.legend_of(o));
-            self.count_sources(flags, legend, true);
+            self.become_def(ctx.source, face);
+        }
+    }
+
+    /// The permanent `id` has the definition `def` from now on.
+    fn become_def(&mut self, id: ObjId, def: crate::card::CardRef) {
+        let o = &self.objects[id];
+        let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+        self.count_sources(flags, legend, false);
+        self.objects[id].def = def;
+        let o = &self.objects[id];
+        let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+        self.count_sources(flags, legend, true);
+        self.cbump();
+    }
+
+    /// `Effect::BecomeLicid`.
+    pub(in crate::engine::casting) fn become_licid_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        to: Recipient,
+        pay: &crate::mana::ManaCost,
+    ) {
+        let id = ctx.source;
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Battlefield) else {
+            return;
+        };
+        // Activated again in response, it is that Aura already: the second
+        // effect only moves it, and each must be ended.
+        let was = self
+            .licids
+            .iter()
+            .find(|l| l.obj == id && self.pool.get(l.was).aura_face == Some(o.def))
+            .map_or(o.def, |l| l.was);
+        let Some(face) = self.pool.get(was).aura_face else {
+            return;
+        };
+        self.licids.push(crate::state::LicidEffect {
+            obj: id,
+            player: ctx.controller,
+            pay: pay.clone(),
+            was,
+        });
+        if self.objects[id].def != face {
+            self.become_def(id, face);
+            // CR 506.4: no longer a creature.
+            self.remove_from_combat(id);
+        }
+        let host = self
+            .recipients(ctx, to)
+            .into_iter()
+            .find_map(|t| on_battlefield(self, t));
+        // What it can't enchant it isn't attached to, and it goes to the
+        // graveyard (CR 701.3b, 704.5m).
+        if let Some(h) = host
+            && self.aura_could_enchant(id, h, self.objects[id].controller)
+        {
+            self.attach(id, h);
+        }
+    }
+
+    /// The Licid effects `p` may pay to end now: each permanent with its
+    /// cost.
+    pub(crate) fn licids_payable(&self, p: PlayerId) -> Vec<(ObjId, crate::mana::ManaCost)> {
+        let mut out: Vec<(ObjId, crate::mana::ManaCost)> = Vec::new();
+        for l in &self.licids {
+            if l.player == p
+                && !out.iter().any(|(o, _)| *o == l.obj)
+                && self.objects.get(l.obj).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && self.pool.get(l.was).aura_face == Some(o.def)
+                })
+            {
+                out.push((l.obj, l.pay.clone()));
+            }
+        }
+        out
+    }
+
+    /// `p` paid to end a Licid's effect on `id`: with no other left, it is
+    /// what it was, attached to nothing (a creature isn't, CR 704.5p).
+    pub(crate) fn end_licid(&mut self, p: PlayerId, id: ObjId) {
+        let Some(i) = self
+            .licids
+            .iter()
+            .position(|l| l.obj == id && l.player == p)
+        else {
+            return;
+        };
+        let was = self.licids.remove(i).was;
+        if self.licids.iter().any(|l| l.obj == id) {
+            return;
+        }
+        self.become_def(id, was);
+        if let Some(from) = self.objects[id].attached_to.take() {
             self.cbump();
+            self.emit(Event::Unattached { obj: id, from });
         }
     }
 

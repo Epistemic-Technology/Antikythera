@@ -1,0 +1,7 @@
+card "Inventory Management" {
+  oracle_id b20eae3d-d0ff-42c3-a060-d06629506781
+  cost {R}{W}
+  type Instant
+  keywords split second
+  spell: procedure attach each Aura and Equipment
+}

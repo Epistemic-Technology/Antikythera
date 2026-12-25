@@ -193,8 +193,9 @@ impl Effect {
             // "exile one of them": a batch's. The one that
             // adds mana is a loyalty ability's, never a mana ability (CR
             // 605.1a).
-            Effect::Procedure { what, .. } => {
+            Effect::Procedure { what, who } => {
                 F::ENTERS_UNKNOWN
+                    | F::NAMES_GRANTER.when(*who == g)
                     | F::ASKS
                     | F::NAMES_BATCH.when(matches!(
                         what,
@@ -628,6 +629,7 @@ impl Effect {
             | Effect::ManifestTop(..)
             | Effect::PlayOneExiledWith
             | Effect::BecomeAura
+            | Effect::BecomeLicid { .. }
             | Effect::ReturnTransformed
             | Effect::ReduceSpeed { .. }
             | Effect::GaveGift

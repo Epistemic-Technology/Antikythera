@@ -1,0 +1,7 @@
+card "Anti-Magic Aura" {
+  oracle_id 6f78c1e2-e38f-431b-8864-8aad982e9912
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { untargetable by spells }, no other Auras
+}

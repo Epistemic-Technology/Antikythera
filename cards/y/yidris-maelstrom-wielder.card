@@ -1,0 +1,8 @@
+card "Yidris, Maelstrom Wielder" {
+  oracle_id 9efe8aff-9a7d-4397-b5fd-c1a0fad7c15f
+  cost {U}{B}{R}{G}
+  type Legendary Creature — Ogre Wizard
+  pt 5/4
+  keywords trample
+  triggered whenever this deals combat damage to a player: spells you cast from hand this turn gain cascade
+}

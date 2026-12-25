@@ -1,0 +1,8 @@
+card "Calix, Guided by Fate" {
+  oracle_id 1bcc8ca6-5fd0-4fc9-8f0c-f81d8abf9249
+  cost {1}{G}{W}
+  type Legendary Enchantment Creature — Human Druid
+  pt 2/2
+  label "Constellation" triggered whenever this or enchantment you control enters: put 1 +1/+1 counter on target creature
+  triggered do once each turn whenever this or creature you control with aura deals combat damage to a player: you may choose 1 nonlegendary enchantment you control chosen; create token copy of it
+}

@@ -7561,10 +7561,24 @@ impl Compiler<'_> {
                     spells,
                     less: Num::N(0),
                     grant: Some(Box::new(antikythera_core::card::SpellGrant {
-                        keywords: KeywordSet::of([*keyword]),
+                        keywords: keyword.map(|k| KeywordSet::of([k])).unwrap_or_default(),
+                        storm: keyword.is_none(),
                         ..Default::default()
                     })),
                     next: true,
+                });
+            }
+            Effect::HandSpellsCascade => {
+                let spells = self.filter(&Filter::default());
+                out.push(CoreEffect::SpellsThisTurn {
+                    spells,
+                    less: Num::N(0),
+                    grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                        keywords: KeywordSet::of([antikythera_core::card::Keyword::Cascade]),
+                        from_hand: true,
+                        ..Default::default()
+                    })),
+                    next: false,
                 });
             }
             Effect::NextSpellFlash { filter, .. } => {
@@ -10793,6 +10807,10 @@ impl Compiler<'_> {
             Effect::CollectEvidence(n) => out.push(CoreEffect::CollectEvidence(*n)),
             Effect::Forage => out.push(CoreEffect::Forage),
             Effect::BecomeAura => out.push(CoreEffect::BecomeAura),
+            Effect::BecomeLicid { to, pay } => out.push(CoreEffect::BecomeLicid {
+                to: r(*to),
+                pay: pay.clone(),
+            }),
             Effect::ManifestAttach => {
                 out.push(CoreEffect::Manifest);
                 out.push(CoreEffect::Attach {
@@ -14719,6 +14737,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     // 702.8).
                     grant: flash.then(|| {
                         Box::new(antikythera_core::card::SpellGrant {
+                            from_hand: false,
                             keywords: KeywordSet::of([Keyword::Flash]),
                             storm: false,
                             affinity: None,
@@ -14780,6 +14799,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 generic: 0,
                 cond: None,
                 grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                    from_hand: false,
                     keywords: KeywordSet::of(keywords.iter().copied()),
                     storm: *storm,
                     affinity: affinity.as_ref().map(|f| self.filter(f)),

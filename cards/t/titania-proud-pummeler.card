@@ -1,0 +1,9 @@
+card "Titania, Proud Pummeler" {
+  oracle_id 6d51f00e-46a5-4064-a0c8-e840c66dbf2b
+  cost {3}{R}
+  type Legendary Creature — Human Villain
+  pt 3/3
+  keywords first strike
+  melee
+  static other creature you control: has melee
+}

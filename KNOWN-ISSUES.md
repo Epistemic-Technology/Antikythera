@@ -501,6 +501,10 @@ touch the most played cards come first.
   copy as it is cast, where CR 722.3c keeps a copy in exile while the
   permanent is prepared. Play is the same and scenario assertions show the
   copy in exile; the game state a player is shown doesn't list it there.
+- **A copy of a Licid that is an Aura is an Aura.** The Licid's effect changes
+  which definition the permanent has, and a copy effect copies that. By CR
+  707.2 the effect isn't copiable: the copy should be the creature. Cards: every
+  Licid (Calming Licid).
 
 ### Zones and hidden information
 

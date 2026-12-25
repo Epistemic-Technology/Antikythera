@@ -9982,6 +9982,35 @@ player) pairs.
 | `procedure unplayed card to graveyard` | "if you haven't played it, put it into its owner's graveyard" | Grinning Totem, as its controller's next upkeep begins. |
 | `procedure discard hand exile three play` | "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way" | Chandra, Heart of Fire. |
 | `procedure exile this card` | "exile this card" | Bound. |
+| `procedure search Aura onto this` | "search your library for an Aura card that could enchant it. If {this} is still on the battlefield, put that Aura card onto the battlefield attached to it. Otherwise, reveal the Aura card and put it into your hand. Then shuffle" | Auratouched Mage. |
+| `procedure gather Auras` | "you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it from your graveyard and/or hand" | Bruna, Light of Alabaster. |
+| `procedure search differently named Curse` | "search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle" | Curse of Misfortunes. |
+| `procedure return Auras to your creatures` | "return any number of Aura cards from your graveyard to the battlefield attached to creatures you control" | Storm Herald. |
+| `procedure equip each of those tokens` | "for each of those tokens, you may attach an Equipment you control to it" | Reckless Crew. |
+| `procedure enchant each of those tokens` | "for each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" | Liberated Livestock. |
+| `procedure attach each Aura and Equipment` | "for each Aura and Equipment you control, you may attach it to a creature you control" | Inventory Management. |
+| `procedure take what was attached` | "gain control of all Auras and Equipment that were attached to it, then attach them to another creature" | Fumble, after returning the creature to its owner's hand. |
+| `procedure attached to another of that type` | "attach {who} to another permanent of that type" | Enchantment Alteration. |
+| `procedure attach Equipment to this` | "then you may attach an Equipment you control to {this}" | Yuffie, Materia Hunter. |
+| `procedure attached to creature or land you control` | "attach {who} to a creature or land you control" | Nettlevine Blight. |
+| `procedure exile enchanted creature with Auras` | "exile enchanted creature and all Auras attached to it" | Flickerform. |
+| `procedure return it with Auras` | "return that card to the battlefield under its owner's control. If you do, return the other cards exiled this way to the battlefield under their owners' control attached to that creature" | Flickerform, at the next end step. |
+| `procedure remove enchantments` | "return to your hand all enchantments you both own and control, all Auras you own attached to permanents you control, and all Auras you own attached to attacking creatures your opponents control. Then destroy all other enchantments you control, all other Auras attached to permanents you control, and all other Auras attached to attacking creatures your opponents control" | Remove Enchantments. |
+| `procedure search red or white instant cast free` | "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle" | Sunforger. |
+| `procedure attach its Equipment to this` | "attach all Equipment attached to that creature to {this}" | Rhuk, Hexgold Nabber. |
+
+### Licids, keywords given to spells, and other granted keywords
+
+| Form | Meaning |
+|---|---|
+| `become licid attached to target creature paying {W}` | "This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {W} to end this effect." The permanent is only an Aura enchantment meanwhile (CR 205.1a), keeps its other abilities, and is what it was again once its controller pays, a special action (CR 116.2c; scenarios: `ignore "Calming Licid"`), or once it leaves the battlefield. |
+| `next creature spell has cascade`, `next instant or sorcery spell has storm` | "the next creature spell you cast this turn has cascade" (Sloppity Bilepiper), "... has storm" (Storm, Force of Nature). |
+| `spells you cast from hand this turn gain cascade` | "as you cast spells from your hand this turn, they gain cascade" (Yidris, Maelstrom Wielder). |
+| `spells first instant or sorcery you cast have casualty 2` | "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, the Painter; CR 702.153). |
+| `has melee`, `has dethrone`, `has renown 1`, `has fabricate 1` | Granted keyword abilities, printed without quotes. In an `except` block `dethrone` is too (Dack's Duplicate). |
+| `untargetable by Aura spells` | "can't be the target of Aura spells" (Bartel Runeaxe). Granted by a static (`static creature: has ability { untargetable by spells }`), it prints "Creatures can't be the targets of spells." |
+| `Aura attached to creature or land` | A filter: "Aura attached to a creature or land" (Enchantment Alteration). |
+| `unattach this` (a cost) | "Unattach this Equipment" (Sunforger): only while it is attached (CR 118.3). |
 
 | Trigger | Text | Card |
 | --- | --- | --- |

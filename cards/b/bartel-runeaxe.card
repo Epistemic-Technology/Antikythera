@@ -1,0 +1,8 @@
+card "Bartel Runeaxe" {
+  oracle_id 9beccf09-c024-408b-9f84-fe2c7462babb
+  cost {3}{B}{R}{G}
+  type Legendary Creature — Giant Warrior
+  pt 6/5
+  keywords vigilance
+  untargetable by Aura spells
+}

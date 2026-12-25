@@ -1,0 +1,7 @@
+card "Iridescent Angel" {
+  oracle_id 28fa9211-96bb-4fef-81bf-8f58114a8df7
+  cost {5}{W}{U}
+  type Creature — Angel
+  pt 4/4
+  keywords flying, protection from white, protection from blue, protection from black, protection from red, protection from green
+}

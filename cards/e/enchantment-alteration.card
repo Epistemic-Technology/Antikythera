@@ -1,0 +1,6 @@
+card "Enchantment Alteration" {
+  oracle_id c80935bf-c17f-4940-ad9f-3f4e3e8f71bc
+  cost {U}
+  type Instant
+  spell: target Aura attached to creature or land procedure attached to another of that type
+}

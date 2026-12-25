@@ -1,0 +1,8 @@
+card "Convulsing Licid" {
+  oracle_id 893c88cb-72ba-4f54-809c-bfac4d6efb74
+  cost {2}{R}
+  type Creature — Licid
+  pt 2/2
+  activated {R}, {T}: become licid attached to target creature paying {R}
+  static enchanted: has can't block
+}

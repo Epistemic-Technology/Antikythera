@@ -8258,10 +8258,17 @@ pub enum Effect {
     /// `next spell has improvise`, `next spell has convoke`: "The next
     /// spell you cast this turn has improvise." (Archway of Innovation;
     /// CR 702.126, 702.51).
+    /// `next creature spell has cascade` (Sloppity Bilepiper; CR 702.85);
+    /// `next instant or sorcery spell has storm` (`None`; Storm, Force of
+    /// Nature; CR 702.40).
     NextSpellHas {
         filter: Filter,
-        keyword: Keyword,
+        keyword: Option<Keyword>,
     },
+    /// `spells you cast from hand this turn gain cascade`: "as you cast
+    /// spells from your hand this turn, they gain cascade" (Yidris,
+    /// Maelstrom Wielder; CR 702.85).
+    HandSpellsCascade,
     /// `redistribute life totals`: "Redistribute any number of players'
     /// life totals." (Reverse the Sands).
     RedistributeLife,
@@ -9848,6 +9855,14 @@ pub enum Effect {
     /// `become aura`: "it becomes an Aura with enchant creature"
     /// (Lightform).
     BecomeAura,
+    /// `become licid attached to target creature paying {W}`: "this
+    /// creature loses this ability and becomes an Aura enchantment with
+    /// enchant creature. Attach it to target creature. You may pay {W} to
+    /// end this effect" (the Licids; CR 303.4, 116.2c).
+    BecomeLicid {
+        to: Recipient,
+        pay: ManaCost,
+    },
     /// `manifest and attach this`: "manifest the top card of your library
     /// and attach this enchantment to it" (Lightform).
     ManifestAttach,

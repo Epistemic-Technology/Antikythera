@@ -1,0 +1,8 @@
+card "Enraging Licid" {
+  oracle_id 5ec9f317-887a-4e08-a165-e7cf15eb071d
+  cost {1}{R}
+  type Creature — Licid
+  pt 1/1
+  activated {R}, {T}: become licid attached to target creature paying {R}
+  static enchanted: has haste
+}

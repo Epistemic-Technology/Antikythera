@@ -1,0 +1,6 @@
+card "Dense Foliage" {
+  oracle_id fb1369aa-25a2-4e2a-9cbe-6cfe7e238b1b
+  cost {2}{G}
+  type Enchantment
+  static creature: has ability { untargetable by spells }
+}

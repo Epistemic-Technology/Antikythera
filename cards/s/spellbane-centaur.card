@@ -1,0 +1,7 @@
+card "Spellbane Centaur" {
+  oracle_id 81de0cb1-6665-41eb-8dfc-bb30192e1359
+  cost {2}{G}
+  type Creature — Centaur
+  pt 3/2
+  static creature you control: has ability { untargetable by blue spells or abilities from blue sources }
+}

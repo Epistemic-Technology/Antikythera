@@ -232,4 +232,36 @@ procedures! {
     DiscardHandExileThree: "discard hand exile three play" => "discard your hand, then exile the top three cards of your library. Until end of turn, you may play cards exiled this way";
     /// Bound.
     ExileThisCard: "exile this card" => "exile this card";
+    /// Auratouched Mage.
+    SearchAuraOntoIt: "search Aura onto this" => "search your library for an Aura card that could enchant it. If {this} is still on the battlefield, put that Aura card onto the battlefield attached to it. Otherwise, reveal the Aura card and put it into your hand. Then shuffle";
+    /// Bruna, Light of Alabaster.
+    GatherAuras: "gather Auras" => "you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it from your graveyard and/or hand";
+    /// Curse of Misfortunes.
+    SearchOtherCurse: "search differently named Curse" => "search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle";
+    /// Storm Herald.
+    ReturnAurasToCreatures: "return Auras to your creatures" => "return any number of Aura cards from your graveyard to the battlefield attached to creatures you control";
+    /// Reckless Crew.
+    TokensEquipped: "equip each of those tokens" => "for each of those tokens, you may attach an Equipment you control to it";
+    /// Liberated Livestock.
+    TokensEnchanted: "enchant each of those tokens" => "for each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it";
+    /// Inventory Management.
+    EachAttachmentMoves: "attach each Aura and Equipment" => "for each Aura and Equipment you control, you may attach it to a creature you control";
+    /// Fumble, after returning the creature to its owner's hand.
+    TakeWhatWasAttached: "take what was attached" => "gain control of all Auras and Equipment that were attached to it, then attach them to another creature";
+    /// Enchantment Alteration.
+    AttachToSameType: "attached to another of that type" => "attach {who} to another permanent of that type";
+    /// Yuffie, Materia Hunter.
+    EquipThis: "attach Equipment to this" => "then you may attach an Equipment you control to {this}";
+    /// Nettlevine Blight.
+    AttachToCreatureOrLand: "attached to creature or land you control" => "attach {who} to a creature or land you control";
+    /// Flickerform.
+    ExileWithAuras: "exile enchanted creature with Auras" => "exile enchanted creature and all Auras attached to it";
+    /// Flickerform, at the next end step.
+    ReturnWithAuras: "return it with Auras" => "return that card to the battlefield under its owner's control. If you do, return the other cards exiled this way to the battlefield under their owners' control attached to that creature";
+    /// Remove Enchantments.
+    RemoveEnchantments: "remove enchantments" => "return to your hand all enchantments you both own and control, all Auras you own attached to permanents you control, and all Auras you own attached to attacking creatures your opponents control. Then destroy all other enchantments you control, all other Auras attached to permanents you control, and all other Auras attached to attacking creatures your opponents control";
+    /// Sunforger.
+    SearchInstantCast: "search red or white instant cast free" => "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle";
+    /// Rhuk, Hexgold Nabber.
+    TakeItsEquipment: "attach its Equipment to this" => "attach all Equipment attached to that creature to {this}";
 }

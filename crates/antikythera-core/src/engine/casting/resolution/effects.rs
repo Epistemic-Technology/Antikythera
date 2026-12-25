@@ -19,6 +19,7 @@
 //! its handlers and private to it. One that several families or the
 //! casting side call stays in casting.rs.
 
+mod attachments;
 mod characteristics;
 mod choices;
 mod combat;

@@ -1,0 +1,7 @@
+card "Liberated Livestock" {
+  oracle_id d080cb03-b3e5-42e8-b289-2ce2151b4cb8
+  cost {5}{W}
+  type Creature — Cat Bird Ox
+  pt 4/6
+  triggered when this dies: create 1 "1/1 white Cat creature with lifelink", create 1 "1/1 white Bird creature with flying", and create 1 "2/4 white Ox creature"; procedure enchant each of those tokens
+}

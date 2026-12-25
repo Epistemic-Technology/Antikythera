@@ -1,0 +1,8 @@
+card "Corrupting Licid" {
+  oracle_id 503ddd47-4b0c-4a2a-b77a-fb321044b438
+  cost {2}{B}
+  type Creature — Licid
+  pt 2/2
+  activated {B}, {T}: become licid attached to target creature paying {B}
+  static enchanted: has fear
+}

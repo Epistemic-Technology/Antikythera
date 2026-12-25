@@ -1,0 +1,8 @@
+card "Calming Licid" {
+  oracle_id 93d20859-249f-47ae-8f6d-095228e7b6e9
+  cost {2}{W}
+  type Creature — Licid
+  pt 2/2
+  activated {W}, {T}: become licid attached to target creature paying {W}
+  static enchanted: has can't attack
+}

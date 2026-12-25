@@ -1,0 +1,9 @@
+card "Marchesa, the Black Rose" {
+  oracle_id 17a59d3d-9e01-48cd-bb4a-3eaaa077751c
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  dethrone
+  static other creature you control: has dethrone
+  triggered whenever creature you control with +1/+1 counter dies: delayed triggering it: return that card to battlefield under your control at beginning of the next end step
+}

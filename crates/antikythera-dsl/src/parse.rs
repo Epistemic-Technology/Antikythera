@@ -8846,12 +8846,13 @@ impl P {
                     || *storm
                     || affinity.is_some()
                     || *conspire
-                    || *casualty != 0
                     || *replicate
                 {
-                    return self.fail("`spells first ... have` takes cascade or ripple");
+                    return self.fail("`spells first ... have` takes cascade, ripple or casualty");
                 }
-                let _ = ripple;
+                // Casualty (Anhelo, the Painter) is asked for as the spell
+                // is cast, before the cast is on record.
+                let _ = (ripple, casualty);
                 let mut ability = ability;
                 if let Ability::SpellsHave { first, .. } = &mut ability {
                     *first = true;
@@ -9174,6 +9175,8 @@ impl P {
                     | "annihilator"
                     | "afterlife"
                     | "bushido"
+                    | "renown"
+                    | "fabricate"
             )
             && matches!(self.peek_at(1), Some(Tok::Num(_)))
         {
@@ -9191,6 +9194,8 @@ impl P {
                 "afterlife" => Mechanic::Afterlife(n),
                 // "That creature gains bushido 1" (Sensei Golden-Tail).
                 "bushido" => Mechanic::Bushido(n),
+                "renown" => Mechanic::Renown(n),
+                "fabricate" => Mechanic::Fabricate(n),
                 _ => Mechanic::Absorb(n),
             })));
         }
@@ -9204,6 +9209,14 @@ impl P {
         }
         if self.eat_word("provoke") {
             return Ok(Some(Ability::Mechanic(Mechanic::Provoke)));
+        }
+        // "Other creatures you control have melee." (Adriana, Captain of
+        // the Guard), "... have dethrone." (Marchesa, the Black Rose).
+        if self.eat_word("melee") {
+            return Ok(Some(Ability::Mechanic(Mechanic::Melee)));
+        }
+        if self.eat_word("dethrone") {
+            return Ok(Some(Ability::Mechanic(Mechanic::Dethrone)));
         }
         if self.eat_word("mentor") {
             return Ok(Some(Ability::Mechanic(Mechanic::Mentor)));
@@ -9299,8 +9312,12 @@ impl P {
                         | "annihilator"
                         | "afterlife"
                         | "bushido"
+                        | "renown"
+                        | "fabricate"
                 )
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
+            || self.at_word("melee")
+            || self.at_word("dethrone")
             || self.at_word("provoke")
             || self.at_word("mentor")
             || self.at_word("extort")
@@ -17203,6 +17220,13 @@ impl P {
         // Delina, Wild Mage.
         if self.eat_words(&["roll", "again"]) {
             return Ok(Effect::RollAgain);
+        }
+        // "As you cast spells from your hand this turn, they gain cascade"
+        // (Yidris, Maelstrom Wielder).
+        if self.eat_words(&[
+            "spells", "you", "cast", "from", "hand", "this", "turn", "gain", "cascade",
+        ]) {
+            return Ok(Effect::HandSpellsCascade);
         }
         // `procedure <words>` with no subject.
         if self.eat_word("procedure") {
@@ -25915,6 +25939,14 @@ impl P {
             )),
             "forage" => Ok(Effect::Forage),
             "become" if self.eat_word("aura") => Ok(Effect::BecomeAura),
+            "become" if self.eat_words(&["licid", "attached", "to"]) => {
+                let to = self.recipient()?;
+                self.expect_word("paying")?;
+                Ok(Effect::BecomeLicid {
+                    to,
+                    pay: self.mana_cost()?,
+                })
+            }
             "waterbend" => Ok(Effect::Waterbend(self.mana_cost()?)),
             // `manifest 2`: "Manifest the top two cards of your library."
             "manifest" if self.at_words(&["and", "attach", "this"]) => {
@@ -26065,7 +26097,7 @@ impl P {
                         && self.word_at(k + 1).as_deref() == Some("has")
                         && matches!(
                             self.word_at(k + 2).as_deref(),
-                            Some("improvise" | "convoke")
+                            Some("improvise" | "convoke" | "cascade" | "storm")
                         )
                 }) =>
             {
@@ -26076,10 +26108,14 @@ impl P {
                 };
                 self.expect_words(&["spell", "has"])?;
                 let keyword = if self.eat_word("improvise") {
-                    Keyword::Improvise
+                    Some(Keyword::Improvise)
+                } else if self.eat_word("cascade") {
+                    Some(Keyword::Cascade)
+                } else if self.eat_word("storm") {
+                    None
                 } else {
                     self.expect_word("convoke")?;
-                    Keyword::Convoke
+                    Some(Keyword::Convoke)
                 };
                 Ok(Effect::NextSpellHas { filter, keyword })
             }
@@ -33342,6 +33378,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             }
         };
         colors(self, &mut from);
+        // "Aura spells" (Bartel Runeaxe).
+        if self.at_words(&["Aura", "spells"]) {
+            self.pos += 1;
+            from.subtypes.push("Aura".to_string());
+        }
         let opponents;
         let (mut spells, mut abilities) = (false, false);
         if self.eat_word("spells") {
@@ -35618,6 +35659,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         || self.at_words(&["attached", "to", "permanent"]))
                         && f.status.on.is_none() =>
                 {
+                    if self.eat_words(&["attached", "to", "creature", "or", "land"]) {
+                        f.status.on = Some(antikythera_core::card::OnHost::CreatureOrLand);
+                        continue;
+                    }
                     f.status.on = Some(match self.word_at(2).as_deref() {
                         Some("land") => antikythera_core::card::OnHost::Land,
                         Some("permanent") => antikythera_core::card::OnHost::Permanent,
@@ -40111,6 +40156,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         cost.crew = self.number()?;
                         cost.tap_power = true;
                         cost.order.push(CostItem::TapPower);
+                    }
+                    // "Unattach this Equipment" (Sunforger).
+                    "unattach" if self.word_at(1).as_deref() == Some("this") => {
+                        self.pos += 2;
+                        cost.chosen = antikythera_core::card::ChosenCost::Unattach;
+                        cost.sacrifice = Some(SacCost::Filter(Filter::this()));
+                        cost.order.push(CostItem::Sacrifice);
                     }
                     "return" if self.at_words(&["return", "this", "to", "hand"]) => {
                         self.pos += 4;

@@ -1,0 +1,7 @@
+card "Sloppity Bilepiper" {
+  oracle_id 6bd38092-7788-4bb6-9447-16c56e11e603
+  cost {3}{B}
+  type Creature — Demon
+  pt 3/3
+  label "Jolly Gutpipes" activated {2}, {T}, sacrifice creature: next creature spell has cascade
+}

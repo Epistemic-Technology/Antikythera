@@ -588,6 +588,9 @@ pub enum CastFreeFrom {
     /// in exile" (Kaya the Inexorable's emblem): a face-down card there
     /// isn't known to have any quality (CR 406.3).
     HandGraveyardExile,
+    /// A card found in the library, cast from there (`Sunforger`): only the
+    /// card the effect names.
+    Library,
     /// "from among face-up cards your opponents own from exile" (Ashiok,
     /// Nightmare Muse; CR 406.3).
     OpponentsExile,
@@ -2952,6 +2955,9 @@ impl StatBound {
 pub enum OnHost {
     Creature,
     Land,
+    /// "target Aura attached to a creature or land" (Enchantment
+    /// Alteration).
+    CreatureOrLand,
     /// "target Aura attached to a permanent" (Simic Guildmage): attached
     /// to anything on the battlefield.
     Permanent,
@@ -10552,6 +10558,15 @@ pub enum Effect {
     /// the source, on the battlefield, becomes its card's `aura_face`
     /// until it leaves.
     BecomeAura,
+    /// "This creature loses this ability and becomes an Aura enchantment
+    /// with enchant creature. Attach it to target creature. You may pay
+    /// {W} to end this effect." (the Licids): the source becomes its
+    /// definition's `aura_face` until the controller of the ability pays
+    /// `pay`, a special action (CR 116.2c; `GameState::licids`).
+    BecomeLicid {
+        to: Recipient,
+        pay: ManaCost,
+    },
     /// Craft's effect (CR 702.167a): "Return this card transformed under
     /// its owner's control": the source's card, exiled by the cost, onto
     /// the battlefield with its back face up (CR 712.14).
@@ -16017,6 +16032,12 @@ pub struct SpellGrant {
     /// mana value.
     #[serde(default)]
     pub emerge: bool,
+    /// "As you cast spells from your hand this turn, they gain cascade."
+    /// (Yidris, Maelstrom Wielder): only spells cast from a hand. Read for
+    /// `keywords` of a turn's grant (`Effect::SpellsThisTurn`); a static
+    /// ability's is `CostChange::from`.
+    #[serde(default)]
+    pub from_hand: bool,
 }
 
 /// One mode of a "choose one" spell (CR 700.2).
@@ -17039,8 +17060,8 @@ pub struct CardDef {
     #[serde(skip)]
     pub mutating: bool,
     /// Filled in by `CardPool::add` for an enchantment with
-    /// `Effect::BecomeAura`: what it becomes, an Aura with enchant
-    /// creature.
+    /// `Effect::BecomeAura` or a creature with `Effect::BecomeLicid`: what
+    /// it becomes, an Aura with enchant creature.
     #[serde(skip)]
     pub aura_face: Option<CardRef>,
     /// Conspire (CR 702.78): as it is cast, its caster may tap two
@@ -19387,6 +19408,26 @@ impl CardPool {
         {
             let mut face = def.clone();
             face.subtypes.push("Aura".to_string());
+            face.abilities
+                .insert(0, AbilityDef::Enchant(TargetSpec::Creature));
+            face.printed = None;
+            def.aura_face = Some(self.add(face));
+        }
+        // "This creature loses this ability and becomes an Aura enchantment
+        // with enchant creature." (a Licid): the types it had are gone (CR
+        // 205.1a), and so is that ability; it keeps the rest.
+        let licid = |a: &AbilityDef| {
+            a.all_effects()
+                .iter()
+                .any(|e| matches!(e, Effect::BecomeLicid { .. }))
+        };
+        if def.aura_face.is_none() && def.abilities.iter().any(licid) {
+            let mut face = def.clone();
+            face.types = TypeSet::of([CardType::Enchantment]);
+            face.subtypes = vec!["Aura".to_string()];
+            face.power = None;
+            face.toughness = None;
+            face.abilities.retain(|a| !licid(a));
             face.abilities
                 .insert(0, AbilityDef::Enchant(TargetSpec::Creature));
             face.printed = None;

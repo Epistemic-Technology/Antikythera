@@ -42,6 +42,10 @@ pub(in crate::engine) struct EffectCtx {
     /// The tokens the most recent token-creating effect of this resolution
     /// created ("those tokens", `Recipient::CreatedTokens`).
     pub created_tokens: SmallVec<[ObjId; 2]>,
+    /// The tokens this resolution's earlier token-creating effects created:
+    /// "create a Cat, a Bird, and an Ox. For each of those tokens, ..."
+    /// (Liberated Livestock).
+    pub earlier_tokens: SmallVec<[ObjId; 2]>,
     /// The cards revealed this way, in the order revealed, still in their
     /// library ("Put all cards revealed this way into your hand",
     /// `Effect::RevealUntil`).
@@ -111,6 +115,7 @@ impl EffectCtx {
             trigger_other: None,
             created: None,
             created_tokens: SmallVec::new(),
+            earlier_tokens: SmallVec::new(),
             revealed: Vec::new(),
             x: 0,
             did: true,

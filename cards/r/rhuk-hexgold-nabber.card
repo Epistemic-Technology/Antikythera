@@ -1,0 +1,8 @@
+card "Rhuk, Hexgold Nabber" {
+  oracle_id 06607cba-76ba-4145-a5b5-24d3428142ac
+  cost {2}{R}
+  type Legendary Creature — Goblin Rebel
+  pt 2/2
+  keywords trample, haste
+  triggered whenever another creature you control with equipment attacks and whenever another creature you control with equipment dies: you may procedure attach its Equipment to this
+}

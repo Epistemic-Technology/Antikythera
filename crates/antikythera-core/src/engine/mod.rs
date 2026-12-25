@@ -863,6 +863,7 @@ impl GameState {
             attack_you_taxes: Vec::new(),
             combat_choosers: Vec::new(),
             search_ban_ignored: Vec::new(),
+            licids: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
@@ -3272,6 +3273,16 @@ impl GameState {
                     let sources = self.mana_sources(player);
                     self.pay_from(player, &cost.requirements(0), &sources, None);
                     self.search_ban_ignored.push((player, src));
+                    self.bump();
+                } else if let Some((_, cost)) = self
+                    .licids_payable(player)
+                    .into_iter()
+                    .find(|(l, _)| *l == src)
+                {
+                    // CR 116.2c: a Licid's effect ended the same way.
+                    let sources = self.mana_sources(player);
+                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    self.end_licid(player, src);
                     self.bump();
                 }
                 self.give_priority(player);

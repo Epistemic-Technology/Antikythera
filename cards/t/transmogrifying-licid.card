@@ -1,0 +1,8 @@
+card "Transmogrifying Licid" {
+  oracle_id 4f484927-0e8e-493d-93bc-ed190965dad9
+  cost {3}
+  type Artifact Creature — Licid
+  pt 2/2
+  activated {1}, {T}: become licid attached to target creature paying {1}
+  static enchanted: +1/+1, add type artifact
+}
