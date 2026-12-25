@@ -6155,8 +6155,10 @@ pub enum TurnEvent {
 }
 
 impl TurnEvent {
-    /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 71;
+    /// The number of kinds: the turn log's rows. Counted from the last
+    /// kind, so two branches that each add one cannot merge into a count
+    /// that is one short.
+    pub const COUNT: usize = Self::NonlandDiscarded as usize + 1;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
