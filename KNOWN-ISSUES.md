@@ -437,8 +437,6 @@ touch the most played cards come first.
   type. Subtypes of a card type the object loses are dropped
   (`Characteristics::retain_typed_subtypes`). The fix needs a
   set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
-  Planeswalker types are interned among the creature types, so a
-  planeswalker made only a creature keeps them.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner

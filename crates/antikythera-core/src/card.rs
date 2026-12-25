@@ -1181,8 +1181,7 @@ impl Subtype {
 
     /// Whether this is a creature type (CR 205.3m), for changeling. The
     /// pool interns the basic land types and then `NONCREATURE_SUBTYPES`
-    /// first, so every later index is a creature type (planeswalker types
-    /// are counted as creature types; no filter tells them apart).
+    /// first, so every later index is a creature type.
     pub const fn is_creature_type(self) -> bool {
         self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len() && self.0 != u16::MAX - 1
     }
@@ -1193,10 +1192,16 @@ impl Subtype {
         self.0 >= 5 && (self.0 as usize) < 5 + 13
     }
 
+    /// Whether this is a planeswalker type (CR 205.3j): the last of
+    /// `NONCREATURE_SUBTYPES`, from Ajani on.
+    pub const fn is_planeswalker_type(self) -> bool {
+        let i = self.0 as usize;
+        i >= 5 + 57 && i < 5 + NONCREATURE_SUBTYPES.len()
+    }
+
     /// The card type this subtype goes with (CR 205.3g-k), from its place
     /// among the basic land types and `NONCREATURE_SUBTYPES`; `Creature`
-    /// for a creature type (planeswalker types among them). `None` for
-    /// one the list doesn't place.
+    /// for a creature type. `None` for one the list doesn't place.
     pub const fn card_type(self) -> Option<CardType> {
         let i = self.0 as usize;
         if self.is_land_type() {
@@ -1205,16 +1210,21 @@ impl Subtype {
         if self.is_creature_type() {
             return Some(CardType::Creature);
         }
-        // Attraction to Spacecraft; Infinity, Stone, Mutagen.
-        if (i >= 5 + 13 && i < 5 + 30) || (i >= 5 + 48 && i < 5 + 51) {
+        if self.is_planeswalker_type() {
+            return Some(CardType::Planeswalker);
+        }
+        // Attraction to Spacecraft; Infinity, Stone, Mutagen; Book to
+        // Vibranium.
+        if (i >= 5 + 13 && i < 5 + 30) || (i >= 5 + 48 && i < 5 + 51) || (i >= 5 + 52 && i < 5 + 56)
+        {
             return Some(CardType::Artifact);
         }
-        // Aura to Shrine.
-        if i >= 5 + 30 && i < 5 + 42 {
+        // Aura to Shrine; Plan.
+        if (i >= 5 + 30 && i < 5 + 42) || i == 5 + 56 {
             return Some(CardType::Enchantment);
         }
-        // Adventure to Omen (instants and sorceries alike).
-        if i >= 5 + 42 && i < 5 + 47 {
+        // Adventure to Omen; Chorus (instants and sorceries alike).
+        if (i >= 5 + 42 && i < 5 + 47) || i == 5 + 51 {
             return Some(CardType::Instant);
         }
         if i == 5 + 47 {
@@ -1231,9 +1241,13 @@ impl Subtype {
     }
 }
 
-/// Land, artifact, enchantment, spell, and battle subtypes (CR 205.3g–k),
-/// other than the basic land types: interned right after them.
-pub const NONCREATURE_SUBTYPES: [&str; 52] = [
+/// Land, artifact, enchantment, spell, battle, and planeswalker subtypes
+/// (CR 205.3g–k, 205.3q), other than the basic land types: interned right
+/// after them. A type missing here counts as a creature type, so every
+/// changeling has it. `Subtype::card_type` and the constants above go by
+/// position: a new type is added between `Plan` and `Ajani`, or after
+/// `Zariel` for a planeswalker, and `card_type` told of it.
+pub const NONCREATURE_SUBTYPES: [&str; 137] = [
     "Cave",
     "Cloud",
     "Desert",
@@ -1286,6 +1300,91 @@ pub const NONCREATURE_SUBTYPES: [&str; 52] = [
     "Stone",
     "Mutagen",
     "Chorus",
+    "Book",
+    "Communicator",
+    "Heartwood",
+    "Vibranium",
+    "Plan",
+    "Ajani",
+    "Aminatou",
+    "Angrath",
+    "Arlinn",
+    "Ashiok",
+    "Bahamut",
+    "Basri",
+    "Bolas",
+    "Calix",
+    "Chandra",
+    "Comet",
+    "Dack",
+    "Dakkon",
+    "Daretti",
+    "Davriel",
+    "Dellian",
+    "Dihada",
+    "Domri",
+    "Dovin",
+    "Ellywick",
+    "Elminster",
+    "Elspeth",
+    "Estrid",
+    "Freyalise",
+    "Garruk",
+    "Gideon",
+    "Grist",
+    "Guff",
+    "Huatli",
+    "Jace",
+    "Jared",
+    "Jaya",
+    "Jeska",
+    "Kaito",
+    "Karn",
+    "Kasmina",
+    "Kaya",
+    "Kiora",
+    "Koth",
+    "Liliana",
+    "Lolth",
+    "Lukka",
+    "Minsc",
+    "Mordenkainen",
+    "Nahiri",
+    "Narset",
+    "Niko",
+    "Nissa",
+    "Nixilis",
+    "Oko",
+    "Quintorius",
+    "Ral",
+    "Rowan",
+    "Saheeli",
+    "Samut",
+    "Sarkhan",
+    "Serra",
+    "Sivitri",
+    "Sorin",
+    "Szat",
+    "Tamiyo",
+    "Tasha",
+    "Teferi",
+    "Teyo",
+    "Tezzeret",
+    "Tibalt",
+    "Tyvar",
+    "Ugin",
+    "Urza",
+    "Venser",
+    "Vivien",
+    "Vraska",
+    "Vronos",
+    "Will",
+    "Windgrace",
+    "Wrenn",
+    "Xenagos",
+    "Yanggu",
+    "Yanling",
+    "Zariel",
 ];
 
 /// A small fixed-capacity list of `Copy` items. `Characteristics` is copied

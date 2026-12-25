@@ -6423,13 +6423,12 @@ impl GameState {
                 }
                 best
             }
-            // CR 205.3j: planeswalker types, from the printed subtypes
-            // (the interner keeps them among the creature types).
+            // CR 205.3j.
             CountExpr::PlaneswalkerTypesAmong(_) => {
                 let mut seen: SmallVec<[crate::card::Subtype; 8]> = SmallVec::new();
                 for (_, c) in group {
-                    for s in &self.pool.get(c.def).subtype_ids {
-                        if s.is_creature_type() && !seen.contains(s) {
+                    for s in &c.subtypes {
+                        if s.is_planeswalker_type() && !seen.contains(s) {
                             seen.push(*s);
                         }
                     }
