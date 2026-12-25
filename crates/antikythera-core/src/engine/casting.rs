@@ -15886,9 +15886,16 @@ impl GameState {
         took
     }
 
-    /// Reveal a card where it is in a library (CR 701.20): every player
-    /// knows it until it moves or the library is shuffled
-    /// (`GameObject::revealed`, kept by `determinize`).
+    /// Every player but `p` no longer knows which of `cards` is where in a
+    /// library (`scry_order_top`).
+    pub(in crate::engine) fn known_only_to(&mut self, p: PlayerId, cards: &[ObjId]) {
+        for id in cards {
+            if let Some(o) = self.objects.get_mut(*id) {
+                o.revealed &= 1 << p.index().min(7);
+            }
+        }
+    }
+
     /// `Effect::DigSplit`: the top `count` cards of a library, one to each
     /// pile in turn, then the rest.
     #[allow(clippy::too_many_arguments)]
@@ -15932,6 +15939,12 @@ impl GameState {
             } else {
                 self.objects[*id].revealed |= bits;
             }
+        }
+        // Another player who had seen them no longer knows which one stays
+        // on top once others go to a hand or the bottom.
+        let hides = |d: &SplitDest| matches!(d, SplitDest::Hand | SplitDest::Bottom);
+        if !reveal && left.len() > 1 && piles.iter().chain(&rest).any(hides) {
+            self.known_only_to(ctx.controller, &left);
         }
         // Cards kept on top go back last, so they end up on top.
         let mut on_top: Vec<ObjId> = Vec::new();
@@ -16048,6 +16061,9 @@ impl GameState {
         }
     }
 
+    /// Reveal a card where it is in a library (CR 701.20): every player
+    /// knows it until it moves or the library is shuffled
+    /// (`GameObject::revealed`, kept by `determinize`).
     pub(super) fn reveal_in_library(&mut self, id: ObjId) {
         let Some(o) = self.objects.get_mut(id) else {
             return;

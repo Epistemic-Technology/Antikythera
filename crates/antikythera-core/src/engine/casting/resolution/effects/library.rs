@@ -1495,6 +1495,7 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
         });
+        let some_left = !top.is_empty();
         if !(*rest_graveyard || *rest_hand || *rest_exile || *random) {
             // "Put the rest on the bottom of your library in any order."
             self.put_on_bottom_in_order(p, std::mem::take(&mut top));
@@ -1509,6 +1510,11 @@ impl GameState {
             } else {
                 self.move_object(id, Zone::Library, false);
             }
+        }
+        // Which one stayed on top, only `p` knows where the others went
+        // unseen (`scry_order_top`).
+        if *back_on_top && some_left && !shown && !*rest_graveyard && !*rest_exile {
+            self.known_only_to(p, &taken);
         }
         // "put up to two of them back on top of your library in any
         // order" (Rowan's Grim Search): once the rest have gone,
@@ -1531,8 +1537,12 @@ impl GameState {
                 order.extend(left);
                 let lib = &mut self.player_mut(p).library;
                 let len = lib.len();
-                for (i, id) in order.into_iter().enumerate() {
-                    lib[len - 1 - i] = id;
+                for (i, id) in order.iter().enumerate() {
+                    lib[len - 1 - i] = *id;
+                }
+                // Only `p` knows the order (`scry_order_top`).
+                for id in order {
+                    self.objects[id].revealed &= 1 << p.index().min(7);
                 }
             }
         }
