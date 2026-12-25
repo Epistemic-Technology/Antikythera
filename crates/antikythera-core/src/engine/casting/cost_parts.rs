@@ -201,19 +201,19 @@ impl GameState {
                     cands.retain(|x| *x != c);
                     picks.push(c);
                 }
-                self.sacrifice_together(picks);
+                self.sacrifice_for_cost_together(picks);
             }
             C::SacrificeCreature => {
                 let own = self.sacrificable(p, Characteristics::is_creature);
                 let picks = self.choose_cost_picks(p, own, times as usize, None, true);
-                self.sacrifice_together(picks.into_vec());
+                self.sacrifice_for_cost_together(picks.into_vec());
             }
             C::SacrificeTwoLands => {
                 let mut lands = self.sacrificable(p, Characteristics::is_land);
                 lands.retain(|c| *c != this);
                 let mut picks = self.choose_cost_picks(p, lands, 2, None, true).into_vec();
                 picks.push(this);
-                self.sacrifice_together(picks);
+                self.sacrifice_for_cost_together(picks);
             }
             C::SacrificeNightstalkers => {
                 let mut picks = vec![this];
@@ -221,7 +221,7 @@ impl GameState {
                     let cands = self.creatures_named(p, n, this);
                     picks.extend(self.choose_cost_picks(p, cands, 1, None, true));
                 }
-                self.sacrifice_together(picks);
+                self.sacrifice_for_cost_together(picks);
             }
             C::SacrificeUpToThree => {
                 let mut cands = self.sacrificable(p, |_| true);
@@ -233,7 +233,7 @@ impl GameState {
                     cands.retain(|x| *x != c);
                     picks.push(c);
                 }
-                self.sacrifice_together(picks);
+                self.sacrifice_for_cost_together(picks);
             }
             C::CreatureCardOrLife => self.pay_creature_card_or_life(p, this),
             C::LifeOrMana => {
@@ -284,7 +284,7 @@ impl GameState {
                     .count();
                 let cands = self.sacrificable(p, Characteristics::is_land);
                 let picks = self.choose_cost_picks(p, cands, lands.div_ceil(2), None, true);
-                self.sacrifice_together(picks.into_vec());
+                self.sacrifice_for_cost_together(picks.into_vec());
             }
         }
     }
@@ -337,7 +337,7 @@ impl GameState {
         }
     }
 
-    fn sacrifice_together(&mut self, picks: Vec<ObjId>) {
+    fn sacrifice_for_cost_together(&mut self, picks: Vec<ObjId>) {
         let together = self.begin_together(picks.len());
         for c in picks {
             self.sacrifice(c);
