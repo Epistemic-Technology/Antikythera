@@ -132,9 +132,14 @@ pub const OBJ_PREPARED: u16 = 8;
 /// Suspected (CR 701.60): it has menace and "can't block" for as long as
 /// it is suspected.
 pub const OBJ_SUSPECTED: u16 = 16;
-/// Came onto the battlefield since its echo was last dealt with (CR
-/// 702.30a): set as it enters, cleared by its echo trigger.
+/// Came under its controller's control since the beginning of their last
+/// upkeep (CR 702.30a): set as it enters and as its controller changes,
+/// and turned into `OBJ_ECHO_OWED` as their next upkeep begins.
 pub const OBJ_ECHO_DUE: u16 = 32;
+/// Had `OBJ_ECHO_DUE` as its controller's latest upkeep began, so echo
+/// triggers in that upkeep and no later one, paid or not
+/// (`Condition::EchoDue`).
+pub const OBJ_ECHO_OWED: u16 = 1 << 15;
 /// "If it would leave the battlefield, exile it instead of putting it
 /// anywhere else" (unearth, CR 702.84a; Whip of Erebos): set by
 /// `Effect::ExileOnLeave`, for this object only (CR 400.7).
@@ -190,8 +195,9 @@ impl GameObject {
     pub const fn suspected(&self) -> bool {
         self.marks & OBJ_SUSPECTED != 0
     }
+    /// `Condition::EchoDue`, from the beginning of its controller's upkeep.
     pub const fn echo_due(&self) -> bool {
-        self.marks & OBJ_ECHO_DUE != 0
+        self.marks & OBJ_ECHO_OWED != 0
     }
     pub const fn exile_on_leave(&self) -> bool {
         self.marks & OBJ_EXILE_ON_LEAVE != 0
@@ -6468,6 +6474,7 @@ impl GameState {
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
+                | Choice::CastFaceAlt { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
@@ -8327,29 +8334,65 @@ impl GameState {
     /// CR 702.16c: a permanent with protection can't be enchanted or
     /// equipped by something with the quality.
     pub fn protected_attachment(&self, attachment: ObjId, target: ObjId) -> bool {
-        match (
-            self.characteristics(target),
-            self.characteristics(attachment),
-        ) {
-            (Some(t), Some(a)) => {
-                t.protected_from(
-                    &a,
-                    self.objects[attachment].controller != self.objects[target].controller,
-                    &self.pool,
-                    false,
-                    0,
-                ) || self.cast_this_turn_protected(&t, attachment)
-                    // "can't be enchanted by other Auras" (Consecrate
-                    // Land): another Aura so marked is attached to it.
-                    || (a.has_subtype(crate::card::Subtype::AURA)
-                        && self.battlefield.iter().any(|x| {
-                            *x != attachment
-                                && self.objects[*x].attached_to == Some(target)
-                                && self.pool.get(self.objects[*x].def).no_other_auras
-                        }))
-            }
-            _ => false,
-        }
+        self.characteristics(attachment).is_some_and(|a| {
+            let controller = self.objects[attachment].controller;
+            self.protected_from_attachment(&a, Some(attachment), target, controller)
+        })
+    }
+
+    /// `protected_attachment` for an Aura or Equipment with the
+    /// characteristics `a` that `controller` controls or will control;
+    /// `id` is the object, if it exists yet.
+    pub(crate) fn protected_from_attachment(
+        &self,
+        a: &Characteristics,
+        id: Option<ObjId>,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        let Some(t) = self.characteristics(target) else {
+            return false;
+        };
+        t.protected_from(
+            a,
+            controller != self.objects[target].controller,
+            &self.pool,
+            false,
+            0,
+        ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
+            // "can't be enchanted by other Auras" (Consecrate Land):
+            // another Aura so marked is attached to it.
+            || (a.has_subtype(crate::card::Subtype::AURA)
+                && self.battlefield.iter().any(|x| {
+                    Some(*x) != id
+                        && self.objects[*x].attached_to == Some(target)
+                        && self.pool.get(self.objects[*x].def).no_other_auras
+                }))
+    }
+
+    /// Whether the Aura `aura`, on the battlefield or about to be put
+    /// there, could be attached to `target` under `controller`'s control:
+    /// its enchant ability `spec` allows it and nothing else forbids it (CR
+    /// 303.4i, 701.3b, 702.16c). An Aura that couldn't stays where it is.
+    pub(crate) fn could_enchant(
+        &self,
+        aura: ObjId,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.is_legal_attachment_for(spec, target, controller)
+            && self.other_aura_ok(spec, aura, target)
+            && self.objects.get(aura).is_some_and(|o| {
+                let c = if o.zone == Zone::Battlefield {
+                    self.characteristics(aura)
+                } else {
+                    Some(self.zone_characteristics(aura, o))
+                };
+                !c.is_some_and(|c| {
+                    self.protected_from_attachment(&c, Some(aura), target, controller)
+                })
+            })
     }
 
     /// The player an "Enchant player" Aura is attached to ("enchanted

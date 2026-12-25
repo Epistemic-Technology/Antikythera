@@ -454,16 +454,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **An effect that moves an Aura ignores protection.**
-  `reattach_same_controller` and `attach` check `is_legal_attachment` but
-  not `protected_attachment`, so a black Aura is offered and attached to a
-  creature with protection from black, and then goes to the graveyard. It
-  should stay where it is (CR 701.3b, 702.16c). Crown of the Ages, Aura
-  Graft; Simic Guildmage and Glamer Spinners use the same effect. Codsworth,
-  Handy Helper: the same with Equipment, and with an Aura whose enchant
-  ability forbids the new host for another reason than its card type ("enchant
-  creature you don't control"). `AttachmentTest`.
-  `scenarios/m5/legacy-faults-open.scn`.
 - **A split card's combined mana cost isn't equal to the same cost printed
   whole.** "Different mana costs" compares symbols as they are listed, so
   Turn // Burn ({2}{U} and {1}{R}) and Prophetic Bolt ({3}{U}{R}) count as two

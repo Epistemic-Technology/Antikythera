@@ -1293,6 +1293,7 @@ impl GameState {
                         && self.is_legal_attachment(crate::card::TargetSpec::Creature, *o)
                         && self.can_be_equipped(*o)
                         && self.attach_only_ok(new, *o)
+                        && !self.protected_attachment(new, *o)
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();
@@ -2368,7 +2369,15 @@ impl GameState {
                     .battlefield
                     .iter()
                     .copied()
-                    .filter(|h| self.is_legal_attachment_for(spec, *h, controller))
+                    .filter(|h| {
+                        self.is_legal_attachment_for(spec, *h, controller)
+                            && !self.protected_from_attachment(
+                                &self.printed(def),
+                                None,
+                                *h,
+                                controller,
+                            )
+                    })
                     .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
                     .collect(),
             };
@@ -2718,17 +2727,12 @@ impl GameState {
     }
 
     /// CR 701.21: sacrifice a permanent. Indestructible does not matter.
-    pub(super) fn sacrifice(&mut self, id: ObjId) {
-        let Some(o) = self.objects.get(id) else {
-            return;
-        };
-        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
-            return;
-        }
-        let (def, who) = (o.def, o.controller);
-        // "Spells and abilities your opponents control can't cause you to
-        // sacrifice permanents." (Sigarda, Host of Herons; CR 701.21).
-        if self.player_static_sources > 0
+    /// "Spells and abilities your opponents control can't cause you to
+    /// sacrifice permanents." (Sigarda, Host of Herons; CR 101.2, 701.21):
+    /// whether what is resolving is an opponent's and `who` has that. Not
+    /// even by choice, their rulings say ("unless you sacrifice ...").
+    pub(super) fn sacrifice_barred(&self, who: PlayerId) -> bool {
+        self.player_static_sources > 0
             && self
                 .this_way
                 .as_ref()
@@ -2739,7 +2743,17 @@ impl GameState {
                     who,
                     crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
                 ))
-        {
+    }
+
+    pub(super) fn sacrifice(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
+            return;
+        }
+        let (def, who) = (o.def, o.controller);
+        if self.sacrifice_barred(who) {
             return;
         }
         // "If you've sacrificed an artifact this turn".
@@ -4548,6 +4562,11 @@ impl GameState {
         }
         if !back.is_empty() {
             self.cbump();
+            // An effect that gave it to another player may have ended while
+            // it was phased out: it phases in under its owner's control
+            // (March of Swirling Mist's ruling).
+            self.control_dirty = true;
+            self.sync_control();
             // "Whenever ... phases in" (King of the Oathbreakers).
             for id in &back {
                 // One that phases in prepared gets a new copy, of the

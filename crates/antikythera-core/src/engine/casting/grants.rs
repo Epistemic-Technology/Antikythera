@@ -1412,16 +1412,19 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.alt_cost.is_some()
-            || def.is_land()
-            || def.additional.sacrifice.is_some()
-            || def.additional_or.is_some()
-        {
+        if def.alt_cost.is_some() || def.is_land() {
             return false;
         }
         let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
             return false;
         };
+        // The spell's own additional costs are paid too (CR 118.9d); the
+        // cast chooses one permanent only, for the one cost or the other.
+        if cost.sacrifice.is_some()
+            && (def.additional.sacrifice.is_some() || def.additional_or.is_some())
+        {
+            return false;
+        }
         // "If you cast a spell this way, you may cast it as though it had
         // flash." (Primal Prayers).
         let flash = || {
@@ -1445,6 +1448,52 @@ impl GameState {
                 .iter()
                 .any(|m| self.targets_available(p, &m.targets, Some(id))),
             None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// `granted_alt_castable` for the other faces of the card `id` that are
+    /// spells of their own: an Adventure, a split card's halves, a modal
+    /// double-faced card's back, each judged alone (CR 709.3, 712.11c,
+    /// 715.3a). `allowed`: whether the face may be cast from there.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::engine) fn granted_alt_faces(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        allowed: impl Fn(usize) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !matches!(
+            def.layout,
+            crate::card::Layout::Adventure
+                | crate::card::Layout::Omen
+                | crate::card::Layout::Split
+                | crate::card::Layout::ModalDfc
+        ) {
+            return;
+        }
+        for (i, f) in def.faces.iter().enumerate() {
+            let face = self.pool.get(*f);
+            let choice = Choice::CastFaceAlt {
+                card: id,
+                face: u8::try_from(i).unwrap_or(0),
+            };
+            // CR 702.127a: an aftermath half only from a graveyard.
+            if allowed(i)
+                && !face.keywords.contains(crate::card::Keyword::Aftermath)
+                && !options.contains(&choice)
+                && self.as_face(id, *f, || {
+                    self.granted_alt_castable(p, face, id, sorcery_timing, sources, changers)
+                })
+            {
+                options.push(choice);
+            }
         }
     }
 
@@ -1473,7 +1522,11 @@ impl GameState {
     /// (`SpellGrant::emerge`).
     pub(in crate::engine) fn granted_emerge(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
-        let def = self.pool.get(o.def);
+        // The face being judged, for a card not yet cast (`as_face`).
+        let def = self.pool.get(match self.casting_face.get() {
+            Some((card, face)) if card == spell => face,
+            _ => o.def,
+        });
         self.granted_alt(o.controller, def, spell, &self.cost_changers(), true)
             .is_some_and(|(_, a, _, _)| {
                 matches!(self.pool.ability(a), AbilityDef::CostChange(cc)

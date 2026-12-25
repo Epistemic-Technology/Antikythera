@@ -290,10 +290,7 @@ impl GameState {
                     // where it is (CR 303.4g), so isn't offered.
                     && host.is_none_or(|h| match self.pool.get(o.def).enchant() {
                         Some(s) if c.has_subtype(crate::card::Subtype::AURA) => h
-                            .is_some_and(|h| {
-                                self.is_legal_attachment(s, h)
-                                    && self.other_aura_ok(s, **id, h)
-                            }),
+                            .is_some_and(|h| self.could_enchant(**id, s, h, p)),
                         _ => true,
                     })
             })
@@ -955,23 +952,26 @@ impl GameState {
                 _ => None,
             })
             .collect();
-        let [a, b, ..] = ps[..] else {
-            return;
-        };
-        if a == b {
-            return;
+        let tops: SmallVec<[Option<ObjId>; 2]> = ps
+            .iter()
+            .map(|p| self.player(*p).library.last().copied())
+            .collect();
+        let mvs: SmallVec<[_; 2]> = tops
+            .iter()
+            .map(|c| c.map_or(0, |id| self.mana_value(&self.objects[id])))
+            .collect();
+        for c in tops.iter().flatten() {
+            self.reveal_in_library(*c);
         }
-        let top = |s: &Self, p: PlayerId| s.player(p).library.last().copied();
-        let (ta, tb) = (top(self, a), top(self, b));
-        let mv = |s: &Self, c: Option<ObjId>| c.map_or(0, |id| s.mana_value(&s.objects[id]));
-        let (ma, mb) = (mv(self, ta), mv(self, tb));
-        for c in [ta, tb].into_iter().flatten() {
-            self.reveal_in_library(c);
+        // Each loses life equal to the other's card (CR 119.3). A target
+        // that has become illegal reveals nothing, and the other player
+        // loses none (CR 608.2b).
+        for (i, p) in ps.iter().enumerate().take(2) {
+            if let Some(n) = mvs.get(1 - i) {
+                self.lose_life(*p, *n);
+            }
         }
-        // Each loses life equal to the other's card (CR 119.3).
-        self.lose_life(a, mb);
-        self.lose_life(b, ma);
-        for c in [ta, tb].into_iter().flatten() {
+        for c in tops.into_iter().flatten() {
             if self.objects.get(c).is_some_and(|o| o.zone == Zone::Library) {
                 self.move_object(c, Zone::Hand, false);
             }

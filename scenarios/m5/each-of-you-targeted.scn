@@ -1,0 +1,63 @@
+# "Whenever you or a permanent you control becomes the target of a spell or
+# ability an opponent controls": once for the player and for each permanent
+# targeted (the rulings on Unsettled Mariner and Leovold). "You and/or at
+# least one permanent you control": once per spell or ability (CR 603.2c).
+
+scenario "Unsettled Mariner: you and a permanent of yours both targeted, two triggers, {2} in all" {
+  battlefield A: "Unsettled Mariner", "Grizzly Bears"
+  battlefield B: "Island", "Mountain", 2 "Forest"
+  hand B: "Electrolyze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting player A, "Grizzly Bears" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Electrolyze"
+  assert tapped_count "Forest" 2
+  assert hand B count 0
+}
+
+scenario "Unsettled Mariner: both paid, the spell resolves" {
+  battlefield A: "Unsettled Mariner", "Grizzly Bears"
+  battlefield B: "Island", "Mountain", 3 "Forest"
+  hand B: "Electrolyze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting player A, "Grizzly Bears" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert damage "Grizzly Bears" 1
+  assert tapped_count "Forest" 3
+  assert hand B count 1
+}
+
+scenario "Unsettled Mariner: two permanents of yours targeted, two triggers" {
+  battlefield A: "Unsettled Mariner", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Island", "Mountain", 2 "Forest"
+  hand B: "Electrolyze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting "Hill Giant", "Grizzly Bears" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Leovold: two permanents of yours targeted, two cards" {
+  battlefield A: "Leovold, Emissary of Trest", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Island", "Mountain", "Forest"
+  hand B: "Electrolyze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting "Hill Giant", "Grizzly Bears" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Leyline of Combustion: you and a permanent of yours targeted by one spell, one trigger" {
+  battlefield A: "Leyline of Combustion", "Grizzly Bears"
+  battlefield B: "Island", "Mountain", "Forest"
+  hand B: "Electrolyze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting player A, "Grizzly Bears" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert life B 18
+}

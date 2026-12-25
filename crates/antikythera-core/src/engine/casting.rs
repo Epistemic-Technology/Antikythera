@@ -93,6 +93,19 @@ impl GameState {
                     &mut options,
                 );
             }
+            // CR 118.9: those faces for an alternative cost a permanent
+            // gives (As Foretold).
+            if self.pool.alt_grants && !changers.is_empty() && !def.faces.is_empty() {
+                self.granted_alt_faces(
+                    p,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
+            }
             if def.is_land() {
                 if sorcery_timing && self.may_play_another_land(p) {
                     options.push(Choice::PlayLand(*id));
@@ -395,6 +408,25 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
+                // CR 118.9: another face for an alternative cost a
+                // permanent gives it, as for the whole card below.
+                if self.pool.alt_grants
+                    && !changers.is_empty()
+                    && !def.faces.is_empty()
+                    && o.zone == Zone::Exile
+                    && !(pe.free || pe.rider.life || pe.rider.waterbend)
+                {
+                    // CR 702.102a: fused halves only from a hand.
+                    self.granted_alt_faces(
+                        p,
+                        pe.card,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        |i| pe.allows_face(Some(i)) && !(def.layout == Layout::Split && i >= 2),
+                        &mut options,
+                    );
+                }
                 // "you may cast that card": a land face can't be played.
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
@@ -2979,6 +3011,11 @@ impl GameState {
     ) -> Vec<ObjId> {
         use crate::card::ChooseAct;
         let p = ctx.controller;
+        // "Any opponent may sacrifice a creature" (Desecration Demon): not
+        // Sigarda's controller (its ruling).
+        if act == ChooseAct::Sacrifice && self.sacrifice_barred(p) {
+            return Vec::new();
+        }
         // "Then return a creature card with lesser mana value than the
         // creature that died from your graveyard to your hand." (Death's
         // Oasis): compared with the triggering object as it last existed
@@ -13023,7 +13060,7 @@ impl GameState {
                             .get(self.objects[*a].def)
                             .enchant()
                             .unwrap_or(TargetSpec::Creature);
-                        self.is_legal_attachment(spec, *p)
+                        self.could_enchant(*a, spec, *p, self.objects[*a].controller)
                     })
             })
             .collect();
@@ -13051,7 +13088,7 @@ impl GameState {
         let legal = if c.has_subtype(crate::card::Subtype::AURA) {
             let def = self.objects[obj].def;
             let spec = self.pool.get(def).enchant().unwrap_or(TargetSpec::Creature);
-            self.is_legal_attachment(spec, host)
+            self.could_enchant(obj, spec, host, self.objects[obj].controller)
         } else if c.has_subtype(crate::card::Subtype::EQUIPMENT) {
             // CR 702.151b: an Equipment with reconfigure attaches, and
             // stops being a creature while attached.
@@ -13060,6 +13097,7 @@ impl GameState {
                     || self.equips_planeswalker(obj, host))
                 && self.can_be_equipped(host)
                 && self.attach_only_ok(obj, host)
+                && !self.protected_attachment(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
             // CR 301.6: a Fortification attaches only to a land.
             !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())
@@ -15435,10 +15473,7 @@ impl GameState {
             .battlefield
             .iter()
             .copied()
-            .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
-            // "Enchant creature with another Aura attached to it"
-            // (Daybreak Coronet) is a restriction too (CR 303.4f).
-            .filter(|h| self.other_aura_ok(spec, card, *h))
+            .filter(|h| self.could_enchant(card, spec, *h, chooser))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))

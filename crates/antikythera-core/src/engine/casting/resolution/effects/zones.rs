@@ -1026,21 +1026,6 @@ impl GameState {
             if !matches!(o.zone, Zone::Exile | Zone::Graveyard) {
                 continue;
             }
-            // CR 303.4g: an Aura that can't legally enchant the
-            // host stays where it is.
-            if let Some(h) = host {
-                let spec = self
-                    .pool
-                    .get(o.def)
-                    .enchant()
-                    .unwrap_or(TargetSpec::Creature);
-                if !self.is_legal_attachment(spec, h) {
-                    continue;
-                }
-            }
-            if hostless && self.pool.get(o.def).enchant().is_some() {
-                continue;
-            }
             let controller = if *under_you {
                 ctx.controller
             } else if *under_opponent {
@@ -1048,6 +1033,19 @@ impl GameState {
             } else {
                 o.owner
             };
+            // CR 303.4g: an Aura that can't legally enchant the
+            // host stays where it is.
+            if let Some(h) = host
+                && !match self.pool.get(o.def).enchant() {
+                    Some(spec) => self.could_enchant(id, spec, h, controller),
+                    None => self.is_legal_attachment(TargetSpec::Creature, h),
+                }
+            {
+                continue;
+            }
+            if hostless && self.pool.get(o.def).enchant().is_some() {
+                continue;
+            }
             // CR 712.14a: "return it to the battlefield
             // transformed": a transforming double-faced card enters
             // back face up; any other card stays where it is.

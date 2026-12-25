@@ -342,6 +342,13 @@ pub enum Choice {
     /// for each target of its variable group, in the order chosen; each at
     /// least 1.
     Divide(Vec<u32>),
+    /// Cast one of a card's other faces (`CastFace`) for an alternative
+    /// cost a permanent gives it (CR 118.9; As Foretold), as `CastAlt` does
+    /// the card itself.
+    CastFaceAlt {
+        card: ObjId,
+        face: u8,
+    },
 }
 
 impl Choice {
@@ -368,6 +375,7 @@ impl Choice {
             | Choice::CastDisturb(id)
             | Choice::CastFaceDown(id)
             | Choice::CastFace { card: id, .. }
+            | Choice::CastFaceAlt { card: id, .. }
             | Choice::CastHarmonize { card: id, .. } => Some(id),
             _ => None,
         }
@@ -559,6 +567,13 @@ impl Choice {
                     Some(f) => format!("cast {}", f.name),
                     None => "cast ?".to_string(),
                 }
+            }
+            Choice::CastFaceAlt { card, face } => {
+                let face = Choice::CastFace {
+                    card: *card,
+                    face: *face,
+                };
+                format!("{} for an alternative cost", face.describe(state))
             }
             Choice::AttackTarget(t) => format!("attack {}", target(t)),
             Choice::Sacrifice(id) => format!("sacrifice {}", name(id)),
