@@ -10568,6 +10568,8 @@ impl GameState {
     /// or player its target spec describes (no targeting, so hexproof and
     /// protection don't matter, CR 702.96b), as though that were the
     /// target: players in turn order, then permanents in timestamp order.
+    /// A "for each ... this way" sentence is about all of them, so it
+    /// happens once, after the last (CR 608.2c; Winds of Abandon).
     #[cold]
     #[inline(never)]
     fn apply_overloaded(&mut self, ctx: &mut EffectCtx, spec: TargetSpec, effects: &[Effect]) {
@@ -10597,6 +10599,16 @@ impl GameState {
                     self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false)
                 }),
         );
+        let once = effects
+            .iter()
+            .position(|e| {
+                matches!(
+                    e,
+                    Effect::ForEachMovedController { .. } | Effect::SearchForEachMoved { .. }
+                )
+            })
+            .unwrap_or(effects.len());
+        let (effects, after) = effects.split_at(once);
         for t in each {
             ctx.targets = vec![t];
             ctx.legal = vec![true];
@@ -10608,6 +10620,11 @@ impl GameState {
                 log.countered_objs.clear();
             }
             self.apply_effects(ctx, effects, &[]);
+        }
+        if !after.is_empty() {
+            ctx.targets = Vec::new();
+            ctx.legal = Vec::new();
+            self.apply_effects(ctx, after, &[]);
         }
     }
 
@@ -14919,6 +14936,7 @@ impl GameState {
             Effect::ThosePlayersPutExiled { verb, filter } => {
                 self.those_players_put_exiled_effect(ctx, *verb, filter);
             }
+            Effect::SearchForEachMoved { .. } => self.search_for_each_moved_effect(ctx, effect),
             Effect::ForEachTargetController(effects) => {
                 self.for_each_target_controller_effect(ctx, effects);
             }

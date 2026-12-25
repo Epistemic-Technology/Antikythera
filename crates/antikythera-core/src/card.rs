@@ -8390,6 +8390,23 @@ pub enum Effect {
         verb: ThisWay,
         filter: ObjFilter,
     },
+    /// "For each creature exiled this way, its controller searches their
+    /// library for a basic land card. Those players put those cards onto
+    /// the battlefield tapped, then shuffle." (Winds of Abandon): each
+    /// player who controlled objects the resolution moved `verb` this way
+    /// that matched `filter` as they last existed searches once, for up to
+    /// that many cards matching `find` (CR 701.23h); the found cards enter
+    /// at once, then each of those players shuffles once. With `may`
+    /// ("its controller may search ... Then each player who searched
+    /// their library this way shuffles.", From the Ashes) each decides
+    /// whether to search, and only those who do shuffle.
+    SearchForEachMoved {
+        verb: ThisWay,
+        filter: ObjFilter,
+        find: ObjFilter,
+        may: bool,
+        tapped: bool,
+    },
     /// "For each of those permanents, its controller creates a 3/3 white
     /// Angel creature token with flying." (Soul of Emancipation): for each
     /// object target still legal as the resolution began (CR 608.2b), its

@@ -243,13 +243,6 @@ pub const ROWS: &[Row] = &[
         &[("Remove 50 charge", "Remove fifty charge")],
     ),
     row(
-        "From the Ashes",
-        &[(
-            "Then shuffle.",
-            "Then each player who searched their library this way shuffles.",
-        )],
-    ),
-    row(
         "Gandalf, Party Guest",
         &[(
             "an instant or sorcery spell from your hand with mana value less than or equal to twice the number of legendary Wizards you control without paying its mana cost.",
@@ -608,13 +601,6 @@ pub const ROWS: &[Row] = &[
         &[(
             "+2/+2 and has flying.\nEnchanted creature can't",
             "+2/+2, has flying, and can't",
-        )],
-    ),
-    row(
-        "Winds of Abandon",
-        &[(
-            "a basic land card, put it onto the battlefield tapped, then shuffle.",
-            "a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.",
         )],
     ),
     row(

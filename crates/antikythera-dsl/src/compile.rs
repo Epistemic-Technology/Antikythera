@@ -9743,6 +9743,19 @@ impl Compiler<'_> {
                 };
                 out.push(CoreEffect::ThosePlayersPutExiled { verb, filter });
             }
+            Effect::SearchForEachMoved {
+                verb,
+                filter,
+                find,
+                may,
+                tapped,
+            } => out.push(CoreEffect::SearchForEachMoved {
+                verb: *verb,
+                filter: self.filter(filter),
+                find: self.filter(find),
+                may: *may,
+                tapped: *tapped,
+            }),
             Effect::ForEachTargetController(inner) => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::ForEachTargetController(effects));

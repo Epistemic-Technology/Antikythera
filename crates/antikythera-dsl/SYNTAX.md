@@ -2569,8 +2569,20 @@ theirs destroyed (one that wasn't, being indestructible, gives nothing; one
 a replacement exiled instead still counts); the cards exiled from libraries
 then enter at once under their owners' control, and each player who
 controlled a destroyed permanent shuffles, even with nothing found.
-`those players put ...` needs the `for each ... this way its controller:`
-sentence before it, and reads its verb and filter.
+`those players put exiled cards ...` needs the `for each ... this way its
+controller:` sentence before it, and reads its verb and filter.
+`for each creature exiled this way its controller: search basic land card;
+those players put those cards onto battlefield tapped then shuffle` prints
+"For each creature exiled this way, its controller searches their library
+for a basic land card. Those players put those cards onto the battlefield
+tapped, then shuffle." (Winds of Abandon): each player searches once, for as
+many cards as they controlled objects moved so (CR 701.23h), the cards enter
+at once, and each player shuffles once. With `may search`, "its controller
+may search their library for a basic land card and put it onto the
+battlefield. Then each player who searched their library this way shuffles."
+(From the Ashes): a player who doesn't search doesn't shuffle. An overloaded
+spell does a `for each ... this way its controller:` sentence, and those
+after it, once, after the sentences before it were done for every object.
 `2 target player cross reveal top card` (Parker Luck) prints "Two target
 players each reveal the top card of their library. They each lose life
 equal to the mana value of the card revealed by the other player. Then

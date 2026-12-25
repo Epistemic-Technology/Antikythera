@@ -612,6 +612,113 @@ impl GameState {
         }
     }
 
+    /// `Effect::SearchForEachMoved`.
+    pub(in crate::engine::casting) fn search_for_each_moved_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        effect: &Effect,
+    ) {
+        let Effect::SearchForEachMoved {
+            verb,
+            filter,
+            find,
+            may,
+            tapped,
+        } = effect
+        else {
+            unreachable!("not `Effect::SearchForEachMoved`")
+        };
+        // Who controlled how many, as each last existed (CR 608.2h).
+        let controllers: Vec<PlayerId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+            log.moved
+                .iter()
+                .filter(|m| m.is(*verb) && self.moved_matches(ctx, m, filter))
+                .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
+                .collect()
+        });
+        let banned_for_all = (self.player_static_sources > 0 || !self.rules.is_empty())
+            && self.rule_in_force(crate::card::RuleKind::NoSearch);
+        let mut shufflers: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut found: Vec<(ObjId, PlayerId)> = Vec::new();
+        // CR 701.23i: they choose in turn order.
+        for p in self.players_in_turn_order().collect::<Vec<_>>() {
+            let n = controllers.iter().filter(|c| **c == p).count();
+            if n == 0 {
+                continue;
+            }
+            // A player who can't search still shuffles, unless searching
+            // was up to them (`search_effect`).
+            if banned_for_all
+                || self.search_banned(p)
+                || (p == ctx.controller && self.self_search_banned(p))
+            {
+                if !*may {
+                    shufflers.push(p);
+                }
+                continue;
+            }
+            if *may {
+                let def = self.source_def(ctx);
+                if self.choose_mid(
+                    p,
+                    DecisionKind::YouMay { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) != 0
+                {
+                    continue;
+                }
+            }
+            shufflers.push(p);
+            // CR 701.23h: one search for all of them.
+            self.note_search(p, p);
+            let mut cards: Vec<ObjId> = self
+                .searchable(p, p)
+                .into_iter()
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.zone_characteristics(*id, o);
+                    find.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(find, *id)
+                })
+                .collect();
+            for _ in 0..n {
+                // One option for each card alike.
+                let mut seen = Vec::new();
+                let mut options = Vec::new();
+                for id in &cards {
+                    let def = self.objects[*id].def;
+                    if !seen.contains(&def) {
+                        seen.push(def);
+                        options.push(Choice::Target(Target::Object(*id)));
+                    }
+                }
+                if options.is_empty() {
+                    break;
+                }
+                // A stated quality may be missed (CR 701.23b).
+                options.push(Choice::Decline);
+                let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                let Choice::Target(Target::Object(id)) = options[k] else {
+                    break;
+                };
+                cards.retain(|c| *c != id);
+                found.push((id, p));
+            }
+        }
+        for (id, p) in found {
+            self.put_onto_battlefield_with(
+                id,
+                p,
+                crate::engine::replace::Enter {
+                    tapped: *tapped,
+                    ..Default::default()
+                },
+            );
+        }
+        for p in shufflers {
+            self.shuffle_library(p);
+        }
+    }
+
     /// `Effect::SearchRandomOfDifferent`.
     pub(in crate::engine::casting) fn search_random_of_different_effect(
         &mut self,

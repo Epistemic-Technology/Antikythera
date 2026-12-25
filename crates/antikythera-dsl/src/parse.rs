@@ -17528,6 +17528,38 @@ impl P {
             };
             self.expect_words(&["this", "way", "its", "controller"])?;
             self.expect(&Tok::Colon)?;
+            // "..., its controller searches their library for a basic land
+            // card. Those players put those cards onto the battlefield
+            // tapped, then shuffle." (Winds of Abandon).
+            let save = self.pos;
+            let may = self.eat_word("may");
+            if self.eat_word("search")
+                && let Ok(find) = self.filter()
+                && self.eat_word("card")
+                && self.peek() == Some(&Tok::Semi)
+            {
+                self.pos += 1;
+                if self.eat_words(&[
+                    "those",
+                    "players",
+                    "put",
+                    "those",
+                    "cards",
+                    "onto",
+                    "battlefield",
+                ]) {
+                    let tapped = self.eat_word("tapped");
+                    self.expect_words(&["then", "shuffle"])?;
+                    return Ok(Effect::SearchForEachMoved {
+                        verb,
+                        filter,
+                        find,
+                        may,
+                        tapped,
+                    });
+                }
+            }
+            self.pos = save;
             let inner = vec![self.sentence()?];
             return Ok(Effect::ForEachMovedController {
                 verb,

@@ -6736,6 +6736,20 @@ impl Fmt {
                 crate::ast::this_way_word(*verb),
                 self.line(inner, t)
             ),
+            Effect::SearchForEachMoved {
+                verb,
+                filter: f,
+                find,
+                may,
+                tapped,
+            } => format!(
+                "for each {} {} this way its controller: {}search {} card; those players put those cards onto battlefield {}then shuffle",
+                filter(f),
+                crate::ast::this_way_word(*verb),
+                if *may { "may " } else { "" },
+                filter(find),
+                if *tapped { "tapped " } else { "" }
+            ),
             Effect::ThosePlayersPutExiled => {
                 "those players put exiled cards onto battlefield then shuffle".to_string()
             }
