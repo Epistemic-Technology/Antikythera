@@ -7335,7 +7335,7 @@ pub enum Effect {
     /// may fail to find a stated quality (CR 701.23b), not simply "a card"
     /// (CR 701.23d). `who` searches their own library
     /// ("Its controller may search their library ...": with `may`, they
-    /// may decline before finding anything, and then don't shuffle);
+    /// choose first whether to; if not, nothing is shuffled);
     /// `reveal`: what is found is revealed ("reveal it"), so a card put
     /// into a hand is known to every player until it moves.
     Search {

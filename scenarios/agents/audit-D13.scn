@@ -2189,7 +2189,7 @@ scenario "Assassin's Trophy: not searching is not shuffling, and Ob Nixilis sees
   hand A: "Assassin's Trophy"
   start turn 1 A precombat_main
   turn 1 A: cast "Assassin's Trophy" targeting "Urza's Tower"
-  turn 1 B: choose done
+  turn 1 B: decline "Assassin's Trophy"
   run_to turn 1 postcombat_main
   assert life B 20
   assert battlefield B contains "Grizzly Bears"

@@ -209,13 +209,27 @@ impl GameState {
                 }
                 continue;
             }
+            // "That player may search their library": they choose whether
+            // to before looking (CR 608.2d). Having chosen to, they may
+            // still fail to find a stated quality (CR 701.23b), and then
+            // they have searched and do shuffle.
+            if *may {
+                let def = self.source_def(ctx);
+                if self.choose_mid(
+                    p,
+                    DecisionKind::YouMay { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) != 0
+                {
+                    continue;
+                }
+            }
             self.search_library(
                 ctx,
                 p,
                 filter,
                 *count,
                 *to,
-                *may,
                 *reveal,
                 (*graveyard, name.as_deref(), more.as_deref()),
             );
@@ -1748,10 +1762,9 @@ impl GameState {
     }
 
     /// Search `p`'s library (CR 701.19) for `count` cards matching
-    /// `filter` and put them where `to` says, then shuffle. With `may`,
-    /// declining before anything is found is not searching at all, and
-    /// the library isn't shuffled. With `reveal`, a card put into a hand
-    /// is known to every player (CR 701.20) until it moves.
+    /// `filter` and put them where `to` says, then shuffle. With `reveal`,
+    /// a card put into a hand is known to every player (CR 701.20) until
+    /// it moves.
     #[allow(clippy::too_many_arguments)] // the search's parts
     fn search_library(
         &mut self,
@@ -1760,7 +1773,6 @@ impl GameState {
         filter: &crate::card::ObjFilter,
         count: crate::card::Num,
         to: SearchTo,
-        may: bool,
         reveal: bool,
         parts: (bool, Option<&str>, Option<&crate::card::SearchMore>),
     ) {
@@ -1787,7 +1799,7 @@ impl GameState {
                 .collect(),
         };
         for lp in libraries {
-            self.search_library_of(ctx, p, lp, filter, count, to, may, reveal, parts);
+            self.search_library_of(ctx, p, lp, filter, count, to, reveal, parts);
         }
     }
 
@@ -1801,7 +1813,6 @@ impl GameState {
         filter: &crate::card::ObjFilter,
         count: crate::card::Num,
         to: SearchTo,
-        may: bool,
         reveal: bool,
         (graveyard, name, more): (bool, Option<&str>, Option<&crate::card::SearchMore>),
     ) {
@@ -1937,9 +1948,7 @@ impl GameState {
                 if options.is_empty() {
                     break;
                 }
-                // "You may search" can still be declined before anything is
-                // found.
-                if quality || name.is_some() || *filter != bare || (may && found.is_empty()) {
+                if quality || name.is_some() || *filter != bare {
                     options.push(Choice::Decline);
                 }
                 let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
@@ -1955,10 +1964,6 @@ impl GameState {
             if declined && slots.len() == 1 {
                 break;
             }
-        }
-        // "may search": declining at once is choosing not to search.
-        if may && declined && found.is_empty() {
-            return;
         }
         // "If you search your library this way, shuffle." (and/or
         // graveyard): searched if a card was found there, or if none was
