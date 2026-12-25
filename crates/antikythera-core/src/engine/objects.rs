@@ -2703,6 +2703,15 @@ impl GameState {
             return;
         };
         let (owner, def) = (o.owner, o.def);
+        // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
+        // stack; it is no card for the library.
+        if o.zone == Zone::Stack && o.cast.copy() {
+            self.remove_from_game(id);
+            if place == LibraryPlace::Shuffle {
+                self.shuffle_library(owner);
+            }
+            return;
+        }
         let choose = |s: &mut Self| {
             s.choose_mid(
                 owner,
