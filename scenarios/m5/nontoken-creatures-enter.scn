@@ -1,0 +1,62 @@
+# "Nontoken creatures you control enter with ..." (CR 614.1c) leaves tokens
+# alone.
+
+scenario "Uncivil Unrest: haste, and no riot for a token" {
+  battlefield A: "Uncivil Unrest", 2 "Forest", 2 "Plains"
+  hand A: "Bear Cub", "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bear Cub"
+  turn 1 A: decline "Bear Cub"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: attack "Bear Cub"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Bear Cub" +1/+1 0
+  assert has "Bear Cub" haste
+  assert pt all "Soldier" 1 1
+  assert has not any "Soldier" haste
+}
+
+scenario "Rhythm of the Wild: a token has no riot" {
+  battlefield A: "Rhythm of the Wild", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert pt all "Soldier" 1 1
+}
+
+scenario "Infinite Reflection: a token isn't a copy" {
+  battlefield A: "Hill Giant", "Infinite Reflection" on "Hill Giant", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+}
+
+scenario "Tromell, Seymour's Butler: a counter for a nontoken creature only" {
+  battlefield A: "Tromell, Seymour's Butler", 2 "Forest", 2 "Plains"
+  hand A: "Bear Cub", "Raise the Alarm"
+  turn 1 A: cast "Bear Cub"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert counters "Bear Cub" +1/+1 1
+  assert pt all "Soldier" 1 1
+}
+
+scenario "Gorma, the Gullet: a counter for each death on a nontoken creature only" {
+  battlefield A: "Gorma, the Gullet", "Memnite", "Mountain", 2 "Forest", 2 "Plains"
+  hand A: "Shock", "Bear Cub", "Raise the Alarm"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Bear Cub"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert counters "Bear Cub" +1/+1 1
+  assert pt all "Soldier" 1 1
+}

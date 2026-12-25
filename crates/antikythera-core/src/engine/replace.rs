@@ -1845,6 +1845,11 @@ impl GameState {
                             let mut one = g.clone();
                             one.or = None;
                             if one.matches(*obj, *ctl, &c, Some(source), Some(controller))
+                                // "nontoken" (a status, not a
+                                // characteristic).
+                                && one.status.token.is_none_or(|t| {
+                                    (o.kind == crate::state::ObjKind::Token) == t
+                                })
                                 && one
                                     .mana_value
                                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
