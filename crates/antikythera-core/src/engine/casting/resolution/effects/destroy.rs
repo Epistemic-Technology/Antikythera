@@ -163,6 +163,10 @@ impl GameState {
         // "If the player can't, they lose 5 life." (Cruel Reality):
         // `ForEachCouldnt` counts the players who fell short.
         ctx.couldnt = 0;
+        // CR 101.4, 608.2d: each player chooses in turn, knowing the
+        // choices before theirs; then every permanent chosen leaves at once
+        // (each sees the others go, CR 603.10a).
+        let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
         for t in players {
             let Target::Player(p) = t else {
                 continue;
@@ -170,15 +174,21 @@ impl GameState {
             self.set_acting(Some(p));
             let n = self.eval_num(count, ctx);
             self.set_acting(None);
+            // A player who can't be made to sacrifice sacrifices nothing,
+            // and is one who can't (CR 101.2, 609.3).
+            let barred = !bounce && !exile && self.sacrifice_barred(p);
             // "Each opponent who can't discards a card."
             let mut done = 0;
             for _ in 0..n {
                 let options: Vec<Choice> = self
                     .permanents_of(p)
+                    .filter(|_| !barred)
                     .filter(|id| {
-                        self.characteristics(*id).is_some_and(|c| {
-                            filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                        }) && self.status_ok(filter, *id)
+                        !picks.contains(id)
+                            && self.characteristics(*id).is_some_and(|c| {
+                                filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                            })
+                            && self.status_ok(filter, *id)
                             // "a creature of their choice other
                             // than enchanted creature".
                             && !(filter.not_attached
@@ -196,13 +206,7 @@ impl GameState {
                 }
                 let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
                 if let Choice::Sacrifice(id) = options[k] {
-                    if bounce {
-                        self.move_object(id, Zone::Hand, false);
-                    } else if exile {
-                        self.move_object(id, Zone::Exile, false);
-                    } else {
-                        self.sacrifice(id);
-                    }
+                    picks.push(id);
                     done += 1;
                 }
             }
@@ -211,6 +215,20 @@ impl GameState {
             }
             self.note_asked(p, done < n);
         }
+        let together = self.begin_together(picks.len());
+        for id in picks {
+            if on_battlefield(self, Target::Object(id)).is_none() {
+                continue;
+            }
+            if bounce {
+                self.move_object(id, Zone::Hand, false);
+            } else if exile {
+                self.move_object(id, Zone::Exile, false);
+            } else {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
     }
 
     /// `Effect::Sacrifice`.
@@ -260,11 +278,19 @@ impl GameState {
             .filter(|id| players.contains(&self.objects[*id].controller))
             .collect();
         let together = self.begin_together(ts.len());
-        for id in ts {
-            self.sacrifice(id);
-            ctx.did = true;
+        for id in &ts {
+            self.sacrifice(*id);
         }
         self.end_together(together);
+        // Not if none could be sacrificed (Sigarda, Host of Herons).
+        if ts
+            .iter()
+            .any(|id| on_battlefield(self, Target::Object(*id)).is_none())
+        {
+            ctx.did = true;
+        } else if !ts.is_empty() {
+            ctx.nothing_done();
+        }
     }
 }
 

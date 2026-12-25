@@ -1,0 +1,33 @@
+# CR 106.1b, 111.10a: "one mana of any color" always has a color, also when it
+# pays a generic cost, so colored mana was spent.
+
+scenario "Void Mirror: a Treasure's mana is colored" {
+  battlefield A: "Void Mirror"
+  battlefield B: "Treasure", "Wastes"
+  hand B: "Mind Stone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 end
+  assert battlefield B contains "Mind Stone"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "Void Mirror: Birds of Paradise's mana is colored" {
+  battlefield A: "Void Mirror"
+  battlefield B: "Birds of Paradise", "Wastes"
+  hand B: "Mind Stone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 end
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "Void Mirror: colorless mana alone is still countered" {
+  battlefield A: "Void Mirror"
+  battlefield B: 2 "Wastes"
+  hand B: "Mind Stone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 end
+  assert graveyard B contains "Mind Stone"
+}

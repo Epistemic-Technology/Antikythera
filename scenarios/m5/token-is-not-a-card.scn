@@ -1,0 +1,33 @@
+# CR 111.6: a token isn't a card, so "whenever one or more permanent cards are
+# put into your graveyard" doesn't see one.
+
+scenario "Moonshadow: a token and an instant card take none off" {
+  battlefield A: "Moonshadow" with 6 -1/-1, "Food", 2 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Food"
+  turn 1 A: wait
+  turn 1 A: check life A 23
+  run_to turn 1 postcombat_main
+  assert counters "Moonshadow" -1/-1 6
+}
+
+scenario "Moonshadow: a permanent card does take one off" {
+  battlefield A: "Moonshadow" with 6 -1/-1, "Memnite", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert counters "Moonshadow" -1/-1 5
+}
+
+scenario "Soulcipher Board: a creature token takes no omen counter off" {
+  battlefield A: "Soulcipher Board" with 3 omen, "Soldier", "Memnite", "Claws of Gix", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Claws of Gix" sacrificing "Soldier"
+  turn 1 A: wait
+  turn 1 A: check counters "Soulcipher Board" omen 3
+  turn 1 A: activate "Claws of Gix" sacrificing "Memnite"
+  run_to turn 1 postcombat_main
+  assert counters "Soulcipher Board" omen 2
+}

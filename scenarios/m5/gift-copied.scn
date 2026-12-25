@@ -1,0 +1,32 @@
+# CR 702.174a, 707.10: the opponent promised a gift is chosen as the spell is
+# cast. "If you copy a spell for which the gift was promised, the gift was also
+# promised to the same opponent for the copy." (ruling): the copy B makes gives
+# the Fish to B too.
+
+scenario "Into the Flood Maw: a copy keeps the promise to the same player" {
+  battlefield A: "Island", "Memnite"
+  battlefield B: 2 "Island", "Mind Stone"
+  hand A: "Into the Flood Maw"
+  hand B: "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Flood Maw" gift targeting "Mind Stone"
+  turn 1 B: cast "Twincast" targeting "Into the Flood Maw"
+  turn 1 B: choose "Memnite"
+  run_to turn 1 begin_combat
+  assert hand A contains "Memnite"
+  assert hand B contains "Mind Stone"
+  assert battlefield B contains 2 "Fish"
+  assert battlefield A lacks "Fish"
+}
+
+# CR 702.174b: a permanent's gift goes to the player promised it, too.
+scenario "Scrapshooter: the promised opponent draws the card" {
+  battlefield A: 3 "Forest"
+  library B: 3 "Swamp"
+  hand A: "Scrapshooter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scrapshooter" gift
+  run_to turn 1 begin_combat
+  assert hand B count 1
+  assert hand A count 0
+}

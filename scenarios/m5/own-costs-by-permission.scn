@@ -89,3 +89,22 @@ scenario "Bolas's Citadel: Fireblast on top can't be cast by sacrificing two Mou
   assert life B 16
   assert battlefield A contains 2 "Mountain"
 }
+
+scenario "Future Sight: Mulldrifter evoked from the top" {
+  battlefield A: "Future Sight", 3 "Island"
+  library A: "Mulldrifter", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" any_cost
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+}
+
+# An artifact spell cast prototyped is still an artifact spell (CR 702.160).
+scenario "Mystic Forge: an artifact on top may be cast prototyped" {
+  battlefield A: "Mystic Forge", 3 "Swamp"
+  library A: "Phyrexian Fleshgorger", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Fleshgorger" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Fleshgorger" 3 3
+}
