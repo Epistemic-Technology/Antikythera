@@ -1,0 +1,590 @@
+// Cards whose back-references are printed with another noun (`wording
+// ...`), continued from back-reference-nouns.scn.
+
+scenario "nouns: Hurska pumps by the life gained" {
+  battlefield A: 2 "Forest", 1 "Plains", "Hurska Sweet-Tooth", "Hill Giant"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: accept "Hurska Sweet-Tooth"
+  turn 1 A: trigger "Hurska Sweet-Tooth" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 6 6
+}
+
+scenario "nouns: Ignoble Soldier deals nothing once blocked" {
+  battlefield A: "Ignoble Soldier"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Ignoble Soldier"
+  turn 1 B: block "Ignoble Soldier" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard A contains "Ignoble Soldier"
+}
+
+scenario "nouns: In the Eye of Chaos taxes the instant's caster" {
+  battlefield A: "In the Eye of Chaos"
+  battlefield B: 1 "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert graveyard B contains "Shock"
+}
+
+scenario "nouns: In the Eye of Chaos lets the caster pay" {
+  battlefield A: "In the Eye of Chaos"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 18
+}
+
+scenario "nouns: Ivora makes Blood entering and hitting" {
+  battlefield A: 2 "Mountain"
+  hand A: "Ivora, Insatiable Heir"
+  turn 1 A: cast "Ivora, Insatiable Heir"
+  turn 3 A: attack "Ivora, Insatiable Heir"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Blood"
+}
+
+scenario "nouns: Jhoira takes the opponent's card and they bottom the rest" {
+  battlefield A: "Jhoira, Weatherlight Corsair"
+  library B: "Island", "Hill Giant", "Rod of Ruin", "Forest"
+  turn 1 A: attack "Jhoira, Weatherlight Corsair"
+  turn 1 A: trigger "Jhoira, Weatherlight Corsair" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rod of Ruin"
+  assert life A 16
+  assert library B count 3
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+}
+
+scenario "nouns: Juvenile Mist Dragon's target stays tapped" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Juvenile Mist Dragon"
+  turn 1 A: cast "Juvenile Mist Dragon"
+  turn 1 A: trigger "Juvenile Mist Dragon" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "nouns: Kirri returns a card in the postcombat main phase" {
+  battlefield A: "Kirri, Talented Sprout"
+  graveyard A: "Forest"
+  turn 1 A: trigger "Kirri, Talented Sprout" targeting "Forest"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+}
+
+scenario "nouns: Laccolith Rig's creature deals its damage elsewhere" {
+  battlefield A: "Hill Giant", "Laccolith Rig" on "Hill Giant"
+  battlefield B: "Wall of Stone", "Trained Armodon"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  turn 1 A: trigger "Laccolith Rig" targeting "Trained Armodon"
+  turn 1 A: accept "Laccolith Rig"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Trained Armodon"
+  assert damage "Wall of Stone" 0
+}
+
+scenario "nouns: Level Up doubles, then draws at power ten" {
+  battlefield A: "Hill Giant" with 4 +1/+1, "Level Up" on "Hill Giant"
+  library A: "Forest", "Island"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 8
+  assert hand A count 1
+}
+
+scenario "nouns: Level Up draws nothing below power ten" {
+  battlefield A: "Hill Giant" with 3 +1/+1, "Level Up" on "Hill Giant"
+  library A: "Forest", "Island"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 6
+  assert hand A count 0
+}
+
+scenario "nouns: Uhura's opponent keeps what isn't cast" {
+  battlefield A: 3 "Island", 1 "Mountain", "Lieutenant Nyota Uhura"
+  library B: "Divination", "Hill Giant", "Forest"
+  turn 1 A: activate "Lieutenant Nyota Uhura" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert library B count 2
+  assert library B contains "Hill Giant"
+  assert exile B count 0
+}
+
+scenario "nouns: Lifeline returns the dead creature at the end step" {
+  battlefield A: "Lifeline", "Hill Giant", "Grizzly Bears", 1 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "nouns: Lifeline does nothing for the last creature" {
+  battlefield A: "Lifeline", "Hill Giant", 1 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "nouns: Lita's Zeppelin is a 5/5 flying Vehicle" {
+  battlefield A: 4 "Plains", "Lita, Mechanical Engineer"
+  turn 1 A: activate "Lita, Mechanical Engineer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Zeppelin"
+  assert pt "Zeppelin" 5 5
+  assert is not "Zeppelin" creature
+}
+
+scenario "nouns: Loki, Lord of Misrule leaves the chosen creature alone" {
+  battlefield A: 1 "Island", "Loki, Lord of Misrule", "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Loki, Lord of Misrule" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "nouns: Mirror of Life Trapping swaps its captives" {
+  battlefield A: "Mirror of Life Trapping", 6 "Mountain"
+  hand A: "Hill Giant", "Goblin Piker"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Hill Giant"
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert exile A contains "Goblin Piker"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "nouns: Mtenda Lion deals nothing if the defender pays" {
+  battlefield A: "Mtenda Lion"
+  battlefield B: 1 "Island"
+  turn 1 A: attack "Mtenda Lion"
+  turn 1 B: accept "Mtenda Lion"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "nouns: Mtenda Lion hits a defender who can't pay" {
+  battlefield A: "Mtenda Lion"
+  turn 1 A: attack "Mtenda Lion"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+// CR 707.10f: the copy of a permanent spell becomes a token.
+scenario "nouns: Nalfeshnee copies a creature spell cast from exile" {
+  battlefield A: "Nalfeshnee", 5 "Mountain"
+  exile A: "Misthollow Griffin"
+  battlefield A: 4 "Island"
+  turn 1 A: cast "Misthollow Griffin"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 2 "Misthollow Griffin"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Misthollow Griffin"
+}
+
+scenario "nouns: Necratog exiles the top creature card" {
+  battlefield A: "Necratog"
+  graveyard A: "Hill Giant", "Forest"
+  turn 1 A: activate "Necratog"
+  run_to turn 1 begin_combat
+  assert pt "Necratog" 3 4
+  assert exile A contains "Hill Giant"
+}
+
+scenario "nouns: Obscura Ascendancy counts up by mana value" {
+  battlefield A: 3 "Mountain", "Obscura Ascendancy"
+  hand A: "Lava Spike", "Volcanic Hammer"
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Obscura Ascendancy" soul 2
+  assert battlefield A contains 2 "Spirit"
+}
+
+// CR 603.4: the condition is checked again as the ability resolves; the
+// second one-drop's trigger resolves first and spoils the first's.
+scenario "nouns: Obscura Ascendancy checks the mana value again" {
+  battlefield A: 2 "Mountain", "Obscura Ascendancy"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Obscura Ascendancy" soul 1
+  assert life B 14
+}
+
+scenario "nouns: Petradon's lands return to their owners" {
+  battlefield A: 8 "Mountain", 3 "Swamp", 1 "Island"
+  battlefield B: "Forest"
+  hand A: "Petradon", "Murder"
+  turn 1 A: cast "Petradon"
+  turn 1 A: trigger "Petradon" targeting "Forest", "Island"
+  turn 3 A: check exile A contains "Island"
+  turn 3 A: check exile B contains "Forest"
+  turn 3 A: cast "Murder" targeting "Petradon"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Island"
+  assert battlefield B contains "Forest"
+}
+
+scenario "nouns: Pitchstone Wall gives back the discarded card" {
+  battlefield A: "Pitchstone Wall", 2 "Mountain"
+  hand A: "Tormenting Voice", "Hill Giant"
+  library A: 4 "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Hill Giant"
+  turn 1 A: accept "Pitchstone Wall"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Pitchstone Wall"
+}
+
+scenario "nouns: Price of Glory destroys a land tapped off turn" {
+  battlefield A: "Price of Glory", 1 "Mountain"
+  battlefield B: 1 "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert battlefield B lacks "Mountain"
+}
+
+scenario "nouns: Puca's Covenant looks at the dead creature's counters" {
+  battlefield A: "Puca's Covenant", "Hill Giant" with 2 +1/+1, 2 "Mountain"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: trigger "Puca's Covenant" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "nouns: Pyromancy burns for the discarded card's mana value" {
+  battlefield A: "Pyromancy", 3 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Pyromancy" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "nouns: Reign of the Pit adds the sacrificed creatures' power" {
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Reign of the Pit"
+  turn 1 A: cast "Reign of the Pit"
+  run_to turn 1 begin_combat
+  assert pt "Demon" 5 5
+}
+
+scenario "nouns: Royal Decree burns the tapped permanent's controller" {
+  battlefield A: "Royal Decree", 1 "Plains"
+  battlefield B: 1 "Mountain", 1 "Forest"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 begin_combat
+  assert life B 19
+  assert life A 18
+}
+
+scenario "nouns: Shattergang Brothers makes the opponent sacrifice alike" {
+  battlefield A: 3 "Swamp", "Shattergang Brothers", "Goblin Piker"
+  battlefield B: "Hill Giant", "Rod of Ruin"
+  turn 1 A: activate "Shattergang Brothers" ability 1 sacrificing "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Rod of Ruin"
+}
+
+scenario "nouns: Shield Dancer turns the attacker's damage on itself" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Shield Dancer", 3 "Plains"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Shield Dancer"
+  turn 1 declare_blockers B: activate "Shield Dancer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Shield Dancer"
+}
+
+scenario "nouns: Shrouded Serpent is unblockable unless the defender pays" {
+  battlefield A: "Shrouded Serpent"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Shrouded Serpent"
+  run_to turn 1 declare_blockers
+  assert has "Shrouded Serpent" unblockable
+}
+
+scenario "nouns: Sneak Attack's creature is sacrificed" {
+  battlefield A: "Sneak Attack", 1 "Mountain"
+  hand A: "Serra Angel"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "nouns: Solid Ground adds one counter" {
+  battlefield A: "Solid Ground", "Hill Giant", 1 "Forest"
+  hand A: "Battlegrowth"
+  turn 1 A: cast "Battlegrowth" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "nouns: Spectral Bears stays tapped against a player without black" {
+  battlefield A: "Spectral Bears"
+  turn 1 A: attack "Spectral Bears"
+  run_to turn 3 precombat_main
+  assert tapped "Spectral Bears"
+}
+
+scenario "nouns: Spectral Bears untaps against a black permanent" {
+  battlefield A: "Spectral Bears"
+  battlefield B: "Bog Imp" tapped
+  turn 1 A: attack "Spectral Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Spectral Bears"
+}
+
+scenario "nouns: Standstill draws for the caster's opponents" {
+  battlefield A: "Standstill"
+  battlefield B: 1 "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert graveyard A contains "Standstill"
+}
+
+scenario "nouns: Summoner's Sending gives the Spirit a counter for a big card" {
+  battlefield A: "Summoner's Sending"
+  graveyard B: "Hill Giant"
+  turn 1 end A: trigger "Summoner's Sending" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert exile B contains "Hill Giant"
+  assert counters "Spirit" +1/+1 1
+}
+
+scenario "nouns: Summoner's Sending gives none for a small card" {
+  battlefield A: "Summoner's Sending"
+  graveyard B: "Grizzly Bears"
+  turn 1 end A: trigger "Summoner's Sending" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert pt "Spirit" 1 1
+}
+
+scenario "nouns: Temporal Tribulation returns both cards" {
+  battlefield A: 3 "Island", "Hill Giant", "Rod of Ruin"
+  hand A: "Temporal Tribulation"
+  turn 1 A: cast "Temporal Tribulation" targeting "Hill Giant", "Rod of Ruin"
+  run_to turn 1 begin_combat
+  assert exile A count 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Rod of Ruin"
+}
+
+scenario "nouns: Transpose makes a Wizard from the hand and again on rebound" {
+  battlefield A: 3 "Swamp"
+  hand A: "Transpose"
+  library A: 6 "Plains"
+  turn 1 A: cast "Transpose"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Wizard"
+  assert life A 19
+  assert exile A contains "Transpose"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Wizard"
+  assert life A 18
+  assert life B 19
+}
+
+scenario "nouns: Typhoon counts each opponent's Islands" {
+  battlefield A: 3 "Forest", 2 "Island"
+  battlefield B: 3 "Island", 1 "Forest"
+  hand A: "Typhoon"
+  turn 1 A: cast "Typhoon"
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert life A 20
+}
+
+scenario "nouns: Defiant phases out with a creature" {
+  battlefield A: 2 "Island", "Hill Giant"
+  hand A: "U.S.S. Defiant, Mirror Migrant"
+  turn 1 A: cast "U.S.S. Defiant, Mirror Migrant"
+  turn 1 A: trigger "U.S.S. Defiant, Mirror Migrant" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "U.S.S. Defiant, Mirror Migrant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "U.S.S. Defiant, Mirror Migrant"
+}
+
+scenario "nouns: Vision triggers only off the caster's turn" {
+  battlefield A: 1 "Mountain", "Vision, Synthezoid Avenger"
+  battlefield B: 1 "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  turn 1 begin_combat A: trigger "Vision, Synthezoid Avenger" mode 1
+  run_to turn 1 postcombat_main
+  assert counters "Vision, Synthezoid Avenger" +1/+1 1
+}
+
+scenario "nouns: Visions has the player shuffle or not" {
+  battlefield A: 1 "Plains"
+  hand A: "Visions"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Visions" targeting player B
+  turn 1 A: decline "Visions"
+  run_to turn 2 precombat_main
+  assert hand B contains "Island"
+}
+
+scenario "nouns: Vrondiss's Dragon Spirit dies of dealing damage" {
+  battlefield A: 1 "Mountain", "Vrondiss, Rage of Ancients"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Vrondiss, Rage of Ancients"
+  turn 3 A: attack "Dragon Spirit"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Dragon Spirit"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert battlefield A lacks "Dragon Spirit"
+}
+
+scenario "nouns: Vulshok Factory's Golem counts the sacrificed Factory's counters" {
+  battlefield A: "Vulshok Factory" with 3 charge, 3 "Mountain"
+  turn 1 A: activate "Vulshok Factory" ability 2
+  run_to turn 1 begin_combat
+  assert pt "Golem" 3 3
+  assert has "Golem" haste
+}
+
+scenario "nouns: Worldgorger Dragon gives everything back" {
+  battlefield A: 6 "Mountain", 1 "Hill Giant", 3 "Swamp"
+  hand A: "Worldgorger Dragon"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 A: cast "Worldgorger Dragon"
+  turn 1 begin_combat B: cast "Murder" targeting "Worldgorger Dragon"
+  run_to turn 1 begin_combat
+  assert battlefield A count 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "nouns: Zhang Liao's opponent discards" {
+  battlefield A: "Zhang Liao, Hero of Hefei"
+  hand B: "Island"
+  turn 1 A: attack "Zhang Liao, Hero of Hefei"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
+
+scenario "nouns: Call the Coppercoats counts the targeted opponent's creatures" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Call the Coppercoats"
+  turn 1 A: cast "Call the Coppercoats" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Human Soldier"
+}
+
+scenario "nouns: Betor returns a card up to the life lost" {
+  battlefield A: 1 "Mountain", "Betor, Ancestor's Voice", "Hill Giant"
+  graveyard A: "Grizzly Bears", "Serra Angel"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player A
+  turn 1 end A: trigger "Betor, Ancestor's Voice" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "nouns: Tale of Katara and Toph counts a creature's first tap on your turn" {
+  battlefield A: "Tale of Katara and Toph", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "nouns: Lolth's emblem brings the loss up to eight" {
+  battlefield A: "Lolth, Spider Queen" with 8 loyalty, "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Lolth, Spider Queen" ability 3
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "nouns: Food Chain pays one more than the creature's mana value" {
+  battlefield A: "Food Chain", "Hill Giant"
+  hand A: "Serra Angel"
+  turn 1 A: activate "Food Chain"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "nouns: Alchemist's Talent burns for a spell paid with Treasure" {
+  battlefield A: 6 "Mountain"
+  hand A: "Alchemist's Talent", "Goblin Piker"
+  turn 1 A: cast "Alchemist's Talent"
+  turn 1 A: wait
+  turn 1 A: activate "Alchemist's Talent"
+  turn 3 A: activate "Alchemist's Talent"
+  turn 3 A: wait
+  turn 3 A: cast "Goblin Piker"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Goblin Piker"
+  assert life B 18
+}
+
+scenario "nouns: Holy Avenger puts an Aura on its bearer" {
+  battlefield A: "Hill Giant", "Holy Avenger" on "Hill Giant"
+  hand A: "Flight"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: choose "Flight"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert attached "Flight" to "Hill Giant"
+}
+
+scenario "nouns: Barbed Wire's next damage can be prevented" {
+  battlefield A: "Barbed Wire", 2 "Mountain"
+  turn 1 upkeep A: activate "Barbed Wire"
+  run_to turn 1 precombat_main
+  assert life A 20
+  run_to turn 2 precombat_main
+  assert life B 19
+}

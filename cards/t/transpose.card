@@ -1,0 +1,7 @@
+card "Transpose" {
+  oracle_id 77d5f298-06b4-49d1-9b33-f1f176665ba2
+  cost {2}{B}
+  type Instant
+  spell: draw 1 card, then discard 1 card; you lose 1 life; if cast from hand, create 1 "0/1 black Wizard creature that pings"
+  keywords rebound
+}

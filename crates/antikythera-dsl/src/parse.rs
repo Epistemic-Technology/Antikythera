@@ -2017,6 +2017,7 @@ impl P {
             except: None,
             except_alt: None,
             mismatch: None,
+            wordings: Vec::new(),
             line,
         };
         self.groups.clear();
@@ -2608,6 +2609,21 @@ impl P {
             "flashback" => {
                 self.pos += 1;
                 card.flashback = Some(Box::new(self.cost()?));
+                self.end_stmt()
+            }
+            "wording" => {
+                self.pos += 1;
+                let row = crate::wording::ROWS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r.words.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`wording` and a phrase of `wording::ROWS`");
+                };
+                self.pos += w.len();
+                card.wordings.push(u16::try_from(i).unwrap_or(0));
                 self.end_stmt()
             }
             "oracle_mismatch" => {

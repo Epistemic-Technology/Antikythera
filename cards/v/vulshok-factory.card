@@ -1,0 +1,8 @@
+card "Vulshok Factory" {
+  oracle_id c5b0d98b-9743-488e-a3be-07043d6ad78a
+  cost {2}{R}
+  type Artifact
+  wording on the factory
+  activated {T}: add {R}; put 1 charge counter on this
+  activated {2}{R}, {T}, sacrifice this, sorcery: create 1 "0/0 colorless Golem artifact creature with haste" sized count where charge counters on this
+}

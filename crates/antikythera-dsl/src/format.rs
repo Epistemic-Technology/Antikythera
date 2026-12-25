@@ -405,6 +405,10 @@ fn format_inner(card: &Card) -> String {
         }
         out.push_str("  }\n");
     }
+    for w in &card.wordings {
+        let words = crate::wording::ROWS[usize::from(*w)].words;
+        let _ = writeln!(out, "  wording {words}");
+    }
     if let Some(m) = &card.mismatch {
         let _ = writeln!(out, "  oracle_mismatch \"{m}\"");
     }

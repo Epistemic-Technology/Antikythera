@@ -1,0 +1,7 @@
+card "Summoner's Sending" {
+  oracle_id 46b01055-4839-4b95-aa53-b954e9669e03
+  cost {1}{W}
+  type Enchantment
+  wording the exiled card's mana value
+  triggered at beginning of your end step: you may exile target creature card from a graveyard; if you do, create 1 "1/1 white Spirit creature with flying"; if the exiled card was with mana value 4 or greater, put 1 +1/+1 counter on that created token
+}
