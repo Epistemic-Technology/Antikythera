@@ -7044,6 +7044,24 @@ impl GameState {
                 })
     }
 
+    /// Whether X is announced for an additional cost of `spell` alone ("As
+    /// an additional cost to cast this spell, pay X life.", Toxic Deluge):
+    /// it is still chosen, and paid, when the mana cost isn't (CR 118.9d).
+    /// With {X} in the mana cost too, X is 0 (CR 107.3b).
+    fn x_in_additional_cost(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        if o.kind == ObjKind::Ability || self.pool.get(o.def).mana_cost.has_x() {
+            return false;
+        }
+        let add = self.additional_of(spell);
+        add.life_x
+            || add.discard_x
+            || add.blight_x
+            || add.sacrifice_any > 0
+            || add.exile_cards.as_ref().is_some_and(|g| g.x)
+            || add.sacrifice.is_some() && add.sacrifice_sets_x()
+    }
+
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
@@ -7058,7 +7076,8 @@ impl GameState {
                 | AltCast::PayEnergy
                 | AltCast::DiscardCost
                 | AltCast::Granted
-        ) {
+        ) && !self.x_in_additional_cost(spell)
+        {
             return vec![Choice::X(0)];
         }
         let caster = self.objects[spell].controller;
