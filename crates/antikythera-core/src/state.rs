@@ -4521,6 +4521,53 @@ impl GameState {
         })
     }
 
+    /// Whether permanent `id` has lost the abilities printed on it (CR
+    /// 613.1f: Humility, Dress Down, Turn to Frog; CR 305.7: Blood Moon):
+    /// then its static abilities that act outside the layers, on players
+    /// and costs, do nothing. Mana abilities it may have kept ("loses all
+    /// abilities except mana abilities") don't count. Never inside a layer
+    /// pass, which can't ask for its own result.
+    pub(crate) fn abilities_lost(&self, id: ObjId) -> bool {
+        use crate::card::AbilityDef as A;
+        if crate::layers::in_pass() {
+            return false;
+        }
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        if o.zone != Zone::Battlefield {
+            return false;
+        }
+        let chars = self.battlefield_chars();
+        let Some(c) = chars.get(id, o) else {
+            return false;
+        };
+        let printed = &self.pool.get(o.def).ability_ids;
+        !printed.is_empty()
+            && !printed.iter().any(|a| {
+                c.abilities.contains(a)
+                    && !match self.pool.ability(*a) {
+                        A::TapForMana(_)
+                        | A::SacForMana(_)
+                        | A::RestrictedMana { .. }
+                        | A::ManaTrigger { .. } => true,
+                        A::Activated(ab) => ab.is_mana_ability(),
+                        _ => false,
+                    }
+            })
+    }
+
+    /// The abilities printed on permanent (or emblem) `id`, none once it
+    /// has lost them (`abilities_lost`): what a scan for one kind of static
+    /// ability reads.
+    pub(crate) fn printed_in_force(&self, id: ObjId) -> &crate::card::AbilitySet {
+        if self.abilities_lost(id) {
+            &crate::card::NO_ABILITIES
+        } else {
+            &self.pool.get(self.objects[id].def).ability_ids
+        }
+    }
+
     /// The player-level static abilities in force: each with its
     /// source's controller (CR 611.3a: a condition is judged for them).
     pub(crate) fn player_statics(
@@ -4569,13 +4616,19 @@ impl GameState {
     }
 
     /// The battlefield permanents and emblems whose definitions have a
-    /// player-level static ability (or grant one), worked out once per
+    /// player-level static ability (or grant one) and haven't lost it
+    /// (`abilities_lost`), worked out once per
     /// `cversion` (which every change to the battlefield, the emblems, or
     /// a permanent's definition bumps): `player_statics_of` is asked once
     /// per permanent in some loops ("activate as though it had haste",
     /// "can't activate"), and a scan of a battlefield of a thousand tokens
     /// each time made those loops quadratic.
     fn player_static_ids(&self) -> SmallVec<[ObjId; 4]> {
+        // A layer pass can't ask which have lost their abilities: its
+        // answer isn't kept.
+        if crate::layers::in_pass() {
+            return self.player_static_ids_fresh();
+        }
         let key = self.cversion + 1;
         let fresh = || self.player_static_ids_fresh();
         {
@@ -4609,6 +4662,7 @@ impl GameState {
                     .has_player_static()
             })
             .copied()
+            .filter(|id| !self.abilities_lost(*id))
             .collect()
     }
 
@@ -5297,6 +5351,7 @@ impl GameState {
                     .get(self.objects[**id].def)
                     .flags()
                     .has_player_static()
+                    && !self.abilities_lost(**id)
             })
             .filter_map(move |id| {
                 let o = &self.objects[*id];
