@@ -66,6 +66,15 @@ without: assert what it should have done. An `illegal` cast with `sacrificing` o
 passes when that object isn't offered for the cost; a cost the cast
 never asks for fails the scenario.
 
+Lines at one point are judged in file order. `unmorph`, `unlock` and the
+other special actions can be made at any priority, so they wait for the
+`play`, `cast`, `activate`, `check` and `wait` lines above them at that
+point: their player's own, and for an `illegal` one the other player's
+too. An `illegal` one that such a line kept from ever being judged fails
+the scenario: put it in a later step. An `accept`, `decline` or `choose`
+that answers no decision fails the scenario, and an assertion that fails
+first lists the lines above it not used so far.
+
 Several `illegal ... block` lines in one step are judged together, as one
 declaration with the legal `block` lines of that step: they pass when the
 blocks can't all be made, even if one of them alone could be. To test

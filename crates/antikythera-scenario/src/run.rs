@@ -177,6 +177,8 @@ struct Runner {
     disagreements: Vec<String>,
     actions: Vec<ScriptedAction>,
     fired: Vec<bool>,
+    /// The special actions (`unmorph`) passed over for a line above them.
+    held: std::collections::HashSet<usize>,
     /// A scry or surveil of more cards than one decision lists asks a card
     /// at a time: the scripted line answering it and how many of its cards
     /// have gone down.
@@ -390,6 +392,7 @@ impl Runner {
             picking: [false; 2],
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
+            held: std::collections::HashSet::new(),
             down_progress: None,
             scry_script: None,
             actions,
@@ -1658,6 +1661,18 @@ impl Runner {
             // not made, as in XMage.
             let unable =
                 self.lenient_combat && matches!(a.action, Action::Attack(_) | Action::Block { .. });
+            // One never judged proves nothing: a line above it was still
+            // to come whenever its player had priority.
+            if overdue && a.illegal && self.held.contains(&i) {
+                return fail(
+                    a.line,
+                    format!(
+                        "illegal {} was never judged: a line above it was still to come whenever {} had priority there; put it in a later step",
+                        a.action.kind_name(),
+                        player_name(a.player)
+                    ),
+                );
+            }
             if overdue && (a.illegal || unable) {
                 self.fired[i] = true;
                 continue;
@@ -2117,6 +2132,35 @@ impl Runner {
             return self.choose_cost(d, "sacrifice");
         }
         Ok(index_of(d, &Choice::Decline).unwrap_or(0))
+    }
+
+    /// Whether the special action `i` waits for a line above it at the same
+    /// point: a play, cast, activation, `wait` or `check` not made yet. A
+    /// legal one waits for its own player's lines, an `illegal` one for the
+    /// other player's too. A `wait` is over once the stack is empty.
+    fn held_back(&self, i: usize, pos: Position) -> bool {
+        let a = &self.actions[i];
+        self.actions[..i].iter().zip(&self.fired).any(|(b, fired)| {
+            !*fired
+                && b.turn == a.turn
+                && b.combat == a.combat
+                && (b.player == a.player || a.illegal)
+                && b.step.is_some_and(|s| {
+                    a.step.is_none_or(|t| s == t)
+                        && Position {
+                            turn: b.turn,
+                            step: s,
+                        } >= pos
+                })
+                && match b.action {
+                    Action::Play(_)
+                    | Action::Cast { .. }
+                    | Action::Activate { .. }
+                    | Action::Check(_) => true,
+                    Action::Wait | Action::WaitOne => !self.state().stack.is_empty(),
+                    _ => false,
+                }
+        })
     }
 
     /// The mode of the modal spell being cast: the one scripted with
@@ -2906,28 +2950,10 @@ impl Runner {
             .unwrap_or(0)
     }
 
-    #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
-    fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
-        self.check_life_paid()?;
-        self.pending_targets = None;
-        // CR 723.5: a controlled player's cards are cast by the player
-        // controlling them, whose line this is.
-        let whose = self.engine.controlled_player().unwrap_or(d.player);
-        let stack_names: Vec<String> = self
-            .state()
-            .stack
-            .iter()
-            .map(|id| self.state().name_of(*id).to_string())
-            .collect();
-        // The sources of the abilities on the stack (`in response to
-        // trigger "X"`).
-        let stack_abilities: Vec<String> = self
-            .state()
-            .stack
-            .iter()
-            .filter(|id| self.state().objects[**id].kind == ObjKind::Ability)
-            .map(|id| self.state().name_of(*id).to_string())
-            .collect();
+    /// The special action (`unmorph`, `suspend`, `unlock` and the rest)
+    /// scripted for this priority whose turn has come (`held_back`), taken;
+    /// the `illegal` ones among them are judged on the way.
+    fn special_action(&mut self, d: &Decision, pos: Position) -> Res<Option<ChoiceId>> {
         let special = self.matching(d.player, pos, true, |a| {
             matches!(
                 a,
@@ -2940,6 +2966,13 @@ impl Runner {
             )
         });
         for i in special {
+            // Judged where it stands in the script: not while a line above
+            // it for this point is still to come.
+            if self.held_back(i, pos) {
+                self.held.insert(i);
+                continue;
+            }
+            self.held.remove(&i);
             let (Action::TurnFaceUp(name, _)
             | Action::Suspend(name, _)
             | Action::Foretell(name)
@@ -2989,8 +3022,36 @@ impl Runner {
                 if let Action::TurnFaceUp(_, x) | Action::Suspend(_, x) = &self.actions[i].action {
                     self.pending_x = *x;
                 }
-                return Ok(idx_u32(k));
+                return Ok(Some(idx_u32(k)));
             }
+        }
+        Ok(None)
+    }
+
+    #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
+    fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        self.check_life_paid()?;
+        self.pending_targets = None;
+        // CR 723.5: a controlled player's cards are cast by the player
+        // controlling them, whose line this is.
+        let whose = self.engine.controlled_player().unwrap_or(d.player);
+        let stack_names: Vec<String> = self
+            .state()
+            .stack
+            .iter()
+            .map(|id| self.state().name_of(*id).to_string())
+            .collect();
+        // The sources of the abilities on the stack (`in response to
+        // trigger "X"`).
+        let stack_abilities: Vec<String> = self
+            .state()
+            .stack
+            .iter()
+            .filter(|id| self.state().objects[**id].kind == ObjKind::Ability)
+            .map(|id| self.state().name_of(*id).to_string())
+            .collect();
+        if let Some(k) = self.special_action(d, pos)? {
+            return Ok(k);
         }
         let candidates = self.matching(d.player, pos, false, |a| match a {
             Action::Activate {
@@ -3031,6 +3092,12 @@ impl Runner {
             _ => false,
         });
         for i in candidates {
+            // One the lines above this one were holding back comes first.
+            if !self.held.is_empty()
+                && let Some(k) = self.special_action(d, pos)?
+            {
+                return Ok(k);
+            }
             let a = self.actions[i].clone();
             if let Action::Check(assertion) = &a.action {
                 match &**assertion {
@@ -3811,6 +3878,11 @@ impl Runner {
                     return Ok(idx);
                 }
             }
+        }
+        if !self.held.is_empty()
+            && let Some(k) = self.special_action(d, pos)?
+        {
+            return Ok(k);
         }
         index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no Pass option"))
     }
@@ -6583,6 +6655,80 @@ mod tests {
         let f = r.failure.expect("wrong life must fail");
         assert_eq!(f.line, 5);
         assert!(f.message.contains("18"), "{}", f.message);
+    }
+
+    /// A `decline` naming no decision's card answers none: the assertion it
+    /// spoils says so, and without one the line itself fails.
+    #[test]
+    fn an_answer_that_matches_no_decision_is_reported() {
+        let run = |name: &str, assert: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: "Twining Twins"
+  battlefield B: 2 "Island"
+  hand B: "Unsummon"
+  turn 2 B: cast "Unsummon" targeting "Twining Twins"
+  turn 2 B: decline "{name}"
+  run_to turn 2 end
+  {assert}
+}}"#
+            ))
+            .failure
+        };
+        let stays = r#"assert battlefield A contains "Twining Twins""#;
+        assert_eq!(run("Twining Twins", stays), None);
+        assert_eq!(run("Unsummon", stays), None);
+        let f = run("Hill Giant", stays).expect("the ward was paid");
+        assert_eq!(f.line, 8);
+        assert!(
+            f.message.contains("not used so far: decline (line 6)"),
+            "{}",
+            f.message
+        );
+        let f = run("Hill Giant", "").expect("an unused line");
+        assert_eq!(f.line, 6);
+    }
+
+    /// `illegal ... unmorph` is judged where it stands: after the cast and
+    /// the `wait` above it, not at the first priority of the turn.
+    #[test]
+    fn illegal_unmorph_is_judged_in_order() {
+        let run = |lands: u32, lines: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: {lands} "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Battering Craghorn"
+  hand B: "Shock"
+  {lines}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        let after = r#"turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  illegal turn 1 A: unmorph "Battering Craghorn""#;
+        // {3} to cast it, {1}{R}{R} to turn it up.
+        assert_eq!(run(5, after), None);
+        let m = run(6, after).expect("it can be turned up");
+        assert!(m.contains("was legal"), "{m}");
+        // Above the cast, there is nothing to turn up yet.
+        let before = r#"illegal turn 1 A: unmorph "Battering Craghorn"
+  turn 1 A: cast "Battering Craghorn" face_down"#;
+        assert_eq!(run(6, before), None);
+        // B's line above it, too: A passes priority until it is made.
+        let theirs = r#"turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting player A
+  illegal turn 1 precombat_main A: unmorph "Battering Craghorn""#;
+        let m = run(6, theirs);
+        assert!(
+            m.as_ref().is_some_and(|m| m.contains("was legal")),
+            "in response to the Shock: {m:?}"
+        );
     }
 
     #[test]
