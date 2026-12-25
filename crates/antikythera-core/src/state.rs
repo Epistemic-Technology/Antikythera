@@ -813,6 +813,20 @@ pub struct ContinuousEffect {
     pub parts: SmallVec<[Modification; 2]>,
 }
 
+/// An effect that made a spell on the stack a color
+/// (`GameState::spell_colors`).
+#[derive(Copy, Clone, Debug)]
+pub struct SpellColor {
+    pub spell: ObjId,
+    pub colors: ColorSet,
+    /// The rest of the continuous effect it is, for the permanent the
+    /// spell becomes.
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub timestamp: Timestamp,
+    pub duration: Duration,
+}
+
 /// A replacement or prevention effect created by a resolving spell or
 /// ability (CR 614.3, 615.3): Fog's "this turn" effect, a damage shield.
 /// Effects of static abilities are not stored; the pipeline reads them from
@@ -2537,8 +2551,10 @@ pub struct GameState {
     /// Spells on the stack an effect made a color ("Target instant or
     /// sorcery spell becomes the color of your choice.", Vodalian Mystic):
     /// `characteristics` reads it for a spell (effects apply only on the
-    /// battlefield there). Stale entries are dropped as one is added.
-    pub spell_colors: Vec<(ObjId, ColorSet)>,
+    /// battlefield there), and the permanent it becomes keeps the color for
+    /// the effect's duration (CR 400.7a). Stale entries are dropped as one
+    /// is added.
+    pub spell_colors: Vec<SpellColor>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -2855,11 +2871,14 @@ pub struct GameState {
     /// (`Effect::DistributeOne`), put at once by `Effect::DistributeFlush`.
     /// Empty outside one.
     pub distributing: Vec<(ObjId, CounterKind, u32)>,
-    /// Activated abilities on the stack whose source their own costs
-    /// moved ("{T}, Sacrifice this: draw a card at the beginning of the
-    /// next upkeep"): `Recipient::Source` still follows it, as before
-    /// (`EffectCtx::source_left` is for a source gone in response).
-    pub cost_moved_source: Vec<ObjId>,
+    /// Abilities on the stack whose source had moved before they were put
+    /// there but which can still find it: activated abilities whose own
+    /// costs moved it ("{T}, Sacrifice this: draw a card at the beginning
+    /// of the next upkeep", CR 400.7j), and triggered abilities about that
+    /// move ("when this dies, return it", CR 400.7e). `Recipient::Source`
+    /// follows it for these (`EffectCtx::source_left` is for a source gone
+    /// in response).
+    pub moved_source_known: Vec<ObjId>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// Battlefield permanents with a condition on the mana spent to cast
@@ -2881,8 +2900,9 @@ pub struct GameState {
     /// replacement was counting (CR 614.12: the choice comes first): the
     /// zone change uses it instead of asking again (Banner of Kinship).
     pub entering_chosen: Option<(ObjId, Chosen)>,
-    /// Equipment state-based actions unattached this turn, with what it
-    /// was attached to (CR 704.5n): "attach an Equipment that was attached
+    /// Equipment state-based actions unattached this turn, and Auras they
+    /// put into the graveyard because the host had left, with what each
+    /// was attached to (CR 704.5m, 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
     /// While a delayed trigger is matched against an event: its source and
@@ -5601,7 +5621,7 @@ impl GameState {
         src: ObjId,
     ) -> bool {
         match during {
-            crate::card::SilenceWhen::Attacking => self.defending_player_of(src, who) == Some(p),
+            crate::card::SilenceWhen::Attacking => self.defending_player_of(src) == Some(p),
             crate::card::SilenceWhen::YourTurn => self.active_player == who,
             crate::card::SilenceWhen::NotOwnTurn => self.active_player != p,
             // CR 307.1: a main phase of their own turn, the stack empty.
@@ -6420,13 +6440,12 @@ impl GameState {
                 }
                 best
             }
-            // CR 205.3j: planeswalker types, from the printed subtypes
-            // (the interner keeps them among the creature types).
+            // CR 205.3j.
             CountExpr::PlaneswalkerTypesAmong(_) => {
                 let mut seen: SmallVec<[crate::card::Subtype; 8]> = SmallVec::new();
                 for (_, c) in group {
-                    for s in &self.pool.get(c.def).subtype_ids {
-                        if s.is_creature_type() && !seen.contains(s) {
+                    for s in &c.subtypes {
+                        if s.is_planeswalker_type() && !seen.contains(s) {
                             seen.push(*s);
                         }
                     }
@@ -6459,9 +6478,9 @@ impl GameState {
             let mut c = self.base_characteristics(obj);
             if !self.spell_colors.is_empty()
                 && obj.zone == Zone::Stack
-                && let Some((_, set)) = self.spell_colors.iter().rev().find(|(s, _)| *s == id)
+                && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
             {
-                c.colors = *set;
+                c.colors = s.colors;
             }
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
@@ -7193,6 +7212,13 @@ impl GameState {
             .is_some_and(|c| c.has(Keyword::CantBeEquipped))
     }
 
+    /// Whether permanent `id` was dealt damage this turn: a planeswalker
+    /// or battle too (CR 120.3c, 120.3h), and a creature whose damage has
+    /// been removed since (CR 701.19a).
+    pub(crate) fn was_dealt_damage(&self, id: ObjId) -> bool {
+        self.damage_dealt_to_this_turn.iter().any(|(x, _)| *x == id)
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip
@@ -7237,7 +7263,7 @@ impl GameState {
         {
             return false;
         }
-        if f.damaged && o.damage == 0 && !o.deathtouch_damage {
+        if f.damaged && !self.was_dealt_damage(id) {
             return false;
         }
         if f.attacking
@@ -8200,6 +8226,7 @@ impl GameState {
         match spec {
             TargetSpec::Any
             | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherTarget
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyNotTriggering
@@ -8453,6 +8480,13 @@ impl GameState {
             return &NONE;
         }
         &self.pool.get(o.def).mana_cost
+    }
+
+    /// Whether `o` has no mana cost (a land, most tokens, a card printed
+    /// without one, a copy "with no mana cost"; CR 202.1b), which can't be
+    /// paid (CR 118.6). A cost of {0} is a mana cost.
+    pub fn lacks_mana_cost(&self, o: &GameObject) -> bool {
+        self.mana_cost_of(o).symbols().is_empty()
     }
 
     /// Whether `o` is a copy "with no mana cost" (CR 707.9b: embalm,
@@ -9157,7 +9191,7 @@ impl GameState {
     /// The defending player of the attacking creature `source` (CR
     /// 506.2): the player it attacks, a planeswalker's controller, a
     /// battle's protector. None while it isn't attacking.
-    pub fn defending_player_of(&self, source: ObjId, you: PlayerId) -> Option<PlayerId> {
+    pub fn defending_player_of(&self, source: ObjId) -> Option<PlayerId> {
         self.combat
             .as_ref()
             .and_then(|c| c.attacker(source))
@@ -9165,9 +9199,37 @@ impl GameState {
                 Target::Player(p) => Some(p),
                 Target::Object(o) => self
                     .protector(o)
-                    .or_else(|| self.objects.get(o).map(|x| x.controller))
-                    .filter(|p| *p != you),
+                    .or_else(|| self.objects.get(o).map(|x| x.controller)),
             })
+    }
+
+    /// The defending player an ability of `source` or a spell refers to
+    /// (CR 508.5): the one attacked by `attacker` (the triggering
+    /// creature), by the source, or by what the source is attached to. If
+    /// none of them is attacking (one that left combat, a spell about no
+    /// attacker), the nonactive player, who is the defending player of a
+    /// two-player game's combat (CR 506.2). Never judged from who controls
+    /// the ability: an Aura's controller may be the one attacked.
+    pub fn defending_player(&self, attacker: Option<ObjId>, source: Option<ObjId>) -> PlayerId {
+        attacker
+            .and_then(|a| self.defending_player_of(a))
+            .or_else(|| self.defending_player_of(source?))
+            .or_else(|| self.defending_player_of(self.objects.get(source?)?.attached_to?))
+            .unwrap_or_else(|| self.opponent(self.active_player))
+    }
+
+    /// Whether it is the combat phase (CR 506.1).
+    fn in_combat_phase(&self) -> bool {
+        use crate::turn::Step as S;
+        matches!(
+            self.step,
+            S::BeginningOfCombat
+                | S::DeclareAttackers
+                | S::DeclareBlockers
+                | S::FirstStrikeDamage
+                | S::CombatDamage
+                | S::EndOfCombat
+        )
     }
 
     /// Whether a player a `HandPlayer` names passes the test: "that
@@ -9185,7 +9247,7 @@ impl GameState {
         use crate::card::HandPlayer as H;
         match who {
             H::That => that.is_some_and(test),
-            H::Defending => self.defending_player_of(source, you).is_some_and(test),
+            H::Defending => self.defending_player_of(source).is_some_and(test),
             H::Opponent => self.players_in_game().any(|p| p != you && test(p)),
             H::Anyone => self.players_in_game().any(test),
         }
@@ -9270,13 +9332,21 @@ impl GameState {
             }
             C::YouControlAtMost { filter, n } => count(filter, you) <= *n as usize,
             C::YouControlEach(filters) => filters.iter().all(|f| count(f, you) > 0),
-            C::DefenderControls {
-                filter,
-                at_least: 0,
-            } => self
-                .players_in_game()
-                .filter(|p| *p != you)
-                .any(|p| count(filter, p) == 0),
+            // CR 506.2: in the combat phase the defending player, whoever
+            // asks ("Activate only during combat and only if defending
+            // player controls a snow land", Arcum's Sleigh); before it, any
+            // player `you` could attack.
+            C::DefenderControls { filter, at_least } => {
+                let holds = |p: PlayerId| match *at_least {
+                    0 => count(filter, p) == 0,
+                    n => count(filter, p) >= n as usize,
+                };
+                if self.in_combat_phase() {
+                    holds(self.defending_player(None, Some(source)))
+                } else {
+                    self.players_in_game().filter(|p| *p != you).any(holds)
+                }
+            }
             C::Or(a, b) => self.condition_now(a, you, source) || self.condition_now(b, you, source),
             C::Not(a) => !self.condition_now(a, you, source),
             C::SorceryTiming => self.sorcery_time(you, Some(source)),
@@ -9288,10 +9358,6 @@ impl GameState {
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| o.cast.as_cast()),
-            C::DefenderControls { filter, at_least } => self
-                .players_in_game()
-                .filter(|p| *p != you)
-                .any(|p| count(filter, p) >= *at_least as usize),
             // Judged on the whole declaration (`GameState::set_rules_allow`).
             C::OthersInCombat { .. } => true,
             C::DefenderPoisoned => self
@@ -10652,6 +10718,10 @@ impl GameState {
                 Self::fill_bound(out.to_mut(), v);
             }
         }
+        if f.asks_defending() {
+            let g = out.with_defending(self.defending_player(None, source));
+            out = std::borrow::Cow::Owned(g);
+        }
         out
     }
 
@@ -11451,6 +11521,7 @@ impl GameState {
                     && match spec {
                         TargetSpec::Any
                         | TargetSpec::AnyOther
+                        | TargetSpec::AnyOtherTarget
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::AnyNotTriggering
                         | TargetSpec::AnyOpponentChooses
@@ -11532,6 +11603,9 @@ impl GameState {
                     // "another target card": the source's card after it
                     // moved to the graveyard is the source still.
                     let filter = self.pool.filter(filter);
+                    // "from defending player's graveyard": that player's,
+                    // judged below by the filled-in filter.
+                    let whose = whose || filter.defending;
                     // "with mana value less than or equal to this
                     // creature's power": its power as it is, or as it last
                     // existed on the battlefield (a dies trigger), not the
@@ -11777,6 +11851,7 @@ impl GameState {
                     // CR 115.4: "any target" is a creature, player,
                     // planeswalker, or battle.
                     TargetSpec::Any
+                    | TargetSpec::AnyOtherTarget
                     | TargetSpec::AnyNotTriggering
                     | TargetSpec::AnyOpponentChooses => {
                         c.is_creature() || c.is_planeswalker() || c.is_battle()

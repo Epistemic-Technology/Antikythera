@@ -144,10 +144,10 @@ scenario "Mornsong Aria: a draw effect draws nothing, and no one gains life" {
   turn 1 A: wait
   turn 1 A: cast "Divination"
   run_to turn 1 postcombat_main
-  # The draw step's trigger found one card (the draw itself is skipped
-  # on the first turn, the step is not); Divination drew none.
-  assert hand A count 1
-  assert life A 17
+  # The first turn has no draw step (CR 103.8a), so the trigger found no
+  # card and cost no life; Divination drew none.
+  assert hand A count 0
+  assert life A 20
 }
 
 scenario "Maralen of the Mornsong: no draws, but life can be gained" {
@@ -157,8 +157,9 @@ scenario "Maralen of the Mornsong: no draws, but life can be gained" {
   turn 1 A: wait
   turn 1 A: cast "Divination"
   run_to turn 1 postcombat_main
-  assert hand A count 1
-  assert life A 20
+  # No draw step on the first turn (CR 103.8a): the trigger cost no life.
+  assert hand A count 0
+  assert life A 23
 }
 
 scenario "Spirit of the Labyrinth: the second card in a turn isn't drawn" {

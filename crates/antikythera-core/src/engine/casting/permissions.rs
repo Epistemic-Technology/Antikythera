@@ -1946,6 +1946,16 @@ impl GameState {
         {
             return false;
         }
+        // "The scavenge cost is equal to its mana cost" (Varolz, the
+        // Scar-Striped) for a card with none: it can't be paid (CR 118.6).
+        if ab.cost.own_mana
+            && self
+                .objects
+                .get(source)
+                .is_none_or(|o| self.lacks_mana_cost(o))
+        {
+            return false;
+        }
         self.activation_allowed(ab, a, p, source)
             && !(ab.per_turn > 0
                 && self

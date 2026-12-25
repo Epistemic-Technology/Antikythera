@@ -1,0 +1,88 @@
+# "Target artifact, enchantment, or creature with flying": a keyword or a
+# power after a list of card types is the creature's alone. The artifact and
+# the enchantment need neither.
+scenario "Broken Wings: only the creature needs flying" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Mind Stone", "Grizzly Bears", "Suntail Hawk"
+  hand A: 2 "Broken Wings"
+  illegal turn 1 A: cast "Broken Wings" targeting "Grizzly Bears"
+  turn 1 A: cast "Broken Wings" targeting "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Broken Wings" targeting "Suntail Hawk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert graveyard B contains "Suntail Hawk"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "Shoot Down: an enchantment, and an artifact creature without flying" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Glorious Anthem", "Memnite"
+  hand A: 2 "Shoot Down"
+  turn 1 A: cast "Shoot Down" targeting "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: cast "Shoot Down" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Glorious Anthem"
+  assert battlefield B lacks "Memnite"
+}
+scenario "Atraxa's Fall: four types, the last with flying" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Mind Stone", "Grizzly Bears"
+  hand A: "Atraxa's Fall"
+  illegal turn 1 A: cast "Atraxa's Fall" targeting "Grizzly Bears"
+  turn 1 A: cast "Atraxa's Fall" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+}
+scenario "Spider Food: up to one target" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Mind Stone", "Grizzly Bears"
+  hand A: "Spider Food"
+  illegal turn 1 A: cast "Spider Food" targeting "Grizzly Bears"
+  turn 1 A: cast "Spider Food" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert battlefield A contains "Food"
+}
+scenario "Exorcise: only the creature needs power 4 or greater" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Mind Stone", "Grizzly Bears", "Serra Angel"
+  hand A: 2 "Exorcise"
+  illegal turn 1 A: cast "Exorcise" targeting "Grizzly Bears"
+  turn 1 A: cast "Exorcise" targeting "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Exorcise" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Mind Stone"
+  assert battlefield B lacks "Serra Angel"
+}
+scenario "Vivien Reid: a loyalty ability" {
+  battlefield A: "Vivien Reid"
+  battlefield B: "Mind Stone", "Grizzly Bears"
+  illegal turn 1 A: activate "Vivien Reid" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Vivien Reid" ability 2 targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+}
+scenario "Storm, Shaker of Skies: a creature must fly, an artifact needn't" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Grizzly Bears", "Suntail Hawk", "Mind Stone"
+  hand A: "Storm, Shaker of Skies"
+  turn 1 A: cast "Storm, Shaker of Skies"
+  illegal turn 1 A: trigger "Storm, Shaker of Skies" targeting "Grizzly Bears"
+  turn 1 A: trigger "Storm, Shaker of Skies" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Suntail Hawk"
+}
+# A mana value, unlike a power, is every side's.
+scenario "Annex Sentry: a mana value bounds the artifact too" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Gilded Lotus", "Mind Stone"
+  hand A: "Annex Sentry"
+  turn 1 A: cast "Annex Sentry"
+  illegal turn 1 A: trigger "Annex Sentry" targeting "Gilded Lotus"
+  turn 1 A: trigger "Annex Sentry" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Mind Stone"
+}

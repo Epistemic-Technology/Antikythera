@@ -91,17 +91,32 @@ scenario "entwine: Betrayal of Flesh sacrifices three lands for both modes" {
   assert battlefield A count 6
 }
 
-scenario "entwine: Betrayal of Flesh can't be entwined with two lands to spare" {
-  battlefield A: 7 "Swamp"
+# The lands are tapped for mana before costs are paid (CR 601.2g, 601.2h), so
+# those sacrificed may be the ones that paid for the spell.
+scenario "entwine: Betrayal of Flesh sacrifices lands tapped for its mana" {
+  battlefield A: 6 "Swamp"
   battlefield B: "Hill Giant"
   graveyard A: "Grizzly Bears"
   hand A: "Betrayal of Flesh"
-  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 sacrificing "Swamp" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Betrayal of Flesh" mode 3 sacrificing "Swamp" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains 3 "Swamp"
+  assert battlefield A contains 3 "Swamp"
+}
+
+scenario "entwine: Betrayal of Flesh can't be entwined with two lands" {
+  battlefield A: 2 "Swamp", 4 "Mox Jet"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant", "Grizzly Bears"
   turn 1 A: cast "Betrayal of Flesh" mode 1 targeting "Hill Giant"
   run_to turn 1 end
   assert graveyard B contains "Hill Giant"
   assert graveyard A contains "Grizzly Bears"
-  assert battlefield A count 7
+  assert battlefield A contains 2 "Swamp"
 }
 
 scenario "entwine: Solar Tide destroys everything for two lands" {

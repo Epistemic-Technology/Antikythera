@@ -12,6 +12,7 @@ pub mod format;
 pub mod lex;
 pub mod parse;
 pub mod render;
+mod subtypes;
 mod text;
 pub mod walk;
 

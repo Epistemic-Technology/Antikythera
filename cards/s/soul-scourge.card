@@ -5,5 +5,5 @@ card "Soul Scourge" {
   pt 3/2
   keywords flying
   triggered when this enters: target player loses 3 life
-  triggered when this leaves the battlefield: that player gains 3 life
+  triggered when this leaves the battlefield: linked player gains 3 life
 }

@@ -2654,14 +2654,7 @@ impl GameState {
                 };
             }
             CountExpr::DefendingGraveyard(f) => {
-                let p = ctx
-                    .trigger_obj
-                    .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
-                    .and_then(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(o) => self.objects.get(o).map(|o| o.controller),
-                    })
-                    .unwrap_or_else(|| self.opponent(ctx.controller));
+                let p = self.defending_player(ctx.trigger_obj, Some(ctx.source));
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
                 self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
             }
@@ -5422,6 +5415,39 @@ impl GameState {
         n
     }
 
+    /// How many instances of cascade the spell `id` has as `p` casts it,
+    /// each triggering separately (CR 702.85c): those printed on it, and
+    /// one for each effect giving it cascade.
+    #[cold]
+    #[inline(never)]
+    fn cascades(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> usize {
+        let has = |k: KeywordSet| usize::from(k.contains(Keyword::Cascade));
+        let mut n = has(def.keywords)
+            + def
+                .repeated_keywords
+                .iter()
+                .filter(|k| **k == Keyword::Cascade)
+                .count();
+        // "This spell has cascade as long as ...", as it became cast.
+        n += self
+            .spell_gains
+            .iter()
+            .filter(|(s, _)| *s == id)
+            .map(|(_, k)| has(*k))
+            .sum::<usize>();
+        for tc in &self.turn_spell_changes {
+            if let Some(g) = &tc.grant
+                && Self::turn_change_applies(tc, p, def, id)
+            {
+                n += has(g.keywords);
+            }
+        }
+        if self.cost_change_sources > 0 {
+            self.for_spell_grants(p, def, id, |g| n += has(g.keywords));
+        }
+        n
+    }
+
     /// Calls `f` with each grant of a static ability that applies to the
     /// spell `id` that `p` casts or controls.
     fn for_spell_grants(
@@ -6569,7 +6595,7 @@ impl GameState {
                 if !payable {
                     continue;
                 }
-                if !self.targets_available(p, &ab.targets, Some(id)) {
+                if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None) {
                     continue;
                 }
                 // A modal ability needs a mode it can choose (CR 700.2).
@@ -6937,9 +6963,8 @@ impl GameState {
             self.granters.push((obj, g));
         }
         // CR 602.2b, 601.2b: X in the activation cost is announced before
-        // targets are chosen. (A mana ability's X in its mana cost is paid
-        // as it is activated, Wizard's Rockets, and isn't asked; one that
-        // removes X counters, a storage land's, is: CR 107.3, 605.3b.)
+        // targets are chosen: a mana ability's too (Wizard's Rockets, a
+        // storage land's X counters: CR 107.3, 605.3b).
         let has_x = matches!(
             self.pool.ability(ability),
             AbilityDef::Activated(a) if ((a.cost.mana.has_x()
@@ -6950,7 +6975,8 @@ impl GameState {
                 || a.cost.behold.as_ref().is_some_and(|b| b.x)
                 || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
                 && !a.is_mana_ability())
-                || ((a.cost.remove_x || a.cost.sacrifice_any > 0) && a.is_mana_ability())
+                || ((a.cost.mana.has_x() || a.cost.remove_x || a.cost.sacrifice_any > 0)
+                    && a.is_mana_ability())
         );
         // CR 602.2b, 601.2b: a modal activated ability's mode is chosen
         // first.
@@ -7564,8 +7590,42 @@ impl GameState {
         }
     }
 
+    /// `CardDef::links_target`: the player the ability `obj` targets is its
+    /// source's linked player, on the battlefield or as it last existed
+    /// (its enters trigger may still be on the stack, or not there yet, as
+    /// it leaves).
+    fn link_target(&mut self, obj: ObjId) {
+        let o = &self.objects[obj];
+        // Only the enters trigger: another ability of the permanent's, one
+        // granted to it too (Viridian Longbow), names no linked player.
+        let Some(sa) = o.ability.filter(|sa| {
+            self.pool.get(sa.def).links_target
+                && matches!(self.pool.ability(sa.ability), AbilityDef::Triggered(t)
+                if matches!(
+                    t.trigger,
+                    crate::card::TriggerSpec::Enters(crate::card::TriggerObj::This)
+                ))
+        }) else {
+            return;
+        };
+        let Some(p) = o.targets.iter().find_map(|t| match t {
+            Target::Player(p) => Some(*p),
+            Target::Object(_) => None,
+        }) else {
+            return;
+        };
+        let chosen = crate::state::Chosen::Player(p);
+        if let Some(s) = self.objects.get_mut(sa.source) {
+            s.chosen = chosen;
+        } else if let Some(l) = self.lki.get_mut(&sa.source) {
+            l.object.chosen = chosen;
+        }
+        self.cbump();
+    }
+
     /// The permanents a stack object targets become its targets.
     fn emit_targeted_objects(&mut self, obj: ObjId) {
+        self.link_target(obj);
         // "Whenever a player or permanent becomes the target of an ability
         // you control" (Loki): players too, only while one watches.
         if self.player_target_watchers > 0 {
@@ -8220,8 +8280,8 @@ impl GameState {
         if !ab.is_mana_ability() && !self.objects.contains_key(sa.source) {
             // Entries of abilities countered before resolving go here.
             let objects = &self.objects;
-            self.cost_moved_source.retain(|o| objects.contains_key(*o));
-            self.cost_moved_source.push(obj);
+            self.moved_source_known.retain(|o| objects.contains_key(*o));
+            self.moved_source_known.push(obj);
         }
         self.emit(Event::Activated {
             obj,
@@ -9320,7 +9380,9 @@ impl GameState {
         }
         if keywords.contains(Keyword::Cascade) {
             let ability = self.pool.builtin(crate::card::Builtin::Cascade);
-            self.queue_builtin(caster, ability, spell, def_ref);
+            for _ in 0..self.cascades(caster, def, spell) {
+                self.queue_builtin(caster, ability, spell, def_ref);
+            }
         }
         // CR 702.78a, 702.153a: "When you do, copy it" / "copy this
         // spell": one trigger for each conspire and for casualty. CR
@@ -9519,6 +9581,17 @@ impl GameState {
     /// decision (`scry_order`); of more, `p` picks each from the top down.
     /// Unscripted, they keep their order.
     fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
+        // Which of them went where, and in what order, only `p` knows: a
+        // player who had seen some of them no longer knows where they are.
+        let hidden =
+            |s: &Self, id: &ObjId| s.objects.get(*id).is_some_and(|o| o.zone == Zone::Library);
+        if top.iter().filter(|id| hidden(self, id)).count() >= 2 {
+            for id in top {
+                if hidden(self, id) {
+                    self.objects[*id].revealed &= 1 << p.index().min(7);
+                }
+            }
+        }
         let mut left: Vec<ObjId> = top
             .iter()
             .copied()
@@ -10404,6 +10477,9 @@ impl GameState {
         if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
             self.trigger_others.push((copy, other));
         }
+        if self.moved_source_known.contains(&of) {
+            self.moved_source_known.push(copy);
+        }
         self.cbump();
         if new_targets {
             let source = orig.ability.map_or(copy, |sa| sa.source);
@@ -10416,6 +10492,9 @@ impl GameState {
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
         let specs: Vec<TargetSpec> =
             crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        // CR 115.3: two like "target" words may name one object here too.
+        let free_targets = self.free_targets_of(copy);
+        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
         for i in 0..self.objects[copy].targets.len() {
             let Some(spec) = crate::card::spec_for(&specs, i) else {
                 break;
@@ -10430,7 +10509,14 @@ impl GameState {
             options.extend(
                 self.legal_targets(controller, spec, Some(source))
                     .into_iter()
-                    .filter(|t| *t != current && !self.objects[copy].targets.contains(t))
+                    .filter(|t| {
+                        *t != current
+                            && !self.objects[copy]
+                                .targets
+                                .iter()
+                                .enumerate()
+                                .any(|(j, c)| c == t && !(free(i) && free(j)))
+                    })
                     .map(Choice::Target),
             );
             if options.len() < 2 {
@@ -10981,6 +11067,7 @@ impl GameState {
             // "choose a card name": the names of the cards in the game, in
             // name order (`choose "Lightning Bolt"` in a scenario).
             ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
+                use crate::card::{CardType, NameKind, Supertype, SupertypeSet, TypeSet};
                 // "Look at an opponent's hand": seen by the chooser only
                 // (CR 701.20a reveals to every player; looking doesn't).
                 if let ChoiceKind::CardName { look: true, .. } = kind {
@@ -10999,32 +11086,30 @@ impl GameState {
                 }
                 // Which names may be chosen: "nonland", "creature", "other
                 // than a basic land card name".
-                let allowed = |d: &crate::card::CardDef| match kind {
-                    ChoiceKind::CardName { nonland, .. } => !(nonland && d.is_land()),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Creature) => d.is_creature(),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
-                        !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
+                let allowed = |types: TypeSet, supertypes: SupertypeSet| {
+                    let is = |t| types.contains(t);
+                    let basic = supertypes.contains(Supertype::Basic);
+                    match kind {
+                        ChoiceKind::CardName { nonland, .. } => !(nonland && is(CardType::Land)),
+                        ChoiceKind::CardNameOf(only) => match only {
+                            NameKind::Creature => is(CardType::Creature),
+                            NameKind::Land => is(CardType::Land),
+                            NameKind::NotBasicLand => !(is(CardType::Land) && basic),
+                            NameKind::Artifact => is(CardType::Artifact),
+                            NameKind::NonartifactNonland => {
+                                !is(CardType::Artifact) && !is(CardType::Land)
+                            }
+                            NameKind::NoncreatureNonland => {
+                                !is(CardType::Creature) && !is(CardType::Land)
+                            }
+                            NameKind::NonbasicLand => is(CardType::Land) && !basic,
+                            NameKind::OpponentsRevealedNonland => !is(CardType::Land),
+                        },
+                        _ => true,
                     }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => {
-                        d.types.contains(crate::card::CardType::Artifact)
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NonartifactNonland) => {
-                        !d.types.contains(crate::card::CardType::Artifact) && !d.is_land()
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NoncreatureNonland) => {
-                        !d.is_creature() && !d.is_land()
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
-                        d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
-                    }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland) => {
-                        !d.is_land()
-                    }
-                    _ => true,
                 };
-                let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
-                if revealed {
+                let options = if revealed {
+                    let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
                     for (id, o) in &self.objects {
                         if o.kind != ObjKind::Card || o.zone != Zone::Hand || o.owner == p {
                             continue;
@@ -11037,7 +11122,7 @@ impl GameState {
                         for f in card {
                             let d = self.pool.get(f);
                             if !d.name.is_empty()
-                                && allowed(d)
+                                && allowed(d.types, d.supertypes)
                                 && !seen.iter().any(|(n, _, _)| *n == d.name)
                             {
                                 seen.push((d.name.as_str(), id, f));
@@ -11045,6 +11130,9 @@ impl GameState {
                         }
                     }
                     seen.sort_by(|a, b| a.0.cmp(b.0));
+                    seen.into_iter()
+                        .map(|(_, card, def)| Choice::Discard { card, def })
+                        .collect()
                 } else {
                     // CR 201.4: any card name may be chosen, not only those
                     // of cards in the game: every card in the pool, each
@@ -11065,7 +11153,7 @@ impl GameState {
                                 && !d.emblem
                                 && !d.name.is_empty()
                                 && !self.pool.is_face_down(f)
-                                && allowed(d)
+                                && allowed(d.types, d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
                                 known.push((own, d.name.as_str(), f));
@@ -11097,29 +11185,39 @@ impl GameState {
                         }
                     }
                     known.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-                    seen.extend(known.iter().map(|(_, n, r)| (*n, ObjId::default(), *r)));
-                    let head = seen.len();
-                    for (r, d) in self.pool.iter() {
-                        if d.token
-                            || d.emblem
-                            || d.name.is_empty()
-                            || self.pool.is_face_down(r)
-                            || !allowed(d)
+                    // Then the rest of the pool in name order, less the
+                    // known names, of which the walk meets each in turn.
+                    let mut skip: Vec<u32> = known
+                        .iter()
+                        .filter_map(|(_, n, _)| self.pool.name_rank(n))
+                        .collect();
+                    skip.sort_unstable();
+                    let mut skip = skip.into_iter().peekable();
+                    let pool = self.pool.nameable();
+                    let mut options: Vec<Choice> = Vec::with_capacity(known.len() + pool.len());
+                    options.extend(known.iter().map(|(_, _, def)| Choice::Discard {
+                        card: ObjId::default(),
+                        def: *def,
+                    }));
+                    // Ranks count from 1.
+                    let mut last = 0;
+                    for c in pool {
+                        while skip.next_if(|r| *r < c.rank).is_some() {}
+                        if c.rank == last
+                            || skip.peek() == Some(&c.rank)
+                            || !allowed(c.types, c.supertypes)
                         {
                             continue;
                         }
-                        if names.insert(d.name.as_str()) {
-                            seen.push((d.name.as_str(), ObjId::default(), r));
-                        }
+                        last = c.rank;
+                        options.push(Choice::Discard {
+                            card: ObjId::default(),
+                            def: c.def,
+                        });
                     }
-                    seen[head..].sort_by(|a, b| a.0.cmp(b.0));
-                }
-                (
-                    DecisionKind::ChooseCard,
-                    seen.into_iter()
-                        .map(|(_, card, def)| Choice::Discard { card, def })
-                        .collect(),
-                )
+                    options
+                };
+                (DecisionKind::ChooseCard, options)
             }
             ChoiceKind::CreatureTypeIn { types, len } => (
                 DecisionKind::ChooseType,
@@ -11138,17 +11236,24 @@ impl GameState {
         if options.is_empty() {
             return Chosen::None;
         }
-        let k = if options.len() == 1 {
-            0
+        let answer = if options.len() == 1 {
+            Some(0)
+        } else {
+            self.settled_mid(decision, options.len())
+        };
+        let choice = if let Some(k) = answer {
+            options[k].clone()
         } else {
             // What the options stand for, where they don't say: a card
             // named is not discarded, and a named choice has its words.
+            // Worked out only when the question is really put: there is
+            // one for each card in the pool.
             let labels: Vec<String> = match kind {
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => options
                     .iter()
                     .map(|c| match c {
                         Choice::Discard { def, .. } => {
-                            format!("name {}", self.pool.get(*def).name)
+                            ["name ", &self.pool.get(*def).name].concat()
                         }
                         _ => String::new(),
                     })
@@ -11163,9 +11268,12 @@ impl GameState {
                 }
                 _ => Vec::new(),
             };
-            self.choose_mid_labeled(p, decision, options.clone(), labels)
+            // The first option stands until the answer comes.
+            let first = options[0].clone();
+            self.choose_mid_labeled(p, decision, options, labels);
+            first
         };
-        match options[k.min(options.len() - 1)] {
+        match choice {
             Choice::Color(c) => Chosen::Color(c),
             Choice::Subtype(s) => Chosen::Subtype(s),
             Choice::Mode(i) => Chosen::Option(u8::try_from(i).unwrap_or(0)),
@@ -11690,13 +11798,9 @@ impl GameState {
             Recipient::DefendingPlayer => {
                 // CR 508.5: the player attacked, or the controller of the
                 // planeswalker (the protector of the battle) attacked.
-                let attacked = ctx
-                    .trigger_obj
-                    .and_then(|a| self.defending_player_of(a, ctx.controller))
-                    .map(Target::Player);
-                // If the attacker already left combat, the player it was
-                // attacking is the only opponent in a two-player game.
-                out.push(attacked.unwrap_or(Target::Player(self.opponent(ctx.controller))));
+                out.push(Target::Player(
+                    self.defending_player(ctx.trigger_obj, Some(ctx.source)),
+                ));
             }
             Recipient::EachCreature => {
                 out.extend(
@@ -13163,8 +13267,14 @@ impl GameState {
             && !f.enchanted_player
             && !f.status.except_your_tokens
             && !f.status.controller_combat_damaged
+            && !f.asks_defending()
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "each land defending player controls" (CR 508.5).
+        if f.asks_defending() {
+            let g = f.with_defending(self.defending_player(ctx.trigger_obj, Some(ctx.source)));
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each nonland permanent ... whose controller was dealt combat
         // damage by this creature this turn" (Steel Hellkite): the players
@@ -14851,8 +14961,13 @@ impl GameState {
             // 903.4f: the game has no commanders, so no mana.
             // `Effect::RollAgain` is read by the `Effect::RollDie` above.
             Effect::Modes(_) | Effect::AddManaCommander { .. } | Effect::RollAgain => {}
-            Effect::LookAtTop { count, who, looker } => {
-                self.look_at_top_effect(ctx, *count, *who, *looker);
+            Effect::LookAtTop {
+                count,
+                who,
+                looker,
+                reorder,
+            } => {
+                self.look_at_top_effect(ctx, *count, *who, *looker, *reorder);
             }
             Effect::TopToBottom { count, reveal } => {
                 self.top_to_bottom_effect(ctx, *count, *reveal);
@@ -15821,22 +15936,10 @@ impl GameState {
                 return false;
             }
         }
-        // "If it was dealt damage this turn": the damage marked on it, as
-        // it last existed if it has left (CR 608.2h).
-        if filter.damaged {
-            let damaged = |o: &crate::state::GameObject| o.damage > 0 || o.deathtouch_damage;
-            let on_battlefield = self
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Battlefield);
-            let was = if on_battlefield {
-                damaged(&self.objects[id])
-            } else {
-                self.lki.get(&id).is_some_and(|l| damaged(&l.object))
-            };
-            if !was {
-                return false;
-            }
+        // "If it was dealt damage this turn": also once it has left (CR
+        // 608.2h).
+        if filter.damaged && !self.was_dealt_damage(id) {
+            return false;
         }
         // "If its mana value was 3 or less": as it last existed (CR
         // 608.2h). A copy's or a face-down permanent's isn't tracked; the

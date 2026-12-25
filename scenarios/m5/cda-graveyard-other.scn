@@ -1,0 +1,19 @@
+# "Boneyard Mycodrax's power and toughness are each equal to the number of
+# other creature cards in your graveyard." A characteristic-defining ability
+# functions in all zones (CR 604.3); in the graveyard the card isn't "other".
+scenario "Boneyard Mycodrax scavenged doesn't count itself" {
+  battlefield A: 5 "Swamp", "Ornithopter"
+  graveyard A: "Boneyard Mycodrax", "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: activate "Boneyard Mycodrax" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 2
+}
+
+# On the battlefield every creature card there is another; a second Mycodrax
+# in the graveyard is one of them.
+scenario "Boneyard Mycodrax on the battlefield counts another Mycodrax" {
+  battlefield A: "Boneyard Mycodrax"
+  graveyard A: "Boneyard Mycodrax", "Grizzly Bears", "Shock"
+  graveyard B: "Hill Giant"
+  assert pt "Boneyard Mycodrax" 2 2
+}

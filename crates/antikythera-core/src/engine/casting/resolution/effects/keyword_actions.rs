@@ -7,7 +7,7 @@ use crate::card::{Behold, CounterKind, Effect, Keyword, Num, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
-use crate::ids::ObjId;
+use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, Target, Zone};
 use smallvec::SmallVec;
 
@@ -100,21 +100,16 @@ impl GameState {
     ) {
         let times = self.eval_num(times, ctx);
         for _ in 0..times {
-            for t in self.recipients(ctx, what) {
-                if let Target::Object(id) = t {
-                    let nothing = self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| self.player(o.controller).library.is_empty());
-                    let land = self.explore(ctx, id);
-                    // CR 701.44c: it explored, whatever was revealed
-                    // and even if it has left the battlefield.
-                    self.emit(Event::Explored {
-                        obj: id,
-                        land,
-                        nothing,
-                    });
-                }
+            for (id, p) in self.acting_permanents(ctx, what) {
+                let nothing = self.player(p).library.is_empty();
+                let land = self.explore(id, p);
+                // CR 701.44c: it explored, whatever was revealed
+                // and even if it has left the battlefield.
+                self.emit(Event::Explored {
+                    obj: id,
+                    land,
+                    nothing,
+                });
             }
         }
     }
@@ -359,12 +354,8 @@ impl GameState {
         n: Num,
     ) {
         let n = self.eval_num(n, ctx);
-        for t in self.recipients(ctx, what) {
-            let Target::Object(id) = t else { continue };
+        for (id, p) in self.acting_permanents(ctx, what) {
             self.before_connive_or_explore(id, false);
-            let Some(p) = self.objects.get(id).map(|o| o.controller) else {
-                continue;
-            };
             // CR 701.50e: draw X, then discard X; a counter for
             // each nonland card discarded this way.
             self.draw_n(p, n);
@@ -396,12 +387,8 @@ impl GameState {
 
     /// `Effect::Connive`.
     pub(in crate::engine::casting) fn connive_effect(&mut self, ctx: &EffectCtx, what: Recipient) {
-        for t in self.recipients(ctx, what) {
-            let Target::Object(id) = t else { continue };
+        for (id, p) in self.acting_permanents(ctx, what) {
             self.before_connive_or_explore(id, false);
-            let Some(p) = self.objects.get(id).map(|o| o.controller) else {
-                continue;
-            };
             self.draw_n(p, 1);
             let options: Vec<Choice> = self
                 .player(p)
@@ -586,13 +573,35 @@ impl GameState {
         self.note_prepared(id);
     }
 
-    /// Whether the card revealed was a land card ("explores a land card").
-    fn explore(&mut self, ctx: &EffectCtx, id: ObjId) -> bool {
+    /// The permanents `what` names that are to connive or explore, each
+    /// with its controller. The ability's own source does so even if it has
+    /// left the battlefield, as it last existed there (CR 701.44c, 701.50b).
+    fn acting_permanents(
+        &mut self,
+        ctx: &EffectCtx,
+        what: Recipient,
+    ) -> SmallVec<[(ObjId, PlayerId); 2]> {
+        let found: SmallVec<[(ObjId, PlayerId); 2]> = self
+            .recipients(ctx, what)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id) => self.objects.get(id).map(|o| (id, o.controller)),
+                Target::Player(_) => None,
+            })
+            .collect();
+        if what == Recipient::Source
+            && found.is_empty()
+            && let Some(l) = self.lki.get(&ctx.source)
+        {
+            return smallvec::smallvec![(ctx.source, l.object.controller)];
+        }
+        found
+    }
+
+    /// `id`, which `p` controls or last controlled, explores. Whether the
+    /// card revealed was a land card ("explores a land card").
+    fn explore(&mut self, id: ObjId, p: PlayerId) -> bool {
         self.before_connive_or_explore(id, true);
-        let Some(o) = self.objects.get(id) else {
-            return false;
-        };
-        let p = o.controller;
         let Some(top) = self.player(p).library.last().copied() else {
             // CR 701.44b: nothing revealed is a nonland card.
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
@@ -631,7 +640,6 @@ impl GameState {
         {
             self.move_object(top, Zone::Graveyard, false);
         }
-        let _ = ctx;
         false
     }
 }

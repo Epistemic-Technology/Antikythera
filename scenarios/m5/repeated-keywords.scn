@@ -1,0 +1,54 @@
+# Each instance of prowess triggers separately (CR 702.108b).
+
+scenario "Ruric Thar, Biomagus: prowess twice, and a card for an opponent's targeting only" {
+  battlefield A: "Ruric Thar, Biomagus", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting "Ruric Thar, Biomagus"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: check pt "Ruric Thar, Biomagus" 6 8
+  turn 1 postcombat_main B: cast "Shock" targeting "Ruric Thar, Biomagus"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B count 0
+  assert pt "Ruric Thar, Biomagus" 6 8
+}
+
+scenario "Thor Odinson: prowess twice" {
+  battlefield A: "Thor Odinson", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert pt "Thor Odinson" 6 6
+  assert life B 18
+}
+
+scenario "Thor Odinson's two prowess" {
+  battlefield A: "Thor Odinson", 3 "Taiga"
+  hand A: "Shock", "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 1 A: attack "Thor Odinson"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert untapped "Thor Odinson"
+  run_to turn 1 end
+  assert pt "Thor Odinson" 6 6
+}
+
+# CR 702.85c: each instance of cascade triggers separately, a given one too.
+# Shock (2) from one, Lightning Bolt (3) from the other, then 3 in combat.
+scenario "Bloodbraid Elf given cascade by Maelstrom Nexus cascades twice" {
+  battlefield A: "Maelstrom Nexus", 3 "Mountain", "Forest"
+  library A: "Forest", "Shock", "Plains", "Lightning Bolt", 10 "Island"
+  hand A: "Bloodbraid Elf"
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: player B
+  target A: player B
+  turn 1 A: attack "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert library A count 12
+}
