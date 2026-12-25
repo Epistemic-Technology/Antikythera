@@ -12601,18 +12601,12 @@ impl GameState {
                             let filter = self.pool.filter(f);
                             !self.this_way.as_ref().is_some_and(|l| {
                                 l.moved.iter().any(|m| {
+                                    // Discarded, wherever the card went
+                                    // (CR 701.9c: Leyline of the Void, a
+                                    // madness card).
                                     m.owner == q
-                                        && m.from == Zone::Hand
-                                        && m.to == Zone::Graveyard
-                                        && self.characteristics_or_lki(m.new).is_some_and(|c| {
-                                            filter.matches(
-                                                m.new,
-                                                q,
-                                                &c,
-                                                source,
-                                                Some(ctx.controller),
-                                            )
-                                        })
+                                        && m.is(crate::card::ThisWay::Discarded)
+                                        && self.moved_matches(ctx, m, filter)
                                 })
                             })
                         }
