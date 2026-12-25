@@ -6,7 +6,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use antikythera_core::card::CardPool;
-use antikythera_core::card::{AbilityDef, AbilityId, CardType, CounterKind, Keyword, Supertype};
+use antikythera_core::card::{
+    AbilityDef, AbilityId, CardRef, CardType, CounterKind, Keyword, Supertype,
+};
 use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use antikythera_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use antikythera_core::event::Event;
@@ -426,7 +428,12 @@ impl Runner {
             match st {
                 Statement::Action(_) | Statement::Queue { .. } => {}
                 Statement::RunTo { line, target } => self.run_until(*line, *target)?,
-                Statement::Assert { line, assertion } => self.check(*line, assertion)?,
+                Statement::Assert { line, assertion } => {
+                    self.check(*line, assertion).map_err(|mut f| {
+                        f.message.push_str(&self.unused_before(*line));
+                        f
+                    })?;
+                }
             }
         }
         if let Some(i) = self.fired.iter().enumerate().position(|(i, f)| {
@@ -488,6 +495,30 @@ impl Runner {
             }
         }
         Ok(())
+    }
+
+    /// The scripted lines above `line` that nothing has taken yet, for the
+    /// message of an assertion that failed: a line that answered no
+    /// decision (a `decline` naming the wrong card) is often why.
+    fn unused_before(&self, line: usize) -> String {
+        let turn = self.position().turn;
+        let unused: Vec<String> = self
+            .actions
+            .iter()
+            .zip(&self.fired)
+            .filter(|(a, fired)| {
+                !**fired
+                    && a.line < line
+                    && a.turn <= turn
+                    && !matches!(a.action, Action::Wait | Action::WaitOne)
+            })
+            .map(|(a, _)| format!("{} (line {})", a.action.kind_name(), a.line))
+            .collect();
+        if unused.is_empty() {
+            String::new()
+        } else {
+            format!("; not used so far: {}", unused.join(", "))
+        }
     }
 
     /// The option the front of the deciding player's queues gives for this
@@ -1723,8 +1754,15 @@ impl Runner {
             | DecisionKind::RevealHandOrTop => {
                 self.choose_offered(d, pos)
             }
-            // `decline "Owlin Shieldmage"`: don't pay its ward cost.
-            DecisionKind::PayOrCounter { def } => Ok(self.you_may(d, pos, def)),
+            // `decline "Owlin Shieldmage"`: don't pay its ward cost. The
+            // decision names the spell being countered; so may the line.
+            DecisionKind::PayOrCounter { def } => {
+                let def = self
+                    .resolving_def()
+                    .filter(|r| self.has_you_may(d.player, pos, *r))
+                    .unwrap_or(def);
+                self.you_may(d, pos, def)
+            }
             DecisionKind::CastFromExile { card } => Ok(self.cast_from_exile(d, pos, card)),
             DecisionKind::PriorityAction => self.priority_action(d, pos),
             DecisionKind::ChooseTarget { spell, index } => {
@@ -1810,7 +1848,7 @@ impl Runner {
             DecisionKind::ChooseAttackTarget { attacker } => self.choose_attack_target(d, attacker),
             // "On their choice of the top or bottom": `accept` is the top.
             DecisionKind::YouMay { def } | DecisionKind::TopOrBottom { def } => {
-                Ok(self.you_may(d, pos, def))
+                self.you_may(d, pos, def)
             }
             DecisionKind::ChooseCopy => self.choose_copy(d, pos),
             // "Ward—Sacrifice a creature.", "... unless they sacrifice a
@@ -2140,7 +2178,7 @@ impl Runner {
         d: &Decision,
         pos: Position,
         def: antikythera_core::card::CardRef,
-    ) -> ChoiceId {
+    ) -> Res<ChoiceId> {
         let card = self.state().pool.get(def).name.clone();
         let idxs = self.matching(
             d.player,
@@ -2158,9 +2196,29 @@ impl Runner {
             } else {
                 Choice::Decline
             };
-            return index_of(d, &want).unwrap_or(0);
+            return index_of(d, &want).ok_or_else(|| Failure {
+                line: self.actions[i].line,
+                message: format!(
+                    "\"{card}\" offers no such answer here; options: {}",
+                    self.describe_options(d)
+                ),
+            });
         }
-        0
+        Ok(0)
+    }
+
+    /// The card whose spell or ability is resolving: a decision made on the
+    /// way is asked with it still on top of the stack.
+    fn resolving_def(&self) -> Option<CardRef> {
+        let st = self.state();
+        let top = st.objects.get(*st.stack.last()?)?;
+        let Some(ability) = top.ability else {
+            return Some(top.def);
+        };
+        st.objects
+            .get(ability.source)
+            .map(|o| o.def)
+            .or_else(|| st.lki.get(&ability.source).map(|l| l.object.def))
     }
 
     /// Whether an unfired `accept`/`decline` of that card is scripted here.
