@@ -5435,15 +5435,16 @@ impl GameState {
 
     /// The keywords `def` has as the spell (or card) `id` that `p` casts:
     /// its own, and those static abilities give it ("Spells you cast have
-    /// delve"); and whether it has storm.
+    /// delve"); and how many instances of storm it has (CR 702.40b: each
+    /// triggers separately), its own and each given one.
     pub(super) fn spell_keywords(
         &self,
         p: PlayerId,
         def: &crate::card::CardDef,
         id: ObjId,
-    ) -> (KeywordSet, bool) {
+    ) -> (KeywordSet, usize) {
         let mut kw = def.keywords;
-        let mut storm = def.storm;
+        let mut storms = usize::from(def.storm);
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
@@ -5451,12 +5452,12 @@ impl GameState {
                     && self.grant_from_ok(g, id)
                 {
                     kw = kw.union(g.keywords);
-                    storm |= g.storm;
+                    storms += usize::from(g.storm);
                 }
             }
         }
         if self.cost_change_sources == 0 {
-            return (kw, storm);
+            return (kw, storms);
         }
         for src in self.cost_changers() {
             let o = &self.objects[src];
@@ -5466,11 +5467,11 @@ impl GameState {
                     && self.cost_change_applies(cc, p, def, id, src)
                 {
                     kw = kw.union(g.keywords);
-                    storm |= g.storm;
+                    storms += usize::from(g.storm);
                 }
             }
         }
-        (kw, storm)
+        (kw, storms)
     }
 
     /// The keywords the spell `id` on the stack has beyond its card's: what
@@ -10048,7 +10049,7 @@ impl GameState {
         }
         // CR 702.85a: cascade triggers as the spell is cast (its own, or
         // given: "Instant and sorcery spells you cast have cascade").
-        let (mut keywords, storm) = self.spell_keywords(caster, def, spell);
+        let (mut keywords, storms) = self.spell_keywords(caster, def, spell);
         // "If this spell was kicked, it has split second.", "This spell
         // has cascade as long as ...": judged as it became cast; kept for
         // as long as it is on the stack (`spell_gains`).
@@ -10091,7 +10092,7 @@ impl GameState {
         if replicated > 0 {
             several.push(replicated);
         }
-        for _ in 0..usize::from(storm) + next_storms {
+        for _ in 0..storms + next_storms {
             several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
         }
         // "When you do, copy this spell for each creature sacrificed this
