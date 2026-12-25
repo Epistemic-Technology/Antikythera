@@ -137,6 +137,8 @@ impl GameState {
             // CR 302.6: not controlled continuously since the new
             // controller's turn began.
             o.controlled_since_turn_start = false;
+            // CR 702.30a: its new controller owes its echo.
+            o.marks |= crate::state::OBJ_ECHO_DUE;
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
             // "You control" filters read the controller.
