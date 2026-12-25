@@ -11683,7 +11683,18 @@ impl GameState {
                 }
             }
             Recipient::TriggeringObject => {
-                if let Some(id) = ctx.trigger_obj.and_then(|o| self.current_object(o)) {
+                // CR 400.7: a card that has since left the graveyard or
+                // exile, but not by what this resolution did, is a new
+                // object (Narcomoeba exiled in response).
+                if let Some(o) = ctx.trigger_obj
+                    && let Some(id) = self.current_object(o)
+                    && (id == o
+                        || self.moved_this_way(id)
+                        || !(self.left_graveyard_since(o)
+                            || self.lki.get(&o).is_some_and(|l| {
+                                matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
+                            })))
+                {
                     out.push(Target::Object(id));
                 }
                 // "those cards": the others of its group.
