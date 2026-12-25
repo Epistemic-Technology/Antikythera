@@ -6818,8 +6818,14 @@ pub enum Recipient {
     /// 508.1b; `GameState::player_attackers_this_turn`), not those whose
     /// planeswalkers or battles it attacked.
     PlayersSourceAttacked,
-    /// The player the triggering creature is attacking.
+    /// The player the triggering creature is attacking; damage dealt to it
+    /// goes to the planeswalker or battle attacked, if any ("the player or
+    /// planeswalker it's attacking").
     DefendingPlayer,
+    /// "defending player" of the triggering creature, always a player: the
+    /// controller of the planeswalker attacked or the protector of the
+    /// battle (CR 508.5).
+    DefendingPlayerOnly,
     /// "the attacking player" (Contested Game Ball, after "Whenever you're
     /// dealt combat damage"): the active player, who declared the
     /// attackers (CR 506.2).
