@@ -2007,20 +2007,22 @@ impl GameState {
         self.bottom_at_random(&top);
     }
 
-    /// Amplifire: only if a creature card is revealed.
+    /// Amplifire: with no creature card revealed it becomes 0/0 (its
+    /// ruling).
     fn reveal_until_double_base(&mut self, ctx: &EffectCtx) {
         let me = ctx.controller;
         let (cards, found) = self.reveal_until_card(me, Characteristics::is_creature);
-        if let Some(c) = found
-            && self.is_in(ctx.source, Zone::Battlefield)
-        {
-            let k = self.card_chars(c);
+        if self.is_in(ctx.source, Zone::Battlefield) {
+            let (power, toughness) = found.map_or((0, 0), |c| {
+                let k = self.card_chars(c);
+                (2 * k.power(), 2 * k.toughness())
+            });
             self.effect_on(
                 ctx,
                 ctx.source,
                 smallvec::smallvec![Modification::SetPt {
-                    power: PtValue::Fixed(2 * k.power()),
-                    toughness: PtValue::Fixed(2 * k.toughness()),
+                    power: PtValue::Fixed(power),
+                    toughness: PtValue::Fixed(toughness),
                 }],
                 Duration::UntilYourNextTurn(me),
             );

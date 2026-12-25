@@ -160,9 +160,9 @@ scenario "Amplifire: twice the revealed creature's power and toughness until you
   assert pt "Amplifire" 6 6
 }
 
-# With no creature card nothing is set.
+# Its ruling: with no creature card revealed it becomes a 0/0.
 scenario "Amplifire: no creature card revealed" {
-  battlefield A: "Amplifire"
+  battlefield A: "Amplifire" with 1 +1/+1
   library A: 5 "Forest"
   run_to turn 1 precombat_main
   assert pt "Amplifire" 1 1
