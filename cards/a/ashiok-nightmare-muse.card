@@ -1,0 +1,9 @@
+card "Ashiok, Nightmare Muse" {
+  oracle_id ebc9ff52-c914-4c48-9d35-0e4cd07741cb
+  cost {3}{U}{B}
+  type Legendary Planeswalker — Ashiok
+  loyalty 5
+  loyalty +1: create 1 "2/3 blue and black Nightmare creature with whenever this token attacks or blocks, each opponent exiles the top two cards of their library"
+  loyalty -3: return target nonland permanent to owner's hand, then that player exiles 1 card from hand
+  loyalty -7: cast free up to 3 spell from opponents face-up exile
+}

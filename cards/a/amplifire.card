@@ -1,0 +1,7 @@
+card "Amplifire" {
+  oracle_id c6861c50-d336-4352-a76d-ec22a86ec09e
+  cost {2}{R}{R}
+  type Creature — Elemental
+  pt 1/1
+  triggered at beginning of your upkeep: procedure reveal until creature double base
+}

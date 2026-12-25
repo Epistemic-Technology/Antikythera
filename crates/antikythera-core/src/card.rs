@@ -25,7 +25,9 @@ pub use costs::{
 };
 
 mod nested;
+mod procedures;
 pub use nested::Held;
+pub use procedures::Procedure;
 
 mod analysis;
 pub use analysis::{EffectFacts, PoolCaps};
@@ -567,6 +569,16 @@ pub enum Builtin {
 /// Where `Effect::CastFree` without a named card takes it from.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum CastFreeFrom {
+    /// "from your hand, from your graveyard, or from among cards you own
+    /// in exile" (Kaya the Inexorable's emblem): a face-down card there
+    /// isn't known to have any quality (CR 406.3).
+    HandGraveyardExile,
+    /// "from among face-up cards your opponents own from exile" (Ashiok,
+    /// Nightmare Muse; CR 406.3).
+    OpponentsExile,
+    /// "from among cards you own outside the game" (Spawnsire of Ulamog;
+    /// CR 400.11a: the engine's are the sideboard's).
+    Outside,
     /// "from your hand".
     #[default]
     Hand,
@@ -650,6 +662,13 @@ pub enum AmongCost {
     /// paying its mana cost" (Amped Raptor; CR 118.9, 107.14): offered
     /// only with that much energy.
     Energy,
+    /// "by paying life equal to the spell's mana value rather than paying
+    /// its mana cost" (Bismuth Mindrender; CR 118.9, 119.4): offered only
+    /// with that much life.
+    Life,
+    /// "by paying {1} rather than paying its mana cost" (Jadzi, Oracle of
+    /// Arcavios; CR 118.9): X is 0.
+    One,
     /// "You may play that card without paying its mana cost." (Djinn of
     /// Wishes): `Free`, and a land is played (CR 305.1: on the
     /// controller's own turn, with a land play left; timing is otherwise
@@ -2481,6 +2500,11 @@ pub struct StatusQuals {
     /// constraint on the set, like `different_powers`.
     #[serde(default)]
     pub different_mana_values: bool,
+    /// "Return any number of permanent cards with different names from your
+    /// graveyard to the battlefield." (Eerie Ultimatum): no two cards the
+    /// choice takes share a name, like `different_mana_values`.
+    #[serde(default)]
+    pub different_names: bool,
     /// "Discard two nonland cards with the same name" (Sphinx of the
     /// Chimes): the cards a discard cost takes share a name. A constraint
     /// on the set, like `different_mana_values`.
@@ -4921,6 +4945,9 @@ pub enum CounteredTo {
     /// "put it on top of its owner's library instead of into that
     /// player's graveyard".
     LibraryTop,
+    /// "put it on the bottom of its owner's library instead of into that
+    /// player's graveyard" (Spell Crumple).
+    LibraryBottom,
     /// "If the spell is countered this way, exile it with three time
     /// counters on it instead of putting it into its owner's graveyard. If
     /// it doesn't have suspend, it gains suspend." (Delay, CR 702.62).
@@ -6033,6 +6060,8 @@ pub enum CounterKind {
     /// the seventh wave's cards.
     Storage,
     Verse,
+    /// Arbiter of the Ideal.
+    Manifestation,
     Soul,
     Blood,
     Slime,
@@ -6187,7 +6216,8 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 149] = [
+    pub const NAMED: [(&'static str, CounterKind); 150] = [
+        ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -9820,6 +9850,10 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// "You have no maximum hand size for as long as you control this
+    /// Saga." (The Great Synthesis; CR 402.2, 611.2b): ends for good when
+    /// its controller changes or it leaves.
+    NoMaxHandSizeWhileControlled,
     /// "Your maximum hand size is reduced by three for the rest of the
     /// game." (Inspired Idea, CR 402.2): the controller's maximum hand
     /// size, lowered for good (none stays none).
@@ -10422,6 +10456,13 @@ pub enum Effect {
     /// from the controller separates theirs, then one pile of each is
     /// chosen at random and all of them are sacrificed at once.
     ThreePilesRandomSacrifice,
+    /// An instruction one or two cards print, run as a whole
+    /// (`card/procedures.rs`): `who` is the player or object its text
+    /// names, `You` for one that names none.
+    Procedure {
+        what: Procedure,
+        who: Recipient,
+    },
     /// "Look at the top five cards of your library. For each card, put
     /// that card into your graveyard unless you pay 2 life. Then put the
     /// rest into your hand." (Moonlight Bargain): the controller looks at
@@ -11181,6 +11222,10 @@ pub enum ChooseAct {
     /// battlefield" (Moldgraf Monstrosity): picked at random, each
     /// entering under its owner's control.
     RandomGraveyardToBattlefield,
+    /// "return the top creature card of your graveyard to the battlefield"
+    /// (Shallow Grave; CR 404.2: the most recent matching cards; nothing
+    /// is chosen).
+    TopGraveyardToBattlefield,
     /// "return a nonland card of an opponent's choice from your graveyard
     /// to your hand" (Tasigur, the Golden Fang): the controller's
     /// graveyard, an opponent choosing (CR 608.2d; the next opponent in
@@ -11682,6 +11727,9 @@ pub enum PlayerStaticKind {
     /// "You can't lose the game and your opponents can't win the game."
     /// (CR 104.3a-b, 104.2b; Platinum Angel).
     CantLose,
+    /// "You can't lose the game." alone (Lich's Mastery): an opponent can
+    /// still win it (CR 104.3h).
+    CantLoseOnly,
     /// "You can't win the game and your opponents can't lose the game."
     /// (CR 104.3a-b, 104.2b; Abyssal Persecutor): the controller's
     /// opponents don't lose (`GameState::cant_lose`), so the controller
@@ -12315,6 +12363,15 @@ impl GraveRider {
         Cost {
             life: self.life,
             forage: self.forage,
+            exile_cards: (self.exile_others > 0).then(|| {
+                Box::new(GraveExile {
+                    n: self.exile_others,
+                    x: false,
+                    filter: None,
+                    top: false,
+                    any: false,
+                })
+            }),
             ..Cost::default()
         }
     }
@@ -12322,7 +12379,7 @@ impl GraveRider {
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
-        self.life > 0 || self.forage
+        self.life > 0 || self.forage || self.exile_others > 0
     }
 }
 
@@ -12386,6 +12443,37 @@ pub struct GraveRider {
     /// either place.
     #[serde(default)]
     pub outside: bool,
+    /// "from among cards in your graveyard that were milled this turn":
+    /// only the cards that arrived this way since the turn began.
+    #[serde(default)]
+    pub arrived: Option<GraveArrival>,
+    /// "by exiling three other cards from your graveyard in addition to
+    /// paying its other costs" (Kotis, Sibsig Champion; CR 601.2f-h).
+    #[serde(default)]
+    pub exile_others: u32,
+    /// "If you do, it gains \"...\"" (Serra Paragon): the permanent played
+    /// or cast has this ability from the moment it enters, for as long as
+    /// it is that object (CR 400.7, 613.1f). With `once` only.
+    #[serde(default)]
+    pub gains: Option<AbilityId>,
+    /// "You may play lands and cast spells from your graveyard."
+    /// (Yawgmoth's Agenda) rather than "play cards" (wording only).
+    #[serde(default)]
+    pub split: bool,
+}
+
+/// How a card came to be in a graveyard this turn (`GraveRider::arrived`;
+/// CR 400.7: it remembers where it came from while it stays there).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum GraveArrival {
+    /// "that were put there from your library this turn": milled, or put
+    /// there from the library in any other way.
+    Library,
+    /// "that were milled this turn" (CR 701.13a).
+    Milled,
+    /// "that were put there from anywhere other than the battlefield this
+    /// turn".
+    NotBattlefield,
 }
 
 /// The rest of a permission to play from the top of the library
@@ -13912,6 +14000,9 @@ pub enum TriggerSpec {
     /// battlefield), is the triggering object; `whose` is who sacrificed
     /// it, its controller (CR 701.21a).
     Sacrificed { what: TriggerObj, whose: Who },
+    /// "When you sacrifice this creature while casting a spell with emerge"
+    /// (Foul Emissary): for any reason, while the costs are being paid.
+    SacrificedCastingEmerge,
     /// "Whenever you draw a card", "Whenever a player draws a card" (CR
     /// 121.2): once per card drawn. `except_first`: "except the first one
     /// they draw in each of their draw steps" (Orcish Bowmasters), not the
@@ -13934,6 +14025,17 @@ pub enum TriggerSpec {
     /// creature card" (CR 701.9): once per card, judged as it is
     /// discarded (still in the hand); the card is the triggering object.
     Discards { whose: Who, filter: ObjFilter },
+    /// "Whenever you discard a card, if it has madness" (Anje Falkenrath):
+    /// printed or granted, judged in the hand; the card keeps it, so the
+    /// condition holds again as the ability resolves (CR 603.4).
+    DiscardsMadness,
+    /// "Whenever you cast a spell with one or more targets" (Voracious
+    /// Bibliophile): the number of targets is the trigger's amount.
+    CastsTargeting,
+    /// "Reveal the first card you draw each turn. Whenever you reveal a
+    /// basic land card this way" (Rowen), `yours`: "... on each of your
+    /// turns" (Keranos): the turn's first card drawn, as it is drawn.
+    RevealsFirstDraw { filter: ObjFilter, yours: bool },
     /// "Whenever one or more cards leave your graveyard", "... creature
     /// cards ..." (CR 603.2c, 603.10a): once for the matching cards that
     /// leave the controller's graveyard together, however they leave;
@@ -14099,6 +14201,10 @@ pub enum TriggerSpec {
     /// "Whenever you scry or surveil" (CR 701.22, 701.25): once per
     /// instruction to scry or surveil.
     ScriesOrSurveils,
+    /// "Whenever you choose to put one or more cards on the bottom of your
+    /// library while scrying" (The Temporal Anchor): their number is the
+    /// trigger's amount.
+    ScriesToBottom,
     /// "Whenever you scry" (CR 701.22): once per instruction to scry, not
     /// surveil.
     Scries,
@@ -14308,6 +14414,10 @@ pub enum TriggerSpec {
     /// 111.1) put into exile from any zone. The card in exile is the
     /// triggering object, its owner the triggering player.
     CardsToExile,
+    /// "Whenever one or more cards are put into a library from anywhere"
+    /// (Wan Shi Tong, All-Knowing, as a `Batch`): from any other zone; a
+    /// token isn't a card (CR 111.1).
+    CardsToLibrary,
     /// "Whenever one or more cards are put into exile from graveyards
     /// and/or the battlefield", "... creatures you control and/or creature
     /// cards in your graveyard are put into exile" (`Batch` of it, CR
@@ -14797,6 +14907,7 @@ impl TriggerSpec {
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::CardsToExile
+            | TriggerSpec::CardsToLibrary
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
             | TriggerSpec::LandToGraveyardByOpponent
             | TriggerSpec::EntersFromGraveyard(_)
@@ -14860,7 +14971,9 @@ impl TriggerSpec {
             | TriggerSpec::TapsForMana { .. }
             | TriggerSpec::UntapsDuringUntapStep => WATCH_TAP,
             TriggerSpec::TurnedFaceUp(_) => WATCH_FACE_UP,
-            TriggerSpec::DrawsNth { .. } | TriggerSpec::Draws { .. } => WATCH_DRAW,
+            TriggerSpec::DrawsNth { .. }
+            | TriggerSpec::Draws { .. }
+            | TriggerSpec::RevealsFirstDraw { .. } => WATCH_DRAW,
             TriggerSpec::Exploits
             | TriggerSpec::Championed
             | TriggerSpec::BecomesPlotted
@@ -14878,6 +14991,7 @@ impl TriggerSpec {
             | TriggerSpec::WinsFlip { .. }
             | TriggerSpec::LosesFlip { .. } => WATCH_ROLL,
             TriggerSpec::CastsSpell { .. }
+            | TriggerSpec::CastsTargeting
             | TriggerSpec::CastsFiltered { .. }
             | TriggerSpec::CastsNth { .. }
             | TriggerSpec::CastThis
@@ -14900,6 +15014,7 @@ impl TriggerSpec {
             | TriggerSpec::ThisAttachment { attached: true } => WATCH_ATTACH,
             TriggerSpec::ThisAttachment { attached: false } => WATCH_ATTACH | WATCH_ZONE_CHANGE,
             TriggerSpec::Discards { .. }
+            | TriggerSpec::DiscardsMadness
             | TriggerSpec::DiscardsThis
             | TriggerSpec::DiscardedByOpponent
             | TriggerSpec::DiscardsBatch { .. }
@@ -14930,6 +15045,7 @@ impl TriggerSpec {
             | TriggerSpec::DayNight => WATCH_DESIG,
             TriggerSpec::Sacrifices(_)
             | TriggerSpec::Sacrificed { .. }
+            | TriggerSpec::SacrificedCastingEmerge
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::CreatureExploits { .. } => WATCH_SACRIFICE,
             TriggerSpec::CountersPut { .. }
@@ -14940,6 +15056,7 @@ impl TriggerSpec {
             | TriggerSpec::YouPutCounters { .. }
             | TriggerSpec::Chapter(_) => WATCH_COUNTERS,
             TriggerSpec::ScriesOrSurveils
+            | TriggerSpec::ScriesToBottom
             | TriggerSpec::SurveilsFirst { .. }
             | TriggerSpec::Scries
             | TriggerSpec::CrewsOrSaddles(_)
@@ -18014,7 +18131,7 @@ pub struct CardPool {
     /// given to a player (`GameState::counters_to_player`).
     pub player_counter_mods: bool,
     /// Whether some card lets cards be played from outside the game
-    /// (`GraveRider::outside`): only then are sideboard cards made into
+    /// (`GraveRider::outside`, `CastFreeFrom::Outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
     pub outside_play: bool,
     /// Whether some card lets a permanent spell of each permanent type be

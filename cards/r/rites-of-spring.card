@@ -1,0 +1,6 @@
+card "Rites of Spring" {
+  oracle_id a7f682ce-3d1f-425c-b65a-11a15791aa9e
+  cost {1}{G}
+  type Sorcery
+  spell: procedure discard any search that many basics
+}

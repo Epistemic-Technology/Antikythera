@@ -311,16 +311,6 @@ impl GameState {
         }
     }
 
-    /// The players still in the game, from the active player in turn order:
-    /// who chooses first when each player does (CR 101.4).
-    fn in_turn_order(&self) -> SmallVec<[PlayerId; 4]> {
-        let mut players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
-        if let Some(at) = players.iter().position(|p| *p == self.active_player) {
-            players.rotate_left(at);
-        }
-        players
-    }
-
     /// The top `n` cards of `p`'s library, the top one first.
     fn top_cards(&self, p: PlayerId, n: usize) -> Vec<ObjId> {
         self.player(p)

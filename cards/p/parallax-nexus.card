@@ -1,0 +1,8 @@
+card "Parallax Nexus" {
+  oracle_id 40fbcf4b-d79e-4e6b-bcec-1d1544b3c4a2
+  cost {2}{B}
+  type Enchantment
+  fading 5
+  activated remove 1 fade counters from this, sorcery: target opponent exiles 1 card from hand
+  triggered when this leaves the battlefield: each player: return all card exiled with this to hand
+}

@@ -1,0 +1,7 @@
+card "Psychotic Episode" {
+  oracle_id 0ac7bacd-944d-44f4-927b-28e8c0a4371d
+  cost {1}{B}{B}
+  type Sorcery
+  spell: target player procedure hand or top to bottom
+  madness {1}{B}
+}

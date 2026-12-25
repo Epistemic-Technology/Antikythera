@@ -1,0 +1,3 @@
+emblem "Kaya the Inexorable emblem" {
+  triggered at beginning of your upkeep: cast free legendary spell from hand or graveyard or owned exile
+}

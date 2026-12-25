@@ -1,0 +1,6 @@
+card "Thought Dissector" {
+  oracle_id 6702fcdb-0b06-4b17-966a-3c5e033c3341
+  cost {4}
+  type Artifact
+  activated {X}, {T}: target opponent procedure reveal until artifact or X
+}

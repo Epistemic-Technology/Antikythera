@@ -1,0 +1,8 @@
+card "Indentured Djinn" {
+  oracle_id 8ccb3bca-73da-450d-a9d0-61d3e2bd05a5
+  cost {1}{U}{U}
+  type Creature — Djinn
+  pt 4/4
+  keywords flying
+  triggered when this enters: procedure others may draw three
+}

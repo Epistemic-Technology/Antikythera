@@ -1,0 +1,6 @@
+card "Mindblaze" {
+  oracle_id 31f3a9f3-881e-4dc9-b71d-5d1fc86477bf
+  cost {5}{R}
+  type Sorcery
+  spell: target player procedure name and number
+}

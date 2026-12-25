@@ -1,0 +1,9 @@
+card "Niv-Mizzet Reborn" {
+  oracle_id 10764b35-5c6c-4161-8579-1124d5963a0e
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Dragon Avatar
+  pt 6/6
+  short_name "Niv-Mizzet"
+  keywords flying
+  triggered when this enters: procedure dig ten color pairs
+}

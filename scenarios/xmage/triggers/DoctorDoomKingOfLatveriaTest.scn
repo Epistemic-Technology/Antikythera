@@ -1,0 +1,35 @@
+# Converted from XMage's cards/triggers/DoctorDoomKingOfLatveriaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DoctorDoomKingOfLatveriaTest.testDoctorDoomKingOfLatveriaLandDiscardTrigger" {
+  # from cards/triggers/DoctorDoomKingOfLatveriaTest.java
+  battlefield A: "Swamp"
+  hand A: "Raven's Crime"
+  battlefield B: "Doctor Doom, King of Latveria"
+  hand B: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Raven's Crime" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Raven's Crime"
+  assert battlefield B contains 1 "Doctor Doom, King of Latveria"
+  assert life A 18
+  assert life B 20
+}
+
+scenario "DoctorDoomKingOfLatveriaTest.testDoctorDoomKingOfLatveriaNonLandDiscardTrigger" {
+  # from cards/triggers/DoctorDoomKingOfLatveriaTest.java
+  battlefield A: "Swamp"
+  hand A: "Raven's Crime"
+  battlefield B: "Doctor Doom, King of Latveria"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Raven's Crime" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Raven's Crime"
+  assert battlefield B contains 1 "Doctor Doom, King of Latveria"
+  assert life A 20
+  assert life B 20
+}

@@ -1194,7 +1194,7 @@ impl Runner {
                         if matches!(d.kind, DecisionKind::ChooseOption { .. })
                             && matches!(
                                 d.options.as_slice(),
-                                [Choice::Mode(0), Choice::Mode(2)]
+                                [Choice::Mode(0 | 1), Choice::Mode(2)]
                                     | [Choice::Mode(0), Choice::Mode(1), Choice::Mode(2)]
                             )
                             && d.describe_option(0, self.state()).contains(" option in ")
