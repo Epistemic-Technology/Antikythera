@@ -10242,12 +10242,6 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_embalm {
         words.push("with eternalize or embalm".to_string());
     }
-    if let Some(odd) = f.status.mana_value_odd {
-        words.push(format!(
-            "with {} mana value",
-            if odd { "odd" } else { "even" }
-        ));
-    }
     if f.status.has_cycling {
         words.push(if f.cycling_ability {
             "with cycling ability".to_string()

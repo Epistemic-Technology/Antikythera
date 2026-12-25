@@ -14,6 +14,7 @@ use crate::state::{Characteristics, Chosen, GameState, PhaseLock, Target, Zone};
 
 impl GameState {
     /// One of `procedures.rs`'s, on the object or player it names.
+    #[allow(clippy::too_many_lines)] // one arm per procedure
     pub(super) fn board_procedure(
         &mut self,
         ctx: &mut EffectCtx,

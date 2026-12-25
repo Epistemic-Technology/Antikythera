@@ -6209,13 +6209,6 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_embalm {
         s.push_str(" with eternalize or embalm");
     }
-    if let Some(odd) = f.status.mana_value_odd {
-        s.push_str(if odd {
-            " with an odd mana value"
-        } else {
-            " with an even mana value"
-        });
-    }
     if f.status.has_cycling {
         s.push_str(if f.cycling_ability {
             " with a cycling ability"

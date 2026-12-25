@@ -3233,6 +3233,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::RemoveSubtype(s) => c.subtypes.retain(|x| x != s),
         Modification::BecomeTypes(t) => {
             use crate::card::{CardType, TypeSet};
+            // CR 205.1b: an object that "becomes an artifact creature"
+            // retains all its prior card types.
+            if t.contains(CardType::Artifact) && t.contains(CardType::Creature) {
+                c.types = c.types.union(*t);
+                return;
+            }
             let land = c.types.contains(CardType::Land);
             c.types = *t;
             if land {

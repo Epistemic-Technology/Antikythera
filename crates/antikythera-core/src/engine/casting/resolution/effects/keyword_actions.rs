@@ -518,7 +518,7 @@ impl GameState {
         if let Some(id) = self.current_object(ctx.source)
             && let Some(o) = self.objects.get_mut(id)
         {
-            o.marks &= !crate::state::OBJ_ECHO_DUE;
+            o.marks &= !crate::state::OBJ_ECHO_OWED;
         }
         // "You may pay {0} rather than pay the echo cost for
         // permanents you control." (CR 118.9): the engine takes it.

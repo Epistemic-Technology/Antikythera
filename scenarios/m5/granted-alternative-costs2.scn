@@ -1,0 +1,88 @@
+# An alternative cost a permanent gives the spells its controller casts (CR
+# 118.9), for a spell with additional costs, a split card's half, an
+# Adventure, and a modal double-faced card's back face.
+
+# Ruling (As Foretold): "If the spell has any mandatory additional costs, such
+# as that of Tormenting Voice, you must pay those to cast the spell."
+scenario "As Foretold: a spell whose additional cost is a sacrifice" {
+  battlefield A: "As Foretold" with 2 time, "Ornithopter"
+  hand A: "Shrapnel Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrapnel Blast" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "As Foretold: with nothing to sacrifice the additional cost can't be paid" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Shrapnel Blast"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shrapnel Blast" alternative targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "As Foretold: either of two additional costs" {
+  battlefield A: "As Foretold" with 2 time
+  battlefield B: "Hill Giant"
+  hand A: "Bone Shards", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Shards" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Island"
+}
+
+# Ruling (As Foretold): "If you're casting a split card, only the mana value of
+# the half you're casting is compared to the number of time counters".
+scenario "As Foretold: a split card's half with mana value 2 or less" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" any_cost targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "As Foretold: not a half with greater mana value" {
+  battlefield A: "As Foretold" with 1 time
+  hand A: "Fire // Ice"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fire" alternative targeting player B dividing 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "As Foretold: one spell each turn, a half counting as one" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: 2 "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" alternative targeting player B dividing 2
+  turn 1 A: wait
+  illegal turn 1 A: cast "Fire" alternative targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# The Adventure's mana value (2) is the spell's on the stack (CR 715.3a-b),
+# and the card goes on an adventure as it resolves (CR 715.3d).
+scenario "As Foretold: an Adventure for {0}" {
+  battlefield A: "As Foretold" with 2 time
+  battlefield B: "Hill Giant"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" any_cost targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert exile A contains "Brazen Borrower"
+}
+
+# CR 712.11c: judged as the face being cast.
+scenario "Leyline of Mutation: a modal double-faced card's back face" {
+  battlefield A: "Leyline of Mutation", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Esika, God of the Tree // The Prismatic Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Prismatic Bridge" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Prismatic Bridge"
+}

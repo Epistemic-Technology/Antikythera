@@ -3450,8 +3450,7 @@ cost` ("a card with {X} in its mana cost", CR 107.3; Paradox Surveyor:
 `dig 5 take land or a with X cost card ...` is "a land card or a card with
 {X} in its mana cost"), and `with flashback or disturb` ("search your library for a card with flashback or
 disturb", `search with flashback or disturb card to graveyard`, Phantom
-Carriage), `with eternalize or embalm`, `with odd mana value` and `with even mana
-value` (zero is even), `with cycling` ("return up to two target cards with cycling",
+Carriage), `with eternalize or embalm`, `with cycling` ("return up to two target cards with cycling",
 Sacred Excavation; CR 702.29, typecycling too; `with cycling ability`
 prints "with a cycling ability", Zenith Flare; in a count, `count each
 graveyard with cycling` is "for each card with cycling in your
@@ -6635,8 +6634,8 @@ to each creature that player or that planeswalker's controller controls");
 that target 1` of a creature-or-planeswalker target "that permanent's
 controller".
 Specifications: `any target`, `creature`, `player`, `player or planeswalker`,
-`opponent or their creature or planeswalker` ("target opponent, creature an
-opponent controls, or planeswalker an opponent controls"), `opponent or planeswalker`,
+`opponent, creature an opponent controls, or planeswalker an opponent
+controls` (Nicol Bolas, God-Pharaoh), `opponent or planeswalker`,
 `creature or planeswalker`, `land`, `tapped creature`, `creature you control`,
 `nonlegendary creature you control`, `artifact`, `enchantment`,
 `artifact or enchantment`, `artifact, creature, or land`, `permanent`,

@@ -828,7 +828,20 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["creature", "spell"], TargetSpec::CreatureSpell),
     (&["spell"], TargetSpec::Spell),
     (
-        &["opponent", "or", "their", "creature", "or", "planeswalker"],
+        &[
+            "opponent",
+            ",",
+            "creature",
+            "an",
+            "opponent",
+            "controls",
+            ",",
+            "or",
+            "planeswalker",
+            "an",
+            "opponent",
+            "controls",
+        ],
         TargetSpec::OpponentOrTheirs,
     ),
     (
@@ -34805,14 +34818,6 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         && !f.status.has_embalm =>
                 {
                     f.status.has_embalm = true;
-                    self.pos += 4;
-                }
-                "with"
-                    if (self.at_words(&["with", "odd", "mana", "value"])
-                        || self.at_words(&["with", "even", "mana", "value"]))
-                        && f.status.mana_value_odd.is_none() =>
-                {
-                    f.status.mana_value_odd = Some(self.word_at(1).as_deref() == Some("odd"));
                     self.pos += 4;
                 }
                 // "a card with cycling", "with a cycling ability" (CR

@@ -1,0 +1,201 @@
+# A card a permission or a granted retrace lets a player cast from the
+# graveyard may be cast for its own alternative costs (CR 118.9a); retrace's
+# discard is an additional cost, paid with any of them (CR 702.81a, 118.9d).
+
+# Impending 5 for {1}{B} (CR 702.176a).
+scenario "Six: Overlord of the Balemurk is retraced for its impending cost" {
+  battlefield A: "Six", 2 "Swamp"
+  graveyard A: "Overlord of the Balemurk"
+  hand A: "Island", "Memnite"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Balemurk" from graveyard impending
+  run_to turn 1 begin_combat
+  assert counters "Overlord of the Balemurk" time 5
+  assert graveyard A contains "Island"
+  assert hand A contains "Memnite"
+}
+
+# Evoke {2}{U} (CR 702.74a).
+scenario "Six: Mulldrifter is retraced for its evoke cost" {
+  battlefield A: "Six", 3 "Island"
+  graveyard A: "Mulldrifter"
+  hand A: "Island"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" from graveyard evoked
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mulldrifter"
+  assert graveyard A contains "Island"
+  assert hand A count 2
+}
+
+# "Evoke—Exile a green card from your hand", beside the land discarded.
+scenario "Six: Endurance is retraced for its evoke cost" {
+  battlefield A: "Six"
+  graveyard A: "Endurance"
+  hand A: "Forest", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" from graveyard evoked
+  run_to turn 1 begin_combat
+  assert exile A contains "Llanowar Elves"
+  assert hand A count 0
+  assert battlefield A lacks "Endurance"
+}
+
+# Dryad Arbor is a green card and a land card; it can't pay both costs.
+scenario "Six: one card doesn't pay retrace and evoke" {
+  battlefield A: "Six"
+  graveyard A: "Endurance"
+  hand A: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Endurance"
+  run_to turn 1 begin_combat
+}
+
+# With an Elves too, the Elves is exiled and the Arbor discarded.
+scenario "Six: the only land is kept for retrace" {
+  battlefield A: "Six"
+  graveyard A: "Endurance"
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endurance" from graveyard evoked
+  run_to turn 1 begin_combat
+  assert exile A contains "Llanowar Elves"
+  assert exile A lacks "Dryad Arbor"
+  assert hand A count 0
+}
+
+# No land to discard, no retrace (CR 601.2h).
+scenario "Six: no evoke from the graveyard without a land card" {
+  battlefield A: "Six", 3 "Island"
+  graveyard A: "Mulldrifter"
+  hand A: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Mulldrifter"
+  run_to turn 1 begin_combat
+}
+
+# Prototype {1}{B}{B} (CR 702.160a).
+scenario "Six: Phyrexian Fleshgorger is retraced prototyped" {
+  battlefield A: "Six", 3 "Swamp"
+  graveyard A: "Phyrexian Fleshgorger"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Fleshgorger" from graveyard alternative
+  run_to turn 1 begin_combat
+  assert pt "Phyrexian Fleshgorger" 3 3
+  assert hand A count 0
+}
+
+# CR 601.2f: Sparkhunter Masticore's own "As an additional cost to cast this
+# spell, discard a card" is paid beside retrace's land.
+scenario "Six: a retraced Sparkhunter Masticore costs two cards" {
+  battlefield A: "Six", 3 "Swamp"
+  graveyard A: "Sparkhunter Masticore"
+  hand A: "Island", "Memnite", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sparkhunter Masticore" from graveyard discarding "Memnite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sparkhunter Masticore"
+  assert graveyard A contains "Memnite"
+  assert graveyard A contains "Island"
+  assert hand A count 1
+}
+
+scenario "Six: Sparkhunter Masticore isn't retraced with a land card alone" {
+  battlefield A: "Six", 3 "Swamp"
+  graveyard A: "Sparkhunter Masticore"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sparkhunter Masticore"
+  run_to turn 1 begin_combat
+}
+
+# Emry's ruling: "You may also pay alternative costs if any are available."
+scenario "Emry: Phyrexian Fleshgorger is cast prototyped" {
+  battlefield A: "Emry, Lurker of the Loch", 3 "Swamp"
+  graveyard A: "Phyrexian Fleshgorger"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Phyrexian Fleshgorger"
+  turn 1 A: wait
+  turn 1 A: cast "Phyrexian Fleshgorger" from graveyard alternative
+  run_to turn 1 begin_combat
+  assert pt "Phyrexian Fleshgorger" 3 3
+}
+
+scenario "Emry: Firewild Borderpost is cast for {1} and a basic land returned" {
+  battlefield A: "Emry, Lurker of the Loch", "Forest"
+  graveyard A: "Firewild Borderpost"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Emry, Lurker of the Loch" targeting "Firewild Borderpost"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Firewild Borderpost"
+  run_to turn 1 begin_combat
+}
+
+# Dash {1}{R} (CR 702.109a) isn't "from your hand".
+scenario "Lurrus of the Dream-Den: Mardu Scout is cast from the graveyard for its dash cost" {
+  battlefield A: "Lurrus of the Dream-Den", "Mountain", "Plains"
+  graveyard A: "Mardu Scout"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" from graveyard dashed
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+# That is Lurrus's one spell of the turn.
+scenario "Lurrus of the Dream-Den: a dashed spell uses the permission" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Mountain"
+  graveyard A: "Mardu Scout", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" from graveyard dashed
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Memnite"
+  run_to turn 1 begin_combat
+}
+
+# CR 702.185a: warp is "from your hand" only.
+scenario "Six: no warp from the graveyard" {
+  battlefield A: "Six", 2 "Mountain"
+  graveyard A: "Nova Hellkite"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Nova Hellkite"
+  run_to turn 1 begin_combat
+}
+
+# "You may play that card this turn" waives no cost and forbids none.
+scenario "Act on Impulse: an exiled Mulldrifter is evoked" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Act on Impulse"
+  library A: "Mulldrifter", 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "Future Sight: Mulldrifter on top is evoked" {
+  battlefield A: "Future Sight", 3 "Island"
+  library A: "Mulldrifter", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# Sneak {B} (CR 702.190a), "you may cast this spell", isn't tied to the hand.
+scenario "Lurrus of the Dream-Den: Splinter sneaks in from the graveyard" {
+  battlefield A: "Lurrus of the Dream-Den", "Grizzly Bears", "Swamp"
+  graveyard A: "Splinter, Hamato Yoshi"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Splinter, Hamato Yoshi"
+  assert hand A contains "Grizzly Bears"
+}

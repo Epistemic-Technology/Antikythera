@@ -1,0 +1,22 @@
+# CR 702.136a and the rulings on riot: "If a creature entering the battlefield
+# has riot but can't have +1/+1 counters put on it, it gains haste."
+
+scenario "Spider-Punk: under Solemnity riot gives haste" {
+  battlefield A: "Solemnity", 2 "Mountain"
+  hand A: "Spider-Punk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spider-Punk"
+  run_to turn 1 postcombat_main
+  assert counters "Spider-Punk" +1/+1 0
+  assert has "Spider-Punk" haste
+}
+
+scenario "Zhur-Taa Goblin: under Solemnity riot lets it attack at once" {
+  battlefield A: "Solemnity", "Mountain", "Forest"
+  hand A: "Zhur-Taa Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zhur-Taa Goblin"
+  turn 1 A: attack "Zhur-Taa Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

@@ -5,6 +5,6 @@ card "Nicol Bolas, God-Pharaoh" {
   loyalty 7
   loyalty +2: target opponent exiles until nonland card; may cast that card this turn first free
   loyalty +1: each opponent exiles 2 cards from hand
-  loyalty -4: deal 7 damage to target opponent or their creature or planeswalker
+  loyalty -4: deal 7 damage to target opponent, creature an opponent controls, or planeswalker an opponent controls
   loyalty -12: exile each single nonland permanent your opponents control
 }
