@@ -270,10 +270,16 @@ impl GameState {
             DemandWho::Opponents => {
                 binds.push((None, self.opponent(ctx.controller)));
             }
+            DemandWho::Everyone => binds.push((None, ctx.controller)),
         }
         for (creature, player) in binds {
             self.attack_demands.push(crate::state::AttackDemand {
                 creature,
+                group: if who == DemandWho::Everyone {
+                    crate::state::DemandGroup::Everyones
+                } else {
+                    crate::state::DemandGroup::Theirs
+                },
                 player,
                 aim,
                 span,

@@ -1,8 +1,6 @@
 # Unconfirmed KNOWN-ISSUES.md entries (choices and prompts, targets, combat)
 # that the engine gets right, kept as regression tests, and the controls for
-# the faults in choices-open.scn. Every scenario here must pass.
-
-# ----- Controls for choices-open.scn
+# faults since fixed. Every scenario here must pass.
 
 scenario "silence the believers exiles the aura on its first target" {
   battlefield A: 7 "Swamp"

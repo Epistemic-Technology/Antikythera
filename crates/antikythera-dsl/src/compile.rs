@@ -7763,6 +7763,21 @@ impl Compiler<'_> {
             }
             Effect::ExtraLandPlays(n) => out.push(CoreEffect::ExtraLandPlays(*n)),
             Effect::FaceDownSpellsLess(n) => out.push(CoreEffect::FaceDownSpellsLess(*n)),
+            // "each creature attacks each combat if able and attacks a
+            // player other than you if able": a rule for one that enters
+            // later too (Maximum Carnage's ruling).
+            Effect::Goad {
+                what,
+                spelled: true,
+            } if matches!(r(*what), CoreRecipient::Group(g)
+                if *self.pool.filter(g) == ObjFilter::creatures()) =>
+            {
+                out.push(CoreEffect::AttackDemand {
+                    who: antikythera_core::card::DemandWho::Everyone,
+                    aim: antikythera_core::card::DemandAim::Any,
+                    span: antikythera_core::card::DemandSpan::UntilYourNextTurn,
+                });
+            }
             Effect::Goad { what, .. } => out.push(CoreEffect::Goad { what: r(*what) }),
             Effect::AttackDemand {
                 who,

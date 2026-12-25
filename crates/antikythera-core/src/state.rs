@@ -673,11 +673,26 @@ pub enum SourceBroke {
     Lost,
 }
 
+/// The creatures an `AttackDemand` on no one creature binds, whenever they
+/// arrived (CR 611.2c: it changes no characteristics, so it isn't locked to
+/// those there as it began).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum DemandGroup {
+    /// Those `player` controls.
+    Theirs,
+    /// Those `player` controls that aren't Walls (Maddening Imp).
+    TheirNonWalls,
+    /// Each creature, `by` being a player it must not attack if able
+    /// (Maximum Carnage).
+    Everyones,
+}
+
 /// An attack requirement (`GameState::attack_demands`).
 #[derive(Copy, Clone, Debug)]
 pub struct AttackDemand {
-    /// One creature, or (`None`) each creature `player` controls.
+    /// One creature, or (`None`) each creature of `group`.
     pub creature: Option<ObjId>,
+    pub group: DemandGroup,
     pub player: PlayerId,
     /// What it must attack if able: a player or a planeswalker; `None`,
     /// anything.
@@ -11597,7 +11612,16 @@ impl GameState {
             };
             let whose = match d.creature {
                 Some(c) => c == id,
-                None => d.player == controller,
+                None => match d.group {
+                    DemandGroup::Theirs => d.player == controller,
+                    DemandGroup::TheirNonWalls => {
+                        d.player == controller
+                            && !self.pool.subtype_lookup("Wall").is_some_and(|w| {
+                                self.characteristics(id).is_some_and(|c| c.has_subtype(w))
+                            })
+                    }
+                    DemandGroup::Everyones => true,
+                },
             };
             if !now || !whose {
                 continue;

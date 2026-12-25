@@ -7,7 +7,7 @@ use super::{
     Zone,
 };
 use crate::card::{DemandSpan, Keyword, KeywordSet};
-use crate::state::{AttackDemand, GameState};
+use crate::state::{AttackDemand, DemandGroup, GameState};
 
 impl GameState {
     /// The procedures of this module: `it` and `them` are the object and
@@ -39,10 +39,14 @@ impl GameState {
             }
             P::ActivePlayerAttacks => self.demand_attack(None, active, me),
             P::NonWallsAttack => {
-                for id in self.non_walls_of(active) {
-                    self.demand_attack(Some(id), active, me);
-                    // "each of those creatures" (`DestroyIdleOfThose`).
+                // CR 611.2c: those that arrive later too. Each creature
+                // there now is noted as one of them, for "each of those
+                // creatures" (`DestroyIdleOfThose`), Wall or not later.
+                let now = self.non_walls_of(active);
+                for id in now.into_iter().map(Some).chain([None]) {
+                    self.demand_attack(id, active, me);
                     if let Some(d) = self.attack_demands.last_mut() {
+                        d.group = DemandGroup::TheirNonWalls;
                         d.those_of = Some(ctx.source);
                     }
                 }
@@ -52,12 +56,16 @@ impl GameState {
                 self.destroy_all(&ids);
             }
             P::DestroyIdleOfThose => {
-                let those: Vec<ObjId> = self
-                    .attack_demands
-                    .iter()
-                    .filter(|d| d.those_of == Some(ctx.source))
-                    .filter_map(|d| d.creature)
-                    .collect();
+                let mut those: Vec<ObjId> = Vec::new();
+                for i in 0..self.attack_demands.len() {
+                    let d = self.attack_demands[i];
+                    if d.those_of == Some(ctx.source) {
+                        match d.creature {
+                            Some(id) => those.push(id),
+                            None => those.extend(self.non_walls_of(d.player)),
+                        }
+                    }
+                }
                 let ids: Vec<ObjId> = self
                     .creatures()
                     .into_iter()
@@ -225,6 +233,7 @@ impl GameState {
     fn demand_attack(&mut self, creature: Option<ObjId>, player: PlayerId, by: PlayerId) {
         self.attack_demands.push(AttackDemand {
             creature,
+            group: DemandGroup::Theirs,
             player,
             aim: None,
             span: DemandSpan::ThisTurn,

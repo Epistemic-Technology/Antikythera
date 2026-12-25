@@ -2364,6 +2364,11 @@ pub enum DemandWho {
     CreaturesOf(Recipient),
     /// The creatures each opponent of the controller controls.
     Opponents,
+    /// Each creature, which attacks a player other than the controller if
+    /// able ("until your next turn, each creature attacks each combat if
+    /// able and attacks a player other than you if able", Maximum
+    /// Carnage): not goaded, and one that enters later too.
+    Everyone,
 }
 
 /// What an `Effect::AttackDemand`'s creatures must attack, if able.

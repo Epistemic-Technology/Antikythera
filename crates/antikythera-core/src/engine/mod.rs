@@ -4087,7 +4087,8 @@ impl GameState {
 
     /// The players who goaded `creature` (CR 701.15a): by an effect, or
     /// by the static ability of a permanent attached to it ("enchanted
-    /// creature is goaded").
+    /// creature is goaded"), and those an effect says it doesn't attack if
+    /// able without goading it.
     fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
@@ -4095,6 +4096,13 @@ impl GameState {
             .filter(|(g, _)| *g == creature)
             .map(|(_, by)| *by)
             .collect();
+        // "attacks a player other than you if able" (Maximum Carnage).
+        out.extend(
+            self.attack_demands
+                .iter()
+                .filter(|d| d.creature.is_none() && d.group == crate::state::DemandGroup::Everyones)
+                .map(|d| d.by),
+        );
         for id in &self.battlefield {
             let o = &self.objects[*id];
             if o.attached_to == Some(creature) && self.pool.get(o.def).goads {
