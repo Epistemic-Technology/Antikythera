@@ -4683,8 +4683,8 @@ impl GameState {
         // Land plays are counted per turn (CR 305.2): an additional
         // beginning phase's untap step (CR 500.8) doesn't start them over.
         if self.resume_step.is_none() {
-            self.player_mut(active).lands_played_this_turn = 0;
             for p in 0..self.num_players() {
+                self.players[p].lands_played_this_turn = 0;
                 self.players[p].extra_land_plays = 0;
             }
         }
@@ -4955,8 +4955,8 @@ impl GameState {
         if self.step == Step::Untap && self.players[active.index()].skip_untap > 0 {
             self.players[active.index()].skip_untap -= 1;
             if self.resume_step.is_none() {
-                self.player_mut(active).lands_played_this_turn = 0;
                 for p in 0..self.num_players() {
+                    self.players[p].lands_played_this_turn = 0;
                     self.players[p].extra_land_plays = 0;
                 }
             }
