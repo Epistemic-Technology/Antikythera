@@ -1,0 +1,34 @@
+# A characteristic-defining ability works in every zone (CR 604.3): what
+# targets or picks a card or spell by its power reads what the ability gives,
+# not the printed 0.
+
+scenario "Nethergoyf in the graveyard has power 4: not a target for Reveillark" {
+  battlefield A: "Reveillark", "Claws of Gix", "Swamp"
+  graveyard A: "Nethergoyf", "Forest", "Shock", "Divination", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: trigger "Reveillark" targeting "Nethergoyf"
+  turn 1 A: activate "Claws of Gix" sacrificing "Reveillark"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nethergoyf"
+}
+
+scenario "Tarmogoyf in the graveyard has power 4: not a target for Reveillark" {
+  battlefield A: "Reveillark", "Claws of Gix", "Swamp"
+  graveyard A: "Tarmogoyf", "Forest", "Shock", "Divination", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: trigger "Reveillark" targeting "Tarmogoyf"
+  turn 1 A: activate "Claws of Gix" sacrificing "Reveillark"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tarmogoyf"
+}
+
+# With no card types but its own creature, it can be returned.
+scenario "Tarmogoyf in the graveyard with power 1: Reveillark returns it" {
+  battlefield A: "Reveillark", "Claws of Gix", "Swamp"
+  graveyard A: "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Claws of Gix" sacrificing "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tarmogoyf"
+}

@@ -7667,6 +7667,18 @@ tokens". `choose target creature then roll d20` ("Choose target creature,
 then roll a d20.") names the target the rows act on (`that target 1`)
 before the roll; it is the ability's target, chosen as usual.
 
+A roll with no `result` lines is a number: the count `die result` is "the
+result" (`you create count where die result "Treasure"`: "You create a
+number of Treasure tokens equal to the result.", Ancient Copper Dragon),
+also in a `when you do` after it ("where X is the result"). `roll d20 minus
+count where hand cards` is "Roll a d20 and subtract the number of cards in
+your hand.", `roll d20 plus ...` "roll a d20 and add ..." (CR 706.2b): the
+rows and `die result` read the result, never below 0, and `result 0 or
+less: discard hand` prints "If the result is 0 or less, discard your
+hand." before the table (The Deck of Many Things). A single row for one
+number is a sentence, not a table: `roll d4` with `result 1: ...` prints
+"roll a four-sided die. If the result is 1, ..." (Arden Angel).
+
 `flip coin` is "flip a coin" (CR 705); `flip 5 coins` is "Flip five coins." (no call is made), and the count `coins heads` after it "the number of coins that came up heads"; the sentence after it, `if you win
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
@@ -9834,6 +9846,37 @@ player) pairs.
 | `you gain count each 2 exile foretold card life`; `add {W}{U} only to foretell or cast with foretell spells`; `return target with foretell card from your graveyard to hand` | "You gain 2 life for each foretold card you own in exile.", "Spend this mana only to foretell cards or cast spells that have foretell.", "Return target card with foretell from your graveyard to your hand." (Niko Defies Destiny): `with foretell` is a card with foretell (CR 702.143), judged on the card; `only to foretell or cast <filter> spells` (the plural) prints "foretell cards or cast spells that have ...". |
 | `split top 2 reveal opponent into hand rest exile with silver counter`; `put 1 with silver counter card you own from exile into hand chosen` | "Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it." and "Put a card you own with a silver counter on it from exile into your hand." (Karn, Scion of Urza): `exile with <kind> counter` as a `split` destination exiles each card with one counter of that kind (CR 122.6); the chosen act takes a card you own in exile, face up or face down, matching the filter, into your hand. |
 | `additional cost may sacrifice one or more creature`, then `additional cost copies` | "As an additional cost to cast this spell, you may sacrifice one or more creatures. When you do, copy this spell for each creature sacrificed this way." (Plumb the Forbidden): the same cost as `may sacrifice any number` (the number is X, scenarios `x 2 sacrificing ...`); `additional cost copies` after it is a trigger as the spell becomes cast that copies it once for each permanent sacrificed (CR 603.12, 707.10), none with none sacrificed. |
+
+#### Cards a player chooses, and whole sentences (group g10, 2026-12-24)
+
+| DSL | Oracle text |
+|---|---|
+| `pick [may] [N] [<filter> card] from <where> by <player or opponent>` | A player chooses cards as the effect resolves (CR 608.2d; not targeted). `from your graveyard` ("defending player chooses a nonlegendary creature card in your graveyard", Drana, the Last Bloodchief), `from their graveyard` ("target opponent chooses an artifact card in their graveyard", Scrounge), `pick ... from each graveyard by you` ("for each player, choose ... in that player's graveyard", Breach the Multiverse), `from targets` ("an opponent chooses one of them", the targets still legal, Wake to Slaughter), `from exiled` ("an opponent chooses one of those cards", or with a filter "a nonland card exiled this way"), `from revealed` ("... from among them", after `whole reveal five`). `opponent` is "an opponent", the next in turn order. In a scenario that player `choose`s each card by name; with `may`, `choose done` stops. The chosen card is then `that card`. |
+| `picked <where>` | Where the cards chosen, or those left, go: `picked to hand` "return that card to your hand"; `picked onto battlefield` "put that card onto the battlefield under your control"; `picked all onto battlefield` "put those cards ..."; `picked onto battlefield rest graveyard` "put that card onto the battlefield and the rest into your graveyard"; `picked onto battlefield under their control` "put it onto the battlefield under their control" (the chooser's); `picked other onto battlefield` "return the other to the battlefield under your control"; `picked rest onto battlefield` "put the rest onto the battlefield under your control"; `picked left rest to hand` "leave the chosen cards in your graveyard and put the rest into your hand"; `picked shuffled in` "shuffle that card into your library"; `picked you return with additional counter` "you return that card to the battlefield with an additional +1/+1 counter on it". The rows are `PICK_ACTS` in `ast.rs`. |
+| `whole <words> [by <player or target>]` | Sentences one or two cards print, each with the engine effects it means: the table `ROWS` in `whole.rs` holds the words, the text and the effects (`whole bid life`, Pain's Reward; `whole guess name by target opponent`, Liar's Pendulum; `whole types return`, Patriarch's Bidding). `by` names the player or creature the text calls `{who}`. A guess is `choose "1"` for yes and `choose "2"` for no by the player guessing; a secretly chosen number or a bid is `choose "7"`. |
+| `choose opponent at random`; `demand this attack chosen player this combat` | "choose an opponent at random" (the game's pick), "this creature attacks that player this combat if able." (Ruhan of the Fomori, CR 508.1d): for the combat phase under way only. |
+| `choose one at random { mode: ... }` | "choose one at random —" (Cult of Skaro): the mode is the game's pick as the ability is put on the stack. |
+
+### Replacement and damage forms added for Legacy (g06)
+
+| Form | Prints |
+| --- | --- |
+| `this turn, replace next you draw: effects late { create 1 "2/2 green Bear creature" }` | "The next time you would draw a card this turn, create a 2/2 green Bear creature token instead." (Words of Wilding): one draw uses it up, two activations replace two draws. |
+| `this turn, replace next that player draws: effects { impulse 1 this turn it from that player by that player }` | "the next time they would draw a card this turn, instead they exile the top card of their library. They may play it this turn." (Urabrask, Heretic Praetor): locked to the triggering player. In any draw's `effects`, `that player` is the player who would draw. |
+| `replace an opponent draws a card except first in draw step: effects { create 1 "Treasure" }` | "..., instead you create a Treasure token." (Hullbreacher). |
+| `replace a player draws: effects late { reveal the draw unless any other player pays 2 life }` | "If a player would draw a card, they reveal it instead. Then any other player may pay 2 life. If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card." (Zur's Weirding; only as this effect). |
+| `replace tokens created: double` | "If one or more tokens would be created, twice that many of those tokens are created instead." (Primal Vigor): any player's. |
+| `replace a Food token you create: plus that many "Treasure"` | "If you would create a Food token, instead create a Food token and a Treasure token." (Bilbo): one more for each. The kinds are Treasure, Food, Fish and Shark (`TokenKind`). |
+| `replace a Fish token you create: that many "..."` | "If you would create a Fish token, create a ... token instead." |
+| `replace tokens you create: may that many "A" or that many "B"` | "If you would create one or more tokens, you may instead create that many A tokens or that many B tokens." (Jinnie Fay): asked yes or no, then `"1"` or `"2"`. |
+| `this turn, replace damage from chosen source to you: prevent half rounded down next time` | "The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down." (Dark Sphere). |
+| `replace damage from source green to you: prevent next 2` | "If a green source would deal damage to you, prevent 2 of that damage." (Sphere of Duty). |
+| `whenever a source of chosen color deals damage to you`, `whenever a red source you control deals damage to one or more permanents and or players` | Circle of Affliction; The Red Terror (once for all the damage a source deals at once). |
+| `if this dealt 3 or more damage this turn` | "If Chandra has dealt 3 or more damage this turn": to anything, all of it added up. |
+| `exile that card as it resolves then { delayed triggering it: return that card to hand at beginning of the next end step }` | "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step." (Feather, the Redeemed). |
+| `opponents can't search libraries` | "Your opponents can't search libraries." (Stranglehold). |
+| `replace an opponent begins extra turn: skip` | "If an opponent would begin an extra turn, that player skips that turn instead." (Stranglehold). |
+| `if you do, put 1 +1/+1 counter on it; if it is Unicorn, put 2 +1/+1 counters on it instead` | The "instead" sentence replaces what follows "if you do", so it too happens only if you did (Emiel the Blessed). |
 
 ### One-off instructions: `procedure` (g03)
 

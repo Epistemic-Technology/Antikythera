@@ -1,0 +1,9 @@
+card "Xyris, the Writhing Storm" {
+  oracle_id 8687948c-456b-495b-9b31-f818c65624b6
+  cost {2}{G}{U}{R}
+  type Legendary Creature — Snake Leviathan
+  pt 3/5
+  keywords flying
+  triggered whenever an opponent draws a card except first in draw step: create 1 "1/1 green Snake creature"
+  triggered whenever this deals combat damage to a player: you and that player each draw that much cards
+}

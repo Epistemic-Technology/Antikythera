@@ -1,0 +1,9 @@
+card "Deliver Unto Evil" {
+  oracle_id 9e73f938-0aa4-4639-a97a-f7e68f645623
+  cost {2}{B}
+  type Sorcery
+  spell {
+    choose up to 4 target card from your graveyard; if you control Bolas planeswalker, return those targets to hand; otherwise, pick 2 from targets by opponent and picked left rest to hand
+    exile this
+  }
+}

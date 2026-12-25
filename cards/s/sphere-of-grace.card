@@ -1,0 +1,6 @@
+card "Sphere of Grace" {
+  oracle_id e45de1f7-ad45-494d-855e-3e11f109909d
+  cost {3}{W}
+  type Enchantment
+  replace damage from source black permanent to you: prevent next 2
+}

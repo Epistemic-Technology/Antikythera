@@ -1,0 +1,7 @@
+card "Diviner Spirit" {
+  oracle_id 911b8849-dd0a-4383-8403-ea80227c5d7d
+  cost {4}{U}
+  type Creature — Spirit
+  pt 2/4
+  triggered whenever this deals combat damage to a player: you and that player each draw that much cards
+}

@@ -1,0 +1,7 @@
+card "Stranglehold" {
+  oracle_id b66c6e3a-daed-43a3-95d6-4f9d6223bbf1
+  cost {3}{R}
+  type Enchantment
+  opponents can't search libraries
+  replace an opponent begins extra turn: skip
+}

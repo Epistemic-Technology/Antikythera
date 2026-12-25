@@ -15,6 +15,7 @@ pub mod render;
 mod subtypes;
 mod text;
 pub mod walk;
+mod whole;
 
 use std::collections::HashMap;
 

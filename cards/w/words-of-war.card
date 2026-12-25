@@ -1,0 +1,6 @@
+card "Words of War" {
+  oracle_id 76d6d4cc-607f-4a33-a964-a38b5dbfe710
+  cost {2}{R}
+  type Enchantment
+  activated {1}: this turn, replace next you draw: effects late { this deals 2 damage to any target }
+}

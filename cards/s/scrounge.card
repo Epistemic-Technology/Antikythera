@@ -1,0 +1,6 @@
+card "Scrounge" {
+  oracle_id e6f0d7a9-41bd-4297-a07a-b81554a30262
+  cost {2}{B}
+  type Sorcery
+  spell: pick artifact card from their graveyard by target opponent; picked onto battlefield
+}

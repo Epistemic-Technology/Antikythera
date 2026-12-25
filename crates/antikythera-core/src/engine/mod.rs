@@ -708,6 +708,7 @@ impl GameState {
             combat_damaged_creature_this_turn: Vec::new(),
             noncombat_damaged_this_turn: Vec::new(),
             damage_to_players_this_turn: Vec::new(),
+            damage_by_source_this_turn: Vec::new(),
             saddled: Vec::new(),
             exploited: Vec::new(),
             crewed: Vec::new(),
@@ -919,6 +920,7 @@ impl GameState {
             library_static_sources: 0,
             counter_play_sources: 0,
             exile_on_resolve: Vec::new(),
+            exile_then_on_resolve: Vec::new(),
             top_grants: Vec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
@@ -951,7 +953,9 @@ impl GameState {
             convoked: Vec::new(),
             distributing: Vec::new(),
             moved_source_known: Vec::new(),
+            counter_stamps: Vec::new(),
             spending: None,
+            helped: None,
             spent_watchers: 0,
             valiant_watchers: 0,
             player_target_watchers: 0,
@@ -1795,12 +1799,27 @@ impl GameState {
                         continue;
                     };
                     let player = obj.controller;
-                    let cands = self.hand_exile_candidates(spell);
+                    let cands = self.hand_exile_candidates(player, spell);
                     if cands.is_empty() {
                         self.flow = self.after_hand_exile(spell);
                         continue;
                     }
-                    let mut options = vec![Choice::Done];
+                    // Not enough yet for the cost with X 0 (Thalia's tax):
+                    // the cast was offered counting on another card.
+                    let mut options = Vec::new();
+                    let basis = self.spell_basis(spell, 0, false, 0);
+                    let req = self.cost_of(&basis, &self.cost_changers());
+                    let ps = self.player(player);
+                    if self.payable(
+                        player,
+                        &self.spell_sources(spell),
+                        &ps.mana_pool,
+                        &req,
+                        ps.life,
+                        None,
+                    ) {
+                        options.push(Choice::Done);
+                    }
                     options.extend(cands.into_iter().map(|id| Choice::Discard {
                         card: id,
                         def: self.objects[id].def,
@@ -2544,14 +2563,18 @@ impl GameState {
                         .collect();
                     // CR 508.1d: creatures that attack each combat if able,
                     // and those a resolved effect requires to attack
-                    // (`attack_demands`).
+                    // (`attack_demands`); not one that would have to pay to
+                    // attack (Propaganda), though its controller may.
                     let must: Vec<ObjId> = eligible
                         .iter()
                         .copied()
                         .filter(|id| {
-                            self.characteristics(*id)
-                                .is_some_and(|c| c.has(Keyword::MustAttack))
-                                || self.attack_demand(*id).is_some()
+                            let any = self
+                                .characteristics(*id)
+                                .is_some_and(|c| c.has(Keyword::MustAttack));
+                            let demand = self.attack_demand(*id);
+                            (any && self.attacks_free(*id, None))
+                                || demand.is_some_and(|aim| self.attacks_free(*id, aim))
                         })
                         .collect();
                     if incremental {
@@ -2591,7 +2614,12 @@ impl GameState {
                             || (must.is_empty()
                                 && (options.is_empty()
                                     || !(self.attacks_alone_illegally(&chosen)
-                                        || (chosen.is_empty() && self.at_least_one_attacker()))))
+                                        || (chosen.is_empty()
+                                            && self.at_least_one_attacker()
+                                            && options.iter().any(|c| {
+                                                matches!(c, Choice::AddAttacker(id)
+                                                    if self.attacks_free(*id, None))
+                                            })))))
                         {
                             options.push(Choice::Done);
                         }
@@ -2628,8 +2656,8 @@ impl GameState {
                         .filter(|set| self.attack_set_affordable(set))
                         .map(Choice::Attackers)
                         .collect();
-                    // CR 508.1d: a creature that attacks if able needn't
-                    // when a tax would have to be paid for it.
+                    // The creatures that must attack can't all (no legal
+                    // declaration has them): any legal one.
                     if options.is_empty() {
                         options = subsets(&eligible)
                             .into_iter()
@@ -2644,9 +2672,10 @@ impl GameState {
                     // (Trove of Temptation): no empty declaration while
                     // another is possible.
                     if self.at_least_one_attacker()
-                        && options
-                            .iter()
-                            .any(|c| matches!(c, Choice::Attackers(s) if !s.is_empty()))
+                        && options.iter().any(|c| {
+                            matches!(c, Choice::Attackers(s) if !s.is_empty()
+                                    && s.iter().all(|id| self.attacks_free(*id, None)))
+                        })
                     {
                         options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
                     }
@@ -2742,6 +2771,7 @@ impl GameState {
                     // (CR 508.1d): only that, while it can be attacked.
                     if let Some(Some(aim)) = self.attack_demand(attacker)
                         && options.contains(&Choice::AttackTarget(aim))
+                        && self.attacks_free(attacker, Some(aim))
                     {
                         options.retain(|c| *c == Choice::AttackTarget(aim));
                     }
@@ -2837,7 +2867,9 @@ impl GameState {
                                         blocker: *b,
                                         attacker: *a,
                                     };
-                                    if obeyed.is_some_and(|n| reqs.obeyed(&trial) > n) {
+                                    if obeyed.is_some_and(|n| reqs.obeyed(&trial) > n)
+                                        && self.block_tax(&trial) <= self.block_tax(&chosen)
+                                    {
                                         improving.push(choice.clone());
                                     }
                                     options.push(choice);
@@ -2888,10 +2920,17 @@ impl GameState {
                             .collect();
                     if !reqs.is_empty() {
                         // CR 509.1c: only declarations obeying the most
-                        // requirements any restriction-abiding one can.
+                        // requirements any restriction-abiding one can. None
+                        // is required that has a cost to pay, though one that
+                        // obeys as many may be chosen.
                         sets.retain(|s| !self.blocks_alone_illegally(s));
-                        let best = sets.iter().map(|s| reqs.obeyed(s)).max().unwrap_or(0);
-                        sets.retain(|s| reqs.obeyed(s) == best);
+                        let best = sets
+                            .iter()
+                            .filter(|s| self.block_tax(s) == 0)
+                            .map(|s| reqs.obeyed(s))
+                            .max()
+                            .unwrap_or(0);
+                        sets.retain(|s| reqs.obeyed(s) >= best);
                     }
                     if sets.is_empty() {
                         unreachable!("no legal block declaration");
@@ -3388,6 +3427,7 @@ impl GameState {
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
@@ -4139,10 +4179,7 @@ impl GameState {
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
         let o = &self.objects[spell];
-        if self.pool.get(o.def).bargain
-            && !o.cast.flashback()
-            && !self.bargain_candidates(o.controller).is_empty()
-        {
+        if self.pool.get(o.def).bargain && !self.bargain_candidates(o.controller).is_empty() {
             Flow::ChoosingBargain { spell }
         } else {
             self.after_bargain(spell)
@@ -4369,30 +4406,33 @@ impl GameState {
             .get(self.objects[spell].def)
             .hand_exile_less
             .is_some()
-            && !self.hand_exile_candidates(spell).is_empty()
+            && !self
+                .hand_exile_candidates(self.objects[spell].controller, spell)
+                .is_empty()
         {
             return Flow::ChoosingHandExile { spell };
         }
         self.after_hand_exile(spell)
     }
 
-    /// The cards in `spell`'s caster's hand that could still be chosen for
-    /// its "exile any number of white cards from your hand" cost.
-    fn hand_exile_candidates(&self, spell: ObjId) -> Vec<ObjId> {
+    /// The cards in the hand of `p`, `spell`'s caster, that could still be chosen for
+    /// its "exile any number of white cards from your hand" cost (`spell`
+    /// may still be a card in that hand itself).
+    fn hand_exile_candidates(&self, p: PlayerId, spell: ObjId) -> Vec<ObjId> {
         let o = &self.objects[spell];
         let Some(h) = self.pool.get(o.def).hand_exile_less.as_deref() else {
             return Vec::new();
         };
-        let p = o.controller;
         self.player(p)
             .hand
             .iter()
             .copied()
             .filter(|id| {
-                !self
-                    .hand_exile_picks
-                    .iter()
-                    .any(|(s, c)| *s == spell && c == id)
+                *id != spell
+                    && !self
+                        .hand_exile_picks
+                        .iter()
+                        .any(|(s, c)| *s == spell && c == id)
             })
             .filter(|id| {
                 let c = &self.objects[*id];
@@ -5691,7 +5731,7 @@ impl GameState {
             }
             // "If a player would begin an extra turn, that player skips
             // that turn instead." (Ugin's Nexus, CR 614.10).
-            if self.player(p).lost.is_none() && !self.extra_turns_skipped() {
+            if self.player(p).lost.is_none() && !self.extra_turns_skipped(p) {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
                 self.player_mut(p).began_extra_turn = true;
@@ -6071,6 +6111,7 @@ impl GameState {
             self.noncombat_damaged_this_turn.clear();
             self.combat_choosers.clear();
             self.damage_to_players_this_turn.clear();
+            self.damage_by_source_this_turn.clear();
             self.saddled.clear();
             self.crewed.clear();
             self.turn_started_at = self.next_timestamp;
@@ -6370,7 +6411,7 @@ impl GameState {
                 let (p, turn) = (self.active_player, self.turn_number);
                 let objects = &self.objects;
                 self.attack_demands.retain_mut(|d| match d.span {
-                    DemandSpan::ThisTurn => false,
+                    DemandSpan::ThisTurn | DemandSpan::ThisCombat => false,
                     DemandSpan::UntilYourNextTurn => d.by != p,
                     DemandSpan::NextTurn => {
                         if d.started.is_some() {

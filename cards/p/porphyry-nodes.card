@@ -1,0 +1,7 @@
+card "Porphyry Nodes" {
+  oracle_id 7cfeb732-8a35-4a1f-a417-11db4c1499fd
+  cost {W}
+  type Enchantment
+  triggered at beginning of your upkeep: whole least power destroyed
+  triggered when there are no creature on battlefield: sacrifice this
+}

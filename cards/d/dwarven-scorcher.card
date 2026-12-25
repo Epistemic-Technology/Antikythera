@@ -1,0 +1,7 @@
+card "Dwarven Scorcher" {
+  oracle_id a896cedb-f10a-48ac-82e7-6ae1e8b5a439
+  cost {R}
+  type Creature — Dwarf
+  pt 1/1
+  activated sacrifice this: this creature deals 1 damage to target creature unless controller of that target 1 may this deals 2 damage to you
+}

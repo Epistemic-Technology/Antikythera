@@ -1,0 +1,12 @@
+card "The Deck of Many Things" {
+  oracle_id 91df4cf5-d7ec-4fcd-87ed-e075ef6ceba9
+  cost {5}
+  type Legendary Artifact
+  activated {2}, {T} {
+    roll d20 minus count where hand
+    result 0 or less: discard hand
+    result 1 to 9: return 1 card from your graveyard to hand at random
+    result 10 to 19: draw 2 cards
+    result 20: whole creature from any graveyard; delayed that created creature: when that creature dies, whole owner of it loses
+  }
+}

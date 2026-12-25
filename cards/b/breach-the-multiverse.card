@@ -1,0 +1,6 @@
+card "Breach the Multiverse" {
+  oracle_id ebbd5b9c-07ff-4b42-81c2-ba09539f3a42
+  cost {5}{B}{B}
+  type Sorcery
+  spell: each player mills 10 cards; pick creature or planeswalker card from each graveyard by you; picked all onto battlefield; then each creature you control becomes Phyrexian in addition indefinitely
+}

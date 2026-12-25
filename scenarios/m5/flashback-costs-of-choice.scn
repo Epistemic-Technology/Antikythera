@@ -1,0 +1,104 @@
+# "If a card has multiple instances of flashback, you may choose any of its
+# flashback costs to pay." (Snapcaster Mage's ruling; CR 702.34a): a card with
+# flashback of its own, given another, is cast for either. `from graveyard`
+# is its own; `from graveyard permitted` the one given, which plain `from
+# graveyard` falls back to.
+
+scenario "Snapcaster Mage: Faithless Looting for its mana cost, not its own flashback" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+  assert graveyard A count 2
+}
+
+# {2}{R} takes all three Mountains: Lightning Bolt can't follow.
+scenario "Snapcaster Mage: Faithless Looting for its own flashback cost" {
+  battlefield A: 2 "Island", 3 "Mountain"
+  hand A: "Snapcaster Mage", "Lightning Bolt", "Plains", "Swamp"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting" from graveyard discarding "Plains"
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+  assert life B 20
+}
+
+# {R} leaves two Mountains.
+scenario "Snapcaster Mage: Faithless Looting for the cost given to it, with mana for either" {
+  battlefield A: 2 "Island", 3 "Mountain"
+  hand A: "Snapcaster Mage", "Plains", "Swamp"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting" from graveyard permitted
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+  assert untapped_count "Mountain" 2
+}
+
+scenario "Lier, Disciple of the Drowned: Faithless Looting for its mana cost" {
+  battlefield A: "Mountain", "Lier, Disciple of the Drowned"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+}
+
+# Jump-start is a way of its own, with a card to discard (CR 702.133a); the
+# flashback given needs none.
+scenario "Snapcaster Mage: Radical Idea with no card to discard" {
+  battlefield A: 4 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Radical Idea"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Radical Idea" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Radical Idea"
+  assert hand A contains "Forest"
+}
+
+# Retrace leaves the card in the graveyard (CR 702.81a); flashback exiles it.
+scenario "Snapcaster Mage: Flame Jab with flashback, not retrace, is exiled" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Snapcaster Mage", "Forest"
+  graveyard A: "Flame Jab"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Flame Jab" from graveyard permitted targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Flame Jab"
+  assert hand A contains "Forest"
+  assert life B 19
+}
+
+# "That card gains flashback {0} until end of turn instead".
+scenario "Archmage's Newt, saddled: Faithless Looting for {0}" {
+  battlefield A: "Archmage's Newt", "Hill Giant"
+  graveyard A: "Faithless Looting"
+  library A: "Shock", "Swamp", "Plains"
+  turn 1 A: activate "Archmage's Newt"
+  turn 1 A: attack "Archmage's Newt"
+  turn 1 combat_damage A: trigger "Archmage's Newt" targeting "Faithless Looting"
+  turn 1 postcombat_main A: cast "Faithless Looting" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Faithless Looting"
+}

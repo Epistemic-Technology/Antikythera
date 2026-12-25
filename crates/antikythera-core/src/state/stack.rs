@@ -185,6 +185,10 @@ pub enum AltCast {
     /// its owner's graveyard ("If that spell would be put into your
     /// graveyard, exile it instead", CR 614.1a).
     FreeExile,
+    /// Cast from the graveyard for a flashback cost given to a card with
+    /// flashback of its own (CR 702.34a); exiled as it leaves the stack
+    /// (`CastInfo::flashback`). A card without its own is `None`.
+    Flashback,
     /// Cast from the graveyard with retrace a permanent gives it (CR
     /// 702.81a, 113.6b): its mana cost and a land card discarded.
     Retrace,
@@ -277,6 +281,15 @@ impl SpentMana {
         self.colorless = self
             .colorless
             .saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
+    }
+
+    /// Take out what wasn't mana (`GameState::helped`).
+    pub fn take_out(&mut self, helped: &crate::mana::ManaPool) {
+        let less = |a: u8, n: u32| a.saturating_sub(u8::try_from(n).unwrap_or(u8::MAX));
+        for (slot, n) in self.colored.iter_mut().zip(helped.colored) {
+            *slot = less(*slot, n);
+        }
+        self.colorless = less(self.colorless, helped.colorless);
     }
 }
 

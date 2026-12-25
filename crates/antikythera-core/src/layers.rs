@@ -21,7 +21,13 @@ use crate::state::{Affected, Characteristics, Derived, GameState, Zone, pt16};
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 enum Origin {
     Stored(usize),
-    Static { source: ObjId, ability: AbilityId },
+    Static {
+        source: ObjId,
+        ability: AbilityId,
+    },
+    /// What an object's own state gives it: a keyword counter, the haste of
+    /// a dashed creature (`own_keywords`).
+    Own(ObjId),
 }
 
 struct Live {
@@ -807,6 +813,9 @@ fn pass(
         // the grant has applied; its own layer-6 effect applies after the
         // grant in the same layer (CR 613.8a: it depends on the grant).
         // A later round applies only the effects it newly gathered.
+        if layer == Layer::L6Ability {
+            own_keywords(&work, &mut live);
+        }
         let mut from = 0;
         while apply_layer(&mut work, &mut live, from, layer) && layer == Layer::L6Ability {
             from = live.len();
@@ -1071,6 +1080,16 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
         }
     }
     granted_static
+}
+
+/// A changeling about to lose its abilities (layer 6) stays every creature
+/// type: changeling applied in layer 4 (CR 613.1d, 613.1f, 702.73a; its
+/// cards' rulings). The other layers read the types from the keyword.
+fn keep_changeling_types(c: &mut Characteristics) {
+    if c.has(crate::card::Keyword::Changeling) {
+        c.subtypes.retain(|s| !s.is_creature_type());
+        c.subtypes.push(Subtype::ALL_CREATURE_TYPES);
+    }
 }
 
 /// The number of creature types an object has (CR 205.3m): every one with
@@ -1566,6 +1585,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::HostCombatDamagedCreature
         | StaticCondition::NotBeingDeclaredAttacker
         | StaticCondition::SourceDamagedThatPlayer(_)
+        | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::TriggerIs(_)
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
@@ -3092,14 +3112,10 @@ fn activated_of(
         return out;
     };
     let mut take = |c: &Characteristics, triggered: bool| {
-        if c.is_land() {
-            for s in &c.subtypes {
-                if let Some(color) = s.basic_color() {
-                    let a = state.pool.basic_mana(color);
-                    if !out.contains(&a) {
-                        out.push(a);
-                    }
-                }
+        for color in c.land_mana() {
+            let a = state.pool.basic_mana(color);
+            if !out.contains(&a) {
+                out.push(a);
             }
         }
         for a in c.abilities.iter().copied() {
@@ -3351,15 +3367,24 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                 });
             }
             c.keywords = c.keywords.difference(*k);
+            // CR 702.11e: losing hexproof loses "hexproof from" too.
+            if k.contains(crate::card::Keyword::Hexproof)
+                && c.keywords.contains(crate::card::Keyword::HexproofFromFilter)
+            {
+                lose_hexproof_from(c, state);
+            }
         }
         Modification::RemoveAllAbilities => {
+            keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
+            c.supertypes = c.supertypes.lose_land_mana();
         }
         // CR 605.1a-b: activated abilities that add mana with no target
         // (not loyalty abilities), and triggered mana abilities, stay.
         Modification::RemoveAllButManaAbilities => {
             use crate::card::AbilityDef as A;
+            keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.retain(|a| match state.pool.ability(*a) {
                 A::TapForMana(_)
@@ -3392,44 +3417,87 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
     let _ = id;
 }
 
-/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c; keyword
-/// counters (CR 122.1b) in layer 6.
+/// CR 702.11e: an object that loses hexproof loses its "hexproof from
+/// [quality]" abilities. (`HexproofFromFilter` stands for `Untargetable`
+/// too, "can't be the target of ...", which isn't hexproof and stays.)
+#[cold]
+fn lose_hexproof_from(c: &mut Characteristics, state: &GameState) {
+    use crate::card::AbilityDef as A;
+    c.abilities
+        .retain(|a| !matches!(state.pool.ability(*a), A::HexproofFrom(_)));
+    if !c
+        .abilities
+        .iter()
+        .any(|a| matches!(state.pool.ability(*a), A::Untargetable(_)))
+    {
+        c.keywords = c
+            .keywords
+            .difference(KeywordSet::of([crate::card::Keyword::HexproofFromFilter]));
+    }
+}
+
+/// The layer 6 effects permanents have from their own state, in timestamp
+/// order among the others (CR 613.7), so that a later "loses
+/// indestructible" takes the indestructible of a counter.
+fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
+    use crate::state::AltCast;
+    let state = work.state;
+    for id in &work.ids {
+        let o = &state.objects[*id];
+        if o.zone != Zone::Battlefield {
+            continue;
+        }
+        let mut push = |timestamp: Timestamp, kw: crate::card::Keyword, n: u32| {
+            let part = Modification::AddKeywords(KeywordSet::of([kw]));
+            live.push(Live {
+                origin: Origin::Own(*id),
+                source: None,
+                controller: None,
+                timestamp,
+                affected: Some(std::iter::once(*id).collect()),
+                filter: None,
+                parts: (0..n).map(|_| part.clone()).collect(),
+                started: false,
+                dead: false,
+            });
+        };
+        // CR 122.1b: a keyword counter. Each exalted counter is an instance
+        // of exalted (CR 113.2c), which triggers separately.
+        for (k, n) in &o.counters {
+            if *n > 0
+                && let Some(kw) = k.keyword()
+            {
+                let stamp = state
+                    .counter_stamps
+                    .iter()
+                    .find(|(x, kind, _)| x == id && kind == k)
+                    .map_or(o.timestamp, |s| s.2);
+                let each = state.pool.keyword_trigger(kw).is_some();
+                push(stamp, kw, if each { *n } else { 1 });
+            }
+        }
+        // CR 702.62a: a creature cast by suspend gains haste; CR 702.136a:
+        // so does one by riot.
+        if o.riot_haste() || o.alt == AltCast::Suspend {
+            push(o.timestamp, crate::card::Keyword::Haste, 1);
+        }
+        // CR 702.109a, 702.152a: a dashed or blitzed creature has haste by a
+        // static ability of its own, which any effect removing all its
+        // abilities removes, however old (CR 613.8a).
+        if matches!(o.alt, AltCast::Dash | AltCast::Blitz) {
+            push(0, crate::card::Keyword::Haste, 1);
+        }
+    }
+}
+
+/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c; a suspected
+/// creature's abilities in layer 6.
 fn apply_counters(work: &mut Work<'_>, layer: Layer) {
     if layer == Layer::L6Ability {
         for (i, id) in work.ids.iter().enumerate() {
             let o = &work.state.objects[*id];
             if o.zone != Zone::Battlefield {
                 continue;
-            }
-            for (k, n) in &o.counters {
-                if *n > 0
-                    && let Some(kw) = k.keyword()
-                {
-                    let c = &mut work.chars[i];
-                    // Each exalted counter is an instance of exalted (CR
-                    // 113.2c), which triggers separately: the first is
-                    // the keyword, if it hasn't that already.
-                    if let Some(a) = work.state.pool.keyword_trigger(kw) {
-                        let extra = n - u32::from(!c.keywords.contains(kw));
-                        for _ in 0..extra {
-                            c.abilities.push(a);
-                        }
-                    }
-                    c.keywords = c.keywords.with(kw);
-                }
-            }
-            // CR 702.62a: a creature cast by suspend has haste; CR
-            // 702.109a: so does a dashed one; CR 702.136a: and one that
-            // entered with riot's haste.
-            if o.riot_haste()
-                || matches!(
-                    o.alt,
-                    crate::state::AltCast::Suspend
-                        | crate::state::AltCast::Dash
-                        | crate::state::AltCast::Blitz
-                )
-            {
-                work.chars[i].keywords = work.chars[i].keywords.with(crate::card::Keyword::Haste);
             }
             // CR 701.60c: a suspected creature has menace and "This
             // creature can't block."

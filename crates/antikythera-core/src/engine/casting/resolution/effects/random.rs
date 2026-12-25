@@ -2,7 +2,7 @@
 //! resolves (CR 705, 706).
 
 use super::on_battlefield;
-use crate::card::{DieRow, Effect, Recipient};
+use crate::card::{DieModifier, DieRow, Effect, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
@@ -266,10 +266,22 @@ impl GameState {
         &mut self,
         ctx: &mut EffectCtx,
         sides: u8,
+        modifier: Option<DieModifier>,
         rows: &[DieRow],
     ) {
         loop {
-            let result = self.roll_die(ctx.controller, sides);
+            let natural = u32::from(self.roll_die(ctx.controller, sides));
+            // CR 706.2b: the modifier makes the result.
+            let result = match modifier {
+                None => natural,
+                Some(DieModifier::Plus(n)) => natural.saturating_add(self.eval_num(n, ctx)),
+                Some(DieModifier::Minus(n)) => natural.saturating_sub(self.eval_num(n, ctx)),
+            };
+            // "Draw cards equal to the result."
+            if rows.is_empty() {
+                ctx.x = result;
+            }
+            let result = u8::try_from(result).unwrap_or(u8::MAX);
             // CR 706.3a: the row whose range holds the result.
             let Some(row) = rows.iter().find(|r| (r.lo..=r.hi).contains(&result)) else {
                 break;

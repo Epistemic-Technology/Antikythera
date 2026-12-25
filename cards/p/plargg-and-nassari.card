@@ -1,0 +1,7 @@
+card "Plargg and Nassari" {
+  oracle_id 9e769a65-7aa5-484d-9493-badb485b5964
+  cost {3}{R}{R}
+  type Legendary Creature — Orc Efreet
+  pt 5/4
+  triggered at beginning of your upkeep: each player exiles until nonland card; pick nonland card from exiled by opponent; whole cast two others
+}

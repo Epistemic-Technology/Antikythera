@@ -1,0 +1,6 @@
+card "Blazing Salvo" {
+  oracle_id e6681d22-821a-47c8-9c0d-042a7d44f843
+  cost {R}
+  type Instant
+  spell: this deals 3 damage to target creature unless controller of that target 1 may this deals 5 damage to you
+}

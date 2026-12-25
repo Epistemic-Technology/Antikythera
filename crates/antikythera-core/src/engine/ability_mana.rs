@@ -959,10 +959,8 @@ impl GameState {
         asks: &mut Asks,
     ) -> Kinds {
         let mut kinds: Kinds = 0;
-        for s in &ch.subtypes {
-            if let Some(color) = s.basic_color() {
-                kinds |= 1 << (color as u8);
-            }
+        for color in ch.land_mana() {
+            kinds |= 1 << (color as u8);
         }
         let chosen = o.chosen.color().map_or(0, |c| 1 << (c as u8));
         let of = |m: Mana| {

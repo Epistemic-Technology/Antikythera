@@ -412,11 +412,19 @@ fn plain_payment_plan(
 }
 
 impl GameState {
+    /// The creatures `p` could blight (CR 701.68a): those they control that
+    /// can have -1/-1 counters put on them (not Melira, Sylvok Outcast or
+    /// her other creatures).
+    pub(crate) fn blight_candidates(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
+        self.creatures_of(p)
+            .filter(|id| !self.counters_denied(*id, CounterKind::MinusOneMinusOne))
+    }
+
     /// The creature a blight cost puts its counters on (CR 701.68a): the
     /// payer's choice of a creature they control; unanswered, the
     /// toughest.
     fn choose_blight(&mut self, p: PlayerId) -> Option<ObjId> {
-        let mut cands: Vec<ObjId> = self.creatures_of(p).collect();
+        let mut cands: Vec<ObjId> = self.blight_candidates(p).collect();
         // The toughest first (the first of them, as `max_by_key` took the
         // last).
         cands.reverse();
@@ -1215,17 +1223,37 @@ impl GameState {
         } else {
             SmallVec::new()
         };
-        std::iter::once(p)
+        // "Exile three artifact cards from your graveyard: Return this card
+        // from your graveyard to your hand." (Salvage Titan's ruling): the
+        // card whose ability it is may be one of them. A spell cast from
+        // there isn't, nor is a card the cost exiles besides.
+        let itself = self.objects.get(source).is_some_and(|o| {
+            o.zone == Zone::Graveyard
+                && self.pool.get(o.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
+                        if ab.from_graveyard
+                            && !ab.cost.exile_self
+                            && !ab.cost.exile_this
+                            && ab.cost.exile_cards.as_deref() == Some(g))
+                })
+        });
+        let mut out: SmallVec<[ObjId; 8]> = std::iter::once(p)
             .chain(others)
             .flat_map(|q| self.player(q).graveyard.iter().copied())
             .filter(|id| {
-                *id != source
+                (*id != source || itself)
                     && filter.is_none_or(|f| {
                         self.characteristics(*id)
                             .is_some_and(|c| f.matches(*id, p, &c, Some(source), Some(p)))
                     })
             })
-            .collect()
+            .collect();
+        // Itself last: exiled, it doesn't do what the ability says.
+        if itself && let Some(i) = out.iter().position(|id| *id == source) {
+            let this = out.remove(i);
+            out.push(this);
+        }
+        out
     }
 
     /// Which of `spell`'s two additional costs its caster could pay
@@ -1349,7 +1377,7 @@ impl GameState {
             return false;
         };
         // Two kickers are chosen together (`kicker2_options`).
-        if o.cast.flashback() || def.kicker2.is_some() {
+        if def.kicker2.is_some() {
             return false;
         }
         // "Kicker—Sacrifice two lands.": enough to sacrifice (or return),
@@ -1412,9 +1440,6 @@ impl GameState {
         let Some(b) = &def.buyback else {
             return false;
         };
-        if o.cast.flashback() {
-            return false;
-        }
         if let Some(f) = def.buyback_sacrifice.as_deref()
             && self.sacrifice_candidates(o.controller, f, spell).len()
                 < usize::from(def.buyback_sacrifices.max(1))
@@ -1456,9 +1481,6 @@ impl GameState {
         let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
             return Vec::new();
         };
-        if o.cast.flashback() {
-            return Vec::new();
-        }
         let base = self.spell_requirements(spell, 0);
         let mut out = vec![0];
         for mask in 1..=3u32 {
@@ -1484,9 +1506,6 @@ impl GameState {
         let Some(c) = &def.multikicker else {
             return 0;
         };
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
@@ -1509,9 +1528,6 @@ impl GameState {
             return 0;
         };
         let c = &c;
-        if o.cast.flashback() {
-            return 0;
-        }
         let one = c.requirements(0);
         let mut req = self.spell_requirements(spell, 0);
         let mut n = 0;
@@ -2009,12 +2025,8 @@ impl GameState {
             // activated this turn makes no more mana.
             let once = self.granted_once_sources > 0 && self.flags_of(o).has_granted_once();
             let list = if other_use { &mut later } else { &mut out };
-            if c.is_land() {
-                for s in &c.subtypes {
-                    if let Some(color) = s.basic_color() {
-                        list.push((id, Mana::Colored(color)));
-                    }
-                }
+            for color in c.land_mana() {
+                list.push((id, Mana::Colored(color)));
             }
             for a in &c.abilities {
                 if once && self.once_granted(id, *a) && self.activated_once.contains(&(id, *a)) {
@@ -2367,7 +2379,7 @@ impl GameState {
                     || how.0 & ways.0 & SpendWays::COSTS != 0
             }
             Spend::Ability(src, how) => {
-                r.allows_abilities(src)
+                r.allows_abilities(src, how)
                     || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
             }
             Spend::Foretell => r.foretell,
@@ -2730,6 +2742,25 @@ impl GameState {
         }
     }
 
+    /// What paying for `source`'s ability `ab` is (`SpendWays::of_ability`),
+    /// with whether the source is a permanent.
+    pub(super) fn ability_ways(
+        &self,
+        source: ObjId,
+        ab: &crate::card::ActivatedAbility,
+    ) -> crate::card::SpendWays {
+        let ways = crate::card::SpendWays::of_ability(ab);
+        if self
+            .objects
+            .get(source)
+            .is_some_and(|o| o.zone != Zone::Battlefield)
+        {
+            ways.with(crate::card::SpendWays::OFF_BATTLEFIELD)
+        } else {
+            ways
+        }
+    }
+
     /// The sources `p` may tap to activate an ability: restricted mana that
     /// allows it first (CR 106.6).
     pub(super) fn ability_sources(
@@ -2738,14 +2769,39 @@ impl GameState {
         source: ObjId,
         ab: &crate::card::ActivatedAbility,
     ) -> Sources {
-        let sources = self.mana_sources(p);
+        let sources = self.own_source_last(self.mana_sources(p), source);
         if !self.restricted_mana_possible() {
             return sources;
         }
         let c = self.characteristics(source);
-        let ways = crate::card::SpendWays::of_ability(ab);
+        let ways = self.ability_ways(source, ab);
         self.with_restricted(p, &sources, Spend::Ability(c.as_ref(), ways))
             .unwrap_or(sources)
+    }
+
+    /// `sources` with `source`'s own mana after the other permanents', so
+    /// that an ability isn't paid for by tapping its source while something
+    /// else could (Mutavault animated to attack; the player chooses the
+    /// mana abilities, CR 601.2g, 602.2b, and isn't asked), but before
+    /// those that sacrifice themselves for mana.
+    fn own_source_last(&self, sources: Sources, source: ObjId) -> Sources {
+        let Some(first) = sources.iter().position(|(id, _)| *id == source) else {
+            return sources;
+        };
+        if sources[first..].iter().all(|(id, _)| *id == source) {
+            return sources;
+        }
+        let (own, rest): (Sources, Sources) =
+            sources.iter().copied().partition(|(id, _)| *id == source);
+        let at = rest
+            .iter()
+            .position(|(id, _)| self.sacrifices_for_mana(*id))
+            .unwrap_or(rest.len());
+        let mut out = Sources::new();
+        out.extend(rest[..at].iter().copied());
+        out.extend(own);
+        out.extend(rest[at..].iter().copied());
+        out
     }
 
     /// The sources `p` may tap to unlock a door (`unlock`) or turn a
@@ -4113,6 +4169,9 @@ impl GameState {
         if self.restricted_mana_sources > 0 {
             self.note_uncounterable(plan);
         }
+        // What convoke and improvise tap: sources that don't make that mana
+        // by an ability (CR 702.51a, 702.126a).
+        let makes = self.helped.is_some().then(|| self.mana_sources(p));
         for &(id, mana) in plan {
             // Delve's cards are exiled; everything else is tapped.
             if self
@@ -4123,6 +4182,21 @@ impl GameState {
                 let new = self.move_object(id, Zone::Exile, true);
                 self.delve_exiled.push(new);
                 self.player_mut(p).mana_pool.add(mana);
+                if let Some(h) = &mut self.helped {
+                    h.add(mana);
+                }
+                continue;
+            }
+            if let Some(makes) = &makes
+                && !makes
+                    .iter()
+                    .any(|(s, m)| *s == id && (*m == mana || *m == Mana::Any))
+            {
+                self.tap(id);
+                self.player_mut(p).mana_pool.add(mana);
+                if let Some(h) = &mut self.helped {
+                    h.add(mana);
+                }
                 continue;
             }
             self.tap(id);
@@ -4538,6 +4612,9 @@ impl GameState {
             .expect("pool covers the cost after activating mana abilities");
         if let Some(s) = &mut self.spending {
             s.add_paid(&pool, &left);
+            if let Some(h) = &self.helped {
+                s.take_out(h);
+            }
         }
         self.player_mut(p).mana_pool = left;
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.

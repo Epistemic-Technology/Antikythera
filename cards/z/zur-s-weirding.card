@@ -1,0 +1,9 @@
+card "Zur's Weirding" {
+  oracle_id c6eaa147-3566-43a9-999a-d58b877496f5
+  cost {3}{U}
+  type Enchantment
+  hands revealed players
+  replace a player draws: effects late {
+    reveal the draw unless any other player pays 2 life
+  }
+}

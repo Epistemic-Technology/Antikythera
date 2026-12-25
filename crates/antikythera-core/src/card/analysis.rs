@@ -137,6 +137,9 @@ impl Effect {
             | Effect::AddManaColorsAmong(..)
             | Effect::DoublePool
             | Effect::AddManaCommander { .. } => F::ADDS_MANA,
+            // A chosen card enters, whatever it is; a card discarded or
+            // exiled may have a replacement of its own.
+            Effect::MovePicked { .. } | Effect::Whole { .. } => F::ASKS | F::ENTERS_UNKNOWN,
             // By what they act on.
             Effect::DamageFrom { source, to, .. } => {
                 F::NAMES_GRANTER.when(*source == g || *to == g)
@@ -201,6 +204,7 @@ impl Effect {
             // A question in some forms only. "look at the top nine cards
             // ..., exile two of them face down" (Black Cat, Cunning
             // Thief): the player chooses. "Choose one of them."
+            Effect::RevealDrawOrPay { .. } => F::ASKS,
             Effect::ExilePlayable { dig, choose, .. } => F::ASKS.when(*dig > 0 || *choose),
             // A card put onto the battlefield is not known until it
             // resolves: it can meet its namesake or a replacement.
@@ -361,6 +365,7 @@ impl Effect {
             | Effect::ChooseExiledPlay { .. }
             | Effect::ChooseExiledCard { .. }
             | Effect::ChooseExiledThisWay { .. }
+            | Effect::PickCards(..)
             | Effect::Forage
             | Effect::OneOf(..)
             | Effect::DiscardUnless { .. }
@@ -614,6 +619,7 @@ impl Effect {
             | Effect::BecomePrepared { .. }
             | Effect::BecomePlotted { .. }
             | Effect::PlotOnResolve { .. }
+            | Effect::ExileOnResolve { .. }
             | Effect::ExileWithCounter { .. }
             | Effect::Monstrosity(..)
             | Effect::MoveSourceCounters { .. }

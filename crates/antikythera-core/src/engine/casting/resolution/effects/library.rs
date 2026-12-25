@@ -762,7 +762,7 @@ impl GameState {
                 if o.zone != Zone::Exile {
                     continue;
                 }
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(new, o);
                 if filter.matches(new, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                     && self.status_ok(filter, new)
                 {
@@ -1035,7 +1035,7 @@ impl GameState {
         let filter = chosen_filled.as_ref().unwrap_or(filter);
         let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
             f.is_none_or(|f| {
-                let c = s.base_characteristics(&s.objects[id]);
+                let c = s.zone_characteristics(id, &s.objects[id]);
                 f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)
             })
         };
@@ -1124,7 +1124,7 @@ impl GameState {
                 }
                 any
             });
-            let power = |s: &Self, id: ObjId| s.base_characteristics(&s.objects[id]).power;
+            let power = |s: &Self, id: ObjId| s.zone_characteristics(id, &s.objects[id]).power;
             for (i, (f, may)) in picks.into_iter().enumerate() {
                 let may = may && !(either && i > 0 && taken.is_empty());
                 let used: u32 = taken.iter().map(|id| mv(self, *id)).sum();
@@ -1911,7 +1911,7 @@ impl GameState {
                         // "with different powers" (Threats Undetected).
                         && !(more.different_powers
                             && found.iter().any(|f| {
-                                self.base_characteristics(&self.objects[*f]).power == c.power
+                                self.zone_characteristics(*f, &self.objects[*f]).power == c.power
                             }))
                         && !seen.contains(&(o.def, o.zone))
                         && enchant_host.is_none_or(|h| {
