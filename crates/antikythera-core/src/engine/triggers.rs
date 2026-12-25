@@ -4775,6 +4775,14 @@ impl GameState {
                 {
                     continue;
                 }
+                // CR 603.4: its intervening "if" is judged as it would
+                // trigger too ("When you have 10 or less life, if this
+                // permanent is an enchantment", Opal Avenger).
+                if t.condition
+                    .is_some_and(|c| !self.condition_holds(c, id, None, None))
+                {
+                    continue;
+                }
                 fired.push(PendingTrigger {
                     trigger_other: None,
                     controller: o.controller,

@@ -39,6 +39,10 @@ pub(in crate::engine) struct EffectCtx {
     /// moved (a token, an exiled card), for "sacrifice it" clauses that
     /// follow (`Recipient::CreatedObject`).
     pub created: Option<ObjId>,
+    /// The card the last "if it's a land card" of this resolution asked
+    /// about (`Effect::IfCard`): a second one is about the same card, not
+    /// a token the first created.
+    pub asked_card: Option<ObjId>,
     /// The tokens the most recent token-creating effect of this resolution
     /// created ("those tokens", `Recipient::CreatedTokens`).
     pub created_tokens: SmallVec<[ObjId; 2]>,
@@ -118,6 +122,7 @@ impl EffectCtx {
             trigger_amount: 0,
             trigger_other: None,
             created: None,
+            asked_card: None,
             created_tokens: SmallVec::new(),
             earlier_tokens: SmallVec::new(),
             milled: SmallVec::new(),

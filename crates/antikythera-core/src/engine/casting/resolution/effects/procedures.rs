@@ -395,16 +395,19 @@ impl GameState {
             P::WheelOfPotential => {
                 let paid = ctx.x;
                 let mut mine = Vec::new();
-                for p in self.in_turn_order() {
-                    if !self.asks_may(p, ctx) {
-                        continue;
-                    }
+                // All decide in turn order, then all who chose to exile
+                // their hands, then they draw (CR 101.4, its ruling).
+                let mut takers = self.in_turn_order();
+                takers.retain(|p| self.asks_may(*p, ctx));
+                for &p in &takers {
                     for card in self.player(p).hand.clone() {
                         let new = self.move_object(card, Zone::Exile, false);
                         if self.is_in(new, Zone::Exile) && self.objects[new].owner == me {
                             mine.push(new);
                         }
                     }
+                }
+                for &p in &takers {
                     self.draw_cards_by(p, paid as usize);
                 }
                 if paid >= 7 {
