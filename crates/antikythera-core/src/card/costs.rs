@@ -783,6 +783,16 @@ impl Cost {
         self.chosen == ChosenCost::Tap && matches!(self.sacrifice, Some(SacCost::Filter(_)))
     }
 
+    /// "Return a tapped creature you control to its owner's hand", which
+    /// with mana is a web-slinging cost where it is a granted alternative
+    /// cost (CR 702.188a).
+    pub fn web_slinging(&self) -> bool {
+        self.chosen == ChosenCost::Return
+            && self.count <= 1
+            && matches!(&self.sacrifice, Some(SacCost::Filter(f))
+                if f.tapped == Some(true))
+    }
+
     #[must_use]
     pub fn loyalty(mut self, n: i32) -> Cost {
         self.loyalty = n;

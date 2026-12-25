@@ -1542,7 +1542,13 @@ impl GameState {
         let Some(crate::card::SacCost::Filter(f)) = &granted.sacrifice else {
             return Vec::new();
         };
-        let mut picks = self.sacrifice_candidates(p, f, id);
+        // Web-slinging's may be tapped for its mana first; the cast checks
+        // that there is some to pay.
+        let mut picks = if granted.web_slinging() {
+            self.web_slinging_returns(p, true)
+        } else {
+            self.sacrifice_candidates(p, f, id)
+        };
         if let Some(crate::card::SacCost::Filter(f)) = &own.sacrifice
             && own.sacrifice_any == 0
         {
@@ -1614,9 +1620,17 @@ impl GameState {
         if cost.energy > self.player(p).energy {
             return false;
         }
-        if !self.additional_payable(p, cost, id)
-            || !self.alt_payable(p, id, def, AltCast::Granted, sources, changers)
-        {
+        let other = if cost.web_slinging() {
+            let basis = self.offer_basis(p, id, def, AltCast::Granted);
+            let mana = self.cost_of(&basis, changers).total() > 0;
+            let spare = self.picks_beside(p, cost, &def.additional, id);
+            self.web_slinging_returns(p, mana)
+                .iter()
+                .any(|c| spare.contains(c))
+        } else {
+            self.additional_payable(p, cost, id)
+        };
+        if !other || !self.alt_payable(p, id, def, AltCast::Granted, sources, changers) {
             return false;
         }
         match def.modes() {
@@ -1708,6 +1722,18 @@ impl GameState {
                 matches!(self.pool.ability(a), AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| g.emerge && g.alt.is_none()))
             })
+    }
+
+    /// Whether `spell` is being cast for a web-slinging cost, its own or a
+    /// granted one (CR 702.188a).
+    pub(in crate::engine) fn cast_web_slinging(&self, spell: ObjId) -> bool {
+        match self.objects[spell].alt {
+            AltCast::WebSlinging => true,
+            AltCast::Granted => self
+                .granted_alt_rest(spell)
+                .is_some_and(|c| c.web_slinging()),
+            _ => false,
+        }
     }
 
     pub(in crate::engine) fn granted_alt_rest(&self, spell: ObjId) -> Option<Cost> {

@@ -1,0 +1,102 @@
+# CR 601.2g, 605.3a: while paying, a permanent may be tapped for one mana
+# ability and then sacrificed for another.
+
+scenario "Horn of Ramos: taps and is sacrificed for {G}{G}" {
+  battlefield A: "Horn of Ramos"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Horn of Ramos"
+}
+
+scenario "Tooth of Ramos makes two white by tapping and then dying" {
+  battlefield A: "Tooth of Ramos"
+  hand A: "White Knight"
+  turn 1 A: cast "White Knight"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "White Knight"
+  assert graveyard A contains "Tooth of Ramos"
+}
+
+scenario "Eye of Ramos: both abilities pay for one spell" {
+  battlefield A: "Eye of Ramos"
+  hand A: "Coral Merfolk"
+  turn 1 A: cast "Coral Merfolk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Coral Merfolk"
+  assert graveyard A contains "Eye of Ramos"
+}
+
+scenario "Skull of Ramos gives two black mana by tapping and then sacrificing" {
+  battlefield A: "Skull of Ramos"
+  hand A: "Offer Immortality"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Offer Immortality" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" deathtouch
+  assert graveyard A contains "Skull of Ramos"
+}
+
+# Written `activated {T}: add {R}`, unlike the other four.
+scenario "Heart of Ramos: both abilities pay for one spell" {
+  battlefield A: "Heart of Ramos"
+  hand A: "Goblin Piker"
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Piker"
+  assert graveyard A contains "Heart of Ramos"
+}
+
+scenario "Horn of Ramos: two mana, not three; a Forest makes up the third" {
+  battlefield A: "Horn of Ramos"
+  hand A: "Centaur Courser", "Forest"
+  illegal turn 1 A: cast "Centaur Courser"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert graveyard A contains "Horn of Ramos"
+}
+
+scenario "Horn of Ramos: already tapped, it gives one mana" {
+  battlefield A: "Horn of Ramos" tapped
+  start turn 1 A precombat_main
+  hand A: "Grizzly Bears", "Llanowar Elves"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Horn of Ramos"
+}
+
+scenario "Horn of Ramos: only tapped where one mana will do" {
+  battlefield A: "Horn of Ramos"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Horn of Ramos"
+}
+
+scenario "A Treasure still makes one mana" {
+  battlefield A: "Treasure"
+  hand A: "Grizzly Bears", "Llanowar Elves"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A lacks "Treasure"
+}
+
+# Convoke taps as the total cost is paid (CR 601.2h, 702.51a), after mana
+# abilities: a creature sacrificed for its mana is gone by then.
+scenario "An Eldrazi Spawn isn't sacrificed for mana and tapped for convoke too" {
+  battlefield A: "Eldrazi Spawn", 2 "Mountain"
+  hand A: "Stoke the Flames", "Mountain"
+  illegal turn 1 A: cast "Stoke the Flames" targeting player B
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

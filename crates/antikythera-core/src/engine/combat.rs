@@ -1183,6 +1183,10 @@ impl GameState {
 
     /// Menace (CR 702.110b): an attacker is blocked by zero or at least two.
     pub(super) fn block_set_legal(&self, blocks: &[(ObjId, ObjId)]) -> bool {
+        // CR 506.5: "can't block alone".
+        if self.blocks_alone_illegally(blocks) {
+            return false;
+        }
         // "No more than one creature can block each combat." (Silent
         // Arbiter).
         if self.too_many_blocking(blocks) {
@@ -1274,6 +1278,17 @@ impl GameState {
                 };
                 used.push(*i);
             }
+        }
+        // CR 506.5: a blocker that can't block alone needs another to join
+        // it, with as many more as that one's attacker asks for.
+        if used.is_empty() && self.blocks_alone_illegally(blocks) {
+            return !self.one_combatant_limit(true)
+                && self.combat.iter().flat_map(|c| &c.attackers).any(|a| {
+                    let n = blocks.iter().filter(|(_, x)| *x == a.id).count();
+                    let total = self.min_blockers(a.id).max(n + 1);
+                    let able = free.iter().filter(|i| can_block[**i].contains(&a.id));
+                    able.count() >= total - n && (total == 1 || !self.at_most_one_blocker(a.id))
+                });
         }
         true
     }

@@ -6,5 +6,5 @@ card "Type-03 Borg Vessel" {
   spells artifact you cast cost {1} less
   station
   station 7: flying
-  triggered whenever you cast a spell: create 1 "1/1 colorless Borg artifact creature"
+  station 7: triggered whenever you cast a spell: create 1 "1/1 colorless Borg artifact creature"
 }

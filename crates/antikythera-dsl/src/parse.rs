@@ -43294,6 +43294,19 @@ fn no_trigger_object(t: &Trigger) -> bool {
     }
 }
 
+/// `another` before a union ("another target Wolf or Werewolf you
+/// control"): no side of it is the source. `format::relation_any` undoes it.
+fn every_side_other(f: &mut Filter) {
+    f.relation = Relation::Other;
+    let mut side = f.or.as_deref_mut();
+    while let Some(alt) = side {
+        if alt.relation == Relation::Any {
+            alt.relation = Relation::Other;
+        }
+        side = alt.or.as_deref_mut();
+    }
+}
+
 /// `another target <spec>`: the spec with "other" (not the source, nor
 /// another of the ability's targets); `None` where the spec has no such
 /// form, so `another` is not silently dropped.
@@ -43369,18 +43382,18 @@ fn other_target(spec: Target) -> Option<Target> {
             ..Default::default()
         }),
         Target::Filter(mut f) if f.relation == Relation::Any => {
-            f.relation = Relation::Other;
+            every_side_other(&mut f);
             Target::Filter(f)
         }
         Target::OrSpell(mut f) if f.relation == Relation::Any => {
-            f.relation = Relation::Other;
+            every_side_other(&mut f);
             Target::OrSpell(f)
         }
         // "up to X other target creatures from the battlefield and/or
         // creature cards from graveyards" (Aurelia's Vindicator): not the
         // source on the battlefield.
         Target::PermanentOrGraveyard(mut f) if f.relation == Relation::Any => {
-            f.relation = Relation::Other;
+            every_side_other(&mut f);
             Target::PermanentOrGraveyard(f)
         }
         Target::GraveyardCard {
@@ -43388,7 +43401,7 @@ fn other_target(spec: Target) -> Option<Target> {
             who,
             graveyards,
         } => {
-            filter.relation = Relation::Other;
+            every_side_other(&mut filter);
             Target::GraveyardCard {
                 filter,
                 who,
