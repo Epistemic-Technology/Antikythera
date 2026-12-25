@@ -81,3 +81,25 @@ scenario "Sphinx-Bone Wand destroyed in response deals no damage" {
   assert graveyard A contains "Sphinx-Bone Wand"
   assert life B 18
 }
+
+# Only an untapped permanent can be tapped (CR 701.26a).
+scenario "Gitaxian Anatomist entering tapped can't proliferate" {
+  battlefield A: 4 "Island", "Hill Giant" with 1 +1/+1
+  battlefield B: "Authority of the Consuls"
+  hand A: "Gitaxian Anatomist"
+  turn 1 A: cast "Gitaxian Anatomist"
+  run_to turn 1 begin_combat
+  assert tapped "Gitaxian Anatomist"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# The reflexive form, "When you do" (CR 603.12).
+scenario "The Fire Nation Drill entering tapped can't destroy" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Blind Obedience", "Grizzly Bears"
+  hand A: "The Fire Nation Drill"
+  turn 1 A: cast "The Fire Nation Drill"
+  run_to turn 1 begin_combat
+  assert tapped "The Fire Nation Drill"
+  assert battlefield B contains "Grizzly Bears"
+}
