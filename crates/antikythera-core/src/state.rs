@@ -6132,6 +6132,18 @@ impl GameState {
                             // an ability that does.
                             || ((choosers || replacers >= 1 || self.legendary_count >= 1)
                                 && d.ability_ids.iter().any(|a| self.pool.ability_enters(*a)))
+                            // The cards spliced onto it (CR 702.47a) ask
+                            // what they would ask by themselves.
+                            || self.splices.iter().filter(|s| s.spell == *id).any(|s| {
+                                s.cards.iter().any(|(_, card)| {
+                                    let d = self.pool.get(*card);
+                                    d.has_mid_choice()
+                                        || ((choosers || replacers >= 1 || self.legendary_count >= 1)
+                                            && d.ability_ids
+                                                .iter()
+                                                .any(|a| self.pool.ability_enters(*a)))
+                                })
+                            })
                     }
                 }
             }))
