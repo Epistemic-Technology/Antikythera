@@ -2267,7 +2267,8 @@ pub struct GameState {
     /// Prevention abilities with a fixed rider ("prevent that damage.
     /// Remove a +1/+1 counter from this creature") that have applied to
     /// the damage being dealt at once: each applies to the rest of it
-    /// without its rider or its condition again (CR 615.13).
+    /// without its rider or its condition again (CR 615.13). Wolverine,
+    /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
     /// Cards Wheel of Sun and Moon has put on the bottom of a library, not
     /// yet ordered (`GameState::order_bottomed`).

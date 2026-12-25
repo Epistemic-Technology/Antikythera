@@ -13323,7 +13323,8 @@ pub enum Replacement {
     /// "If damage would be dealt to Wolverine, instead that damage is
     /// dealt, but all other damage already dealt to him is healed."
     /// (CR 614.1a): the damage marked on the permanent is removed, then
-    /// the damage is dealt.
+    /// the damage is dealt. Damage dealt at the same time isn't already
+    /// dealt (CR 510.2), and all of it stays.
     HealFirst,
     /// A shield: prevent the next N damage (CR 615.7); N is evaluated as
     /// the effect is created ("where X is the number of Clerics on the

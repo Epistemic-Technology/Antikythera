@@ -2640,7 +2640,20 @@ impl GameState {
                     ..
                 },
             ) => {
-                if let Some(o) = self.objects.get_mut(id) {
+                // Damage dealt at the same time isn't "already dealt" (CR
+                // 510.2): only the first of it finds damage to heal.
+                let applied = match c.key {
+                    Key::Ability { source, ability } => {
+                        let k = (source, ability);
+                        let again = self.shield_batch.contains(&k);
+                        if !again {
+                            self.shield_batch.push(k);
+                        }
+                        again
+                    }
+                    _ => false,
+                };
+                if !applied && let Some(o) = self.objects.get_mut(id) {
                     o.damage = 0;
                     o.deathtouch_damage = false;
                 }
