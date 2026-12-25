@@ -37,6 +37,13 @@ scenario "name" {
 
 The same zone may be listed more than once; the lines accumulate.
 
+In a hand, library, graveyard or exile a card is always the whole card,
+even when listed by its back face or by one door of a Room: it has its
+front face's name there (CR 712.8a) or both doors' (`"Unholy Annex //
+Ritual Chamber"`), and either door can be cast by name. On the battlefield
+the name given is the face that is up. An `assert ... contains` finds the
+card by either name; `lacks` reads the name as written.
+
 There is no setup line for a commander, so of an ability about commanders
 only its restriction can be tested.
 

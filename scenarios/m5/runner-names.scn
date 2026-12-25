@@ -1,0 +1,55 @@
+# What a script may name: a ward's permanent, a Room's second door, a back
+# face in a library or hand.
+
+scenario "Ward: `decline` names the warded permanent" {
+  battlefield A: "Twining Twins"
+  battlefield B: 2 "Island"
+  hand B: "Unsummon"
+  turn 2 B: cast "Unsummon" targeting "Twining Twins"
+  turn 2 B: decline "Twining Twins"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Twining Twins"
+  assert graveyard B contains "Unsummon"
+}
+
+scenario "Ward: `decline` may name the spell being countered" {
+  battlefield A: "Twining Twins"
+  battlefield B: 2 "Island"
+  hand B: "Unsummon"
+  turn 2 B: cast "Unsummon" targeting "Twining Twins"
+  turn 2 B: decline "Unsummon"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Twining Twins"
+}
+
+scenario "Room: the second door is cast by name from a hand that lists the first" {
+  # CR 709.5: casting Ritual Chamber unlocks it: a 6/6 Demon.
+  battlefield A: 6 "Swamp"
+  hand A: "Unholy Annex"
+  turn 1 A: cast "Ritual Chamber"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 8
+}
+
+scenario "A card set up by its back face is the whole card" {
+  # CR 712.8a: outside the battlefield and the stack, only its front face.
+  library A: "Insectile Aberration", 5 "Forest"
+  hand A: "Insectile Aberration"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Delver of Secrets"
+  assert library A contains "Delver of Secrets"
+}
+
+scenario "A special action is taken where it stands among the lines" {
+  # The Craghorn is still 2/2 at the first check.
+  battlefield A: 6 "Mountain"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Battering Craghorn"
+  turn 1 A: check pt "Battering Craghorn" 3 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Battering Craghorn"
+}

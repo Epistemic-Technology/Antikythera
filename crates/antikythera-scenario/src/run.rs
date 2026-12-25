@@ -265,6 +265,31 @@ struct Runner {
     picking: [bool; 2],
 }
 
+/// The card a definition set up by one face's name belongs to: a double-
+/// faced card's front for its back (CR 712.8a), a Room for one of its doors
+/// (CR 709.5). Any other definition is its own card.
+fn whole_card(pool: &CardPool, def: CardRef) -> CardRef {
+    use antikythera_core::card::Layout;
+    let d = pool.get(def);
+    match d.layout {
+        Layout::Transform | Layout::ModalDfc => d
+            .faces
+            .first()
+            .copied()
+            .filter(|f| pool.lookup(&format!("{} // {}", pool.get(*f).name, d.name)) == Some(*f))
+            .unwrap_or(def),
+        Layout::Normal if d.subtypes.iter().any(|s| s == "Room") => (0..pool.len())
+            .filter_map(|i| u32::try_from(i).ok())
+            .map(CardRef)
+            .find(|r| {
+                let card = pool.get(*r);
+                card.layout == Layout::Split && card.faces.contains(&def)
+            })
+            .unwrap_or(def),
+        _ => def,
+    }
+}
+
 /// An engine at the scenario's starting position, its scripted actions
 /// not taken (the benchmark's puzzle track plays them itself).
 pub fn start_engine(pool: &Arc<CardPool>, sc: &Scenario) -> Result<Engine, Failure> {
@@ -290,6 +315,12 @@ impl Runner {
             for card in &z.cards {
                 let Some(def) = pool.lookup(&card.name) else {
                     return fail(z.line, format!("\"{}\" is not in the card pool", card.name));
+                };
+                // Only a permanent or a spell is one face of a card.
+                let def = if z.zone == Zone::Battlefield {
+                    def
+                } else {
+                    whole_card(pool, def)
                 };
                 for _ in 0..card.count {
                     match z.zone {
@@ -5752,10 +5783,11 @@ impl Runner {
                 name,
                 count,
             } => {
+                let named = self.name_in_zone(*zone, name);
                 let have = self
                     .zone_names(*zone, *player)
                     .iter()
-                    .filter(|n| *n == name)
+                    .filter(|n| *n == name || **n == named)
                     .count();
                 match count {
                     Some(want) => expect(
@@ -6090,6 +6122,19 @@ impl Runner {
                     )
                 }
             }
+        }
+    }
+
+    /// The name a card `name` names has in `zone`: a back face's or a
+    /// Room door's card has its front face's or its full name off the
+    /// battlefield and the stack (`whole_card`).
+    fn name_in_zone(&self, zone: Zone, name: &str) -> String {
+        let pool = &self.state().pool;
+        match pool.lookup(name) {
+            Some(def) if !matches!(zone, Zone::Battlefield | Zone::Stack | Zone::Command) => {
+                pool.get(whole_card(pool, def)).name.clone()
+            }
+            _ => name.to_string(),
         }
     }
 
