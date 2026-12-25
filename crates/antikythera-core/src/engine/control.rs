@@ -134,6 +134,8 @@ impl GameState {
             }
             let from = o.controller;
             o.controller = to;
+            self.control_changes
+                .push((id, from, o.controlled_since_turn_start, to));
             // CR 302.6: not controlled continuously since the new
             // controller's turn began.
             o.controlled_since_turn_start = false;

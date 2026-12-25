@@ -2412,6 +2412,10 @@ pub struct GameState {
     /// control it" is over before it began, tapped or controlled again or
     /// not (CR 611.2b). May name abilities that have left the stack.
     pub source_broke: Vec<(ObjId, SourceBroke)>,
+    /// Permanents that changed controller this turn, in order: who lost
+    /// each, whether that player had controlled it since their turn began,
+    /// and who got it.
+    pub control_changes: Vec<(ObjId, PlayerId, bool, PlayerId)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,
@@ -4381,6 +4385,21 @@ impl GameState {
             crate::card::RulePlayers::AttackedYou => {
                 who != p && self.attacked_this_turn.contains(&(p, who))
             }
+        }
+    }
+
+    /// Whether the permanent `id`, as it is or last was, came under `p`'s
+    /// control this turn, `p`'s own: it entered under it or they gained
+    /// control of it (Erg Raiders's ruling).
+    pub fn came_under_control_this_turn(&self, id: ObjId, p: PlayerId) -> bool {
+        let mut changes = self.control_changes.iter().filter(|c| c.0 == id).peekable();
+        match changes.peek().copied() {
+            Some(&(_, first, old, _)) => (first == p && !old) || changes.any(|c| c.3 == p),
+            None => self
+                .objects
+                .get(id)
+                .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                .is_some_and(|o| o.controller == p && !o.controlled_since_turn_start),
         }
     }
 

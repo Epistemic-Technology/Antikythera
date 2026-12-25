@@ -113,13 +113,9 @@ impl GameState {
                 }
             }
             P::DamageUnlessNew => {
-                // "This turn": on its controller's turn, since it began.
-                let old = self
-                    .objects
-                    .get(ctx.source)
-                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
-                    .is_some_and(|o| o.controlled_since_turn_start);
-                if old {
+                // "Your control": the ability's controller's, whoever
+                // controls it now (CR 109.5).
+                if !self.came_under_control_this_turn(ctx.source, me) {
                     self.deal_damage(ctx.source, Target::Player(me), 2, false);
                 }
             }
