@@ -187,6 +187,20 @@ scenario "Desert Warfare: a Desert exiled from the graveyard doesn't come back" 
   assert battlefield A lacks "Ramunap Ruins"
 }
 
+# CR 400.7: exiled in response to the trigger, too.
+scenario "Desert Warfare: a milled Desert exiled in response stays in exile" {
+  battlefield A: "Desert Warfare"
+  battlefield B: "Island", "Tormod's Crypt"
+  hand B: "Tome Scour"
+  library A: "Ramunap Ruins", 10 "Forest"
+  start turn 2 B
+  turn 2 B: cast "Tome Scour" targeting player A
+  turn 2 precombat_main B: activate "Tormod's Crypt" targeting player A in response to "Desert Warfare"
+  run_to turn 4 upkeep
+  assert exile A contains "Ramunap Ruins"
+  assert battlefield A lacks "Ramunap Ruins"
+}
+
 scenario "Desert Warfare: five Deserts make five hasty Sand Warriors at the beginning of combat" {
   battlefield A: "Desert Warfare", 5 "Ramunap Ruins"
   run_to turn 1 declare_attackers

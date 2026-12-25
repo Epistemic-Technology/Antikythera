@@ -12538,10 +12538,14 @@ impl GameState {
                             .get(o)
                             .is_some_and(|x| x.zone == Zone::Graveyard);
                         if there {
-                            Some(o)
-                        } else {
-                            self.lki.get(&o)?.moved_to
+                            return Some(o);
                         }
+                        // Gone from the graveyard since, that card is a new
+                        // object the ability can't find (CR 400.7).
+                        let l = self.lki.get(&o)?;
+                        (l.object.zone != Zone::Graveyard)
+                            .then_some(l.moved_to)
+                            .flatten()
                     })
                     .map(|id| self.madness_uncast(id).unwrap_or(id))
                     .filter(|id| self.objects.contains_key(*id))
