@@ -1,0 +1,3 @@
+emblem "Chandra, Roaring Flame emblem" {
+  triggered at beginning of your upkeep: deal 3 damage to you
+}

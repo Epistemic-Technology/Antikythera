@@ -106,13 +106,6 @@ touch the most played cards come first.
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
-- **A card cast from the top of the library, or from among the cards exiled
-  with a permanent, isn't offered its own alternative costs.** Mulldrifter on
-  top under Future Sight can't be evoked (CR 118.9a, 702.74a). Cards an effect
-  exiles for its player to play, and graveyard cards, are offered them
-  (`own_alt_options`). For the top card `Choice::CastAlt` already means paying
-  life (Bolas's Citadel), and the once-a-turn permissions of both kinds are
-  used up only by `Choice::Cast` (`cast_choice`).
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
@@ -164,6 +157,10 @@ touch the most played cards come first.
   holds for every `ChosenCost::Return` cost (web-slinging, sneak).
   `sacrifice_candidates` has no `ChosenCost` argument to skip the "can't be
   sacrificed" check for a return; about 30 callers.
+- **Web-slinging isn't offered with an untapped creature whose mana ability
+  makes several mana.** Birds of Paradise can be tapped for the cost and then
+  returned; Bloom Tender has to be tapped for mana before the spell is cast.
+  `web_slinging_returns` looks only at plain sources (`mana_sources`).
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
@@ -690,7 +687,8 @@ hand first.
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
   the graveyard (Lurrus of the Dream-Den) is offered beside a card's own way
-  as its own choice (`Choice::CastPermitted`); split cards with an aftermath
+  as its own choice (`Choice::CastPermitted`), and so is a flashback given to
+  a card with flashback of its own (`Choice::CastFlashback`); split cards with an aftermath
   half aren't offered through one. Among permissions
   (`GrantedWay::Cast`, `Effect::GraveCastTurn`) the one with the fewest riders
   is used (no added cost first, then no finality counter), and a

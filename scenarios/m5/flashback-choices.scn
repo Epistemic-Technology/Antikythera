@@ -9,7 +9,7 @@ scenario "Past in Flames: Firebolt for {R} rather than its own flashback cost" {
   start turn 1 A precombat_main
   turn 1 A: cast "Past in Flames"
   turn 1 A: wait
-  turn 1 A: cast "Firebolt" from graveyard alternative targeting player B
+  turn 1 A: cast "Firebolt" from graveyard permitted targeting player B
   run_to turn 1 postcombat_main
   assert life B 18
   assert exile A contains "Firebolt"
@@ -39,7 +39,7 @@ scenario "Snapcaster Mage: Cabal Therapy for {B}, no creature sacrificed" {
   turn 1 A: cast "Snapcaster Mage"
   turn 1 A: trigger "Snapcaster Mage" targeting "Cabal Therapy"
   turn 1 A: wait
-  turn 1 A: cast "Cabal Therapy" from graveyard alternative targeting player B
+  turn 1 A: cast "Cabal Therapy" from graveyard permitted targeting player B
   run_to turn 1 postcombat_main
   assert battlefield A contains "Snapcaster Mage"
   assert exile A contains "Cabal Therapy"

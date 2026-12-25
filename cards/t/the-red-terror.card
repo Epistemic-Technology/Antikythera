@@ -1,0 +1,7 @@
+card "The Red Terror" {
+  oracle_id 557bd3c9-1c60-480d-9650-30c317506097
+  cost {3}{R}
+  type Legendary Creature — Tyranid
+  pt 4/3
+  label "Advanced Species" triggered whenever a red source you control deals damage to one or more permanents and or players: put 1 +1/+1 counter on this
+}

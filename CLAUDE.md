@@ -14,3 +14,7 @@ several GB each; concurrent cargo jobs have frozen this shared machine.
 - `aky scenario` and the scenario corpus test run 8 files at once (fewer
   with `--jobs N` or `AKY_JOBS=N`): don't run the full suite beside a build.
 - Don't raise the `jobs` / `RUST_TEST_THREADS` limits in `.cargo/config.toml`.
+- CI tests the debug profile, whose assertions `iter` and `--release` builds
+  leave out: a change is not verified until a debug run of
+  `cargo test -p antikythera-scenario --test cache_equivalence` (or CI
+  itself) has passed.

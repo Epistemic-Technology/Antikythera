@@ -1,0 +1,9 @@
+card "Urabrask, Heretic Praetor" {
+  oracle_id 3fe61a65-b1c0-4d15-b379-e4ce22c96941
+  cost {3}{R}{R}
+  type Legendary Creature — Phyrexian Praetor
+  pt 4/4
+  keywords haste
+  triggered at beginning of your upkeep: impulse 1 this turn it
+  triggered at beginning of each opponent's upkeep: this turn, replace next that player draws: effects { impulse 1 this turn it from that player by that player }
+}

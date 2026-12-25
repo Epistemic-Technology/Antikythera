@@ -2982,12 +2982,17 @@ impl GameState {
                     (crate::card::DamageVictim::EnchantedPlayer, Target::Player(p)) => {
                         self.attached_player_of(w.source) == Some(*p)
                     }
-                    (crate::card::DamageVictim::Any, _) => true,
+                    (
+                        crate::card::DamageVictim::Any | crate::card::DamageVictim::OneOrMore,
+                        _,
+                    ) => true,
                     _ => false,
                 };
                 if !damaged {
                     return None;
                 }
+                // "a source of the chosen color" (Circle of Affliction).
+                let from = &*self.with_source_chosen(from, w.source);
                 // The source as it is (a permanent, a spell on the stack)
                 // or as it last existed.
                 let controller = if let (Some(o), Some(ch)) =
@@ -5741,7 +5746,8 @@ fn once_per_damage(spec: &TriggerSpec) -> bool {
                     | DamageVictim::AnotherPlayer
                     | DamageVictim::EnchantedPlayer
                     | DamageVictim::This
-                    | DamageVictim::Any,
+                    | DamageVictim::Any
+                    | DamageVictim::OneOrMore,
                 ..
             }
             | TriggerSpec::PlayerDealtDamage { .. }

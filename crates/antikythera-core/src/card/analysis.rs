@@ -204,6 +204,7 @@ impl Effect {
             // A question in some forms only. "look at the top nine cards
             // ..., exile two of them face down" (Black Cat, Cunning
             // Thief): the player chooses. "Choose one of them."
+            Effect::RevealDrawOrPay { .. } => F::ASKS,
             Effect::ExilePlayable { dig, choose, .. } => F::ASKS.when(*dig > 0 || *choose),
             // A card put onto the battlefield is not known until it
             // resolves: it can meet its namesake or a replacement.
@@ -616,6 +617,7 @@ impl Effect {
             | Effect::BecomePrepared { .. }
             | Effect::BecomePlotted { .. }
             | Effect::PlotOnResolve { .. }
+            | Effect::ExileOnResolve { .. }
             | Effect::ExileWithCounter { .. }
             | Effect::Monstrosity(..)
             | Effect::MoveSourceCounters { .. }
@@ -692,6 +694,46 @@ impl Effect {
             Effect::PlayerDoes { effects, .. } => effects.iter().any(Effect::adds_mana),
             // Not a default: `facts` names every effect.
             _ => self.facts().has(EffectFacts::ADDS_MANA),
+        }
+    }
+
+    /// Whether this effect, or one that happens with it, moves a card to
+    /// or from a library: an activated ability that does isn't a mana
+    /// ability (CR 605.1a). Asked only of abilities that add mana, so it
+    /// names the plain ways only; `antikythera-dsl`'s
+    /// `tests/static_analysis.rs` lists the abilities in the corpus this
+    /// leaves off the mana abilities.
+    pub fn moves_library_card(&self) -> bool {
+        match self {
+            Effect::DrawCards { .. }
+            | Effect::DrawDiscardDrawn { .. }
+            | Effect::DrawReveal
+            | Effect::Mill { .. }
+            | Effect::ExileTop { .. }
+            | Effect::Surveil { .. }
+            | Effect::Search { .. }
+            | Effect::PutInLibrary { .. }
+            | Effect::ShuffleIntoLibrary { .. }
+            | Effect::Explore { .. }
+            | Effect::Dig { .. }
+            | Effect::ExilePlayable { .. }
+            | Effect::RevealUntil { .. }
+            | Effect::Connive { .. }
+            | Effect::Discover(..)
+            | Effect::Manifest
+            | Effect::ManifestTop(..)
+            | Effect::ManifestDread => true,
+            // What the mana's spending does comes later, from a triggered
+            // ability of its own (Gilanra, Caller of Wirewood).
+            Effect::SpendRider { .. } => false,
+            _ => {
+                let mut moves = false;
+                self.held(&mut |held, list| {
+                    moves |=
+                        held == super::Held::With && list.iter().any(Effect::moves_library_card);
+                });
+                moves
+            }
         }
     }
 

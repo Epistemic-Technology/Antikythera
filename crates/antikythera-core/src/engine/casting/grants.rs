@@ -28,7 +28,7 @@ impl<'a> GrantCost<'a> {
     }
 
     /// The cost written, if any.
-    pub(in crate::engine) fn fixed(self) -> Option<&'a ManaCost> {
+    fn fixed(self) -> Option<&'a ManaCost> {
         match self {
             GrantCost::Mana => None,
             GrantCost::Fixed(c) => Some(c),
@@ -485,48 +485,6 @@ impl GameState {
         })
     }
 
-    /// The option to cast the graveyard card `id`, which has flashback, for
-    /// the cost of the one it is given instead (`AltCast::Flashback`): "If
-    /// a card has multiple instances of flashback, you may choose any of
-    /// its flashback costs to pay" (Past in Flames's ruling).
-    #[cold]
-    #[inline(never)]
-    pub(in crate::engine) fn second_flashback_option(
-        &self,
-        p: PlayerId,
-        id: ObjId,
-        sorcery_timing: bool,
-        sources: &Sources,
-        changers: &[ObjId],
-        options: &mut Vec<Choice>,
-    ) {
-        let def = self.pool.get(self.objects[id].def);
-        let choice = Choice::CastAlt(id);
-        // A split card's halves and a cost of its own share the choice.
-        if def.layout == crate::card::Layout::Split
-            || def.alt_cost.is_some()
-            || options.contains(&choice)
-        {
-            return;
-        }
-        // CR 118.6: "equal to its mana cost", of a card with none.
-        let fixed = self.granted_flashback(id).and_then(GrantCost::fixed);
-        if (fixed.is_some() || !def.no_mana_cost)
-            && self.granted_castable(
-                p,
-                &CostBasis {
-                    flashback: true,
-                    ..self.offer_basis(p, id, def, AltCast::Flashback)
-                },
-                sorcery_timing,
-                sources,
-                changers,
-            )
-        {
-            options.push(choice);
-        }
-    }
-
     /// The mayhem cost a grant gives `card`, as `granted_flashback`.
     pub(in crate::engine) fn granted_mayhem(&self, card: ObjId) -> Option<GrantCost<'_>> {
         self.granted_cost(card, |g| match g {
@@ -677,7 +635,7 @@ impl GameState {
             return;
         }
         let mut ways = Vec::new();
-        self.own_alt_options(p, def, id, sorcery_timing, sources, changers, &mut ways);
+        self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
         ways.retain(|c| {
             let Some(way) = self.way_of(p, c) else {
                 return false;
@@ -775,7 +733,9 @@ impl GameState {
             return None;
         }
         let def = b.def;
-        if b.flashback && def.flashback.is_none() && b.alt == AltCast::None {
+        if b.flashback
+            && (def.flashback.is_none() && b.alt == AltCast::None || b.alt == AltCast::Flashback)
+        {
             return self.granted_flashback(b.id).and_then(GrantCost::fixed);
         }
         match b.alt {
@@ -879,14 +839,29 @@ impl GameState {
             // graveyard using their sneak abilities." (Ninja Teen).
             if self.step == crate::turn::Step::DeclareBlockers
                 && self.granted_sneak(id).is_some()
+                && !options.contains(&Choice::CastSneak(id))
                 && self.sneak_castable(p, def, id, sources)
             {
                 options.push(Choice::CastSneak(id));
             }
-            // CR 702.34a: with a flashback of its own, the granted one is a
-            // second to choose from.
-            if def.flashback.is_some() && self.granted_flashback(id).is_some() {
-                self.second_flashback_option(p, id, sorcery_timing, sources, changers, options);
+            // CR 702.34a: a card with flashback of its own, for the granted
+            // cost instead; its own is listed by `priority_options`.
+            if def.flashback.is_some()
+                && !options.contains(&Choice::CastFlashback(id))
+                && let Some(cost) = self.granted_flashback(id)
+                && (cost.fixed().is_some() || !def.no_mana_cost)
+                && self.granted_castable(
+                    p,
+                    &CostBasis {
+                        flashback: true,
+                        ..self.offer_basis(p, id, def, AltCast::Flashback)
+                    },
+                    sorcery_timing,
+                    sources,
+                    changers,
+                )
+            {
+                options.push(Choice::CastFlashback(id));
             }
             // CR 702.34a: cast with flashback, for the granted cost.
             if def.flashback.is_none()
@@ -1220,10 +1195,7 @@ impl GameState {
                     p,
                     sources,
                     &self.activation_mana(id, ab, p),
-                    Spend::Ability(
-                        self.characteristics(id).as_ref(),
-                        crate::card::SpendWays::of_ability(ab),
-                    ),
+                    Spend::Ability(self.characteristics(id).as_ref(), self.ability_ways(id, ab)),
                 )
                 && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
             {
@@ -1371,7 +1343,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
@@ -1438,7 +1410,7 @@ impl GameState {
                 &self.activation_mana(id, ab, p),
                 Spend::Ability(
                     self.characteristics(id).as_ref(),
-                    crate::card::SpendWays::of_ability(ab),
+                    self.ability_ways(id, ab),
                 ),
             )
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)

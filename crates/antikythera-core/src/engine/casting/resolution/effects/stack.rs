@@ -331,6 +331,7 @@ impl GameState {
     fn remember_countered(&mut self, id: ObjId) {
         if let Some(characteristics) = self.characteristics(id) {
             let object = self.objects[id].clone();
+            let x = self.x_of(id);
             self.lki.insert(
                 id,
                 crate::state::LastKnown {
@@ -340,6 +341,7 @@ impl GameState {
                     attacking: false,
                     blocking: false,
                     attached: SmallVec::new(),
+                    x,
                 },
             );
         }
@@ -413,7 +415,7 @@ impl GameState {
         {
             return;
         }
-        let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        let flashback = self.flashback_exiles(o);
         // "If a creature spell you cast this turn was countered by a spell
         // or ability an opponent controlled" (Summoning Trap): countered
         // by the resolving spell or ability of another player.

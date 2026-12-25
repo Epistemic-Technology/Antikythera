@@ -1,0 +1,9 @@
+card "Forbidden Crypt" {
+  oracle_id 8b34b211-985b-4934-bb3b-8e6672685ac2
+  cost {3}{B}{B}
+  type Enchantment
+  replace you draw: effects late {
+    return 1 card from your graveyard to hand chosen; if you can't, you lose game
+  }
+  replace card put into your graveyard: exile that card
+}

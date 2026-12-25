@@ -147,7 +147,7 @@ like the card; either half may still be cast alone.
 | `oracle_id 2b93787d-...` | The Scryfall `oracle_id` the card was authored against. Required for cards. |
 | `cost {1}{G}` | Mana cost. Omit for lands and tokens. Hybrid `{R/G}`, monocolored hybrid `{2/W}`, Phyrexian `{R/P}`, and hybrid Phyrexian `{G/U/P}` (either color or 2 life, both colors, CR 107.4f) symbols are accepted (CR 107.4e–f); the engine pays hybrid symbols in a canonical order. As a spell's total cost is paid its caster announces how many of its Phyrexian symbols they pay with 2 life each (CR 601.2b), offered only the numbers the rest of the cost can then be paid with and their life covers (CR 119.4); the choice is remembered for compleated. Scenarios: `cast "Dismember" paying_life 1 ...`; unscripted, the fewest. An activated ability's Phyrexian symbols are paid with mana where it can. Snow `{S}` (CR 107.4h, in any cost) is paid by tapping a different snow permanent for each symbol (the rest of the cost from the other sources and the pool); mana already floating in the pool pays no `{S}`, since the pool doesn't remember where its mana came from. `protection from snow` prints "Protection from snow". |
 | `type Legendary Creature — Goblin Shaman` | The type line: supertypes, types, then subtypes after `—` (or `-`). |
-| `pt 2/2` | Power and toughness (`pt -2/4`: a negative printed power, Loot, the Anomaly; `pt -1/-1`, both negative, Spinal Parasite). Omit when a characteristic-defining ability sets them (Scryfall prints `*`). When it sets one of them, write the other and `*` for it: `pt */1` with `cda power ...`, `pt 2/*` with `cda toughness ...` (`*` is 0 outside the battlefield, CR 208.2a). A printed "1+*" is written as its number, the ability counting it too: `pt 1/3` with `cda power plus 1 ...` (Nighthawk Scavenger). |
+| `pt 2/2` | Power and toughness (`pt -2/4`: a negative printed power, Loot, the Anomaly; `pt -1/-1`, both negative, Spinal Parasite). Omit when a characteristic-defining ability sets them (Scryfall prints `*`). When it sets one of them, write the other and `*` for it: `pt */1` with `cda power ...`, `pt 2/*` with `cda toughness ...` (`*` is 0 outside the battlefield, CR 208.2a). A printed "1+*" is written as its number, the ability counting it too: `pt 1/3` with `cda power plus 1 ...` (Nighthawk Scavenger), `pt 0/1` with `cda pt ... +1` for "*/1+*" (Tarmogoyf): what is left when the ability is lost. |
 | `loyalty 3` | A planeswalker's printed loyalty. |
 | `defense 5` | A battle's printed defense (CR 310.4): it enters with that many defense counters. |
 | `short_name "Ajani"` | The name a legendary card's text calls itself by when it isn't the part before a comma (CR 201.5): "put a loyalty counter on Ajani" on Ajani Resolute. The template author adds it when the text uses the name's first word alone. On a card that isn't legendary, the card names itself with it everywhere instead of "this creature" (`short_name "Enduring Innocence"`: "When Enduring Innocence dies", a card that may not stay a creature). An instant or sorcery whose text says "this spell" takes `short_name "this spell"` ("• Archery — This spell deals 5 damage to target creature with flying.", Choose Your Weapon). |
@@ -732,8 +732,8 @@ battlefield.", Urban Retreat) is activated from the hand; the card is put
 onto the battlefield if it is still there.
 `mill 1 card`, `mill 4 cards` ("Mill a card", "Mill four cards", CR
 701.17a): the payer mills that many, payable only with that many cards in
-their library; a mana ability with it ("{T}, Mill a card: Add {C}.",
-Millikin) is planned with the others. `sacrifice green creature plus white
+their library; an ability with it is never a mana ability ("{T}, Mill a
+card: Add {C}.", Millikin; CR 605.1a), so paying doesn't activate it. `sacrifice green creature plus white
 creature plus blue creature` ("Sacrifice a green creature, a white
 creature, and a blue creature", Dragon's Herald), `sacrifice Swamp plus
 Forest` ("Sacrifice a Swamp and a Forest"), `sacrifice this plus creature
@@ -9856,6 +9856,27 @@ player) pairs.
 | `whole <words> [by <player or target>]` | Sentences one or two cards print, each with the engine effects it means: the table `ROWS` in `whole.rs` holds the words, the text and the effects (`whole bid life`, Pain's Reward; `whole guess name by target opponent`, Liar's Pendulum; `whole types return`, Patriarch's Bidding). `by` names the player or creature the text calls `{who}`. A guess is `choose "1"` for yes and `choose "2"` for no by the player guessing; a secretly chosen number or a bid is `choose "7"`. |
 | `choose opponent at random`; `demand this attack chosen player this combat` | "choose an opponent at random" (the game's pick), "this creature attacks that player this combat if able." (Ruhan of the Fomori, CR 508.1d): for the combat phase under way only. |
 | `choose one at random { mode: ... }` | "choose one at random —" (Cult of Skaro): the mode is the game's pick as the ability is put on the stack. |
+
+### Replacement and damage forms added for Legacy (g06)
+
+| Form | Prints |
+| --- | --- |
+| `this turn, replace next you draw: effects late { create 1 "2/2 green Bear creature" }` | "The next time you would draw a card this turn, create a 2/2 green Bear creature token instead." (Words of Wilding): one draw uses it up, two activations replace two draws. |
+| `this turn, replace next that player draws: effects { impulse 1 this turn it from that player by that player }` | "the next time they would draw a card this turn, instead they exile the top card of their library. They may play it this turn." (Urabrask, Heretic Praetor): locked to the triggering player. In any draw's `effects`, `that player` is the player who would draw. |
+| `replace an opponent draws a card except first in draw step: effects { create 1 "Treasure" }` | "..., instead you create a Treasure token." (Hullbreacher). |
+| `replace a player draws: effects late { reveal the draw unless any other player pays 2 life }` | "If a player would draw a card, they reveal it instead. Then any other player may pay 2 life. If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card." (Zur's Weirding; only as this effect). |
+| `replace tokens created: double` | "If one or more tokens would be created, twice that many of those tokens are created instead." (Primal Vigor): any player's. |
+| `replace a Food token you create: plus that many "Treasure"` | "If you would create a Food token, instead create a Food token and a Treasure token." (Bilbo): one more for each. The kinds are Treasure, Food, Fish and Shark (`TokenKind`). |
+| `replace a Fish token you create: that many "..."` | "If you would create a Fish token, create a ... token instead." |
+| `replace tokens you create: may that many "A" or that many "B"` | "If you would create one or more tokens, you may instead create that many A tokens or that many B tokens." (Jinnie Fay): asked yes or no, then `"1"` or `"2"`. |
+| `this turn, replace damage from chosen source to you: prevent half rounded down next time` | "The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down." (Dark Sphere). |
+| `replace damage from source green to you: prevent next 2` | "If a green source would deal damage to you, prevent 2 of that damage." (Sphere of Duty). |
+| `whenever a source of chosen color deals damage to you`, `whenever a red source you control deals damage to one or more permanents and or players` | Circle of Affliction; The Red Terror (once for all the damage a source deals at once). |
+| `if this dealt 3 or more damage this turn` | "If Chandra has dealt 3 or more damage this turn": to anything, all of it added up. |
+| `exile that card as it resolves then { delayed triggering it: return that card to hand at beginning of the next end step }` | "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step." (Feather, the Redeemed). |
+| `opponents can't search libraries` | "Your opponents can't search libraries." (Stranglehold). |
+| `replace an opponent begins extra turn: skip` | "If an opponent would begin an extra turn, that player skips that turn instead." (Stranglehold). |
+| `if you do, put 1 +1/+1 counter on it; if it is Unicorn, put 2 +1/+1 counters on it instead` | The "instead" sentence replaces what follows "if you do", so it too happens only if you did (Emiel the Blessed). |
 
 ### One-off instructions: `procedure` (g03)
 

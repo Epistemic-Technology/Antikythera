@@ -1,0 +1,40 @@
+# A printed "1+*" without the ability that defines the star: * is 0, so 1
+# is left (CR 107.2, 208.2a, 613.1f). The files write it as `pt 0/1`.
+
+scenario "Tarmogoyf: stripped of its abilities it is 0/1" {
+  # CR 613.1f before 613.4a: the defining ability is gone in layer 6; * is 0 (CR 208.2a), 1+0 is 1
+  battlefield A: "Tarmogoyf", 2 "Island"
+  graveyard A: "Forest", "Mind Stone"
+  hand A: "Merfolk Trickster"
+  battlefield B: "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merfolk Trickster"
+  turn 1 A: trigger "Merfolk Trickster" targeting B "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert pt A "Tarmogoyf" 2 3
+  assert pt B "Tarmogoyf" 0 1
+}
+
+scenario "Consuming Blob: printed */*+1, 0/1 without its abilities" {
+  battlefield A: 2 "Island"
+  graveyard B: "Forest", "Mind Stone"
+  hand A: "Merfolk Trickster"
+  battlefield B: "Consuming Blob"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Consuming Blob" 2 3
+  turn 1 A: cast "Merfolk Trickster"
+  turn 1 A: trigger "Merfolk Trickster" targeting "Consuming Blob"
+  run_to turn 1 postcombat_main
+  assert pt "Consuming Blob" 0 1
+}
+
+scenario "Aysen Crusader: printed 2+*/2+*, 2/2 without its abilities" {
+  battlefield A: 2 "Island"
+  hand A: "Merfolk Trickster"
+  battlefield B: "Aysen Crusader"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merfolk Trickster"
+  turn 1 A: trigger "Merfolk Trickster" targeting "Aysen Crusader"
+  run_to turn 1 postcombat_main
+  assert pt "Aysen Crusader" 2 2
+}

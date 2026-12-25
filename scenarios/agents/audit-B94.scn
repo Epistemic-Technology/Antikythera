@@ -926,11 +926,13 @@ scenario "Branchblight Stalker blocked gives no poison" {
   assert damage "Whiptail Wurm" 3
 }
 
-# CR 605.1a: a mana ability even though it draws a card.
-scenario "Skycloud Egg pays for a white and blue spell and draws" {
+# CR 605.1a: not a mana ability, since it draws a card.
+scenario "Skycloud Egg, activated before, pays for a white and blue spell and draws" {
   battlefield A: "Skycloud Egg", 2 "Swamp"
   battlefield B: "Hill Giant"
   hand A: "Azorius Guildmage"
+  turn 1 A: activate "Skycloud Egg"
+  turn 1 A: wait
   turn 1 A: cast "Azorius Guildmage"
   run_to turn 1 postcombat_main
   assert battlefield A contains "Azorius Guildmage"
@@ -1236,6 +1238,8 @@ scenario "Irradiate's number doesn't change with your artifacts afterwards" {
   turn 1 A: cast "Irradiate" targeting "Whiptail Wurm"
   turn 1 A: wait
   turn 1 A: check pt "Whiptail Wurm" 6 3
+  turn 1 A: activate "Skycloud Egg"
+  turn 1 A: wait
   turn 1 A: cast "Azorius Guildmage"
   run_to turn 1 postcombat_main
   assert graveyard A contains "Skycloud Egg"

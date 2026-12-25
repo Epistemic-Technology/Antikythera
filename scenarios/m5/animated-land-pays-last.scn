@@ -1,0 +1,39 @@
+# The mana for an ability comes from its own source only when nothing else
+# can pay: the player chooses which mana abilities to activate (CR 601.2g,
+# 602.2b) and isn't asked, and no one taps the land they animate to attack.
+
+scenario "Hall of Storm Giants: with six other sources, animating it leaves it untapped to attack" {
+  battlefield A: "Hall of Storm Giants", 5 "Island", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hall of Storm Giants"
+  turn 1 A: attack "Hall of Storm Giants"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "Mutavault: a Mind Stone pays to animate it" {
+  battlefield A: "Mutavault", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Mutavault: with no other source it pays for itself" {
+  battlefield A: "Mutavault"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert tapped "Mutavault"
+}
+
+# Lotus Petal is kept: the land pays before a source that is sacrificed.
+scenario "Mutavault: pays for itself rather than sacrifice a Lotus Petal" {
+  battlefield A: "Mutavault", "Lotus Petal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert tapped "Mutavault"
+  assert battlefield A contains "Lotus Petal"
+}

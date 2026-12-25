@@ -1,0 +1,21 @@
+# "You may cast that card" isn't a permission to play a land, the land face
+# of a modal double-faced card included (CR 305.1, 712.12).
+
+scenario "Ragavan: the land face of a modal double-faced card can't be played" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B: "Shatterskull Smashing // Shatterskull, the Hammer Pass", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check cannot_cast "Shatterskull, the Hammer Pass"
+  run_to turn 1 end
+  assert exile B contains "Shatterskull Smashing"
+}
+
+scenario "Ragavan: the spell face of a modal double-faced card can be cast" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Mountain"
+  library B: "Shatterskull Smashing // Shatterskull, the Hammer Pass", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check can_cast "Shatterskull Smashing"
+  run_to turn 1 end
+}

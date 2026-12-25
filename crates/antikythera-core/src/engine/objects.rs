@@ -744,6 +744,14 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
+        // CR 401.5: every player saw the revealed top card, and knows it in
+        // the hand it goes to.
+        let shown = to == Zone::Hand
+            && self.top_play_sources > 0
+            && self.objects[id].zone == Zone::Library
+            && self.top_hidden != Some(id)
+            && self.player(self.objects[id].owner).library.last() == Some(&id)
+            && self.top_revealed(self.objects[id].owner);
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -849,6 +857,11 @@ impl GameState {
                 attacking,
                 blocking,
                 attached,
+                x: if old.zone == Zone::Stack {
+                    self.x_of(id)
+                } else {
+                    0
+                },
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -1088,7 +1101,7 @@ impl GameState {
                 None
             },
             ability: None,
-            revealed: 0,
+            revealed: if shown { u8::MAX } else { 0 },
             // Copiable values, kept onto the battlefield like `except`.
             sized: if to == Zone::Battlefield {
                 old.sized
@@ -1420,6 +1433,9 @@ impl GameState {
         }
         if old.kind == ObjKind::Token && to != Zone::Battlefield {
             self.stray_tokens.push(new);
+            // It ceases to exist at the next check, also when it never was
+            // on the battlefield (Hallowed Moonlight exiles it instead).
+            self.sba_touch();
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).graveyard_active() {
             if old.zone == Zone::Graveyard {
@@ -2725,6 +2741,15 @@ impl GameState {
             return;
         };
         let (owner, def) = (o.owner, o.def);
+        // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
+        // stack; it is no card for the library.
+        if o.zone == Zone::Stack && o.cast.copy() {
+            self.remove_from_game(id);
+            if place == LibraryPlace::Shuffle {
+                self.shuffle_library(owner);
+            }
+            return;
+        }
         let choose = |s: &mut Self| {
             s.choose_mid(
                 owner,
@@ -3454,7 +3479,7 @@ impl GameState {
                 }) {
                     self.log_event(TurnEvent::LegendaryCombatDamaged, p, 1);
                 }
-                self.note_damage_source(source, combat);
+                self.note_damage_source(source, combat, amount);
                 if let Some(ctl) = red_noncombat {
                     self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
                 }
@@ -3633,7 +3658,7 @@ impl GameState {
                 }
                 self.bump();
                 self.sba_touch();
-                self.note_damage_source(source, combat);
+                self.note_damage_source(source, combat, amount);
                 if let Some(ctl) = red_noncombat {
                     self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
                 }
@@ -3784,7 +3809,15 @@ impl GameState {
 
     /// Remember that `source` dealt damage this turn ("creature that dealt
     /// damage this turn").
-    fn note_damage_source(&mut self, source: ObjId, combat: bool) {
+    fn note_damage_source(&mut self, source: ObjId, combat: bool, amount: u32) {
+        match self
+            .damage_by_source_this_turn
+            .iter_mut()
+            .find(|(s, _)| *s == source)
+        {
+            Some((_, n)) => *n = n.saturating_add(amount),
+            None => self.damage_by_source_this_turn.push((source, amount)),
+        }
         // "as long as it hasn't dealt damage yet": refreshed as it first
         // does.
         if self.pool.history(crate::card::CardPool::HISTORY_DAMAGE)
@@ -3849,6 +3882,18 @@ impl GameState {
         };
         let before = o.counters(kind);
         o.add_counters(kind, n);
+        if kind.keyword().is_some() {
+            let t = self.tick();
+            let objects = &self.objects;
+            self.counter_stamps.retain(|(x, k, _)| {
+                (*x, *k) != (id, kind)
+                    && objects.get(*x).is_some_and(|o| o.zone == Zone::Battlefield)
+            });
+            self.counter_stamps.push((id, kind, t));
+        }
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
         self.shield_counters |= kind == CounterKind::Shield;
         self.trigger_counters |= kind.triggers();
         let by = self.effect_controller.unwrap_or(o.controller);
@@ -4376,6 +4421,7 @@ impl GameState {
                     attacking,
                     blocking,
                     attached: attached.clone(),
+                    x: 0,
                 },
             );
         }

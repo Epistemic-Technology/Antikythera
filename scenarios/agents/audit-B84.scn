@@ -966,11 +966,15 @@ scenario "Hurricane killing both players at once is a draw" {
   assert draw
 }
 
-scenario "Chromatic Sphere draws as its mana pays for a spell of another color" {
+# CR 605.1a: it draws, so it isn't a mana ability: activated first, not to pay.
+scenario "Chromatic Sphere's mana, made before, pays for a spell of another color" {
   battlefield A: "Chromatic Sphere", "Plains"
   hand A: "Shock"
   library A: "Forest", "Island"
   start turn 1 A
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 A: choose "red"
+  turn 1 A: wait
   turn 1 A: cast "Shock" targeting player B
   run_to turn 1 end
   assert life B 18

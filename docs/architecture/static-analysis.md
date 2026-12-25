@@ -110,7 +110,7 @@ These two were left because changing which static abilities are refreshed is a c
 
 | Analysis | Where | What | Default |
 |---|---|---|---|
-| `ActivatedAbility::is_mana_ability` | `card.rs` | CR 605.1a: no target, not loyalty, `adds_mana` | From `Effect::facts` |
+| `ActivatedAbility::is_mana_ability` | `card.rs` | CR 605.1a: no target, not loyalty, `adds_mana`, and neither its cost nor its effect moves a card to or from a library (`moves_library_card`) | From `Effect::facts`. An effect `moves_library_card` doesn't name is taken not to move one |
 | `plain_tap_mana`, `plain_tap_restricted` | `card.rs` | "{T}: Add {C}" written as an activated ability, which payment taps like a land | Not plain: handled as any activated mana ability |
 | `effect_kinds` | `engine/ability_mana.rs` | The kinds of mana an effect could add (CR 106.7), for "any type a land could produce" | None for an effect that adds no mana. It names each of the fifteen effects that add mana and the four holders `Effect::adds_mana` looks inside; a debug build stops at a mana effect it doesn't name. "Any type a land could produce" itself is followed from land to land (`lands_could_produce_chained`) |
 | `mana_made_into` | `engine/ability_mana.rs` | The mana one activation would add now, for payment | `None`: payment won't activate the ability itself. Safe |

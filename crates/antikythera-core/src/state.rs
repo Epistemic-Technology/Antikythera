@@ -1234,7 +1234,17 @@ impl Characteristics {
             .is_empty()
             && self.abilities.is_empty()
             // CR 305.6: a basic land type's mana ability is one.
-            && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
+            && self.land_mana().next().is_none()
+    }
+
+    /// The colors of mana its basic land types let it tap for (CR 305.6),
+    /// one for each such type, unless it has lost all abilities.
+    pub fn land_mana(&self) -> impl Iterator<Item = crate::mana::Color> + '_ {
+        let has = self.is_land() && !self.supertypes.land_mana_lost();
+        self.subtypes
+            .iter()
+            .filter(move |_| has)
+            .filter_map(|s| s.basic_color())
     }
 
     /// No keyword or other ability besides a basic land type's mana
@@ -1702,6 +1712,7 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::PreventNext(_)
                 | Replacement::PreventNextTime
                 | Replacement::PreventHalfUp
+                | Replacement::PreventHalfDownNextTime
                 | Replacement::PreventAllBut(_)
                 | Replacement::HealFirst
                 | Replacement::Regenerate
@@ -1721,6 +1732,15 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
         )
 }
 
+/// An `Effect::ExileOnResolve` waiting for its spell to resolve.
+#[derive(Copy, Clone, Debug)]
+pub struct ExileThenOnResolve {
+    pub spell: ObjId,
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub then: crate::card::AbilityId,
+}
+
 /// Last-known information about an object that left its zone (CR 113.7a).
 #[derive(Clone, Debug)]
 pub struct LastKnown {
@@ -1736,6 +1756,9 @@ pub struct LastKnown {
     /// What was attached to it as it left the battlefield ("destroy all
     /// Equipment attached to that creature", CR 608.2h).
     pub attached: SmallVec<[ObjId; 2]>,
+    /// The X chosen for it if it was a spell or ability on the stack (CR
+    /// 107.3m, 202.3e; `GameState::x_of`).
+    pub x: u32,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
@@ -2095,6 +2118,9 @@ pub struct GameState {
     /// this turn ("if it has dealt 10 or more damage to that player this
     /// turn", Vessel of the All-Consuming).
     pub damage_to_players_this_turn: Vec<(ObjId, PlayerId, u32)>,
+    /// (source, amount): all the damage each source dealt this turn ("if
+    /// Chandra has dealt 3 or more damage this turn").
+    pub damage_by_source_this_turn: Vec<(ObjId, u32)>,
     /// Cards encoded on creatures (CR 702.99b): the exiled card and the
     /// creature, each as the object it was when encoded; an entry lapses
     /// once either has moved (702.99c).
@@ -2755,6 +2781,10 @@ pub struct GameState {
     /// instead of going to the graveyard (`Effect::ExileWithCounter` with
     /// `on_resolve`, CR 608.2n).
     pub exile_on_resolve: Vec<(ObjId, crate::card::CounterKind)>,
+    /// Spells to exile instead of putting them into the graveyard as they
+    /// resolve, with a delayed trigger about the exiled card
+    /// (`Effect::ExileOnResolve`, CR 608.2n).
+    pub exile_then_on_resolve: Vec<ExileThenOnResolve>,
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
@@ -2879,8 +2909,16 @@ pub struct GameState {
     /// follows it for these (`EffectCtx::source_left` is for a source gone
     /// in response).
     pub moved_source_known: Vec<ObjId>,
+    /// When the keyword counters of a kind on a permanent were last added to
+    /// (CR 613.7c: each of the kind then has that timestamp). One that
+    /// entered with them isn't listed: they have its own timestamp.
+    pub counter_stamps: Vec<(ObjId, crate::card::CounterKind, Timestamp)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
+    /// While paying for a spell that convoke, improvise, delve or waterbend
+    /// may help pay for: what they have paid so far. It passes through the
+    /// mana pool but is no mana spent (CR 702.51a, 702.126a, 702.66a).
+    pub helped: Option<crate::mana::ManaPool>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
     /// nonzero, every cast records what was spent.
@@ -3670,12 +3708,14 @@ impl GameState {
         self.sba_dirty = true;
     }
 
-    /// X of a spell on the stack (CR 107.3); 0 if none was chosen.
+    /// X of a spell on the stack (CR 107.3), or as it last existed there
+    /// once it has left (CR 608.2h); 0 if none was chosen.
     pub fn x_of(&self, spell: ObjId) -> u32 {
-        self.x_values
-            .iter()
-            .find(|(id, _)| *id == spell)
-            .map_or(0, |(_, x)| *x)
+        match self.x_values.iter().find(|(id, _)| *id == spell) {
+            Some((_, x)) => *x,
+            None if self.objects.contains_key(spell) => 0,
+            None => self.lki.get(&spell).map_or(0, |l| l.x),
+        }
     }
 
     /// The division a stack object announced (CR 601.2d); empty if none.
@@ -5555,13 +5595,20 @@ impl GameState {
 
     /// Whether card `id` can't enter the battlefield from its zone:
     /// "Creature cards in graveyards and libraries can't enter the
-    /// battlefield." (`PlayerStaticKind::CantEnterFrom`).
+    /// battlefield." (`PlayerStaticKind::CantEnterFrom`). Judged by the card
+    /// as it is there: what it would enter as (a copy) doesn't matter.
     pub fn enter_banned(&self, id: ObjId) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;
         };
         let zone = o.zone;
-        let def = o.def;
+        // `def` is already the copy's when it enters as one. A card that
+        // enters face down does so as a creature (CR 701.40a).
+        let def = if self.pool.is_face_down(o.def) {
+            o.def
+        } else {
+            o.card
+        };
         matches!(zone, Zone::Graveyard | Zone::Library)
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
@@ -6120,6 +6167,18 @@ impl GameState {
                             // an ability that does.
                             || ((choosers || replacers >= 1 || self.legendary_count >= 1)
                                 && d.ability_ids.iter().any(|a| self.pool.ability_enters(*a)))
+                            // The cards spliced onto it (CR 702.47a) ask
+                            // what they would ask by themselves.
+                            || self.splices.iter().filter(|s| s.spell == *id).any(|s| {
+                                s.cards.iter().any(|(_, card)| {
+                                    let d = self.pool.get(*card);
+                                    d.has_mid_choice()
+                                        || ((choosers || replacers >= 1 || self.legendary_count >= 1)
+                                            && d.ability_ids
+                                                .iter()
+                                                .any(|a| self.pool.ability_enters(*a)))
+                                })
+                            })
                     }
                 }
             }))
@@ -6311,6 +6370,7 @@ impl GameState {
                 | Choice::CastDash(_)
                 | Choice::CastFree(_)
                 | Choice::CastPermitted(_)
+                | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -7705,7 +7765,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            c.land_mana().next().is_some()
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => ab.cost.tap,
                     AbilityDef::TapForMana(_)
@@ -7729,7 +7789,7 @@ impl GameState {
             Some(self.base_characteristics(o))
         };
         c.is_some_and(|c| {
-            (mana && c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+            (mana && c.land_mana().next().is_some())
                 || c.abilities.iter().any(|a| match self.pool.ability(*a) {
                     AbilityDef::Activated(ab) => {
                         if ab.is_mana_ability() {
@@ -8605,7 +8665,7 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.creatures_of(p).next().is_none())
+        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {
@@ -9177,6 +9237,10 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            C::SourceDamagedThisTurn(n) => self
+                .damage_by_source_this_turn
+                .iter()
+                .any(|(s, a)| *s == source && a >= n),
             C::SourceDamagedThatPlayer(n) => that.is_some_and(|p| {
                 self.damage_to_players_this_turn
                     .iter()
@@ -9576,6 +9640,7 @@ impl GameState {
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl
             | C::SourceDamagedThatPlayer(_)
+            | C::SourceDamagedThisTurn(_)
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {
@@ -11857,9 +11922,7 @@ impl GameState {
                     }
                     let mut f = self.pool.filter(f).clone();
                     f.types = crate::card::TypeSet::default();
-                    let Some(c) = self.characteristics(id) else {
-                        return false;
-                    };
+                    let c = self.zone_characteristics(id, obj);
                     return f.matches(id, obj.controller, &c, source, Some(caster));
                 }
                 if spec.is_spell() {
@@ -11873,12 +11936,7 @@ impl GameState {
                         TargetSpec::CreatureSpell => creature,
                         TargetSpec::NoncreatureSpell => !creature,
                         TargetSpec::SpellFiltered(f) => {
-                            // CR 604.3, 613.1e: its power and toughness by a
-                            // characteristic-defining ability, and the color
-                            // an effect gave it.
-                            let Some(c) = self.characteristics(id) else {
-                                return false;
-                            };
+                            let c = self.zone_characteristics(id, obj);
                             // "counter target spell with mana value X": X
                             // of the source spell (CR 107.3).
                             let f = self.source_filter(self.pool.filter(f), source, x);

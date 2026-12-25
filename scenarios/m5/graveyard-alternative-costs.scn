@@ -180,10 +180,22 @@ scenario "Act on Impulse: an exiled Mulldrifter is evoked" {
 }
 
 scenario "Future Sight: Mulldrifter on top is evoked" {
-  skip "known issue: A card cast from the top of the library, or from among the cards exiled with a permanent, isn't offered its own alternative costs"
   battlefield A: "Future Sight", 3 "Island"
   library A: "Mulldrifter", 5 "Swamp"
   start turn 1 A precombat_main
-  turn 1 A: check can_cast "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
   run_to turn 1 begin_combat
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# Sneak {B} (CR 702.190a), "you may cast this spell", isn't tied to the hand.
+scenario "Lurrus of the Dream-Den: Splinter sneaks in from the graveyard" {
+  battlefield A: "Lurrus of the Dream-Den", "Grizzly Bears", "Swamp"
+  graveyard A: "Splinter, Hamato Yoshi"
+  turn 1 A: attack with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Splinter, Hamato Yoshi"
+  assert hand A contains "Grizzly Bears"
 }

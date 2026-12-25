@@ -1,0 +1,6 @@
+card "Words of Wilding" {
+  oracle_id 888582df-4fe2-4d05-9b62-10c90aaa76f2
+  cost {2}{G}
+  type Enchantment
+  activated {1}: this turn, replace next you draw: effects late { create 1 "2/2 green Bear creature" }
+}
