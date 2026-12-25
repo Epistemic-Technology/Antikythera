@@ -4507,7 +4507,13 @@ impl GameState {
                         let c = match self.objects.get(*source) {
                             Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
                             Some(_) => None,
-                            None => self.lki.get(source).map(|l| l.characteristics),
+                            // Not a card cycled from a hand or embalmed
+                            // from a graveyard (CR 109.2).
+                            None => self
+                                .lki
+                                .get(source)
+                                .filter(|l| l.object.zone == Zone::Battlefield)
+                                .map(|l| l.characteristics),
                         }?;
                         let ok = (mask & crate::card::NONMANA_ARTIFACT != 0
                             && c.types.contains(crate::card::CardType::Artifact))
