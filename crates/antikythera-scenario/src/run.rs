@@ -3134,9 +3134,9 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand(a.line, whose, name)?)
+                        Choice::CastEvoke(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand(a.line, whose, name)?)
+                        Choice::CastDash(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3168,13 +3168,13 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand(a.line, whose, name)?)
+                        Choice::CastImpending(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
-                        Choice::CastBestow(self.in_hand(a.line, whose, name)?)
+                        Choice::CastBestow(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *mutated && *from_graveyard {
                         // Lenient: a card the test set up in the graveyard
                         // may have been returned to the hand since.
@@ -3183,23 +3183,16 @@ impl Runner {
                                 if self.lenient_targets
                                     && self.in_hand(a.line, whose, name).is_ok() =>
                             {
-                                Choice::CastMutate(self.in_hand(a.line, whose, name)?)
+                                Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                             }
                             r => Choice::CastMutate(r?),
                         }
                     } else if *mutated {
-                        Choice::CastMutate(self.in_hand(a.line, whose, name)?)
+                        Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *overloaded {
-                        // Or an exiled card the player may play (Chandra,
-                        // Pyromaster).
-                        match self.playable_in_exile(whose, name, false) {
-                            Some(id) if self.in_hand(a.line, whose, name).is_err() => {
-                                Choice::CastOverload(id)
-                            }
-                            _ => Choice::CastOverload(self.in_hand(a.line, whose, name)?),
-                        }
+                        Choice::CastOverload(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand(a.line, whose, name)?)
+                        Choice::CastAwaken(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -3236,17 +3229,7 @@ impl Runner {
                         // The top card of the library, cast by a permission
                         // paying life (Bolas's Citadel) beside one for its
                         // mana cost.
-                        match self.in_hand(a.line, whose, name) {
-                            Err(_) if self.playable_in_exile(whose, name, false).is_some() => {
-                                Choice::CastAlt(
-                                    self.playable_in_exile(whose, name, false).expect("checked"),
-                                )
-                            }
-                            Err(_) if self.top_of_library(whose, name).is_some() => {
-                                Choice::CastAlt(self.top_of_library(whose, name).expect("checked"))
-                            }
-                            r => Choice::CastAlt(r?),
-                        }
+                        Choice::CastAlt(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *from_graveyard {
                         // An Adventure half named from the graveyard ("you
                         // may cast it from your graveyard as an Adventure").
@@ -4990,6 +4973,16 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+    }
+
+    /// A card in `p`'s hand, else an exiled card they may play or the top
+    /// card of their library: what an alternative cost casts.
+    fn in_hand_or_playable(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
+        self.in_hand(line, p, name).or_else(|e| {
+            self.playable_in_exile(p, name, false)
+                .or_else(|| self.top_of_library(p, name))
+                .ok_or(e)
+        })
     }
 
     fn in_hand(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {

@@ -116,6 +116,25 @@ impl GameState {
         u32::try_from(n).unwrap_or(u32::MAX) * u32::from(h.1)
     }
 
+    /// `hand_exile_less` for the card `id` if `p`, casting it, exiled every
+    /// card they could.
+    #[cold]
+    #[inline(never)]
+    fn hand_exile_most(&self, p: PlayerId, id: ObjId) -> u32 {
+        let Some(h) = self
+            .pool
+            .get(self.objects[id].def)
+            .hand_exile_less
+            .as_deref()
+        else {
+            return 0;
+        };
+        let n = self.hand_exile_candidates(p, id).len();
+        u32::try_from(n)
+            .unwrap_or(u32::MAX)
+            .saturating_mul(u32::from(h.1))
+    }
+
     /// The rider of a permission `p` has to play the card `id` (CR
     /// 601.3), the most generous of several; none without one.
     #[cold]
@@ -315,7 +334,13 @@ impl GameState {
             mode: None,
             cast: CastInfo::default(),
             stack: false,
-            less: 0,
+            // Cards exiled from the hand to make it cheaper (CR 601.2f),
+            // as many as could be: chosen as it is cast.
+            less: if def.hand_exile_less.is_some() {
+                self.hand_exile_most(p, id)
+            } else {
+                0
+            },
             rider: match &self.exile_casts {
                 Some(e) if e.riders => self.permission_rider(p, id),
                 _ => crate::card::CastRider::default(),
@@ -421,13 +446,11 @@ impl GameState {
         }
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
-        if self.pool.cost_floors && !changers.is_empty() {
-            let floor = self.cost_floor(b.p, def, b.id, changers);
-            let total = req.total();
-            if total < floor {
-                req.generic += floor - total;
-            }
-        }
+        let floor = if self.pool.cost_floors && !changers.is_empty() {
+            self.cost_floor(b.p, def, b.id, changers)
+        } else {
+            0
+        };
         // CR 609.4b: the total cost is paid with mana spent as though it
         // were of any color or type (after the cost is determined).
         let spend = if self.pool.spend_grants && !changers.is_empty() {
@@ -436,6 +459,9 @@ impl GameState {
             b.rider.spend
         };
         spend.apply(&mut req);
+        if floor > 0 {
+            req.at_least(floor);
+        }
         req
     }
 

@@ -413,6 +413,30 @@ impl GameState {
             .unwrap_or(0)
     }
 
+    /// Whether attacking with `id` costs nothing, attacking `aim` if a
+    /// requirement names it: CR 508.1d requires no creature to attack that
+    /// can't unless a cost is paid, payable or not.
+    pub(super) fn attacks_free(&self, id: ObjId, aim: Option<Target>) -> bool {
+        if self.attack_cost_cards > 0 && !self.attack_costs_of(id).is_empty() {
+            return false;
+        }
+        if self.attack_rule_sources == 0 {
+            return true;
+        }
+        if let Some(aim) = aim {
+            return self.attack_tax(&[(id, aim)]) == 0;
+        }
+        let d = self.opponent(self.active_player);
+        let mut targets: SmallVec<[Target; 4]> = SmallVec::new();
+        targets.push(Target::Player(d));
+        targets.extend(self.planeswalkers_of(d).map(Target::Object));
+        targets.extend(self.attackable_battles(d).map(Target::Object));
+        if targets.len() > 1 && (self.player_static_sources > 0 || !self.attack_bans.is_empty()) {
+            targets.retain(|t| !self.attack_banned(id, *t));
+        }
+        self.least_attack_tax(id, &targets) == 0
+    }
+
     /// Of `options` (`Choice::AttackTarget`s for `attacker`), those whose
     /// taxes, with the attackers in `chosen` and each of `rest` attacking
     /// what costs least, the active player can still pay (CR 508.1d,

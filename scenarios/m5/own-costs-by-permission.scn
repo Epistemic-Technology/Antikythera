@@ -1,0 +1,91 @@
+# CR 118.9a, 601.2b: a permission to cast a card that doesn't say how leaves
+# its own alternative costs (evoke, dash, "rather than pay this spell's mana
+# cost") open, from exile or the top of a library as from the hand.
+
+scenario "Ragavan: an exiled Endurance may be cast for its evoke cost, with a green card of the caster's own" {
+  battlefield A: "Ragavan, Nimble Pilferer"
+  library B: "Endurance", 5 "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  # Only the Treasure for mana: {1}{G}{G} can't be paid, the evoke cost can.
+  turn 1 postcombat_main A: check can_cast "Endurance"
+  run_to turn 1 end
+}
+
+scenario "Ragavan: an exiled Mulldrifter may be cast for its evoke cost" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Island"
+  library B: "Mulldrifter", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check can_cast "Mulldrifter"
+  run_to turn 1 end
+}
+
+scenario "Ragavan: an exiled Mardu Scout may be cast for its dash cost" {
+  # {R}{R} is the mana cost, dash {1}{R}: with an Island and the Treasure only dash can be paid.
+  battlefield A: "Ragavan, Nimble Pilferer", "Island"
+  library B: "Mardu Scout", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: check can_cast "Mardu Scout"
+  run_to turn 1 end
+}
+
+scenario "Expressive Iteration exiles Subtlety: it may be evoked from exile" {
+  battlefield A: "Island", "Mountain"
+  hand A: "Expressive Iteration", "Opt"
+  library A: "Mountain", "Swamp", "Subtlety", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expressive Iteration"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Subtlety" alternative discarding "Opt"
+  run_to turn 1 end
+  assert graveyard A contains "Subtlety"
+  assert exile A contains "Opt"
+}
+
+scenario "Ragavan exiles Fireblast: it may be cast by sacrificing two Mountains" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Mountain"
+  library B: "Fireblast", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "Future Sight: Fireblast on top may be cast by sacrificing two Mountains" {
+  battlefield A: "Future Sight", 2 "Mountain"
+  library A: "Fireblast", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireblast" alternative targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "Mulldrifter evoked from exile is sacrificed and draws" {
+  battlefield A: "Ragavan, Nimble Pilferer", 2 "Island"
+  library B: "Mulldrifter", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ragavan, Nimble Pilferer"
+  turn 1 postcombat_main A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard B contains "Mulldrifter"
+}
+
+# "Pay life equal to its mana value rather than pay its mana cost" is the only
+# way Bolas's Citadel gives (CR 118.9a: one alternative cost).
+scenario "Bolas's Citadel: Fireblast on top can't be cast by sacrificing two Mountains" {
+  battlefield A: "Bolas's Citadel", 2 "Mountain"
+  library A: "Fireblast", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireblast" targeting player B
+  run_to turn 1 end
+  assert life A 14
+  assert life B 16
+  assert battlefield A contains 2 "Mountain"
+}
