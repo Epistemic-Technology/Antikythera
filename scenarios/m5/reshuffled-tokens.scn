@@ -15,3 +15,76 @@ scenario "Glimpse of Tomorrow: a token shuffled away takes no slot among the car
   assert library A count 1
   assert graveyard A contains "Glimpse of Tomorrow"
 }
+
+# "You can't draw them as part of Lich's Mirror's effect" (its ruling); The
+# Great Aurora counts them all the same.
+scenario "Lich's Mirror: tokens shuffled away aren't drawn" {
+  battlefield A: "Lich's Mirror", 7 "Soldier", "Mountain"
+  library A: 5 "Forest"
+  life A 1
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 7
+  assert life A 20
+}
+
+scenario "The Great Aurora: tokens count toward the cards drawn, and aren't drawn" {
+  battlefield A: 9 "Forest", 6 "Soldier"
+  library A: 6 "Shock"
+  hand A: "The Great Aurora"
+  turn 1 A: cast "The Great Aurora"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 9 "Forest"
+  assert hand A count 6
+  assert library A count 0
+}
+
+scenario "The Great Aurora: a library with fewer cards than the draw, tokens counted, loses" {
+  battlefield A: 9 "Forest", "Soldier"
+  battlefield B: 2 "Goblin"
+  hand A: "The Great Aurora"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Great Aurora"
+  run_to turn 1 postcombat_main
+  assert game_over
+  assert draw
+}
+
+scenario "Warp World: a card is revealed for each token, and the tokens aren't cards" {
+  battlefield A: 8 "Mountain", 4 "Soldier"
+  hand A: "Warp World"
+  library A: 6 "Forest"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warp World"
+  run_to turn 1 postcombat_main
+  # Twelve revealed out of fourteen lands.
+  assert battlefield A count 12
+  assert library A count 2
+}
+
+scenario "Warp World: more tokens than the library has cards" {
+  battlefield A: 8 "Mountain", 3 "Soldier"
+  hand A: "Warp World"
+  library A: 1 "Mountain"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warp World"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 9 "Mountain"
+  assert battlefield A count 9
+  assert library A count 0
+}
+
+scenario "Sway of the Stars: tokens shuffled away, seven cards drawn" {
+  battlefield A: 10 "Island", 20 "Soldier"
+  hand A: "Sway of the Stars"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sway of the Stars"
+  run_to turn 1 postcombat_main
+  assert hand A count 7
+}

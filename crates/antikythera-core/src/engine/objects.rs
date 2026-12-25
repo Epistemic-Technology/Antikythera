@@ -2979,7 +2979,18 @@ impl GameState {
         for id in &lib {
             self.objects[*id].revealed = 0;
         }
+        // A token shuffled away isn't a card and isn't kept in the library
+        // (CR 111.7): nothing later in the resolution reveals, draws or
+        // counts it (the rulings of Warp World and Lich's Mirror).
+        let tokens: SmallVec<[ObjId; 4]> = lib
+            .iter()
+            .copied()
+            .filter(|id| self.objects[*id].kind == ObjKind::Token)
+            .collect();
         self.player_mut(p).library = lib;
+        for t in tokens {
+            self.remove_from_game(t);
+        }
         self.bump();
         // "Whenever an opponent shuffles their library" (CR 701.24).
         self.emit(Event::Acted {
