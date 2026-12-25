@@ -73,8 +73,9 @@ pub(crate) struct Enter {
     /// Counters of other kinds ("two +1/+1 counters and a trample
     /// counter", Voidpouncer; a third kind from "enters with an additional
     /// +1/+1 counter", Dragonstorm Globe; the copied permanent's counters,
-    /// Dominion Saboteur): at most four kinds in all.
-    pub more: [Option<(CounterKind, u32)>; 3],
+    /// Dominion Saboteur): at most fourteen kinds in all, the twelve
+    /// keywords of Indominus Rex, Alpha and two more.
+    pub more: [Option<(CounterKind, u32)>; 13],
     /// Riot's haste was chosen (CR 702.136a).
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
@@ -197,7 +198,7 @@ impl Enter {
     }
 
     /// `n` more counters of `kind`: with those of the same kind already,
-    /// else in the first free slot (a fifth kind is not kept).
+    /// else in the first free slot (a fifteenth kind is not kept).
     pub(crate) fn add_counters(mut self, kind: CounterKind, n: u32) -> Self {
         if n == 0 {
             return self;

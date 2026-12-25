@@ -76,3 +76,22 @@ scenario "discarded as it entered: Indominus Rex takes the keywords and draws fo
   assert hand A contains "Shock"
   assert hand A count 3
 }
+
+# More kinds of counter than an entering permanent used to keep (four).
+scenario "discarded as it entered: Indominus Rex with six keywords" {
+  battlefield A: 5 "Bayou"
+  hand A: "Indominus Rex, Alpha", "Ankle Biter", "Banehound", "Gladecover Scout", "Bontu the Glorified"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Ankle Biter"
+  turn 1 A: choose "Banehound"
+  turn 1 A: choose "Gladecover Scout"
+  turn 1 A: choose "Bontu the Glorified"
+  run_to turn 1 end
+  assert counters "Indominus Rex, Alpha" deathtouch 1
+  assert counters "Indominus Rex, Alpha" hexproof 1
+  assert counters "Indominus Rex, Alpha" haste 1
+  assert counters "Indominus Rex, Alpha" indestructible 1
+  assert counters "Indominus Rex, Alpha" lifelink 1
+  assert counters "Indominus Rex, Alpha" menace 1
+  assert hand A count 6
+}

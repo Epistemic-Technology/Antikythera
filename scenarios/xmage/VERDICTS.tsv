@@ -182,3 +182,5 @@ AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BrunaLightOfAlabaster
 AuraMovingTest.testOneAttackerDamage	prompt	whether to attach Auras and which ones is a single question
 CantDrawTest.testCardsNotDrawnFromLibraryEffect	rules	Sylvan Library's text and rulings: for the card drawn its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays, where ours puts it back
 ExileAndReturnUnderYourControlTest.testVillainousWealthExilesSylvanLibrary	rules	Sylvan Library's text and rulings: for each card its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays twice, where ours puts both back
+SacrificeLandTest.testMultiple	prompt	"sacrifice an untapped Island instead" is an instruction, not a choice (Soldevi Excavations): only which land is asked, and the test passes without the yes
+IndominusRexAlphaTests.testIndominusRexAlphaMadness	prompt	the order of the two triggers is asked, but by their sources; the test names one by XMage's rule text, and passes without it

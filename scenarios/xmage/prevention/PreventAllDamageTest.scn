@@ -52,6 +52,38 @@ scenario "PreventAllDamageTest.test_EtherealHaze" {
   assert life B 20
 }
 
+scenario "PreventAllDamageTest.test_EnergyStorm" {
+  # from cards/prevention/PreventAllDamageTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  hand A: "Energy Storm"
+  battlefield A: "Abbey Griffin"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  hand B: 2 "Fire Ambush"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Energy Storm" any_cost targeting auto
+  turn 1 A: attack "Abbey Griffin"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Abbey Griffin"
+  turn 2 precombat_main B: cast "Fire Ambush" any_cost targeting player A
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Fire Ambush" any_cost targeting any "Abbey Griffin"
+  turn 2 B: attack "Silvercoat Lion"
+  answer A: no
+  run_through turn 3 precombat_main
+  assert graveyard A contains 1 "Energy Storm"
+  assert battlefield A contains 1 "Abbey Griffin"
+  assert battlefield B contains 1 "Silvercoat Lion"
+  assert graveyard B contains 2 "Lightning Bolt"
+  assert graveyard B contains 2 "Fire Ambush"
+  assert life A 18
+  assert life B 18
+}
+
 scenario "PreventAllDamageTest.test_ArmoredTransport" {
   # from cards/prevention/PreventAllDamageTest.java
   lenient combat

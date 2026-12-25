@@ -586,7 +586,7 @@ impl GameState {
     ) -> ObjId {
         // Dominion Saboteur: the copied permanent's counters
         // (`choose_copy_on_entering`); an entering permanent carries at
-        // most four kinds (`Enter::add_counters`).
+        // most fourteen kinds (`Enter::add_counters`).
         if !self.copy_counters.is_empty() {
             for (_, k, n) in self.copy_counters.iter().filter(|c| c.0 == id) {
                 enter = enter.add_counters(*k, *n);
