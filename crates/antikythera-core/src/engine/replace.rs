@@ -102,6 +102,11 @@ pub(crate) struct Enter {
     /// Peace), not by the resolving ability's instruction: a card exiled
     /// so isn't "exiled with" that ability's source (CR 607.2a).
     pub redirected: bool,
+    /// Not yet entering: a card an opponent's spell or ability makes its
+    /// owner discard, whose own "put it onto the battlefield instead of
+    /// putting it into your graveyard" may still replace the move
+    /// (Obstinate Baloth).
+    pub discard_enters: bool,
 }
 
 impl Enter {
@@ -303,6 +308,8 @@ enum Key {
     Shield(ObjId),
     /// Compleated, on the planeswalker spell entering (CR 702.150a).
     Compleated,
+    /// The discarded card's own (`Enter::discard_enters`).
+    DiscardEnters,
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -409,11 +416,15 @@ impl GameState {
             Proposed::ZoneChange {
                 obj,
                 to: Zone::Graveyard,
+                enter,
                 ..
-            } => self
-                .objects
-                .get(*obj)
-                .is_some_and(|o| self.flags_of(o).has_replacements()),
+            } => {
+                enter.discard_enters
+                    || self
+                        .objects
+                        .get(*obj)
+                        .is_some_and(|o| self.flags_of(o).has_replacements())
+            }
             // CR 122.1c: a shield counter on the damaged or destroyed
             // permanent.
             Proposed::Damage { .. } | Proposed::Destroy { .. } => Self::shield_object(ev)
@@ -1400,6 +1411,36 @@ impl GameState {
                 },
             );
         }
+        // The discarded card's own, the first option.
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            controller,
+            enter,
+            ..
+        } = ev
+            && enter.discard_enters
+            && !applied.contains(&Key::DiscardEnters)
+            && let Some(o) = self.objects.get(*obj)
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::DiscardEnters,
+                    def: o.def,
+                    source: *obj,
+                    controller: *controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Battlefield),
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // CR 122.1c: shield counters protect the permanent they're on.
         if let Some(obj) = Self::shield_object(ev)
             && !applied.contains(&Key::Shield(obj))
@@ -2359,6 +2400,16 @@ impl GameState {
                 }
             };
         }
+        if c.key == Key::DiscardEnters {
+            // "with two +1/+1 counters on it" (Dodecapod).
+            let n = self.pool.get(c.def).opponent_discard_counters;
+            let enter = Enter {
+                counters: (n > 0).then(|| (CounterKind::PlusOnePlusOne, u32::from(n))),
+                ..Enter::default()
+            };
+            self.put_onto_battlefield_with(c.source, c.controller, enter);
+            return Outcome::Nothing;
+        }
         if c.key == Key::Compleated {
             if let Proposed::ZoneChange {
                 obj,
@@ -2514,7 +2565,7 @@ impl GameState {
                     ) => self.replacements[i].redirect,
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
-                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated,
+                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated | Key::DiscardEnters,
                     ) => None,
                 };
                 // CR 614.9: the effect does nothing if the new recipient has

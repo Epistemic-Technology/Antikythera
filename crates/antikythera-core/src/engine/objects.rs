@@ -203,7 +203,8 @@ impl GameState {
         if self.pool.get(def).abilities.iter().any(|a| {
             matches!(a, crate::card::AbilityDef::Replacement(r)
                 if matches!(r.replaces, crate::card::Replaces::ThisToGraveyard))
-        }) {
+        }) || self.pool.get(def).opponent_discard_enters
+        {
             self.own_graveyard_replacers += 1;
         }
         if self.pool.get(def).opponent_discard_top {
@@ -4097,22 +4098,20 @@ impl GameState {
         // discard this card, put it onto the battlefield instead of putting
         // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
         // discard is made by the resolving spell or ability, the top of
-        // the stack, of another player's. It is still discarded.
+        // the stack, of another player's. It is still discarded. Another
+        // effect may replace the move too (Leyline of the Void): `p`
+        // chooses (CR 616.1).
         if self.pool.get(def).opponent_discard_enters && self.discard_by_opponent(p) {
-            // "with two +1/+1 counters on it" (Dodecapod).
-            let n = self.pool.get(def).opponent_discard_counters;
-            if n > 0 {
-                self.put_onto_battlefield_with(
-                    card,
-                    p,
-                    Enter {
-                        counters: Some((crate::card::CounterKind::PlusOnePlusOne, u32::from(n))),
-                        ..Enter::default()
-                    },
-                );
-            } else {
-                self.put_onto_battlefield(card, p);
-            }
+            self.propose(Proposed::ZoneChange {
+                obj: card,
+                to: Zone::Graveyard,
+                to_top: true,
+                controller: p,
+                enter: Enter {
+                    discard_enters: true,
+                    ..Enter::default()
+                },
+            });
             return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its
