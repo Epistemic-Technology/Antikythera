@@ -208,6 +208,9 @@ pub(super) struct AbilityMana {
     /// `out` includes the mana of the triggered mana abilities tapping it
     /// triggers (`boost_outs`).
     boosted: bool,
+    /// How many of `out` are its own mana, before what triggered mana
+    /// abilities add.
+    own: usize,
     /// Where in `out` that mana begins when the ability makes several
     /// kinds (Rakdos Carnarium's {B}{R}): if the plan spends none of it,
     /// the triggered abilities resolve as by hand instead, asking which
@@ -242,6 +245,8 @@ pub(super) struct Activation {
     /// tap triggers (CR 605.1b); otherwise they resolve after it, as they
     /// do when it is activated by hand (`pay_with_abilities`).
     pub boosted: bool,
+    /// `AbilityMana::own`.
+    pub own: usize,
     /// `AbilityMana::ask_from`.
     ask_from: Option<u8>,
 }
@@ -440,6 +445,7 @@ impl GameState {
                 out: made,
                 tie,
                 boosted: true,
+                own: 1,
                 ask_from: None,
                 weight: 1,
             });
@@ -1417,6 +1423,7 @@ impl GameState {
         }
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.
+        let own = out.len();
         let mut boosted = false;
         let mut ask_from = None;
         if cost.tap
@@ -1456,6 +1463,7 @@ impl GameState {
             out,
             tie,
             boosted,
+            own,
             ask_from,
             weight,
         })
@@ -2285,6 +2293,7 @@ fn matching(
             exile: a.exile,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
             boosted: a.boosted,
+            own: a.own,
             ask_from: a.ask_from,
         })
         .collect();

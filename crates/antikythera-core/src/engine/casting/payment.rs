@@ -4040,9 +4040,62 @@ impl GameState {
 
     /// Whether `id` is a Treasure (CR 111.10a), for "mana from a Treasure".
     #[cold]
-    fn is_treasure(&self, id: ObjId) -> bool {
+    pub(super) fn is_treasure(&self, id: ObjId) -> bool {
         self.characteristics(id)
             .is_some_and(|c| c.has_subtype(crate::card::Subtype::TREASURE))
+    }
+
+    /// `made`, just put into `p`'s pool, is mana from a Treasure
+    /// (`PlayerState::treasure_mana`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[Mana]) {
+        let ps = self.player_mut(p);
+        for m in made {
+            ps.treasure_mana.add(*m);
+        }
+        ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+    }
+
+    /// A payment took `p`'s pool from `before` to `after`. If what was
+    /// spent is being recorded, the mana from Treasures went first, as the
+    /// player would choose; if not, it is what is left.
+    #[cold]
+    #[inline(never)]
+    fn spend_treasure_mana(
+        &mut self,
+        p: PlayerId,
+        before: &crate::mana::ManaPool,
+        after: &crate::mana::ManaPool,
+    ) {
+        let recorded = self.spending.is_some();
+        let mut spent = 0u32;
+        let marks = &mut self.player_mut(p).treasure_mana;
+        let kinds = marks
+            .colored
+            .iter_mut()
+            .chain(std::iter::once(&mut marks.colorless));
+        let had = before
+            .colored
+            .iter()
+            .chain(std::iter::once(&before.colorless));
+        let left = after
+            .colored
+            .iter()
+            .chain(std::iter::once(&after.colorless));
+        for ((mark, had), left) in kinds.zip(had).zip(left) {
+            if recorded {
+                let n = (*mark).min(had.saturating_sub(*left));
+                *mark -= n;
+                spent += n;
+            }
+            *mark = (*mark).min(*left);
+        }
+        if let Some(s) = &mut self.spending {
+            s.treasure = s
+                .treasure
+                .saturating_add(u8::try_from(spent).unwrap_or(u8::MAX));
+        }
     }
 
     /// Pay for `spell`, whose text asks about the mana spent to cast it,
@@ -4371,6 +4424,9 @@ impl GameState {
             }
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
+                if self.is_treasure(id) {
+                    self.mark_treasure_mana(p, &[mana]);
+                }
                 if let Mana::Colored(c) = mana
                     && self.is_snow(id)
                     && let Some(s) = &mut self.spending
@@ -4379,12 +4435,6 @@ impl GameState {
                 }
             }
             if self.sacrifices_for_mana(id) {
-                if self.spending.is_some()
-                    && self.is_treasure(id)
-                    && let Some(s) = &mut self.spending
-                {
-                    s.treasure = s.treasure.saturating_add(1);
-                }
                 if late {
                     given_up.push(id);
                 } else {
@@ -4687,6 +4737,10 @@ impl GameState {
                 *have = have.saturating_sub(spent);
             }
             pool.colorless = pool.colorless.saturating_sub(act.spend.colorless);
+            let ps = self.player_mut(p);
+            if !ps.treasure_mana.is_empty() {
+                ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+            }
             if act.tap {
                 self.tap(act.id);
             }
@@ -4716,6 +4770,11 @@ impl GameState {
             let restricted = self.restricted_pool.len();
             for &m in &act.mana {
                 self.player_mut(p).mana_pool.add(m);
+            }
+            // What the payment leaves of it stays in the pool, still from
+            // a Treasure.
+            if made && self.is_treasure(act.id) {
+                self.mark_treasure_mana(p, &act.mana[..act.own.min(act.mana.len())]);
             }
             if self.spending.is_some() {
                 self.note_spent_source(act.id, act.mana.len());
@@ -4762,13 +4821,6 @@ impl GameState {
                 self.activated_ever.push((act.id, act.ability));
             }
             if act.sac {
-                if act.boosted
-                    && self.spending.is_some()
-                    && self.is_treasure(act.id)
-                    && let Some(s) = &mut self.spending
-                {
-                    s.treasure = s.treasure.saturating_add(1);
-                }
                 self.sacrifice(act.id);
             }
         }
@@ -4792,6 +4844,9 @@ impl GameState {
             }
         }
         self.player_mut(p).mana_pool = left;
+        if !self.player(p).treasure_mana.is_empty() {
+            self.spend_treasure_mana(p, &pool, &left);
+        }
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.
         if life > 0 {
             self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));

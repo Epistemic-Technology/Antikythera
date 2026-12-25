@@ -65,6 +65,7 @@ impl GameState {
             self.tap(id);
         }
         self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
+        self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
         self.restricted_pool.retain(|r| r.player != p);
     }
 
@@ -93,6 +94,7 @@ impl GameState {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 for p in players {
                     self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
+                    self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
                 }
                 self.restricted_pool.clear();
             }

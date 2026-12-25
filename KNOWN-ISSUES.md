@@ -226,9 +226,9 @@ touch the most played cards come first.
 - **Snow mana floating before the cast doesn't count as {S} spent.** The pool
   doesn't remember a mana's source, so "{S} spent" riders (Tundra Fumarole)
   miss snow mana already in the pool, as the `{S}` cost payment does.
-- **Mana floated before an activation loses its Treasure and source marks.**
-  It counts as spent on the activation but not as Treasure mana or by source
-  (`ActivationSpent`).
+- **Mana floated before a cast or an activation loses its source marks.** It
+  counts as spent, and as mana from a Treasure, but not as mana from a Cave, a
+  creature or a named permanent.
 - **Spent-on riders that trigger go on the stack above the spell.** Hall of
   the Bandit Lord's and Guildmages' Forum's riders are put on the stack above
   the spell the mana was spent on.

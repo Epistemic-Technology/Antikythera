@@ -847,6 +847,7 @@ impl GameState {
                     fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
+                    treasure_mana: crate::mana::ManaPool::default(),
                     keep_red_turn: false,
                 })
                 .collect(),
@@ -5468,6 +5469,7 @@ impl GameState {
             p.mana_pool.empty();
             p.combat_mana = 0;
             p.turn_mana.empty();
+            p.treasure_mana.empty();
         }
         self.restricted_pool.clear();
         if self.combat.take().is_some() {
@@ -6070,6 +6072,24 @@ impl GameState {
             if kept_bits & (1 << 5) != 0 {
                 p.mana_pool.colorless = before.colorless;
             }
+        }
+        for (i, p) in self.players.iter_mut().enumerate() {
+            if p.treasure_mana.is_empty() {
+                continue;
+            }
+            // Unspent mana that becomes red or colorless is still from a
+            // Treasure.
+            let becomes = |bits: u64| i < 64 && bits & (1 << i) != 0;
+            if becomes(to_colorless) || becomes(to_red) {
+                let total = p.treasure_mana.total();
+                p.treasure_mana.empty();
+                if becomes(to_colorless) {
+                    p.treasure_mana.colorless = total;
+                } else {
+                    p.treasure_mana.colored[crate::mana::Color::Red as usize] = total;
+                }
+            }
+            p.treasure_mana = p.treasure_mana.min_each(&p.mana_pool);
         }
         if to_red | to_colorless == 0 {
             // Restricted mana empties too (CR 500.4), but for what is kept

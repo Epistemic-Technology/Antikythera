@@ -134,6 +134,11 @@ pub struct PlayerState {
     /// much of each kind stays as a step ends (the player's other mana is
     /// taken to be spent first).
     pub turn_mana: crate::mana::ManaPool,
+    /// Mana in the pool that Treasures made ("mana from a Treasure"): at
+    /// most this much of each kind, never more than the pool holds. Where
+    /// the player's other mana could have been spent, that was spent first
+    /// on what doesn't ask, and this first on what does.
+    pub treasure_mana: crate::mana::ManaPool,
     /// "Until end of turn, you don't lose unspent red mana as steps and
     /// phases end." (The Last Agni Kai): red mana stays as each step ends
     /// this turn, until the cleanup step (CR 514.2); cleared as a turn
