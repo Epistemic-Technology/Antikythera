@@ -3381,7 +3381,7 @@ impl GameState {
                             && f.matches(
                                 *id,
                                 o.owner,
-                                &self.base_characteristics(o),
+                                &self.zone_characteristics(*id, o),
                                 Some(ctx.source),
                                 Some(p),
                             )
@@ -3438,7 +3438,7 @@ impl GameState {
                 .flat_map(|ps| ps.exile.iter().copied())
                 .filter(|id| {
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     o.owner == p
                         && filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         && self.status_ok(filter, *id)
@@ -3463,7 +3463,7 @@ impl GameState {
                     {
                         return false;
                     }
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         // "a card that has an Adventure" (Memory Theft).
                         && self.status_ok(filter, *id)
@@ -3481,7 +3481,7 @@ impl GameState {
                                 && filter.matches(
                                     *id,
                                     o.owner,
-                                    &self.base_characteristics(o),
+                                    &self.zone_characteristics(*id, o),
                                     None,
                                     Some(p),
                                 )

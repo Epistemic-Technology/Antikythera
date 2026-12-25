@@ -125,7 +125,7 @@ impl GameState {
             if zone == Some(Zone::Graveyard) {
                 let chars = match face {
                     Some(f) => self.printed(f),
-                    None => self.base_characteristics(o),
+                    None => self.zone_characteristics(card, o),
                 };
                 for (who, f, r) in &self.grave_turn_grants {
                     if *who == p && f.matches(card, o.owner, &chars, None, Some(p)) {
@@ -946,7 +946,7 @@ impl GameState {
         if o.owner != p || o.zone != Zone::Command {
             return None;
         }
-        let chars = self.base_characteristics(o);
+        let chars = self.zone_characteristics(card, o);
         self.card_grants_in_force()
             .find(|(src, who, a, g)| {
                 *who == p
