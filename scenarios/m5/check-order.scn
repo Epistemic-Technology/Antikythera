@@ -1,0 +1,13 @@
+# A `check` is evaluated between the actions written around it, special
+# actions (`unlock`) included.
+
+scenario "a check between two unlocks" {
+  battlefield A: 6 "Forest", 6 "Mountain", "Moldering Gym", "Ticket Booth"
+  turn 1 A: check untapped_count "Forest" 6
+  turn 1 A: unlock "Weight Room"
+  turn 1 A: check untapped_count "Forest" 0
+  turn 1 A: check untapped_count "Mountain" 6
+  turn 1 A: unlock "Tunnel of Hate"
+  turn 1 A: check untapped_count "Mountain" 0
+  run_to turn 1 postcombat_main
+}
