@@ -1,0 +1,9 @@
+card "Radiant, Serra Archangel" {
+  oracle_id 4a8227ff-0ae4-4405-8e44-1f5187a7f9f5
+  cost {6}{W}
+  type Legendary Creature — Angel
+  pt 6/4
+  keywords flying
+  activated tap other untapped creature you control with flying: this gains protection from color of choice
+  keywords partner
+}

@@ -1,0 +1,19 @@
+scenario "creatures are artifacts and casting one drains and makes a Necron" {
+  battlefield A: "Biotransference", "Hill Giant", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" artifact
+  assert is "Grizzly Bears" artifact
+  assert life A 19
+  assert battlefield A contains 1 "Necron Warrior"
+}
+scenario "a noncreature nonartifact spell does not trigger" {
+  battlefield A: "Biotransference", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert battlefield A lacks "Necron Warrior"
+}

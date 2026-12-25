@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/eoc/BalothPrimeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BalothPrimeTest.test_Simple" {
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: activating 'Baloth Prime' is not legal for A at turn 1 precombat_main; legal options: [pass])"
+  # from cards/single/eoc/BalothPrimeTest.java
+  hand A: "Baloth Prime"
+  battlefield A: 10 "Forest"
+  battlefield A: 2 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Baloth Prime" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Baloth Prime" targeting auto
+  answer A: "Wastes"
+  turn 1 precombat_main A: activate "Baloth Prime" targeting auto
+  answer A: "Wastes"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 2 "Wastes"
+  assert tapped_count "Forest" 10
+  assert counters any A "Baloth Prime" stun 4
+  assert life A 24
+  assert battlefield A contains 2 "Beast"
+}

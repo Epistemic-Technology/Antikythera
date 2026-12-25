@@ -1,0 +1,7 @@
+card "Mire Shade" {
+  oracle_id b77a7f4a-1b3a-440e-977c-1ba39e450581
+  cost {1}{B}
+  type Creature — Shade
+  pt 1/1
+  activated {B}, sacrifice Swamp, sorcery: put 1 +1/+1 counters on this
+}

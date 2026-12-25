@@ -1,0 +1,7 @@
+token "1/1 red Pirate creature with menace and haste" {
+  name "Pirate"
+  type Creature — Pirate
+  pt 1/1
+  color red
+  keywords menace, haste
+}

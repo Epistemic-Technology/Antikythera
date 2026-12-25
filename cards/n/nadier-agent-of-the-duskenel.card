@@ -1,0 +1,10 @@
+card "Nadier, Agent of the Duskenel" {
+  oracle_id 42b12ba0-7d1d-48f9-9473-881f7a19514a
+  cost {5}{B}
+  type Legendary Creature — Elf Warrior
+  pt 3/3
+  short_name "Nadier"
+  triggered whenever token you control leaves the battlefield: put 1 +1/+1 counter on this
+  triggered when this leaves the battlefield: create count equal power of it "1/1 green Elf Warrior creature"
+  keywords partner
+}

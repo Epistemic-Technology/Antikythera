@@ -1,0 +1,6 @@
+card "Personal Tutor" {
+  oracle_id 90f54959-2c9b-4b8a-84c9-d6893eb43553
+  cost {U}
+  type Sorcery
+  spell: search sorcery card reveal to top that card
+}

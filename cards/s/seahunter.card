@@ -1,0 +1,7 @@
+card "Seahunter" {
+  oracle_id 59e1899f-a9e8-48aa-b3fb-0b7d9fd6859c
+  cost {2}{U}{U}
+  type Creature — Human Mercenary
+  pt 2/2
+  activated {3}, {T}: search Merfolk permanent card to battlefield
+}

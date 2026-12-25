@@ -48,3 +48,25 @@ scenario "GiftTest.testNoGiftExtraTarget" {
   assert has not any A "Grizzly Bears" first_strike
   assert battlefield B lacks "Food"
 }
+
+scenario "GiftTest.test_CastWithConvoke_NotPromisedGift" {
+  # from cards/abilities/keywords/GiftTest.java
+  hand A: "Blooming Blast"
+  battlefield A: "Wand of the Worldsoul" tapped
+  battlefield A: "Runeclaw Bear"
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Blooming Blast" any_cost targeting any "Grizzly Bears"
+  answer A: no
+  target A: "Runeclaw Bear"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert tapped all "Runeclaw Bear"
+  assert battlefield B lacks "Treasure"
+  assert life B 20
+}

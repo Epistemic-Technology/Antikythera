@@ -1,0 +1,8 @@
+card "Hydromorph Gull" {
+  oracle_id 124fea1b-c0e9-4e56-b026-82dddee0d36e
+  cost {3}{U}{U}
+  type Creature — Elemental Bird
+  pt 3/3
+  keywords flying
+  activated {U}, sacrifice this: counter target spell that targets a creature you control
+}

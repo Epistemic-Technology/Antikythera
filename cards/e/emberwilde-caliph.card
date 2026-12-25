@@ -1,0 +1,9 @@
+card "Emberwilde Caliph" {
+  oracle_id 8434bdb1-286b-484e-904e-946d074614e7
+  cost {2}{U}{R}
+  type Creature — Djinn
+  pt 4/4
+  keywords flying, trample
+  keywords attacks each combat if able
+  triggered whenever this deals damage: you lose that much life
+}

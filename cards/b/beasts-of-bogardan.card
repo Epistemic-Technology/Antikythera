@@ -1,0 +1,8 @@
+card "Beasts of Bogardan" {
+  oracle_id 9b0bc2d3-d64b-455a-a258-d3c91892f1a7
+  cost {4}{R}
+  type Creature — Beast
+  pt 3/3
+  keywords protection from red
+  static this: +1/+1 as long as opponent controls nontoken white permanent
+}

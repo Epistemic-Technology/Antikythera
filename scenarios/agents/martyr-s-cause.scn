@@ -1,0 +1,12 @@
+scenario "sacrificing a creature prevents the next damage from the chosen source" {
+  battlefield A: "Martyr's Cause", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: activate "Martyr's Cause" sacrificing "Grizzly Bears" targeting player A
+  turn 2 A: choose "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+}

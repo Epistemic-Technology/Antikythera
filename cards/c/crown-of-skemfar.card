@@ -1,0 +1,8 @@
+card "Crown of Skemfar" {
+  oracle_id db961314-fe78-4362-902f-aa0dbf6c487d
+  cost {2}{G}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1 count each Elf you control, has reach
+  activated {2}{G}, from graveyard: return this to hand
+}

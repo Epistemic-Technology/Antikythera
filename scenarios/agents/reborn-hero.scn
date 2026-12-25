@@ -1,0 +1,16 @@
+scenario "threshold: pays WW and returns" {
+  battlefield A: "Reborn Hero", 3 "Swamp", 2 "Plains"
+  graveyard A: 7 "Forest"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Reborn Hero"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Reborn Hero"
+}
+scenario "below threshold it stays dead" {
+  battlefield A: "Reborn Hero", 3 "Swamp", 2 "Plains"
+  graveyard A: 3 "Forest"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Reborn Hero"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Reborn Hero"
+}

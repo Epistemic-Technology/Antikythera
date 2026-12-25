@@ -1,0 +1,10 @@
+scenario "Skirk Alarmist turns a morph face up and it is sacrificed at the end step" {
+  battlefield A: "Skirk Alarmist", 3 "Mountain"
+  hand A: "Battering Craghorn"
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Battering Craghorn"
+  assert battlefield A contains "Skirk Alarmist"
+}

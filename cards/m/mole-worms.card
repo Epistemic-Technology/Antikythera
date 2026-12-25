@@ -1,0 +1,8 @@
+card "Mole Worms" {
+  oracle_id b86ccfc1-a26b-4942-9d77-fef7676c77be
+  cost {2}{B}
+  type Creature — Worm
+  pt 1/1
+  keywords may choose not to untap
+  activated {T}: tap target land; target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

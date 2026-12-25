@@ -1,0 +1,8 @@
+card "Mindwarper" {
+  oracle_id efb42ccc-6fed-47f0-84b4-e2a9a42e4dfa
+  cost {2}{B}{B}
+  type Creature — Spirit
+  pt 0/0
+  enters with 3 +1/+1 counters
+  activated {2}{B}, remove 1 +1/+1 counters from this, sorcery: target player discards 1 cards
+}

@@ -1,0 +1,8 @@
+card "Atraxa, Praetors' Voice" {
+  oracle_id 7e6b9b59-cd68-4e3c-827b-38833c92d6eb
+  cost {G}{W}{U}{B}
+  type Legendary Creature — Phyrexian Angel Horror
+  pt 4/4
+  keywords flying, vigilance, deathtouch, lifelink
+  triggered at beginning of your end step: proliferate
+}

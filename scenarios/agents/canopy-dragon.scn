@@ -1,0 +1,18 @@
+scenario "gains flying, loses trample" {
+  battlefield A: "Canopy Dragon", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Canopy Dragon"
+  turn 1 declare_attackers A: attack "Canopy Dragon"
+  illegal turn 1 declare_blockers B: block "Canopy Dragon" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "can be blocked without activation" {
+  battlefield A: "Canopy Dragon"
+  battlefield B: "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Canopy Dragon"
+  turn 1 declare_blockers B: block "Canopy Dragon" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 20
+}

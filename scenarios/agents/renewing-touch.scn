@@ -1,0 +1,12 @@
+scenario "Renewing Touch shuffles creature cards into the library" {
+  battlefield A: "Forest"
+  hand A: "Renewing Touch"
+  library A: "Island"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Renewing Touch" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert graveyard A lacks "Grizzly Bears"
+}

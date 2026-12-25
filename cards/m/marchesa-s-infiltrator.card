@@ -1,0 +1,8 @@
+card "Marchesa's Infiltrator" {
+  oracle_id 9f05fab1-398a-4bd1-824d-6b1373dc9a94
+  cost {2}{U}
+  type Creature — Human Rogue
+  pt 1/1
+  dethrone
+  triggered whenever this deals combat damage to a player: draw 1 cards
+}

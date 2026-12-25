@@ -1,0 +1,8 @@
+card "Krark, the Thumbless" {
+  oracle_id 18e421c0-2879-4ad8-b027-397f168dfbc2
+  cost {1}{R}
+  type Legendary Creature — Goblin Wizard
+  pt 2/2
+  triggered whenever you cast an instant or sorcery spell: flip coin; if you lose the flip, return that spell to owner's hand; if you win the flip, copy that spell and new targets
+  keywords partner
+}

@@ -1,0 +1,34 @@
+scenario "with no Islands it is sacrificed" {
+  battlefield A: "Marjhan", "Forest"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Marjhan"
+}
+
+scenario "can't attack a player with no Island" {
+  battlefield A: "Marjhan", "Island"
+  battlefield B: "Mountain"
+  start turn 3 A
+  illegal turn 3 A: attack "Marjhan"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "pings an attacker and shrinks" {
+  battlefield A: "Marjhan", 3 "Island"
+  battlefield B: "Grizzly Bears", "Island"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Marjhan" ability 2 targeting "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert damage "Grizzly Bears" 1
+  assert pt "Marjhan" 7 8
+}
+
+scenario "sacrificing a creature untaps it in upkeep" {
+  battlefield A: "Marjhan" tapped, "Grizzly Bears", 3 "Island"
+  start turn 3 A
+  turn 3 upkeep A: activate "Marjhan" sacrificing "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Marjhan"
+  assert graveyard A contains "Grizzly Bears"
+}

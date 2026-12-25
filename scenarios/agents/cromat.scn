@@ -1,0 +1,16 @@
+scenario "cromat destroys its blocker" {
+  battlefield A: "Cromat", "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  turn 1 declare_attackers A: attack "Cromat"
+  turn 1 declare_blockers B: block "Cromat" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Cromat" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Cromat"
+}
+scenario "cromat goes to the top of its library" {
+  battlefield A: "Cromat", "Forest", "Island"
+  turn 1 A: activate "Cromat" ability 5
+  run_to turn 1 end
+  assert battlefield A lacks "Cromat"
+}

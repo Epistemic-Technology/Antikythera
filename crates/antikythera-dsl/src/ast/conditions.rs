@@ -169,6 +169,8 @@ pub enum OppDid {
     CardsToGraveyard,
     /// "an opponent searched their library this turn".
     Searched,
+    /// "a player other than you lost life this turn" (Ludevic).
+    LostLife,
 }
 
 /// What a conditional static ability checks.
@@ -887,6 +889,14 @@ pub enum StaticCond {
     /// `cast another spell named this this game`: "you've cast another
     /// spell named Approach of the Second Sun this game".
     CastSelfNamedThisGame,
+    /// `your team gained life this turn` (Regna, the Redeemer): outside a
+    /// team game, "you gained life this turn".
+    TeamGainedLife,
+    /// `you have initiative`: "you have the initiative" (CR 726.1).
+    Initiative,
+    /// `no permanents left this turn`: "no permanents left the battlefield
+    /// this turn" (Sarevok, Deathbringer), under anyone's control.
+    NoPermanentsLeftThisTurn,
     /// `gained life this turn`, `gained or lost life this turn`.
     GainedLifeThisTurn {
         or_lost: bool,

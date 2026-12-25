@@ -1,0 +1,7 @@
+card "Noxious Field" {
+  oracle_id c75ec3c6-2786-4386-b758-ac03610f2a99
+  cost {1}{B}{B}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: deal 1 damage to each creature and each player }
+}

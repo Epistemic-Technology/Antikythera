@@ -1,0 +1,8 @@
+card "Medusa, Inhuman Queen" {
+  oracle_id 91accef6-378f-4777-ad58-fa1af7893d8a
+  cost {2}{G}
+  type Legendary Creature — Inhuman Noble Hero
+  pt 2/2
+  keywords reach, vigilance
+  triggered whenever a player casts noncreature spell: put 1 +1/+1 counters on this
+}

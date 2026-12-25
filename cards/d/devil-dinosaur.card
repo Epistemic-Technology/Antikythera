@@ -1,0 +1,8 @@
+card "Devil Dinosaur" {
+  oracle_id 08de884f-1930-43d6-8c23-04353a136b4e
+  cost {2}{G}{G}
+  type Legendary Creature — Dinosaur
+  pt 5/5
+  keywords trample
+  static other Dinosaur you control: +1/+1, has hexproof
+}

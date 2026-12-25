@@ -1,0 +1,7 @@
+card "Cryptothrall" {
+  oracle_id e26f0fcd-d6d2-4e7b-82dd-711bc0b9dad3
+  cost {4}
+  type Artifact Creature — Construct
+  pt 3/3
+  label "Protector" static other artifact creature you control: has hexproof
+}

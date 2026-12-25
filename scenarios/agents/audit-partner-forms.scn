@@ -1,0 +1,146 @@
+# from audit scratch-B07
+scenario "Viconia returns a creature card at random with four or more in the graveyard" {
+  battlefield A: "Viconia, Drow Apostate"
+  graveyard A: 5 "Grizzly Bears", "Shock"
+  start turn 1 A
+  run_to turn 2 precombat_main
+  assert hand A contains 1 "Grizzly Bears"
+  assert graveyard A contains 4 "Grizzly Bears"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Viconia: three creature cards aren't enough, and an opponent's don't count" {
+  battlefield A: "Viconia, Drow Apostate"
+  graveyard A: 3 "Grizzly Bears", 2 "Shock"
+  graveyard B: 4 "Grizzly Bears"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert hand A lacks "Grizzly Bears"
+}
+
+# from audit scratch-B09
+scenario "Tegan Jovanka protects a legendary attacker, not a plain one" {
+  battlefield A: "Tegan Jovanka", "Isamaru, Hound of Konda", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isamaru, Hound of Konda", "Grizzly Bears"
+  illegal turn 1 A: trigger "Tegan Jovanka" targeting "Grizzly Bears"
+  turn 1 A: trigger "Tegan Jovanka" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert pt "Isamaru, Hound of Konda" 3 3
+  assert has "Isamaru, Hound of Konda" indestructible
+  assert life B 15
+}
+
+# from audit scratch-B17
+# Needs a build with `doctor's companion` (the frozen binary of 2026-12-24 refuses the card).
+scenario "Sarah Jane Smith: one Clue a turn, for historic spells only" {
+  battlefield A: "Sarah Jane Smith", 5 "Plains", "Mountain"
+  hand A: "Shock", "Ornithopter", "Mind Stone", "Bonesplitter"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Clue"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  turn 3 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Clue"
+}
+
+# from audit scratch-B21
+# The frozen binary skips Jaheira ("choose a background"); passes with that line removed.
+scenario "jaheira: your tokens tap for {G}" {
+  battlefield A: "Jaheira, Friend of the Forest", 2 "Treasure", "Soldier", "Grizzly Bears"
+  battlefield B: "Goblin"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert battlefield A contains 2 "Treasure"
+  assert no_abilities "Goblin"
+}
+
+
+# from audit scratch-B26
+# Need a build that knows "your team" and `partner with` one card (the frozen one skips these cards).
+
+scenario "Dwarven Lightsmith: your team in a two-player game is you" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dwarven Lightsmith"
+  turn 1 A: cast "Dwarven Lightsmith"
+  run_to turn 1 end
+  assert pt "Dwarven Lightsmith" 4 5
+  assert pt "Hill Giant" 4 4
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Soulblade Renewer finds its partner" {
+  battlefield A: 5 "Forest"
+  hand A: "Soulblade Renewer"
+  library A: "Plains", "Hill Giant", "Soulblade Corrupter", "Plains"
+  turn 1 A: cast "Soulblade Renewer"
+  turn 1 A: trigger "Soulblade Renewer" targeting player A
+  run_to turn 1 end
+  assert hand A contains "Soulblade Corrupter"
+  assert library A count 3
+}
+
+# from audit scratch-B29
+# Needs a build with `choose a background` and `partner with`.
+scenario "Renari, Merchant of Marvels: Dragon and artifact spells on the opponent's turn" {
+  battlefield A: "Renari, Merchant of Marvels", 8 "Mountain", 2 "Forest"
+  hand A: "Ornithopter", "Shivan Dragon", "Grizzly Bears"
+  start turn 2 B
+  illegal turn 2 A: cast "Grizzly Bears"
+  turn 2 A: cast "Ornithopter"
+  turn 2 A: cast "Shivan Dragon"
+  run_to turn 2 end
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Shivan Dragon"
+}
+
+scenario "Proud Mentor: finds its partner for the target player; taps" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Impetuous Protege", "Island", "Swamp", "Swamp"
+  library B: "Impetuous Protege", "Plains", "Plains"
+  hand A: "Proud Mentor"
+  turn 1 A: cast "Proud Mentor"
+  turn 1 A: trigger "Proud Mentor" targeting player A
+  turn 3 A: activate "Proud Mentor" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Impetuous Protege"
+  assert library B contains "Impetuous Protege"
+  run_to turn 3 end
+  assert tapped "Hill Giant"
+}
+
+# from audit scratch-B43
+# Needs a build that reads `partner`: the frozen binary skips the card.
+scenario "Rograkh, Son of Rohgahh: free, red, 0/1, with menace" {
+  battlefield B: "Memnite"
+  hand A: "Rograkh, Son of Rohgahh"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rograkh, Son of Rohgahh"
+  turn 3 A: attack "Rograkh, Son of Rohgahh"
+  illegal turn 3 B: block "Rograkh, Son of Rohgahh" with "Memnite"
+  run_to turn 3 postcombat_main
+  assert is "Rograkh, Son of Rohgahh" red
+  assert pt "Rograkh, Son of Rohgahh" 0 1
+  assert has "Rograkh, Son of Rohgahh" first_strike
+  assert has "Rograkh, Son of Rohgahh" trample
+}
+
+# from audit scratch-B62
+scenario "Rushblade Commander: your Warriors, itself and not theirs" {
+  battlefield A: "Rushblade Commander", "Mardu Scout", "Hill Giant"
+  battlefield B: "Rubblebelt Runner"
+  run_to turn 1 precombat_main
+  assert has "Rushblade Commander" haste
+  assert has not "Hill Giant" haste
+  assert has not "Rubblebelt Runner" haste
+}
+

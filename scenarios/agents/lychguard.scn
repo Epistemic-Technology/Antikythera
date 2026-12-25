@@ -1,0 +1,9 @@
+scenario "Lychguard returns only the legendary creature cards" {
+  battlefield A: "Lychguard", 4 "Swamp"
+  graveyard A: "Isamaru, Hound of Konda", "Walking Corpse"
+  turn 1 A: activate "Lychguard"
+  run_to turn 1 end
+  assert hand A contains "Isamaru, Hound of Konda"
+  assert graveyard A contains "Walking Corpse"
+  assert graveyard A contains "Lychguard"
+}

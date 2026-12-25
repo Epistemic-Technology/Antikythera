@@ -1,0 +1,8 @@
+card "Woodripper" {
+  oracle_id d0653734-9eb7-48c6-9042-65ffdd50fd2a
+  cost {3}{G}{G}
+  type Creature — Beast
+  pt 4/6
+  fading 3
+  activated {1}, remove 1 fade counters from this: destroy target artifact
+}

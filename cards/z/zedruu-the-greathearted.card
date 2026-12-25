@@ -1,0 +1,8 @@
+card "Zedruu the Greathearted" {
+  oracle_id 514179c0-a50b-4565-8e71-9dad256edd85
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Minotaur Monk
+  pt 2/4
+  triggered at beginning of your upkeep step: you gain count where permanent you own your opponents control life and draw count where permanent you own your opponents control cards
+  activated {U}{R}{W}: target opponent gains control of target permanent you control
+}

@@ -1,0 +1,7 @@
+card "Barbed Field" {
+  oracle_id 45222123-f5e0-48ff-b80c-858727d155d7
+  cost {2}{R}{R}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: deal 1 damage to any target }
+}

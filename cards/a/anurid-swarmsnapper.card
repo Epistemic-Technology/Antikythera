@@ -1,0 +1,8 @@
+card "Anurid Swarmsnapper" {
+  oracle_id fd275ea7-9ccc-4148-9b33-392a612486dd
+  cost {2}{G}
+  type Creature — Frog Beast
+  pt 1/4
+  keywords reach
+  activated {1}{G}: this gains can block an additional creature each combat
+}

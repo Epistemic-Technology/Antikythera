@@ -1,0 +1,8 @@
+card "Ramosian Sky Marshal" {
+  oracle_id 52fcc5b6-6ada-457f-be76-fa674c74b4fd
+  cost {3}{W}{W}
+  type Creature — Human Rebel
+  pt 3/3
+  keywords flying
+  activated {7}, {T}: search Rebel permanent card with mana value 6 or less to battlefield
+}

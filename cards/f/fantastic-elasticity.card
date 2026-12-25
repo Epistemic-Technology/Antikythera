@@ -1,0 +1,10 @@
+card "Fantastic Elasticity" {
+  oracle_id 67af9477-82b2-459e-8c09-b9a93a1d1c94
+  cost {2}{U}
+  type Sorcery
+  choose one {
+    mode: return target nonland permanent to hand
+    mode: return target instant or sorcery card from your graveyard to hand
+  }
+  keyword rebound
+}

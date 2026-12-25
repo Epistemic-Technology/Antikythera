@@ -1,0 +1,6 @@
+scenario "draw one card per Bobblehead" {
+  battlefield A: "Intelligence Bobblehead", "Strength Bobblehead", 5 "Plains"
+  turn 1 A: activate "Intelligence Bobblehead"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}

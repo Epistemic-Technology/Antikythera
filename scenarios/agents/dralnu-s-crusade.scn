@@ -1,0 +1,12 @@
+scenario "Goblins become black Zombies with +1/+1; others do not" {
+  battlefield A: "Dralnu's Crusade"
+  battlefield B: "Raging Goblin", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Raging Goblin" 2 2
+  assert is "Raging Goblin" black
+  assert is not "Raging Goblin" red
+  assert is "Raging Goblin" zombie
+  assert is "Raging Goblin" goblin
+  assert pt "Grizzly Bears" 2 2
+  assert is not "Grizzly Bears" black
+}

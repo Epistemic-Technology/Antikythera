@@ -1,0 +1,13 @@
+scenario "urza-s-workshop 1" {
+  battlefield A: 3 "Urza's Workshop", "Ornithopter", "Memnite", "Phyrexian Walker"
+  hand A: "Wurmcoil Engine"
+  turn 1 A: cast "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmcoil Engine"
+}
+scenario "urza-s-workshop 2" {
+  battlefield A: 3 "Urza's Workshop", "Ornithopter"
+  hand A: "Wurmcoil Engine"
+  illegal turn 1 A: cast "Wurmcoil Engine"
+  run_to turn 1 postcombat_main
+}

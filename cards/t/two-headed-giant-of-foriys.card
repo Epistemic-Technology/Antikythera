@@ -1,0 +1,7 @@
+card "Two-Headed Giant of Foriys" {
+  oracle_id 38aa31bd-7145-43b9-9409-463d9ad6cd69
+  cost {4}{R}
+  type Creature — Giant
+  pt 4/4
+  keywords trample, can block an additional creature each combat
+}

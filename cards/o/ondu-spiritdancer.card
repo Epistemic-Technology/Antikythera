@@ -1,0 +1,7 @@
+card "Ondu Spiritdancer" {
+  oracle_id d2ae893f-52af-4645-8712-d62fb78f901e
+  cost {4}{W}
+  type Creature — Kor Cleric
+  pt 3/3
+  triggered do once each turn whenever enchantment you control enters: you may create token copy of it
+}

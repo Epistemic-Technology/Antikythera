@@ -1,0 +1,9 @@
+card "Bitterthorn, Nissa's Animus" {
+  oracle_id 5a57fba3-01e3-4852-8c45-7c910502bd03
+  cost {3}
+  type Legendary Artifact — Equipment
+  living weapon
+  static enchanted: +1/+1
+  triggered whenever equipped creature attacks: you may search basic land card to battlefield tapped
+  equip {3}
+}

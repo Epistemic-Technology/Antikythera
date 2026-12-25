@@ -1,0 +1,9 @@
+card "Renegade Bull" {
+  oracle_id 61747805-0c34-4beb-8cbf-97bac7a998d0
+  cost {4}{R}
+  type Creature — Ox
+  pt 0/5
+  keywords trample
+  triggered whenever you cast instant or sorcery spell: this gets +1/+0 count where mana value of that spell until end of turn
+  triggered whenever this attacks: exile up to 1 target instant or sorcery card from your graveyard and copy target 1 may cast free
+}

@@ -1,0 +1,9 @@
+card "Rampaging War Mammoth" {
+  oracle_id 05e910aa-cf84-468c-8a48-256588cbbf08
+  cost {5}{R}{R}
+  type Creature — Elephant
+  pt 9/7
+  keywords trample
+  cycling {X}{2}{R}
+  triggered when you cycle this: destroy up to X target artifacts
+}

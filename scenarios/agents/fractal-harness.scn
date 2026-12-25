@@ -1,0 +1,12 @@
+scenario "fractal-harness 1" {
+  battlefield A: 6 "Forest"
+  hand A: "Fractal Harness"
+  turn 1 A: cast "Fractal Harness" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Fractal" +1/+1 3
+  assert attached "Fractal Harness" to "Fractal"
+  turn 3 A: attack "Fractal"
+  run_to turn 3 postcombat_main
+  assert counters "Fractal" +1/+1 6
+  assert life B 14
+}

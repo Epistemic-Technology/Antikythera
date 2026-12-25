@@ -236,6 +236,21 @@ scenario "FirstStrikeTest.firstStrikeDamagePrevented" {
   assert life B 17
 }
 
+scenario "FirstStrikeTest.firstStrikeZeroDamage" {
+  # from combat/FirstStrikeTest.java
+  lenient combat
+  battlefield A: "Rograkh, Son of Rohgahh"
+  battlefield A: "Forest"
+  hand A: "Battlegrowth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Rograkh, Son of Rohgahh" at player B
+  turn 1 first_strike_damage A: cast "Battlegrowth" any_cost targeting any "Rograkh, Son of Rohgahh"
+  run_through turn 1 postcombat_main
+  assert life B 20
+  assert pt any A "Rograkh, Son of Rohgahh" 1 2
+}
+
 scenario "FirstStrikeTest.ninjutsuTwice" {
   # from combat/FirstStrikeTest.java
   lenient combat

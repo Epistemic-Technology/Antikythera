@@ -1,0 +1,9 @@
+card "Kraum, Ludevic's Opus" {
+  oracle_id 5f694f2d-9349-4988-b2b4-788136d4293e
+  cost {3}{U}{R}
+  type Legendary Creature — Zombie Horror
+  pt 4/4
+  keywords flying, haste
+  triggered whenever an opponent casts their second spell each turn: draw 1 card
+  keywords partner
+}

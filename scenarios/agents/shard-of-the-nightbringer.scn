@@ -1,0 +1,10 @@
+scenario "cast: half life rounded up, gain that much" {
+  life B 15
+  battlefield A: 8 "Swamp"
+  hand A: "Shard of the Nightbringer"
+  turn 1 A: cast "Shard of the Nightbringer"
+  turn 1 A: trigger "Shard of the Nightbringer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 7
+  assert life A 28
+}

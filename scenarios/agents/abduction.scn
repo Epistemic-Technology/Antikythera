@@ -1,0 +1,12 @@
+scenario "Abduction steals, untaps and returns the dead creature" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Abduction", "Lightning Bolt"
+  turn 1 A: cast "Abduction" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}

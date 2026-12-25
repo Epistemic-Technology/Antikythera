@@ -1,0 +1,18 @@
+scenario "becoming a target mills three" {
+  battlefield A: "Cephalid Illusionist", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Cephalid Illusionist"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 3 "Plains"
+}
+scenario "prevents combat damage to and from a creature" {
+  battlefield A: "Cephalid Illusionist", "Grizzly Bears", 3 "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Cephalid Illusionist" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+  assert damage "Hill Giant" 0
+  assert battlefield A contains "Grizzly Bears"
+}

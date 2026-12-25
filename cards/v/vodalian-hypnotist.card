@@ -1,0 +1,7 @@
+card "Vodalian Hypnotist" {
+  oracle_id 586d64c7-6aa9-42a0-9d8a-9dece52bc5d6
+  cost {1}{U}
+  type Creature — Merfolk Wizard
+  pt 1/1
+  activated {2}{B}, {T}, sorcery: target player discards 1 cards
+}

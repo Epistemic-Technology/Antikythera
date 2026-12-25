@@ -1,0 +1,8 @@
+card "Keeper of the Nine Gales" {
+  oracle_id 39c4357b-6093-486b-8131-041a3f89af75
+  cost {2}{U}
+  type Creature — Bird Wizard
+  pt 1/2
+  keywords flying
+  activated {T}, tap 2 untapped Bird you control: return target permanent to hand
+}

@@ -1,0 +1,10 @@
+card "Cecily, Haunted Mage" {
+  oracle_id a726c27d-2955-4d41-b8a6-fca654c020a2
+  cost {1}{U}{B}{R}
+  type Legendary Creature — Human Wizard
+  pt 3/5
+  short_name "Cecily, Haunted Mage"
+  hand size 11
+  triggered whenever this attacks: you draw 1 card, and you lose 1 life; then if hand 11 or more your, cast free instant or sorcery spell from hand
+  partner "Friends forever"
+}

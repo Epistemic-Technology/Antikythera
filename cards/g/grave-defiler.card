@@ -1,0 +1,8 @@
+card "Grave Defiler" {
+  oracle_id 42c5c1aa-10a4-4cd5-b1f8-a393ed553f99
+  cost {3}{B}
+  type Creature — Zombie
+  pt 2/1
+  triggered when this enters: dig 4 reveal take all Zombie card rest bottom
+  activated {1}{B}: regenerate this
+}

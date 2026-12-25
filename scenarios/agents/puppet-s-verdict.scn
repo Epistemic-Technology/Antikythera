@@ -1,0 +1,20 @@
+scenario "won flip kills small creatures" {
+  seed 1
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Puppet's Verdict"
+  turn 1 A: cast "Puppet's Verdict"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "lost flip kills big creatures" {
+  seed 2
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Puppet's Verdict"
+  turn 1 A: cast "Puppet's Verdict"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

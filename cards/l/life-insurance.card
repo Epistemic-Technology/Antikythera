@@ -1,0 +1,7 @@
+card "Life Insurance" {
+  oracle_id 50779f73-c538-4364-aca4-4ab069a00814
+  cost {3}{W}{B}
+  type Enchantment
+  extort
+  triggered whenever a nontoken creature dies: you lose 1 life and you create 1 "Treasure"
+}

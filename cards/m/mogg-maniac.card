@@ -1,0 +1,7 @@
+card "Mogg Maniac" {
+  oracle_id 53b86704-4f16-498e-8c2c-e661cb85eb9c
+  cost {1}{R}
+  type Creature — Goblin
+  pt 1/1
+  triggered whenever this is dealt damage: deal that much damage to target opponent or planeswalker
+}

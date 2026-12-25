@@ -1,0 +1,7 @@
+card "Shocker" {
+  oracle_id 8981d1d1-e102-4a3d-96ad-3904c83d1611
+  cost {1}{R}
+  type Creature — Insect
+  pt 1/1
+  triggered whenever this deals damage to player: that player discards all cards in hand then that player draws count that many discarded this way cards
+}

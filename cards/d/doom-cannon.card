@@ -1,0 +1,7 @@
+card "Doom Cannon" {
+  oracle_id c761af28-d7d8-46d3-9bc7-1e44fdf6d0a0
+  cost {6}
+  type Artifact
+  as this enters choose creature type
+  activated {3}, {T}, sacrifice creature of chosen type: this deals 3 damage to any target
+}

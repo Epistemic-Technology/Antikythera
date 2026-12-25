@@ -6061,6 +6061,8 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // (Hunted Nightmare): theirs.
         s.push_str(if f.they_control {
             " they control"
+        } else if f.team_controls {
+            " your team controls"
         } else {
             " you control"
         });
@@ -6316,6 +6318,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "Target opponent puts a deathtouch counter on a creature they
         // control." (Hunted Nightmare): the acting player's own.
         Some(Who::You) if f.they_control && !you_first => s.push_str(" they control"),
+        Some(Who::You) if f.team_controls && !you_first => s.push_str(" your team controls"),
         Some(Who::You) if !you_first => s.push_str(" you control"),
         // "target permanent you own but don't control" (Coveted Falcon).
         Some(Who::Opponents) if f.dont_control && s.ends_with(" you own") => {
@@ -12685,6 +12688,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let what = match &count.expr {
                     crate::ast::CountExpr::SourcePower => {
                         format!("{}'s power", this_ref(ctx.card))
+                    }
+                    // "equal to Vhal's toughness".
+                    crate::ast::CountExpr::SourceToughness => {
+                        format!("{}'s toughness", this_ref(ctx.card))
                     }
                     // "equal to that spell's mana value" (Scattering
                     // Stroke): the target's own noun.
@@ -21762,11 +21769,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.source_name()
                 );
             }
-            let body = if starts_with_name(&body, ctx.card) {
+            let mut body = if starts_with_name(&body, ctx.card) {
                 body
             } else {
                 lowercase_first(&body)
             };
+            // "If you win the flip, copy that spell, and you may choose
+            // new targets for the copy." (Krark, the Thumbless).
+            if matches!(e, Effect::IfWonFlip(_)) {
+                body = body.sub_n(
+                    "copy that spell and you may",
+                    "copy that spell, and you may",
+                    1,
+                );
+            }
             Clause::imperative(format!("{head}, {}", body.trim_end_matches('.')))
         }
         Effect::RollDie { sides, rows } => {
@@ -24487,7 +24503,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // you control until it leaves the battlefield".
                 ChooseAct::ExileUntil { it } => format!(
                     "exile {} until {} leaves the battlefield",
-                    permanents(),
+                    // "exile another creature you control until Yannik
+                    // leaves the battlefield".
+                    if one
+                        && (filter.other_than_this
+                            || filter.relation == antikythera_core::card::Relation::Other)
+                    {
+                        let mut rest = filter.clone();
+                        rest.other_than_this = false;
+                        rest.relation = antikythera_core::card::Relation::Any;
+                        format!("another {}", filter_phrase(&rest, ctx.card, false))
+                    } else {
+                        permanents()
+                    },
                     if *it {
                         "it".to_string()
                     } else {
@@ -25800,11 +25828,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             to,
             toughness,
             of,
+            toughness_only,
             triple,
             times,
         } => {
             let verb = if *triple { "triple" } else { "double" };
-            let pt = if *toughness {
+            let pt = if *toughness_only {
+                "toughness"
+            } else if *toughness {
                 "power and toughness"
             } else {
                 "power"
@@ -32068,6 +32099,9 @@ fn lowercase_first(s: &str) -> String {
                 | "Enchantments"
                 | "Planeswalkers"
                 | "Battles"
+                // "During your turn, commanders you control have
+                // indestructible." (Anara).
+                | "Commanders"
                 | "Tokens"
                 | "Spells"
                 | "Cards"
@@ -35466,6 +35500,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::AttacksBattle(o) => {
             format!("whenever {} attacks a battle", trigger_subject(o, ctx))
         }
+        Trigger::AttacksOneOfYourOpponents(o) => {
+            format!(
+                "whenever {} attacks one of your opponents",
+                trigger_subject(o, ctx)
+            )
+        }
         Trigger::AttacksOpponent(TriggerObj::This) => {
             format!("whenever {} attacks an opponent", this(ctx))
         }
@@ -35485,6 +35525,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(o, ctx)
             )
         }
+        Trigger::WinsFlip { whose: Who::Any } => "whenever a player wins a coin flip".to_string(),
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
         Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         // "Whenever a player loses the game" (Blood Tyrant).
@@ -36342,6 +36383,7 @@ fn subtype_creatures_you_control(r: Recipient, card: &Card) -> bool {
 fn controller_first(f: &Filter, s: String) -> String {
     let ctl = match f.who {
         Some(Who::You) if f.they_control => " they control",
+        Some(Who::You) if f.team_controls => " your team controls",
         Some(Who::You) => " you control",
         Some(Who::Opponents) if f.dont_control => " you don't control",
         Some(Who::Opponents) if f.your_opponents && f.per_opponent => " that opponent controls",
@@ -42423,6 +42465,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     with_article(&spell_noun(&card_filter_phrase(f, card)))
                 ),
                 (OppDid::GainedLife, _) => "an opponent gained life this turn".to_string(),
+                (OppDid::LostLife, _) => "a player other than you lost life this turn".to_string(),
                 (OppDid::Searched, _) => "an opponent searched their library this turn".to_string(),
                 (OppDid::Drew, _) => {
                     format!("an opponent drew {} cards this turn", or_more(*n))
@@ -43820,6 +43863,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("all cards exiled with {} share a card type", this_ref(card))
         }
         StaticCond::Monarch => "you're the monarch".to_string(),
+        StaticCond::Initiative => "you have the initiative".to_string(),
+        StaticCond::TeamGainedLife => "your team gained life this turn".to_string(),
+        StaticCond::NoPermanentsLeftThisTurn => {
+            "no permanents left the battlefield this turn".to_string()
+        }
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
         StaticCond::CompletedDungeonNamed { dungeon, negated } => format!(
             "you {} completed {}",
@@ -48331,6 +48379,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Champion(f) => format!("Champion {}", filter_a(f, card)),
             // CR 702.124j: "Partner with Jacob Frye".
             crate::ast::Mechanic::PartnerWith(name) => format!("Partner with {name}"),
+            // CR 702.124i: "Partner—Friends forever".
+            crate::ast::Mechanic::PartnerKind(kind) => format!("Partner\u{2014}{kind}"),
             // CR 702.48a: "Goblin offering".
             crate::ast::Mechanic::Offering(quality) => {
                 let phrase = filter_a(quality, card);
@@ -48559,6 +48609,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 if *negated { "if" } else { "unless" }
             )
         }
+        // CR 903.3a; Faceless One, The Prismatic Piper, Clara Oswald.
+        Ability::CommanderLine { color: false } => {
+            format!("{} can be your commander.", card.name)
+        }
+        Ability::CommanderLine { color: true } => format!(
+            "If {0} is your commander, choose a color before the game begins. {0} is the chosen color.",
+            card.name
+        ),
         Ability::DeckAnyNumber => {
             format!("A deck can have any number of cards named {}.", card.name)
         }
@@ -52987,10 +53045,15 @@ fn cost_target_text(
     let what = if t.this {
         this_ref(card)
     } else {
-        let g = t
-            .filter
-            .as_ref()
-            .map_or_else(String::new, |g| filter_a(g, card));
+        let g = t.filter.as_ref().map_or_else(String::new, |g| {
+            // `that target plural commander you control`: "that target
+            // one or more commanders you control" (Esior).
+            if g.plural {
+                format!("one or more {}", filter_phrase(g, card, true))
+            } else {
+                filter_a(g, card)
+            }
+        });
         if t.you { format!("you or {g}") } else { g }
     };
     format!("{subject}{whose} that target {what} cost {{{n}}} {more} to cast.")

@@ -1,0 +1,7 @@
+card "Grim Feast" {
+  oracle_id 331233ba-0ddc-4cb2-b3b7-1b782e03529f
+  cost {1}{B}{G}
+  type Enchantment
+  triggered at the beginning of your upkeep: this deals 1 damage to you
+  triggered whenever creature is put into an opponent's graveyard from battlefield: you gain count equal toughness of it life
+}

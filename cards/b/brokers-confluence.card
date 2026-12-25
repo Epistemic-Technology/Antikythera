@@ -1,0 +1,10 @@
+card "Brokers Confluence" {
+  oracle_id d9c6c9cc-2dbf-48ac-ad3a-c500e7074c62
+  cost {2}{G}{W}{U}
+  type Instant
+  choose 3 repeat {
+      mode: proliferate
+      mode: target creature phases out
+      mode: counter target activated or triggered ability
+  }
+}

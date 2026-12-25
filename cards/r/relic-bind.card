@@ -1,0 +1,10 @@
+card "Relic Bind" {
+  oracle_id 35b9f327-d1f6-47d1-aefa-6f70f407b4bc
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant artifact an opponent controls
+  triggered whenever enchanted artifact becomes tapped: choose one {
+      mode: this deals 1 damage to target player or planeswalker
+      mode: target player gains 1 life
+    }
+}

@@ -1,0 +1,9 @@
+card "Night Incarnate" {
+  oracle_id abd1c415-8fd3-4852-92c6-4557453dfc41
+  cost {4}{B}
+  type Creature — Elemental
+  pt 3/4
+  keywords deathtouch
+  triggered when this leaves the battlefield: all creatures gets -3/-3
+  evoke {3}{B}
+}

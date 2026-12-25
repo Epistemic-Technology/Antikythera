@@ -1,0 +1,8 @@
+card "Commander William Riker" {
+  oracle_id cef73cb5-88c2-43cd-8648-1baca085b8a4
+  cost {1}{R}{W}
+  type Legendary Creature — Human Officer
+  pt 3/3
+  keywords vigilance, haste
+  activated {1}, {T}: you and target opponent each draw 2 cards
+}

@@ -1,0 +1,5 @@
+card "Radiant Summit" {
+  oracle_id 5dd0cc44-4647-4857-ad3b-22494099d08a
+  type Land — Mountain Plains
+  enters tapped unless you control 2 basic land
+}

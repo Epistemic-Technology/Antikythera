@@ -1,0 +1,10 @@
+card "Flickering Ward" {
+  oracle_id 3e2ae59a-40a1-46ca-8f24-3231ebd4e4eb
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  as this enters choose color
+  static enchanted: has protection from chosen color
+  protection doesn't remove this
+  activated {W}: return this to its owner's hand
+}

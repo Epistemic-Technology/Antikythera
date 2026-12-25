@@ -1,0 +1,12 @@
+scenario "Exterminatus strips indestructible from opponents only" {
+  battlefield A: "Darksteel Myr", "Grizzly Bears", 7 "Plains", 1 "Swamp"
+  battlefield B: "Darksteel Myr", "Hill Giant"
+  hand A: "Exterminatus"
+  turn 1 A: cast "Exterminatus"
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Myr"
+  assert battlefield B lacks "Darksteel Myr"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 7 "Plains"
+}

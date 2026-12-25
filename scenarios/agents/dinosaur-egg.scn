@@ -1,0 +1,11 @@
+scenario "evolves, then discovers X from its toughness" {
+  battlefield A: "Dinosaur Egg", 2 "Mountain", 3 "Forest", 3 "Swamp"
+  hand A: "Hill Giant", "Murder"
+  library A: "Plains", "Grizzly Bears"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Murder" targeting "Dinosaur Egg"
+  turn 1 A: accept "Dinosaur Egg"
+  run_to turn 1 end
+  assert graveyard A contains "Dinosaur Egg"
+  assert battlefield A contains "Grizzly Bears"
+}

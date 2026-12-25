@@ -1,0 +1,8 @@
+card "Banshee of the Dread Choir" {
+  oracle_id 282b4dbf-ec00-48ba-8010-73bee489fa7a
+  cost {3}{B}{B}
+  type Creature — Spirit
+  pt 4/4
+  myriad
+  triggered whenever this deals combat damage to a player: that player discards 1 cards
+}

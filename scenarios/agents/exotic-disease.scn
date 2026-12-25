@@ -1,0 +1,8 @@
+scenario "drains by the number of basic land types" {
+  battlefield A: 3 "Swamp", "Island", "Forest"
+  hand A: "Exotic Disease"
+  turn 1 A: cast "Exotic Disease" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}

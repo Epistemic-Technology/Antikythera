@@ -1,0 +1,6 @@
+card "Soulless One" {
+  oracle_id 27d98b94-a8a1-442b-8940-4ffab51b5164
+  cost {3}{B}
+  type Creature — Zombie Avatar
+  static this: cda pt Zombie on battlefield plus all graveyards Zombie
+}

@@ -1,0 +1,8 @@
+card "Leovold, Emissary of Trest" {
+  oracle_id d5d91377-fd66-4dbe-a092-07f2ea379ca7
+  cost {B}{G}{U}
+  type Legendary Creature — Elf Advisor
+  pt 3/3
+  opponents can't draw more than one card each turn
+  triggered whenever you or permanent you control becomes targeted by opponent: you may draw 1 card
+}

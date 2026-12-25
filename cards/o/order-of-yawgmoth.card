@@ -1,0 +1,8 @@
+card "Order of Yawgmoth" {
+  oracle_id c1795e9c-31c9-4892-a796-7656e09257b3
+  cost {2}{B}{B}
+  type Creature — Phyrexian Zombie Knight
+  pt 2/2
+  keywords fear
+  triggered whenever this deals damage to player: that player discards 1 cards
+}

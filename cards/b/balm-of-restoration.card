@@ -1,0 +1,9 @@
+card "Balm of Restoration" {
+  oracle_id 45a40b4c-1d37-4d87-adf1-abf0ea4c86b4
+  cost {2}
+  type Artifact
+  activated {1}, {T}, sacrifice this: choose one {
+    mode: you gain 2 life
+    mode: prevent next 2 damage to any target this turn
+  }
+}

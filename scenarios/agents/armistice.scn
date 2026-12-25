@@ -1,0 +1,10 @@
+scenario "armistice 1" {
+  battlefield A: "Armistice", 5 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Armistice" targeting player B
+  run_to turn 2 end
+  assert life B 23
+  assert life A 20
+  assert hand A count 1
+}
+

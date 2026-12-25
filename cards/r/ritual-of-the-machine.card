@@ -1,0 +1,7 @@
+card "Ritual of the Machine" {
+  oracle_id bccd8298-e056-4b91-b090-408c75467b92
+  cost {2}{B}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: gain control of target nonartifact, nonblack creature indefinitely
+}

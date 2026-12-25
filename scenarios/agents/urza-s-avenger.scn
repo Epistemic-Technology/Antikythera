@@ -1,0 +1,11 @@
+scenario "shrinks and gains flying until end of turn" {
+  battlefield A: "Urza's Avenger"
+  turn 1 A: activate "Urza's Avenger"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: check pt "Urza's Avenger" 3 3
+  turn 1 A: check has "Urza's Avenger" flying
+  run_to turn 2 upkeep
+  assert pt "Urza's Avenger" 4 4
+  assert has not "Urza's Avenger" flying
+}

@@ -1,0 +1,8 @@
+card "Witch Engine" {
+  oracle_id 48adccf6-adb4-49b2-b013-4dc5e0fc7bcb
+  cost {5}{B}
+  type Creature — Horror
+  pt 4/4
+  keywords swampwalk
+  activated {T}: add {B}{B}{B}{B}; target opponent gains control of this
+}

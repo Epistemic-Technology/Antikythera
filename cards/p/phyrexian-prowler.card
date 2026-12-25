@@ -1,0 +1,8 @@
+card "Phyrexian Prowler" {
+  oracle_id 128ec451-97f6-4f01-8929-689fd4c45f40
+  cost {3}{B}
+  type Creature — Phyrexian Zombie Mercenary
+  pt 3/3
+  fading 3
+  activated remove 1 fade counters from this: this creature gets +1/+1
+}

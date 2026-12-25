@@ -1,0 +1,8 @@
+card "Kasla, the Broken Halo" {
+  oracle_id b2d4ce3c-00b1-4a72-b652-4c129475080f
+  cost {3}{U}{R}{W}
+  type Legendary Creature — Angel Ally
+  pt 5/4
+  keywords convoke, flying, vigilance, haste
+  triggered whenever you cast another with convoke spell: scry 2, then draw 1 card
+}

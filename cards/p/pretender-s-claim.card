@@ -1,0 +1,7 @@
+card "Pretender's Claim" {
+  oracle_id ac285479-46c2-49f3-a7ff-31affe23c21f
+  cost {1}{B}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature becomes blocked: tap each land defending player controls
+}

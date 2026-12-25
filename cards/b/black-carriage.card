@@ -1,0 +1,8 @@
+card "Black Carriage" {
+  oracle_id 6bf5dcf1-5c93-42f4-adaf-a6f2e5807596
+  cost {3}{B}{B}
+  type Creature — Horse
+  pt 4/4
+  keywords trample, doesn't untap
+  activated sacrifice creature, during your upkeep: untap this
+}

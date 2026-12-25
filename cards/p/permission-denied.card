@@ -1,0 +1,6 @@
+card "Permission Denied" {
+  oracle_id 95aae5ba-7634-4cad-a0be-496c3398fa3c
+  cost {W}{U}
+  type Instant
+  spell: counter target noncreature spell; each opponent can't cast noncreature permanent spell this turn
+}

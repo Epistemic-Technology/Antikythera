@@ -1,0 +1,8 @@
+scenario "damage dealt to it is reflected to the opponent" {
+  battlefield A: "Mogg Maniac", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Mogg Maniac"
+  turn 1 A: trigger "Mogg Maniac" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}

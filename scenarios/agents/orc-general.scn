@@ -1,0 +1,8 @@
+scenario "sacrificing another goblin pumps other orcs" {
+  battlefield A: "Orc General", "Goblin Piker", "Ironclaw Orcs"
+  turn 1 A: activate "Orc General"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin Piker"
+  assert pt "Ironclaw Orcs" 3 3
+  assert pt "Orc General" 2 2
+}

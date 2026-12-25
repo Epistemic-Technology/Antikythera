@@ -1,0 +1,10 @@
+scenario "artifact spell adds a charge counter; tokens per counter" {
+  battlefield A: "Maturation Chamber" with 2 charge, 5 "Plains"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 3 A: activate "Maturation Chamber"
+  run_to turn 1 begin_combat
+  assert counters "Maturation Chamber" charge 3
+  run_to turn 3 begin_combat
+  assert battlefield A contains 3 "Borg"
+}

@@ -1,0 +1,6 @@
+card "Meekstone" {
+  oracle_id 5ba73182-30a7-4bad-9cb6-c0feecc2db33
+  cost {1}
+  type Artifact
+  static creature with power 3 or greater: has doesn't untap during its controller's untap step
+}

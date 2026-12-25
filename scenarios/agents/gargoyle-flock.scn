@@ -1,0 +1,12 @@
+scenario "Gargoyle Flock makes a token at its controller's end step after a creature entered" {
+  battlefield A: "Gargoyle Flock", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 2 untap
+  assert battlefield A contains 1 "Tyranid Gargoyle"
+}
+scenario "Gargoyle Flock makes nothing when no creature entered" {
+  battlefield A: "Gargoyle Flock"
+  run_to turn 2 untap
+  assert battlefield A lacks "Tyranid Gargoyle"
+}

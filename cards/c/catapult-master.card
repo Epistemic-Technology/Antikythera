@@ -1,0 +1,7 @@
+card "Catapult Master" {
+  oracle_id 02da2145-0edb-44be-8622-360182a8c25a
+  cost {3}{W}{W}
+  type Creature — Human Soldier
+  pt 3/3
+  activated tap 5 untapped Soldier you control: exile target creature
+}

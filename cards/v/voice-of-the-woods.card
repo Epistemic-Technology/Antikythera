@@ -1,0 +1,7 @@
+card "Voice of the Woods" {
+  oracle_id 12da8ba3-ca60-44c8-8627-1b4af2a2c4a3
+  cost {3}{G}{G}
+  type Creature — Elf
+  pt 2/2
+  activated tap 5 untapped Elf you control: create 1 "7/7 green Elemental creature with trample"
+}

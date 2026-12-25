@@ -1,0 +1,8 @@
+card "Falthis, Shadowcat Familiar" {
+  oracle_id 6a0b1b7e-1a93-4c00-be94-8fa56af57468
+  cost {2}{B}
+  type Legendary Creature — Nightmare Cat
+  pt 2/2
+  static commander you control: has menace, has deathtouch
+  keywords partner
+}

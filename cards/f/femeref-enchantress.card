@@ -1,0 +1,7 @@
+card "Femeref Enchantress" {
+  oracle_id 8b983a46-580f-4a94-8ef3-5253e503148e
+  cost {G}{W}
+  type Creature — Human Druid
+  pt 1/2
+  triggered whenever enchantment is put into a graveyard from the battlefield: draw 1 card
+}

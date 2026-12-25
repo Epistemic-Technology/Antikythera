@@ -1,0 +1,8 @@
+card "Hold for Questioning" {
+  oracle_id 1095fcd9-8127-4345-9052-fccb350296d3
+  cost {3}{U}
+  type Enchantment — Aura
+  enchant creature or planeswalker
+  triggered when this enters: tap attached and investigate
+  static enchanted permanent: has doesn't untap during its controller's untap step and can't activate
+}

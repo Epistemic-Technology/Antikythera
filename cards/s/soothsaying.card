@@ -1,0 +1,7 @@
+card "Soothsaying" {
+  oracle_id 517b702a-2c5c-40d7-825e-6c674019b298
+  cost {U}
+  type Enchantment
+  activated {3}{U}{U}: shuffle library
+  activated {X}: look at top x
+}

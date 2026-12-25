@@ -1,0 +1,9 @@
+card "Masticore" {
+  oracle_id 621476a4-44bf-4f55-adb1-880cdd213f38
+  cost {4}
+  type Artifact Creature — Masticore
+  pt 4/4
+  triggered at beginning of your upkeep: sacrifice this unless you discard 1 card
+  activated {2}: deal 1 damage to target creature
+  activated {2}: regenerate this
+}

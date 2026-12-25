@@ -1,0 +1,6 @@
+card "Rain of Salt" {
+  oracle_id 1219e330-01ac-405a-b75a-dd4298598167
+  cost {4}{R}{R}
+  type Sorcery
+  spell: destroy 2 target land
+}

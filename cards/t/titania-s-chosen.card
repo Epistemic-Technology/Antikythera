@@ -1,0 +1,7 @@
+card "Titania's Chosen" {
+  oracle_id a9e72fe7-c4b3-421a-8b2f-bb9448b04a44
+  cost {2}{G}
+  type Creature — Elf Archer
+  pt 1/1
+  triggered whenever a player casts green spell: put 1 +1/+1 counters on this
+}

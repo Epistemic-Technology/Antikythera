@@ -1,0 +1,7 @@
+card "Rock Basilisk" {
+  oracle_id 6e7bb687-8243-4377-80b5-67ce6b65f9b7
+  cost {4}{R}{G}
+  type Creature — Basilisk
+  pt 4/5
+  triggered whenever this blocks or becomes blocked by a non-Wall creature: delayed that creature: destroy it at end of combat
+}

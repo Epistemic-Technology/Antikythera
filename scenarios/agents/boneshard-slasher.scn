@@ -1,0 +1,18 @@
+scenario "threshold pumps and makes it die when targeted" {
+  battlefield A: "Boneshard Slasher", "Forest"
+  graveyard A: 7 "Plains"
+  hand A: "Giant Growth"
+  run_to turn 1 precombat_main
+  assert pt "Boneshard Slasher" 3 3
+  turn 1 A: cast "Giant Growth" targeting "Boneshard Slasher"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boneshard Slasher"
+}
+scenario "below threshold it survives being targeted" {
+  battlefield A: "Boneshard Slasher", "Forest"
+  graveyard A: 6 "Plains"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Boneshard Slasher"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Boneshard Slasher"
+}

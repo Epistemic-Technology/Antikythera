@@ -1,0 +1,7 @@
+card "Mystery Key" {
+  oracle_id 6a1e0dfd-2dd1-4372-966e-e28b48ae0115
+  cost {1}{U}
+  type Artifact — Equipment
+  triggered when equipped creature deals combat damage to a player: sacrifice this; if you do, draw 3 cards
+  equip {1}
+}

@@ -1,0 +1,15 @@
+scenario "second draw makes a Detective" {
+  battlefield A: "Detective of the Month", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Detective"
+  assert power "Detective" 2
+}
+scenario "city's blessing makes Detectives unblockable" {
+  battlefield A: "Detective of the Month", 9 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Detective of the Month"
+  illegal turn 1 B: block "Detective of the Month" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}

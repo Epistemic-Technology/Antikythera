@@ -45,3 +45,20 @@ scenario "LayerTests.testBloodMoon_UrborgTombOfYawgmothInteraction" {
   assert is any "Plains" land
   assert is any "Plains" plains
 }
+
+scenario "LayerTests.testUrborgWithAnimateLandAndOvinize" {
+  # from cards/continuous/LayerTests.java
+  hand A: "Animate Land"
+  hand A: "Ovinize"
+  battlefield A: "Urborg, Tomb of Yawgmoth"
+  battlefield A: "Forest"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Animate Land" any_cost targeting any "Urborg, Tomb of Yawgmoth"
+  turn 1 postcombat_main A: cast "Ovinize" any_cost targeting any "Urborg, Tomb of Yawgmoth"
+  run_through turn 1 postcombat_main
+  assert is any "Urborg, Tomb of Yawgmoth" creature
+  assert is any "Urborg, Tomb of Yawgmoth" swamp
+  assert pt any A "Urborg, Tomb of Yawgmoth" 0 1
+}

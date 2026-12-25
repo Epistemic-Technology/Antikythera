@@ -1,0 +1,10 @@
+scenario "sacrifice for cards and life loss" {
+  battlefield A: "Shadow, Mysterious Assassin", "Hill Giant"
+  library A: "Forest", "Island", "Plains"
+  turn 1 declare_attackers A: attack "Shadow, Mysterious Assassin"
+  turn 1 combat_damage A: accept "Shadow, Mysterious Assassin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 2
+  assert life B 13
+}

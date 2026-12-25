@@ -1,0 +1,6 @@
+card "Crosswinds" {
+  oracle_id 68d7fafd-15f4-46fe-8233-09c3c873d1a1
+  cost {1}{G}
+  type Enchantment
+  static creature with flying: -2/-0
+}

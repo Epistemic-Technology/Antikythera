@@ -1,0 +1,9 @@
+card "Hulk, Always Angry" {
+  oracle_id 495054c8-d21d-4b89-9853-bb299d30ef63
+  cost {5}{R}{R}
+  type Legendary Creature — Gamma Berserker Hero
+  pt 9/9
+  keywords trample
+  triggered when this enters: destroy each artifact
+  keyword attacks each combat if able
+}

@@ -1,0 +1,6 @@
+card "Unholy Grotto" {
+  oracle_id c28211c6-a5ee-40c3-bb6a-da3e7e73fd95
+  type Land
+  mana {C}
+  activated {B}, {T}: put target Zombie card from your graveyard on top of library
+}

@@ -1,0 +1,8 @@
+card "General Thunderbolt Ross" {
+  oracle_id 57ffb558-3a1c-43ea-a79c-bcfacad22ca4
+  cost {W}
+  type Legendary Creature — Human Soldier
+  pt 1/1
+  keywords first strike
+  label "Battalion" triggered whenever this and at least 2 other creatures attack: each attacking creature gets +1/+0
+}

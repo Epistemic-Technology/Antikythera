@@ -1,0 +1,15 @@
+scenario "Questing Phelddagrif green, white and blue abilities" {
+  battlefield A: "Questing Phelddagrif", "Forest", "Plains", "Island"
+  turn 1 A: activate "Questing Phelddagrif" ability 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Questing Phelddagrif" ability 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Questing Phelddagrif" ability 3 targeting player B
+  turn 1 B: accept "Questing Phelddagrif"
+  run_to turn 1 postcombat_main
+  assert pt "Questing Phelddagrif" 5 5
+  assert has "Questing Phelddagrif" flying
+  assert battlefield B contains "Hippo"
+  assert life B 22
+  assert hand B count 1
+}

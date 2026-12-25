@@ -1,0 +1,9 @@
+card "Baron Sengir" {
+  oracle_id fc728cd7-2b5b-45f3-896a-a45648bcb61d
+  cost {5}{B}{B}{B}
+  type Legendary Creature — Vampire Noble
+  pt 5/5
+  keywords flying
+  triggered whenever creature dealt damage by this this turn dies: put 1 +2/+2 counter on this
+  activated {T}: regenerate another target Vampire
+}

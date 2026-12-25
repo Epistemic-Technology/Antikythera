@@ -1,0 +1,7 @@
+card "Dueling Grounds" {
+  oracle_id eb2df4a1-6b63-4f6a-a830-e9487afe59f8
+  cost {1}{G}{W}
+  type Enchantment
+  no more than one creature can attack each combat
+  no more than one creature can block each combat
+}

@@ -1,0 +1,8 @@
+card "Flailing Drake" {
+  oracle_id 93b6a170-a816-4556-aa27-a729231715e7
+  cost {3}{G}
+  type Creature — Drake
+  pt 2/3
+  keywords flying
+  triggered whenever this blocks or becomes blocked by a creature: that creature gets +1/+1
+}

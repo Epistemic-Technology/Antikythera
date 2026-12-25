@@ -1,0 +1,6 @@
+card "Avalanche" {
+  oracle_id a349e526-882c-454f-ba79-ad17340f8153
+  cost {X}{2}{R}{R}
+  type Sorcery
+  spell: destroy X target snow lands
+}

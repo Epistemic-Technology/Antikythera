@@ -1,0 +1,6 @@
+card "Mana Severance" {
+  oracle_id 34c66f52-dcbf-4d0a-bf7f-cb294bd93e9c
+  cost {1}{U}
+  type Sorcery
+  spell: search any number land card to exile
+}

@@ -1,0 +1,7 @@
+card "Argothian Elder" {
+  oracle_id b57f06e4-da97-4473-9fbf-f66e9129502a
+  cost {3}{G}
+  type Creature — Elf Druid
+  pt 2/2
+  activated {T}: untap 2 target land
+}

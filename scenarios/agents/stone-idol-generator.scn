@@ -1,0 +1,15 @@
+scenario "an attack gives an energy" {
+  battlefield A: "Stone Idol Generator", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert energy A 1
+}
+scenario "six energy makes a Construct" {
+  battlefield A: "Stone Idol Generator"
+  energy A: 6
+  turn 1 A: activate "Stone Idol Generator"
+  run_to turn 1 begin_combat
+  assert energy A 0
+  assert battlefield A contains "Construct"
+  assert tapped "Stone Idol Generator"
+}

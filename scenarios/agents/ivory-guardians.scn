@@ -1,0 +1,12 @@
+scenario "Ivory Guardians pump all of that name while an opponent has a nontoken red permanent" {
+  battlefield A: 2 "Ivory Guardians"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert pt all "Ivory Guardians" 5 5
+}
+scenario "Ivory Guardians unpumped without a red permanent" {
+  battlefield A: "Ivory Guardians"
+  battlefield B: "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Ivory Guardians" 3 3
+}

@@ -1,0 +1,7 @@
+card "Sadistic Slash" {
+  oracle_id 0e471b6d-4ba4-46aa-a802-81e401cbfa56
+  cost {3}{B}
+  type Instant
+  spell: target creature gets -5/-5
+  mayhem {1}{B}
+}

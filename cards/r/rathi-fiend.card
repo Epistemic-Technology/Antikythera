@@ -1,0 +1,8 @@
+card "Rathi Fiend" {
+  oracle_id b336d819-f299-4de3-9b23-51f83da59efb
+  cost {3}{B}
+  type Creature — Phyrexian Horror Mercenary
+  pt 2/2
+  triggered when this enters: each player loses 3 life
+  activated {3}, {T}: search Mercenary permanent card with mana value 3 or less to battlefield
+}

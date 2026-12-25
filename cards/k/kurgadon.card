@@ -1,0 +1,7 @@
+card "Kurgadon" {
+  oracle_id 6ce6aed2-b959-4572-96fd-fee340d5a5ee
+  cost {4}{G}
+  type Creature — Beast
+  pt 3/3
+  triggered whenever you cast creature with mana value 6 or greater spell: put 3 +1/+1 counters on this
+}

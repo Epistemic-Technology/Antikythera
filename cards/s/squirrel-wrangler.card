@@ -1,0 +1,8 @@
+card "Squirrel Wrangler" {
+  oracle_id 4021b6b4-9b87-4dd5-a5df-79540bedbe87
+  cost {2}{G}{G}
+  type Creature — Human Druid
+  pt 2/2
+  activated {1}{G}, sacrifice land: create 2 "1/1 green Squirrel creature"
+  activated {1}{G}, sacrifice land: each Squirrel creature gets +1/+1
+}

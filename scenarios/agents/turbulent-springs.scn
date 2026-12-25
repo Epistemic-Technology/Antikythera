@@ -1,0 +1,15 @@
+scenario "enters tapped with seven opposing lands" {
+  battlefield B: 7 "Forest"
+  hand A: "Turbulent Springs"
+  turn 1 A: play "Turbulent Springs"
+  run_to turn 1 end
+  assert tapped "Turbulent Springs"
+}
+scenario "enters untapped with eight" {
+  battlefield B: 8 "Forest"
+  hand A: "Turbulent Springs", "Shock"
+  turn 1 A: play "Turbulent Springs"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}

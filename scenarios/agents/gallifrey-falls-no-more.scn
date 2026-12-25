@@ -1,0 +1,17 @@
+scenario "Gallifrey Falls exiles the creatures it kills" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Gallifrey Falls // No More"
+  turn 1 A: cast "Gallifrey Falls"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+scenario "No More phases out your creatures" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Gallifrey Falls // No More"
+  turn 1 A: cast "No More" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}

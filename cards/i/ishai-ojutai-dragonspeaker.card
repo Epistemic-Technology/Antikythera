@@ -1,0 +1,9 @@
+card "Ishai, Ojutai Dragonspeaker" {
+  oracle_id 4aae7102-301a-429d-b169-4f462384d55d
+  cost {2}{W}{U}
+  type Legendary Creature — Bird Monk
+  pt 1/1
+  keywords flying
+  triggered whenever an opponent casts a spell: put 1 +1/+1 counters on this
+  keywords partner
+}

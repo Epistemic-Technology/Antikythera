@@ -1,0 +1,10 @@
+scenario "your artifact hitting the graveyard gains 1 life; a creature doesn't" {
+  battlefield A: "Scrapheap", "Darksteel Relic", "Ornithopter", "Grizzly Bears", 4 "Mountain"
+  hand A: "Shatter", "Shock"
+  turn 1 A: cast "Shatter" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert life A 21
+}

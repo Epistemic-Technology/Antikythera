@@ -1,0 +1,6 @@
+card "Helm of Chatzuk" {
+  oracle_id 948e3bb7-8265-4e95-acd1-a0c4f22441df
+  cost {1}
+  type Artifact
+  activated {1}, {T}: target creature gains banding
+}

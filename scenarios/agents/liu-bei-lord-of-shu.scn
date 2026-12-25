@@ -1,0 +1,15 @@
+scenario "liu bei is 2/4 alone" {
+  battlefield A: "Liu Bei, Lord of Shu"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert power "Liu Bei, Lord of Shu" 2
+  assert toughness "Liu Bei, Lord of Shu" 4
+}
+
+scenario "liu bei gets +2/+2 with zhang fei" {
+  battlefield A: "Liu Bei, Lord of Shu", "Zhang Fei, Fierce Warrior"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert power "Liu Bei, Lord of Shu" 4
+  assert toughness "Liu Bei, Lord of Shu" 6
+}

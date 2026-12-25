@@ -1,0 +1,11 @@
+scenario "tiller counter kills and returns a land" {
+  battlefield A: 3 "Swamp", 3 "Forest"
+  battlefield B: "Llanowar Elves"
+  hand A: "Dread Tiller", "Mountain"
+  turn 1 A: cast "Dread Tiller"
+  turn 1 A: trigger "Dread Tiller" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+}

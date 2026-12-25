@@ -1,0 +1,8 @@
+card "Towering Gibbon" {
+  oracle_id 0684771f-46ea-40a3-b021-e98a7d7cd79d
+  cost {3}{G}
+  type Creature — Ape
+  pt */4
+  keywords reach
+  static this: cda power greatest mana value among creature you control
+}

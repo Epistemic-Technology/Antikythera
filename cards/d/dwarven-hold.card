@@ -1,0 +1,8 @@
+card "Dwarven Hold" {
+  oracle_id 4a6625bd-3dd2-45f1-8dc9-034c833fa90c
+  type Land
+  enters tapped
+  keyword may choose not to untap
+  triggered at beginning of your upkeep step if this is tapped: put 1 storage counter on this
+  activated {T}, remove any number storage counters from this: add {R} count each storage counters removed this way
+}

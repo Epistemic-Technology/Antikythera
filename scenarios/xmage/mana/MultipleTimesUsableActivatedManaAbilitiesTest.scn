@@ -1,0 +1,20 @@
+# Converted from XMage's cards/mana/MultipleTimesUsableActivatedManaAbilitiesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MultipleTimesUsableActivatedManaAbilitiesTest.testCanBeCastWithSetonKrosanProtector" {
+  skip "known issue: Payment never activates most restricted or rider mana abilities; the player must activate them by hand first (ran: cast 'Leatherback Baloth' is not legal for A at turn 1 precombat_main; legal options: [activate 'Seton, Krosan Protector' sacrificing 'Seton, Krosan Protector'; activate 'Seton, Krosan Protector' sacrificing 'Citanul Druid'; activate 'Seton, Krosan Protector' sacrificing "
+  # from cards/mana/MultipleTimesUsableActivatedManaAbilitiesTest.java
+  battlefield A: "Seton, Krosan Protector"
+  battlefield A: 3 "Citanul Druid"
+  hand A: "Leatherback Baloth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Leatherback Baloth" any_cost targeting auto
+  answer A: "Citanul Druid"
+  answer A: "Citanul Druid"
+  answer A: "Citanul Druid"
+  run_through turn 1 begin_combat
+  assert tapped_count "Citanul Druid" 3
+  assert battlefield A contains 1 "Leatherback Baloth"
+}

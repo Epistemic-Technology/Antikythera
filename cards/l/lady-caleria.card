@@ -1,0 +1,7 @@
+card "Lady Caleria" {
+  oracle_id 74284bbc-b011-4e16-b8d5-7ddacc77f9d7
+  cost {3}{G}{G}{W}{W}
+  type Legendary Creature — Elf Archer
+  pt 3/6
+  activated {T}: deal 3 damage to target attacking or blocking creature
+}

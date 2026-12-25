@@ -1,0 +1,8 @@
+card "Volrath the Fallen" {
+  oracle_id 4e11c838-68a7-4c97-b064-a46833cf1d2f
+  cost {3}{B}{B}{B}
+  type Legendary Creature — Phyrexian Shapeshifter
+  pt 6/4
+  short_name "Volrath"
+  activated {1}{B}, discard a creature card: this gets +1/+1 count where mana value of the discarded card
+}

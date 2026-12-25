@@ -1,0 +1,9 @@
+card "Elmar, Ulvenwald Informant" {
+  oracle_id 5a35201d-e9b1-433a-bb70-3280ceedbcd6
+  cost {1}{R}{G}
+  type Legendary Creature — Human
+  pt 3/2
+  keywords haste
+  triggered whenever you cast your second spell each turn: untap target creature then investigate
+  partner "Friends forever"
+}

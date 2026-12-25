@@ -1,0 +1,7 @@
+card "Sylvan Yeti" {
+  oracle_id 6493960b-4bbb-4ef0-8efb-abb122b1697d
+  cost {2}{G}{G}
+  type Creature — Yeti
+  pt */4
+  static this: cda power hand
+}

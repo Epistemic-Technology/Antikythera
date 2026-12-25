@@ -1,0 +1,6 @@
+card "Immolating Gyre" {
+  oracle_id 1888b473-e26a-4882-ae18-5a0a6caee410
+  cost {4}{R}{R}
+  type Sorcery
+  spell: deal count where graveyard instant or sorcery damage to each andlist creature or planeswalker you don't control
+}

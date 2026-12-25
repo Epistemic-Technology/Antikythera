@@ -1,0 +1,8 @@
+card "Lava Runner" {
+  oracle_id 48a77c0c-a179-47f2-83b2-da80ba5448f9
+  cost {1}{R}{R}
+  type Creature — Lizard
+  pt 2/2
+  keywords haste
+  triggered whenever this becomes targeted by any: that player sacrifices 1 land
+}

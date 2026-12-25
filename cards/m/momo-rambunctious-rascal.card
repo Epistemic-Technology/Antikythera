@@ -1,0 +1,9 @@
+card "Momo, Rambunctious Rascal" {
+  oracle_id 8854222e-590f-4fc0-b5d7-bf3d986b8507
+  cost {2}{W}
+  type Legendary Creature — Lemur Bat Ally
+  pt 1/1
+  pronoun he
+  keywords flying
+  triggered when this enters: deal 4 damage to target tapped creature an opponent controls
+}

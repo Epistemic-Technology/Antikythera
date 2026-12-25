@@ -4382,6 +4382,15 @@ impl GameState {
             self.cbump();
             // "Whenever ... phases in" (King of the Oathbreakers).
             for id in &back {
+                // One that phases in prepared gets a new copy, of the
+                // prepare spell it has now (CR 722.3c).
+                if self
+                    .objects
+                    .get(*id)
+                    .is_some_and(crate::state::GameObject::prepared)
+                {
+                    self.note_prepared(*id);
+                }
                 self.emit(crate::event::Event::PhasedIn { obj: *id });
             }
         }

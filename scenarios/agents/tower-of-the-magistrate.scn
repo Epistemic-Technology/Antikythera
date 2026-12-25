@@ -1,0 +1,9 @@
+scenario "Tower of the Magistrate grants protection from artifacts" {
+  battlefield A: "Tower of the Magistrate", "Mountain", "Grizzly Bears"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B
+  turn 2 upkeep A: activate "Tower of the Magistrate" targeting "Grizzly Bears"
+  illegal turn 2 B: activate "Rod of Ruin" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}

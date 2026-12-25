@@ -1,0 +1,10 @@
+card "Multiversal Recruitment" {
+  oracle_id 8c65d5bd-5d90-4e84-8251-cfef21dd6332
+  cost {3}{U}
+  type Sorcery
+  spell: create token copy of target creature you control with exceptions
+  flashback {5}{U}{U}
+  except {
+    not legendary
+  }
+}

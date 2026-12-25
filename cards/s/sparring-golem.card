@@ -1,0 +1,7 @@
+card "Sparring Golem" {
+  oracle_id c54879da-0f1d-4ad0-b082-95f0e4d35685
+  cost {3}
+  type Artifact Creature — Golem
+  pt 2/2
+  triggered whenever this becomes blocked: this gets +1/+1 count each creature blocking it
+}

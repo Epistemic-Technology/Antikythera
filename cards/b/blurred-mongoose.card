@@ -1,0 +1,8 @@
+card "Blurred Mongoose" {
+  oracle_id 588a5bac-dcad-410e-8878-0230500c2e3a
+  cost {1}{G}
+  type Creature — Mongoose
+  pt 2/1
+  this spell can't be countered
+  keyword shroud
+}

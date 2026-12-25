@@ -1,0 +1,8 @@
+card "Biblioplex Kraken" {
+  oracle_id a1bdba37-f034-412f-8395-adbaed95ad11
+  cost {4}{U}
+  type Creature — Kraken
+  pt 4/5
+  triggered when this enters: scry 3
+  triggered whenever this attacks: you may return 1 other creature you control chosen; if you do, this creature can't be blocked
+}

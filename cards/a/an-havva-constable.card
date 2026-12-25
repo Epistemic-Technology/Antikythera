@@ -1,0 +1,7 @@
+card "An-Havva Constable" {
+  oracle_id 7131cdb6-15d0-407e-a7e2-b2a0deef9363
+  cost {1}{G}{G}
+  type Creature — Human
+  pt 2/1
+  static this: cda toughness plus 1 green creature on battlefield
+}

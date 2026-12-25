@@ -1,0 +1,9 @@
+scenario "magnus token and discount" {
+  battlefield A: "Magnus the Red", "Mountain"
+  hand A: "Lightning Strike"
+  turn 1 A: attack "Magnus the Red"
+  turn 1 postcombat_main A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Spawn"
+  assert life B 13
+}

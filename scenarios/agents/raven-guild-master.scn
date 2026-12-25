@@ -1,0 +1,7 @@
+scenario "combat damage exiles ten cards" {
+  battlefield A: "Raven Guild Master"
+  turn 1 A: attack "Raven Guild Master"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile B contains 10 "Plains"
+}

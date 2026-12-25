@@ -1,0 +1,19 @@
+scenario "Possessed Nomad: threshold pumps, blackens and grants destroy" {
+  battlefield A: "Possessed Nomad", 3 "Swamp"
+  battlefield B: "Savannah Lions"
+  graveyard A: 7 "Forest"
+  turn 1 A: activate "Possessed Nomad" targeting "Savannah Lions"
+  run_to turn 1 end
+  assert pt "Possessed Nomad" 4 4
+  assert is "Possessed Nomad" black
+  assert graveyard B contains "Savannah Lions"
+}
+scenario "Possessed Nomad: below threshold has no ability" {
+  battlefield A: "Possessed Nomad", 3 "Swamp"
+  battlefield B: "Savannah Lions"
+  graveyard A: 6 "Forest"
+  illegal turn 1 A: activate "Possessed Nomad" targeting "Savannah Lions"
+  run_to turn 1 end
+  assert pt "Possessed Nomad" 3 3
+  assert is not "Possessed Nomad" black
+}

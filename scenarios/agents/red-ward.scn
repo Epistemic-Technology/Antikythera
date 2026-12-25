@@ -1,0 +1,11 @@
+scenario "protection from red and the Aura stays" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Red Ward"
+  hand B: "Shock"
+  turn 1 A: cast "Red Ward" targeting "Grizzly Bears"
+  illegal turn 1 end B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Red Ward"
+  assert battlefield A contains "Grizzly Bears"
+}

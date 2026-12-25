@@ -1,0 +1,7 @@
+card "Gustcloak Sentinel" {
+  oracle_id 715b4a12-a392-411b-935b-7bd64a270421
+  cost {2}{W}{W}
+  type Creature — Human Soldier
+  pt 3/3
+  triggered whenever this becomes blocked: you may untap this and remove this from combat
+}

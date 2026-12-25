@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/tmp/FlailingDrakeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlailingDrakeTest.testIncreaseBlocker" {
+  # from cards/single/tmp/FlailingDrakeTest.java
+  lenient combat
+  battlefield A: 4 "Forest"
+  battlefield A: "Flailing Drake"
+  battlefield B: 4 "Island"
+  battlefield B: "Snapping Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Flailing Drake"
+  turn 3 B: block "Flailing Drake" with "Snapping Drake"
+  run_through turn 3 postcombat_main
+  assert graveyard A contains 1 "Flailing Drake"
+  assert pt any B "Snapping Drake" 4 3
+}
+
+scenario "FlailingDrakeTest.testIncreaseBlocked" {
+  # from cards/single/tmp/FlailingDrakeTest.java
+  lenient combat
+  battlefield A: 4 "Forest"
+  battlefield A: "Flailing Drake"
+  battlefield B: 4 "Island"
+  battlefield B: "Snapping Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 4 B: attack "Snapping Drake"
+  turn 4 A: block "Snapping Drake" with "Flailing Drake"
+  run_through turn 4 postcombat_main
+  assert graveyard A contains 1 "Flailing Drake"
+  assert pt any B "Snapping Drake" 4 3
+}

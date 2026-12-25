@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/msc/VoraciousBroodTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VoraciousBroodTest.test_CreatureCardsMilled_ThatManyCounters" {
+  # from cards/single/msc/VoraciousBroodTest.java
+  battlefield A: "Voracious Brood"
+  hand A: "Glimpse the Unthinkable"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  library A: "Forest", "Grizzly Bears", "Grizzly Bears"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check counters A "Voracious Brood" +1/+1 0
+  turn 1 precombat_main A: cast "Glimpse the Unthinkable" any_cost targeting player A
+  run_through turn 1 end
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert counters any A "Voracious Brood" +1/+1 2
+}
+
+scenario "VoraciousBroodTest.test_OpponentCreatureCardsMilled_NoTrigger" {
+  # from cards/single/msc/VoraciousBroodTest.java
+  battlefield A: "Voracious Brood"
+  hand A: "Glimpse the Unthinkable"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: "Grizzly Bears", "Grizzly Bears"
+  turn 1 precombat_main A: cast "Glimpse the Unthinkable" any_cost targeting player B
+  run_through turn 1 end
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert counters any A "Voracious Brood" +1/+1 0
+}

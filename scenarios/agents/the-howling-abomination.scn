@@ -1,0 +1,16 @@
+scenario "The Howling Abomination: targeted by a spell it grows and pings; trample after three spells" {
+  battlefield A: "The Howling Abomination", 3 "Forest"
+  hand A: 3 "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "The Howling Abomination"
+  run_to turn 1 begin_combat
+  assert has not "The Howling Abomination" trample
+  assert life B 18
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "The Howling Abomination"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "The Howling Abomination"
+  run_to turn 1 end
+  assert has "The Howling Abomination" trample
+  assert life B 14
+  run_to turn 2 upkeep
+  assert has not "The Howling Abomination" trample
+}

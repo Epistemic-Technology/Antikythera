@@ -1,0 +1,10 @@
+scenario "hold-for-questioning 1" {
+  battlefield B: "Prodigal Sorcerer"
+  battlefield A: 4 "Island"
+  hand A: "Hold for Questioning"
+  turn 1 A: cast "Hold for Questioning" targeting "Prodigal Sorcerer"
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert tapped "Prodigal Sorcerer"
+  assert battlefield A contains "Clue"
+}

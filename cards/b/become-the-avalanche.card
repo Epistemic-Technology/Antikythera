@@ -1,0 +1,6 @@
+card "Become the Avalanche" {
+  oracle_id e5fcbbaf-9431-4fa8-ac11-12ace1f2054c
+  cost {4}{G}{G}
+  type Sorcery
+  spell: draw count each creature with power 4 or greater you control cards; then creatures you control get +1/+1 count where hand
+}

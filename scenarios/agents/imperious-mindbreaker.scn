@@ -1,0 +1,10 @@
+scenario "a paired attacker mills the opponent for its toughness" {
+  battlefield A: "Grizzly Bears", "Island", "Island", "Island", "Island", "Island"
+  hand A: "Imperious Mindbreaker"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imperious Mindbreaker"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+}

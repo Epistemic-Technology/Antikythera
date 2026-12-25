@@ -1,0 +1,8 @@
+card "Bloodbraid Challenger" {
+  oracle_id 6e111622-c7cc-49cf-83e8-3555e06518c1
+  cost {3}{R}{G}
+  type Creature — Elf Berserker
+  pt 4/3
+  keywords cascade, haste
+  escape {3}{R}{G} exile 3
+}

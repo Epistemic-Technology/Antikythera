@@ -1,0 +1,8 @@
+card "Zuo Ci, the Mocking Sage" {
+  oracle_id ae8773a3-05f2-4074-9a53-033b0c127235
+  cost {1}{G}{G}
+  type Legendary Creature — Human Advisor
+  pt 1/2
+  keywords hexproof
+  can't be blocked by creature with horsemanship
+}

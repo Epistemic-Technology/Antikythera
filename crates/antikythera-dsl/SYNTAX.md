@@ -9902,3 +9902,33 @@ player) pairs.
 | `whenever you scry one or more to bottom` | "Whenever you choose to put one or more cards on the bottom of your library while scrying"; that many is the trigger's amount | The Temporal Anchor |
 | `when you sacrifice this while casting spell with emerge` | "When you sacrifice this creature while casting a spell with emerge" | Foul Emissary |
 | `whenever one or more cards are put into library from anywhere` | "Whenever one or more cards are put into a library from anywhere" (not from a library) | Dutiful Knowledge Seeker; Wan Shi Tong |
+
+### Partner keywords and forms for the cards that have them
+
+The partner abilities (CR 702.124) change only how a Commander deck is built.
+The engine has no commanders, so each of these is a keyword an object has (and
+can lose, or be counted by) with no effect on a game.
+
+| Card file | Oracle text and meaning |
+|---|---|
+| `keywords partner` | "Partner" |
+| `keywords choose a background` | "Choose a Background" (CR 702.124k). Not a partner ability for an effect that names partner. |
+| `keywords doctor's companion` | "Doctor's companion" (CR 702.124m). Not a partner ability for an effect that names partner. |
+| `partner "Friends forever"` | "Partner—Friends forever", for any printed kind. The object has partner. |
+| `partner with "Jacob Frye"` | See the keyword table: the search trigger is played; the object has partner too (CR 702.124n). |
+| `can be your commander` | "~ can be your commander." Deck construction only. |
+| `commander color` | "If ~ is your commander, choose a color before the game begins. ~ is the chosen color." No object is a commander, so it stays the color it is. |
+
+| Card file | Oracle text and meaning |
+|---|---|
+| `Warrior your team controls` | "Warriors your team controls" in any filter: the ones you control. There are no teams, so your team is you. |
+| `if your team gained life this turn` | "if your team gained life this turn": if you did. |
+| `if you have initiative` | "if you have the initiative" (CR 726). |
+| `if player other than you lost life this turn` | "if a player other than you lost life this turn" |
+| `if no permanents left this turn` | "if no permanents left the battlefield this turn", whoever controlled them |
+| `whenever a player wins a coin flip` | "Whenever a player wins a coin flip": each flip won, by anyone |
+| `whenever creature attacks one of your opponents` | "Whenever a creature attacks one of your opponents": the player, not a planeswalker or battle |
+| `put choice short reach, menace, trample, haste counter on target Dinosaur` | "Put your choice of a reach, menace, trample, or haste counter on target Dinosaur." Without `short`, each counter is printed in full. |
+| `double the toughness of each creature you control` | "double the toughness of each creature you control until end of turn": +0/+X, X the toughness as it resolves |
+| `count where greatest power tapped creature your opponents control` | "where X is the greatest power among tapped creatures your opponents control" |
+| `spells your opponents cast that target plural commander you control cost {3} more` | `plural`: "that target one or more commanders you control". Wording only. |

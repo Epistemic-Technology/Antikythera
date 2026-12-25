@@ -1,0 +1,7 @@
+card "Lyla, Holographic Assistant" {
+  oracle_id b7fb0141-4fbd-4269-a2e9-92f75ec95271
+  cost {3}{U}
+  type Legendary Artifact Creature — Illusion Advisor
+  pt 2/2
+  triggered whenever you draw a card: put 1 +1/+1 counters on target creature
+}

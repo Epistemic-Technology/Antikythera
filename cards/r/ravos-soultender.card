@@ -1,0 +1,10 @@
+card "Ravos, Soultender" {
+  oracle_id 7880576b-8ad9-4382-97c5-7a631106a35e
+  cost {3}{W}{B}
+  type Legendary Creature — Human Cleric
+  pt 2/2
+  keywords flying
+  static other creature you control: +1/+1
+  triggered at beginning of your upkeep: you may return target creature card from your graveyard to hand
+  keywords partner
+}

@@ -1,0 +1,8 @@
+card "Yasmin Khan" {
+  oracle_id 93637599-d9b4-4f7e-a5c0-5a92656e941e
+  cost {3}{R}
+  type Legendary Creature — Human Detective
+  pt 3/3
+  activated {T}: impulse 1 next end step first it
+  keywords doctor's companion
+}

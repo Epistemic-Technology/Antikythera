@@ -1,0 +1,10 @@
+scenario "an artifact becomes an 8/8 creature" {
+  battlefield A: "Doc Ock, Evil Inventor", "Sol Ring"
+  start turn 3 A precombat_main
+  turn 3 begin_combat A: trigger "Doc Ock, Evil Inventor" targeting "Sol Ring"
+  run_to turn 3 declare_attackers
+  assert pt "Sol Ring" 8 8
+  assert is "Sol Ring" creature
+  assert is "Sol Ring" "Robot"
+  assert is "Sol Ring" artifact
+}

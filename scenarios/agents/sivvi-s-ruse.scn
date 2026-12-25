@@ -1,0 +1,18 @@
+scenario "free with a Mountain across and a Plains here; prevents damage to your creatures" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Sivvi's Ruse"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Sivvi's Ruse" alternative in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Plains"
+}
+scenario "not free without their Mountain" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Sivvi's Ruse"
+  illegal turn 1 A: cast "Sivvi's Ruse" alternative
+  run_to turn 1 postcombat_main
+}

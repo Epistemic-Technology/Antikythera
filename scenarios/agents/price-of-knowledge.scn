@@ -1,0 +1,9 @@
+scenario "price of knowledge damages the opponent only" {
+  battlefield A: "Price of Knowledge"
+  hand A: "Shock"
+  hand B: 3 "Forest"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert life B 17
+  assert life A 20
+}

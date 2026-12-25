@@ -1,0 +1,6 @@
+card "Keldon Necropolis" {
+  oracle_id ea4d6fcd-21e0-4e9f-b406-a89042998d98
+  type Legendary Land
+  mana {C}
+  activated {4}{R}, {T}, sacrifice creature: deal 2 damage to any target
+}

@@ -1,0 +1,10 @@
+scenario "spirits equal to the enchanted creature's power" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Mountain"
+  hand A: "One with the Kami", "Shock"
+  turn 1 A: cast "One with the Kami" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Spirit"
+}

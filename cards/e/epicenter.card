@@ -1,0 +1,9 @@
+card "Epicenter" {
+  oracle_id 264cb7f6-6d36-4e58-87f4-83ccaa998a32
+  cost {4}{R}
+  type Sorcery
+  spell {
+    target player sacrifices 1 land
+    label "Threshold" each player sacrifices all land they control instead if threshold
+  }
+}

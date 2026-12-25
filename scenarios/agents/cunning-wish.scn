@@ -1,0 +1,9 @@
+scenario "cunning wish fetches an instant from the sideboard" {
+  battlefield A: 3 "Island"
+  hand A: "Cunning Wish"
+  sideboard A: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: cast "Cunning Wish"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert exile A contains "Cunning Wish"
+}

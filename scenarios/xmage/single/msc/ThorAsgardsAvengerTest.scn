@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/msc/ThorAsgardsAvengerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThorAsgardsAvengerTest.test_OtherSourceDealsOneMore_ThorItselfDoesNot" {
+  # from cards/single/msc/ThorAsgardsAvengerTest.java
+  lenient combat
+  battlefield A: "Thor, Asgard's Avenger"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 3 A: attack "Thor, Asgard's Avenger" at player B
+  run_through turn 3 end
+  assert life B 12
+}
+
+scenario "ThorAsgardsAvengerTest.test_OpponentPermanentGetsOneMore_OwnDoesNot" {
+  # from cards/single/msc/ThorAsgardsAvengerTest.java
+  battlefield A: "Thor, Asgard's Avenger"
+  battlefield A: "Hill Giant"
+  battlefield B: "Centaur Courser"
+  hand A: 2 "Shock"
+  battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Centaur Courser"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Hill Giant"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Centaur Courser"
+  assert battlefield A contains 1 "Hill Giant"
+}

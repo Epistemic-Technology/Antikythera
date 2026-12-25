@@ -1,0 +1,11 @@
+card "Marjhan" {
+  oracle_id 3fdee2ab-7ec6-4fc6-ad99-f04571f94583
+  cost {5}{U}{U}
+  type Creature — Serpent
+  pt 8/8
+  keywords doesn't untap
+  activated {U}{U}, sacrifice creature, during your upkeep: untap this
+  can't attack unless defending player controls Island
+  activated {U}{U}: this gets -1/-0 until end of turn and deals 1 damage to target attacking creature without flying
+  triggered when you control no Island: sacrifice this
+}

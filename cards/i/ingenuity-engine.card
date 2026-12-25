@@ -1,0 +1,7 @@
+card "Ingenuity Engine" {
+  oracle_id d1da2c33-2be4-4065-8e5c-613a069d2013
+  cost {7}
+  type Artifact
+  keywords cascade
+  activated {1}, {T}, sacrifice artifact: return target artifact you control to hand
+}

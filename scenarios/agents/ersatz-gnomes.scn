@@ -1,0 +1,9 @@
+scenario "permanent becomes colorless until end of turn" {
+  battlefield A: "Ersatz Gnomes"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Ersatz Gnomes" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Grizzly Bears" green
+  run_to turn 2 upkeep
+  assert is "Grizzly Bears" green
+}

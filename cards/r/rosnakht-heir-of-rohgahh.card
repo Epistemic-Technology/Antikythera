@@ -1,0 +1,8 @@
+card "Rosnakht, Heir of Rohgahh" {
+  oracle_id 86f7d513-1f5f-4551-83e6-56d24da5ab39
+  cost {R}
+  type Legendary Creature — Kobold Warrior
+  pt 0/1
+  battle cry
+  label "Heroic" triggered whenever you cast a spell that targets this: create 1 "0/1 red Kobold creature named Kobolds of Kher Keep"
+}

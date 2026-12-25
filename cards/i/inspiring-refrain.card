@@ -1,0 +1,7 @@
+card "Inspiring Refrain" {
+  oracle_id 1773c4e8-dc08-482a-9f26-30ef96c5b200
+  cost {4}{U}{U}
+  type Sorcery
+  spell: draw 2 cards; exile this suspended 3
+  suspend 3 {2}{U}
+}

@@ -1,0 +1,8 @@
+card "Lost in Memories" {
+  oracle_id 69ac3757-66f8-47d4-af7b-dda66c96c254
+  cost {1}{R}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature you control
+  static enchanted: +1/+1, has ability { triggered whenever this deals combat damage to a player: target instant or sorcery card from your graveyard gains flashback }
+}

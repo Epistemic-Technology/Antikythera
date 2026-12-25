@@ -1,0 +1,6 @@
+card "Lightning Cloud" {
+  oracle_id 4a574140-0657-4f49-b497-331447f17b29
+  cost {3}{R}
+  type Enchantment
+  triggered whenever a player casts red spell: you may pay {R}; if you do, deal 1 damage to any target
+}

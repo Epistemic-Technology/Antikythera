@@ -1,0 +1,8 @@
+scenario "Tzaangor Shaman copies the next instant after combat damage" {
+  battlefield A: "Tzaangor Shaman", "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Tzaangor Shaman"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 13
+}

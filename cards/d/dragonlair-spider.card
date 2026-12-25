@@ -1,0 +1,8 @@
+card "Dragonlair Spider" {
+  oracle_id f17d3aa4-6e88-4973-b2a4-942098a1c463
+  cost {2}{R}{R}{G}{G}
+  type Creature — Spider
+  pt 5/6
+  keywords reach
+  triggered whenever an opponent casts a spell: create 1 "1/1 green Insect creature"
+}

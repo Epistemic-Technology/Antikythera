@@ -1,0 +1,6 @@
+card "Double Trouble" {
+  oracle_id 2ef063d2-8702-43a3-a7d0-fc255f8512d3
+  cost {4}{R}
+  type Instant
+  spell: double the power of each creature you control
+}

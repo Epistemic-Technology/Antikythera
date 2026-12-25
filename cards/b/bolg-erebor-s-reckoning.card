@@ -1,0 +1,8 @@
+card "Bolg, Erebor's Reckoning" {
+  oracle_id eab096fd-a7e2-4b96-99ec-1039d3a552f3
+  cost {4}{B}{R}
+  type Legendary Creature — Goblin Soldier
+  pt 6/6
+  keywords trample
+  triggered at beginning of each combat: each andlist other Goblin or Orc you control gets +2/+2 until end of turn; all creature your opponents control get -1/-1 until end of turn
+}

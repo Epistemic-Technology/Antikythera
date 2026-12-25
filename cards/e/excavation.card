@@ -1,0 +1,6 @@
+card "Excavation" {
+  oracle_id 9f7b2ec6-a828-499b-a2ac-766bdaaf30c1
+  cost {1}{U}
+  type Enchantment
+  activated {1}, sacrifice land, any player: draw 1 cards
+}

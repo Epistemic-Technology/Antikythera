@@ -1,0 +1,21 @@
+scenario "Sliver spells can't be countered" {
+  battlefield A: "Root Sliver", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Muscle Sliver"
+  hand B: "Counterspell"
+  turn 1 A: cast "Muscle Sliver"
+  turn 1 B: cast "Counterspell" targeting "Muscle Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Muscle Sliver"
+  assert graveyard B contains "Counterspell"
+}
+scenario "Root Sliver itself can't be countered" {
+  battlefield A: 4 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Root Sliver"
+  hand B: "Counterspell"
+  turn 1 A: cast "Root Sliver"
+  turn 1 B: cast "Counterspell" targeting "Root Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Root Sliver"
+}

@@ -1,0 +1,8 @@
+card "Ghastly Remains" {
+  oracle_id 0eafe734-19f2-492d-bfc2-d0c75ece45b2
+  cost {B}{B}{B}
+  type Creature — Zombie
+  pt 0/0
+  amplify 1
+  triggered from graveyard at beginning of your upkeep step if in graveyard: you may pay {B}{B}{B}; if you do, return this to hand
+}

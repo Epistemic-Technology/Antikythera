@@ -1,0 +1,9 @@
+card "Doom Weaver" {
+  oracle_id 172b94a0-2801-4623-aed8-902591c2d591
+  cost {4}{B}{B}
+  type Creature — Spider Horror
+  pt 1/8
+  keywords reach
+  soulbond
+  static paired named: has ability { triggered when this dies: draw count equal power of it cards }
+}

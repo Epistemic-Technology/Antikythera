@@ -1,0 +1,9 @@
+card "Keldon Battlewagon" {
+  oracle_id 4a2df44b-5d36-4c4e-b982-836d9d7e0505
+  cost {5}
+  type Artifact Creature — Juggernaut
+  pt 0/3
+  keywords trample, can't block
+  triggered when this attacks: delayed this: sacrifice it at end of combat
+  activated tap untapped creature you control: this gets +1/+0 count where power of the tapped creature long until end of turn
+}

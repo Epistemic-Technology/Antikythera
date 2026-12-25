@@ -1,0 +1,6 @@
+card "Belbe's Armor" {
+  oracle_id 1650d85f-4c65-429d-8952-f68b62935a55
+  cost {3}
+  type Artifact
+  activated {X}, {T}: target creature gets -1/+1 X
+}

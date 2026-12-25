@@ -1,0 +1,8 @@
+card "Rockshard Elemental" {
+  oracle_id 82cfba28-283f-44f6-8478-fd39ea5a1a29
+  cost {5}{R}{R}
+  type Creature — Elemental
+  pt 4/3
+  keywords double strike
+  morph {4}{R}{R}
+}

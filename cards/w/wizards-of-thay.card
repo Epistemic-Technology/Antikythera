@@ -1,0 +1,9 @@
+card "Wizards of Thay" {
+  oracle_id cda1e3b5-ea80-4e83-b305-88993d307170
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 3/3
+  myriad
+  spells instant or sorcery you cast cost {1} less
+  spells sorcery you cast have flash
+}

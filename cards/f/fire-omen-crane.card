@@ -1,0 +1,8 @@
+card "Fire-Omen Crane" {
+  oracle_id 2306386d-5913-429e-8d8b-ba780841bf6e
+  cost {3}{R}{R}
+  type Creature — Bird Spirit
+  pt 3/3
+  keywords flying
+  triggered whenever this attacks: deal 1 damage to target creature an opponent controls
+}

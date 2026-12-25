@@ -1,0 +1,7 @@
+card "Maturation Chamber" {
+  oracle_id 585511e1-4cca-4e70-963d-56f98ae49c29
+  cost {1}{W}
+  type Artifact
+  triggered whenever you cast artifact spell: put 1 charge counter on this
+  activated {4}, {T}, sorcery: create count each charge counters on this "1/1 colorless Borg artifact creature"
+}

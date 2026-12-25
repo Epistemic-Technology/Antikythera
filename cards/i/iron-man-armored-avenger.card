@@ -1,0 +1,9 @@
+card "Iron Man, Armored Avenger" {
+  oracle_id c81195d4-19c6-4cac-b312-7f5c33dff962
+  cost {3}{U}
+  type Legendary Artifact Creature — Human Hero
+  pt 2/2
+  keywords flying
+  triggered whenever you draw a card: put 1 +1/+1 counters on target creature
+  triggered whenever this attacks: each other attacking modified creature gains flying
+}

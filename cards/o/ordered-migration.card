@@ -1,0 +1,6 @@
+card "Ordered Migration" {
+  oracle_id ee0a59ba-8d34-43d5-b9a5-42015588e3d5
+  cost {3}{W}{U}
+  type Sorcery
+  label "Domain" spell: create count each Domain "1/1 blue Bird creature with flying"
+}

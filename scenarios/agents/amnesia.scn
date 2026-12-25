@@ -1,0 +1,11 @@
+scenario "discards every nonland card and keeps lands" {
+  battlefield A: 6 "Island"
+  hand A: "Amnesia"
+  hand B: "Grizzly Bears", "Plains", "Hill Giant"
+  turn 1 A: cast "Amnesia" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B contains "Plains"
+  assert hand B count 1
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

@@ -1,0 +1,8 @@
+card "La Forge, Perceptive Engineer" {
+  oracle_id 338619f2-bb33-4988-bafe-7460f86acef8
+  cost {1}{U}
+  type Legendary Creature — Human Artificer
+  pt 1/4
+  keywords vigilance
+  mana {U} only to cast artifact spell
+}

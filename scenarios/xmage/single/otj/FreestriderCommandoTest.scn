@@ -36,6 +36,19 @@ scenario "FreestriderCommandoTest.test_OmniscienceCast" {
   assert pt any A "Freestrider Commando" 5 5
 }
 
+scenario "FreestriderCommandoTest.test_PlotCast_WithTax" {
+  # from cards/single/otj/FreestriderCommandoTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Freestrider Commando"
+  battlefield A: "Sphere of Resistance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: plot "Freestrider Commando"
+  turn 3 precombat_main A: cast "Freestrider Commando" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert pt any A "Freestrider Commando" 3 3
+}
+
 scenario "FreestriderCommandoTest.test_Blink" {
   # from cards/single/otj/FreestriderCommandoTest.java
   battlefield A: 4 "Savannah"

@@ -15,3 +15,19 @@ scenario "LeylineOfTheVoidTest.testGrindstoneProgenius" {
   run_through turn 1 end
   assert exile B count 71
 }
+
+scenario "LeylineOfTheVoidTest.testMorbidAbility" {
+  # from cards/replacement/LeylineOfTheVoidTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Leyline of the Void"
+  hand A: "Murder"
+  battlefield B: "Deathreap Ritual"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 postcombat_main A: cast "Murder" any_cost targeting auto
+  target A: "Memnite"
+  run_through turn 2 end
+  assert hand B count 1
+  assert exile B count 1
+}

@@ -1,0 +1,6 @@
+card "Well of Discovery" {
+  oracle_id d63185ac-c7cd-4501-9248-54d6caf7d091
+  cost {6}
+  type Artifact
+  triggered at the beginning of your end step if you control no untapped land: draw 1 card
+}

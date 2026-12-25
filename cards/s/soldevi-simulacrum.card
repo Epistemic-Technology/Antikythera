@@ -1,0 +1,8 @@
+card "Soldevi Simulacrum" {
+  oracle_id 227ed0b7-7a9a-41f1-a190-1d1b85a44720
+  cost {4}
+  type Artifact Creature — Soldier
+  pt 2/4
+  cumulative upkeep {1}
+  activated {1}: this gets +1/+0
+}

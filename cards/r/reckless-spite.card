@@ -1,0 +1,6 @@
+card "Reckless Spite" {
+  oracle_id a684df3a-5441-4daa-86d1-c47a91b35e6a
+  cost {1}{B}{B}
+  type Instant
+  spell: destroy 2 target nonblack creature; you loses 5 life
+}

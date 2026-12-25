@@ -1,0 +1,10 @@
+scenario "Animar gets a counter per creature spell and discounts later ones" {
+  battlefield A: "Animar, Soul of Elements", 3 "Forest"
+  hand A: "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Animar, Soul of Elements" +1/+1 2
+  assert power "Animar, Soul of Elements" 3
+}

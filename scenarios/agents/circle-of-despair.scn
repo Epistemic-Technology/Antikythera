@@ -1,0 +1,23 @@
+scenario "prevents the next damage from the chosen source" {
+  battlefield A: "Circle of Despair", "Grizzly Bears", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Circle of Despair" sacrificing "Grizzly Bears" targeting player A
+  answer A: "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "damage to something other than the target is not prevented" {
+  battlefield A: "Circle of Despair", "Grizzly Bears", "Hill Giant", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Circle of Despair" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  answer A: "Lightning Bolt"
+  run_to turn 2 end
+  assert life A 17
+}

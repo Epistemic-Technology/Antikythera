@@ -1,0 +1,7 @@
+card "Guildless Commons" {
+  oracle_id ee723c7c-ec9f-4ffb-8f36-cd7637eb1fae
+  type Land
+  enters tapped
+  triggered when this enters: return 1 land you control chosen
+  activated {T}: add {C}{C}
+}

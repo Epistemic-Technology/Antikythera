@@ -1,0 +1,8 @@
+scenario "opponent discards when it enters" {
+  battlefield A: 5 "Swamp"
+  hand A: "Brutal Nightstalker"
+  hand B: "Shock"
+  turn 1 A: cast "Brutal Nightstalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Shock"
+}

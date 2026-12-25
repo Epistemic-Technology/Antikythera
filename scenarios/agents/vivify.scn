@@ -1,0 +1,19 @@
+scenario "land becomes a 3/3 creature, still a land, and a card is drawn" {
+  battlefield A: 4 "Forest"
+  hand A: "Vivify"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Vivify" targeting A "Mountain"
+  battlefield A: "Mountain"
+  run_to turn 1 begin_combat
+  assert pt "Mountain" 3 3
+  assert is "Mountain" creature
+  assert is "Mountain" land
+  assert hand A contains "Grizzly Bears"
+}
+scenario "the effect ends at end of turn" {
+  battlefield A: 3 "Forest", "Mountain"
+  hand A: "Vivify"
+  turn 1 A: cast "Vivify" targeting "Mountain"
+  run_to turn 2 upkeep
+  assert is not "Mountain" creature
+}

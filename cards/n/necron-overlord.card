@@ -1,0 +1,7 @@
+card "Necron Overlord" {
+  oracle_id 2c0de95f-4269-439c-a1bc-faa11348b185
+  cost {2}{B}{B}
+  type Artifact Creature — Necron Noble
+  pt 2/5
+  label "Relentless March" activated {X}, {T}, tap X untapped artifact you control: target opponent loses X life
+}

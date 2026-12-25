@@ -1,0 +1,7 @@
+card "Iroh, Firebending Instructor" {
+  oracle_id 8e03797d-dd61-439f-b4ce-996cd71bdcf5
+  cost {2}{R}
+  type Legendary Creature — Human Noble Ally
+  pt 2/2
+  triggered whenever this attacks: each attacking creature gets +1/+1
+}

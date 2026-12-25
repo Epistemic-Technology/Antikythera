@@ -1,0 +1,8 @@
+card "April O'Neil, Live on the Scene" {
+  oracle_id 4900c157-8d9f-4f92-aaca-5246b6e2832e
+  cost {1}{U}
+  type Legendary Creature — Human Detective
+  pt 2/1
+  triggered whenever Mutant or Ninja or Turtle you control enters: investigate
+  partner "Character select"
+}

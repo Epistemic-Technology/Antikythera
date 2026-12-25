@@ -1,0 +1,17 @@
+scenario "unblocked Squatters take a land and deal no damage" {
+  battlefield A: "Orcish Squatters"
+  battlefield B: "Forest"
+  turn 1 A: attack "Orcish Squatters"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Forest"
+}
+scenario "declining leaves the combat damage" {
+  battlefield A: "Orcish Squatters"
+  battlefield B: "Forest"
+  turn 1 A: attack "Orcish Squatters"
+  turn 1 declare_blockers A: decline "Orcish Squatters"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Forest"
+}

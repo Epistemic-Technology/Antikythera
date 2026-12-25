@@ -1,0 +1,8 @@
+card "Cliffside Rescuer" {
+  oracle_id c53f2d1c-5a53-4020-aace-a1d9f75e47c7
+  cost {1}{W}
+  type Creature — Kor Soldier
+  pt 2/2
+  keywords vigilance
+  activated {T}, sacrifice this: target permanent you control gains ability { protection from opponents } until end of turn
+}

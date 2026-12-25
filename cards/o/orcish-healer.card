@@ -1,0 +1,9 @@
+card "Orcish Healer" {
+  oracle_id 9b7a0c9d-1045-4fc0-b5e3-18616106da08
+  cost {R}{R}
+  type Creature — Orc Cleric
+  pt 1/1
+  activated {R}{R}, {T}: target creature can't be regenerated
+  activated {B}{B}{R}, {T}: regenerate target black or green creature
+  activated {R}{G}{G}, {T}: regenerate target black or green creature
+}

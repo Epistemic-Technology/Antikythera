@@ -1,0 +1,8 @@
+card "Hedron Detonator" {
+  oracle_id 9221b29b-9351-4f70-9af4-8b9a33b43138
+  cost {2}{R}
+  type Creature — Goblin Artificer
+  pt 2/3
+  triggered whenever artifact you control enters: deal 1 damage to target opponent
+  activated {T}, sacrifice 2 artifact: impulse 1 this turn
+}

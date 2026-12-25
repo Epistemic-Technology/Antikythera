@@ -1,0 +1,17 @@
+scenario "X looks at the top X cards and leaves them there" {
+  battlefield A: "Soothsaying", 3 "Island"
+  library A: "Forest", "Island", "Grizzly Bears", "Plains"
+  turn 1 A: activate "Soothsaying" x 3
+  run_through turn 1 precombat_main
+  assert library A count 4
+  assert known A "Grizzly Bears"
+  assert unknown A "Plains"
+}
+scenario "shuffling forgets what was looked at" {
+  battlefield A: "Soothsaying", 8 "Island"
+  library A: "Forest", "Island", "Grizzly Bears", "Plains"
+  turn 1 A: activate "Soothsaying" x 3
+  turn 1 begin_combat A: activate "Soothsaying"
+  run_through turn 1 begin_combat
+  assert unknown A "Grizzly Bears"
+}

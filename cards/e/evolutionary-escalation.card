@@ -1,0 +1,6 @@
+card "Evolutionary Escalation" {
+  oracle_id f9837988-a097-4f00-a94f-4856d5d9894e
+  cost {1}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: put 3 +1/+1 counters on target creature you control and put 3 +1/+1 counters on target creature an opponent controls
+}

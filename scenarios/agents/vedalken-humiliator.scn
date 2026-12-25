@@ -1,0 +1,19 @@
+scenario "Vedalken Humiliator with metalcraft shrinks opposing creatures" {
+  battlefield A: "Vedalken Humiliator", 3 "Ornithopter"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 declare_attackers A: attack "Vedalken Humiliator"
+  run_to turn 1 combat_damage
+  assert pt "Hill Giant" 1 1
+  assert pt "Serra Angel" 1 1
+  assert has not "Serra Angel" flying
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+scenario "Vedalken Humiliator does nothing without three artifacts" {
+  battlefield A: "Vedalken Humiliator", 2 "Ornithopter"
+  battlefield B: "Hill Giant"
+  turn 1 declare_attackers A: attack "Vedalken Humiliator"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert life B 17
+}

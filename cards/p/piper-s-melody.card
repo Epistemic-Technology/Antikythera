@@ -1,0 +1,6 @@
+card "Piper's Melody" {
+  oracle_id 1ed80dd0-0980-4830-aad2-5b78ca373098
+  cost {G}
+  type Sorcery
+  spell: shuffle any number of target creature card from your graveyard into library
+}

@@ -1,0 +1,8 @@
+card "Great Goblin, Foul-Hearted" {
+  oracle_id 080f504f-20c8-4975-837c-d704e879d7f5
+  cost {3}{B}{R}
+  type Legendary Creature — Goblin Noble
+  pt 3/3
+  triggered whenever this enters or attacks: amass Goblins 3
+  static Army you control: has trample
+}

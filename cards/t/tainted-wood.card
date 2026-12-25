@@ -1,0 +1,6 @@
+card "Tainted Wood" {
+  oracle_id fa6d05a1-3df4-4751-b1a0-8d9693faec73
+  type Land
+  mana {C}
+  activated {T}, if you control Swamp: add {B} or {G}
+}

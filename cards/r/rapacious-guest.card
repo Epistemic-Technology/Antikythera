@@ -1,0 +1,10 @@
+card "Rapacious Guest" {
+  oracle_id 54accd4a-b471-4ae5-b3b2-a5cec44023b7
+  cost {2}{B}
+  type Creature — Halfling Citizen
+  pt 2/2
+  keywords menace
+  triggered whenever one or more creature you control deal combat damage to a player: create 1 "Food"
+  triggered whenever you sacrifice Food: put 1 +1/+1 counter on this
+  triggered when this leaves the battlefield: target opponent loses count equal power of it life
+}

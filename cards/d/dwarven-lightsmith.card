@@ -1,0 +1,8 @@
+card "Dwarven Lightsmith" {
+  oracle_id cb9210eb-f5cb-430d-b893-b1d814117043
+  cost {5}{W}
+  type Creature — Dwarf Cleric
+  pt 3/4
+  assist
+  triggered when this enters: each creature your team controls gets +1/+1
+}

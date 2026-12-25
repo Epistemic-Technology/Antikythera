@@ -1,0 +1,12 @@
+card "Osgood, Operation Double" {
+  oracle_id 292aafef-8945-4827-90b2-1dd9764e517b
+  cost {2}{U}{U}
+  type Legendary Creature — Human Alien Shapeshifter
+  pt 2/2
+  triggered when you cast this: create token copy of this with exceptions
+  activated {T}: add {C} only to cast artifact spell or activate of artifact bare
+  label "Paradox" triggered whenever you cast a spell from anywhere other than your hand: investigate
+  except {
+    not legendary
+  }
+}

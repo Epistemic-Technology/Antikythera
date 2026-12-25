@@ -1,0 +1,8 @@
+card "Tradewind Rider" {
+  oracle_id d0314da0-da24-4f6e-b1f6-0d50617bcaaa
+  cost {3}{U}
+  type Creature — Spirit
+  pt 1/4
+  keywords flying
+  activated {T}, tap 2 untapped creature you control: return target permanent to hand
+}

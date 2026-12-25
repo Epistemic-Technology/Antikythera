@@ -1,0 +1,16 @@
+scenario "prevents attackers' damage to you" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Deep Wood"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Deep Wood"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+scenario "not castable outside the declare attackers step" {
+  battlefield A: 2 "Forest"
+  hand A: "Deep Wood"
+  illegal turn 1 A: cast "Deep Wood"
+  run_to turn 1 end
+}

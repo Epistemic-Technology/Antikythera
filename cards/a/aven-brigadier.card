@@ -1,0 +1,9 @@
+card "Aven Brigadier" {
+  oracle_id 910ae0ca-257d-4b45-b039-f26e7b2f3d5c
+  cost {3}{W}{W}{W}
+  type Creature — Bird Soldier
+  pt 3/5
+  keywords flying
+  static other Bird creature: +1/+1
+  static other Soldier creature: +1/+1
+}

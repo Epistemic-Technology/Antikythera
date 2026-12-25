@@ -1,0 +1,6 @@
+card "Dwell on the Past" {
+  oracle_id 08f361c5-bcb5-4a9b-9610-70609cdc047f
+  cost {G}
+  type Sorcery
+  spell: target player shuffles up to 4 target card from their graveyard into library
+}

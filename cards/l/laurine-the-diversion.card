@@ -1,0 +1,9 @@
+card "Laurine, the Diversion" {
+  oracle_id f2f8847d-17a8-4c26-8a7a-1bb6c02f2b39
+  cost {2}{R}
+  type Legendary Creature — Human Rogue
+  pt 3/3
+  partner with "Kamber, the Plunderer"
+  keyword first strike
+  activated {2}, sacrifice artifact or creature: goad target creature
+}

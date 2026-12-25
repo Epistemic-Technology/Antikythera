@@ -1,0 +1,14 @@
+scenario "lu su draws before attackers only" {
+  battlefield A: "Lu Su, Wu Advisor"
+  turn 1 A: activate "Lu Su, Wu Advisor"
+  illegal turn 1 postcombat_main A: activate "Lu Su, Wu Advisor"
+  run_to turn 1 end
+  assert hand A count 1
+  assert tapped "Lu Su, Wu Advisor"
+}
+scenario "lu su not after attackers" {
+  battlefield A: "Lu Su, Wu Advisor"
+  illegal turn 1 postcombat_main A: activate "Lu Su, Wu Advisor"
+  illegal turn 2 B: activate "Lu Su, Wu Advisor"
+  run_to turn 2 postcombat_main
+}

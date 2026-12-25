@@ -1,0 +1,7 @@
+card "Molecule Man" {
+  oracle_id ba944437-0b55-47cb-92dc-2477ce6726c3
+  cost {6}
+  type Legendary Creature — Human Villain
+  pt 5/5
+  static nonland card in your hand: has miracle {0}
+}

@@ -1,0 +1,8 @@
+scenario "Caltrops damages each attacking creature" {
+  battlefield A: "Raging Goblin"
+  battlefield B: "Caltrops"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert life B 20
+}

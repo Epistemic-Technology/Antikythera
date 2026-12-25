@@ -1,0 +1,7 @@
+card "Dwarven Pony" {
+  oracle_id f47f1c96-0b09-4277-8d61-cffa56d81be7
+  cost {R}
+  type Creature — Horse
+  pt 1/1
+  activated {1}{R}, {T}: target Dwarf creature gains mountainwalk
+}

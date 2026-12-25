@@ -1,0 +1,9 @@
+card "Sabin, Master Monk" {
+  oracle_id 7234bbf8-b962-4515-bedf-68d111c6137e
+  cost {4}{R}
+  type Legendary Creature — Human Noble Monk
+  pt 4/3
+  keywords double strike
+  blitz {2}{R}{R}, discard 1 card
+  blitz from graveyard
+}

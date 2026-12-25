@@ -1,0 +1,9 @@
+card "Khorvath Brightflame" {
+  oracle_id b96b1341-0c15-4816-be2d-5cc98b2afb63
+  cost {5}{R}
+  type Legendary Creature — Dragon
+  pt 3/4
+  partner with "Sylvia Brightspear"
+  keywords flying, haste
+  static Knight your team controls: has flying, haste
+}

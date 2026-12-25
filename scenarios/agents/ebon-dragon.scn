@@ -1,0 +1,11 @@
+scenario "Ebon Dragon: enters, opponent discards" {
+  battlefield A: 7 "Swamp"
+  hand A: "Ebon Dragon"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Ebon Dragon"
+  turn 1 A: trigger "Ebon Dragon" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 0
+  assert battlefield A contains "Ebon Dragon"
+}

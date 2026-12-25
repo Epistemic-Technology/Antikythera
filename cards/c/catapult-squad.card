@@ -1,0 +1,7 @@
+card "Catapult Squad" {
+  oracle_id f1ff7a67-1add-4de1-bc25-62f63626c43a
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/1
+  activated tap 2 untapped Soldier you control: deal 2 damage to target attacking or blocking creature
+}

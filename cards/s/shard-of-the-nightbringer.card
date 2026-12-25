@@ -1,0 +1,8 @@
+card "Shard of the Nightbringer" {
+  oracle_id eedd5a17-d0fe-4a13-8f2c-f343bfa43f92
+  cost {5}{B}{B}{B}
+  type Creature — C'tan
+  pt 8/8
+  keywords flying
+  label "Drain Life" triggered when this enters if you cast it: target opponent loses half up life; you gain count equal life lost this way life
+}

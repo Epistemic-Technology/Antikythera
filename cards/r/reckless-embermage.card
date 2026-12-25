@@ -1,0 +1,7 @@
+card "Reckless Embermage" {
+  oracle_id 5771296a-16f8-423e-9b83-8e6f687cbb34
+  cost {3}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {1}{R}: deal 1 damage to any target and deal 1 damage to this
+}

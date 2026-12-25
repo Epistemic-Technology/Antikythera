@@ -1,0 +1,8 @@
+card "Hollow Specter" {
+  oracle_id 797aed94-c409-4441-88c1-baba7e212696
+  cost {1}{B}{B}
+  type Creature — Specter
+  pt 2/2
+  keywords flying
+  triggered whenever this deals combat damage to a player: you may pay {X}; if you do, that player reveals X cards discarding card
+}

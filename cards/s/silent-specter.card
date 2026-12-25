@@ -1,0 +1,9 @@
+card "Silent Specter" {
+  oracle_id 49e70569-b0bc-4705-927e-eb1504925210
+  cost {4}{B}{B}
+  type Creature — Specter
+  pt 4/4
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player discards 2 cards
+  morph {3}{B}{B}
+}

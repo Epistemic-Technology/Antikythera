@@ -1,0 +1,8 @@
+card "Gau, Feral Youth" {
+  oracle_id 9e96d12b-8381-4706-8089-3521aa2b5422
+  cost {1}{R}
+  type Legendary Creature — Human Berserker
+  pt 2/2
+  label "Rage" triggered whenever this attacks: put 1 +1/+1 counters on this
+  triggered at beginning of every end step if card left your graveyard this turn: this bites each opponent
+}

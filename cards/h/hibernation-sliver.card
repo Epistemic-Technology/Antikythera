@@ -1,0 +1,7 @@
+card "Hibernation Sliver" {
+  oracle_id edb8a6d6-9e25-4048-a842-e854eece42c2
+  cost {U}{B}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated pay 2 life: return this to its owner's hand }
+}

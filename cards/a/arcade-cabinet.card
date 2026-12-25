@@ -1,0 +1,7 @@
+card "Arcade Cabinet" {
+  oracle_id a8e55287-f0df-46f2-a41d-27bea90216cc
+  cost {3}
+  type Artifact
+  triggered when this enters: put 1 +1/+1 counters on up to 4 target creatures
+  activated {2}, {T}, sacrifice token: double the number of each kind of counter on target creature
+}

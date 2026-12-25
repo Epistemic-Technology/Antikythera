@@ -1,0 +1,6 @@
+card "Reparations" {
+  oracle_id 3cb86deb-f4e5-41c5-bfcd-614a24f3499c
+  cost {1}{W}{U}
+  type Enchantment
+  triggered whenever an opponent casts a spell that targets you or creature you control: you may draw 1 card
+}

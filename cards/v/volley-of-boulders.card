@@ -1,0 +1,7 @@
+card "Volley of Boulders" {
+  oracle_id 47860e92-e86a-49f2-80e3-fd144de08b4d
+  cost {8}{R}
+  type Sorcery
+  spell: deal 6 damage divided among any number of targets
+  flashback {R}{R}{R}{R}{R}{R}
+}

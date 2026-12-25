@@ -1,0 +1,17 @@
+scenario "sacrifice a creature for counters, then remove one for a Treasure after untapping" {
+  battlefield A: "Fain, the Broker", "Grizzly Bears", "Hill Giant", 4 "Swamp"
+  turn 1 A: activate "Fain, the Broker" ability 1 sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 2
+}
+scenario "remove a counter for a Treasure, then untap and make an Inkling from the Treasure" {
+  battlefield A: "Fain, the Broker", "Grizzly Bears" with 1 +1/+1, 4 "Swamp"
+  turn 1 A: activate "Fain, the Broker" ability 2
+  turn 1 begin_combat A: activate "Fain, the Broker" ability 4
+  turn 1 postcombat_main A: activate "Fain, the Broker" ability 3 sacrificing "Treasure"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 0
+  assert battlefield A lacks "Treasure"
+  assert battlefield A contains "Inkling"
+}

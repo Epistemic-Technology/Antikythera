@@ -1,0 +1,6 @@
+card "Exploration" {
+  oracle_id 0c2841bb-038c-4fbf-8360-bc0a1522b58d
+  cost {G}
+  type Enchantment
+  additional land
+}

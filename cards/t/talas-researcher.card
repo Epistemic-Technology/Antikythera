@@ -1,0 +1,7 @@
+card "Talas Researcher" {
+  oracle_id 1ed662d7-65b9-4024-a892-c4559fb6aaf9
+  cost {4}{U}
+  type Creature — Human Pirate Wizard
+  pt 1/1
+  activated {T}, if during your turn before attackers: draw a card
+}

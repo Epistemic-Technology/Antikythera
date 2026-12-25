@@ -1,0 +1,8 @@
+card "Stone-Tongue Basilisk" {
+  oracle_id c38efbe5-7ace-41fa-b874-72e3702a833c
+  cost {4}{G}{G}{G}
+  type Creature — Basilisk
+  pt 4/5
+  triggered whenever this deals combat damage to creature: delayed that creature: destroy that creature at end of combat
+  label "Threshold" static as long as threshold, this: has lure
+}

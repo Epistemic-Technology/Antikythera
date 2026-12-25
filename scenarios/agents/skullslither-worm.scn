@@ -1,0 +1,16 @@
+scenario "Skullslither Worm makes an opponent discard" {
+  battlefield A: 4 "Swamp"
+  hand A: "Skullslither Worm"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Skullslither Worm"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Skullslither Worm" 3 3
+}
+scenario "Skullslither Worm gets two counters for an empty-handed opponent" {
+  battlefield A: 4 "Swamp"
+  hand A: "Skullslither Worm"
+  turn 1 A: cast "Skullslither Worm"
+  run_to turn 1 end
+  assert counters "Skullslither Worm" +1/+1 2
+}

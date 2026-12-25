@@ -1,0 +1,6 @@
+card "Stream of Acid" {
+  oracle_id 1b9c9083-62c3-46fd-a2a0-6de7de88a3c3
+  cost {2}{B}{B}
+  type Sorcery
+  spell: destroy target land or nonblack creature
+}

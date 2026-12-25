@@ -1,0 +1,10 @@
+scenario "Cliffside Rescuer protects from the opponent" {
+  battlefield A: "Cliffside Rescuer", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  illegal turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cliffside Rescuer"
+  assert battlefield A contains "Grizzly Bears"
+}

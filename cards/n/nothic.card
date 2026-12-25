@@ -1,0 +1,12 @@
+card "Nothic" {
+  oracle_id ec8c2927-d857-426e-b81b-c3b1aa81045a
+  cost {4}{B}
+  type Creature — Horror
+  pt 4/3
+  label "Weird Insight" triggered when this dies {
+    roll d20
+    result 1 to 9: you draw 1 card, and you lose 1 life
+    result 10 to 19: you draw 2 cards, and you lose 2 life
+    result 20: you draw 7 cards, and you lose 7 life
+  }
+}

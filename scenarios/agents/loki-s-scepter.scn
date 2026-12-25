@@ -1,0 +1,15 @@
+scenario "Loki's Scepter steals and hastens" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Loki's Scepter"
+  turn 1 A: cast "Loki's Scepter"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+  assert has "Grizzly Bears" haste
+  assert is "Grizzly Bears" Villain
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert battlefield B contains "Grizzly Bears"
+}

@@ -1,0 +1,6 @@
+card "Deadapult" {
+  oracle_id 5e0fea29-0fd5-4535-b1df-cd66e50662cc
+  cost {2}{R}
+  type Enchantment
+  activated {R}, sacrifice Zombie: deal 2 damage to any target
+}

@@ -1,0 +1,7 @@
+card "Fiery Encore" {
+  oracle_id 921e7f6b-bf49-46f1-9fdd-b0e5fde5a5a1
+  cost {4}{R}
+  type Sorcery
+  spell: discard 1 card, then draw 1 card; when you discard a nonland card this way, this deals damage equal mana value of that card to target creature or planeswalker
+  storm
+}

@@ -1,0 +1,8 @@
+card "Dwarven Blastminer" {
+  oracle_id b373e978-c58b-465a-b68a-9d4acec9dce0
+  cost {1}{R}
+  type Creature — Dwarf
+  pt 1/1
+  activated {2}{R}, {T}: destroy target nonbasic land
+  morph {R}
+}

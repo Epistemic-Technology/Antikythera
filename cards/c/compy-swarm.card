@@ -1,0 +1,7 @@
+card "Compy Swarm" {
+  oracle_id f5bd96dd-0d1f-4923-a014-6c8dcb3b2266
+  cost {1}{B}{G}
+  type Creature — Dinosaur
+  pt 2/2
+  triggered at beginning of your end step if creature died this turn: create tapped token copy of this creature
+}

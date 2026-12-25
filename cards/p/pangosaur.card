@@ -1,0 +1,7 @@
+card "Pangosaur" {
+  oracle_id 0b350f23-9150-40c7-8ac7-86adfdb8ba52
+  cost {2}{G}{G}
+  type Creature — Dinosaur
+  pt 6/6
+  triggered whenever a player plays a land: return this to hand
+}

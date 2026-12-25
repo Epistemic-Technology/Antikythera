@@ -1,0 +1,6 @@
+card "Hunting Grounds" {
+  oracle_id 2f3fec87-3dd2-4e5d-835c-eae535da4ecb
+  cost {G}{W}
+  type Enchantment
+  label "Threshold" static as long as threshold, this: has ability { triggered whenever an opponent casts a spell: you may put creature card from hand onto battlefield }
+}

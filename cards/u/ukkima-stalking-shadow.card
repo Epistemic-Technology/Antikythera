@@ -1,0 +1,10 @@
+card "Ukkima, Stalking Shadow" {
+  oracle_id b8c3cb84-0a30-420d-8fc3-bb85ce69b5e8
+  cost {1}{U}{B}
+  type Legendary Creature — Whale Wolf
+  pt 2/2
+  short_name "Ukkima"
+  partner with "Cazur, Ruthless Stalker"
+  keywords can't be blocked
+  triggered when this leaves the battlefield: deal count where power of it damage to target player and you gain count where power of it life
+}

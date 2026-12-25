@@ -1,0 +1,14 @@
+scenario "peema trailblazer gets energy equal to combat damage, then exhaust draws" {
+  battlefield A: "Peema Trailblazer", 6 "Forest"
+  energy A: 3
+  library A: "Island", "Swamp", "Mountain", "Plains", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Peema Trailblazer"
+  turn 3 postcombat_main A: activate "Peema Trailblazer"
+  run_to turn 3 end
+  assert life B 17
+  assert energy A 0
+  assert counters "Peema Trailblazer" +1/+1 2
+  assert hand A contains "Plains"
+  assert hand A contains "Forest"
+}

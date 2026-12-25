@@ -1,0 +1,8 @@
+card "Thundering Mightmare" {
+  oracle_id bf9a6242-b608-46ef-a059-7e757dd52e9b
+  cost {4}{G}
+  type Creature — Horse Spirit
+  pt 3/3
+  soulbond
+  static paired named: has ability { triggered whenever an opponent casts a spell: put 1 +1/+1 counters on this }
+}

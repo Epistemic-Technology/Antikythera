@@ -1,0 +1,7 @@
+card "Chivalric Alliance" {
+  oracle_id 9b8d9236-0452-4509-aca4-a53a399fff85
+  cost {1}{W}
+  type Enchantment
+  triggered whenever you attack with 2 or more creatures: draw 1 cards
+  activated {2}, discard 1 card: create 1 "2/2 white and blue Knight creature with vigilance"
+}

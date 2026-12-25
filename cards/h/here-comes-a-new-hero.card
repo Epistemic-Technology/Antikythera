@@ -1,0 +1,6 @@
+card "Here Comes a New Hero!" {
+  oracle_id c4fb12cb-05e1-4df2-b62e-3391621a601b
+  cost {X}{2}{U}
+  type Sorcery
+  spell: target player draws X cards; create token copy of up to 1 target creature with mana value X or less
+}

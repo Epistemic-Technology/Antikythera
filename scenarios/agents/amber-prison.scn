@@ -1,0 +1,9 @@
+scenario "Amber Prison holds a creature down while it stays tapped" {
+  battlefield A: "Amber Prison", 4 "Plains"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Amber Prison" targeting "Serra Angel"
+  turn 3 untap A: accept "Amber Prison"
+  run_to turn 4 upkeep
+  assert tapped "Serra Angel"
+  assert tapped "Amber Prison"
+}

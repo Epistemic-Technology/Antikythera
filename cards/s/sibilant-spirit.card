@@ -1,0 +1,8 @@
+card "Sibilant Spirit" {
+  oracle_id 9798d307-a44a-4f44-94c7-03e499b94962
+  cost {5}{U}
+  type Creature — Spirit
+  pt 5/6
+  keywords flying
+  triggered whenever this attacks: defending player may draw 1 card
+}

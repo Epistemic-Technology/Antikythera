@@ -1,0 +1,8 @@
+card "Faceless One" {
+  oracle_id ef220170-c01a-4ca5-b887-f248c50227ee
+  cost {5}
+  type Legendary Enchantment Creature — Background
+  pt 3/3
+  commander color
+  keywords choose a background
+}

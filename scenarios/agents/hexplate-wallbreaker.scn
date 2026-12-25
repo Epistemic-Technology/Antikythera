@@ -1,0 +1,10 @@
+scenario "Rebel attacks, untaps, and gets a second combat" {
+  battlefield A: 5 "Mountain"
+  hand A: "Hexplate Wallbreaker"
+  start turn 3 A
+  turn 3 A: cast "Hexplate Wallbreaker"
+  turn 5 declare_attackers combat 1 A: attack "Rebel"
+  turn 5 declare_attackers combat 2 A: attack "Rebel"
+  run_to turn 5 end
+  assert life B 12
+}

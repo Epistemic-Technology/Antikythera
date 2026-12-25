@@ -1,0 +1,8 @@
+card "Luke Cage, Hero for Hire" {
+  oracle_id 3d776a25-c341-4058-9b5f-84e70edb25a4
+  cost {2}{R}{R}
+  type Legendary Creature — Human Mercenary Hero
+  pt 4/4
+  keywords trample
+  triggered at beginning of your combat: create 1 "Treasure"
+}

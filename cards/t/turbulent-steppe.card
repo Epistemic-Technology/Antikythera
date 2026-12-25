@@ -1,0 +1,5 @@
+card "Turbulent Steppe" {
+  oracle_id db444f9d-4dde-4308-b0f2-7acfe6de871a
+  type Land — Mountain Plains
+  enters tapped unless your opponents control 8 land
+}

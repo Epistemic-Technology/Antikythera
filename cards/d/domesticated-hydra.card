@@ -1,0 +1,8 @@
+card "Domesticated Hydra" {
+  oracle_id b6d65fa3-26a9-44b2-a93d-a295bd080729
+  cost {2}{G}{G}
+  type Creature — Hydra
+  pt 3/3
+  activated {X}{G}{G}{G}: monstrosity X
+  static as long as monstrous, this: has trample
+}

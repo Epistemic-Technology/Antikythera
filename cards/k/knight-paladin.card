@@ -1,0 +1,9 @@
+card "Knight Paladin" {
+  oracle_id e2ab0f84-8402-472d-be66-9661b85e08fc
+  cost {5}
+  type Artifact — Vehicle
+  pt 6/6
+  keywords trample
+  label "Rapid-fire Battle Cannon" triggered when this enters: deal 4 damage to each opponent
+  crew 1
+}

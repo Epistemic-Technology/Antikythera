@@ -1,0 +1,7 @@
+card "Boneyard Mycodrax" {
+  oracle_id f852adf6-3e54-4a1d-92e1-7dbc6d2228ce
+  cost {2}{B}
+  type Creature — Fungus
+  static this: cda pt graveyard other creature
+  scavenge {4}{B}
+}

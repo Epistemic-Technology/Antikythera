@@ -1,0 +1,6 @@
+card "Winter Sky" {
+  oracle_id fb150d6a-5f81-4fd8-92b2-22a9615bfd4f
+  cost {R}
+  type Sorcery
+  spell: flip coin; if you win the flip, this deals 1 damage to each creature and each player; if you lose the flip, each player draws 1 cards
+}

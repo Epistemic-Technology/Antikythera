@@ -1,0 +1,9 @@
+scenario "treachery steals the creature and untaps lands" {
+  battlefield A: "Island", "Island", "Island", "Island", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Treachery"
+  turn 1 A: cast "Treachery" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped_count "Island" 5
+}

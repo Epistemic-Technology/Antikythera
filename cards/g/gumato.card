@@ -1,0 +1,8 @@
+card "Gumato" {
+  oracle_id 67114cbb-cbf4-4250-a5e9-e1c4bc5841f6
+  cost {4}{G}
+  type Creature — Ape Beast
+  pt 4/5
+  keywords vigilance
+  activated {T}: add {G}{G}{G}
+}

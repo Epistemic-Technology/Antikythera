@@ -1,0 +1,6 @@
+card "Aggravated Assault" {
+  oracle_id 20129459-a386-41eb-899d-1aede3427300
+  cost {2}{R}
+  type Enchantment
+  activated {3}{R}{R}, sorcery: untap all creature you control; after this main phase, additional combat phase then main phase
+}

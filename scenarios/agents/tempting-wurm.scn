@@ -1,0 +1,13 @@
+scenario "opponent puts permanents onto the battlefield" {
+  battlefield A: 2 "Forest"
+  hand A: "Tempting Wurm", "Hill Giant"
+  hand B: "Grizzly Bears", "Plains", "Lightning Bolt"
+  turn 1 A: cast "Tempting Wurm"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Plains"
+  assert hand B contains "Lightning Bolt"
+  assert hand A contains "Hill Giant"
+}

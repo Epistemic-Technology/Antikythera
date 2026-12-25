@@ -81,3 +81,15 @@ scenario "PutDoubleFacedCardOntoBattlefieldTest.test_SmileAtDeath" {
   run_through turn 1 precombat_main
   assert counters any A "Kytheon, Hero of Akros" +1/+1 1
 }
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_WakeThePast" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  hand A: "Wake the Past"
+  battlefield A: 7 "Plateau"
+  graveyard A: "Thaumatic Compass"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wake the Past" any_cost targeting auto
+  turn 1 begin_combat A: check has A "Thaumatic Compass" haste
+  run_through turn 1 end
+}

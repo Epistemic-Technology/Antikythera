@@ -1,0 +1,8 @@
+card "Pest Rescuer" {
+  oracle_id 02be0b99-d40b-4287-989b-12eb2701115c
+  cost {2}{G}
+  type Creature — Dryad Druid
+  pt 2/2
+  triggered at beginning of every upkeep if you don't control Pest creature token: create 1 "1/1 black and green Pest creature that gains life"
+  replace you gain life: plus one
+}

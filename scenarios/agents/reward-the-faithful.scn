@@ -1,0 +1,8 @@
+scenario "reward gains greatest mana value" {
+  battlefield A: "Hill Giant", 1 "Plains", "Grizzly Bears"
+  hand A: "Reward the Faithful"
+  turn 1 A: cast "Reward the Faithful" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 24
+}

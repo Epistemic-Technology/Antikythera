@@ -1,0 +1,8 @@
+card "Spitting Dilophosaurus" {
+  oracle_id 19f2c2c1-cd29-4e66-b5d9-e85e1979d843
+  cost {2}{B}
+  type Creature — Dinosaur
+  pt 3/2
+  triggered whenever this enters or attacks: put 1 -1/-1 counters on up to 1 target creature
+  static creature with -1/-1 counter your opponents control: has can't block
+}

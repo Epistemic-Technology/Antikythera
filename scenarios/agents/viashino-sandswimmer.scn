@@ -1,0 +1,15 @@
+scenario "flip leaves the battlefield either way (seed 1)" {
+  seed 1
+  battlefield A: "Viashino Sandswimmer", "Mountain"
+  turn 1 A: activate "Viashino Sandswimmer"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Viashino Sandswimmer"
+  assert hand A contains "Viashino Sandswimmer"
+}
+scenario "lost flip sacrifices (seed 2)" {
+  seed 2
+  battlefield A: "Viashino Sandswimmer", "Mountain"
+  turn 1 A: activate "Viashino Sandswimmer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Viashino Sandswimmer"
+}

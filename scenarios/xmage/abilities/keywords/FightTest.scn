@@ -38,6 +38,24 @@ scenario "FightTest.testPumpFight" {
   assert damage any B "Caravan Hurda" 4
 }
 
+scenario "FightTest.testCounterFight" {
+  # from cards/abilities/keywords/FightTest.java
+  battlefield A: 4 "Forest"
+  hand A: "Hunt the Weak"
+  battlefield A: "Warrior Angel"
+  battlefield B: "Caravan Hurda"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hunt the Weak" any_cost targeting auto
+  target A: "Warrior Angel"
+  target A: "Caravan Hurda"
+  run_through turn 1 begin_combat
+  assert life A 24
+  assert life B 21
+  assert damage any A "Warrior Angel" 1
+  assert damage any B "Caravan Hurda" 4
+}
+
 scenario "FightTest.testFightTwoTargets" {
   # from cards/abilities/keywords/FightTest.java
   battlefield A: 4 "Mountain"

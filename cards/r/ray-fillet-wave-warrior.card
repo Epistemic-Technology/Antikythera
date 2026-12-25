@@ -1,0 +1,9 @@
+card "Ray Fillet, Wave Warrior" {
+  oracle_id 206913aa-4d73-4465-8311-8054a22c0743
+  cost {2}{U}
+  type Legendary Creature — Fish Mutant
+  pt 0/2
+  keywords flying
+  evolve
+  triggered whenever creature with counter you control deals combat damage to a player: draw 1 card
+}

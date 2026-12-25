@@ -1,0 +1,6 @@
+card "Void Helix" {
+  oracle_id 82e52a09-ce6f-417d-8460-8806df63f0bf
+  cost {4}{B}{B}
+  type Instant
+  spell: deal 5 damage to any target and you gains 5 life
+}

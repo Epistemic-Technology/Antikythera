@@ -1,0 +1,7 @@
+card "Mistform Mutant" {
+  oracle_id 0f4350e2-48c7-4d2b-9384-4864232756ad
+  cost {4}{U}{U}
+  type Creature — Illusion Mutant
+  pt 3/4
+  activated {1}{U}: choose creature type except Wall; target creature becomes that type
+}

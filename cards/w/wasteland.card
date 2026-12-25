@@ -1,0 +1,6 @@
+card "Wasteland" {
+  oracle_id 09a70ae8-3859-4a09-901d-dce063fa3b5f
+  type Land
+  mana {C}
+  activated {T}, sacrifice this: destroy target nonbasic land
+}

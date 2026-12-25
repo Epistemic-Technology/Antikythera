@@ -1,0 +1,8 @@
+card "Boneshard Slasher" {
+  oracle_id 1098ff82-8cad-4283-8493-5492f12ea200
+  cost {1}{B}
+  type Creature — Horror
+  pt 1/1
+  keywords flying
+  label "Threshold" static as long as 7 cards in your graveyard, this: +2/+2, has ability { triggered when this becomes targeted: sacrifice this }
+}

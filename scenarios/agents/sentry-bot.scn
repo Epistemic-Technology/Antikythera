@@ -1,0 +1,19 @@
+scenario "cheaper and energized for each attacker" {
+  battlefield A: 3 "Plains"
+  hand A: "Sentry Bot"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_blockers A: cast "Sentry Bot"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Sentry Bot"
+  assert energy A 2
+}
+scenario "pay three energy for counters" {
+  battlefield A: "Sentry Bot"
+  energy A: 3
+  turn 1 A: accept "Sentry Bot"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert counters "Sentry Bot" +1/+1 1
+}

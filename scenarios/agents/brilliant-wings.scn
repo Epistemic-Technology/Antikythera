@@ -1,0 +1,12 @@
+scenario "grants flying, moves to a creature that enters" {
+  battlefield A: 4 "Plains", "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Brilliant Wings", "Gray Ogre"
+  turn 1 A: cast "Brilliant Wings" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Gray Ogre"
+  turn 1 postcombat_main A: accept "Brilliant Wings"
+  turn 3 declare_attackers A: attack "Gray Ogre"
+  illegal turn 3 declare_blockers B: block "Gray Ogre" with "Hill Giant"
+  run_to turn 3 end
+  assert life B 18
+}

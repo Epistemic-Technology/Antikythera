@@ -1,0 +1,8 @@
+card "Phyrexian Triniform" {
+  oracle_id f8526a36-eb8f-457d-b532-e12b47622cfa
+  cost {9}
+  type Artifact Creature — Phyrexian Golem
+  pt 9/9
+  triggered when this dies: create 3 "3/3 colorless Phyrexian Golem artifact creature"
+  encore {12}
+}

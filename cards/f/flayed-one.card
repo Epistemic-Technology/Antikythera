@@ -1,0 +1,8 @@
+card "Flayed One" {
+  oracle_id 899415fd-4164-42a5-a0c7-eef1967c5ec5
+  cost {2}{B}
+  type Artifact Creature — Necron
+  pt 4/1
+  keywords lifelink
+  label "Flesh Flayer" triggered when this enters: mill 3 cards
+}

@@ -1,0 +1,10 @@
+card "Clockwork Avian" {
+  oracle_id 3d5b71d4-ed5e-4c6d-be70-bebbb1475257
+  cost {5}
+  type Artifact Creature — Bird
+  pt 0/4
+  keywords flying
+  enters with 4 +1/+0 counters
+  triggered at end of combat if attacked or blocked this combat: remove 1 +1/+0 counter from this
+  activated {X}, {T}, during your upkeep: put up to X +1/+0 counters on this capped 4
+}

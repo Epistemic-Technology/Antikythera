@@ -1,0 +1,7 @@
+card "Cateran Kidnappers" {
+  oracle_id 938c4f2e-6dda-4ac4-b50c-40dc165b4eaa
+  cost {2}{B}{B}
+  type Creature — Human Mercenary
+  pt 4/2
+  activated {3}, {T}: search Mercenary permanent card with mana value 3 or less to battlefield
+}

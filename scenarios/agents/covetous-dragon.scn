@@ -1,0 +1,12 @@
+scenario "no artifacts: sacrificed" {
+  battlefield A: 5 "Mountain"
+  hand A: "Covetous Dragon"
+  turn 1 A: cast "Covetous Dragon"
+  run_to turn 1 end
+  assert graveyard A contains "Covetous Dragon"
+}
+scenario "with an artifact it stays" {
+  battlefield A: "Covetous Dragon", "Sandals of Abdallah"
+  run_to turn 1 end
+  assert battlefield A contains "Covetous Dragon"
+}

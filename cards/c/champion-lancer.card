@@ -1,0 +1,7 @@
+card "Champion Lancer" {
+  oracle_id 2681bfb5-127b-4046-85ac-72be584999cb
+  cost {4}{W}{W}
+  type Creature — Human Knight
+  pt 3/3
+  replace damage from creature to this: prevent
+}

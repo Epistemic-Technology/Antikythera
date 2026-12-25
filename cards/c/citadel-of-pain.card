@@ -1,0 +1,6 @@
+card "Citadel of Pain" {
+  oracle_id 2233c079-5ca6-4992-8bd2-84dbf9ed53a9
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of each player's end step: this deals count where untapped land they control damage to that player
+}

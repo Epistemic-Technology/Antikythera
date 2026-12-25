@@ -1,0 +1,9 @@
+card "Merchant Ship" {
+  oracle_id 69556f6c-c05b-4902-bac7-012f0ed81b75
+  cost {U}
+  type Creature — Human
+  pt 0/2
+  can't attack unless defending player controls Island
+  triggered whenever this attacks and isn't blocked: you gains 2 life
+  triggered when you control no Island: sacrifice this
+}

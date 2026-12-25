@@ -1,0 +1,9 @@
+card "Spike Rogue" {
+  oracle_id 90ec956f-b6de-4214-9b5a-895280e542c1
+  cost {1}{G}{G}
+  type Creature — Spike
+  pt 0/0
+  enters with 2 +1/+1 counters
+  activated {2}, remove 1 +1/+1 counters from this: put 1 +1/+1 counters on target creature
+  activated {2}, remove 1 +1/+1 counter from creature you control: put 1 +1/+1 counters on this
+}

@@ -1,0 +1,12 @@
+scenario "food on entry and counters on life gain" {
+  battlefield A: 2 "Forest", 2 "Plains", 2 "Plains"
+  hand A: "Treebeard, Gracious Host"
+  turn 1 A: cast "Treebeard, Gracious Host"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Food"
+  turn 1 postcombat_main A: activate "Food"
+  turn 1 postcombat_main A: trigger "Treebeard, Gracious Host" targeting "Treebeard, Gracious Host"
+  run_to turn 1 end
+  assert life A 23
+  assert counters "Treebeard, Gracious Host" +1/+1 3
+}

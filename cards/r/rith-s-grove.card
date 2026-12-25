@@ -1,0 +1,6 @@
+card "Rith's Grove" {
+  oracle_id e13289e5-370b-435b-a38e-cf57c3078cec
+  type Land — Lair
+  triggered whenever this enters: sacrifice this unless you return 1 non-Lair land you control to hand chosen
+  mana {R} or {G} or {W}
+}

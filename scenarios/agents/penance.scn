@@ -1,0 +1,12 @@
+scenario "prevents the next damage of a red source" {
+  start turn 2 B precombat_main
+  battlefield A: "Penance"
+  hand A: "Forest"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: activate "Penance"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 0
+}

@@ -1,0 +1,7 @@
+card "King Suleiman" {
+  oracle_id 97f548b1-6398-4dc7-b5eb-da5a3f24ddb7
+  cost {1}{W}
+  type Creature — Human Noble
+  pt 1/1
+  activated {T}: destroy target Djinn or Efreet
+}

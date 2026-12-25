@@ -1,0 +1,7 @@
+card "Sailmonger" {
+  oracle_id b15af529-a61a-4228-bf2a-7304c9050720
+  cost {3}{U}
+  type Creature — Human Monger
+  pt 3/3
+  activated {2}, any player: target creature gains flying
+}

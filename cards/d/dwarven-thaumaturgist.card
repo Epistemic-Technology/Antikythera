@@ -1,0 +1,7 @@
+card "Dwarven Thaumaturgist" {
+  oracle_id 019d0013-52fd-4261-9cc8-7efcee5a4616
+  cost {2}{R}
+  type Creature — Dwarf Shaman
+  pt 1/2
+  activated {T}: switch pt of target creature
+}

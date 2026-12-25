@@ -1,0 +1,11 @@
+scenario "fetches another copy of the revealed creature" {
+  battlefield A: "Assembly Hall", 4 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Forest", "Grizzly Bears"
+  turn 1 A: activate "Assembly Hall"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A lacks "Grizzly Bears"
+  assert tapped "Assembly Hall"
+}

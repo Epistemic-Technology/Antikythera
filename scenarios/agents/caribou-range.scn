@@ -1,0 +1,11 @@
+scenario "Caribou Range grants token making and sacrifices Caribou tokens for life" {
+  battlefield A: 3 "Plains", "Caribou Range" on "Plains"
+  turn 1 A: activate "Plains" targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Caribou"
+  assert pt "Caribou" 0 1
+  turn 1 postcombat_main A: activate "Caribou Range"
+  run_to turn 1 end
+  assert life A 21
+  assert battlefield A lacks "Caribou"
+}

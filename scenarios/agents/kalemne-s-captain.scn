@@ -1,0 +1,10 @@
+scenario "monstrosity exiles artifacts and enchantments" {
+  battlefield A: "Kalemne's Captain", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains"
+  battlefield B: "Sol Ring", "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kalemne's Captain"
+  run_to turn 1 postcombat_main
+  assert pt "Kalemne's Captain" 8 8
+  assert battlefield B lacks "Sol Ring"
+  assert battlefield B lacks "Glorious Anthem"
+}

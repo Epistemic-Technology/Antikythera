@@ -1,0 +1,6 @@
+card "Squeeze" {
+  oracle_id e18d8326-c3c3-43c2-ac13-6861c0ef3888
+  cost {3}{U}
+  type Enchantment
+  spells sorcery cost {3} more
+}

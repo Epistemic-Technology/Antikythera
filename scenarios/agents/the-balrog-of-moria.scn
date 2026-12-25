@@ -1,0 +1,20 @@
+scenario "The Balrog of Moria's death may exile it to exile an opposing creature" {
+  battlefield A: "The Balrog of Moria", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Murder"
+  turn 1 precombat_main A: cast "Murder" targeting "The Balrog of Moria"
+  turn 1 precombat_main A: accept "The Balrog of Moria"
+  turn 1 precombat_main A: trigger "The Balrog of Moria" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "The Balrog of Moria"
+  assert exile B contains "Grizzly Bears"
+}
+scenario "Cycling The Balrog of Moria creates two Treasures" {
+  battlefield A: 4 "Mountain"
+  hand A: "The Balrog of Moria"
+  turn 1 precombat_main A: activate "The Balrog of Moria"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Balrog of Moria"
+  assert battlefield A contains 2 "Treasure"
+  assert hand A count 1
+}

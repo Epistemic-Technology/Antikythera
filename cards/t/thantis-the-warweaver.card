@@ -1,0 +1,9 @@
+card "Thantis, the Warweaver" {
+  oracle_id be543388-1e4f-412f-8f3b-dd826fd8e03d
+  cost {3}{B}{R}{G}
+  type Legendary Creature — Spider
+  pt 5/5
+  keywords reach, vigilance
+  static all creature: has attacks each combat if able
+  triggered whenever creature attacks you or a planeswalker you control: put 1 +1/+1 counters on this
+}

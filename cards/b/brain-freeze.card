@@ -1,0 +1,7 @@
+card "Brain Freeze" {
+  oracle_id 464c0150-3dbc-403b-9ada-fef25ab1f29d
+  cost {1}{U}
+  type Instant
+  spell: target player mills 3 cards
+  storm
+}

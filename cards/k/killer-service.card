@@ -1,0 +1,7 @@
+card "Killer Service" {
+  oracle_id 0f30f32f-3c4c-4f73-8b2a-82045a40bda9
+  cost {2}{G}
+  type Enchantment
+  triggered when this enters: create count equal opponents you have "Food"
+  triggered at beginning of your end step: you may pay {2} and sacrifice 1 token chosen; if you do, create 1 "4/4 green Rhino Warrior creature"
+}

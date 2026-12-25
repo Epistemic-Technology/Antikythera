@@ -1,0 +1,7 @@
+card "M'Ress, Crew Coordinator" {
+  oracle_id a33f6ec8-5992-43a1-a16c-d8e83c4017fa
+  cost {4}{W}
+  type Legendary Creature — Caitian Officer
+  pt 4/4
+  label "Landfall" triggered whenever land you control enters: create 2 "1/1 red Officer creature"
+}

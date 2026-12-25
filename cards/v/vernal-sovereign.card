@@ -1,0 +1,7 @@
+card "Vernal Sovereign" {
+  oracle_id bf30b8ae-0125-4a00-bae8-ac1aa7703a08
+  cost {4}{G}{W}
+  type Creature — Elemental Elk
+  pt 4/4
+  triggered whenever this enters or attacks: create 1 "green and white Elemental creature with creatures cda"
+}

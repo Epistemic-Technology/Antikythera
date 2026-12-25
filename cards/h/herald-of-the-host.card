@@ -1,0 +1,8 @@
+card "Herald of the Host" {
+  oracle_id 4371d5bc-1760-477b-822e-6d4999fb0a6b
+  cost {3}{W}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flying, vigilance
+  myriad
+}

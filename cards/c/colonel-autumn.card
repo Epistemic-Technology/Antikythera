@@ -1,0 +1,10 @@
+card "Colonel Autumn" {
+  oracle_id 5c6ce876-781b-437d-b20e-db0b6e2769f4
+  cost {1}{W}{B}
+  type Legendary Creature — Human Soldier
+  pt 2/3
+  keywords lifelink
+  keywords exploit
+  static other legendary creature you control: has exploit
+  triggered whenever creature you control exploits a creature: put 1 +1/+1 counter on each creature you control
+}

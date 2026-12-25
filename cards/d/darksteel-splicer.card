@@ -1,0 +1,8 @@
+card "Darksteel Splicer" {
+  oracle_id 63a0f0a2-bafc-4cd0-a4ed-42ce58cd3e9b
+  cost {6}{W}
+  type Creature — Phyrexian Artificer
+  pt 1/1
+  triggered whenever this or nontoken Phyrexian you control enters: create count where opponents you have "3/3 colorless Phyrexian Golem artifact creature"
+  static Golem you control: has indestructible
+}

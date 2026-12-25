@@ -1,0 +1,8 @@
+card "Bog Elemental" {
+  oracle_id 82344b5b-7cd9-460d-9966-f09432ed8e59
+  cost {3}{B}{B}
+  type Creature — Elemental
+  pt 5/4
+  keywords protection from white
+  triggered at beginning of your upkeep step: sacrifice this unless you sacrifice 1 land chosen
+}

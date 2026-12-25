@@ -1,0 +1,8 @@
+card "Covetous Dragon" {
+  oracle_id bf7710cb-70cb-42fb-b840-cc4f385daa7a
+  cost {4}{R}
+  type Creature — Dragon
+  pt 6/5
+  keywords flying
+  triggered when you control no artifact: sacrifice this
+}

@@ -1,0 +1,8 @@
+card "Mind Harness" {
+  oracle_id bba30360-c54a-4906-8b2e-84bb1209c43d
+  cost {U}
+  type Enchantment — Aura
+  enchant red or green creature
+  cumulative upkeep {1}
+  static enchanted: control
+}

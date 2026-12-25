@@ -1,0 +1,7 @@
+card "Horrible Hordes" {
+  oracle_id 79bfef02-3586-424a-aff9-a6ec0d4f1135
+  cost {3}
+  type Artifact Creature — Spirit
+  pt 2/2
+  rampage 1
+}

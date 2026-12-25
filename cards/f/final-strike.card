@@ -1,0 +1,7 @@
+card "Final Strike" {
+  oracle_id 4d98aea2-b4ff-4903-ba28-a53fbfaad6b1
+  cost {2}{B}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: deal count equal power of the sacrificed creature damage to target opponent or planeswalker
+}

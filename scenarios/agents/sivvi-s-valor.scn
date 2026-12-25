@@ -1,0 +1,20 @@
+scenario "Sivvi's Valor moves the creature's damage to its controller" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Sivvi's Valor"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  turn 1 A: cast "Sivvi's Valor" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 17
+}
+scenario "Sivvi's Valor cast by tapping a creature with a Plains" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Plains"
+  hand A: "Sivvi's Valor"
+  turn 1 A: cast "Sivvi's Valor" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sivvi's Valor"
+  assert untapped "Plains"
+}

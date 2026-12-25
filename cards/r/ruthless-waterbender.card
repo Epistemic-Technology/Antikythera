@@ -1,0 +1,7 @@
+card "Ruthless Waterbender" {
+  oracle_id 100771fd-07db-47be-ada3-935dc918fa33
+  cost {1}{B}
+  type Creature — Human Soldier Ally
+  pt 1/3
+  activated waterbend {2}, during your turn: this gets +1/+1
+}

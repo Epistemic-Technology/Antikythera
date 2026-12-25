@@ -1,0 +1,8 @@
+card "Undead Hand Ninja" {
+  oracle_id 3c02d725-a05e-4086-9caa-ddb005d7ae18
+  cost {1}{B}
+  type Creature — Zombie Ninja Villain
+  pt 2/1
+  keywords deathtouch
+  triggered whenever one or more creature cards leave your graveyard: each opponent loses 1 life and you gains 1 life
+}

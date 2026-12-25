@@ -1,0 +1,8 @@
+scenario "Molecule Man lets a drawn nonland card be cast for zero" {
+  battlefield A: "Molecule Man"
+  library A: "Lightning Bolt", "Plains"
+  start turn 3 A
+  target A: player B
+  run_to turn 3 precombat_main
+  assert life B 17
+}

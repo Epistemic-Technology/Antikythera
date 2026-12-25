@@ -1,0 +1,8 @@
+card "Corrupt Official" {
+  oracle_id c152b677-5e75-43da-be1d-876b7b83e2f4
+  cost {4}{B}
+  type Creature — Human Minion
+  pt 3/1
+  activated {2}{B}: regenerate this
+  triggered whenever this becomes blocked: defending player discards 1 card at random
+}

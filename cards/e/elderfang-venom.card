@@ -1,0 +1,7 @@
+card "Elderfang Venom" {
+  oracle_id 4741d842-12e6-4a8c-96b1-9e68c7074874
+  cost {2}{B}{G}
+  type Enchantment
+  static attacking Elf you control: has deathtouch
+  triggered whenever an Elf you control dies: each opponent loses 1 life and you gains 1 life
+}

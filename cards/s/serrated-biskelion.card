@@ -1,0 +1,7 @@
+card "Serrated Biskelion" {
+  oracle_id c8552706-83f2-41d7-8068-75891abb8bde
+  cost {3}
+  type Artifact Creature — Construct
+  pt 2/2
+  activated {T}: put 1 -1/-1 counters on this and put 1 -1/-1 counters on target creature
+}

@@ -1,0 +1,7 @@
+card "Searing Touch" {
+  oracle_id 1cd9a3ba-a115-4e59-983d-605e4435f3a8
+  cost {R}
+  type Instant
+  buyback {4}
+  spell: deal 1 damage to any target
+}

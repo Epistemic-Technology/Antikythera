@@ -1,0 +1,7 @@
+card "Alpha Status" {
+  oracle_id 839fb071-6585-4f3e-a13e-1c14779b401a
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2 count each sharing type with it other creature
+}

@@ -1,0 +1,8 @@
+card "Spitting Hydra" {
+  oracle_id 67a7bfa4-5004-4838-874d-03fa11f051d0
+  cost {3}{R}{R}
+  type Creature — Hydra
+  pt 0/0
+  enters with 4 +1/+1 counters
+  activated {1}{R}, remove 1 +1/+1 counters from this: deal 1 damage to target creature
+}

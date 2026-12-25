@@ -1,0 +1,8 @@
+scenario "benton draws for both" {
+  battlefield A: "Sergeant John Benton"
+  turn 1 A: attack "Sergeant John Benton"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 2
+  assert hand B count 2
+}

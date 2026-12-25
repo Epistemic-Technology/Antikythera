@@ -1,0 +1,8 @@
+scenario "Demonic Lore draws three and drains for cards in hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Demonic Lore"
+  turn 1 A: cast "Demonic Lore"
+  run_to turn 2 untap
+  assert hand A count 3
+  assert life A 14
+}

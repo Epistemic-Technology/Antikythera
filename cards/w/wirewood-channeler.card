@@ -1,0 +1,7 @@
+card "Wirewood Channeler" {
+  oracle_id 8badfd34-9b63-4ada-8012-b8cddaf5b492
+  cost {3}{G}
+  type Creature — Elf Druid
+  pt 2/2
+  activated {T}: add any count where Elf on battlefield
+}

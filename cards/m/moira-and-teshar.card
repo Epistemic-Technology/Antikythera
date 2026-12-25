@@ -1,0 +1,8 @@
+card "Moira and Teshar" {
+  oracle_id 445ad01c-c899-424d-8666-ee7bb2a6e535
+  cost {3}{W}{B}
+  type Legendary Creature — Phyrexian Spirit Bird
+  pt 4/5
+  keywords flying
+  triggered whenever you cast historic spell: return target nonland noninstant nonsorcery permanent card from your graveyard to battlefield; target 1 gains haste indefinitely; delayed target 1: exile it at beginning of the next end step; leaving exiles target 1
+}

@@ -1,0 +1,8 @@
+card "Ivory Guardians" {
+  oracle_id 78171447-1bc8-4588-b427-5b82701324c5
+  cost {4}{W}{W}
+  type Creature — Giant Cleric
+  pt 3/3
+  keywords protection from red
+  static plural creature named this: +1/+1 as long as opponent controls nontoken red permanent
+}

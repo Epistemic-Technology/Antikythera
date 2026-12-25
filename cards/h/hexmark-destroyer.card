@@ -1,0 +1,8 @@
+card "Hexmark Destroyer" {
+  oracle_id b3329240-c812-45ea-a7f8-4d79cd4ed515
+  cost {4}{B}{B}
+  type Artifact Creature — Necron
+  pt 6/6
+  label "Multi-threat Eliminator" can't be blocked except by 6 or more creatures
+  unearth {4}{B}{B}
+}

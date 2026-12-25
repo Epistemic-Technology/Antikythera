@@ -1,0 +1,7 @@
+card "Ambulatory Reactor" {
+  oracle_id fea853c7-7dc8-45c7-829b-d857c65b6ee8
+  cost {3}{U}
+  type Artifact Creature — Borg
+  pt 2/5
+  static Artifact creature you control: has ability { activated {T}: add {C} only to cast artifact spell or activate of artifact }
+}

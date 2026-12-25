@@ -1,0 +1,8 @@
+card "Etherium-Horn Sorcerer" {
+  oracle_id 01afb7a1-6427-4bb6-935a-613e9bda9de3
+  cost {4}{U}{R}
+  type Artifact Creature — Minotaur Wizard Sorcerer
+  pt 3/6
+  activated {1}{U}{R}: return this to hand
+  keyword cascade
+}

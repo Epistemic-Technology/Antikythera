@@ -478,6 +478,16 @@ pub enum Keyword {
     /// battlefield, both having this, neither is put into the graveyard
     /// by the legend rule.
     LegendPair,
+    /// Partner, "partner—[text]" and "partner with [name]" (CR 702.124h-j,
+    /// 702.124n: an effect naming "partner" counts all three). Like the
+    /// next two, it only modifies deck construction in Commander (CR
+    /// 702.124a), which this engine doesn't play: during a game only
+    /// effects that look for the ability read it.
+    Partner,
+    /// "Choose a Background" (CR 702.124k): deck construction only.
+    ChooseBackground,
+    /// "Doctor's companion" (CR 702.124m): deck construction only.
+    DoctorsCompanion,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -848,7 +858,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 92] = [
+    pub const ALL: [Keyword; 95] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -941,6 +951,9 @@ impl Keyword {
         Keyword::ProtectionFromColoredSpells,
         Keyword::ProtectionFromSpellsAndCast,
         Keyword::LegendPair,
+        Keyword::Partner,
+        Keyword::ChooseBackground,
+        Keyword::DoctorsCompanion,
     ];
 
     /// The keyword as Oracle prints it.
@@ -1041,6 +1054,9 @@ impl Keyword {
             Keyword::CantBeAttacked => "can't be attacked",
             Keyword::CantBeBeamedUp => "can't be beamed up",
             Keyword::LegendPair => "legend pair",
+            Keyword::Partner => "partner",
+            Keyword::ChooseBackground => "choose a Background",
+            Keyword::DoctorsCompanion => "doctor's companion",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
@@ -9566,6 +9582,9 @@ pub enum Effect {
     DoublePt {
         to: Recipient,
         toughness: bool,
+        /// "Double the toughness of ..." (Rasaad yn Bashir): +0/+Y.
+        #[serde(default)]
+        toughness_only: bool,
         /// "Triple ..." (CR 701.10): +2X/+0 (+2X/+2Y).
         #[serde(default)]
         triple: bool,

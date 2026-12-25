@@ -1,0 +1,18 @@
+scenario "each player gets a Lightning Rager that can't attack the Rite's controller" {
+  battlefield A: "Rite of the Raging Storm"
+  start turn 2 B untap
+  illegal turn 2 B: attack "Lightning Rager"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Lightning Rager"
+  assert has "Lightning Rager" trample
+  assert has "Lightning Rager" haste
+  run_to turn 3 upkeep
+  assert battlefield B lacks "Lightning Rager"
+}
+scenario "the controller's Rager can attack" {
+  battlefield A: "Rite of the Raging Storm"
+  start turn 3 A untap
+  turn 3 A: attack "Lightning Rager"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}

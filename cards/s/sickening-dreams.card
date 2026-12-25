@@ -1,0 +1,7 @@
+card "Sickening Dreams" {
+  oracle_id 728d2e30-2f36-4054-81db-29b01e376a82
+  cost {1}{B}
+  type Sorcery
+  additional cost discard X cards
+  spell: deal X damage to each creature and each player
+}

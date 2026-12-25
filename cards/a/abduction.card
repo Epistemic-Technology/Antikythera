@@ -1,0 +1,9 @@
+card "Abduction" {
+  oracle_id d0e1904e-1a37-41f6-8582-b9ea794bb886
+  cost {2}{U}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: untap enchanted creature
+  static enchanted: control
+  triggered when enchanted creature dies: return triggering card to battlefield under its owner's control
+}

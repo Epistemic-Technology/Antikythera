@@ -1,0 +1,8 @@
+card "Stamina" {
+  oracle_id b77217b8-22d1-4dec-a5b4-18fccfcb70e9
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has vigilance
+  activated sacrifice this: regenerate enchanted creature
+}

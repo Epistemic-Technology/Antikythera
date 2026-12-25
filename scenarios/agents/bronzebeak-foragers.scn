@@ -1,0 +1,11 @@
+scenario "exiles a nonland permanent; X ability bins it for life" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bronzebeak Foragers"
+  turn 1 A: cast "Bronzebeak Foragers"
+  turn 1 A: trigger "Bronzebeak Foragers" targeting "Grizzly Bears"
+  turn 1 begin_combat A: activate "Bronzebeak Foragers" x 2 targeting "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 22
+}

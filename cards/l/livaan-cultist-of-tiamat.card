@@ -1,0 +1,8 @@
+card "Livaan, Cultist of Tiamat" {
+  oracle_id ee565d5c-7a3a-481c-91aa-b982cf384220
+  cost {2}{R}
+  type Legendary Creature — Dragon Shaman
+  pt 1/3
+  triggered whenever you cast a noncreature spell: target creature gets +1/+0 count where mana value of that spell
+  keywords choose a background
+}

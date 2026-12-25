@@ -1,0 +1,8 @@
+card "Renegade Warlord" {
+  oracle_id ae63849d-7352-4a2b-9d64-f3005146bd22
+  cost {4}{R}
+  type Creature — Human Soldier
+  pt 3/3
+  keywords first strike
+  triggered whenever this attacks: each single other attacking creature gets +1/+0
+}

@@ -1,0 +1,7 @@
+card "Misdirection" {
+  oracle_id c39e5fb0-6de3-4105-ad3c-0ecb8951a1d5
+  cost {3}{U}{U}
+  type Instant
+  alternative cost exile blue card from hand
+  spell: change target of target spell with a single target
+}

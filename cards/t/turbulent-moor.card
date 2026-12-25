@@ -1,0 +1,5 @@
+card "Turbulent Moor" {
+  oracle_id 2eb4da30-2600-4a7f-8e6c-6a090faa9a8d
+  type Land — Plains Swamp
+  enters tapped unless your opponents control 8 land
+}
