@@ -4,5 +4,5 @@ card "Serra Paragon" {
   type Creature — Angel
   pt 3/4
   keywords flying
-  static permanent with mana value 3 or less card in your graveyard: has play once gains ability { triggered when this is put into a graveyard from the battlefield: exile it and you gain 2 life }
+  static noninstant nonsorcery with mana value 3 or less card in your graveyard: has play once gains ability { triggered when this is put into a graveyard from the battlefield: exile it and you gain 2 life }
 }

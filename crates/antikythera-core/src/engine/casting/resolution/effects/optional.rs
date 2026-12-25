@@ -85,6 +85,14 @@ impl GameState {
             ctx.did = false;
             return;
         }
+        // "You may mill three cards" with two in the library (CR 701.17b),
+        // "you may pay {1} and discard a card" without the {1} or with no
+        // card: an option that can't be carried out in full isn't offered
+        // (CR 608.2d, 118.3).
+        if !self.payment_and_mill_possible(ctx, inner) {
+            ctx.did = false;
+            return;
+        }
         // "You may remove a counter from this creature. When you
         // do, ...": with no counter to remove it can't be done
         // (Leatherhead, Swamp Stalker).
@@ -237,6 +245,31 @@ impl GameState {
                 ctx.idle = Idle::No;
             }
         }
+    }
+
+    /// Whether the controller can mill and pay what `inner` asks, and, with
+    /// a payment, do the rest of what it joins ("pay {1} and sacrifice an
+    /// artifact").
+    fn payment_and_mill_possible(&mut self, ctx: &EffectCtx, inner: &[Effect]) -> bool {
+        // A payment alone is one act, which does nothing when it can't be
+        // made (`pay_effect`): it is still asked about.
+        let pays = inner.len() > 1 && inner.iter().any(|e| matches!(e, Effect::Pay { .. }));
+        inner.iter().all(|e| match e {
+            // "pay 2 life and exile it" (Kinzu of the Bleak Coven): it is
+            // still there to exile.
+            Effect::Exile {
+                what: what @ (Recipient::TriggeringObject | Recipient::Source),
+            } if pays => {
+                let there = self.recipients(ctx, *what);
+                there.iter().any(|t| {
+                    matches!(t, Target::Object(id) if self.objects.get(*id).is_some_and(|o| {
+                        matches!(o.zone, Zone::Graveyard | Zone::Battlefield)
+                    }))
+                })
+            }
+            Effect::Mill { .. } => self.can_do(ctx, e),
+            _ => !pays || self.can_do(ctx, e),
+        })
     }
 
     /// `Effect::PlayerMay`.

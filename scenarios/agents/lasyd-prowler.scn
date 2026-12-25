@@ -14,7 +14,7 @@ scenario "Lasyd Prowler mills cards equal to lands you control" {
 scenario "Lasyd Prowler may decline to mill" {
   battlefield A: 5 "Forest"
   hand A: "Lasyd Prowler"
-  library A: "Forest", "Island"
+  library A: "Forest", "Island", 3 "Swamp"
   start turn 1 A precombat_main
   turn 1 A: cast "Lasyd Prowler"
   turn 1 A: decline "Lasyd Prowler"

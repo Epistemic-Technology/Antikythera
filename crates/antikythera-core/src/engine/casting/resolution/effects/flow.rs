@@ -736,7 +736,11 @@ impl GameState {
             matches!(c, crate::card::CountExpr::ThoseStillExiled)
                 || matches!(c, crate::card::CountExpr::Times(_, inner)
                     if matches!(**inner, crate::card::CountExpr::ThoseStillExiled))
-        }) {
+        }) || matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
+        if t.effects.iter().any(|e| matches!(e, Effect::Procedure {
+            what: crate::card::Procedure::JarReturn,
+            ..
+        }))) {
             let group: SmallVec<[ObjId; 4]> =
                 self.this_way.as_ref().map_or_else(SmallVec::new, |log| {
                     log.moved

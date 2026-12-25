@@ -1,0 +1,156 @@
+# Single cards whose steps differed from their rulings (audits E04, E07, E09).
+
+scenario "Invasion of Alara: neither cast, one to hand and the other stays exiled" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Forest", "Hill Giant", "Shivan Dragon", "Grizzly Bears", "Swamp"
+  hand A: "Invasion of Alara // Awaken the Maelstrom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Alara"
+  turn 1 A: choose "decline"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert exile A count 1
+  assert library A count 3
+}
+
+scenario "Doomsday: five cards or fewer are still put in any order" {
+  battlefield A: 3 "Swamp"
+  hand A: "Doomsday"
+  graveyard A: "Shock"
+  library A: "Forest", "Opt", "Hill Giant"
+  turn 1 A: cast "Doomsday"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Dream Cache: with exactly two cards in hand the order is still asked" {
+  # Spirit of the Labyrinth lets one card be drawn, for a hand of two.
+  battlefield A: 3 "Island", "Spirit of the Labyrinth"
+  hand A: "Dream Cache", "Shock"
+  library A: "Forest", "Opt", "Swamp"
+  turn 1 A: cast "Dream Cache"
+  turn 1 A: choose "Forest"
+  turn 1 A: accept "Dream Cache"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "Kaito: The Chain Veil's activation is on top of the two" {
+  # Kaito's effect allows two activations in place of one; the Veil's "you may
+  # activate one of its loyalty abilities once this turn as though none of its
+  # loyalty abilities have been activated this turn" is another, whichever
+  # effect came first.
+  battlefield A: "Kaito, Dancing Shadow", "Hill Giant", "The Chain Veil", 4 "Forest"
+  library A: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: attack "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+scenario "Feather: flashback's replacement may be chosen instead" {
+  # CR 616.1 and the ruling "you may choose to apply Feather's replacement effect first": the choice is the player's; the engine never asks and always applies Feather's.
+  battlefield A: "Feather, the Redeemed", "Serra Angel", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting "Serra Angel"
+  turn 1 A: apply "Firebolt"
+  run_to turn 2 upkeep
+  assert exile A contains "Firebolt"
+}
+
+scenario "Feather: chosen over flashback, the card comes back" {
+  battlefield A: "Feather, the Redeemed", "Serra Angel", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting "Serra Angel"
+  turn 1 A: apply "Feather, the Redeemed"
+  run_to turn 2 upkeep
+  assert hand A contains "Firebolt"
+}
+
+scenario "Magus of the Jar: two resolutions each return only their own cards" {
+  # CR 607.2a, 603.7: Rings of Brighthearth copies the ability. The copy exiles
+  # the first hand and draws seven; the original exiles those seven. "Each card
+  # they exiled this way" is the cards that resolution exiled, so whichever
+  # delayed trigger resolves last leaves seven Forests in hand.
+  battlefield A: "Magus of the Jar", "Rings of Brighthearth", 2 "Island"
+  hand A: 7 "Forest"
+  library A: 7 "Forest", 20 "Swamp"
+  library B: 40 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Jar"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 cleanup
+  assert exile A count 0
+  assert hand A count 7
+  assert hand A contains 7 "Forest"
+}
+
+scenario "Grenzo: a card exiled instead by Leyline of the Void still enters" {
+  # Ruling: "If a replacement effect (such as that of Leyline of the Void)
+  # causes the card to be put from your library directly into exile, you'll put
+  # it onto the battlefield from exile if it's a creature card with appropriate
+  # power."
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Mountain"
+  battlefield B: "Leyline of the Void"
+  library A: "Shock", "Opt", "Grizzly Bears"
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Interdict: a card's cycling ability isn't from a creature" {
+  # CR 109.2: "a creature" without "card" means a permanent on the battlefield;
+  # cycling is activated from the hand.
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Interdict"
+  hand B: "Disciple of Grace"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Disciple of Grace"
+  illegal turn 2 A: cast "Interdict" targeting "Disciple of Grace"
+  run_to turn 2 postcombat_main
+  assert hand B count 1
+}
+
+scenario "Interdict: an ability of a creature on the battlefield is a legal target" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Interdict"
+  library A: 3 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Interdict" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Serra Paragon: no instant" {
+  battlefield A: "Serra Paragon", 4 "Mountain"
+  graveyard A: "Shock"
+  illegal turn 1 A: cast "Shock" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+}
+
+scenario "Hatchery Spider: a green instant isn't a permanent card" {
+  battlefield A: 7 "Forest"
+  hand A: "Hatchery Spider"
+  graveyard A: 3 "Grizzly Bears"
+  library A: "Giant Growth", "Llanowar Elves", 6 "Forest"
+  illegal turn 1 A: choose "Giant Growth"
+  turn 1 A: cast "Hatchery Spider"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}

@@ -1,0 +1,35 @@
+# CR 701.17b: a player can't choose to mill more cards than their library has.
+
+scenario "Druidic Ritual: two cards in the library, none milled" {
+  battlefield A: 3 "Forest"
+  hand A: "Druidic Ritual"
+  library A: "Hill Giant", "Island"
+  graveyard A: "Grizzly Bears", "Swamp"
+  turn 1 A: cast "Druidic Ritual"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Swamp"
+  assert graveyard A count 1
+}
+
+scenario "Druidic Ritual: three cards in the library are enough" {
+  battlefield A: 3 "Forest"
+  hand A: "Druidic Ritual"
+  library A: "Hill Giant", "Island", "Shock"
+  turn 1 A: cast "Druidic Ritual"
+  turn 1 A: accept "Druidic Ritual"
+  run_to turn 1 postcombat_main
+  assert library A count 0
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Island"
+}
+
+scenario "Ashcoat: three cards in the library, none milled and no Rat returned" {
+  battlefield A: "Ashcoat of the Shadow Swarm"
+  library A: 3 "Forest"
+  graveyard A: "Typhoid Rats"
+  run_to turn 2 upkeep
+  assert library A count 3
+  assert graveyard A contains "Typhoid Rats"
+}
