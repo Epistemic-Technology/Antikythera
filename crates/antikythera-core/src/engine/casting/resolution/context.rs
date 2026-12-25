@@ -75,6 +75,21 @@ pub(in crate::engine) struct EffectCtx {
     /// trigger resolves for a controller with such a permanent, and the
     /// echo cost is then paid with nothing.
     pub echo_free: bool,
+    /// Why `did` is false, for an "Otherwise" after a conditional.
+    pub idle: Idle,
+}
+
+/// Whether an instruction that could do nothing (a counter for a permanent
+/// that has left) is what made `EffectCtx::did` false.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::engine) enum Idle {
+    /// None did.
+    No,
+    /// One did.
+    Action,
+    /// One did inside the conditional just before, which held: "if you do"
+    /// after it doesn't follow, and neither does "otherwise" (CR 608.2c).
+    Branch,
 }
 
 impl EffectCtx {
@@ -103,6 +118,16 @@ impl EffectCtx {
             counts: None,
             source_left: false,
             echo_free: false,
+            idle: Idle::No,
+        }
+    }
+
+    /// The instruction did nothing, so "if you do" doesn't follow (CR
+    /// 608.2c).
+    pub fn nothing_done(&mut self) {
+        if self.did {
+            self.did = false;
+            self.idle = Idle::Action;
         }
     }
 }

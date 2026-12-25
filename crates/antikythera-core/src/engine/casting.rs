@@ -15,7 +15,7 @@ use costs::adjust_generic;
 use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
 pub(super) use payment::{Sources, pool_unit_index};
 pub(super) use permissions::FreeUse;
-pub(super) use resolution::EffectCtx;
+pub(super) use resolution::{EffectCtx, Idle};
 pub(super) use targets::all_illegal;
 use ways::CostBasis;
 
@@ -14007,6 +14007,10 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one arm per effect kind
     pub(super) fn apply_effect(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
+        // An "Otherwise" is about the conditional right before it.
+        if ctx.idle == Idle::Branch && !matches!(effect, Effect::Otherwise(_)) {
+            ctx.idle = Idle::Action;
+        }
         // CR 603.2c: each instruction is its own event for "one or more"
         // triggers ("discard a card, then ... discards a card": two).
         // What a card joins with "and" is one event, kept as several
@@ -15991,6 +15995,7 @@ impl GameState {
                         revealed: std::mem::take(&mut ctx.revealed),
                         x: ctx.x,
                         did: ctx.did,
+                        idle: ctx.idle,
                         chosen: ctx.chosen,
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
@@ -16002,6 +16007,7 @@ impl GameState {
                     ctx.created_tokens = second.created_tokens;
                     ctx.revealed = second.revealed;
                     ctx.did = second.did;
+                    ctx.idle = second.idle;
                     ctx.chosen = second.chosen;
                     // "Pay any amount of life, then look at that many
                     // cards" in an entwined Plunge into Darkness: the

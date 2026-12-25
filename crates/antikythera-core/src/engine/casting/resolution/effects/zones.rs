@@ -21,6 +21,7 @@ impl GameState {
         what: Recipient,
     ) {
         if what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+            ctx.nothing_done();
             return;
         }
         let ts = self.recipients(ctx, what);
@@ -87,6 +88,7 @@ impl GameState {
                 let o = &self.objects[id];
                 if o.zone == Zone::Stack && o.cast.copy() {
                     self.remove_from_game(id);
+                    returned += 1;
                     continue;
                 }
                 let to =
@@ -101,6 +103,11 @@ impl GameState {
             }
         }
         self.end_together(together);
+        // "You may return this to its owner's hand. If you do, ..." with
+        // it already gone (CR 608.2c).
+        if returned == 0 {
+            ctx.nothing_done();
+        }
         // "Return all cards exiled with Asmodeus to their owner's
         // hand and you lose that much life.": outside a triggered
         // ability, "that much" is the number returned.
@@ -733,11 +740,7 @@ impl GameState {
             return;
         }
         let ts = self.recipients(ctx, what);
-        // "Exile up to one target ... If you do, ..." (Thief of
-        // Existence) with no target chosen: nothing was exiled.
-        if ts.is_empty() && matches!(what, Recipient::Target(_) | Recipient::Targets(..)) {
-            ctx.did = false;
-        }
+        let mut any = false;
         let together = self.begin_together(ts.len());
         for t in ts {
             // A permanent, or a card in a graveyard ("exile target
@@ -781,14 +784,23 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
                 continue;
             }
             if let Some(id) = id {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
+                any = true;
             }
         }
         self.end_together(together);
+        // "You may exile it. If you do, ..." (Arena Rector) with the card
+        // gone from the graveyard, or "exile up to one target ... If you
+        // do, ..." (Thief of Existence) with no target: nothing was exiled
+        // (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
+        }
     }
 
     /// `Effect::ExileUntilHost`.
@@ -901,6 +913,7 @@ impl GameState {
             && (self.source_left_graveyard(ctx)
                 || (ctx.source_left && self.source_left_with_trigger(ctx)))
         {
+            ctx.nothing_done();
             return;
         }
         // CR 303.4f: "attached to that creature": the host must
@@ -966,6 +979,7 @@ impl GameState {
         // permanents they became are the group (CR 400.7).
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
+        let mut any = false;
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1095,9 +1109,15 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
+            any = true;
             if group {
                 entered.push(new);
             }
+        }
+        // "You may return target Equipment card ... to the battlefield. If
+        // you do, ...": nothing was returned (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
         if group && let Some(log) = self.this_way.as_mut() {
             log.group = entered;
