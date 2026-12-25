@@ -6326,8 +6326,10 @@ pub enum Trigger {
         whose: Who,
         from: antikythera_core::card::SpellFrom,
         or_cast: bool,
-        /// `whenever you play a card`: the older wording of "play a land
-        /// or cast a spell" (Null Profusion; `or_cast` set, wording only).
+        /// `whenever you play a card` (Null Profusion), `... from exile`
+        /// (Prosper, Tome-Bound); `or_cast` set. "Play a land or cast a
+        /// spell", but not a copy of a card, which is no card (its
+        /// ruling).
         play_card: bool,
     },
     /// `whenever you play Island` (Jokulmorder), `whenever an opponent

@@ -226,11 +226,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "Enchanted artifact's activated abilities cost {2} less",
     ),
     (
-        "Prosper, Tome-Bound",
-        "Pact Boon — Whenever you play a land from exile or cast a spell from exile,",
-        "Pact Boon — Whenever you play a card from exile,",
-    ),
-    (
         "Psychic Allergy",
         "nontoken permanents they control of the chosen color.",
         "nontoken permanents of the chosen color they control.",

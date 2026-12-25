@@ -38289,9 +38289,15 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         // "Whenever you play a card" (Null Profusion): a land played or a
         // spell cast (CR 305.1, 601.2).
         if self.eat_words(&["you", "play", "a", "card"]) {
+            // "Whenever you play a card from exile" (Prosper, Tome-Bound).
+            let from = if self.eat_words(&["from", "exile"]) {
+                antikythera_core::card::SpellFrom::Exile
+            } else {
+                antikythera_core::card::SpellFrom::Anywhere
+            };
             return Ok(Trigger::PlaysLand {
                 whose: Who::You,
-                from: antikythera_core::card::SpellFrom::Anywhere,
+                from,
                 or_cast: true,
                 play_card: true,
             });

@@ -12926,7 +12926,7 @@ impl Compiler<'_> {
                 whose,
                 from,
                 or_cast,
-                ..
+                play_card,
             } => {
                 let land = TriggerSpec::PlaysLand {
                     whose: *whose,
@@ -12937,7 +12937,13 @@ impl Compiler<'_> {
                         land,
                         TriggerSpec::CastsFiltered {
                             whose: *whose,
-                            filter: ObjFilter::default(),
+                            filter: ObjFilter {
+                                status: antikythera_core::card::StatusQuals {
+                                    token: play_card.then_some(false),
+                                    ..Default::default()
+                                },
+                                ..ObjFilter::default()
+                            },
                             from: *from,
                         },
                     )))

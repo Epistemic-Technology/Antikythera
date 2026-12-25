@@ -8596,7 +8596,11 @@ impl GameState {
         if q.counter.is_some_and(|c| !o.counters_match(c)) {
             return false;
         }
-        q.token.is_none_or(|t| (o.kind == ObjKind::Token) == t)
+        // A copy of a card or spell on the stack is no card (CR 707.10,
+        // 707.12), as a token isn't.
+        q.token.is_none_or(|t| {
+            (o.kind == ObjKind::Token || (o.zone == Zone::Stack && o.cast.copy())) == t
+        })
     }
 
     /// Whether the spell `obj` targets what `t` asks for, judged by

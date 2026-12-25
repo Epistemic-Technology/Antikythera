@@ -35182,6 +35182,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => crate::format::searches_words(*whose).to_string(),
         Trigger::PlaysLand {
+            play_card: true,
+            from: antikythera_core::card::SpellFrom::Exile,
+            ..
+        } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
         Trigger::PlaysLand {
