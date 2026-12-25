@@ -330,7 +330,7 @@ impl GameState {
             }
         }
         if self.mana_trigger_sources > 0 {
-            self.boosted_taps(p, exclude, &mut out);
+            self.boosted_taps(p, barred, &mut out);
         }
         out
     }
@@ -396,14 +396,18 @@ impl GameState {
     /// mana. Tapping it as a plain source adds the extra mana too, after
     /// the plan (`tap_for_plan`).
     #[cold]
-    fn boosted_taps(&self, p: PlayerId, exclude: Option<ObjId>, out: &mut Vec<AbilityMana>) {
+    fn boosted_taps(&self, p: PlayerId, barred: Barred<'_>, out: &mut Vec<AbilityMana>) {
         let sources = self.mana_sources(p);
         let mut seen: SmallVec<[ObjId; 8]> = SmallVec::new();
         for (id, _) in &sources {
-            if Some(*id) == exclude || seen.contains(id) || self.sacrifices_for_mana(*id) {
+            if Some(*id) == barred.source || seen.contains(id) {
                 continue;
             }
             seen.push(*id);
+            let sac = self.sacrifices_for_mana(*id);
+            if sac && barred.leaving.contains(id) {
+                continue;
+            }
             let own = sources
                 .iter()
                 .filter(|(s, _)| s == id)
@@ -419,7 +423,8 @@ impl GameState {
                 cost: ManaRequirement::default(),
                 life: 0,
                 tap: true,
-                sac: false,
+                // A Treasure's "{T}, Sacrifice this".
+                sac,
                 per_turn: false,
                 once_ever: false,
                 remove: None,

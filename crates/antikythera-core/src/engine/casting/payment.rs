@@ -4251,6 +4251,11 @@ impl GameState {
         if self.restricted_mana_sources > 0 {
             self.note_uncounterable(plan);
         }
+        // The triggered mana abilities below see the permanents that
+        // sacrifice themselves for the mana (Kinnan with a Treasure; CR
+        // 605.1b, 605.4a): given up once those have resolved.
+        let late = self.mana_trigger_sources > 0;
+        let mut given_up: SmallVec<[ObjId; 2]> = SmallVec::new();
         // What convoke and improvise tap: sources that don't make that mana
         // by an ability (CR 702.51a, 702.126a).
         let makes = self.helped.is_some().then(|| self.mana_sources(p));
@@ -4302,7 +4307,11 @@ impl GameState {
                 {
                     s.treasure = s.treasure.saturating_add(1);
                 }
-                self.sacrifice(id);
+                if late {
+                    given_up.push(id);
+                } else {
+                    self.sacrifice(id);
+                }
             }
         }
         for id in boosted {
@@ -4318,6 +4327,9 @@ impl GameState {
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
+        }
+        for id in given_up {
+            self.sacrifice(id);
         }
     }
 
@@ -4672,6 +4684,13 @@ impl GameState {
                 self.activated_ever.push((act.id, act.ability));
             }
             if act.sac {
+                if act.boosted
+                    && self.spending.is_some()
+                    && self.is_treasure(act.id)
+                    && let Some(s) = &mut self.spending
+                {
+                    s.treasure = s.treasure.saturating_add(1);
+                }
                 self.sacrifice(act.id);
             }
         }
