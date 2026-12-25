@@ -5799,6 +5799,44 @@ impl Compiler<'_> {
     }
 
     /// `s` ("another target creature") as other than an earlier target
+    /// `s` ("another target creature card from your graveyard") as other
+    /// than the triggering object's card rather than the source; any other
+    /// spec as it is.
+    fn other_than_dead(&mut self, s: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::{Relation, Same, SameOf, SameWhat};
+        match s {
+            TargetSpec::GraveyardCard {
+                filter,
+                who,
+                graveyards,
+            } if self.pool.filter(filter).relation == Relation::Other
+                && self.pool.filter(filter).same.is_none() =>
+            {
+                let mut f = self.pool.filter(filter).clone();
+                f.relation = Relation::Any;
+                f.same = Some(Same {
+                    of: SameOf::Triggering,
+                    what: SameWhat::NotIt,
+                });
+                TargetSpec::GraveyardCard {
+                    filter: self.pool.intern_filter(f),
+                    who,
+                    graveyards,
+                }
+            }
+            TargetSpec::UpTo(_) => {
+                let base = self.pool.base_spec(s);
+                let other = self.other_than_dead(base);
+                if other == base {
+                    s
+                } else {
+                    self.pool.intern_up_to(other)
+                }
+            }
+            _ => s,
+        }
+    }
+
     /// rather than the source; any other spec as it is.
     fn other_than_first(&mut self, s: TargetSpec) -> TargetSpec {
         use antikythera_core::card::{ObjFilter, Relation};
@@ -8003,12 +8041,14 @@ impl Compiler<'_> {
                 new_targets,
                 except,
                 ..
+                gains,
             } => out.push(CoreEffect::CopySpells {
                 what: r(*what),
                 times: *times,
                 new_targets: *new_targets,
                 except: *except,
             }),
+                gains: *gains,
             Effect::BecomeCopy {
                 of,
                 except,
@@ -8041,14 +8081,12 @@ impl Compiler<'_> {
                     until: *until,
                 });
             }
-                gains,
             Effect::Counter { to, dest } => out.push(CoreEffect::Counter {
                 to: r(*to),
                 dest: *dest,
             }),
             Effect::ChangeTarget { what } => out.push(CoreEffect::ChangeTarget { what: r(*what) }),
             Effect::TypeChange {
-                gains: *gains,
                 to,
                 add,
                 types,
@@ -12823,6 +12861,9 @@ impl Compiler<'_> {
                 TriggerSpec::CreaturesDealCombatDamage(self.filter(f))
             }
             Trigger::NoncombatDamageEqualToughness => TriggerSpec::NoncombatDamageEqualToughness,
+            Trigger::OpponentDealtCombatDamageBy(f) => {
+                TriggerSpec::OpponentDealtCombatDamageBy(self.filter(f))
+            }
             Trigger::SingleTargetSpellDamage => TriggerSpec::SingleTargetSpellDamage,
             Trigger::OpponentsCreaturesExcessNoncombat => {
                 TriggerSpec::OpponentsCreaturesExcessNoncombat
@@ -12861,9 +12902,6 @@ impl Compiler<'_> {
                 min,
                 another,
             } => TriggerSpec::AttacksWithOthers {
-            Trigger::OpponentDealtCombatDamageBy(f) => {
-                TriggerSpec::OpponentDealtCombatDamageBy(self.filter(f))
-            }
                 filter: self.filter(filter),
                 min: *min,
                 another: *another,
@@ -14344,7 +14382,18 @@ impl Compiler<'_> {
                     }
                 },
                 targets: {
-                    let ts = self.targets(targets, effects);
+                    let mut ts = self.targets(targets, effects);
+                    // "Whenever a creature you control dies, return another
+                    // target creature card from your graveyard": other than
+                    // the creature that died, not than the source.
+                    if matches!(
+                        self.trigger(trigger),
+                        TriggerSpec::Dies(antikythera_core::card::TriggerObj::Filter(_))
+                    ) {
+                        for t in &mut ts {
+                            *t = self.other_than_dead(*t);
+                        }
+                    }
                     let enters_this = |t: &Trigger| matches!(t, Trigger::Enters(TriggerObj::This));
                     self.tmap.they_target = !ts.is_empty()
                         && (enters_this(trigger)

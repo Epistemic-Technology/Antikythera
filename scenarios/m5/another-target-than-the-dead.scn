@@ -1,0 +1,37 @@
+# "Whenever a creature you control ... dies, ... another target permanent card":
+# other than the creature that died.
+scenario "Puca's Covenant can't return the dead creature itself" {
+  battlefield A: "Puca's Covenant", "Grizzly Bears" with 2 +1/+1, 2 "Mountain"
+  graveyard A: "Goblin Piker"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 1 A: trigger "Puca's Covenant" targeting "Grizzly Bears"
+  turn 1 A: trigger "Puca's Covenant" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert hand A contains "Goblin Piker"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# "another" is other than that creature, not than the enchantment.
+scenario "Puca's Covenant can return itself, dead with the creature" {
+  battlefield A: "Puca's Covenant", "Grizzly Bears" with 3 +1/+1, 4 "Mountain", 2 "Plains"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  turn 1 A: trigger "Puca's Covenant" targeting "Puca's Covenant"
+  run_to turn 1 begin_combat
+  assert hand A contains "Puca's Covenant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Illicit Masquerade can't return the dead creature itself" {
+  battlefield A: "Illicit Masquerade", "Grizzly Bears" with 1 impostor, 1 "Mountain"
+  graveyard A: "Goblin Piker"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  illegal turn 1 A: trigger "Illicit Masquerade" targeting "Grizzly Bears"
+  turn 1 A: trigger "Illicit Masquerade" targeting "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Piker"
+  assert exile A contains "Grizzly Bears"
+}
