@@ -1501,6 +1501,7 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
         });
+        let some_left = !top.is_empty();
         if !(*rest_graveyard || *rest_hand || *rest_exile || *random) {
             // "Put the rest on the bottom of your library in any order."
             self.put_on_bottom_in_order(p, std::mem::take(&mut top));
@@ -1515,6 +1516,11 @@ impl GameState {
             } else {
                 self.move_object(id, Zone::Library, false);
             }
+        }
+        // Which one stayed on top, only `p` knows where the others went
+        // unseen (`scry_order_top`).
+        if *back_on_top && some_left && !shown && !*rest_graveyard && !*rest_exile {
+            self.known_only_to(p, &taken);
         }
         // "put up to two of them back on top of your library in any
         // order" (Rowan's Grim Search): once the rest have gone,
@@ -1537,8 +1543,12 @@ impl GameState {
                 order.extend(left);
                 let lib = &mut self.player_mut(p).library;
                 let len = lib.len();
-                for (i, id) in order.into_iter().enumerate() {
-                    lib[len - 1 - i] = id;
+                for (i, id) in order.iter().enumerate() {
+                    lib[len - 1 - i] = *id;
+                }
+                // Only `p` knows the order (`scry_order_top`).
+                for id in order {
+                    self.objects[id].revealed &= 1 << p.index().min(7);
                 }
             }
         }
@@ -2683,10 +2693,15 @@ impl GameState {
         }
     }
 
-    /// Put `cards` on the bottom of `p`'s library "in any order": `p`
-    /// picks each next card to go under the ones before (not asked among
-    /// cards that are alike).
-    fn put_on_bottom_in_order(&mut self, p: PlayerId, mut cards: Vec<ObjId>) {
+    /// `cards` in the order `p` puts them on the bottom of a library "in any
+    /// order", each going under the ones before (not asked among cards that
+    /// are alike).
+    pub(in crate::engine::casting) fn order_for_bottom(
+        &mut self,
+        p: PlayerId,
+        mut cards: Vec<ObjId>,
+    ) -> Vec<ObjId> {
+        let mut order = Vec::with_capacity(cards.len());
         while !cards.is_empty() {
             let k = if self.interchangeable(&cards) {
                 0
@@ -2697,7 +2712,19 @@ impl GameState {
                     .collect();
                 self.choose_mid(p, DecisionKind::ChooseCard, options)
             };
-            let id = cards.remove(k.min(cards.len() - 1));
+            order.push(cards.remove(k.min(cards.len() - 1)));
+        }
+        order
+    }
+
+    /// Put `cards` on the bottom of `p`'s library "in any order"
+    /// (`order_for_bottom`).
+    pub(in crate::engine::casting) fn put_on_bottom_in_order(
+        &mut self,
+        p: PlayerId,
+        cards: Vec<ObjId>,
+    ) {
+        for id in self.order_for_bottom(p, cards) {
             let new = self.move_object(id, Zone::Library, false);
             // The player who ordered them knows them there.
             if let Some(o) = self.objects.get_mut(new)

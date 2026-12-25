@@ -181,6 +181,10 @@ pub(super) struct AbilityMana {
     life: u32,
     tap: bool,
     sac: bool,
+    /// It sacrifices its source without tapping it, and tapping that source
+    /// as a plain one doesn't sacrifice it: payment may do both ("{T}: Add
+    /// {G}." and "Sacrifice this artifact: Add {G}.", Horn of Ramos).
+    after_tap: bool,
     /// Recorded for "activate only once each turn" and friends.
     per_turn: bool,
     once_ever: bool,
@@ -425,6 +429,7 @@ impl GameState {
                 tap: true,
                 // A Treasure's "{T}, Sacrifice this".
                 sac,
+                after_tap: false,
                 per_turn: false,
                 once_ever: false,
                 remove: None,
@@ -1440,6 +1445,7 @@ impl GameState {
             life: cost.life,
             tap: cost.tap,
             sac,
+            after_tap: sac && !cost.tap && !self.sacrifices_for_mana(id),
             per_turn: ab.per_turn > 0 || ab.counted || once,
             once_ever: ab.once_ever,
             remove: cost.remove_counters,
@@ -1921,7 +1927,8 @@ fn plan_with_abilities(
 
 /// The activations a combination of counts (one for each of `kinds`)
 /// makes, each on an object; `None` if one would be tapped or sacrificed
-/// twice.
+/// twice. Those that sacrifice their source come last, so that it can be
+/// tapped for mana first.
 fn acts_of<'a>(combo: &[u8], kinds: &[Kind<'a>]) -> Option<SmallVec<[&'a AbilityMana; 4]>> {
     let mut acts: SmallVec<[&AbilityMana; 4]> = SmallVec::new();
     for (n, k) in combo.iter().zip(kinds) {
@@ -1937,15 +1944,30 @@ fn acts_of<'a>(combo: &[u8], kinds: &[Kind<'a>]) -> Option<SmallVec<[&'a Ability
             }
         }
     }
-    let twice = acts
-        .iter()
-        .any(|a| (a.tap || a.sac) && acts.iter().filter(|b| b.id == a.id).count() > 1);
-    (!twice).then_some(acts)
+    // One permanent may be tapped by one ability and then sacrificed by
+    // another (CR 605.3a), if the first does no more than add its mana.
+    let tap_then_sac = |a: &AbilityMana, b: &AbilityMana| {
+        a.tap && !a.sac && !a.rest && a.remove.is_none() && a.put.is_none() && b.sac && !b.tap
+    };
+    let clash = acts.iter().enumerate().any(|(i, a)| {
+        acts[i + 1..].iter().any(|b| {
+            a.id == b.id
+                && (a.tap || a.sac || b.tap || b.sac)
+                && !tap_then_sac(a, b)
+                && !tap_then_sac(b, a)
+        })
+    });
+    if clash {
+        return None;
+    }
+    acts.sort_by_key(|a| a.sac);
+    Some(acts)
 }
 
 /// The orders worth trying for activations that may pay for later ones:
 /// those of the same ability (next to each other in `acts`) keep theirs.
-/// Every order of up to three abilities, else as given and reversed.
+/// Every order of up to three abilities, else as given and reversed, but
+/// for those that would sacrifice a permanent before tapping it.
 fn orders<'a>(acts: &[&'a AbilityMana]) -> SmallVec<[SmallVec<[&'a AbilityMana; 4]>; 6]> {
     let groups: SmallVec<[&[&AbilityMana]; 4]> = acts
         .chunk_by(|a, b| a.ability == b.ability && a.out == b.out)
@@ -1962,10 +1984,13 @@ fn orders<'a>(acts: &[&'a AbilityMana]) -> SmallVec<[SmallVec<[&'a AbilityMana; 
             &[2, 1, 0],
         ],
         _ => {
-            return SmallVec::from_iter([
+            return [
                 acts.iter().copied().collect(),
                 acts.iter().rev().copied().collect(),
-            ]);
+            ]
+            .into_iter()
+            .filter(sacrificed_last)
+            .collect();
         }
     };
     perms
@@ -1975,7 +2000,15 @@ fn orders<'a>(acts: &[&'a AbilityMana]) -> SmallVec<[SmallVec<[&'a AbilityMana; 
                 .flat_map(|g| groups[*g].iter().copied())
                 .collect()
         })
+        .filter(sacrificed_last)
         .collect()
+}
+
+/// No activation follows one that sacrificed its source.
+fn sacrificed_last(acts: &SmallVec<[&AbilityMana; 4]>) -> bool {
+    acts.iter()
+        .enumerate()
+        .all(|(i, a)| !a.sac || acts[i + 1..].iter().all(|b| b.id != a.id))
 }
 
 /// Try the choices of color for the activations that tie their mana
@@ -2088,9 +2121,15 @@ fn matching(
     outs: &[&[Kinds]],
     feed: bool,
 ) -> Option<AbilityPlan> {
+    // The plain sources the activations use up, and those they sacrifice
+    // only after they were tapped for mana (CR 605.3a), which can't be
+    // tapped for convoke or the like later (CR 601.2h).
     let mut consumed: SmallVec<[ObjId; 4]> = SmallVec::new();
+    let mut mana_only: SmallVec<[ObjId; 4]> = SmallVec::new();
     for a in acts {
-        if a.tap || a.sac {
+        if a.after_tap {
+            mana_only.push(a.id);
+        } else if a.tap || a.sac {
             consumed.push(a.id);
         }
     }
@@ -2128,7 +2167,11 @@ fn matching(
             continue;
         }
         units.push(Unit {
-            kinds: u.kinds,
+            kinds: if mana_only.contains(&u.id) {
+                u.cost_kinds
+            } else {
+                u.kinds
+            },
             cost_kinds: u.cost_kinds,
             from: From::Plain(i),
         });

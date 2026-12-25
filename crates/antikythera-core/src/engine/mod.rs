@@ -1946,13 +1946,21 @@ impl GameState {
                         }
                         // CR 702.188a: the tapped creature web-slinging
                         // returns.
-                        if sacrifice.is_none()
-                            && self.objects[spell].alt == crate::state::AltCast::WebSlinging
-                        {
+                        if sacrifice.is_none() && self.cast_web_slinging(spell) {
                             let mana = self.cast_requirements(spell, None).total() > 0;
+                            // Those a granted cost can take beside the
+                            // spell's own additional cost.
+                            let spare = (self.objects[spell].alt == crate::state::AltCast::Granted)
+                                .then(|| self.granted_alt_rest(spell))
+                                .flatten()
+                                .map(|g| {
+                                    let own = self.additional_of(spell);
+                                    self.picks_beside(caster, &g, own, spell)
+                                });
                             let options: Vec<Choice> = self
                                 .web_slinging_returns(caster, mana)
                                 .into_iter()
+                                .filter(|c| spare.as_ref().is_none_or(|s| s.contains(c)))
                                 .map(Choice::Sacrifice)
                                 .collect();
                             if !options.is_empty() {
@@ -2976,7 +2984,6 @@ impl GameState {
                         // requirements any restriction-abiding one can. None
                         // is required that has a cost to pay, though one that
                         // obeys as many may be chosen.
-                        sets.retain(|s| !self.blocks_alone_illegally(s));
                         let best = sets
                             .iter()
                             .filter(|s| self.block_tax(s) == 0)
