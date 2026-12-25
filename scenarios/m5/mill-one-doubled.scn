@@ -1,0 +1,33 @@
+# "Mill a card. You may play that card this turn.": with an opponent's Bruvac two
+# are milled, and either may be played (the cards' rulings).
+
+scenario "Tablet of Discovery with Bruvac: either milled card may be played" {
+  # Ruling: "you may play any of the milled cards that turn".
+  battlefield A: 5 "Mountain"
+  battlefield B: "Bruvac the Grandiloquent"
+  hand A: "Tablet of Discovery"
+  library A: "Lightning Bolt", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tablet of Discovery"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Ark of Hunger: an opponent's Bruvac, both milled cards may be played" {
+  battlefield A: "Ark of Hunger", "Mountain"
+  battlefield B: "Bruvac the Grandiloquent"
+  library A: "Lightning Bolt", "Forest", "Island", "Island"
+  turn 1 A: activate "Ark of Hunger"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert life B 15
+  assert life A 22
+}

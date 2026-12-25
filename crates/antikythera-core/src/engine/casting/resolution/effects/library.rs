@@ -55,14 +55,20 @@ impl GameState {
                 // the one card milled is "that card".
                 let before = self.this_way.as_ref().map_or(0, |l| l.moved.len());
                 self.mill(p, n);
+                ctx.milled.clear();
                 if n == 1
-                    && let Some(m) = self
-                        .this_way
-                        .as_ref()
-                        .and_then(|l| l.moved.get(before..)?.iter().rfind(|m| m.milled))
-                    && m.is(crate::card::ThisWay::Milled)
+                    && let Some(log) = self.this_way.as_ref()
                 {
-                    ctx.created = Some(m.new);
+                    ctx.milled.extend(
+                        log.moved
+                            .iter()
+                            .skip(before)
+                            .filter(|m| m.is(crate::card::ThisWay::Milled))
+                            .map(|m| m.new),
+                    );
+                    if let Some(last) = ctx.milled.last() {
+                        ctx.created = Some(*last);
+                    }
                 }
             }
         }
