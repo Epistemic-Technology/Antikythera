@@ -1,0 +1,49 @@
+# Koh, the Face Stealer has "all activated and triggered abilities of the
+# last chosen card". "Some keyword abilities, such as prowess, are triggered
+# abilities" (ruling).
+
+scenario "Koh: keywords that are neither activated nor triggered aren't gained; prowess is" {
+  # "Some keyword abilities, such as prowess, are triggered abilities"; flying is static.
+  battlefield A: "Koh, the Face Stealer", 3 "Mountain", "Island"
+  battlefield B: "Jeskai Windscout"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Jeskai Windscout"
+  turn 1 A: wait
+  turn 1 A: activate "Koh, the Face Stealer"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert has not "Koh, the Face Stealer" flying
+  assert pt "Koh, the Face Stealer" 7 7
+}
+
+scenario "Koh: persist of the chosen card returns it" {
+  # CR 702.79a: a triggered ability.
+  battlefield A: "Koh, the Face Stealer", "Mountain", 3 "Swamp"
+  battlefield B: "Safehold Elite" with 1 -1/-1
+  hand A: "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Safehold Elite"
+  turn 1 A: wait
+  turn 1 A: activate "Koh, the Face Stealer"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Koh, the Face Stealer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Koh, the Face Stealer"
+  assert counters "Koh, the Face Stealer" -1/-1 1
+}
+
+scenario "Koh: exalted of the chosen card" {
+  # CR 702.83a: a triggered ability.
+  battlefield A: "Koh, the Face Stealer", "Mountain"
+  battlefield B: "Akrasan Squire"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Akrasan Squire"
+  turn 1 A: wait
+  turn 1 A: activate "Koh, the Face Stealer"
+  turn 1 A: attack "Koh, the Face Stealer"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}

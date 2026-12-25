@@ -3340,6 +3340,15 @@ fn activated_of(
                 out.push(a);
             }
         }
+        // Triggered abilities kept as keywords ("Some keyword abilities,
+        // such as prowess, are triggered abilities", Koh's ruling).
+        if triggered && c.keywords.intersects(KeywordSet::TRIGGERED) {
+            out.extend(
+                c.keywords
+                    .iter()
+                    .filter_map(|k| state.pool.keyword_trigger(k)),
+            );
+        }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
                 AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
@@ -3349,7 +3358,9 @@ fn activated_of(
                 AbilityDef::Triggered(_) => triggered,
                 _ => false,
             };
-            if activated && !out.contains(&a) {
+            // A second instance of a triggered ability triggers too (CR
+            // 113.2c, `granted_twice`).
+            if activated && (granted_twice(state, a) || !out.contains(&a)) {
                 out.push(a);
             }
         }
