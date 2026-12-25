@@ -439,6 +439,8 @@ impl GameState {
         // the permanent whose card refers to "cards exiled with" it (The
         // Darkness Crystal).
         let mut link: Option<ObjId> = None;
+        // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
+        let mut bottomed = false;
         loop {
             if ev.is_nothing() {
                 return None;
@@ -459,6 +461,9 @@ impl GameState {
                     && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
                 {
                     self.link_exile(src, new, false);
+                }
+                if bottomed && let Some(new) = new {
+                    self.bottomed.push(new);
                 }
                 return new;
             }
@@ -504,6 +509,13 @@ impl GameState {
             {
                 link = Some(chosen.source);
             }
+            bottomed |= matches!(
+                chosen.ability.replaces,
+                Replaces::ToGraveyard {
+                    enchanted: true,
+                    ..
+                }
+            );
             match self.apply_replacement(chosen, ev) {
                 Outcome::Event(e) => ev = e,
                 Outcome::Events(events) => {
@@ -1631,10 +1643,11 @@ impl GameState {
                     && (!*enchanted || self.attached_player_of(source) == Some(o.owner))
                     && (!*from_battlefield || o.zone == Zone::Battlefield)
                     && !(*not_yours && o.controller == controller)
-                    // "If a card would be put into your graveyard": a token
-                    // isn't a card (CR 108.2).
+                    // "If a card would be put into your graveyard", "into
+                    // enchanted player's graveyard" (Wheel of Sun and Moon):
+                    // a token or a copy of a spell isn't a card (CR 108.2).
                     && (*tokens
-                        || *whose == crate::card::Who::Any
+                        || *whose == crate::card::Who::Any && !*enchanted
                         || o.kind == crate::state::ObjKind::Card)
             }),
             (

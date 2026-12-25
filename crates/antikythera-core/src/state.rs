@@ -1723,6 +1723,14 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
     use crate::card::Replacement;
     !r.may
         && r.then.is_empty()
+        // The order of several cards on the bottom (Wheel of Sun and Moon).
+        && !matches!(
+            r.replaces,
+            crate::card::Replaces::ToGraveyard {
+                enchanted: true,
+                ..
+            }
+        )
         && matches!(
             r.replacement,
             Replacement::Prevent
@@ -2261,6 +2269,9 @@ pub struct GameState {
     /// the damage being dealt at once: each applies to the rest of it
     /// without its rider or its condition again (CR 615.13).
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// Cards Wheel of Sun and Moon has put on the bottom of a library, not
+    /// yet ordered (`GameState::order_bottomed`).
+    pub bottomed: Vec<ObjId>,
     /// Spells being cast and the hand cards chosen for their "you may
     /// exile any number of white cards from your hand" additional cost
     /// (`CardDef::hand_exile_less`), exiled as the costs are paid.

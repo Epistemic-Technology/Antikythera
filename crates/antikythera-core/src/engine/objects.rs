@@ -252,9 +252,10 @@ impl GameState {
     }
 
     /// CR 730.3: the cards of a merged permanent that went to a library
-    /// or graveyard together (`top`, its top card, and `siblings`), in
-    /// the order their owner chooses: asked from the top down while two
-    /// or more are left, the order they arrived in the first option.
+    /// or graveyard together (`top`, its top card, and `siblings`), or
+    /// those `order_bottomed` gives, in the order their owner chooses:
+    /// asked from the top down while two or more are left, the order they
+    /// arrived in the first option.
     #[cold]
     #[inline(never)]
     fn order_merged_cards(&mut self, top: ObjId, siblings: &[ObjId]) {
@@ -298,6 +299,27 @@ impl GameState {
             list[*i] = c;
         }
         self.cbump();
+    }
+
+    /// The cards Wheel of Sun and Moon put on the bottom of a library at
+    /// the same time (its ruling): their owner orders them. Settled as the
+    /// instruction or the pass of state-based actions that moved them ends.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn order_bottomed(&mut self) {
+        let mut cards = std::mem::take(&mut self.bottomed);
+        cards.retain(|c| {
+            self.objects
+                .get(*c)
+                .is_some_and(|o| o.zone == Zone::Library)
+        });
+        while let Some(owner) = cards.first().map(|c| self.objects[*c].owner) {
+            let (mine, rest): (Vec<ObjId>, Vec<ObjId>) = cards
+                .into_iter()
+                .partition(|c| self.objects[*c].owner == owner);
+            self.order_merged_cards(mine[0], &mine[1..]);
+            cards = rest;
+        }
     }
 
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
@@ -4035,6 +4057,9 @@ impl GameState {
             {
                 m.milled = true;
             }
+        }
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
         }
     }
 

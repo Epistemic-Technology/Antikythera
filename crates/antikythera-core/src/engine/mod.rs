@@ -738,6 +738,7 @@ impl GameState {
             exerted: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            bottomed: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             uncounterable_answers: Vec::new(),

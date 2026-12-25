@@ -14375,6 +14375,9 @@ impl GameState {
         let damage = self.begin_simultaneous_damage();
         self.apply_effect_now(ctx, effect);
         self.end_simultaneous_damage(damage);
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
+        }
         if !self.held_keep {
             self.release_enters();
         }

@@ -1,0 +1,69 @@
+# Wheel of Sun and Moon: "If a card would be put into enchanted player's
+# graveyard from anywhere, instead that card is revealed and put on the
+# bottom of that player's library."
+
+# Ruling: tokens "aren't cards, so they'll go to the graveyard as normal":
+# they die (CR 700.4). A card goes to the library instead, so it doesn't die.
+scenario "Wheel of Sun and Moon: a token dies, a creature card doesn't" {
+  battlefield A: 2 "Forest", 2 "Mountain"
+  battlefield B: "Zulaport Cutthroat", "Goat", "Grizzly Bears"
+  hand A: "Wheel of Sun and Moon", "Shock", "Shock"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Goat"
+  turn 1 A: wait
+  turn 1 A: check life B 21
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 21
+  assert library B contains "Grizzly Bears"
+  assert graveyard B count 0
+}
+
+# Ruling: several cards put there at the same time are "all revealed and put
+# on the bottom of the enchanted player's library at the same time. That
+# player chooses what order to put them in." The first chosen is highest.
+scenario "Wheel of Sun and Moon: milled together, the enchanted player orders them" {
+  battlefield A: 4 "Forest", "Millstone"
+  hand A: "Wheel of Sun and Moon"
+  library B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Millstone" targeting player B
+  turn 1 B: choose "Shock"
+  run_to turn 2 precombat_main
+  assert graveyard B count 0
+  assert hand B contains "Shock"
+}
+
+scenario "Wheel of Sun and Moon: destroyed together" {
+  battlefield A: 2 "Forest", 4 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Wheel of Sun and Moon", "Wrath of God"
+  library B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert library B contains "Hill Giant"
+}
+
+scenario "Wheel of Sun and Moon: dying together to a state-based action" {
+  battlefield A: 2 "Forest", 2 "Mountain"
+  battlefield B: "Silvercoat Lion", "Grizzly Bears"
+  hand A: "Wheel of Sun and Moon", "Pyroclasm"
+  library B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert library B contains "Silvercoat Lion"
+}
