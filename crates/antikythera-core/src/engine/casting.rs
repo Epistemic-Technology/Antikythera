@@ -12231,10 +12231,14 @@ impl GameState {
                     && let Some(id) = self.current_object(o)
                     && (id == o
                         || self.moved_this_way(id)
-                        || !(self.left_graveyard_since(o)
+                        || !(ctx.entered_left
+                            || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
                             })))
+                // One that entered and has left the battlefield since is
+                // another object too (Lightning Bolt in response to
+                // "whenever a creature enters, exile it").
                 {
                     out.push(Target::Object(id));
                 }

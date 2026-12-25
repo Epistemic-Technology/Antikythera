@@ -15420,6 +15420,17 @@ impl TriggerSpec {
         }
     }
 
+    /// "Whenever a creature enters": its triggering object is a permanent
+    /// that has just entered.
+    pub fn on_entering(&self) -> bool {
+        matches!(
+            self,
+            TriggerSpec::Enters(_)
+                | TriggerSpec::EntersFrom { .. }
+                | TriggerSpec::EntersFromGraveyard(_)
+        )
+    }
+
     /// "When you cycle this card", alone or as one of two events.
     pub fn cycles_this(&self) -> bool {
         match self {
@@ -15532,6 +15543,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksPlayerUnblocked(_) => WATCH_BLOCK,
             TriggerSpec::DealsCombatDamageToPlayer(_)
             | TriggerSpec::CreaturesDealCombatDamage(_)
+            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::CreaturesDealDamage(_)
             | TriggerSpec::DealtExcess { .. }
             | TriggerSpec::NoncombatDamageToOpponent { .. }
@@ -15543,7 +15555,6 @@ impl TriggerSpec {
             | TriggerSpec::DealsCombatDamageToPlayerOrBattle(_)
             | TriggerSpec::DealsCombatDamageToPlayerOrPlaneswalker(_)
             | TriggerSpec::DealtDamage(_)
-            | TriggerSpec::OpponentDealtCombatDamageBy(_)
             | TriggerSpec::DealtDamageAtLeast(..)
             | TriggerSpec::DealsDamageAtLeast(..)
             | TriggerSpec::OpponentDealtAtLeast { .. }

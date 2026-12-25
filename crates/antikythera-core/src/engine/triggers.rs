@@ -5231,6 +5231,11 @@ impl GameState {
                     }
                     None => true,
                 },
+            entered_left: sa
+                .trigger_obj
+                .is_some_and(|o| !self.objects.contains_key(o))
+                && matches!(self.pool.ability(sa.ability),
+                    AbilityDef::Triggered(t) if t.trigger.on_entering()),
             ..EffectCtx::new(sa.source, obj.controller)
         };
         let outer = self.begin_this_way(id);
