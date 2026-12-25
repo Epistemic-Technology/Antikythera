@@ -3001,6 +3001,11 @@ impl GameState {
     ) -> Vec<ObjId> {
         use crate::card::ChooseAct;
         let p = ctx.controller;
+        // "Any opponent may sacrifice a creature" (Desecration Demon): not
+        // Sigarda's controller (its ruling).
+        if act == ChooseAct::Sacrifice && self.sacrifice_barred(p) {
+            return Vec::new();
+        }
         // "Then return a creature card with lesser mana value than the
         // creature that died from your graveyard to your hand." (Death's
         // Oasis): compared with the triggering object as it last existed

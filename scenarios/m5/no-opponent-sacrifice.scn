@@ -33,3 +33,56 @@ scenario "Sigarda, Host of Herons: the other player isn't protected" {
   run_to turn 1 postcombat_main
   assert graveyard B contains "Grizzly Bears"
 }
+
+# A player who can't be made to sacrifice is one who can't (CR 101.2, 609.3):
+# they lose 2 life and the caster draws a card, three times.
+scenario "Invoke Despair: an opponent who can't be made to sacrifice loses 6 and keeps the board" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Sigarda, Host of Herons", "Glorious Anthem"
+  hand A: "Invoke Despair"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invoke Despair" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sigarda, Host of Herons"
+  assert battlefield B contains "Glorious Anthem"
+  assert life B 14
+  assert hand A count 3
+}
+
+# "If that spell or ability gives you the option to sacrifice a permanent
+# (as Desecration Demon does), you can't take that option." (Sigarda's
+# ruling): the Demon stays untapped.
+scenario "Desecration Demon: Sigarda's controller can't sacrifice to it" {
+  battlefield A: "Desecration Demon"
+  battlefield B: "Sigarda, Host of Herons", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped "Desecration Demon"
+  assert counters "Desecration Demon" +1/+1 0
+}
+
+# "... unless you sacrifice a permanent (as Mogis, God of Slaughter does),
+# you can't choose to sacrifice a permanent." (Sigarda's ruling).
+scenario "Mogis, God of Slaughter: Sigarda's controller can't sacrifice and is dealt 2 damage" {
+  battlefield A: "Mogis, God of Slaughter"
+  battlefield B: "Sigarda, Host of Herons", "Grizzly Bears"
+  start turn 1 A postcombat_main
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 18
+}
+
+# Likewise ward's sacrifice.
+scenario "Vein Ripper: Sigarda's controller can't pay ward by sacrificing" {
+  battlefield A: "Vein Ripper"
+  battlefield B: 3 "Swamp", "Sigarda, Host of Herons", "Grizzly Bears"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Vein Ripper"
+  run_to turn 2 end
+  assert battlefield A contains "Vein Ripper"
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Murder"
+}

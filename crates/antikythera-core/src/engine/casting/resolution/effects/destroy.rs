@@ -170,11 +170,15 @@ impl GameState {
             self.set_acting(Some(p));
             let n = self.eval_num(count, ctx);
             self.set_acting(None);
+            // A player who can't be made to sacrifice sacrifices nothing,
+            // and is one who can't (CR 101.2, 609.3).
+            let barred = !bounce && !exile && self.sacrifice_barred(p);
             // "Each opponent who can't discards a card."
             let mut done = 0;
             for _ in 0..n {
                 let options: Vec<Choice> = self
                     .permanents_of(p)
+                    .filter(|_| !barred)
                     .filter(|id| {
                         self.characteristics(*id).is_some_and(|c| {
                             filter.matches(*id, p, &c, Some(ctx.source), Some(p))
@@ -260,11 +264,19 @@ impl GameState {
             .filter(|id| players.contains(&self.objects[*id].controller))
             .collect();
         let together = self.begin_together(ts.len());
-        for id in ts {
-            self.sacrifice(id);
-            ctx.did = true;
+        for id in &ts {
+            self.sacrifice(*id);
         }
         self.end_together(together);
+        // Not if none could be sacrificed (Sigarda, Host of Herons).
+        if ts
+            .iter()
+            .any(|id| on_battlefield(self, Target::Object(*id)).is_none())
+        {
+            ctx.did = true;
+        } else if !ts.is_empty() {
+            ctx.nothing_done();
+        }
     }
 }
 

@@ -2638,17 +2638,12 @@ impl GameState {
     }
 
     /// CR 701.21: sacrifice a permanent. Indestructible does not matter.
-    pub(super) fn sacrifice(&mut self, id: ObjId) {
-        let Some(o) = self.objects.get(id) else {
-            return;
-        };
-        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
-            return;
-        }
-        let (def, who) = (o.def, o.controller);
-        // "Spells and abilities your opponents control can't cause you to
-        // sacrifice permanents." (Sigarda, Host of Herons; CR 701.21).
-        if self.player_static_sources > 0
+    /// "Spells and abilities your opponents control can't cause you to
+    /// sacrifice permanents." (Sigarda, Host of Herons; CR 101.2, 701.21):
+    /// whether what is resolving is an opponent's and `who` has that. Not
+    /// even by choice, their rulings say ("unless you sacrifice ...").
+    pub(super) fn sacrifice_barred(&self, who: PlayerId) -> bool {
+        self.player_static_sources > 0
             && self
                 .this_way
                 .as_ref()
@@ -2659,7 +2654,17 @@ impl GameState {
                     who,
                     crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
                 ))
-        {
+    }
+
+    pub(super) fn sacrifice(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
+            return;
+        }
+        let (def, who) = (o.def, o.controller);
+        if self.sacrifice_barred(who) {
             return;
         }
         // "If you've sacrificed an artifact this turn".

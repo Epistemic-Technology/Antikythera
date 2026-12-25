@@ -998,7 +998,8 @@ impl GameState {
                     .collect()
             });
             let mut options = Vec::new();
-            if !sacrificable.is_empty() {
+            // An opponent's effect can't offer it to Sigarda's controller.
+            if !sacrificable.is_empty() && !self.sacrifice_barred(p) {
                 options.push(Choice::Mode(0));
             }
             if discard && !self.player(p).hand.is_empty() {
@@ -1212,6 +1213,11 @@ impl GameState {
                     && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
+                    // "... unless you sacrifice a creature" of an
+                    // opponent's: not with Sigarda, Host of Herons.
+                    && !(a.cost.sacrifice.is_some()
+                        && !a.cost.taps_chosen()
+                        && self.sacrifice_barred(p))
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
             })
             .map(|(i, _)| i)
