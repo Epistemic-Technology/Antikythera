@@ -1,0 +1,17 @@
+# Converted from XMage's AI/basic/CostModificationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CostModificationTest.testFluctuator" {
+  skip "adjudicated: CR 117.1: casting and cycling are optional; the test scripts no action and asserts that XMage's AI casts Silvercoat Lion and cycles Akroma's Vengeance (ran: copies of 'Akroma's Vengeance' in A's Graveyard is 0, expected 1)"
+  # from AI/basic/CostModificationTest.java
+  hand A: "Silvercoat Lion"
+  hand A: "Akroma's Vengeance"
+  battlefield A: 3 "Plains"
+  battlefield A: "Fluctuator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Akroma's Vengeance"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

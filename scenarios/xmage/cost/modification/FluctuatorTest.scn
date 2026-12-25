@@ -1,0 +1,43 @@
+# Converted from XMage's cards/cost/modification/FluctuatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FluctuatorTest.testFluctuatorReducedBy2" {
+  # Not asked here: Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
+  # from cards/cost/modification/FluctuatorTest.java
+  hand A: "Akroma's Vengeance"
+  battlefield A: "Fluctuator"
+  battlefield A: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Akroma's Vengeance" targeting auto
+  # XMage asks: answer A: "2"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Akroma's Vengeance"
+  assert hand A count 1
+}
+
+scenario "FluctuatorTest.testFluctuatorReducedNotBy3" {
+  # from cards/cost/modification/FluctuatorTest.java
+  hand A: "Akroma's Vengeance"
+  battlefield A: "Fluctuator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_activate "Akroma's Vengeance"
+  run_through turn 1 begin_combat
+}
+
+scenario "FluctuatorTest.testTwoFluctuatorsReduceBy4" {
+  # Not asked here: Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
+  # from cards/cost/modification/FluctuatorTest.java
+  hand A: "Akroma's Vengeance"
+  battlefield A: 2 "Fluctuator"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Akroma's Vengeance" targeting auto
+  # XMage asks: answer A: "2"
+  # XMage asks: answer A: "1"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Akroma's Vengeance"
+  assert hand A count 1
+}

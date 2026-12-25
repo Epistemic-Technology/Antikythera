@@ -172,3 +172,6 @@ PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreatur
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
 AttachmentTest.testProtectionPreventsAttachment	engine	Which lands pay a cost is chosen for the player
 AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	engine	Which lands pay a cost is chosen for the player
+FluctuatorTest.testFluctuatorReducedBy2	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
+FluctuatorTest.testTwoFluctuatorsReduceBy4	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
+CostModificationTest.testFluctuator	rules	CR 117.1: casting and cycling are optional; the test scripts no action and asserts that XMage's AI casts Silvercoat Lion and cycles Akroma's Vengeance
