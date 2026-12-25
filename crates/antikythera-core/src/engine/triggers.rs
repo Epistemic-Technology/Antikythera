@@ -2062,6 +2062,9 @@ impl GameState {
                             // (Athreos, God of Passage): owned by the
                             // trigger's controller (CR 108.3).
                             && (!f.status.you_own || l.object.owner == w.controller)
+                            // "Whenever a creature you control but don't own
+                            // dies" (Edea, Possessed Sorceress).
+                            && (!f.status.not_own || l.object.owner != w.controller)
                     }
                 };
                 ok.then_some((Some(*old), Some(l.object.controller)))
