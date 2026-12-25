@@ -1,0 +1,52 @@
+# A trigger about a card put into a graveyard finds it there, but not once it
+# has moved again before the ability resolves (CR 400.7).
+
+scenario "Narcomoeba: exiled in response, it can't be put onto the battlefield" {
+  # Ruling: "If Narcomoeba is removed from your graveyard before its ability
+  # resolves, you can't put it onto the battlefield."
+  battlefield A: "Island"
+  hand A: "Thought Scour"
+  hand B: "Surgical Extraction"
+  library A: "Narcomoeba", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player A
+  turn 1 B: cast "Surgical Extraction" targeting "Narcomoeba" in response to trigger "Narcomoeba"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Narcomoeba"
+  assert battlefield A lacks "Narcomoeba"
+}
+
+scenario "Narcomoeba: left in the graveyard, it is put onto the battlefield" {
+  battlefield A: "Island"
+  hand A: "Thought Scour"
+  library A: "Narcomoeba", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Narcomoeba"
+}
+
+scenario "Luminous Broodmoth: the creature that died is exiled in response and stays there" {
+  battlefield A: "Luminous Broodmoth", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock", "Surgical Extraction"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Surgical Extraction" targeting "Grizzly Bears" in response to trigger "Luminous Broodmoth"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Chaos Shrine's Black Crystal: a creature returned in response isn't exiled" {
+  battlefield A: "Chaos Shrine's Black Crystal", "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Makeshift Mannequin"
+  hand B: "Shock"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Makeshift Mannequin" targeting "Grizzly Bears" in response to trigger "Chaos Shrine's Black Crystal"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+}

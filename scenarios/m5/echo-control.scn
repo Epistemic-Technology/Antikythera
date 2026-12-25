@@ -1,0 +1,53 @@
+# Echo (CR 702.30a): "At the beginning of your upkeep, if this permanent came
+# under your control since the beginning of your last upkeep, sacrifice it
+# unless you pay [cost]."
+
+scenario "Mogg War Marshal: echo paid, then stolen, its new controller owes the echo" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Mogg War Marshal"
+  hand B: "Control Magic"
+  turn 1 A: cast "Mogg War Marshal"
+  turn 3 A: accept "Mogg War Marshal"
+  turn 4 B: cast "Control Magic" targeting "Mogg War Marshal"
+  run_to turn 6 precombat_main
+  assert graveyard A contains "Mogg War Marshal"
+  assert battlefield B contains 1 "Goblin"
+}
+
+# The new controller pays once, and it isn't due in their next upkeep.
+scenario "Stingscourger: stolen, its new controller pays the echo once" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island", 2 "Mountain"
+  hand A: "Stingscourger"
+  hand B: "Control Magic"
+  turn 1 A: cast "Stingscourger"
+  turn 3 A: accept "Stingscourger"
+  turn 4 B: cast "Control Magic" targeting "Stingscourger"
+  turn 6 B: accept "Stingscourger"
+  run_to turn 6 precombat_main
+  assert battlefield B contains "Stingscourger"
+  assert untapped_count "Mountain" 4
+  assert untapped_count "Island" 0
+  run_to turn 8 precombat_main
+  assert battlefield B contains "Stingscourger"
+  assert untapped_count "Mountain" 6
+  assert untapped_count "Island" 2
+}
+
+# With the trigger countered, the permanent didn't come under its controller's
+# control since the beginning of their last upkeep any more.
+scenario "Mogg War Marshal: its echo trigger countered, it isn't due again" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Mogg War Marshal"
+  hand B: "Stifle"
+  turn 1 A: cast "Mogg War Marshal"
+  turn 3 upkeep B: cast "Stifle" targeting "Mogg War Marshal" in response to trigger "Mogg War Marshal"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield A contains "Mogg War Marshal"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Mogg War Marshal"
+  assert untapped_count "Mountain" 2
+}

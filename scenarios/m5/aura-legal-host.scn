@@ -1,0 +1,129 @@
+# An Aura an effect puts onto the battlefield attached to something, or moves,
+# goes only where it could legally be attached: its enchant ability judged for
+# the player who will control it (CR 303.4c), and protection (CR 702.16c).
+# Otherwise it stays where it is (CR 303.4i, 701.3b).
+
+# Ruling (Light-Paws): "If the Aura card you find can't be attached to
+# Light-Paws for any reason, it stays in your library and does not enter the
+# battlefield."
+scenario "Light-Paws: with protection from black, Unholy Strength stays in the library" {
+  battlefield A: 3 "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Ethereal Armor", "Gods Willing"
+  library A: "Unholy Strength", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gods Willing" targeting "Light-Paws, Emperor's Voice"
+  turn 1 A: choose black
+  turn 1 A: scry none
+  turn 1 A: wait
+  turn 1 A: cast "Ethereal Armor" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 end
+  assert battlefield A lacks "Unholy Strength"
+  assert graveyard A lacks "Unholy Strength"
+  assert library A contains "Unholy Strength"
+}
+
+scenario "Light-Paws: without protection, Unholy Strength enters attached" {
+  battlefield A: "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Ethereal Armor"
+  library A: "Unholy Strength", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 end
+  assert attached "Unholy Strength" to "Light-Paws, Emperor's Voice"
+}
+
+scenario "Light-Paws: an Aura for an opponent's creature stays in the library" {
+  battlefield A: "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Ethereal Armor"
+  library A: "Honest Work", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ethereal Armor" targeting "Light-Paws, Emperor's Voice"
+  run_to turn 1 end
+  assert battlefield A lacks "Honest Work"
+  assert graveyard A lacks "Honest Work"
+  assert library A contains "Honest Work"
+}
+
+# The same from a hand.
+scenario "Academy Researchers: an Aura for an opponent's creature stays in the hand" {
+  battlefield A: 3 "Island"
+  hand A: "Academy Researchers", "Honest Work"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Academy Researchers"
+  turn 1 A: accept "Academy Researchers"
+  run_to turn 1 end
+  assert battlefield A contains "Academy Researchers"
+  assert hand A contains "Honest Work"
+}
+
+# An Aura returned to the battlefield is attached to something it could
+# enchant (CR 303.4f): not a creature with protection from it.
+scenario "Replenish: a black Aura with only a protected creature to enchant stays in the graveyard" {
+  battlefield A: 4 "Plains", "White Knight"
+  graveyard A: "Unholy Strength", "Glorious Anthem"
+  hand A: "Replenish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glorious Anthem"
+  assert graveyard A contains "Unholy Strength"
+}
+
+# White Knight has protection from black.
+scenario "Crown of the Ages can't move a black Aura to a creature with protection from black" {
+  battlefield A: "Crown of the Ages", "Hill Giant", "White Knight", 4 "Plains"
+  battlefield A: "Unholy Strength" on "Hill Giant"
+  turn 1 A: activate "Crown of the Ages" targeting "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Unholy Strength" to "Hill Giant"
+}
+
+scenario "Crown of the Ages: the black Aura moves to the one creature it can enchant" {
+  battlefield A: "Crown of the Ages", "Hill Giant", "White Knight", "Grizzly Bears", 4 "Plains"
+  battlefield A: "Unholy Strength" on "Hill Giant"
+  turn 1 A: activate "Crown of the Ages" targeting "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Unholy Strength" to "Grizzly Bears"
+}
+
+scenario "Aura Graft can't move a black Aura to a creature with protection from black" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "White Knight"
+  battlefield B: "Unholy Strength" on "Hill Giant"
+  hand A: "Aura Graft"
+  turn 1 A: cast "Aura Graft" targeting "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Unholy Strength" to "Hill Giant"
+  assert battlefield A contains "Unholy Strength"
+}
+
+# An Equipment too (CR 301.5c, 701.3b): it stays on what it equips.
+scenario "Magnetic Theft can't move an Equipment to a creature with protection from artifacts" {
+  battlefield A: "Mountain", "Hill Giant", "Tel-Jilad Chosen"
+  battlefield A: "Bonesplitter" on "Hill Giant"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Bonesplitter", "Tel-Jilad Chosen"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Magnetic Theft"
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+# Codsworth's ability targets the creature, so it resolves and does nothing.
+scenario "Codsworth can't attach a blue Aura to a creature with protection from blue" {
+  battlefield A: "Codsworth, Handy Helper", "Bloated Toad"
+  battlefield A: "Agoraphobia" on "Codsworth, Handy Helper"
+  turn 1 A: activate "Codsworth, Handy Helper" targeting "Agoraphobia", "Bloated Toad"
+  run_to turn 1 postcombat_main
+  assert tapped "Codsworth, Handy Helper"
+  assert attached "Agoraphobia" to "Codsworth, Handy Helper"
+}
+
+scenario "Codsworth can't attach an Aura to a creature its enchant ability forbids" {
+  battlefield A: "Codsworth, Handy Helper"
+  battlefield B: "Pia Nalaar"
+  battlefield A: "Captured by the Consulate" on "Pia Nalaar"
+  turn 1 A: activate "Codsworth, Handy Helper" targeting "Captured by the Consulate", "Codsworth, Handy Helper"
+  run_to turn 1 postcombat_main
+  assert tapped "Codsworth, Handy Helper"
+  assert attached "Captured by the Consulate" to "Pia Nalaar"
+}

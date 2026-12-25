@@ -1,0 +1,1662 @@
+scenario "D33 Beseech the Mirror: bargained, declining the cast puts the card into hand" {
+  # "Put the exiled card into your hand if it wasn't cast this way."
+  battlefield A: 4 "Swamp", "Ornithopter"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Divination", "Forest", "Plains"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Divination"
+  turn 1 A: decline "Divination"
+  run_to turn 1 end
+  assert hand A contains "Divination"
+  assert hand A count 1
+  assert graveyard A lacks "Divination"
+  assert exile A count 0
+}
+
+scenario "D33 Beseech the Mirror: bargained, a land can't be cast, so it goes to hand" {
+  # CR 305.1, 601: a land is played, never cast.
+  battlefield A: 4 "Swamp", "Ornithopter"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Shock", "Plains"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert hand A contains "Island"
+  assert battlefield A lacks "Island"
+  assert exile A count 0
+}
+
+scenario "D33 Beseech the Mirror: the free spell takes targets" {
+  battlefield A: 4 "Swamp", "Ornithopter"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Murder", "Forest"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Murder"
+  target A: "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Murder"
+}
+
+scenario "D33 Beseech the Mirror: no legal target for the found spell, so it goes to hand" {
+  # CR 601.2c: a spell without a legal target can't be cast.
+  battlefield A: 4 "Swamp", "Ornithopter"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Murder", "Forest"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Murder"
+  run_to turn 1 end
+  assert hand A contains "Murder"
+  assert exile A count 0
+}
+
+scenario "D33 Beseech the Mirror: a copy of a bargained spell is bargained too" {
+  # "If you copy a bargained spell, the copy is also bargained."
+  battlefield A: 4 "Swamp", 2 "Island", "Ornithopter"
+  hand A: "Beseech the Mirror", "Twincast"
+  library A: "Raise the Alarm", "Grizzly Bears", "Forest", "Forest"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: cast "Twincast" targeting "Beseech the Mirror" in response to "Beseech the Mirror"
+  turn 1 A: choose "Raise the Alarm"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "D33 Beseech the Mirror: the mana value is the spell's, so half of a split card counts alone" {
+  # "if that spell's mana value is 4 or less": Assault // Battery is 5 as a
+  # card, Battery is 4 as a spell (CR 709.3b, 202.3d).
+  battlefield A: 4 "Swamp", "Ornithopter"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Assault // Battery", "Forest"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Assault // Battery"
+  answer A: "Battery"
+  run_to turn 1 end
+  assert battlefield A contains "Elephant"
+  assert graveyard A contains "Assault // Battery"
+}
+
+scenario "D33 Beseech the Mirror: a spell with {X} is cast with X 0" {
+  # CR 107.3b: without paying its mana cost, the only legal X is 0; Entreat's
+  # mana value is then 3.
+  battlefield A: 4 "Swamp", 6 "Plains", "Ornithopter"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Entreat the Angels", "Forest"
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Ornithopter"
+  turn 1 A: choose "Entreat the Angels"
+  run_to turn 1 end
+  assert graveyard A contains "Entreat the Angels"
+  assert battlefield A lacks "Angel"
+}
+
+scenario "D33 Beseech the Mirror: only an artifact, enchantment or token can be sacrificed for bargain" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Glorious Anthem"
+  hand A: "Beseech the Mirror"
+  library A: "Island", "Shock"
+  illegal turn 1 A: cast "Beseech the Mirror" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "D33 Beseech the Queen: {B}{B}{B}, a card up to the number of lands, revealed" {
+  battlefield A: 3 "Swamp"
+  hand A: "Beseech the Queen"
+  library A: "Hill Giant", "Murder", "Forest"
+  turn 1 A: cast "Beseech the Queen"
+  illegal turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Murder"
+  run_to turn 1 end
+  assert hand A contains "Murder"
+  assert known B "Murder"
+  assert library A count 2
+}
+
+scenario "D33 Beseech the Queen: six other mana pays, and its own mana value is 6" {
+  # "Beseech the Queen has a mana value of 6, even if you spend {B}{B}{B}."
+  battlefield A: 6 "Mountain"
+  hand A: "Beseech the Queen"
+  library A: "Beseech the Queen", "Forest"
+  turn 1 A: cast "Beseech the Queen"
+  turn 1 A: choose "Beseech the Queen"
+  run_to turn 1 end
+  assert hand A contains "Beseech the Queen"
+  assert graveyard A contains "Beseech the Queen"
+  assert tapped_count "Mountain" 6
+}
+
+scenario "D33 Beseech the Queen: {2}{2}{B}, and mana value 6 is too much for five lands" {
+  battlefield A: "Swamp", 4 "Mountain"
+  hand A: "Beseech the Queen"
+  library A: "Beseech the Queen", "Serra Angel", "Forest"
+  turn 1 A: cast "Beseech the Queen"
+  illegal turn 1 A: choose "Beseech the Queen"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+  assert library A contains "Beseech the Queen"
+}
+
+scenario "D33 Beseech the Queen: five mana without black can't pay for it" {
+  battlefield A: 5 "Mountain"
+  hand A: "Beseech the Queen"
+  turn 1 A: check cannot_cast "Beseech the Queen"
+  run_to turn 1 end
+  assert hand A contains "Beseech the Queen"
+}
+
+scenario "D33 Beseech the Queen: the lands are counted as it resolves" {
+  # CR 608.2h: the number is worked out when the effect is applied.
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Beseech the Queen"
+  hand B: "Boomerang"
+  library A: "Murder", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Beseech the Queen"
+  turn 1 B: cast "Boomerang" targeting any "Swamp" in response to "Beseech the Queen"
+  illegal turn 1 A: choose "Murder"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Swamp"
+}
+
+scenario "D33 Bomat Courier: an empty hand can be discarded" {
+  # "You can pay the cost of 'discard your hand' even if your hand contains zero cards."
+  battlefield A: "Bomat Courier", "Mountain"
+  library A: "Shock", "Plains"
+  turn 1 A: attack "Bomat Courier"
+  turn 1 postcombat_main A: activate "Bomat Courier"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert hand A count 1
+}
+
+scenario "D33 Bomat Courier: each has its own cards" {
+  # "Bomat Courier's last ability only puts those cards into your hand, not
+  # those of any other Bomat Courier."
+  battlefield A: 2 "Bomat Courier", "Mountain"
+  library A: "Shock", "Divination", "Plains"
+  turn 1 A: attack "Bomat Courier", "Bomat Courier"
+  turn 1 postcombat_main A: activate "Bomat Courier"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Bomat Courier"
+  assert hand A count 1
+  assert exile A count 1
+}
+
+scenario "D33 Bomat Courier: cards stay exiled when it dies" {
+  battlefield A: "Bomat Courier", "Mountain"
+  battlefield B: "Grizzly Bears"
+  library A: "Shock", "Plains"
+  turn 1 A: attack "Bomat Courier"
+  turn 1 B: block "Bomat Courier" with "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Bomat Courier"
+  assert exile A contains "Shock"
+  assert face_down "Shock"
+  assert unknown A "Shock"
+  assert hand A count 0
+}
+
+scenario "D33 Bomat Courier: stolen, each card goes to its owner's hand" {
+  # "Put all cards exiled with this creature into their owners' hands."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Bomat Courier"
+  hand A: "Act of Treason", "Forest"
+  library A: "Swamp", "Divination", "Plains"
+  library B: "Shock", "Island", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Bomat Courier"
+  turn 3 A: cast "Act of Treason" targeting "Bomat Courier"
+  turn 3 A: attack "Bomat Courier"
+  turn 3 postcombat_main A: activate "Bomat Courier"
+  run_to turn 3 end
+  # A drew Swamp in turn 3 and discarded it with the Forest.
+  assert hand A contains "Divination"
+  assert hand A count 1
+  assert hand B contains "Shock"
+  assert graveyard B contains "Bomat Courier"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Swamp"
+}
+
+scenario "D33 Burrenton Forge-Tender: only a red source can be chosen" {
+  battlefield A: "Burrenton Forge-Tender"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Burrenton Forge-Tender"
+  illegal turn 2 declare_blockers A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "D33 Burrenton Forge-Tender: can be activated with no source to choose" {
+  battlefield A: "Burrenton Forge-Tender"
+  turn 1 A: activate "Burrenton Forge-Tender"
+  run_to turn 1 end
+  assert graveyard A contains "Burrenton Forge-Tender"
+}
+
+scenario "D33 Burrenton Forge-Tender: a red creature can't block it" {
+  battlefield A: "Burrenton Forge-Tender"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Burrenton Forge-Tender"
+  illegal turn 1 B: block "Burrenton Forge-Tender" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "D33 Burrenton Forge-Tender: protection prevents untargeted red damage; the shield ends with the turn" {
+  battlefield A: "Burrenton Forge-Tender", "Burrenton Forge-Tender", "Grizzly Bears"
+  battlefield B: 2 "Mountain", "Hill Giant"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains 2 "Burrenton Forge-Tender"
+  turn 2 B: check graveyard A contains "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: activate "Burrenton Forge-Tender"
+  turn 4 B: attack "Hill Giant"
+  run_to turn 4 precombat_main
+  assert life A 20
+  run_to turn 4 postcombat_main
+  assert life A 17
+}
+
+scenario "D33 Burst Lightning: a copy of a kicked one is kicked" {
+  # "If you copy a kicked spell on the stack, the copy is also kicked."
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Burst Lightning", "Twincast"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: cast "Twincast" targeting "Burst Lightning" in response to "Burst Lightning"
+  run_to turn 1 end
+  assert life B 12
+}
+
+scenario "D33 Burst Lightning: 4 damage instead of 2, not as well; unkicked it is 2" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Jace Beleren" with 5 loyalty, "Hill Giant"
+  hand A: 2 "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 1
+  assert damage "Hill Giant" 2
+}
+
+scenario "D33 Captain Kirk: modes happen in order, so the new Officer is pumped, for this turn only" {
+  battlefield A: "Captain James T. Kirk"
+  turn 1 declare_attackers A: attack "Captain James T. Kirk"
+  turn 1 declare_attackers A: trigger "Captain James T. Kirk" mode 6
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Officer" 2 1
+  run_to turn 2 upkeep
+  assert pt "Officer" 1 1
+  assert pt "Captain James T. Kirk" 2 2
+}
+
+scenario "D33 Captain Kirk: discards a card of its controller's choice, then draws" {
+  battlefield A: 4 "Mountain"
+  hand A: "Captain James T. Kirk", "Shock", "Raging Goblin"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 1
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert hand A contains "Island"
+  assert hand A contains "Raging Goblin"
+  assert hand A count 2
+}
+
+scenario "D33 Captain Kirk: a creature arriving after the pump isn't pumped" {
+  # CR 611.2c
+  battlefield A: 4 "Mountain"
+  hand A: "Captain James T. Kirk", "Raging Goblin"
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 4
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Captain James T. Kirk" 3 2
+  assert pt "Raging Goblin" 1 1
+}
+
+scenario "D33 Fame: cast from the graveyard, +2/+0 and haste until end of turn, then exiled" {
+  battlefield A: "Swamp", 2 "Mountain"
+  hand A: "Claim // Fame"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Claim" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Fame" from graveyard targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Claim // Fame"
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "D33 Fame: not from the hand" {
+  # CR 702.127a: "You can't cast this half from any zone other than a graveyard."
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Claim // Fame"
+  illegal turn 1 A: cast "Fame" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Claim // Fame"
+}
+
+scenario "D33 Fame: countered, it is exiled" {
+  # "A spell with aftermath cast from a graveyard will always be exiled
+  # afterward, whether it resolves, it's countered, ..."
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  graveyard A: "Claim // Fame"
+  hand B: "Counterspell"
+  turn 1 A: cast "Fame" from graveyard targeting "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Fame"
+  run_to turn 1 end
+  assert exile A contains "Claim // Fame"
+  assert graveyard A count 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "D33 Claim: a card with {X} counts X as 0, and only your own graveyard" {
+  battlefield A: "Swamp", "Glorious Anthem"
+  graveyard A: "Walking Ballista"
+  graveyard B: "Memnite"
+  hand A: "Claim // Fame"
+  illegal turn 1 A: cast "Claim" targeting "Memnite"
+  turn 1 postcombat_main A: cast "Claim" targeting "Walking Ballista"
+  run_to turn 1 end
+  assert battlefield A contains "Walking Ballista"
+  assert pt "Walking Ballista" 1 1
+}
+
+scenario "D33 Dakmor Salvage: two draws, the second dredged by a Salvage the first one milled" {
+  # "another card with a dredge ability (including one that was milled by the
+  # first dredge ability) may be used to replace the second draw."
+  battlefield A: 3 "Island"
+  graveyard A: "Dakmor Salvage"
+  hand A: "Divination"
+  library A: "Dakmor Salvage", "Forest", "Shock", "Swamp", "Plains"
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Dakmor Salvage"
+  turn 1 A: choose "Dakmor Salvage"
+  run_to turn 1 end
+  assert hand A contains 2 "Dakmor Salvage"
+  assert hand A count 2
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Swamp"
+  assert library A count 1
+}
+
+scenario "D33 Dakmor Salvage: dredging is optional" {
+  battlefield A: 3 "Island"
+  graveyard A: "Dakmor Salvage"
+  hand A: "Divination"
+  library A: "Mountain", "Forest", "Shock", "Swamp"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A contains "Mountain"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Dakmor Salvage"
+}
+
+scenario "D33 Dark Confidant: the card is revealed and goes to hand, its mana value lost" {
+  battlefield A: "Dark Confidant"
+  library A: "Hill Giant", "Forest", "Plains"
+  start turn 3 A
+  run_to turn 3 draw
+  assert life A 16
+  assert hand A contains "Hill Giant"
+  assert known B "Hill Giant"
+}
+
+scenario "D33 Dark Confidant: only in its controller's upkeep, and a land costs nothing" {
+  battlefield A: "Dark Confidant"
+  library A: "Forest", "Plains", "Island"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand A count 0
+  run_to turn 3 draw
+  assert life A 20
+  assert hand A contains "Forest"
+}
+
+scenario "D33 Dark Confidant: a split card costs both halves, X is 0" {
+  # CR 202.3d, 202.3e
+  battlefield A: 2 "Dark Confidant"
+  library A: "Fire // Ice", "Entreat the Angels", "Plains", "Plains"
+  start turn 3 A
+  run_to turn 3 draw
+  # Fire // Ice is 4, Entreat the Angels 3.
+  assert life A 13
+  assert hand A contains "Fire // Ice"
+  assert hand A contains "Entreat the Angels"
+}
+
+scenario "D33 Dark Confidant: an adventurer card counts its creature's mana value, a double-faced card its front's" {
+  # CR 715.4, 712.8a
+  battlefield A: 2 "Dark Confidant"
+  library A: "Elusive Otter // Grove's Bounty", "Valakut Awakening // Valakut Stoneforge", "Plains", "Plains"
+  start turn 3 A
+  run_to turn 3 draw
+  assert life A 16
+}
+
+scenario "D33 Dark Confidant: an empty library reveals nothing and costs nothing" {
+  battlefield A: "Dark Confidant"
+  library A:
+  start turn 3 A
+  run_through turn 3 upkeep
+  assert life A 20
+  assert hand A count 0
+  assert not game_over
+}
+
+scenario "D33 Dark Confidant: the card isn't drawn, so dredge can't replace it" {
+  # "If an effect puts a card into your hand without specifically using the
+  # word 'draw,' ... Dredge can't replace this event."
+  battlefield A: "Dark Confidant"
+  graveyard A: "Dakmor Salvage"
+  library A: "Grizzly Bears", "Forest", "Swamp", "Plains"
+  start turn 3 A
+  turn 3 upkeep A: choose "Dakmor Salvage"
+  run_to turn 3 precombat_main
+  # The draw step's draw is the one dredged.
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Dakmor Salvage"
+  assert life A 18
+  assert library A count 1
+}
+
+scenario "D33 Deafening Clarion: lifelink alone, for creatures there as it resolves, this turn" {
+  # "Creatures you begin to control later in the turn won't gain lifelink."
+  battlefield A: 3 "Plains", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Deafening Clarion", "Raging Goblin"
+  turn 1 A: cast "Deafening Clarion" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: attack "Grizzly Bears", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life A 22
+  assert life B 17
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "D33 Deafening Clarion: damage alone gives no lifelink" {
+  battlefield A: 3 "Plains", 2 "Mountain", "Serra Angel", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Deafening Clarion"
+  turn 1 A: cast "Deafening Clarion" mode 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert has not "Serra Angel" lifelink
+}
+
+scenario "D33 Deserted Beach: untapped with two other lands; an opponent's don't count" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Deserted Beach"
+  hand B: "Deserted Beach"
+  turn 1 A: play "Deserted Beach"
+  turn 2 B: play "Deserted Beach"
+  run_to turn 2 postcombat_main
+  assert untapped A "Deserted Beach"
+  assert tapped B "Deserted Beach"
+}
+
+scenario "D33 Deserted Beach: it has no basic land type, so a fetch can't find it" {
+  battlefield A: "Flooded Strand"
+  library A: "Deserted Beach", "Glacial Fortress", "Hallowed Fountain", "Shock"
+  turn 1 A: activate "Flooded Strand"
+  illegal turn 1 A: choose "Deserted Beach"
+  run_to turn 1 end
+  assert battlefield A contains "Hallowed Fountain"
+  assert library A contains "Deserted Beach"
+  assert library A contains "Glacial Fortress"
+}
+
+scenario "D33 Destructive Revelry: an indestructible artifact still costs its controller 2" {
+  # "if Destructive Revelry resolves and the artifact or enchantment isn't
+  # destroyed ..., damage will be dealt."
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Darksteel Relic"
+  hand A: "Destructive Revelry"
+  turn 1 A: cast "Destructive Revelry" targeting "Darksteel Relic"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Relic"
+  assert life B 18
+}
+
+scenario "D33 Destructive Revelry: with its target gone, no damage" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Glorious Anthem", 2 "Island"
+  hand A: "Destructive Revelry"
+  hand B: "Boomerang"
+  turn 1 A: cast "Destructive Revelry" targeting "Glorious Anthem"
+  turn 1 B: cast "Boomerang" targeting "Glorious Anthem" in response to "Destructive Revelry"
+  run_to turn 1 end
+  assert hand B contains "Glorious Anthem"
+  assert life B 20
+}
+
+scenario "D33 Destructive Revelry: the damage is to the controller, not the owner" {
+  battlefield A: 5 "Mountain", "Forest", "Sol Ring"
+  hand A: "Destructive Revelry", "Harmless Offering"
+  turn 1 A: cast "Harmless Offering" targeting player B, "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: cast "Destructive Revelry" targeting "Sol Ring"
+  run_to turn 1 end
+  assert graveyard A contains "Sol Ring"
+  assert life A 20
+  assert life B 18
+}
+
+scenario "D33 Divining Duelist: untaps a blocker on the opponent's turn" {
+  battlefield A: 3 "Island", "Serra Angel" tapped
+  battlefield B: "Hill Giant"
+  hand A: "Divining Duelist"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Divining Duelist"
+  turn 2 begin_combat A: trigger "Divining Duelist" mode 2 targeting "Serra Angel"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "D33 Divining Duelist: tapping an attacker doesn't stop its damage" {
+  # CR 506.4, 510.1a: a tapped attacker still deals combat damage.
+  battlefield A: 3 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Divining Duelist"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: cast "Divining Duelist"
+  turn 2 declare_attackers A: trigger "Divining Duelist" mode 1 targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert tapped "Serra Angel"
+  assert life A 16
+}
+
+scenario "D33 Divining Duelist: with an empty hand, the card drawn is discarded" {
+  battlefield A: 3 "Island"
+  hand A: "Divining Duelist"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Divining Duelist"
+  turn 1 A: trigger "Divining Duelist" mode 3
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Forest"
+}
+
+scenario "D33 Dragonfire Blade: a multicolored spell may target the creature" {
+  # CR 702.11d and 105.2: monocolored is exactly one color.
+  battlefield A: "Dragonfire Blade" on "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Mountain", "Swamp"
+  hand B: "Terminate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Terminate" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Dragonfire Blade"
+}
+
+scenario "D33 Dragonfire Blade: a colorless source may target the creature, a blue one can't" {
+  battlefield A: "Dragonfire Blade" on "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Walking Ballista" with 2 +1/+1, "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  turn 2 postcombat_main B: activate "Walking Ballista" ability 2 targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "D33 Dragonfire Blade: its controller's monocolored spells still target it" {
+  battlefield A: "Dragonfire Blade" on "Grizzly Bears", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 7 7
+}
+
+scenario "D33 Elspeth: the emblem covers later permanents, but not planeswalkers" {
+  # The emblem names artifacts, creatures, enchantments and lands.
+  battlefield A: "Elspeth, Knight-Errant" with 9 loyalty, "Jace Beleren", "Sol Ring", "Glorious Anthem", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Elspeth, Knight-Errant" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" indestructible
+  assert has "Sol Ring" indestructible
+  assert has "Glorious Anthem" indestructible
+  assert has not "Jace Beleren" indestructible
+  assert has not "Elspeth, Knight-Errant" indestructible
+}
+
+scenario "D33 Elspeth: an indestructible creature with toughness 0 still dies" {
+  # "a permanent with indestructible can be put into the graveyard ... if it's
+  # a creature whose toughness is 0 or less" (CR 704.5f)
+  battlefield A: "Elspeth, Knight-Errant" with 8 loyalty, "Grizzly Bears"
+  battlefield B: "Swamp"
+  hand B: "Disfigure"
+  turn 1 A: activate "Elspeth, Knight-Errant" ability 3
+  turn 2 B: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "D33 Elspeth: +3/+3 and flying end with the turn, and one activation a turn" {
+  battlefield A: "Elspeth, Knight-Errant", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Elspeth, Knight-Errant" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Elspeth, Knight-Errant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "D33 Elusive Otter: a block stands when its power grows afterwards" {
+  # "Once Elusive Otter has been legally blocked by a creature, changing the
+  # power of either creature won't change or undo the block."
+  battlefield A: "Elusive Otter // Grove's Bounty", "Forest"
+  battlefield B: "Raging Goblin"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Elusive Otter"
+  turn 1 B: block "Elusive Otter" with "Raging Goblin"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Elusive Otter"
+  run_to turn 1 postcombat_main
+  # +3/+3 and prowess's +1/+1
+  assert pt "Elusive Otter" 5 5
+  assert life B 20
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "D33 Elusive Otter: prowess before blocks shuts out equal power" {
+  battlefield A: "Elusive Otter // Grove's Bounty", "Mountain"
+  battlefield B: "Raging Goblin"
+  hand A: "Shock"
+  turn 1 A: attack "Elusive Otter"
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  illegal turn 1 B: block "Elusive Otter" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "D33 Grove's Bounty: counters for a target that left are lost" {
+  # "the original distribution of counters still applies and the counters that
+  # would have been put on illegal targets are lost."
+  battlefield A: 4 "Forest", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Island"
+  hand A: "Elusive Otter // Grove's Bounty"
+  hand B: "Unsummon"
+  turn 1 A: cast "Grove's Bounty" x 3 targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to "Grove's Bounty"
+  run_to turn 1 end
+  assert pt "Hill Giant" 4 4
+  assert exile A contains "Elusive Otter"
+}
+
+scenario "D33 Grove's Bounty: with every target illegal it goes to the graveyard, not on an adventure" {
+  # CR 608.2b, 715.3d
+  battlefield A: 3 "Forest", "Island", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Elusive Otter // Grove's Bounty"
+  hand B: "Unsummon"
+  turn 1 A: cast "Grove's Bounty" x 2 targeting "Grizzly Bears" dividing 2
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to "Grove's Bounty"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Elusive Otter"
+  run_to turn 1 end
+  assert graveyard A contains "Elusive Otter"
+  assert exile A count 0
+}
+
+scenario "D33 Grove's Bounty: only creatures you control" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Elusive Otter // Grove's Bounty"
+  illegal turn 1 A: cast "Grove's Bounty" x 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "D33 Elvish Warmaster: several Elves entering together make one token" {
+  # "It doesn't matter how many Elves enter the battlefield under your control."
+  battlefield A: "Elvish Warmaster", "Llanowar Elves", 4 "Forest"
+  hand A: "Elvish Promenade"
+  turn 1 A: cast "Elvish Promenade"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Elf Warrior"
+}
+
+scenario "D33 Elvish Warmaster: again next turn; neither a non-Elf nor an opponent's Elf counts" {
+  battlefield A: "Elvish Warmaster", 3 "Forest"
+  battlefield B: "Forest"
+  hand A: "Grizzly Bears", "Llanowar Elves", "Elvish Mystic"
+  hand B: "Llanowar Elves"
+  turn 1 A: cast "Grizzly Bears"
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Elf Warrior"
+  turn 3 A: cast "Llanowar Elves"
+  turn 5 A: cast "Elvish Mystic"
+  run_to turn 3 end
+  assert battlefield A contains 1 "Elf Warrior"
+  run_to turn 5 end
+  assert battlefield A contains 2 "Elf Warrior"
+}
+
+scenario "D33 Elvish Warmaster: countered, the trigger is still spent for the turn" {
+  # "Once the triggered ability has triggered once during a turn, it can't
+  # trigger again, even if the triggered ability ... has been countered"
+  battlefield A: "Elvish Warmaster", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Llanowar Elves", "Elvish Mystic"
+  hand B: "Stifle"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 B: cast "Stifle" targeting "Elvish Warmaster" in response to trigger "Elvish Warmaster"
+  turn 1 postcombat_main A: cast "Elvish Mystic"
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert battlefield A lacks "Elf Warrior"
+}
+
+scenario "D33 Elvish Warmaster: Elves arriving after the pump don't get it, and it ends" {
+  # "The activated ability affects only Elves you control as the ability resolves."
+  battlefield A: "Elvish Warmaster", 8 "Forest"
+  hand A: "Llanowar Elves"
+  turn 1 A: activate "Elvish Warmaster"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert pt "Elvish Warmaster" 4 4
+  assert pt "Llanowar Elves" 1 1
+  assert pt "Elf Warrior" 1 1
+  assert has not "Llanowar Elves" deathtouch
+  run_to turn 2 upkeep
+  assert pt "Elvish Warmaster" 2 2
+  assert has not "Elvish Warmaster" deathtouch
+}
+
+scenario "D33 Emberheart Challenger: an ability you control triggers valiant" {
+  battlefield A: "Emberheart Challenger", "Bonesplitter", "Mountain"
+  library A: "Island", "Forest"
+  turn 1 A: activate "Bonesplitter" targeting "Emberheart Challenger"
+  run_to turn 1 end
+  assert exile A contains "Island"
+  assert attached "Bonesplitter" to "Emberheart Challenger"
+  # An ability is no spell: no prowess.
+  assert pt "Emberheart Challenger" 4 2
+}
+
+scenario "D33 Emberheart Challenger: an opponent's targeting first doesn't use valiant up" {
+  # "the target of a spell or ability you control for the first time each turn"
+  battlefield A: "Emberheart Challenger", "Forest"
+  battlefield B: "Forest"
+  hand A: "Giant Growth"
+  hand B: "Giant Growth"
+  library A: "Island", "Forest"
+  turn 1 upkeep B: cast "Giant Growth" targeting "Emberheart Challenger"
+  turn 1 A: cast "Giant Growth" targeting "Emberheart Challenger"
+  run_to turn 1 end
+  assert exile A contains "Island"
+}
+
+scenario "D33 Emberheart Challenger: the card is paid for, and can't be played next turn" {
+  battlefield A: "Emberheart Challenger", 3 "Forest"
+  hand A: "Giant Growth"
+  library A: "Grizzly Bears", "Forest", "Plains"
+  turn 1 A: cast "Giant Growth" targeting "Emberheart Challenger"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Grizzly Bears"
+  turn 3 A: check cannot_cast "Grizzly Bears"
+  run_to turn 3 end
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "D33 Emberheart Challenger: valiant resolves before the spell, and triggers again next turn" {
+  battlefield A: "Emberheart Challenger", "Forest"
+  hand A: 2 "Giant Growth"
+  library A: "Island", "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Giant Growth" targeting "Emberheart Challenger"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check exile A contains "Island"
+  turn 1 A: check pt "Emberheart Challenger" 3 3
+  turn 3 A: cast "Giant Growth" targeting "Emberheart Challenger"
+  run_to turn 3 end
+  # Swamp was drawn in turn 3.
+  assert exile A contains "Mountain"
+}
+
+scenario "D33 Emberheart Challenger: a copy of a spell given it as a target triggers valiant" {
+  # "If you create a copy of a spell on the stack and target a creature you
+  # control with a valiant ability, that ability will trigger"
+  battlefield A: "Emberheart Challenger", "Grizzly Bears", "Forest", 2 "Island"
+  hand A: "Giant Growth", "Twincast"
+  library A: "Swamp", "Mountain"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: cast "Twincast" targeting "Giant Growth" in response to "Giant Growth"
+  turn 1 A: choose "Emberheart Challenger"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 5 5
+  # 2/2, +3/+3, prowess twice
+  assert pt "Emberheart Challenger" 7 7
+  assert exile A contains "Swamp"
+}
+
+scenario "D33 Emil: with no land the Fractal has no counter and dies" {
+  battlefield A: "Emil, Vastlands Roamer", 5 "Llanowar Elves"
+  battlefield B: "Forest", "Island"
+  turn 1 A: activate "Emil, Vastlands Roamer"
+  run_to turn 1 end
+  assert tapped "Emil, Vastlands Roamer"
+  assert battlefield A lacks "Fractal"
+}
+
+scenario "D33 Emil: the lands' names are what count, and the Fractal is green and blue" {
+  battlefield A: "Emil, Vastlands Roamer", 3 "Forest", "Hallowed Fountain", "Deserted Beach", "Llanowar Elves"
+  battlefield B: "Swamp"
+  turn 1 A: activate "Emil, Vastlands Roamer"
+  run_to turn 1 end
+  assert pt "Fractal" 3 3
+  assert is "Fractal" green
+  assert is "Fractal" blue
+}
+
+scenario "D33 Emil: trample carries damage over; an opponent's creature gets none" {
+  battlefield A: "Emil, Vastlands Roamer", "Hill Giant" with 2 +1/+1
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Hill Giant" to "Grizzly Bears" 3, player B 2
+  run_to turn 1 declare_blockers
+  assert has not "Grizzly Bears" trample
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "D33 Enchantress's Presence: a countered enchantment spell still draws, before it resolves" {
+  # "if the enchantment spell is countered ..., you'll still draw a card"
+  battlefield A: "Enchantress's Presence", 3 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Glorious Anthem"
+  hand B: "Counterspell"
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 B: cast "Counterspell" targeting "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard A contains "Glorious Anthem"
+  assert hand A count 1
+}
+
+scenario "D33 Enchantress's Presence: an enchantment creature and an Aura are enchantment spells" {
+  battlefield A: "Enchantress's Presence", 4 "Island", "Plains", "Grizzly Bears"
+  hand A: "Enduring Curiosity", "Holy Strength"
+  turn 1 A: cast "Enduring Curiosity"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "D33 Enchantress's Presence: its own casting doesn't draw" {
+  # It triggers only from the battlefield (CR 113.6).
+  battlefield A: 3 "Forest"
+  hand A: "Enchantress's Presence"
+  turn 1 A: cast "Enchantress's Presence"
+  run_to turn 1 end
+  assert battlefield A contains "Enchantress's Presence"
+  assert hand A count 0
+}
+
+scenario "D33 Enduring Curiosity: destroyed as a noncreature enchantment, it stays dead" {
+  # "if it was a creature"
+  battlefield A: "Enduring Curiosity"
+  battlefield B: 3 "Plains", "Mountain", "Swamp", "Swamp"
+  hand B: "Lightning Bolt", "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Enduring Curiosity"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Enduring Curiosity"
+  turn 2 B: check is not "Enduring Curiosity" Cat
+  turn 2 B: cast "Disenchant" targeting "Enduring Curiosity"
+  run_to turn 2 end
+  assert graveyard A contains "Enduring Curiosity"
+  assert battlefield A lacks "Enduring Curiosity"
+}
+
+scenario "D33 Enduring Curiosity: a token copy doesn't return" {
+  # "A token that's a copy of Enduring Curiosity won't return to the battlefield"
+  battlefield A: "Enduring Curiosity", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Cackling Counterpart"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Cackling Counterpart" targeting "Enduring Curiosity"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting newest A "Enduring Curiosity"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Enduring Curiosity"
+  assert is "Enduring Curiosity" creature
+}
+
+scenario "D33 Enduring Curiosity: stolen, it returns under its owner's control" {
+  battlefield A: "Enduring Curiosity"
+  battlefield B: 4 "Mountain"
+  hand B: "Act of Treason", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Enduring Curiosity"
+  turn 2 B: attack "Enduring Curiosity"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Enduring Curiosity"
+  run_to turn 2 end
+  # B's stolen Cat drew B a card.
+  assert life A 16
+  assert hand B count 1
+  assert battlefield A contains "Enduring Curiosity"
+  assert battlefield B lacks "Enduring Curiosity"
+  assert is not "Enduring Curiosity" creature
+}
+
+scenario "D33 Enduring Curiosity: a Clone of it returns as an enchantment only" {
+  # "If a nontoken permanent that's a copy of Enduring Curiosity dies while
+  # it's a creature, it will return ... as an enchantment ... It won't have any
+  # card types other than enchantment."
+  battlefield A: "Enduring Curiosity", 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Clone"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Enduring Curiosity"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting newest A "Enduring Curiosity"
+  turn 1 postcombat_main A: copy nothing
+  run_to turn 1 end
+  assert battlefield A contains "Clone"
+  assert is "Clone" enchantment
+  assert is not "Clone" creature
+}
+
+scenario "D33 Enduring Curiosity: exiled, it doesn't return; an opponent's creature draws nothing" {
+  battlefield A: "Enduring Curiosity"
+  battlefield B: "Plains", "Hill Giant"
+  hand B: "Swords to Plowshares"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 postcombat_main B: cast "Swords to Plowshares" targeting "Enduring Curiosity"
+  run_to turn 2 end
+  assert exile A contains "Enduring Curiosity"
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "D33 Entreat the Angels: miracle on the opponent's turn" {
+  # "You can reveal and cast a card with miracle on any turn, not just your own"
+  battlefield A: 2 "Island", 3 "Plains"
+  hand A: "Think Twice"
+  library A: "Entreat the Angels", "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Think Twice"
+  turn 2 A: wait one
+  turn 2 A: cast "Entreat the Angels" x 1
+  run_to turn 2 end
+  assert battlefield A contains 1 "Angel"
+}
+
+scenario "D33 Entreat the Angels: the second card drawn in a turn has no miracle" {
+  battlefield A: 3 "Island", 4 "Plains"
+  hand A: "Divination"
+  library A: "Forest", "Entreat the Angels", "Forest"
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A contains "Entreat the Angels"
+  assert unknown B "Entreat the Angels"
+  assert untapped_count "Plains" 4
+}
+
+scenario "D33 Entreat the Angels: miracle declined, it stays in hand at its full cost" {
+  # "If you don't cast the card using its miracle ability, it will remain in your hand."
+  battlefield A: 4 "Plains"
+  library A: "Entreat the Angels", "Island"
+  start turn 3 A
+  turn 3 draw A: decline "Entreat the Angels"
+  illegal turn 3 A: cast "Entreat the Angels" x 1
+  run_to turn 3 end
+  assert hand A contains "Entreat the Angels"
+  assert battlefield A lacks "Angel"
+}
+
+scenario "D33 Eroded Canyon: a hexproof opponent can't be targeted, so no damage" {
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Eroded Canyon"
+  turn 1 A: play "Eroded Canyon"
+  run_to turn 1 end
+  assert life B 20
+  assert is "Eroded Canyon" Desert
+}
+
+scenario "D33 Extrapolate the Impossible: a single card outside can't be revealed" {
+  # "exactly two cards"
+  battlefield A: 2 "Swamp"
+  hand A: "Extrapolate the Impossible"
+  sideboard A: "Lightning Bolt"
+  turn 1 A: cast "Extrapolate the Impossible"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard A contains "Extrapolate the Impossible"
+}
+
+scenario "D33 Extrapolate the Impossible: it may be declined" {
+  battlefield A: 2 "Swamp"
+  hand A: "Extrapolate the Impossible"
+  sideboard A: "Lightning Bolt", "Serra Angel"
+  turn 1 A: cast "Extrapolate the Impossible"
+  turn 1 A: decline "Extrapolate the Impossible"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "D33 Extrapolate the Impossible: the card not chosen stays outside the game" {
+  # "The other card stays outside the game." So a second one can find it.
+  battlefield A: 4 "Swamp"
+  hand A: 2 "Extrapolate the Impossible"
+  sideboard A: "Lightning Bolt", "Serra Angel", "Shock"
+  turn 1 A: cast "Extrapolate the Impossible"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Serra Angel"
+  turn 1 postcombat_main A: cast "Extrapolate the Impossible"
+  turn 1 postcombat_main A: choose "Lightning Bolt"
+  turn 1 postcombat_main A: choose "Shock"
+  turn 1 postcombat_main B: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+  assert hand A contains "Lightning Bolt"
+  assert hand A count 2
+}
+
+scenario "D33 Fading Hope: a token has mana value 0, so scry" {
+  battlefield A: "Island"
+  battlefield B: "Soldier"
+  hand A: "Fading Hope"
+  library A: "Forest", "Mountain"
+  turn 1 A: cast "Fading Hope" targeting "Soldier"
+  turn 1 A: scry "Forest"
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert hand B count 0
+  assert known A "Forest"
+}
+
+scenario "D33 Fading Hope: mana value 4 gives no look" {
+  battlefield A: "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Fading Hope"
+  library A: "Forest", "Mountain"
+  turn 1 A: cast "Fading Hope" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert unknown A "Forest"
+}
+
+scenario "D33 Fading Hope: a target that left means no scry at all" {
+  # CR 608.2b
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: "Fading Hope"
+  hand B: "Unsummon"
+  library A: "Forest", "Mountain"
+  turn 1 A: cast "Fading Hope" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to "Fading Hope"
+  run_to turn 1 end
+  assert unknown A "Forest"
+}
+
+scenario "D33 Fading Hope: X in the mana cost is 0 on the battlefield" {
+  # CR 202.3e
+  battlefield A: "Island"
+  battlefield B: "Walking Ballista" with 5 +1/+1
+  hand A: "Fading Hope"
+  library A: "Forest", "Mountain"
+  turn 1 A: cast "Fading Hope" targeting "Walking Ballista"
+  turn 1 A: scry "Forest"
+  run_to turn 1 end
+  assert hand B contains "Walking Ballista"
+  assert known A "Forest"
+}
+
+scenario "D33 Fatehold Charm: draw, and a Jace token with 2 loyalty" {
+  battlefield A: "Plains", "Island"
+  hand A: "Fatehold Charm"
+  library A: "Forest", "Swamp", "Mountain"
+  turn 1 A: cast "Fatehold Charm" mode 1
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Forest"
+  turn 1 A: check counters "Jace" loyalty 2
+  turn 1 A: activate "Jace" ability 1
+  turn 1 A: surveil "Swamp"
+  run_to turn 1 end
+  assert counters "Jace" loyalty 1
+  assert graveyard A contains "Swamp"
+  assert is "Jace" blue
+}
+
+scenario "D33 Fatehold Charm: the second one adds to the Jace token there is" {
+  # "You have to put the loyalty counters on your existing Jace planeswalker token."
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: 2 "Fatehold Charm"
+  turn 1 A: cast "Fatehold Charm" mode 1
+  turn 1 A: wait
+  turn 1 A: cast "Fatehold Charm" mode 1
+  run_to turn 1 end
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 4
+  assert hand A count 2
+}
+
+scenario "D33 Fatehold Charm: a nontoken Jace isn't empowered" {
+  # "Empower Jace won't let you put loyalty counters on nontoken Jace planeswalkers."
+  battlefield A: "Plains", "Island", "Jace Beleren"
+  hand A: "Fatehold Charm"
+  turn 1 A: cast "Fatehold Charm" mode 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Jace" loyalty 2
+}
+
+scenario "D33 Fatehold Charm: +1/+2 for your creatures, until end of turn" {
+  battlefield A: "Plains", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Fatehold Charm"
+  turn 1 A: cast "Fatehold Charm" mode 3
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 4
+  assert pt "Hill Giant" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "D33 Fatehold Charm: a creature returned goes to its owner, not a noncreature permanent" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Hill Giant", "Sol Ring"
+  hand A: "Fatehold Charm"
+  illegal turn 1 A: cast "Fatehold Charm" mode 2 targeting "Sol Ring"
+  turn 1 postcombat_main A: cast "Fatehold Charm" mode 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+}
+
+scenario "D33 Fiery Temper: madness declined puts it into the graveyard" {
+  # "If you choose not to cast a card with madness ..., it's put into your graveyard."
+  battlefield A: 3 "Mountain"
+  hand A: "Tormenting Voice", "Fiery Temper"
+  turn 1 A: cast "Tormenting Voice" discarding "Fiery Temper"
+  turn 1 A: decline "Fiery Temper"
+  run_to turn 1 end
+  assert graveyard A contains "Fiery Temper"
+  assert exile A count 0
+  assert life B 20
+  assert hand A count 2
+}
+
+scenario "D33 Fiery Temper: discarded for hand size, it can be cast in the cleanup step" {
+  # CR 514.3a: a triggered ability waiting gives players priority there.
+  battlefield A: "Mountain"
+  hand A: "Fiery Temper", 7 "Island"
+  turn 1 A: discard "Fiery Temper"
+  turn 1 cleanup A: cast "Fiery Temper" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "D33 Fin Fang Foom: copies a kicked spell as kicked; the copy doesn't trigger it" {
+  battlefield A: "Fin Fang Foom", 5 "Mountain"
+  battlefield B: "Darksteel Colossus"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting "Darksteel Colossus"
+  target A: player B
+  run_to turn 1 end
+  assert life B 16
+  assert damage "Darksteel Colossus" 4
+  assert counters "Fin Fang Foom" +1/+1 2
+}
+
+scenario "D33 Fin Fang Foom: a land, and the copy may take another" {
+  battlefield A: "Fin Fang Foom", 3 "Mountain"
+  battlefield B: "Forest", "Island", "Plains"
+  hand A: "Stone Rain"
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Island"
+  assert battlefield B contains "Plains"
+}
+
+scenario "D33 Fin Fang Foom: your artifact counts; an opponent's spell and an ability don't" {
+  battlefield A: "Fin Fang Foom", "Sol Ring", "Ornithopter", "Prodigal Pyromancer"
+  battlefield B: 2 "Mountain"
+  hand B: "Smash to Smithereens"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Ornithopter"
+  turn 1 postcombat_main B: cast "Smash to Smithereens" targeting "Sol Ring"
+  run_to turn 1 end
+  assert counters "Fin Fang Foom" +1/+1 0
+  assert graveyard A contains "Sol Ring"
+  assert life A 17
+}
+
+scenario "D33 Fin Fang Foom: the spell countered, the copy is still made" {
+  # CR 707.10, 608.2i: the copy uses the spell's last known information.
+  battlefield A: "Fin Fang Foom", 3 "Mountain"
+  battlefield B: "Forest", "Island", "Island", "Plains"
+  hand A: "Stone Rain"
+  hand B: "Counterspell"
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  turn 1 B: cast "Counterspell" targeting "Stone Rain" in response to trigger "Fin Fang Foom"
+  run_to turn 1 end
+  assert graveyard A contains "Stone Rain"
+  assert graveyard B contains "Counterspell"
+  assert graveyard B contains "Forest"
+  assert counters "Fin Fang Foom" +1/+1 2
+}
+
+scenario "D33 Fin Fang Foom: gone by then, the copy is still made" {
+  # CR 113.7a: the ability is independent of its source.
+  battlefield A: "Fin Fang Foom", 3 "Mountain"
+  battlefield B: "Forest", "Island", "Plains"
+  hand A: "Stone Rain"
+  hand B: "Unsummon"
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  turn 1 B: cast "Unsummon" targeting "Fin Fang Foom" in response to trigger "Fin Fang Foom"
+  turn 1 A: choose "Plains"
+  run_to turn 1 end
+  assert hand A contains "Fin Fang Foom"
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Plains"
+}
+
+scenario "D33 Fin Fang Foom: a modal spell aimed at an artifact is copied with its mode" {
+  # CR 707.10: modes are copied.
+  battlefield A: "Fin Fang Foom", 2 "Mountain"
+  battlefield B: "Sol Ring", "Darksteel Relic", "Bonesplitter"
+  hand A: "Abrade"
+  turn 1 A: cast "Abrade" mode 2 targeting "Sol Ring"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 end
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Bonesplitter"
+}
+
+scenario "D33 Fire-Lit Thicket: {R}{R}" {
+  battlefield A: "Fire-Lit Thicket", "Forest"
+  hand A: "Ash Zealot"
+  turn 1 A: cast "Ash Zealot"
+  run_to turn 1 end
+  assert battlefield A contains "Ash Zealot"
+}
+
+scenario "D33 Fire-Lit Thicket: {G}{G} and {R}{G}" {
+  battlefield A: 2 "Fire-Lit Thicket", 2 "Mountain"
+  battlefield B: "Sol Ring"
+  hand A: "Kalonian Tusker", "Destructive Revelry"
+  turn 1 A: cast "Kalonian Tusker"
+  turn 1 A: wait
+  turn 1 A: cast "Destructive Revelry" targeting "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Kalonian Tusker"
+  assert graveyard B contains "Sol Ring"
+}
+
+scenario "D33 Fire-Lit Thicket: colorless mana can't pay {R/G}; alone it makes {C}" {
+  battlefield A: "Fire-Lit Thicket", "Wastes"
+  hand A: "Kalonian Tusker", "Ash Zealot", "Bonesplitter"
+  turn 1 A: check cannot_cast "Kalonian Tusker"
+  turn 1 A: check cannot_cast "Ash Zealot"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "D33 Flame Slash: kills four toughness; no player or planeswalker, and not on the opponent's turn" {
+  battlefield A: "Mountain"
+  battlefield B: "Serra Angel", "Jace Beleren"
+  hand A: "Flame Slash"
+  illegal turn 1 A: cast "Flame Slash" targeting "Jace Beleren"
+  turn 2 A: check cannot_cast "Flame Slash"
+  turn 3 A: cast "Flame Slash" targeting "Serra Angel"
+  run_to turn 3 end
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "D33 Flourishing Fox: landcycling is cycling" {
+  # CR 702.29f: "Typecycling is a cycling ability."
+  battlefield A: "Flourishing Fox", "Forest"
+  hand A: "Generous Ent"
+  library A: "Forest", "Island"
+  turn 1 A: activate "Generous Ent"
+  run_to turn 1 end
+  assert pt "Flourishing Fox" 2 2
+  assert hand A contains "Forest"
+}
+
+scenario "D33 Flourishing Fox: a mere discard isn't cycling" {
+  battlefield A: "Flourishing Fox", 2 "Mountain"
+  hand A: "Tormenting Voice", "Flourishing Fox"
+  turn 1 A: cast "Tormenting Voice" discarding "Flourishing Fox"
+  run_to turn 1 end
+  assert pt "Flourishing Fox" 1 1
+}
+
+scenario "D33 Flourishing Fox: the counter comes before the draw" {
+  # "These triggered abilities resolve before you draw from the cycling ability."
+  battlefield A: "Flourishing Fox", "Plains"
+  hand A: "Flourishing Fox"
+  turn 1 A: activate "Flourishing Fox"
+  turn 1 A: wait one
+  turn 1 A: check pt "Flourishing Fox" 2 2
+  turn 1 A: check hand A count 0
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "D33 Forsaken Miner: sacrificed for the crime's own cost, it sees the crime" {
+  # "if you cast a spell with an additional cost of 'Sacrifice a creature' and
+  # you sacrifice Forsaken Miner to pay that cost, Forsaken Miner's ability will trigger"
+  battlefield A: "Forsaken Miner", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Forsaken Miner" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Forsaken Miner"
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Swamp" 2
+}
+
+scenario "D33 Forsaken Miner: destroyed by the same spell, it doesn't see the crime" {
+  # "Forsaken Miner's last ability triggers only if Forsaken Miner is in your
+  # graveyard at the moment you cast a spell"
+  battlefield A: "Forsaken Miner", 2 "Swamp", 2 "Mountain"
+  battlefield B: "Raging Goblin"
+  hand A: "Forked Bolt"
+  turn 1 A: cast "Forked Bolt" targeting "Forsaken Miner", "Raging Goblin" dividing 1, 1
+  turn 1 postcombat_main A: check battlefield A contains "Forsaken Miner"
+  run_to turn 1 end
+  assert untapped_count "Swamp" 2
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "D33 Forsaken Miner: targeting your own things is no crime" {
+  battlefield A: 3 "Swamp", "Mountain", "Grizzly Bears"
+  graveyard A: "Forsaken Miner"
+  hand A: "Shock", "Claim // Fame"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Claim" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Forsaken Miner"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "D33 Forsaken Miner: an activated ability aimed at the opponent is a crime, whose {B} may be declined" {
+  battlefield A: "Swamp", "Prodigal Pyromancer"
+  graveyard A: "Forsaken Miner"
+  turn 1 A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 A: decline "Forsaken Miner"
+  turn 3 A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Forsaken Miner"
+  assert untapped "Swamp"
+  run_to turn 3 end
+  assert battlefield A contains "Forsaken Miner"
+}
+
+scenario "D33 Forsaken Miner: without {B} it stays in the graveyard" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Forsaken Miner"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Forsaken Miner"
+}
+
+scenario "D33 Forsaken Miner: a spell and a graveyard card of an opponent are crimes, once each" {
+  # "Targeting multiple opponents, permanents, ... with the same spell or
+  # ability doesn't constitute committing multiple crimes."
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: "Mountain"
+  graveyard A: 2 "Forsaken Miner"
+  hand A: "Counterspell"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  run_to turn 2 end
+  # One Swamp pays for one of the two.
+  assert battlefield A contains 1 "Forsaken Miner"
+  assert graveyard A contains 1 "Forsaken Miner"
+  assert life A 20
+}
+
+scenario "D33 Forsaken Miner: an opponent's crime does nothing, and it can't block" {
+  battlefield A: "Forsaken Miner", "Swamp"
+  graveyard A: "Forsaken Miner"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Forsaken Miner"
+  run_to turn 2 end
+  assert life A 15
+  assert graveyard A contains "Forsaken Miner"
+}
+
+scenario "D33 Fracture: not a plain creature or a land" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Grizzly Bears", "Forest", "Memnite"
+  hand A: "Fracture"
+  illegal turn 1 upkeep A: cast "Fracture" targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Fracture" targeting "Forest"
+  turn 1 postcombat_main A: cast "Fracture" targeting "Memnite"
+  run_to turn 1 end
+  assert graveyard B contains "Memnite"
+}
+
+scenario "D33 Gavony Township: at instant speed, also for a creature that came this turn" {
+  battlefield A: "Gavony Township", 3 "Plains", 3 "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Gavony Township"
+  run_to turn 1 postcombat_main
+  # 4/4 against 4/4
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 3 3
+  assert counters "Gavony Township" +1/+1 0
+}
+
+scenario "D33 Generous Plunderer: a hexproof opponent gets no Treasure; yours isn't counted" {
+  battlefield A: "Generous Plunderer"
+  battlefield B: "Leyline of Sanctity"
+  start turn 3 A
+  turn 3 upkeep A: accept "Generous Plunderer"
+  turn 3 A: attack "Generous Plunderer"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert untapped A "Treasure"
+  assert battlefield B lacks "Treasure"
+  assert life B 18
+}
+
+scenario "D33 Generous Plunderer: menace" {
+  battlefield A: "Generous Plunderer"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 upkeep A: decline "Generous Plunderer"
+  turn 1 A: attack "Generous Plunderer"
+  illegal turn 1 B: block "Generous Plunderer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "D33 Germinate Recruits: an opponent's life and last turn's don't count" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Plains"
+  hand A: "Germinate Recruits", "Healing Salve"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Healing Salve" targeting player A
+  turn 2 B: cast "Healing Salve" targeting player B
+  turn 2 B: wait
+  turn 2 postcombat_main A: cast "Germinate Recruits"
+  run_to turn 2 end
+  assert life A 23
+  assert life B 23
+  assert graveyard A contains "Germinate Recruits"
+  assert battlefield A lacks "Cadet"
+}
+
+scenario "D33 Germinate Recruits: lifelink's gain counts; Cadets are 2/2 colorless Wizard Soldiers" {
+  battlefield A: 3 "Plains", "Ajani's Pridemate" with 1 lifelink, "Hill Giant"
+  hand A: "Germinate Recruits"
+  turn 1 A: attack "Ajani's Pridemate"
+  turn 1 postcombat_main A: cast "Germinate Recruits"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Cadet"
+  assert pt all "Cadet" 2 2
+  assert is newest A "Cadet" Wizard
+  assert is newest A "Cadet" Soldier
+  assert is not newest A "Cadet" white
+}
+
+scenario "D33 Gigantic Big Bear: hexproof stops an opponent's spell, not yours" {
+  battlefield A: "Gigantic Big Bear", "Forest"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand A: "Giant Growth"
+  hand B: "Murder"
+  illegal turn 1 upkeep B: cast "Murder" targeting "Gigantic Big Bear"
+  turn 1 A: cast "Giant Growth" targeting "Gigantic Big Bear"
+  run_to turn 1 end
+  assert pt "Gigantic Big Bear" 13 10
+}
+
+scenario "D33 Giver of Runes: protection makes a spell on the stack lose its target" {
+  # CR 608.2b
+  battlefield A: "Giver of Runes", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: activate "Giver of Runes" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  turn 2 A: choose "2"
+  turn 2 A: choose red
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "D33 Giver of Runes: from colorless, no colorless blocker, and colorless Equipment falls off" {
+  # CR 702.16b-f
+  battlefield A: "Giver of Runes", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield B: "Ornithopter"
+  turn 1 A: activate "Giver of Runes" targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Grizzly Bears" 2 2
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "D33 Giver of Runes: from colorless leaves colored spells be" {
+  battlefield A: "Giver of Runes", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Giver of Runes" targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "D33 Giver of Runes: until end of turn, and only a creature of yours" {
+  battlefield A: "Giver of Runes", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Shock"
+  illegal turn 1 upkeep A: activate "Giver of Runes" targeting "Hill Giant"
+  turn 1 A: activate "Giver of Runes" targeting "Grizzly Bears"
+  turn 1 A: choose "2"
+  turn 1 A: choose red
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "D33 Glacial Fortress: a nonbasic Island counts, another Fortress doesn't" {
+  # "The lands it checks for don't have to be basic lands."
+  battlefield A: "Watery Grave"
+  battlefield B: "Glacial Fortress", "Deserted Beach"
+  hand A: "Glacial Fortress"
+  hand B: "Glacial Fortress"
+  turn 1 A: play "Glacial Fortress"
+  turn 2 B: play "Glacial Fortress"
+  run_to turn 2 end
+  assert untapped A "Glacial Fortress"
+  assert tapped newest B "Glacial Fortress"
+}
+
+scenario "D33 Essence Scatter: an artifact creature spell is a creature spell, a Vehicle isn't" {
+  # "A 'creature spell' is any spell with the card type creature, even if it
+  # has other types such as artifact or enchantment."
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Essence Scatter"
+  hand B: "Smuggler's Copter", "Memnite"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Smuggler's Copter"
+  illegal turn 2 A: cast "Essence Scatter" targeting "Smuggler's Copter"
+  turn 2 postcombat_main B: cast "Memnite"
+  turn 2 postcombat_main A: cast "Essence Scatter" targeting "Memnite"
+  run_to turn 2 end
+  assert battlefield B contains "Smuggler's Copter"
+  assert graveyard B contains "Memnite"
+}
+
+scenario "D33 Essence Scatter: a face-down spell is a creature spell" {
+  # CR 702.37c, 708.2a
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Essence Scatter"
+  hand B: "Battering Craghorn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Battering Craghorn" face_down
+  turn 2 A: cast "Essence Scatter" targeting "face-down creature"
+  run_to turn 2 end
+  assert graveyard B contains "Battering Craghorn"
+}

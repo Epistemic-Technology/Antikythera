@@ -1,0 +1,53 @@
+# Who controls a permanent that phases in (CR 702.26, 110.2a).
+
+# Ruling (March of Swirling Mist): "If an opponent gains control of one of
+# your creatures, that creature phases out, and the duration of the
+# control-change effect expires before it phases back in, that creature phases
+# in under your control as that opponent's next untap step begins."
+scenario "March of Swirling Mist: a stolen creature phases in under its owner's control once Act of Treason has ended" {
+  battlefield A: "Hill Giant"
+  battlefield B: 3 "Mountain", 2 "Island"
+  hand B: "Act of Treason", "March of Swirling Mist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "March of Swirling Mist" x 1 targeting "Hill Giant"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+
+# The Aura phases out and in with it and still gives control.
+scenario "March of Swirling Mist: a creature under Control Magic phases in still controlled by its controller" {
+  battlefield A: "Hill Giant"
+  battlefield B: 6 "Island"
+  hand B: "Control Magic", "March of Swirling Mist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Control Magic" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "March of Swirling Mist" x 1 targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Control Magic"
+}
+
+# CR 110.2a, 702.26d: a creature A put onto the battlefield under A's control
+# stays A's through phasing, whatever changes control meanwhile.
+scenario "March of Swirling Mist: a reanimated creature is still its reanimator's after phasing" {
+  battlefield A: "Swamp", 2 "Island", "Grizzly Bears"
+  battlefield B: 6 "Mountain"
+  graveyard B: "Hill Giant"
+  hand A: "Reanimate", "March of Swirling Mist"
+  hand B: 2 "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "March of Swirling Mist" x 1 targeting "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 4 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

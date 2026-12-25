@@ -3736,8 +3736,8 @@ impl Compiler<'_> {
         Ok(a)
     }
 
-    /// What a gift gives the chosen opponent (CR 702.174d-h); the game
-    /// has one opponent, so it is each opponent.
+    /// What a gift gives the chosen opponent (CR 702.174d-h):
+    /// the player promised it, kept on the spell and its permanent.
     fn gift_effects(
         &mut self,
         kind: crate::ast::GiftKind,
@@ -3748,7 +3748,7 @@ impl Compiler<'_> {
             count: Num::N(1),
             tapped,
             attacking: false,
-            who: Some(R::EachOpponent),
+            who: Some(R::ChosenPlayer),
             it_has: false,
             attached: None,
             sized: None,
@@ -3757,7 +3757,7 @@ impl Compiler<'_> {
         let e = match kind {
             GiftKind::Card => E::DrawCards {
                 count: Num::N(1),
-                who: Some(R::EachOpponent),
+                who: Some(R::ChosenPlayer),
             },
             GiftKind::Food => token("Food", false),
             GiftKind::TappedFish => token("1/1 blue Fish creature", true),

@@ -1,0 +1,60 @@
+# CR 604.3: a characteristic-defining ability works on the stack and in a
+# graveyard, so a */* spell or card is judged by its real power and toughness.
+
+scenario "Stern Scolding: Territorial Kavu with domain three can't be the target" {
+  battlefield A: "Mountain", "Forest", "Island"
+  battlefield B: "Island"
+  hand A: "Territorial Kavu"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Territorial Kavu"
+  illegal turn 1 B: cast "Stern Scolding" targeting "Territorial Kavu"
+  run_to turn 1 end
+  assert battlefield A contains "Territorial Kavu"
+}
+
+scenario "Stern Scolding: Territorial Kavu with domain two is countered" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Island"
+  hand A: "Territorial Kavu"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Territorial Kavu"
+  turn 1 B: cast "Stern Scolding" targeting "Territorial Kavu"
+  run_to turn 1 end
+  assert graveyard A contains "Territorial Kavu"
+}
+
+# CR 608.2b: judged again on resolution. Lightning Bolt makes the 2/3 spell a
+# 3/4.
+scenario "Stern Scolding: a Tarmogoyf that grew on the stack is not countered" {
+  battlefield A: 2 "Forest", "Mountain"
+  battlefield B: "Island"
+  graveyard A: "Hill Giant", "Divination"
+  hand A: "Tarmogoyf", "Lightning Bolt"
+  hand B: "Stern Scolding"
+  turn 1 A: cast "Tarmogoyf"
+  turn 1 B: cast "Stern Scolding" targeting "Tarmogoyf"
+  turn 1 A: cast "Lightning Bolt" targeting player B in response to "Stern Scolding"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Tarmogoyf"
+  assert graveyard B contains "Stern Scolding"
+}
+
+scenario "Territorial Kavu: in the graveyard with domain three, no target for Reveillark" {
+  battlefield A: "Mountain", "Forest", "Island", "Reveillark", "Claws of Gix"
+  graveyard A: "Territorial Kavu", "Memnite"
+  turn 1 A: activate "Claws of Gix" sacrificing "Reveillark"
+  illegal turn 1 A: trigger "Reveillark" targeting "Territorial Kavu"
+  turn 1 A: trigger "Reveillark" targeting "Memnite"
+  run_to turn 1 end
+  assert graveyard A contains "Territorial Kavu"
+}
+
+scenario "Territorial Kavu: in the graveyard with domain two, Reveillark returns it" {
+  battlefield A: "Mountain", "Forest", "Reveillark", "Claws of Gix"
+  graveyard A: "Territorial Kavu"
+  turn 1 A: activate "Claws of Gix" sacrificing "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Territorial Kavu"
+  run_to turn 1 end
+  assert battlefield A contains "Territorial Kavu"
+}
