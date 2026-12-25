@@ -4872,6 +4872,18 @@ impl GameState {
         self.count_sources(flags, legend, false);
         self.battlefield.retain(|x| *x != id);
         self.objects[id].zone = Zone::PhasedOut;
+        // CR 702.26f: "for as long as you control it", "for as long as it
+        // remains on the battlefield" end as it phases out.
+        if let Some(e) = &mut self.exile_casts {
+            e.playable.retain(|pe| {
+                pe.source != id
+                    || !matches!(
+                        pe.until,
+                        crate::card::PlayUntil::WhileYouControlSource
+                            | crate::card::PlayUntil::WhileSourceRemains
+                    )
+            });
+        }
         self.phased_out.push(crate::state::PhasedOut {
             id,
             controller,

@@ -491,6 +491,9 @@ impl GameState {
             unreachable!("not `Effect::MayPlayCard`")
         };
         let you = ctx.controller;
+        if self.permission_over(ctx, *until) {
+            return;
+        }
         // "You may cast target Zombie creature card from your
         // graveyard this turn": the targets, where they are.
         let cards: SmallVec<[ObjId; 2]> = match what {
@@ -972,6 +975,9 @@ impl GameState {
                 self.move_object(id, Zone::Library, false);
             }
         }
+        if self.permission_over(ctx, *until) {
+            return;
+        }
         for new in exiled {
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.riders |= !rider.is_none();
@@ -996,6 +1002,17 @@ impl GameState {
 
 /// What only this family calls.
 impl GameState {
+    /// CR 611.2b: "for as long as you control this creature" that is over
+    /// before the effect would begin never starts, even if control of it
+    /// comes back.
+    fn permission_over(&self, ctx: &EffectCtx, until: crate::card::PlayUntil) -> bool {
+        until == crate::card::PlayUntil::WhileYouControlSource
+            && !self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == ctx.controller)
+    }
+
     /// The game as it will be once `resolving`'s ability has left the stack
     /// and `p` has cast `cards` as those faces: what may be cast after them
     /// (CR 608.2g).
