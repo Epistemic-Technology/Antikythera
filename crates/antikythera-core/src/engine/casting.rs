@@ -6852,11 +6852,16 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
-            for a in &c.abilities {
+            for (i, a) in c.abilities.iter().enumerate() {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
                 if barred || (barred_nonmana && !ab.is_mana_ability()) {
+                    continue;
+                }
+                // Another instance of one offered already: the same choice
+                // (`uses_spent` counts the instances).
+                if c.abilities.iter().take(i).any(|x| x == a) {
                     continue;
                 }
                 // CR 602.1: who may activate it.

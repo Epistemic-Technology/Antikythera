@@ -2215,17 +2215,34 @@ impl GameState {
         }
         self.activation_allowed(ab, a, p, source)
             && !(ab.per_turn > 0
-                && self
-                    .activated_once
-                    .iter()
-                    .filter(|x| **x == (source, a))
-                    .count()
-                    >= usize::from(ab.per_turn))
-            && !(self.granted_once_sources > 0
-                && self.once_granted(source, a)
-                && self.activated_once.contains(&(source, a)))
+                && self.uses_spent(&self.activated_once, source, a, usize::from(ab.per_turn)))
+            && !(self.granted_once_sources > 0 && self.once_used(source, a))
             && ab.keyword.is_none_or(|k| self.keyword_allows(k, source, a))
             && (!loyalty || self.loyalty_room(p, source, ab))
+    }
+
+    /// Whether `log` (`activated_once` or `activated_ever`) has every use
+    /// of the ability `a` of `id` that `each` a time allows: that many for
+    /// each instance of it the object has (CR 113.2c).
+    pub(in crate::engine) fn uses_spent(
+        &self,
+        log: &[(ObjId, AbilityId)],
+        id: ObjId,
+        a: AbilityId,
+        each: usize,
+    ) -> bool {
+        let used = log.iter().filter(|x| **x == (id, a)).count();
+        used >= each && used >= each * self.ability_instances(id, a)
+    }
+
+    /// How many instances of the ability `a` the object `id` has (CR
+    /// 113.2c), at least 1.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn ability_instances(&self, id: ObjId, a: AbilityId) -> usize {
+        self.characteristics(id)
+            .map_or(1, |c| c.abilities.iter().filter(|x| **x == a).count())
+            .max(1)
     }
 
     /// CR 602.5b: an ability's own restrictions on when it may be
@@ -2241,7 +2258,7 @@ impl GameState {
         ab.conditions
             .iter()
             .all(|c| self.condition_now(c, p, source))
-            && !(ab.once_ever && self.activated_ever.contains(&(source, ability)))
+            && !(ab.once_ever && self.uses_spent(&self.activated_ever, source, ability, 1))
             // Pithing Needle (CR 201.3, 605.1a); Grand Abolisher (CR
             // 101.2).
             && !(self.player_static_sources > 0
@@ -2265,11 +2282,6 @@ impl GameState {
             if self.no_powerup_turn {
                 return false;
             }
-            let used = self
-                .activated_ever
-                .iter()
-                .filter(|e| **e == (id, a))
-                .count();
             let p = self.objects[id].controller;
             let more = self
                 .battlefield
@@ -2283,7 +2295,7 @@ impl GameState {
                         .count()
                 })
                 .sum::<usize>();
-            return used < 1 + more;
+            return !self.uses_spent(&self.activated_ever, id, a, 1 + more);
         }
         // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
         // its cost, a creature to return.
@@ -2291,7 +2303,7 @@ impl GameState {
             return true;
         }
         if k.once_ever() {
-            !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)
+            !self.uses_spent(&self.activated_ever, id, a, 1) || self.exhaust_again(k, id)
         } else if self.player_static_sources > 0
             && k == ActivatedKeyword::Boast
             && let AbilityDef::Activated(ab) = self.pool.ability(a)
@@ -2300,14 +2312,10 @@ impl GameState {
             // "Creatures you control can boast twice during each of your
             // turns rather than once." (Birgi, God of Storytelling).
             self.attackers_this_turn.contains(&id)
-                && self
-                    .activated_once
-                    .iter()
-                    .filter(|e| **e == (id, a))
-                    .count()
-                    < 2
+                && !self.uses_spent(&self.activated_once, id, a, 2)
         } else {
-            self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
+            self.attackers_this_turn.contains(&id)
+                && !self.uses_spent(&self.activated_once, id, a, 1)
         }
     }
 

@@ -1098,7 +1098,14 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                 if let Modification::AddActivatedOf(from)
                 | Modification::AddNonmanaActivatedOf(from) = part
                 {
-                    let mut granted = activated_of(work, l.source, l.controller, from);
+                    // "You may activate each of those abilities only once
+                    // each turn." (Locus of Enlightenment): every instance
+                    // counts, two of the same card's too (its ruling).
+                    let each = l.source.is_some_and(|s| {
+                        let o = work.state.objects.get(s);
+                        o.is_some_and(|o| work.state.pool.get(o.def).granted_once)
+                    });
+                    let mut granted = activated_of(work, l.source, l.controller, from, each);
                     if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
                         let pool = &work.state.pool;
                         granted.retain(|a| {
@@ -1108,7 +1115,12 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     for t in &targets {
                         if let Some(&wi) = work.index.get(t) {
                             for a in &granted {
+                                let had = work.chars[wi].abilities.contains(a);
+                                let n = work.chars[wi].abilities.len();
                                 apply(work, wi, &Modification::AddAbility(*a));
+                                if each && had && work.chars[wi].abilities.len() == n {
+                                    work.chars[wi].abilities.push(*a);
+                                }
                             }
                         }
                     }
@@ -3356,12 +3368,15 @@ fn same_filled<'f>(
 /// `source`: a permanent's as worked out so far in this pass (they may be
 /// granted ones), a card's in another zone as printed. Basic land types'
 /// mana abilities (CR 305.6) are among them though not listed; abilities
-/// that work only from a hand or a graveyard are not.
+/// that work only from a hand or a graveyard are not. The same ability of
+/// two objects is listed twice where instances count: with `each`, or if
+/// its uses are limited (`granted_twice`).
 fn activated_of(
     work: &Work<'_>,
     source: Option<ObjId>,
     controller: Option<PlayerId>,
     from: &crate::card::CountExpr,
+    each: bool,
 ) -> SmallVec<[AbilityId; 8]> {
     use crate::card::CountExpr;
     read_off_board();
@@ -3386,7 +3401,7 @@ fn activated_of(
                 AbilityDef::Triggered(_) => triggered,
                 _ => false,
             };
-            if activated && !out.contains(&a) {
+            if activated && (each || granted_twice(state, a) || !out.contains(&a)) {
                 out.push(a);
             }
         }
@@ -3464,11 +3479,17 @@ fn activated_of(
 
 /// CR 113.2c: an object given the same triggered ability twice has two
 /// instances, and each triggers (two Snake Umbras on one creature draw two
-/// cards). Other kinds gain nothing from a second copy, and an ability
-/// that names its granter is told apart by granter where it triggers.
+/// cards). So has one given the same activated ability twice, which counts
+/// only if its uses are limited ("Activate only once each turn.": each
+/// instance may be, `GameState::uses_spent`). Other kinds gain nothing
+/// from a second copy, and an ability that names its granter is told apart
+/// by granter where it triggers.
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
-    matches!(state.pool.ability(a), crate::card::AbilityDef::Triggered(_))
-        && !state.pool.ability_names_granter(a)
+    (match state.pool.ability(a) {
+        AbilityDef::Triggered(_) => true,
+        AbilityDef::Activated(ab) => ab.uses_limited(),
+        _ => false,
+    }) && !state.pool.ability_names_granter(a)
 }
 
 #[allow(clippy::too_many_lines)] // one arm per modification
