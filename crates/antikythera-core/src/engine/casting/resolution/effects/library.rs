@@ -179,56 +179,26 @@ impl GameState {
                 })
                 .collect()
         };
-        // "Players can't search libraries." (Mindlock Orb): the
-        // library is still shuffled (its rulings). "You may search ...,
-        // then shuffle": the player can't choose to search, so nothing is
-        // shuffled either (Shadow of Doubt's ruling).
-        if !*graveyard
-            && more.as_ref().is_none_or(|m| !m.hand)
-            && (self.player_static_sources > 0 || !self.rules.is_empty())
-            && self.rule_in_force(crate::card::RuleKind::NoSearch)
-        {
-            if *may {
-                ctx.did = false;
-                return;
-            }
-            // "Then that player shuffles." (Bribery): that player's
-            // library.
-            let owner = more.as_ref().and_then(|m| m.library).and_then(|r| {
-                self.recipients(ctx, r).into_iter().find_map(|t| match t {
-                    Target::Player(q) => Some(q),
-                    Target::Object(_) => None,
-                })
-            });
-            // (A search that prints no shuffle leaves it to the
-            // instruction that does.)
-            if !more.as_ref().is_some_and(|m| m.no_shuffle) {
-                for p in searchers {
-                    self.shuffle_library(owner.unwrap_or(p));
-                }
-            }
-            return;
-        }
         for p in searchers {
-            // "Spells and abilities your opponents control can't
-            // cause their controller to search their library."
-            // (Ashiok, Dream Render): "then shuffle" still
-            // shuffles; "you may search ... If you do" neither
-            // searches nor shuffles (its rulings).
-            // "Players can't search libraries." (Leonin Arbiter)
-            // likewise, for any library: a search of a graveyard,
-            // hand, and/or library still searches the rest (its
-            // rulings).
-            if (p == ctx.controller
-                && !*graveyard
-                && more.as_ref().is_none_or(|m| m.library.is_none())
-                && self.self_search_banned(p))
-                || (!*graveyard && more.as_ref().is_none_or(|m| !m.hand) && self.search_banned(p))
+            // "Players can't search libraries." (Mindlock Orb, Leonin
+            // Arbiter), "Spells and abilities your opponents control can't
+            // cause their controller to search their library." (Ashiok,
+            // Dream Render): the library is still shuffled, but "you may
+            // search ..., then shuffle" neither searches nor shuffles, as
+            // the player can't choose to (their rulings). A search of a
+            // graveyard, hand, and/or library still searches the rest.
+            let libraries = self.search_libraries(ctx, p, more.as_deref());
+            if !*graveyard
+                && more.as_ref().is_none_or(|m| !m.hand)
+                && !libraries.is_empty()
+                && libraries.iter().all(|lp| self.search_cap(p, *lp) == 0)
             {
                 if *may {
                     ctx.did = false;
                 } else if !more.as_ref().is_some_and(|m| m.no_shuffle) {
-                    self.shuffle_library(p);
+                    for lp in libraries {
+                        self.shuffle_library(lp);
+                    }
                 }
                 continue;
             }
@@ -644,8 +614,6 @@ impl GameState {
                 .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                 .collect()
         });
-        let banned_for_all = (self.player_static_sources > 0 || !self.rules.is_empty())
-            && self.rule_in_force(crate::card::RuleKind::NoSearch);
         let mut shufflers: SmallVec<[PlayerId; 4]> = SmallVec::new();
         let mut found: Vec<(ObjId, PlayerId)> = Vec::new();
         // CR 701.23i: they choose in turn order.
@@ -656,10 +624,7 @@ impl GameState {
             }
             // A player who can't search still shuffles, unless searching
             // was up to them (`search_effect`).
-            if banned_for_all
-                || self.search_banned(p)
-                || (p == ctx.controller && self.self_search_banned(p))
-            {
+            if self.search_cap(p, p) == 0 {
                 if !*may {
                     shufflers.push(p);
                 }
@@ -736,8 +701,8 @@ impl GameState {
     ) {
         // Signal the Clans.
         let p = ctx.controller;
-        self.log_event(crate::card::TurnEvent::Searched, p, 1);
-        let top_limit = self.search_limit(p);
+        self.note_search(p, p);
+        let top_limit = self.search_cap(p, p);
         let mut found: Vec<ObjId> = Vec::new();
         while found.len() < usize::from(n) {
             let options: Vec<Choice> = self
@@ -767,7 +732,6 @@ impl GameState {
             self.reveal_in_library(id);
             found.push(id);
         }
-        self.emit(Event::Searched { player: p });
         let names: Vec<&str> = found
             .iter()
             .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
@@ -2045,7 +2009,19 @@ impl GameState {
         // "For each player, search that player's library for a nonland
         // card and exile it, then that player shuffles." (Jace, Architect
         // of Thought): each library in turn.
-        let libraries: SmallVec<[PlayerId; 2]> = match parts.2.and_then(|m| m.library) {
+        for lp in self.search_libraries(ctx, p, parts.2) {
+            self.search_library_of(ctx, p, lp, filter, count, to, reveal, parts);
+        }
+    }
+
+    /// The libraries a search by `p` goes through.
+    fn search_libraries(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        more: Option<&crate::card::SearchMore>,
+    ) -> SmallVec<[PlayerId; 2]> {
+        match more.and_then(|m| m.library) {
             None => smallvec::smallvec![p],
             Some(r) => self
                 .recipients(ctx, r)
@@ -2060,9 +2036,6 @@ impl GameState {
                     1
                 })
                 .collect(),
-        };
-        for lp in libraries {
-            self.search_library_of(ctx, p, lp, filter, count, to, reveal, parts);
         }
     }
 
@@ -2095,7 +2068,7 @@ impl GameState {
         }
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
-        let top_limit = self.search_limit(p);
+        let top_limit = self.search_cap(p, lp);
         // "an Aura card that could enchant that creature" (Sovereigns of
         // Lost Alara): the host, if it is still on the battlefield.
         let enchant_host: Option<Option<ObjId>> = match more.attach {
@@ -2222,14 +2195,12 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
             });
-        // "If an opponent searched their library this turn" (CR 701.23).
-        if from_library {
-            self.log_event(crate::card::TurnEvent::Searched, p, 1);
-        }
         // "Whenever an opponent searches their library" (CR 701.19).
         // "Whenever an opponent searches their library": not another
         // player's library.
-        if from_library && lp == p {
+        if from_library && lp == p && top_limit > 0 {
+            // "If an opponent searched their library this turn" (CR 701.23).
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
             self.emit(Event::Searched { player: p });
             // "If you search your library this way, shuffle." / "When you
             // search your library this way, ..." (Prishe's Wanderings).
@@ -2576,7 +2547,10 @@ impl GameState {
                 }
             }
         }
-        if from_library && !more.no_shuffle {
+        // A library that couldn't be searched is shuffled only if the
+        // shuffle isn't "if you search your library this way".
+        let if_searched = (graveyard || more.hand) && !more.all;
+        if from_library && !more.no_shuffle && !(top_limit == 0 && if_searched) {
             self.shuffle_library(lp);
         }
         // Put there after the shuffle, so where it is is known: to every

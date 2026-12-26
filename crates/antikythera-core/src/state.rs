@@ -6258,6 +6258,23 @@ impl GameState {
             })
     }
 
+    /// How many cards from the top of `lib`'s library `searcher` may search
+    /// by the resolving spell or ability: `search_limit`, and none of their
+    /// own by one they control under `self_search_banned`. With 0 they
+    /// can't search it, and haven't (Leonin Arbiter's, Ashiok's rulings).
+    pub fn search_cap(&self, searcher: PlayerId, lib: PlayerId) -> usize {
+        if searcher == lib
+            && self
+                .this_way
+                .as_ref()
+                .is_some_and(|w| w.controller == Some(searcher))
+            && self.self_search_banned(searcher)
+        {
+            return 0;
+        }
+        self.search_limit(searcher)
+    }
+
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).
     pub fn lands_controlled(&self, p: PlayerId) -> u32 {
         let n = self

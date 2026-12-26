@@ -407,15 +407,12 @@ impl GameState {
         if names.is_empty() && what == Recipient::ExiledThisWay {
             return;
         }
-        let top_limit = self.search_limit(ctx.controller);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let none: &[ObjId] = &[];
             let (graveyard, hand) = if library {
@@ -517,11 +514,8 @@ impl GameState {
             let top_limit = if *hand_graveyard || *hand {
                 0
             } else {
-                // "If an opponent searched their library this turn".
-                if owner_ctl == ctx.controller {
-                    self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
-                }
-                self.search_limit(ctx.controller)
+                self.note_search(ctx.controller, owner_ctl);
+                self.search_cap(ctx.controller, owner_ctl)
             };
             let ps = self.player(owner_ctl);
             let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
@@ -574,15 +568,12 @@ impl GameState {
             crate::card::NameSearch::UpTo(n) => usize::from(n),
             _ => usize::MAX,
         };
-        let top_limit = self.search_limit(ctx.controller);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let mut cards: Vec<ObjId> = ps
                 .hand

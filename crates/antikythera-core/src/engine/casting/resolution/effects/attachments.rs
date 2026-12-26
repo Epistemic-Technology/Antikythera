@@ -344,6 +344,11 @@ impl GameState {
         let Some(curse) = self.pool.subtype_lookup("Curse") else {
             return;
         };
+        // "You may search ..., then shuffle.": one who can't search can't
+        // choose to, and doesn't shuffle.
+        if self.search_cap(me, me) == 0 {
+            return;
+        }
         let q = self.attached_player_of(ctx.source);
         let names: Vec<crate::card::NameId> = self
             .battlefield
