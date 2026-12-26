@@ -1,0 +1,116 @@
+# A split card with aftermath cast from the graveyard by another effect: either
+# half (the cards' ruling), the first by that effect's rules (flashback exiles
+# it, CR 702.34a), the aftermath half always exiled (CR 702.127a).
+
+scenario "Spring // Mind: Spring by Snapcaster Mage's flashback" {
+  battlefield A: 2 "Island", 3 "Forest"
+  graveyard A: "Spring // Mind"
+  hand A: "Snapcaster Mage"
+  library A: "Swamp", "Plains"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Spring // Mind"
+  turn 1 A: wait
+  turn 1 A: cast "Spring" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert exile A contains "Spring // Mind"
+}
+
+scenario "Struggle: given flashback by Snapcaster Mage it is exiled" {
+  # "If another effect allows you to cast a split card with aftermath from a graveyard, you
+  # may cast either half." Cast with the flashback Snapcaster Mage gives, it is exiled as it
+  # leaves the stack (CR 702.34a).
+  battlefield A: 6 "Taiga", 2 "Island"
+  battlefield B: "Colossal Dreadmaw"
+  graveyard A: "Struggle // Survive"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Struggle // Survive"
+  turn 1 A: wait
+  turn 1 A: cast "Struggle" from graveyard targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+  assert exile A contains "Struggle // Survive"
+}
+
+scenario "Survive: given flashback by Snapcaster Mage it is exiled all the same" {
+  # "A spell with aftermath cast from a graveyard will always be exiled afterward".
+  battlefield A: 6 "Taiga", 2 "Island"
+  graveyard A: "Struggle // Survive"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Survive" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Struggle // Survive"
+}
+
+scenario "Lier: Consign from the graveyard for {1}{U}" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Consign // Oblivion"
+  turn 1 A: cast "Consign" from graveyard targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B contains "Hill Giant"
+  assert exile A contains "Consign // Oblivion"
+}
+
+scenario "Past in Flames: Struggle from the graveyard is exiled" {
+  battlefield A: 9 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  graveyard A: "Struggle // Survive"
+  hand A: "Past in Flames"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Struggle" from graveyard targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+  assert exile A contains "Struggle // Survive"
+}
+
+scenario "Lier: the aftermath half still for its own way" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Forest"
+  graveyard A: "Struggle // Survive", "Shock"
+  library A: "Swamp"
+  turn 1 A: cast "Struggle // Survive" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Struggle // Survive"
+  assert library A count 2
+}
+
+scenario "Kess: Struggle by her permission, exiled, and only once a turn" {
+  battlefield A: "Kess, Dissident Mage", 6 "Mountain"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  graveyard A: "Struggle // Survive", "Shock"
+  turn 1 A: cast "Struggle" from graveyard targeting "Colossal Dreadmaw"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+  assert exile A contains "Struggle // Survive"
+}
+
+scenario "Kess: without mana for either half, neither is cast" {
+  battlefield A: "Kess, Dissident Mage", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Struggle // Survive"
+  turn 1 A: check cannot_cast "Struggle"
+  turn 1 A: check cannot_cast "Struggle // Survive"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Struggle // Survive"
+}
+
+scenario "Torrential Gearhulk: the aftermath half may be cast from the graveyard" {
+  battlefield A: 6 "Island"
+  graveyard A: "Struggle // Survive", "Shock"
+  library A: "Swamp"
+  hand A: "Torrential Gearhulk"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 A: trigger "Torrential Gearhulk" targeting "Struggle // Survive"
+  turn 1 A: choose "mode 2"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Struggle // Survive"
+  assert library A count 2
+}

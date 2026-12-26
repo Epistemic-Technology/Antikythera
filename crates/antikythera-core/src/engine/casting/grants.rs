@@ -380,11 +380,16 @@ impl GameState {
     /// discarded; jump-start or retrace given; aftermath; "You may cast
     /// this card from your graveyard" given until end of turn).
     pub(in crate::engine) fn grave_way_open(&self, id: ObjId, def: &crate::card::CardDef) -> bool {
+        !def.keywords.contains(crate::card::Keyword::Aftermath) && !self.grave_way_given(id, def)
+    }
+
+    /// Whether the graveyard card `id` has one of those ways other than
+    /// aftermath, which is the way of one half only (CR 702.127a): the
+    /// other half of such a card is cast by these or by a permission.
+    pub(in crate::engine) fn grave_way_given(&self, id: ObjId, def: &crate::card::CardDef) -> bool {
         let discarded = self.mayhem_discarded.contains(&id);
-        let own = def.flashback.is_some()
-            || def.escape.is_some()
-            || (def.mayhem.is_some() && discarded)
-            || def.keywords.contains(crate::card::Keyword::Aftermath);
+        let own =
+            def.flashback.is_some() || def.escape.is_some() || (def.mayhem.is_some() && discarded);
         let until_eot =
             self.granted_flashback.contains(&id) || self.granted_graveyard_cast.contains(&id);
         let granted = self.pool.card_grants
@@ -393,7 +398,7 @@ impl GameState {
                 || self.granted_discard_way(id).is_some()
                 || (discarded && self.granted_mayhem(id).is_some())
                 || (!def.no_mana_cost && self.granted_escape(id).is_some()));
-        !(own || until_eot || granted)
+        own || until_eot || granted
     }
 
     /// The card grants in force: each with its source and the source's
@@ -485,6 +490,26 @@ impl GameState {
             GrantedWay::Flashback(c) => Some(GrantCost::of(c.as_ref())),
             _ => None,
         })
+    }
+
+    /// Whether `p` casts the graveyard card `card` as `face`, its
+    /// Adventure or Omen, with flashback a grant gives cards with that
+    /// face's characteristics ("Each instant and sorcery card in your
+    /// graveyard has flashback", Lier's ruling; CR 715.3a). Another
+    /// permission that covers the face comes first (`way_of`).
+    pub(in crate::engine) fn face_flashback(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        face: crate::card::CardRef,
+    ) -> bool {
+        self.card_grants_live()
+            && !self.granted_graveyard_cast.contains(&card)
+            && self
+                .grants_with_source_as(card, Some(face))
+                .any(|(_, _, g)| matches!(g, GrantedWay::Flashback(_)))
+            && !(self.grave_way_open(card, self.pool.get(self.objects[card].def))
+                && self.grave_permission_as(p, card, Some(face)).is_some())
     }
 
     /// Whether the card or spell `id` has flashback: printed, given to it
@@ -865,11 +890,42 @@ impl GameState {
             // whole card.
             if def.layout == crate::card::Layout::Split
                 && def.faces.len() >= 2
-                && !def.keywords.contains(crate::card::Keyword::Aftermath)
-                && !self.grave_way_open(id, def)
+                && self.grave_way_given(id, def)
             {
                 self.split_grant_options(p, id, def, sorcery_timing, sources, changers, options);
                 continue;
+            }
+            // CR 715.3, 720.3: its Adventure or Omen with the flashback
+            // given to cards like that spell (Lier).
+            if matches!(
+                def.layout,
+                crate::card::Layout::Adventure | crate::card::Layout::Omen
+            ) {
+                for (i, f) in def.faces.iter().enumerate() {
+                    let face = self.pool.get(*f);
+                    let way = Choice::CastFace {
+                        card: id,
+                        face: u8::try_from(i).unwrap_or(0),
+                    };
+                    if !face.no_mana_cost
+                        && !options.contains(&way)
+                        && self.face_flashback(p, id, *f)
+                        && self.as_face(id, *f, || {
+                            self.granted_castable(
+                                p,
+                                &CostBasis {
+                                    flashback: true,
+                                    ..self.offer_basis(p, id, face, AltCast::None)
+                                },
+                                sorcery_timing,
+                                sources,
+                                changers,
+                            )
+                        })
+                    {
+                        options.push(way);
+                    }
+                }
             }
             // CR 601.2b, 601.3: a card with a way of its own from the
             // graveyard (escape, flashback) under a permission to cast it
@@ -1023,7 +1079,7 @@ impl GameState {
             // (Noctis): for its costs and the rider's, with its usual
             // timing. A card's own way from the graveyard comes first
             // (`cast_way_of` takes the same order).
-            let open = self.grave_way_open(id, def);
+            let open = !self.grave_way_given(id, def);
             // CR 709.3: a split card is cast as one half, below.
             if open
                 && def.layout != crate::card::Layout::Split
@@ -1124,6 +1180,11 @@ impl GameState {
         };
         for (i, f) in def.faces.iter().take(2).enumerate() {
             let face = self.pool.get(*f);
+            // An aftermath half has its own way (CR 702.127a), at the
+            // same cost and exiled likewise.
+            if face.keywords.contains(crate::card::Keyword::Aftermath) {
+                continue;
+            }
             // CR 118.6: a half with no mana cost can't be cast for it.
             if face.no_mana_cost && matches!(alt, AltCast::Escape | AltCast::JumpStart) {
                 continue;

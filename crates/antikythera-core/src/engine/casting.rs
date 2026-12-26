@@ -6423,10 +6423,11 @@ impl GameState {
     /// printed on its front, as its Adventure or Omen (CR 715.3, 720.3a),
     /// as a modal double-faced card's back that isn't a land (CR 712.11b),
     /// or, a split card, as either half (CR 709.3; never the whole card,
-    /// and not an aftermath half, which is cast only from a graveyard).
+    /// and an aftermath half only from a graveyard, CR 702.127a).
     pub(super) fn effect_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
         let main = self.objects[card].def;
         let d = self.pool.get(main);
+        let elsewhere = self.objects[card].zone != Zone::Graveyard;
         let mut out = SmallVec::new();
         if d.layout != Layout::Split || d.faces.is_empty() {
             out.push(main);
@@ -6434,7 +6435,7 @@ impl GameState {
         if matches!(d.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
             for (i, f) in d.faces.iter().enumerate() {
                 if (d.layout == Layout::Split && i >= 2)
-                    || self.pool.get(*f).keywords.contains(Keyword::Aftermath)
+                    || (elsewhere && self.pool.get(*f).keywords.contains(Keyword::Aftermath))
                 {
                     continue;
                 }
@@ -6781,6 +6782,10 @@ impl GameState {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
         self.flashback_exiles(o)
+            // CR 702.127a: an aftermath half cast from a graveyard, by
+            // whatever let it be.
+            || (o.cast.cast_from() == Some(Zone::Graveyard)
+                && self.pool.get(o.def).keywords.contains(Keyword::Aftermath))
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -11793,6 +11798,11 @@ impl GameState {
         let o = &self.objects[spell];
         let owner = o.owner;
         if self.pool.get(o.card).layout == Layout::Omen {
+            // CR 702.34a: exiled instead of put anywhere else.
+            if self.flashback_exiles(o) {
+                self.leave_stack(spell);
+                return;
+            }
             self.move_object(spell, Zone::Library, true);
             self.shuffle_library(owner);
             return;
