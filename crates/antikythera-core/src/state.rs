@@ -3537,6 +3537,19 @@ impl GameState {
         }
     }
 
+    /// Whether `p`, casting `spell`, cast another spell with the same name
+    /// earlier this turn.
+    pub fn cast_its_name_before(&self, p: PlayerId, spell: ObjId) -> bool {
+        let Some(at) = self.cast_this_turn.iter().rposition(|r| r.spell == spell) else {
+            return false;
+        };
+        let name = self.cast_seen(at).chars.name;
+        (0..at).any(|i| {
+            let s = self.cast_seen(i);
+            s.caster == p && s.chars.name == name
+        })
+    }
+
     /// Records the spell `spell` of `cast_this_turn` as it is on the stack
     /// with characteristics `chars` (as it is cast, and again as it leaves
     /// the stack: CR 608.2h, the spell as it last existed there), in
@@ -11756,10 +11769,10 @@ impl GameState {
             if let Some(x) = x {
                 Self::fill_bound(out.to_mut(), x);
             } else if b.n != crate::card::Num::X
-                && !self.count_reads_trigger(b.n, s)
+                && !self.count_reads_trigger(b, s)
                 && let Some(controller) = controller
             {
-                let v = self.eval_num_of(b.n, s, controller);
+                let v = self.eval_bound(b, s, controller, None, 0);
                 Self::fill_bound(out.to_mut(), v);
             }
         }
@@ -11790,7 +11803,8 @@ impl GameState {
         else {
             return true;
         };
-        let bound = i64::from(self.eval_num_of(b.n, source, controller)) - i64::from(b.strict);
+        let bound =
+            i64::from(self.eval_bound(b, source, controller, None, 0)) - i64::from(b.strict);
         let have = match b.stat {
             crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
             crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
@@ -11801,20 +11815,53 @@ impl GameState {
         have.is_some_and(|h| b.cmp.holds(h, bound))
     }
 
-    /// Whether count `n` of `source`'s card reads the object that
-    /// triggered its ability ("that spell's mana value"): judged against
-    /// it in `trigger_rel_ok`, not as a target is first listed.
-    pub(crate) fn count_reads_trigger(&self, n: crate::card::Num, source: ObjId) -> bool {
-        use crate::card::CountExpr;
-        let crate::card::Num::Count(i) = n else {
-            return false;
-        };
-        let Some(def) = self
+    /// The definition whose counts `b` indexes, for a target of an ability
+    /// of `source`: `source`'s own, or for a bound in an ability it was
+    /// granted (`StatBound::granted`) the granting card's, looked for among
+    /// the abilities it has or last had.
+    pub(crate) fn bound_def(
+        &self,
+        b: crate::card::StatBound,
+        source: ObjId,
+    ) -> Option<crate::card::CardRef> {
+        let own = self
             .objects
             .get(source)
             .or_else(|| self.lki.get(&source).map(|l| &l.object))
-            .map(|o| o.def)
-        else {
+            .map(|o| o.def);
+        if !b.granted {
+            return own;
+        }
+        let names_it = |t: &crate::card::TargetSpec| {
+            self.pool
+                .spec_filter(*t)
+                .is_some_and(|f| f.status.bound == Some(b))
+        };
+        self.characteristics_or_lki(source)
+            .and_then(|c| {
+                c.abilities.iter().find_map(|a| {
+                    let targets = match self.pool.ability(*a) {
+                        crate::card::AbilityDef::Activated(a) => &a.targets,
+                        crate::card::AbilityDef::Triggered(t) => &t.targets,
+                        _ => return None,
+                    };
+                    self.pool
+                        .counts_owner(*a)
+                        .filter(|_| targets.iter().any(names_it))
+                })
+            })
+            .or(own)
+    }
+
+    /// Whether the count of `b` in a target of `source`'s ability reads the
+    /// object that triggered it ("that spell's mana value"): judged against
+    /// it in `trigger_rel_ok`, not as a target is first listed.
+    pub(crate) fn count_reads_trigger(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        use crate::card::CountExpr;
+        let crate::card::Num::Count(i) = b.n else {
+            return false;
+        };
+        let Some(def) = self.bound_def(b, source) else {
             return false;
         };
         matches!(
@@ -11851,42 +11898,36 @@ impl GameState {
         else {
             return None;
         };
-        let n = self.pool.filter(f).status.bound?.n;
-        self.count_is_this_way(n, source).then_some(n)
+        let b = self.pool.filter(f).status.bound?;
+        self.count_is_this_way(b, source).then_some(b.n)
     }
 
-    /// Whether count `n` of `source`'s card is of what a resolution did
-    /// "this way" (`CountExpr::ThisWay`).
-    fn count_is_this_way(&self, n: crate::card::Num, source: ObjId) -> bool {
-        let crate::card::Num::Count(i) = n else {
+    /// Whether the count of `b` in a target of `source`'s ability is of
+    /// what a resolution did "this way" (`CountExpr::ThisWay`).
+    fn count_is_this_way(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = b.n else {
             return false;
         };
-        self.objects
-            .get(source)
-            .or_else(|| self.lki.get(&source).map(|l| &l.object))
-            .is_some_and(|o| {
-                matches!(
-                    self.pool.get(o.def).counts.get(usize::from(i)),
-                    Some(crate::card::CountExpr::ThisWay(..))
-                )
-            })
+        self.bound_def(b, source).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).counts.get(usize::from(i)),
+                Some(crate::card::CountExpr::ThisWay(..))
+            )
+        })
     }
 
-    /// Whether count `n` of `source`'s card is its triggering event's
-    /// amount (`CountExpr::TriggerAmount`).
-    pub(crate) fn count_reads_amount(&self, n: crate::card::Num, source: ObjId) -> bool {
-        let crate::card::Num::Count(i) = n else {
+    /// Whether the count of `b` in a target of `source`'s ability is the
+    /// triggering event's amount (`CountExpr::TriggerAmount`).
+    pub(crate) fn count_reads_amount(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = b.n else {
             return false;
         };
-        self.objects
-            .get(source)
-            .or_else(|| self.lki.get(&source).map(|l| &l.object))
-            .is_some_and(|o| {
-                matches!(
-                    self.pool.get(o.def).counts.get(usize::from(i)),
-                    Some(crate::card::CountExpr::TriggerAmount)
-                )
-            })
+        self.bound_def(b, source).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).counts.get(usize::from(i)),
+                Some(crate::card::CountExpr::TriggerAmount)
+            )
+        })
     }
 
     /// A characteristic compared with a count (`StatusQuals::bound`),
@@ -12322,10 +12363,10 @@ impl GameState {
         // triggering event's amount, with or without a triggering object.
         if let Some(b) = self.pool.filter(f).status.bound
             && let (Some(s), Target::Object(id)) = (source, t)
-            && self.count_reads_trigger(b.n, s)
+            && self.count_reads_trigger(b, s)
             && (trigger_obj.is_some()
-                || self.count_reads_amount(b.n, s)
-                || self.count_is_this_way(b.n, s))
+                || self.count_reads_amount(b, s)
+                || self.count_is_this_way(b, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
@@ -12334,10 +12375,10 @@ impl GameState {
         {
             // What was done "this way" was counted as the reflexive ability
             // triggered (`reflexive_effect`).
-            let v = b.threshold(if self.count_is_this_way(b.n, s) {
+            let v = b.threshold(if self.count_is_this_way(b, s) {
                 trigger_amount
             } else {
-                self.eval_num_trigger_amount(b.n, s, controller, trigger_obj, trigger_amount)
+                self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
             });
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {

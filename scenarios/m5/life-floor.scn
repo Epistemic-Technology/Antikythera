@@ -277,11 +277,34 @@ scenario "Exquisite Archangel: exiled instead of losing, back to 20" {
   assert exile A contains "Exquisite Archangel"
 }
 
-scenario "Exquisite Archangel: an opponent's win is replaced too" {
+# Ruling: "If an effect states that an opponent wins the game, Exquisite
+# Archangel's ability doesn't apply."
+scenario "Exquisite Archangel: an opponent's win isn't replaced" {
   battlefield A: "Exquisite Archangel"
   battlefield B: "Liliana's Contract", "Feaster of Fools", "Bone-Cairn Butcher", "Demon of Death's Gate", "Bloodletter of Aclazotz"
   start turn 1 B
-  run_to turn 1 precombat_main
+  run_to end
+  assert winner B
+  assert battlefield A contains "Exquisite Archangel"
+}
+
+# Ruling: "Lich's Mirror has no effect if a spell or ability (such as the one
+# from Helix Pinnacle) states that a player 'wins the game.'"
+scenario "Lich's Mirror: an opponent's win isn't replaced" {
+  battlefield A: "Lich's Mirror"
+  battlefield B: "Helix Pinnacle" with 100 tower
+  start turn 1 B
+  run_to end
+  assert winner B
+  assert battlefield A contains "Lich's Mirror"
+}
+
+# "Your opponents can't win the game": the ability resolves and does nothing.
+scenario "Platinum Angel: an opponent can't win" {
+  battlefield A: "Platinum Angel"
+  battlefield B: "Helix Pinnacle" with 100 tower
+  start turn 1 B
+  run_to turn 1 postcombat_main
   assert not game_over
-  assert exile A contains "Exquisite Archangel"
+  assert battlefield A contains "Platinum Angel"
 }

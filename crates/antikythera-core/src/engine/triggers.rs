@@ -842,6 +842,16 @@ impl GameState {
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
+            // "When you cast a spell with the chosen name for the first
+            // time this turn" (Medomai's Prophecy): not if that player cast
+            // one with its name earlier this turn, before the delayed
+            // ability was created or not.
+            if t.limit == crate::card::TurnLimit::FirstTime(crate::card::TurnEvent::Cast)
+                && let Event::Cast { player, spell, .. } = event
+                && self.cast_its_name_before(*player, *spell)
+            {
+                continue;
+            }
             // "... deals combat damage to that player this turn": the
             // player it is about.
             if let TriggerSpec::DealsDamage {
@@ -3821,12 +3831,17 @@ impl GameState {
                     blocked,
                     any,
                 },
-                Event::Block { blocker, attacker },
+                Event::Block { blocker, attacker } | Event::EnteredBlocking { blocker, attacker },
             ) => {
                 // CR 509.3b, 509.3d: once per blocking pair (a blocker that
                 // blocks several attackers makes one event per attacker);
                 // the other creature is judged as it is now (CR 509.3f).
-                let (me, that) = if *blocks && on_battlefield(what, *blocker).is_some() {
+                // One put onto the battlefield blocking never "blocks".
+                let entered = matches!(event, Event::EnteredBlocking { .. });
+                let (me, that) = if *blocks
+                    && !entered
+                    && on_battlefield(what, *blocker).is_some()
+                {
                     (*blocker, *attacker)
                 } else if *blocked && on_battlefield(what, *attacker).is_some() {
                     (*attacker, *blocker)
@@ -3871,7 +3886,10 @@ impl GameState {
                 let o = self.objects.get(that)?;
                 Some((Some(that), Some(o.controller)))
             }
-            (TriggerSpec::BlockedBy(f), Event::Block { blocker, attacker }) => {
+            (
+                TriggerSpec::BlockedBy(f),
+                Event::Block { blocker, attacker } | Event::EnteredBlocking { blocker, attacker },
+            ) => {
                 if *attacker != w.source {
                     return None;
                 }

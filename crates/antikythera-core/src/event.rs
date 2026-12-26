@@ -16,6 +16,13 @@ pub enum Event {
     Blocked {
         attacker: ObjId,
     },
+    /// A creature was put onto the battlefield blocking `attacker` (CR
+    /// 509.4): it "becomes blocked by a creature" (509.3d), but nothing
+    /// "blocked" (509.3a-b).
+    EnteredBlocking {
+        blocker: ObjId,
+        attacker: ObjId,
+    },
     /// An attacking creature wasn't blocked as blockers were declared (CR
     /// 509.1h): "attacks and isn't blocked".
     Unblocked {
@@ -500,7 +507,10 @@ impl Event {
             Event::ZoneChange { .. } => WATCH_ZONE_CHANGE,
             Event::StepBegin { .. } => WATCH_STEP_BEGIN,
             Event::Attack { .. } => WATCH_ATTACK,
-            Event::Block { .. } | Event::Blocked { .. } | Event::Unblocked { .. } => WATCH_BLOCK,
+            Event::Block { .. }
+            | Event::EnteredBlocking { .. }
+            | Event::Blocked { .. }
+            | Event::Unblocked { .. } => WATCH_BLOCK,
             Event::Damage { .. } => WATCH_DAMAGE,
             Event::LifeChange { .. } => WATCH_LIFE_CHANGE,
             Event::Cast { .. } | Event::SpellCopied { .. } | Event::LandPlayed { .. } => WATCH_CAST,

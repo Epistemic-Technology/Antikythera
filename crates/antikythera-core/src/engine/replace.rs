@@ -4834,16 +4834,11 @@ impl GameState {
         {
             return;
         }
-        let mut losers: Vec<PlayerId> = self.players_in_game().filter(|p| *p != winner).collect();
-        // CR 104.2b: each opponent would lose; a replaced loss (Exquisite
-        // Archangel) leaves that player in, and the winner wins only as
-        // the last player standing.
-        if self.player_static_sources > 0 {
-            losers.retain(|p| !self.lose_instead(*p));
-            if losers.is_empty() {
-                return;
-            }
-        }
+        // CR 104.1: the game ends at once. No opponent "would lose the
+        // game", so nothing replaces it: "If an effect states that an
+        // opponent wins the game, Exquisite Archangel's ability doesn't
+        // apply" (Lich's Mirror has the same ruling).
+        let losers: Vec<PlayerId> = self.players_in_game().filter(|p| *p != winner).collect();
         self.emit(Event::PlayerWon { player: winner });
         for p in losers {
             self.player_mut(p).lost = Some(LossReason::OpponentWon);

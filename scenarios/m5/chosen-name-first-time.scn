@@ -1,0 +1,52 @@
+# "When you cast a spell with the chosen name for the first time this turn, draw
+# two cards." (Medomai's Prophecy).
+
+scenario "Medomai's Prophecy: the delayed ability is made though the Saga left in response to III" {
+  # "for the first time this turn"; ruling: "the ability on the stack won't be
+  # affected ... if it leaves the battlefield."
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: 2 "Shock"
+  hand B: "Disenchant"
+  library A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Shock"
+  turn 3 B: cast "Disenchant" targeting "Medomai's Prophecy" in response to trigger "Medomai's Prophecy"
+  turn 3 begin_combat A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert hand A count 4
+  turn 4 A: cast "Shock" targeting player B
+  run_to turn 4 end
+  assert hand A count 3
+}
+
+scenario "Medomai's Prophecy: the named spell cast before III resolved was the first time" {
+  # "When you cast a spell with the chosen name for the first time this turn": the
+  # second Shock of the turn isn't the first time.
+  battlefield A: "Medomai's Prophecy" with 1 lore, 2 "Mountain"
+  hand A: 2 "Shock"
+  library A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Shock"
+  turn 3 upkeep A: cast "Shock" targeting player B
+  turn 3 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life B 16
+  assert hand A count 1
+}
+
+scenario "Medomai's Prophecy: an opponent's spell with the name isn't yours" {
+  battlefield A: "Medomai's Prophecy" with 1 lore, "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  library A: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Shock"
+  turn 3 upkeep B: cast "Shock" targeting player A
+  turn 3 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert life A 18
+  assert life B 18
+  assert hand A count 3
+}

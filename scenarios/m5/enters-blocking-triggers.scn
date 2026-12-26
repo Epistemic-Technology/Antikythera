@@ -1,0 +1,86 @@
+# A creature put onto the battlefield blocking (CR 509.4) makes the attacker
+# "become blocked by a creature" (CR 509.3d), and "become blocked" if it wasn't
+# yet (509.3c), but never "blocks" itself (509.3a-b).
+
+scenario "Flash Foliage: an unblocked creature becomes blocked" {
+  # Ruling: "It may trigger 'When this creature becomes blocked' abilities, but only if the creature ... had not yet been blocked that combat."
+  battlefield A: 3 "Forest"
+  battlefield B: "Deepwood Wolverine" with 3 +1/+1
+  hand A: "Flash Foliage"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Deepwood Wolverine"
+  turn 2 declare_blockers A: cast "Flash Foliage" targeting "Deepwood Wolverine"
+  run_to turn 2 postcombat_main
+  assert pt "Deepwood Wolverine" 6 4
+}
+
+scenario "Flash Foliage: 'becomes blocked by a creature' triggers for the Saproling" {
+  # Ruling: "Putting a blocking creature onto the battlefield will trigger 'When this creature becomes blocked by a creature' abilities." (CR 509.3d)
+  # Ashmouth Hound: "Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to that creature."
+  battlefield A: 3 "Forest"
+  battlefield B: "Ashmouth Hound"
+  hand A: "Flash Foliage"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Ashmouth Hound"
+  turn 2 declare_blockers A: cast "Flash Foliage" targeting "Ashmouth Hound"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Ashmouth Hound"
+  assert battlefield A lacks "Saproling"
+}
+
+# Ruling: "... but only if the creature the Saproling is blocking had not yet
+# been blocked that combat."
+scenario "Flash Foliage: a creature already blocked doesn't become blocked again" {
+  battlefield A: 3 "Forest", "Wall of Stone"
+  battlefield B: "Deepwood Wolverine" with 3 +1/+1
+  hand A: "Flash Foliage"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Deepwood Wolverine"
+  turn 2 A: block "Deepwood Wolverine" with "Wall of Stone"
+  turn 2 declare_blockers A: cast "Flash Foliage" targeting "Deepwood Wolverine"
+  run_to turn 2 postcombat_main
+  assert power "Deepwood Wolverine" 6
+  assert graveyard A contains "Flash Foliage"
+}
+
+# CR 509.3d: once for each creature.
+scenario "Flash Foliage: 'becomes blocked by a creature' triggers for each blocker" {
+  battlefield A: 3 "Forest", "Wall of Stone"
+  battlefield B: "Rabid Wolverines"
+  hand A: "Flash Foliage"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Rabid Wolverines"
+  turn 2 A: block "Rabid Wolverines" with "Wall of Stone"
+  turn 2 declare_blockers A: cast "Flash Foliage" targeting "Rabid Wolverines"
+  run_to turn 2 postcombat_main
+  assert power "Rabid Wolverines" 6
+}
+
+# Rabid Wolverines are 4/4, +1/+1 for Brimaz and for the token.
+scenario "Brimaz, King of Oreskos: the token blocks the attacker too" {
+  battlefield A: "Rabid Wolverines"
+  battlefield B: "Brimaz, King of Oreskos"
+  turn 1 A: attack "Rabid Wolverines"
+  turn 1 B: block "Rabid Wolverines" with "Brimaz, King of Oreskos"
+  run_to turn 1 postcombat_main
+  assert power "Rabid Wolverines" 6
+}
+
+# Ruling: "Although the creature that enters the battlefield is blocking, it was
+# never declared as a blocking creature for the purposes of abilities that
+# trigger whenever a creature blocks". Giant Badger ("Whenever this creature
+# blocks, it gets +2/+2") stays 2/2 and dies; the Wolverines are blocked by two
+# creatures in turn.
+scenario "Aetherplasm: the creature put there doesn't block, but the attacker is blocked by it" {
+  battlefield A: "Rabid Wolverines"
+  battlefield B: "Aetherplasm"
+  hand B: "Giant Badger"
+  turn 1 A: attack "Rabid Wolverines"
+  turn 1 B: block "Rabid Wolverines" with "Aetherplasm"
+  turn 1 declare_blockers B: choose "Giant Badger"
+  turn 1 combat_damage B: check power "Rabid Wolverines" 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Giant Badger"
+  assert hand B contains "Aetherplasm"
+  assert damage "Rabid Wolverines" 2
+}

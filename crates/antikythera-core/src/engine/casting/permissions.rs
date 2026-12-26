@@ -501,12 +501,16 @@ impl GameState {
             })
     }
 
-    /// CR 702.61a: whether a spell with split second is on the stack.
+    /// CR 702.61a: whether a spell with split second is on the stack (not
+    /// an ability of a card that has it: Quagnoth's discard trigger).
     #[inline]
     pub(in crate::engine) fn split_second_on_stack(&self) -> bool {
         !self.stack.is_empty()
             && self.stack.iter().any(|s| {
                 self.objects.get(*s).is_some_and(|o| {
+                    if o.ability.is_some() {
+                        return false;
+                    }
                     self.pool
                         .get(o.def)
                         .keywords

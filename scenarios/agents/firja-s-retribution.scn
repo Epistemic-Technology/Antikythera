@@ -21,6 +21,7 @@ scenario "Firja's Retribution chapter II: an Angel destroys a creature with less
   battlefield A: "Firja's Retribution" with 1 lore, "Serra Angel"
   battlefield B: "Grizzly Bears", "Air Elemental"
   start turn 3 A
+  turn 3 precombat_main A: wait
   illegal turn 3 precombat_main A: activate "Serra Angel" targeting "Air Elemental"
   turn 3 precombat_main A: activate "Serra Angel" targeting "Grizzly Bears"
   run_to turn 3 postcombat_main

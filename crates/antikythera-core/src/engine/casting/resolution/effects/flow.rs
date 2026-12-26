@@ -839,6 +839,12 @@ impl GameState {
                 abouts = smallvec::smallvec![Target::Object(*first)];
             }
         }
+        // What this resolution chose, or its source as it entered or in an
+        // earlier chapter: kept, since the source may have left ("Once a
+        // chapter ability has triggered, the ability on the stack won't be
+        // affected ... if it leaves the battlefield", Medomai's Prophecy;
+        // CR 603.7, 608.2h).
+        let chosen = self.resolution_chosen(ctx);
         for t in abouts {
             // "Target player draws a card at the beginning of the
             // next turn's upkeep" (Sapphire Charm): a delayed
@@ -861,7 +867,7 @@ impl GameState {
                         watch_source: false,
                         turn,
                         until,
-                        chosen: ctx.chosen,
+                        chosen,
                     });
                     continue;
                 }
@@ -897,7 +903,7 @@ impl GameState {
                 watch_source,
                 turn,
                 until,
-                chosen: ctx.chosen,
+                chosen,
             });
             self.emit(Event::DelayedTriggerCreated {
                 source: ctx.source,

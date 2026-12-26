@@ -10829,11 +10829,20 @@ impl Compiler<'_> {
                 let condition = (*trigger_first
                     && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
                 .then_some(antikythera_core::card::Condition::LeadingIf);
+                // "When you cast a spell with the chosen name for the first
+                // time this turn" (Medomai's Prophecy).
+                let limit = if *dies_word == crate::ast::DiesWord::FirstTime {
+                    antikythera_core::card::TurnLimit::FirstTime(
+                        antikythera_core::card::TurnEvent::Cast,
+                    )
+                } else {
+                    antikythera_core::card::TurnLimit::None
+                };
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
-                        limit: antikythera_core::card::TurnLimit::None,
+                        limit,
                         from_graveyard: false,
                         from_exile: false,
                         trigger,
@@ -13641,7 +13650,8 @@ impl Compiler<'_> {
     /// A modification, registering a granted ability ("has \"...\"").
     fn modification_or_grant(&mut self, m: &Mod) -> Result<Modification, CompileError> {
         if let Mod::AddAbility(a) = m {
-            let def = self.ability(a)?;
+            let mut def = self.ability(a)?;
+            self.grant_bounds(&mut def);
             self.check_granter(&def)?;
             // A granted static ability exists from layer 6 on (the grant's
             // layer): what it does in an earlier layer is never applied.
@@ -14005,7 +14015,23 @@ impl Compiler<'_> {
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
         // A granted state trigger is checked from the time it is granted
         // (`GameState::granted_state_triggers`; Olivia, Crimson Bride).
-        self.nested(|c| c.ability(a))
+        let mut def = self.nested(|c| c.ability(a))?;
+        self.grant_bounds(&mut def);
+        Ok(def)
+    }
+
+    /// The bounds on the targets of an ability to be granted read this
+    /// card's counts, whichever permanent has the ability
+    /// (`CardPool::granted_spec`).
+    fn grant_bounds(&mut self, def: &mut AbilityDef) {
+        let targets = match def {
+            AbilityDef::Activated(a) => &mut a.targets,
+            AbilityDef::Triggered(t) => &mut t.targets,
+            _ => return,
+        };
+        for t in targets {
+            *t = self.pool.granted_spec(*t);
+        }
     }
 
     /// Something compiled inside an ability (a granted ability, a backup
@@ -17712,6 +17738,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             n: *n,
                             strict: false,
                             its_controller: false,
+                            granted: false,
                         }),
                         ..Default::default()
                     },
