@@ -5551,7 +5551,7 @@ impl GameState {
     }
 
     /// The definition of that half.
-    fn aftermath_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+    pub(super) fn aftermath_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
         let i = self.aftermath_index(card)?;
         self.pool
             .get(self.objects[card].def)
@@ -5903,8 +5903,7 @@ impl GameState {
             return (kw, storms);
         }
         for src in self.cost_changers() {
-            let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && self.cost_change_applies(cc, p, def, id, src)
@@ -6048,8 +6047,7 @@ impl GameState {
         mut f: impl FnMut(&crate::card::SpellGrant),
     ) {
         for src in self.cost_changers() {
-            let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && self.cost_change_applies(cc, p, def, id, src)
@@ -6589,7 +6587,7 @@ impl GameState {
     /// those abilities (CR 702.145b, e).
     fn transform_by_effect(&mut self, id: ObjId) {
         if self.objects.get(id).is_some_and(|o| {
-            let m = self.pool.get(o.def).marks;
+            let m = self.marks_of(o);
             m.has(crate::card::Marks::DAYBOUND) || m.has(crate::card::Marks::NIGHTBOUND)
         }) {
             return;
@@ -6604,26 +6602,13 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return false;
         }
-        let d = self.pool.get(o.def);
-        // CR 712.3: a modal double-faced card may transform too.
-        if !matches!(d.layout, Layout::Transform | Layout::ModalDfc) {
-            return false;
-        }
-        let Some(other) = d.faces.first().copied() else {
-            return false;
+        let top = self.other_face(o.def, o.card);
+        let under = if o.marks & crate::state::OBJ_MERGED == 0 {
+            SmallVec::new()
+        } else {
+            self.components_turning(id)
         };
-        // CR 701.27c: only a permanent represented by a double-faced card
-        // or token transforms; a copy of one (Clone) doesn't.
-        if !matches!(
-            self.pool.get(o.card).layout,
-            Layout::Transform | Layout::ModalDfc
-        ) {
-            return false;
-        }
-        // CR 701.27d: it doesn't transform into an instant or sorcery
-        // face.
-        let od = self.pool.get(other);
-        if od.is_instant() || od.is_sorcery() {
+        if top.is_none() && under.is_empty() {
             return false;
         }
         // "Enchanted creature can't attack, block, or transform."
@@ -6633,23 +6618,47 @@ impl GameState {
         {
             return false;
         }
-        let o = &self.objects[id];
-        self.count_sources(self.flags_of(o), self.legend_of(o), false);
-        self.objects[id].def = other;
-        let o = &self.objects[id];
-        self.count_sources(self.flags_of(o), self.legend_of(o), true);
+        self.turn_faces(id, top, &under);
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...": applied as it transforms, before
         // anything triggers on the transformation.
-        if let Some(effects) = self.pool.get(other).as_transforms.clone() {
-            let mut ctx = EffectCtx::new(id, self.objects[id].controller);
-            self.apply_effects(&mut ctx, &effects, &[]);
+        for face in top.into_iter().chain(under.iter().map(|(_, f)| *f)) {
+            if let Some(effects) = self.pool.get(face).as_transforms.clone() {
+                let mut ctx = EffectCtx::new(id, self.objects[id].controller);
+                self.apply_effects(&mut ctx, &effects, &[]);
+            }
         }
         self.emit(Event::Transformed { obj: id });
         true
+    }
+
+    /// The face a permanent's component of the card `card`, now `def`,
+    /// turns to as it transforms, if it can.
+    pub(super) fn other_face(
+        &self,
+        def: crate::card::CardRef,
+        card: crate::card::CardRef,
+    ) -> Option<crate::card::CardRef> {
+        // CR 712.3: a modal double-faced card may transform too.
+        // CR 701.27c: only a permanent represented by a double-faced card
+        // or token transforms; a copy of one (Clone) doesn't.
+        let two = |c| {
+            matches!(
+                self.pool.get(c).layout,
+                Layout::Transform | Layout::ModalDfc
+            )
+        };
+        if !two(def) || !two(card) {
+            return None;
+        }
+        // CR 701.27d: it doesn't transform into an instant or sorcery
+        // face.
+        let other = self.pool.get(def).faces.first().copied()?;
+        let od = self.pool.get(other);
+        (!od.is_instant() && !od.is_sorcery()).then_some(other)
     }
 
     /// A suspended card a resolving effect acts on ("Remove two time
@@ -8156,8 +8165,7 @@ impl GameState {
                 .iter()
                 .any(|t| t.spells.mana_value.is_some())
                 || self.cost_changers().iter().any(|src| {
-                    let d = self.pool.get(self.objects[*src].def);
-                    d.ability_ids.iter().any(|a| {
+                    self.own_abilities(*src).iter().any(|a| {
                         matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
                             if cc.spells.mana_value.is_some() || cc.spells.status.bound.is_some())
                     })
@@ -9955,6 +9963,11 @@ impl GameState {
         sacrifice: Option<ObjId>,
         discard: Option<ObjId>,
     ) {
+        // CR 601.2a, 601.2h: the card went to the stack before any cost is
+        // paid: of a card cast from a graveyard and those exiled from it for
+        // its cost, cards leave the graveyard twice (Quintorius, Field
+        // Historian's ruling).
+        self.own_event();
         let mut req = self.cast_requirements(spell, sacrifice);
         // CR 601.2f, 733.1: the total cost is fixed only now, with the
         // card on the stack, and may be more than the cast was offered
@@ -10442,8 +10455,8 @@ impl GameState {
         if !self.splices.is_empty() {
             self.pay_splice_costs(spell, caster);
         }
-        // CR 702.138a: exile the other cards escape asks for, each the
-        // caster's choice (unanswered, the oldest).
+        // CR 702.138a, 601.2f: the other cards escape asks for, settled while
+        // what gives it is still there (it may be sacrificed for the spell).
         // Escape a grant gives (Underworld Breach): its other cards.
         let alt = self.objects[spell].alt;
         let given =
@@ -10455,17 +10468,6 @@ impl GameState {
         } else {
             None
         };
-        if let Some((n, types)) = escape {
-            if types > 0 {
-                self.pay_escape_types(caster, spell, types);
-            } else {
-                let cands = self.player(caster).graveyard.clone();
-                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
-                for id in gone {
-                    self.move_object(id, Zone::Exile, true);
-                }
-            }
-        }
         // CR 118.9: the alternative cost's permanents, the chosen one and
         // (for "sacrifice two Mountains") the engine's pick of the rest.
         let alt = def
@@ -10645,6 +10647,21 @@ impl GameState {
                 }
             }
         });
+        // CR 702.138a: exile the other cards escape asks for, each the
+        // caster's choice (unanswered, the oldest).
+        // After what an additional cost sacrifices or discards, which may
+        // be among them (Underworld Breach's ruling).
+        if let Some((n, types)) = escape {
+            if types > 0 {
+                self.pay_escape_types(caster, spell, types);
+            } else {
+                let cands = self.player(caster).graveyard.clone();
+                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
+                for id in gone {
+                    self.move_object(id, Zone::Exile, true);
+                }
+            }
+        }
         // "If you revealed a Dragon card or controlled a Dragon as you
         // cast this spell": a reveal-from-hand cost counts as paid when the
         // caster controls a matching permanent. A copy of the spell has only

@@ -328,8 +328,7 @@ impl GameState {
         // to it (Humility animated), so the printed ones are read too.
         let any = self.effects.iter().any(|e| takes(&e.parts))
             || self.battlefield.iter().chain(&self.emblems).any(|s| {
-                let def = self.pool.get(self.objects[*s].def);
-                def.ability_ids.iter().any(gives)
+                self.own_abilities(*s).iter().any(gives)
                     || self
                         .characteristics(*s)
                         .is_some_and(|c| c.abilities.iter().any(gives))
@@ -464,7 +463,7 @@ impl GameState {
         }
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && self.cost_change_applies_as(cc, p, def, id, *src, chosen_x, false)
                 {
@@ -543,7 +542,7 @@ impl GameState {
             let Some(chars) = self.characteristics(*src) else {
                 continue;
             };
-            let printed = &self.pool.get(self.objects[*src].def).ability_ids;
+            let printed = self.own_abilities(*src);
             for a in chars.abilities.iter().filter(|a| !printed.contains(a)) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(ct) = &cc.target
@@ -679,7 +678,7 @@ impl GameState {
         req: &mut ManaRequirement,
     ) {
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !cc.pay_life.is_colorless()
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -781,7 +780,7 @@ impl GameState {
         let mut more = [0u32; 5];
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !(cc.less_colors.is_colorless() && cc.more_colors.is_colorless())
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -1024,7 +1023,7 @@ impl GameState {
     ) -> u32 {
         let mut floor = 0;
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.floor > 0
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -1162,7 +1161,7 @@ impl GameState {
         let p = o.controller;
         let mut off = 0i32;
         for src in self.cost_changers() {
-            for a in &self.pool.get(self.objects[src].def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.spells.status.kicked
                     && cc.target.is_none()

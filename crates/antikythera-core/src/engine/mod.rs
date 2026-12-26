@@ -2204,6 +2204,9 @@ impl GameState {
                             Some(alt) => alt,
                             None => self.additional_of(spell),
                         };
+                        // CR 702.138a: escape may need that card exiled.
+                        let escaping =
+                            self.objects[spell].alt.kept() == crate::state::AltCast::Escape;
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
@@ -2263,6 +2266,9 @@ impl GameState {
                                         c = ok;
                                     }
                                 }
+                                if escaping && add.chosen_count() == 1 {
+                                    self.escape_picks(spell, &mut c);
+                                }
                                 c
                             }
                             .into_iter()
@@ -2291,6 +2297,9 @@ impl GameState {
                         {
                             let mut cands =
                                 self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            if escaping && add.discard == 1 {
+                                self.escape_picks(spell, &mut cands);
+                            }
                             self.keep_retrace_discard(caster, spell, &mut cands);
                             let options: Vec<Choice> = cands
                                 .into_iter()
@@ -5864,7 +5873,7 @@ impl GameState {
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*id) {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =
                     self.pool.ability(*a)
                 {
@@ -6113,7 +6122,18 @@ impl GameState {
                 .all(|(_, o)| o.damage == 0 && !o.deathtouch_damage),
             "damage on an object that is not a permanent"
         );
-        let (pool, objects) = (&self.pool, &mut self.objects);
+        // "Damage isn't removed from this creature during cleanup steps."
+        // (CR 514.2).
+        let keeping: smallvec::SmallVec<[ObjId; 2]> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.damage > 0 && self.marks_of(o).has(crate::card::Marks::KEEPS_DAMAGE)
+            })
+            .collect();
+        let objects = &mut self.objects;
         let damaged = self
             .battlefield
             .iter()
@@ -6122,12 +6142,7 @@ impl GameState {
             let Some(o) = objects.get_mut(*id) else {
                 continue;
             };
-            // "Damage isn't removed from this creature during cleanup
-            // steps." (CR 514.2).
-            if o.damage > 0
-                && o.zone == Zone::Battlefield
-                && pool.get(o.def).marks.has(crate::card::Marks::KEEPS_DAMAGE)
-            {
+            if keeping.contains(id) {
                 continue;
             }
             o.damage = 0;

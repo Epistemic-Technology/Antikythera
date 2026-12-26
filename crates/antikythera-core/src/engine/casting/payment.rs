@@ -1875,7 +1875,7 @@ impl GameState {
         };
         for src in self.cost_changers() {
             let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend_abilities

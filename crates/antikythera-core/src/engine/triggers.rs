@@ -1208,6 +1208,8 @@ impl GameState {
                         .get(l.characteristics.def)
                         .flags()
                         .has_player_static()
+                        // From under a merged permanent's top card.
+                        || !self.merged.is_empty()
                 })
                 .map(|l| {
                     let attached = self
@@ -1223,12 +1225,7 @@ impl GameState {
             _ => self
                 .battlefield
                 .iter()
-                .filter(|id| {
-                    self.pool
-                        .get(self.objects[**id].def)
-                        .flags()
-                        .has_player_static()
-                })
+                .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
                 .filter_map(|&id| {
                     let o = &self.objects[id];
                     Some((id, o.controller, self.characteristics(id)?, o.attached_to))
@@ -1826,7 +1823,7 @@ impl GameState {
         let mut n = 0;
         for &id in &self.battlefield {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).flags().has_player_static() {
+            if !self.flags_of(o).has_player_static() {
                 continue;
             }
             let Some(pc) = self.characteristics(id) else {
@@ -5313,8 +5310,7 @@ impl GameState {
         let mut fired: SmallVec<[PendingTrigger; 1]> = SmallVec::new();
         for &id in &self.battlefield {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).flags().has_state_trigger() && self.granted_state_triggers == 0
-            {
+            if !self.flags_of(o).has_state_trigger() && self.granted_state_triggers == 0 {
                 continue;
             }
             let Some(chars) = self.characteristics(id) else {

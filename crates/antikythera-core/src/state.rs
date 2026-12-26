@@ -1945,6 +1945,9 @@ pub struct Merged {
     /// (CR 702.140e), as copiable values (CR 730.2a, 707.2): those of
     /// `cards`, or of what a copy copied.
     pub defs: SmallVec<[CardRef; 3]>,
+    /// Those of `top` and then of `defs`: all the permanent's own
+    /// (`GameState::own_abilities`).
+    pub abilities: crate::card::AbilitySet,
     /// The definition these abilities go with: while a later copy effect
     /// gives the permanent another one, they don't apply (CR 707.2).
     pub top: CardRef,
@@ -4901,6 +4904,25 @@ impl GameState {
             .map_or_else(crate::card::DefFlags::default, |m| m.flags)
     }
 
+    /// The rules marks (ascend, daybound) of permanent `o`: its
+    /// definition's, and those of a merged permanent's components (CR
+    /// 702.140e).
+    pub(crate) fn marks_of(&self, o: &GameObject) -> crate::card::Marks {
+        let marks = self.pool.get(o.def).marks;
+        if o.marks & OBJ_MERGED == 0 {
+            return marks;
+        }
+        self.merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+            .filter(|m| m.top == o.def)
+            .map_or(marks, |m| {
+                m.defs
+                    .iter()
+                    .fold(marks, |k, d| k.union(self.pool.get(*d).marks))
+            })
+    }
+
     /// `merged_flags_of` by id: an object just taken out of `objects` as
     /// it moves (its entry not yet gone).
     pub fn merged_flags(&self, id: ObjId) -> crate::card::DefFlags {
@@ -5487,7 +5509,7 @@ impl GameState {
         let Some(c) = chars.get(id, o) else {
             return false;
         };
-        let printed = &self.pool.get(o.def).ability_ids;
+        let printed = self.own_abilities(id);
         !printed.is_empty()
             && !printed.iter().any(|a| {
                 c.abilities.contains(a)
@@ -5514,6 +5536,28 @@ impl GameState {
             && crate::layers::loses_printed_abilities(self, id)
     }
 
+    /// The abilities of the permanent (or emblem) `id` by its definition,
+    /// with a merged permanent's from under its top card (CR 702.140e),
+    /// whatever effects take or give.
+    #[inline]
+    pub(crate) fn own_abilities(&self, id: ObjId) -> &crate::card::AbilitySet {
+        let o = &self.objects[id];
+        if o.marks & OBJ_MERGED != 0
+            && let Some(m) = self.merged.iter().find(|m| m.perm == id)
+            && m.top == o.def
+        {
+            return &m.abilities;
+        }
+        &self.pool.get(o.def).ability_ids
+    }
+
+    /// Whether the permanent (or emblem) `id` may have a static ability
+    /// that gives a player-level one.
+    fn may_grant_player_static(&self, id: ObjId) -> bool {
+        let o = &self.objects[id];
+        o.marks & OBJ_MERGED != 0 || self.pool.get(o.def).grants_player_static
+    }
+
     /// The abilities printed on permanent (or emblem) `id`, none once it
     /// has lost them (`abilities_lost`): what a scan for one kind of static
     /// ability reads.
@@ -5521,7 +5565,7 @@ impl GameState {
         if self.abilities_lost(id) {
             &crate::card::NO_ABILITIES
         } else {
-            &self.pool.get(self.objects[id].def).ability_ids
+            self.own_abilities(id)
         }
     }
 
@@ -5543,15 +5587,11 @@ impl GameState {
         // permanent's characteristics.
         let granted = self.granted_player_statics > 0
             || (self.pool.static_player_grants
-                && ids
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static));
+                && ids.iter().any(|id| self.may_grant_player_static(*id)));
         ids.into_iter()
             .flat_map(move |id| {
                 let o = &self.objects[id];
-                self.pool
-                    .get(o.def)
-                    .ability_ids
+                self.own_abilities(id)
                     .iter()
                     .filter_map(move |a| match self.pool.ability(*a) {
                         crate::card::AbilityDef::PlayerStatic { kind, condition }
@@ -5612,12 +5652,7 @@ impl GameState {
         self.battlefield
             .iter()
             .chain(self.emblems.iter())
-            .filter(|id| {
-                self.pool
-                    .get(self.objects[**id].def)
-                    .flags()
-                    .has_player_static()
-            })
+            .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
             .copied()
             .filter(|id| !self.abilities_lost(*id))
             .collect()
@@ -5639,9 +5674,7 @@ impl GameState {
             .into_iter()
             .filter(|id| controller_of(*id) == p)
             .map(|id| {
-                self.pool
-                    .get(self.objects[id].def)
-                    .ability_ids
+                self.own_abilities(id)
                     .iter()
                     .filter(|a| {
                         matches!(
@@ -5672,7 +5705,7 @@ impl GameState {
                 continue;
             };
             let o = &self.objects[id];
-            let printed = &self.pool.get(o.def).ability_ids;
+            let printed = self.own_abilities(id);
             for a in &c.abilities {
                 if printed.contains(a) {
                     continue;
@@ -6327,11 +6360,7 @@ impl GameState {
         self.battlefield
             .iter()
             .filter(|id| {
-                self.pool
-                    .get(self.objects[**id].def)
-                    .flags()
-                    .has_player_static()
-                    && !self.abilities_lost(**id)
+                self.flags_of(&self.objects[**id]).has_player_static() && !self.abilities_lost(**id)
             })
             .filter_map(move |id| {
                 let o = &self.objects[*id];
@@ -6340,19 +6369,15 @@ impl GameState {
                 // A permanent that has lost its abilities bans nothing
                 // (CR 613.1f; a land made a basic type, CR 305.7).
                 let has = self.characteristics(*id)?.abilities;
-                Some(
-                    self.pool
-                        .get(o.def)
-                        .ability_ids
-                        .iter()
-                        .filter_map(move |a| match self.pool.ability(*a) {
-                            crate::card::AbilityDef::PlayerStatic {
-                                kind: crate::card::PlayerStaticKind::ChosenName(ban),
-                                ..
-                            } if has.contains(a) => Some((*ban, name, ctl)),
-                            _ => None,
-                        }),
-                )
+                Some(self.own_abilities(*id).iter().filter_map(
+                    move |a| match self.pool.ability(*a) {
+                        crate::card::AbilityDef::PlayerStatic {
+                            kind: crate::card::PlayerStaticKind::ChosenName(ban),
+                            ..
+                        } if has.contains(a) => Some((*ban, name, ctl)),
+                        _ => None,
+                    },
+                ))
             })
             .flatten()
     }
@@ -7459,21 +7484,15 @@ impl GameState {
         let ids = self.player_static_ids();
         if self.granted_player_statics > 0
             || (self.pool.static_player_grants
-                && ids
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static))
+                && ids.iter().any(|id| self.may_grant_player_static(*id)))
         {
             return true;
         }
         ids.iter().any(|id| {
-            self.pool
-                .get(self.objects[*id].def)
-                .ability_ids
-                .iter()
-                .any(|a| {
-                    matches!(self.pool.ability(*a),
+            self.own_abilities(*id).iter().any(|a| {
+                matches!(self.pool.ability(*a),
                         crate::card::AbilityDef::PlayerStatic { kind, .. } if is(*kind))
-                })
+            })
         })
     }
 

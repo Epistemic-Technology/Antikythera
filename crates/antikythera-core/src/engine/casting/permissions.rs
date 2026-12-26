@@ -219,12 +219,13 @@ impl GameState {
             | Choice::CastFree(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
-            | Choice::CastEscaped(id)
             | Choice::CastOffered { card: id, .. }
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id) => (id, None),
+            // Of a split card, its aftermath half.
+            Choice::CastEscaped(id) => (id, self.aftermath_face(id)),
             Choice::CastBestow(id)
             | Choice::CastMutate(id)
             | Choice::CastOverload(id)
@@ -2114,22 +2115,15 @@ impl GameState {
         let any = if key == self.cversion.wrapping_add(1) {
             any
         } else {
-            let any = self.cost_changers().iter().any(|src| {
-                let o = &self.objects[*src];
-                self.pool
-                    .get(o.def)
-                    .ability_ids
-                    .iter()
-                    .any(|a| grants(a).is_some())
-            });
+            let any = self
+                .cost_changers()
+                .iter()
+                .any(|src| self.own_abilities(*src).iter().any(|a| grants(a).is_some()));
             self.cache.3.set((self.cversion.wrapping_add(1), any));
             any
         };
         any && self.cost_changers().into_iter().any(|src| {
-            let o = &self.objects[src];
-            self.pool
-                .get(o.def)
-                .ability_ids
+            self.own_abilities(src)
                 .iter()
                 .any(|a| grants(a).is_some_and(|cc| self.cost_change_applies(cc, p, def, id, src)))
         })
