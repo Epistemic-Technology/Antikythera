@@ -5450,30 +5450,24 @@ impl GameState {
             .copied()
             .filter(|a| self.objects[*a].attached_to == Some(id))
             .collect();
-        // Its abilities on the stack use it as it last existed (CR 608.2h).
-        if let Some(characteristics) = self.characteristics(id) {
-            let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
-                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
-            });
-            let object = self.objects[id].clone();
-            let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
-            let attached = self.attached_as_it_leaves(id);
-            self.lki.insert(
-                id,
-                LastKnown {
-                    object,
-                    characteristics,
-                    moved_to: None,
-                    attacking,
-                    blocking,
-                    attached,
-                    host_left: false,
-                    mutations,
-                    x: 0,
-                    spliced: None,
-                    division: None,
-                },
-            );
+        // What is attached phases out with it, at the same time (CR
+        // 702.26g): each is noted as it last existed before any of them
+        // leaves, the Aura still on its creature.
+        if !indirect {
+            let mut all: SmallVec<[ObjId; 4]> = smallvec::smallvec![id];
+            let mut i = 0;
+            while i < all.len() {
+                let host = all[i];
+                for a in &self.battlefield {
+                    if self.objects[*a].attached_to == Some(host) && !all.contains(a) {
+                        all.push(*a);
+                    }
+                }
+                i += 1;
+            }
+            for x in all {
+                self.note_phasing_out(x);
+            }
         }
         self.note_combat_left(id);
         self.remove_from_combat(id);
@@ -5507,6 +5501,35 @@ impl GameState {
             self.phase_out(a, true);
         }
         self.cbump();
+    }
+
+    /// A permanent about to phase out, as it last existed: its abilities
+    /// on the stack use that (CR 608.2h).
+    fn note_phasing_out(&mut self, id: ObjId) {
+        if let Some(characteristics) = self.characteristics(id) {
+            let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
+                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
+            });
+            let object = self.objects[id].clone();
+            let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
+            let attached = self.attached_as_it_leaves(id);
+            self.lki.insert(
+                id,
+                LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking,
+                    blocking,
+                    attached,
+                    host_left: false,
+                    mutations,
+                    x: 0,
+                    spliced: None,
+                    division: None,
+                },
+            );
+        }
     }
 
     /// Whether a "can't phase in" lock still holds (`PhasedOut::lock`).
