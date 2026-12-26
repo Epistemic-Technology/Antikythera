@@ -697,7 +697,11 @@ impl GameState {
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
         (def.bestow_evidence == 0 || self.evidence_payable(p, u32::from(def.bestow_evidence), id))
             && self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
-            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+            // Judged as the Aura spell it will be, not a creature (CR
+            // 702.103b): protection from creatures doesn't stop it.
+            && self.as_face(id, face_ref, || {
+                self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+            })
     }
 
     /// CR 702.140a: whether `p` could cast the card `id` (in their hand,
@@ -791,8 +795,10 @@ impl GameState {
         if !self.timing_ok(p, face, id, sorcery_timing) {
             return false;
         }
-        self.targets_available(p, face.cast_targets(), Some(id))
-            && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
+        // Judged as its back face, which the spell is (CR 712.8c).
+        self.as_face(id, face_ref, || {
+            self.targets_available(p, face.cast_targets(), Some(id))
+        }) && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
     }
 
     /// CR 702.180a: the ways `p` may cast `id` from their graveyard for
