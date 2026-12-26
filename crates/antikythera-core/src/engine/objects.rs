@@ -524,7 +524,13 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let o = &self.objects[id];
+        // CR 400.7, 101.3: what has moved already is another object, which
+        // this instruction doesn't find (a card revealed from the library
+        // that Ashiok, Wicked Manipulator exiled for the life paid as
+        // another of them entered).
+        let Some(o) = self.objects.get(id) else {
+            return id;
+        };
         let controller = o.owner;
         // CR 702.34a: a spell cast with flashback is exiled "instead of
         // putting it anywhere else any time it would leave the stack": into
@@ -613,6 +619,9 @@ impl GameState {
         // enchant; with none it stays where it is (CR 303.4g). An effect
         // that attaches it itself says so (`aura_hosted`).
         let hosted = std::mem::take(&mut self.aura_hosted);
+        if !self.objects.contains_key(id) {
+            return id;
+        }
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
         // type, and a spell on the stack resolves by its own rules.)
@@ -640,7 +649,7 @@ impl GameState {
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
-        let host = match self.objects.get(id) {
+        let mut host = match self.objects.get(id) {
             Some(o)
                 if !hosted
                     // (A token is attached by what creates it.)
@@ -677,18 +686,29 @@ impl GameState {
             && o.zone == Zone::Stack
             && o.targets.is_empty()
             && self.pool.get(o.def).enchant().is_some()
-            && let Ok(Some(h)) = self.aura_host_for(id, controller)
         {
-            self.objects[id].targets.push(h);
+            match self.aura_host_for(id, controller) {
+                Ok(Some(h)) => {
+                    self.objects[id].targets.push(h);
+                    host = Some(h);
+                }
+                Ok(None) => {}
+                Err(()) => return self.unhosted_spell(id),
+            }
         }
+        let entering = self.entering.len();
+        self.entering.push(id);
         let new = self.put_onto_battlefield_inner(id, controller, enter);
+        self.entering.truncate(entering);
         self.enchant_as_entered(new, host);
         new
     }
 
     /// The Aura `new`, just put onto the battlefield, is attached to
     /// `host`, the object or player chosen as it entered
-    /// (`aura_host_among`; CR 303.4f), if both are there.
+    /// (`aura_host_among`; CR 303.4f), if both are there. Entering attached
+    /// to an object is becoming attached to it, for "Whenever an Aura
+    /// becomes attached to ..." (Siona, Captain of the Pyleas's ruling).
     pub(super) fn enchant_as_entered(&mut self, new: ObjId, host: Option<Target>) {
         if !self
             .objects
@@ -700,15 +720,28 @@ impl GameState {
         match host {
             Some(Target::Object(h)) if self.objects.contains_key(h) => {
                 self.objects[new].attached_to = Some(h);
+                // Before the event: its triggers read characteristics.
+                self.cbump();
+                self.emit(Event::Attached { obj: new, to: h });
             }
             // (`GameObject::attached_player`.)
             Some(p @ Target::Player(_)) => {
                 self.objects[new].targets.clear();
                 self.objects[new].targets.push(p);
+                self.cbump();
             }
-            _ => return,
+            _ => {}
         }
-        self.cbump();
+    }
+
+    /// CR 303.4g: a permanent spell resolving as an Aura with nothing it
+    /// could enchant is put into its owner's graveyard instead of entering
+    /// (Copy Enchantment's ruling). The object it became.
+    #[cold]
+    #[inline(never)]
+    fn unhosted_spell(&mut self, id: ObjId) -> ObjId {
+        self.leave_stack(id);
+        self.current_object(id).unwrap_or(id)
     }
 
     /// What `id` enters as a copy of, chosen before it is put onto the
@@ -780,12 +813,25 @@ impl GameState {
         .unwrap_or(id)
     }
 
+    /// Whether the card `id`, not on the battlefield, has daybound at night
+    /// and won't have it once it enters under `controller` (CR 614.12:
+    /// Humility).
+    pub(super) fn daybound_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        let o = &self.objects[id];
+        self.desig.day_night == crate::state::DayNight::Night
+            && o.zone != Zone::Battlefield
+            && self.pool.get(o.def).marks.has(crate::card::Marks::DAYBOUND)
+            && crate::layers::compute_entering(self, id, controller)
+                .supertypes
+                .printed_lost()
+    }
+
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
     /// permanent of the card `card` enters as, on its own: whether another
     /// daybound permanent is there doesn't matter. Not one that won't have
     /// the ability there (`lost`, CR 614.12: Humility).
-    fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
+    pub(super) fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
         if lost || self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
@@ -1014,13 +1060,15 @@ impl GameState {
     /// owner doesn't reveal the order (CR 401.4), so only the owner knows
     /// each one's place. On the bottom, where most effects put cards in a
     /// random order, nobody is taken to know.
-    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
+    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool, component: bool) -> u8 {
         let public = match old.zone {
             Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
             Zone::Exile => !old.exiled_face_down(),
             _ => false,
         };
-        if !public || old.kind != crate::state::ObjKind::Card {
+        // CR 730.3, 712.21: a card of a merged or melded permanent, held
+        // apart until now, comes from the battlefield.
+        if !(public || component) || old.kind != crate::state::ObjKind::Card {
             return 0;
         }
         if to == Zone::Hand {
@@ -1065,7 +1113,7 @@ impl GameState {
     /// as it was before any left.
     #[cold]
     #[inline(never)]
-    fn graveyard_exile_lost(&self, id: ObjId) -> bool {
+    pub(super) fn graveyard_exile_lost(&self, id: ObjId) -> bool {
         match self.lookback.iter().flatten().find(|l| l.id == id) {
             Some(l) => l.graveyard_exile_lost,
             None => self.printed_abilities_lost(id),
@@ -1177,17 +1225,7 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
-        let daybound_lost = to == Zone::Battlefield
-            && self.desig.day_night == crate::state::DayNight::Night
-            && self.objects[id].zone != Zone::Battlefield
-            && self
-                .pool
-                .get(self.objects[id].def)
-                .marks
-                .has(crate::card::Marks::DAYBOUND)
-            && crate::layers::compute_entering(self, id, controller)
-                .supertypes
-                .printed_lost();
+        let daybound_lost = to == Zone::Battlefield && self.daybound_lost(id, controller);
         // So do the abilities that have it enter with counters.
         let counters_lost = to == Zone::Battlefield
             && self.objects[id].zone != Zone::Battlefield
@@ -1467,7 +1505,7 @@ impl GameState {
         let revealed = if shown {
             u8::MAX
         } else if matches!(to, Zone::Hand | Zone::Library) {
-            self.seen_moving(&old, to, to_top)
+            self.seen_moving(&old, to, to_top, enter.component)
         } else {
             0
         };
@@ -2354,6 +2392,8 @@ impl GameState {
             {
                 let owner = self.objects[other].owner;
                 let sibling = self.move_object_now(other, to, to_top, owner, part);
+                // CR 712.21a: their owner arranges them.
+                self.order_merged_cards(new, &[sibling]);
                 // CR 712.21c: an effect that finds the new object finds
                 // both cards (`merged_siblings`).
                 if to != Zone::Battlefield {
@@ -2398,6 +2438,7 @@ impl GameState {
                 turn: self.turn_number,
                 on_return: None,
                 host: None,
+                shelved: None,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -2751,6 +2792,27 @@ impl GameState {
             .map(|l| l.card)
     }
 
+    /// The cards `source` exiled that are still in exile, for one of its
+    /// abilities that may be one it had before it became a copy: with none
+    /// under its abilities now, those exiled under the ones before ("becomes
+    /// a copy of that creature until end of turn. Return the exiled card ...
+    /// at the beginning of the next end step", Identity Thief; Valki, God of
+    /// Lies activated twice, his ruling).
+    pub(in crate::engine) fn exiled_with_or_before(&self, source: ObjId) -> Vec<ObjId> {
+        let own: Vec<ObjId> = self.exiled_with(source).collect();
+        if !own.is_empty() {
+            return own;
+        }
+        self.linked_exiles
+            .iter()
+            .filter(|l| {
+                l.shelved.is_some_and(|s| s.0 == source && s.1.is_some())
+                    && self.is_in(l.card, Zone::Exile)
+            })
+            .map(|l| l.card)
+            .collect()
+    }
+
     /// CR 610.3, 610.4: what lasted "until this leaves the battlefield" for
     /// the permanents that have left (`GameState::left_until`) is undone
     /// immediately after the event they left in: not while others are still
@@ -2790,8 +2852,8 @@ impl GameState {
         );
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine =
-                (l.until && left.contains(&l.source)) || l.host.is_some_and(|h| left.contains(&h));
+            let of = l.shelved.map_or(l.source, |s| s.0);
+            let mine = (l.until && left.contains(&of)) || l.host.is_some_and(|h| left.contains(&h));
             if mine {
                 let to = if l.to_hand {
                     Some(Zone::Hand)
@@ -2800,7 +2862,7 @@ impl GameState {
                 } else {
                     None
                 };
-                back.push((l.card, l.source, to, l.on_return));
+                back.push((l.card, of, to, l.on_return));
             }
             !mine
         });
@@ -3086,73 +3148,26 @@ impl GameState {
         // or player its controller chooses that it could enchant (Yenna,
         // Redtooth Regent's ruling); with none, it isn't created (CR
         // 303.4g).
-        let mut host = None;
-        let mut host_player = None;
-        let mut unhosted = false;
-        if let Some(spec) = self.pool.get(def).enchant() {
-            let options: Vec<crate::decision::Choice> = match spec {
-                crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
-                    // (Protection from its color is left to the
-                    // state-based action, CR 704.5m.)
-                    let opponents = spec == crate::card::TargetSpec::Opponent;
-                    self.players_in_game()
-                        .filter(|p| !opponents || *p != controller)
-                        .filter(|p| !self.protected_from_player(*p, controller))
-                        .map(|p| crate::decision::Choice::Target(crate::state::Target::Player(p)))
-                        .collect()
-                }
-                _ => self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|h| {
-                        self.is_legal_attachment_for(spec, *h, controller)
-                            && !self.protected_from_attachment(
-                                &self.printed(def),
-                                None,
-                                *h,
-                                controller,
-                            )
-                    })
-                    .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
-                    .collect(),
-            };
-            if options.is_empty() {
-                unhosted = true;
-            } else {
-                let k = self.choose_mid(
-                    controller,
-                    crate::decision::DecisionKind::ChooseCard,
-                    options.clone(),
-                );
-                match options[k] {
-                    crate::decision::Choice::Target(crate::state::Target::Object(h)) => {
-                        host = Some(h);
-                    }
-                    crate::decision::Choice::Target(crate::state::Target::Player(p)) => {
-                        host_player = Some(p);
-                    }
-                    _ => {}
-                }
-            }
-        }
         let id = self.new_object(def, controller, Zone::Command);
+        {
+            let t = &mut self.objects[id];
+            t.kind = ObjKind::Token;
+            t.except = x;
+            t.sized = sized;
+        }
+        let host = self.aura_host_for(id, controller);
         // An instant or sorcery can't enter the battlefield (CR 304.4,
         // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
         // manifested instant it exiled).
         let d = self.pool.get(def);
-        if unhosted || d.is_instant() || d.is_sorcery() {
+        let (Ok(host), false) = (host, d.is_instant() || d.is_sorcery()) else {
             self.remove_from_game(id);
             return id;
-        }
-        let t = &mut self.objects[id];
-        t.kind = ObjKind::Token;
-        t.except = x;
-        t.sized = sized;
+        };
         // CR 707.8a: a copy of a permanent with its back face up is
         // double-faced too, and enters with its back face up.
         if let Some(front) = front {
-            t.card = front;
+            self.objects[id].card = front;
         }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
@@ -3163,24 +3178,7 @@ impl GameState {
                 ..Enter::default()
             },
         );
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
-        }
-        // "Enchant player": the player it enchants (`attached_player`).
-        if let Some(p) = host_player
-            && let Some(o) = self.objects.get_mut(new)
-            && o.zone == Zone::Battlefield
-        {
-            o.targets.push(crate::state::Target::Player(p));
-            self.cbump();
-        }
+        self.enchant_as_entered(new, host);
         self.log_event(crate::card::TurnEvent::TokensCreated, controller, 1);
         self.emit(Event::TokenCreated {
             obj: new,
@@ -3267,15 +3265,22 @@ impl GameState {
         // CR 708.11: "As this creature is turned face up, put ... counters
         // on it", applied while it turns face up.
         let pool = std::sync::Arc::clone(&self.pool);
+        // CR 614.1e, 614.16: a replacement effect, its controller's, puts
+        // them, whatever turned it up: Doubling Season doubles them.
+        let by = self.objects[id].controller;
+        let outer = self.effect_controller.replace(by);
+        let paying = std::mem::replace(&mut self.paying_cost, false);
         for a in &pool.get(card).abilities {
             if works && let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
-                let n = self.eval_num_of(*n, id, self.objects[id].controller);
+                let n = self.eval_num_of(*n, id, by);
                 self.add_counters(id, *kind, n);
             }
         }
         if mega && paid {
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
         }
+        self.paying_cost = paying;
+        self.effect_controller = outer;
         self.emit(Event::TurnedFaceUp { obj: id });
     }
 
@@ -3298,6 +3303,12 @@ impl GameState {
             return;
         }
         o.marks |= crate::state::OBJ_FACE_DOWN_EXILE;
+        let by = self.this_way.as_ref().and_then(|w| w.resolving);
+        let objects = &self.objects;
+        self.exile_piles
+            .retain(|(c, _)| *c != id && objects.get(*c).is_some_and(|o| o.zone == Zone::Exile));
+        self.exile_piles.push((id, by.unwrap_or(id)));
+        let o = &mut self.objects[id];
         o.revealed = if face == crate::card::ExileFace::Look {
             1 << looker.index().min(7)
         } else {
@@ -3324,6 +3335,58 @@ impl GameState {
         // cards in exile counts them again (Crackling Drake).
         self.off_board_bump();
         self.sba_touch();
+    }
+
+    /// CR 406.4: `p` chooses one of `cands`, cards in exile: a face-down
+    /// card they may not look at only by its pile, from which one is then
+    /// taken at random. Each pile is offered as one face-down card. `None`
+    /// for the last option with `done`, to choose nothing.
+    pub(super) fn pick_exiled(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        done: bool,
+    ) -> Option<ObjId> {
+        let mut options: Vec<crate::decision::Choice> = Vec::new();
+        let mut groups: Vec<Vec<ObjId>> = Vec::new();
+        let mut keys: Vec<Option<(ObjId, PlayerId)>> = Vec::new();
+        for card in cands.iter().copied() {
+            let object = &self.objects[card];
+            let hidden = object.exiled_face_down() && !self.knows(p, card);
+            let key = hidden.then(|| {
+                let by = self.exile_piles.iter().find(|(c, _)| *c == card);
+                (by.map_or(card, |pile| pile.1), object.owner)
+            });
+            if hidden && let Some(at) = keys.iter().position(|k| *k == key) {
+                groups[at].push(card);
+                continue;
+            }
+            options.push(crate::decision::Choice::Discard {
+                card,
+                def: if hidden {
+                    self.pool.face_down(false)
+                } else {
+                    object.def
+                },
+            });
+            groups.push(vec![card]);
+            keys.push(key);
+        }
+        if done {
+            options.push(crate::decision::Choice::Done);
+        }
+        let chosen = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(p, crate::decision::DecisionKind::ChooseCard, options)
+        };
+        let pile = groups.get(chosen)?;
+        let at = if pile.len() == 1 {
+            0
+        } else {
+            rand::Rng::random_range(&mut self.rng, 0..pile.len())
+        };
+        Some(pile[at])
     }
 
     /// Whether a permanent with this definition lets its controller look
@@ -3598,8 +3661,15 @@ impl GameState {
                         def = if back { *b } else { card };
                     }
                 }
+                let linked = !self.linked_exiles.is_empty();
+                if linked && !self.keeps_abilities(self.objects[t.obj].except) {
+                    self.shelve_links(t.obj, None);
+                }
                 self.set_copy_def(t.obj, def, t.except, t.sized);
                 self.objects[t.obj].chosen = t.chosen;
+                if linked {
+                    self.unshelve_links(t.obj, t.def);
+                }
             }
         }
         any
@@ -3699,11 +3769,61 @@ impl GameState {
         });
     }
 
+    /// Whether a copy effect with the exceptions `x` leaves the permanent
+    /// abilities of its own ("except it has this ability").
+    fn keeps_abilities(&self, x: Option<CardRef>) -> bool {
+        self.excepts(x)
+            .any(|x| !self.pool.get(x).except_ability_ids.is_empty())
+    }
+
+    /// CR 607.5: the abilities a copy effect gives `id` aren't linked to any
+    /// it had before, nor those it had to these: what it exiled until now
+    /// isn't "exiled with" it (Mirage Mirror, twice an Unlicensed Hearse).
+    /// `back` is the definition that had the abilities, for
+    /// `unshelve_links`.
+    fn shelve_links(&mut self, id: ObjId, back: Option<CardRef>) {
+        for l in &mut self.linked_exiles {
+            if l.source == id {
+                l.source = ObjId::default();
+                l.shelved = Some((id, back));
+            }
+        }
+        self.off_board_bump();
+    }
+
+    /// The copy effect on `id` has ended: it has the abilities of `def`
+    /// again, and what they exiled.
+    fn unshelve_links(&mut self, id: ObjId, def: CardRef) {
+        for l in &mut self.linked_exiles {
+            if l.shelved == Some((id, Some(def))) {
+                l.source = id;
+                l.shelved = None;
+            }
+        }
+        self.off_board_bump();
+    }
+
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
+    /// an X/X token's X, `sized`), as a copy effect does or as one ends:
+    /// what it exiled isn't linked to the abilities it has now (CR 607.5).
+    pub(super) fn set_copy_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
+        if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
+            self.shelve_links(id, Some(self.copiable(id).def));
+        }
+        self.show_def(id, def, x, sized);
+    }
+
+    /// `id` has the values of `def` with `x`'s exceptions (and
     /// an X/X token's X, `sized`), as its status modifies them (CR 707.3):
     /// a flipped permanent has a flip card's flipped half, and a face-down
     /// one stays as it is, to be that once it is face up (CR 708.10).
-    pub(super) fn set_copy_def(
+    pub(super) fn show_def(
         &mut self,
         id: ObjId,
         def: CardRef,
@@ -3894,13 +4014,17 @@ impl GameState {
         if let Some(n) = depth
             && n > 1
         {
+            // CR 730.3a, 712.21a: all the cards of a merged or melded
+            // permanent go there, in the order they are in.
+            let mut cards = self.merged_siblings(&[], new);
+            cards.push(new);
             let lib = &mut self.player_mut(owner).library;
-            if let Some(pos) = lib.iter().rposition(|x| *x == new) {
-                let card = lib.remove(pos);
-                let at = lib.len().saturating_sub(usize::from(n) - 1);
-                lib.insert(at, card);
-                self.bump();
-            }
+            let (block, mut rest): (Vec<ObjId>, Vec<ObjId>) =
+                lib.iter().copied().partition(|c| cards.contains(c));
+            let at = rest.len().saturating_sub(usize::from(n) - 1);
+            rest.splice(at..at, block);
+            *lib = rest;
+            self.bump();
         }
     }
 
@@ -4602,7 +4726,7 @@ impl GameState {
             && self.player(p).library.len() >= usize::try_from(life).unwrap_or(usize::MAX)
         {
             for _ in 0..life {
-                let Some(top) = self.player(p).library.last().copied() else {
+                let Some(top) = self.library_top_below_entering(p) else {
                     break;
                 };
                 self.move_object(top, Zone::Exile, true);
@@ -5631,7 +5755,7 @@ impl GameState {
         let n = self.mill_count(p, n);
         let mut milled = 0;
         for _ in 0..n {
-            let Some(top) = self.player(p).library.last().copied() else {
+            let Some(top) = self.library_top_below_entering(p) else {
                 break;
             };
             milled += 1;

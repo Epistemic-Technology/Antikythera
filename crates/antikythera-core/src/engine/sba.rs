@@ -182,7 +182,7 @@ impl GameState {
     /// player choose (the replacement by default). What is to go to the
     /// graveyard is left for the check to put there.
     fn lose_instead_in_check(&mut self, p: PlayerId, dying: &[ObjId]) -> bool {
-        let Some((source, kind)) = self.loss_replacer(p) else {
+        let Some((source, kind)) = self.loss_replacement(p) else {
             return false;
         };
         let shuffles = kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing;
@@ -205,7 +205,8 @@ impl GameState {
                 spared.push(id);
             }
         }
-        self.lose_instead_sparing(p, &spared)
+        self.lose_instead_sparing(p, source, kind, &spared);
+        true
     }
 
     #[allow(clippy::too_many_lines)] // one block per state-based action
@@ -236,6 +237,9 @@ impl GameState {
             // untapped, or changed control have ended.
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
+            }
+            if self.top_play_sources > 0 || !self.top_grants.is_empty() {
+                self.note_seen_tops();
             }
             if !self.phased_out.is_empty() {
                 self.expire_phase_locks();
@@ -396,7 +400,9 @@ impl GameState {
                         .get(id, o)
                         .is_some_and(|c| c.has_subtype(Subtype::ROLE))
                 {
-                    roles.push((host, o.controller, o.timestamp, id));
+                    // By their timestamps, a new one for each attaching
+                    // (CR 613.7e): the newest stays (CR 303.7a).
+                    roles.push((host, o.controller, self.effect_timestamp(id), id));
                 }
                 let Some(c) = chars.get(id, o) else {
                     continue;

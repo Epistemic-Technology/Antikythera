@@ -4198,6 +4198,7 @@ impl GameState {
             .partition(|id| self.pool.get(self.objects[*id].def).is_aura());
         for group in [others, auras] {
             let together = self.begin_together(group.len());
+            self.entering.extend(&group);
             for id in group {
                 if in_library(self, id) {
                     self.put_onto_battlefield(id, p);
@@ -4796,7 +4797,7 @@ impl GameState {
                 .player(p)
                 .hand
                 .iter()
-                .filter(|id| !picks.contains(id))
+                .filter(|id| !picks.contains(id) && !self.entering.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -6340,6 +6341,7 @@ impl GameState {
                         turn: self.turn_number,
                         on_return: None,
                         host: None,
+                        shelved: None,
                     });
                 }
             }
@@ -7351,6 +7353,13 @@ impl GameState {
     /// Whether the way `spell` was cast exiles it instead of putting it
     /// into a graveyard as it leaves the stack.
     fn cast_to_be_exiled(&self, spell: ObjId) -> bool {
+        self.exiled_off_stack(spell) || self.exiled_for_graveyard(spell)
+    }
+
+    /// Whether `spell` is exiled instead of being put anywhere else as it
+    /// leaves the stack: no other replacement of a move to a graveyard has
+    /// anything to replace.
+    fn exiled_off_stack(&self, spell: ObjId) -> bool {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
         self.flashback_exiles(spell, o)
@@ -7358,7 +7367,17 @@ impl GameState {
             // whatever let it be.
             || (o.cast.cast_from() == Some(Zone::Graveyard)
                 && self.pool.get(o.def).keywords.contains(Keyword::Aftermath))
-            || o.alt == AltCast::FreeExile
+    }
+
+    /// Whether what let `spell` be cast says "if that spell would be put
+    /// into your graveyard, exile it instead": one replacement of that
+    /// move, beside any other (CR 616.1; Nexus of Fate cast for Torrential
+    /// Gearhulk).
+    pub(crate) fn exiled_for_graveyard(&self, spell: ObjId) -> bool {
+        let Some(o) = self.objects.get(spell) else {
+            return false;
+        };
+        o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
             })
@@ -7506,16 +7525,19 @@ impl GameState {
         self.move_object(id, Zone::Exile, true)
     }
 
-    /// CR 702.34a: a spell cast with flashback is exiled instead of going
-    /// anywhere else as it leaves the stack.
+    /// `spell` leaves the stack for its owner's graveyard, or where the way
+    /// it was cast puts it instead (CR 702.34a: with flashback, exile).
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
         // CR 704.5e: a copy of a spell ceases to exist off the stack.
         if self.objects[spell].cast.copy() {
             self.remove_from_game(spell);
             return;
         }
-        let zone = if self.cast_to_be_exiled(spell) {
+        let zone = if self.exiled_off_stack(spell) {
             Zone::Exile
+        } else if self.exiled_for_graveyard(spell) {
+            self.leave_resolved(spell, OwnWay::Cast.bit());
+            return;
         } else if self.exile_casts.as_ref().is_some_and(|e| {
             e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.bottom)
         }) {
@@ -11366,13 +11388,8 @@ impl GameState {
             if !self.spell_grants.is_empty() {
                 self.apply_spell_grants(spell, new);
             }
-            if let Some(Target::Object(t)) = target
-                && self.objects.contains_key(new)
-            {
-                self.objects[new].attached_to = Some(t);
-                // Before the event: its triggers read characteristics.
-                self.cbump();
-                self.emit(Event::Attached { obj: new, to: t });
+            if matches!(target, Some(Target::Object(_))) {
+                self.enchant_as_entered(new, target);
             }
             self.cbump();
             return;
@@ -14560,10 +14577,9 @@ impl GameState {
                 self.linked_exiles
                     .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
                 out.extend(
-                    self.linked_exiles
-                        .iter()
-                        .filter(|l| l.source == ctx.source)
-                        .map(|l| Target::Object(l.card)),
+                    self.exiled_with_or_before(ctx.source)
+                        .into_iter()
+                        .map(Target::Object),
                 );
             }
             Recipient::ExiledCardOwner => {
@@ -16463,6 +16479,7 @@ impl GameState {
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
+        let entering = self.entering.len();
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is
         // its own: what entered before it has entered.
@@ -16505,6 +16522,7 @@ impl GameState {
         if !holding {
             self.held_enters = None;
         }
+        self.entering.truncate(entering);
         // An instruction inside this one set its own kind.
         self.batch_kind = kind;
         self.effect_controller = outer;
@@ -17610,10 +17628,10 @@ impl GameState {
     }
 
     /// CR 303.4f: an Aura put onto the battlefield other than by
-    /// resolving is attached to an object or player `chooser` chooses that it could
-    /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
-    /// Aura; `Err(())` when there is nothing to enchant (it stays where it
-    /// is, CR 303.4g).
+    /// resolving is attached to an object or player `chooser` chooses that
+    /// it could enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't
+    /// an Aura; `Err(())` when there is nothing to enchant (it stays where
+    /// it is, CR 303.4g).
     pub(super) fn aura_host_for(
         &mut self,
         card: ObjId,
@@ -18138,6 +18156,9 @@ impl GameState {
         let mut last = None;
         // CR 303.4g, 614.17: a card that can't enter stays where it is.
         let mut stayed = false;
+        if matches!(to, CardDest::Battlefield { .. }) {
+            self.entering.extend(&cards);
+        }
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;

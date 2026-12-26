@@ -1131,6 +1131,14 @@ impl GameState {
             ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
+            } else if matches!(
+                act,
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard
+            ) {
+                let Some(id) = self.pick_exiled(p, &cands, up_to) else {
+                    break;
+                };
+                id
             } else {
                 let mut options: Vec<Choice> = cands
                     .iter()
@@ -1480,6 +1488,7 @@ impl GameState {
                 puts.push((id, owner, host));
             }
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);

@@ -331,6 +331,7 @@ impl GameState {
                 }
             }
         }
+        self.entering.extend(chosen.iter().map(|(id, _)| *id));
         for (id, p) in chosen {
             if self
                 .objects
@@ -1067,6 +1068,7 @@ impl GameState {
                     ctx.created
                         .filter(|c| self.current_object(ctx.source) == Some(*c))
                 })
+                .filter(|c| !self.missed_graveyard(ctx.source, *c))
                 .map(Target::Object)
                 .into_iter()
                 .collect()
@@ -1082,6 +1084,16 @@ impl GameState {
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
         let mut any = false;
+        for t in &found {
+            if let Target::Object(id) = t {
+                let now = if self.objects.contains_key(*id) {
+                    Some(*id)
+                } else {
+                    self.current_object(*id)
+                };
+                self.entering.extend(now);
+            }
+        }
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1190,27 +1202,13 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host
-                && self
-                    .objects
+            let player = host_player.filter(|_| {
+                self.objects
                     .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
-            if let Some(p) = host_player
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.pool.get(self.objects[new].def).enchant() == Some(TargetSpec::Player)
-            {
-                self.objects[new].targets.clear();
-                self.objects[new].targets.push(Target::Player(p));
-                self.cbump();
-            }
+                    .is_some_and(|o| self.pool.get(o.def).enchant() == Some(TargetSpec::Player))
+            });
+            let host = host.map(Target::Object);
+            self.enchant_as_entered(new, host.or(player.map(Target::Player)));
             ctx.created = Some(new);
             // One that can't enter stays where it is (CR 303.4g, 614.17),
             // and one another effect sends elsewhere isn't returned
@@ -1638,6 +1636,7 @@ impl GameState {
             };
             puts.push((id, owner, host));
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(
@@ -1854,6 +1853,21 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// CR 400.7f: "When enchanted creature dies, return this card to the
+    /// battlefield" finds the Aura only in its owner's graveyard. Whether
+    /// `card`, what the Aura `source` became as the creature it was
+    /// attached to died, was sent to exile instead (Leyline of the Void).
+    fn missed_graveyard(&self, source: ObjId, card: ObjId) -> bool {
+        self.is_in(card, Zone::Exile)
+            && self.lki.get(&source).is_some_and(|l| {
+                l.object.zone == Zone::Battlefield
+                    && l.moved_to == Some(card)
+                    && l.object
+                        .attached_to
+                        .is_some_and(|h| self.died_this_turn.iter().any(|d| d.0 == h))
+            })
     }
 
     /// What `searcher` finds of `cands`, "all cards with that name" in a

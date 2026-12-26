@@ -510,6 +510,9 @@ impl GameState {
                 moves.extend(cards.into_iter().map(|id| (p, id)));
             }
         }
+        if battlefield {
+            self.entering.extend(moves.iter().map(|(_, id)| *id));
+        }
         for (p, id) in moves {
             if battlefield {
                 self.put_onto_battlefield(id, p);
@@ -639,10 +642,10 @@ impl GameState {
             .iter()
             .map(|(_, id)| self.mana_value(&self.objects[*id]))
             .min();
+        chosen.retain(|(_, id)| Some(self.mana_value(&self.objects[*id])) == lowest);
+        self.entering.extend(chosen.iter().map(|(_, id)| *id));
         for (p, id) in chosen {
-            if Some(self.mana_value(&self.objects[id])) == lowest {
-                self.put_onto_battlefield(id, p);
-            }
+            self.put_onto_battlefield(id, p);
         }
     }
 

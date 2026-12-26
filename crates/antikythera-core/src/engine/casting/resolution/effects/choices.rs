@@ -178,6 +178,9 @@ impl GameState {
         ctx.created = None;
         let mut moved: Vec<ObjId> = Vec::new();
         let mut shuffled: SmallVec<[PlayerId; 2]> = SmallVec::new();
+        if matches!(to, PickTo::Battlefield { .. } | PickTo::BattlefieldChooser) {
+            self.entering.extend(cards.iter().map(|(_, id)| *id));
+        }
         for (chooser, id) in cards {
             // A card another effect of the resolution moved is a new
             // object (CR 400.7).

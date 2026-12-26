@@ -3580,8 +3580,19 @@ impl GameState {
         // The payer chooses each (CR 601.2h); unanswered, the longest
         // exiled.
         if cost.process > 0 {
-            let cands = self.process_candidates(p);
-            for id in self.choose_cost_picks(p, cands, cost.process as usize, None, false) {
+            let mut cands = self.process_candidates(p);
+            let mut picks: Vec<ObjId> = Vec::new();
+            while picks.len() < cost.process as usize && !cands.is_empty() {
+                // All of them, or alike: nothing to choose.
+                let id = if cands.len() + picks.len() <= cost.process as usize {
+                    cands[0]
+                } else {
+                    self.pick_exiled(p, &cands, false).unwrap_or(cands[0])
+                };
+                cands.retain(|c| *c != id);
+                picks.push(id);
+            }
+            for id in picks {
                 self.move_object(id, Zone::Graveyard, false);
             }
         }
@@ -4839,6 +4850,7 @@ impl GameState {
                     turn: self.turn_number,
                     on_return: None,
                     host: None,
+                    shelved: None,
                 });
             }
         }

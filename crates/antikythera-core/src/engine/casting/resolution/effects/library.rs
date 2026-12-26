@@ -111,7 +111,7 @@ impl GameState {
                     n0
                 };
                 for _ in 0..n {
-                    let Some(top) = self.player(p).library.last().copied() else {
+                    let Some(top) = self.library_top_below_entering(p) else {
                         break;
                     };
                     let new = self.move_object(top, Zone::Exile, true);
@@ -756,6 +756,7 @@ impl GameState {
                 found.push((id, p));
             }
         }
+        self.entering.extend(found.iter().map(|(id, _)| *id));
         for (id, p) in found {
             self.put_onto_battlefield_with(
                 id,
@@ -1475,6 +1476,8 @@ impl GameState {
                 .iter()
                 .copied()
                 .partition(|id| matches(self, Some(f), *id) && enters(self, *id));
+            // The lands enter, and the rest are taken, at once.
+            self.entering.extend(&taken);
             for id in field {
                 let new = self.put_onto_battlefield_with(
                     id,
@@ -1503,6 +1506,7 @@ impl GameState {
                 ) == 1)
         {
             // CR 110.2a: under the controller's control.
+            self.entering.extend(&taken);
             for id in &taken {
                 // "If that card has mana value 3 or less, it enters
                 // with three additional +1/+1 counters on it."
@@ -1831,8 +1835,11 @@ impl GameState {
         // Top of the library is the end of the vector.
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
         // The scrying player knows these cards where they end up.
+        // Of several, nobody else knows which goes where.
+        let bit = 1 << p.index().min(7);
         for id in &top {
-            self.objects[*id].revealed |= 1 << p.index().min(7);
+            let seen = &mut self.objects[*id].revealed;
+            *seen = if n > 1 { bit } else { *seen | bit };
         }
         let down = self.scry_down(p, &top, graveyard);
         for id in &down {
@@ -2393,6 +2400,8 @@ impl GameState {
             let c = self.pool.condition(c).clone();
             self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
         });
+        // All found go where they go at once.
+        self.entering.extend(&found);
         for id in found {
             let to = match more.pick.as_ref() {
                 Some(pick) if picked.contains(&id) => &pick.chosen,
@@ -2852,6 +2861,7 @@ impl GameState {
             // "onto the battlefield under your control and the rest into
             // their owners' graveyards".
             PileForm::ExiledToBattlefield => {
+                self.entering.extend(&chosen);
                 for id in chosen {
                     self.put_onto_battlefield(id, me);
                 }
@@ -2872,7 +2882,7 @@ impl GameState {
                         continue;
                     }
                     if self.pool.get(o.def).is_land() {
-                        if self.active_player != me || !self.may_play_another_land(me) {
+                        if !self.may_play_land_resolving(me, card) {
                             continue;
                         }
                         let k = self.choose_mid(

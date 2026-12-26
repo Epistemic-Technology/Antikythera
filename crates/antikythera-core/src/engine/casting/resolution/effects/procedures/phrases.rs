@@ -262,7 +262,8 @@ impl GameState {
             }
             P::BecomeExiledWithX => {
                 let cards: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_with_or_before(ctx.source)
+                    .into_iter()
                     .filter(|c| {
                         self.card_chars(*c).is_creature()
                             && self.mana_value(&self.objects[*c]) == ctx.x

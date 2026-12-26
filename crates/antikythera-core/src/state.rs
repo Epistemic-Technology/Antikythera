@@ -2085,6 +2085,12 @@ pub struct LinkedExile {
     /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
     /// exiled with `source`, not with it (CR 607.2a).
     pub host: Option<ObjId>,
+    /// Exiled by an ability the permanent no longer has, a copy effect
+    /// having begun or ended since: no ability it has now is linked to
+    /// that one (CR 607.5), so `source` names nothing. The permanent, and
+    /// its definition then if the end of a copy effect can bring the
+    /// ability back (`GameState::shelve_links`).
+    pub shelved: Option<(ObjId, Option<CardRef>)>,
 }
 
 impl Moved {
@@ -3577,6 +3583,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards exiled face down that are still there, each with the spell
+    /// or ability that exiled it, or itself: those one exiled are one pile
+    /// (CR 406.4).
+    pub exile_piles: Vec<(ObjId, ObjId)>,
     /// Emblems with a permission to play the cards exiled with the
     /// permanent that made them, each with that permanent (Tibalt, Cosmic
     /// Impostor). An emblem never leaves the command zone.
@@ -3784,6 +3794,13 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The objects entering the battlefield now, or put there or elsewhere
+    /// by the same instruction, that may still be where they were: no
+    /// choice made as one of them enters can move another (CR 614.13a),
+    /// and cards milled or exiled from the top of a library then are the
+    /// ones under them (CR 614.13c). An instruction drops what it added
+    /// (`GameState::apply_effect`).
+    pub entering: Vec<ObjId>,
     /// The permanents whose held enters events are happening now
     /// (`release_enters`): they entered at once, so none was on the
     /// battlefield as another of the cards left a graveyard (CR 603.10a).
@@ -7365,6 +7382,46 @@ impl GameState {
         })
     }
 
+    /// Whether the exile an object brings by itself (`own_exile`) and
+    /// another replacement of its move to a graveyard could meet, their
+    /// controller choosing (CR 616.1): some effect in play replaces such
+    /// moves with anything but a plain exile, and an object has its own, or
+    /// something may resolve that gives it one.
+    fn own_exile_may_meet(&self, action: Option<&crate::decision::Choice>) -> bool {
+        use crate::card::{AbilityDef, Replacement, ReplacementAbility};
+        // `replaces_kind`'s bit for a move to a graveyard.
+        let other = |r: &ReplacementAbility| {
+            replaces_kind(&r.replaces) & (1 << 4) != 0
+                && !(r.replacement == Replacement::Instead(Zone::Exile) && r.then.is_empty())
+        };
+        let granted = self.grant_sources > 0;
+        let met = self.replacements.iter().any(|e| other(&e.ability))
+            || (self.replacement_sources > 0
+                && self.battlefield.iter().any(|id| {
+                    (granted || self.flags_of(&self.objects[*id]).has_replacements())
+                        && self.characteristics(*id).is_some_and(|c| {
+                            c.abilities.iter().any(|a| {
+                                matches!(self.pool.ability(*a),
+                                    AbilityDef::Replacement(r) if other(r))
+                            })
+                        })
+                }));
+        met && ((!self.stack.is_empty() && !self.stack_stays(action))
+            || self.objects.values().any(|o| self.own_exile(o)))
+    }
+
+    /// Whether `o` is exiled instead if it would be put into a graveyard,
+    /// by its own card ("If this would be put into a graveyard from
+    /// anywhere, exile it instead.", a disturbed card's back face, CR
+    /// 702.146), by a finality counter (CR 122.1h), or because it was
+    /// unearthed or returned so (CR 702.84a). Not whether it has lost the
+    /// card's ability (`graveyard_exile_lost`).
+    pub(crate) fn own_exile(&self, o: &GameObject) -> bool {
+        self.pool.get(o.def).graveyard_exile
+            || (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave()))
+    }
+
     /// Whether an action with nothing new entering could meet the legend
     /// rule (CR 704.5j): two permanents share the name of a legend, or could
     /// come to. Each counts under every legendary name it could have without
@@ -7590,6 +7647,14 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If that spell would be put into your graveyard, exile it
+            // instead" and another replacement of the same move, the card's
+            // own included, as the spell resolves or is countered.
+            || ((self.own_graveyard_replacers > 0 || replacers >= 1)
+                && !self.stack.is_empty()
+                && !self.stack_stays(action)
+                && self.stack.iter().any(|s| self.exiled_for_graveyard(*s)))
+            || (replacers >= 1 && self.own_exile_may_meet(action))
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             // "you may prevent X of that damage" (Battletide Alchemist):
@@ -7856,11 +7921,13 @@ impl GameState {
     /// rare card in the game: a merged permanent's owner orders its cards
     /// as they go to a library or graveyard (CR 730.3); counters given to
     /// a player with two replacements of them (Vorinclex and Winding
-    /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
-    /// creature its player owns dies in the same check asks which happens,
-    /// and so does Exquisite Archangel dying in it.
+    /// Constrictor) ask their order; what replaces a loss of the game
+    /// (Lich's Mirror, Exquisite Archangel) asks which of two applies, and
+    /// whether a creature dying in the same check does so first.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
+            // The order of its two cards (CR 712.21a).
+            || !self.melded.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
@@ -8609,6 +8676,20 @@ impl GameState {
     #[inline]
     pub fn entering_together(&self) -> bool {
         self.held_enters.as_ref().is_some_and(|h| !h.is_empty())
+    }
+
+    /// The top card of `p`'s library but for those entering the battlefield
+    /// now (`GameState::entering`): what is milled, or exiled from the top
+    /// of the library, as a permanent enters from there (CR 614.13c:
+    /// Breeding Pool played off the library with Ashiok, Wicked
+    /// Manipulator).
+    pub fn library_top_below_entering(&self, p: PlayerId) -> Option<ObjId> {
+        self.player(p)
+            .library
+            .iter()
+            .rev()
+            .copied()
+            .find(|c| !self.entering.contains(c))
     }
 
     /// `add_zone_types` for a spell or card of `who`'s with

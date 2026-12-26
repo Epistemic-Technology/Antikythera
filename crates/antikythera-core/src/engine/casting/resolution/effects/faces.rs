@@ -447,7 +447,7 @@ impl GameState {
         let o = &self.objects[id];
         if !self.pool.is_face_down(o.def) {
             let (def, except, sized) = (o.def, o.except, o.sized);
-            self.set_copy_def(id, def, except, sized);
+            self.show_def(id, def, except, sized);
         }
     }
 

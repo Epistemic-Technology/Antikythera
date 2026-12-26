@@ -337,8 +337,7 @@ impl GameState {
                     && self.objects.contains_key(h)
                 {
                     if aura {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                        self.enchant_as_entered(new, Some(Target::Object(h)));
                     } else {
                         self.attach(new, h);
                     }
@@ -905,6 +904,7 @@ impl GameState {
                 .hand
                 .iter()
                 .copied()
+                .filter(|id| !self.entering.contains(id))
                 .filter(|id| {
                     filter.as_ref().is_none_or(|f| {
                         let o = &self.objects[*id];
