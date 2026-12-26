@@ -12,6 +12,7 @@ use crate::state::{BlockRecord, GameState, PlayerRuleEffect};
 impl GameState {
     /// The procedures of this module: `named` are the objects and players
     /// `who` names.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn tail_procedure(
         &mut self,
         ctx: &mut EffectCtx,

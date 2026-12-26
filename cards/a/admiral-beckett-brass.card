@@ -4,5 +4,5 @@ card "Admiral Beckett Brass" {
   type Legendary Creature — Human Pirate
   pt 3/3
   static other Pirate you control: +1/+1
-  triggered at beginning of your end step: gain control of target nonland permanent of pirated player indefinitely
+  triggered at beginning of your end step: gain control of target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn indefinitely
 }

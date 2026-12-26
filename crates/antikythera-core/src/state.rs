@@ -14006,7 +14006,6 @@ impl GameState {
                     TargetSpec::PlayerOrBattle | TargetSpec::OpponentOrBattle => c.is_battle(),
                     TargetSpec::OtherBattleOrOpponent => c.is_battle() && Some(id) != source,
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
-                    TargetSpec::OtherPermanentOrOpponent => Some(id) != source,
                     TargetSpec::SpellNonlandOrGraveyard => !c.is_land(),
                     TargetSpec::NonlandOfPirated => {
                         !c.is_land()
@@ -14056,7 +14055,9 @@ impl GameState {
                     }
                     TargetSpec::Artifact => c.types.contains(CardType::Artifact),
                     TargetSpec::Enchantment => c.types.contains(CardType::Enchantment),
-                    TargetSpec::OtherPermanent => Some(id) != source,
+                    TargetSpec::OtherPermanent | TargetSpec::OtherPermanentOrOpponent => {
+                        Some(id) != source
+                    }
                     TargetSpec::ArtifactOrCreature => {
                         c.is_creature() || c.types.contains(CardType::Artifact)
                     }

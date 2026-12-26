@@ -349,7 +349,26 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
 pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     // Admiral Beckett Brass.
     (
-        &["nonland", "permanent", "of", "pirated", "player"],
+        &[
+            "nonland",
+            "permanent",
+            "controlled",
+            "by",
+            "a",
+            "player",
+            "who",
+            "was",
+            "dealt",
+            "combat",
+            "damage",
+            "by",
+            "three",
+            "or",
+            "more",
+            "pirates",
+            "this",
+            "turn",
+        ],
         TargetSpec::NonlandOfPirated,
     ),
     // Cautery Sliver.
@@ -365,9 +384,9 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         ],
         TargetSpec::PlayerPlaneswalkerOrSliver,
     ),
-    // Etched Slith.
+    // Etched Slith: only after `another` (`other_target`).
     (
-        &["other", "permanent", "or", "opponent"],
+        &["permanent", "or", "opponent"],
         TargetSpec::OtherPermanentOrOpponent,
     ),
     // Endless Detour.
@@ -379,8 +398,10 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             "permanent",
             ",",
             "or",
-            "graveyard",
             "card",
+            "in",
+            "a",
+            "graveyard",
         ],
         TargetSpec::SpellNonlandOrGraveyard,
     ),
@@ -44113,6 +44134,7 @@ fn other_target(spec: Target) -> Option<Target> {
         Target::Spec(TargetSpec::OpponentOrBattle) => {
             Target::Spec(TargetSpec::OtherBattleOrOpponent)
         }
+        Target::Spec(TargetSpec::OtherPermanentOrOpponent) => spec,
         Target::Spec(TargetSpec::AttackingCreature) => Target::Filter(Filter {
             types: vec![CardType::Creature],
             attacking: true,

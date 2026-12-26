@@ -652,6 +652,7 @@ impl Fmt {
                     // "for each player, ... up to 1 target creature that
                     // player controls": one per player.
                     Some(_) if first.ends_with(" that player controls") => first,
+                    None if first.ends_with(" that player controls") => first,
                     Some(rest) => format!("up to {n} {rest}"),
                     // `2 another target creature`: "two other target
                     // creatures" (Betrayal at the Vault).
@@ -3292,8 +3293,13 @@ impl Fmt {
             Effect::GrantAbility { ability, to } => match granted_mechanic(ability) {
                 Some(m) => format!("{} gains {m}", self.recipient(*to, t)),
                 None => format!(
-                    "{} gains ability {{ {} }}",
+                    "{} {} ability {{ {} }}",
                     self.recipient(*to, t),
+                    if matches!(to, Recipient::SourceAndTarget(_)) {
+                        "each gain"
+                    } else {
+                        "gains"
+                    },
                     nested(ability, &self.groups)
                 ),
             },

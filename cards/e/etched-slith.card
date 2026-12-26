@@ -4,5 +4,5 @@ card "Etched Slith" {
   type Artifact Creature — Phyrexian Slith
   pt 1/1
   keywords menace
-  triggered whenever this deals combat damage to a player: put 1 +1/+1 counter on this; when you do, target other permanent or opponent procedure may lose a counter
+  triggered whenever this deals combat damage to a player: put 1 +1/+1 counter on this; when you do, another target permanent or opponent procedure may lose a counter
 }
