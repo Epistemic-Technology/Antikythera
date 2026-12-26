@@ -14,6 +14,7 @@ use antikythera_core::card::{AbilityDef, AbilityId};
 use antikythera_core::decision::{Choice, ChoiceId, Decision};
 use antikythera_core::ids::ObjId;
 use antikythera_core::state::GameState;
+use antikythera_match::{MatchChoice, MatchDecision, MatchDecisionKind, MatchView};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -28,6 +29,13 @@ pub trait Agent {
         decision: &Decision,
     ) -> ChoiceId {
         self.choose(engine.state(), decision)
+    }
+
+    /// Answer a question between the games of a match. As written it keeps
+    /// the deck as it is and plays first: option 0 is `Done` or
+    /// `PlayFirst` whenever the deck has not been touched.
+    fn choose_between(&mut self, _view: &MatchView, _decision: &MatchDecision) -> ChoiceId {
+        0
     }
 }
 
@@ -44,6 +52,10 @@ impl<T: Agent + ?Sized> Agent for Box<T> {
         decision: &Decision,
     ) -> ChoiceId {
         (**self).choose_in(engine, decision)
+    }
+
+    fn choose_between(&mut self, view: &MatchView, decision: &MatchDecision) -> ChoiceId {
+        (**self).choose_between(view, decision)
     }
 }
 
@@ -194,6 +206,38 @@ impl Agent for RandomAgent {
         };
         self.guard.note(&decision.options[i]);
         u32::try_from(i).unwrap_or(0)
+    }
+
+    /// Plays or draws at random. Sideboards by random swaps, one or two on
+    /// average, so that fuzzed matches use their sideboards.
+    fn choose_between(&mut self, _view: &MatchView, decision: &MatchDecision) -> ChoiceId {
+        let n = decision.options.len();
+        let MatchDecisionKind::Sideboard { sideboard, .. } = decision.kind else {
+            return u32::try_from(self.rng.random_range(0..n)).unwrap_or(0);
+        };
+        let done = decision.options[0] == MatchChoice::Done;
+        if done && (sideboard == 0 || self.rng.random_bool(0.4)) {
+            return 0;
+        }
+        // From a legal deck, take a card out; then bring cards in until it
+        // is legal again.
+        let wanted = |c: &MatchChoice| match c {
+            MatchChoice::In(_) => !done,
+            MatchChoice::Out(_) => done,
+            _ => false,
+        };
+        let count = decision.options.iter().filter(|c| wanted(c)).count();
+        if count == 0 {
+            return 0;
+        }
+        let k = self.rng.random_range(0..count);
+        decision
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| wanted(c))
+            .nth(k)
+            .map_or(0, |(i, _)| u32::try_from(i).unwrap_or(0))
     }
 }
 

@@ -16,6 +16,7 @@ use antikythera_core::engine::{Engine, EngineError};
 use antikythera_core::ids::PlayerId;
 use antikythera_core::record::DecisionNote;
 use antikythera_core::state::GameResult;
+use antikythera_match::{Match, MatchDecision, MatchError, MatchStep, MatchView};
 
 use crate::Agent;
 
@@ -42,12 +43,30 @@ pub trait Controller {
     /// Choose one of `decision.options`. An error stops the game where it
     /// is, with nothing stepped, so the same decision can be asked again.
     fn decide(&mut self, engine: &Engine, decision: &Decision) -> Result<Answer, SeatError>;
+
+    /// Choose one of `decision.options` between the games of a match. As
+    /// written it keeps the deck and plays first.
+    fn decide_between(
+        &mut self,
+        _view: &MatchView,
+        _decision: &MatchDecision,
+    ) -> Result<ChoiceId, SeatError> {
+        Ok(0)
+    }
 }
 
 /// Every agent is a seat that never fails and leaves no notes.
 impl<A: Agent> Controller for A {
     fn decide(&mut self, engine: &Engine, decision: &Decision) -> Result<Answer, SeatError> {
         Ok(self.choose_in(engine, decision).into())
+    }
+
+    fn decide_between(
+        &mut self,
+        view: &MatchView,
+        decision: &MatchDecision,
+    ) -> Result<ChoiceId, SeatError> {
+        Ok(self.choose_between(view, decision))
     }
 }
 
@@ -118,6 +137,13 @@ pub enum PlayError {
         #[source]
         source: EngineError,
     },
+    /// The same, between the games of a match.
+    #[error("player {} answered illegally between games: {source}", player.0 + 1)]
+    IllegalBetween {
+        player: PlayerId,
+        #[source]
+        source: MatchError,
+    },
 }
 
 /// Ask the seats and step the engine until the game is over, `rules` end
@@ -164,4 +190,40 @@ pub fn play(
         }
     };
     Ok(Played { end, decisions })
+}
+
+/// [`play`] for a match: ask the seats, between games and in them, until
+/// the match is over or a seat fails. The match's own limits end its games.
+/// After an error the match stands at the unanswered question, and calling
+/// this again carries on. `automatic` is as in [`Rules`].
+pub fn play_match(
+    m: &mut Match,
+    seats: &mut [&mut dyn Controller; 2],
+    automatic: Option<Automatic<'_>>,
+) -> Result<GameResult, PlayError> {
+    loop {
+        match m.current() {
+            MatchStep::Over(r) => return Ok(r),
+            MatchStep::Between(d) => {
+                let player = d.player;
+                let choice = seats[player.index()]
+                    .decide_between(&m.view(player), d)
+                    .map_err(|source| PlayError::Seat { player, source })?;
+                m.step(choice)
+                    .map_err(|source| PlayError::IllegalBetween { player, source })?;
+            }
+            MatchStep::Game(_) => {
+                m.with_game(|engine, limits, notes| {
+                    let taken = u32::try_from(engine.history().len()).unwrap_or(u32::MAX);
+                    let rules = Rules {
+                        max_decisions: limits.max_decisions.saturating_sub(taken),
+                        automatic,
+                        stop: Some(&|e: &Engine| limits.reached(e).is_some()),
+                    };
+                    play(engine, seats, &rules, notes)
+                })
+                .transpose()?;
+            }
+        }
+    }
 }

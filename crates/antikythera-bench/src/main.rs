@@ -358,6 +358,7 @@ fn matchup(pool: &CardPool, m: &str) -> Result<(String, String, GameConfig)> {
             seed: 0,
             logging: true,
             sideboards: vec![da.sideboard, db.sideboard],
+            starting_player: None,
         },
     ))
 }
@@ -457,6 +458,7 @@ fn duel(pool: &Arc<CardPool>, d: &Duel, records: &Path, out: Option<&Path>) -> R
             seed: d.seed * 1_000_003 + k,
             logging: true,
             sideboards: sideboards.clone(),
+            starting_player: None,
         };
         let seat = |i: usize| {
             let mut s = ModelSeat::new(models[i].clone(), d.max_model_decisions)
@@ -817,6 +819,7 @@ fn puzzles(
                 seed: 0,
                 logging: true,
                 sideboards: Vec::new(),
+                starting_player: None,
             };
             let mut g = play::play(pool, engine, &config, &mut seats, 500, &|e| {
                 e.state().turn_number > turn

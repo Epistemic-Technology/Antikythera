@@ -26,7 +26,9 @@ use crate::state::{GameResult, GameState};
 /// unversioned.
 ///
 /// 1: `format`, `cards` and the optional `trace`.
-pub const RECORD_FORMAT: u32 = 1;
+/// 2: the optional `starting_player`, without which a game whose starting
+/// player was chosen would replay from the seed's coin flip.
+pub const RECORD_FORMAT: u32 = 2;
 
 /// A state hash is kept in a [`Trace`] every this many decisions.
 pub const STATE_HASH_EVERY: u32 = 50;
@@ -58,6 +60,9 @@ pub struct GameRecord {
     /// Sideboards as card names, one list per player (`GameConfig::sideboards`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sideboards: Vec<Vec<String>>,
+    /// `GameConfig::starting_player`; absent if the seed settled it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_player: Option<PlayerId>,
     pub actions: Vec<ChoiceId>,
     pub result: Option<GameResult>,
     pub turns: u32,
@@ -330,6 +335,7 @@ impl GameRecord {
             starting_life: config.starting_life,
             decks: names(&config.decks),
             sideboards: names(&config.sideboards),
+            starting_player: config.starting_player,
             actions: engine.history().to_vec(),
             result: engine.state().result,
             turns: engine.state().turn_number,
@@ -352,6 +358,7 @@ impl GameRecord {
             seed: self.seed,
             logging,
             sideboards: refs(&self.sideboards)?,
+            starting_player: self.starting_player,
         })
     }
 
@@ -930,6 +937,7 @@ mod tests {
                 seed: 7,
                 logging: false,
                 sideboards: Vec::new(),
+                starting_player: None,
             };
             let mut engine = Engine::new(pool.clone(), &config);
             let mut i = 0u32;
@@ -943,6 +951,55 @@ mod tests {
             assert!(record.add_trace(&pool));
             (pool, record)
         })
+    }
+
+    /// A chosen starting player goes first whatever the seed's coin says,
+    /// and the record brings the same game back.
+    #[test]
+    fn a_chosen_starting_player_is_recorded() {
+        let (pool, record) = played();
+        let base = record.config(pool, false).unwrap();
+        assert_eq!(base.starting_player, None);
+        for p in [PlayerId(0), PlayerId(1)] {
+            let config = GameConfig {
+                starting_player: Some(p),
+                ..base.clone()
+            };
+            let mut engine = Engine::new(pool.clone(), &config);
+            assert_eq!(engine.state().active_player, p);
+            for _ in 0..20 {
+                engine.step(0).unwrap();
+            }
+            let mut r = GameRecord::from_engine(&engine, pool, &config);
+            assert!(r.add_trace(pool));
+            let json = serde_json::to_string(&r).unwrap();
+            let back: GameRecord = serde_json::from_str(&json).unwrap();
+            assert_eq!(back.starting_player, Some(p));
+            let again = back.replay_verified(pool.clone(), false).unwrap();
+            assert!(again.reproduced(), "{}", again.report());
+            assert_eq!(
+                again.engine.state().active_player,
+                engine.state().active_player
+            );
+        }
+    }
+
+    /// Format 1 had no starting player: such a record still replays, by
+    /// the seed's coin.
+    #[test]
+    fn a_format_1_record_replays() {
+        let (pool, record) = played();
+        let old = GameRecord {
+            format: 1,
+            ..record.clone()
+        };
+        assert!(
+            !serde_json::to_string(&old)
+                .unwrap()
+                .contains("starting_player")
+        );
+        let again = old.replay_verified(pool.clone(), false).unwrap();
+        assert!(again.reproduced(), "{}", again.report());
     }
 
     #[test]

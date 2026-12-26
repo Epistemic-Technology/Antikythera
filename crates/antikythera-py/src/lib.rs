@@ -90,6 +90,7 @@ impl PyEngine {
             seed,
             logging,
             sideboards: vec![s1, s2],
+            starting_player: None,
         };
         let engine = Engine::new(pool().clone(), &config);
         Ok(PyEngine { engine, config })

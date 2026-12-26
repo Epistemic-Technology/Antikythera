@@ -403,15 +403,13 @@ data limited play needs anyway. `aky deck-check <file> --format <f>` is
 the command-line front.
 
 Not built yet: a companion's deck-building condition (it belongs with
-declaring a companion, in the match layer).
+declaring a companion between games).
 
 **Still to build, in order** (M8):
 
-1. *Matches.* Best-of-N between two decks with sideboards: sideboarding
-   between games as a decision, play/draw choice by the loser, a draw
-   result, and a turn or decision cap that ends a game that would not
-   end. `antikythera-core` gains the sideboard as cards outside the game that
-   wishes, companion, and learn can reach.
+1. *Matches* (built 2026-12-26, `antikythera-match`,
+   `docs/decisions/matches.md`). Best-of-N between two decks with
+   sideboards. Declaring a companion is still to do.
 2. *Tournaments.* An event is a sequence of stages (Swiss rounds, a cut,
    single elimination), each with its own format, so a Pro Tour (draft
    and constructed rounds, a day-two cut, a seeded top 8) is data, not

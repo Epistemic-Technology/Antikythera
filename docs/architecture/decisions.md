@@ -55,7 +55,7 @@ The choices are option numbers. They mean the same game only to a build that lis
 
 | Field | Holds | Checked on replay |
 |---|---|---|
-| `format` | `RECORD_FORMAT` (now 1). Absent in records from before the field: those are "unversioned" | A newer format than this build's is a mismatch |
+| `format` | `RECORD_FORMAT` (now 2). Absent in records from before the field: those are "unversioned" | A newer format than this build's is a mismatch |
 | `engine_version` | `ENGINE_VERSION`, the workspace's Cargo version | Must be equal |
 | `cards` | `card_fingerprint` of the decks and sideboards: a hash of each distinct card's name, cost, types, power and toughness and rules text, every face | Must be equal, if the record has it |
 | `trace` | Optional. For each decision: the player, the kind, the number of options, a hash of the options' text and a hash of the chosen option's text. A hash of the state every 50 decisions (`STATE_HASH_EVERY`) and at the end | Each decision and state hash is compared |

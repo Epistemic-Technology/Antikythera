@@ -237,6 +237,7 @@ build on.
 ```
 aky sim --deck1 mono-red --deck2 mono-green --games 1000
 aky sim --agent1 mcts --agent2 greedy --games 100
+aky sim --best-of 3 --games 100          # matches, with sideboarding
 aky sim --deck1 random:7 --deck2 random:8 # random two-color decks
 aky play --deck mono-red --opponent mono-green
 aky scenario # run the rules-test corpus
