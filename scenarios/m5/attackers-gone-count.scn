@@ -1,0 +1,54 @@
+# "Whenever an opponent attacks with creatures, if two or more of those
+# creatures are attacking you and/or planeswalkers you control, ..." checked
+# again as it resolves (CR 603.4): an attacker that has left the battlefield
+# counts by what it was attacking then (CR 608.2h), one removed from combat
+# is attacking nothing (CR 506.4).
+
+scenario "Mangara, the Diplomat: attackers that died in response still count" {
+  # Ruling: "If some of the attacking creatures leave the battlefield while Mangara's triggered ability is on the stack, use the player or planeswalker they were attacking before they left"
+  battlefield A: "Mangara, the Diplomat", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Mangara, the Diplomat"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Tomik, Wielder of Law: attackers that died in response still count" {
+  battlefield A: "Tomik, Wielder of Law", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Tomik, Wielder of Law"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "Mangara, the Diplomat: a dead attacker was attacking the planeswalker" {
+  battlefield A: "Mangara, the Diplomat", "Jace Beleren", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant" at player A
+  turn 2 declare_attackers A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Mangara, the Diplomat"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "Mangara, the Diplomat: an attacker removed from combat doesn't count" {
+  battlefield A: "Mangara, the Diplomat"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Reconnaissance"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers B: activate "Reconnaissance" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert untapped B "Grizzly Bears"
+  assert hand A count 0
+}

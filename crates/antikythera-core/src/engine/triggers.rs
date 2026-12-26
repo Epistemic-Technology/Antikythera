@@ -6013,6 +6013,12 @@ impl GameState {
                     .map(|o| o.controller)
                     .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
                 you.is_some_and(|p| {
+                    if let crate::card::StaticCondition::OnBattlefield { filter, at_least } =
+                        self.pool.condition(i)
+                        && filter.status.attacking_you
+                    {
+                        return self.those_attacking_you(filter, p, source) >= *at_least as usize;
+                    }
                     self.condition_about(
                         self.pool.condition(i),
                         p,

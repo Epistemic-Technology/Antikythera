@@ -11380,6 +11380,55 @@ impl GameState {
         })
     }
 
+    /// "if two or more of those creatures are attacking you and/or
+    /// planeswalkers you control" (Mangara, the Diplomat), of the declared
+    /// attackers, as its ability resolves: those still attacking, and those
+    /// that left the battlefield attacking, by what they were attacking
+    /// then (CR 608.2h). One removed from combat is no longer attacking.
+    pub(crate) fn those_attacking_you(
+        &self,
+        filter: &crate::card::ObjFilter,
+        you: PlayerId,
+        source: ObjId,
+    ) -> usize {
+        let Some(c) = &self.combat else {
+            return 0;
+        };
+        let declared = |a: &&Attacker| self.attackers_this_turn.contains(&a.id);
+        let still = c.attackers.iter().filter(declared).filter(|a| {
+            self.objects.get(a.id).is_some_and(|o| {
+                self.characteristics(a.id).is_some_and(|ch| {
+                    filter.matches(a.id, o.controller, &ch, Some(source), Some(you))
+                }) && self.status_ok(filter, a.id)
+                    && self.player_quals_ok(&filter.status, a.id, you)
+            })
+        });
+        let left = c.left_attackers.iter().filter(declared).filter(|a| {
+            !self.objects.contains_key(a.id)
+                && self.lki.get(&a.id).is_some_and(|l| {
+                    l.attacking
+                        && filter.matches(
+                            a.id,
+                            l.object.controller,
+                            &l.characteristics,
+                            Some(source),
+                            Some(you),
+                        )
+                        && self.lki_status_ok(filter, a.id, l)
+                })
+                && match a.attacking {
+                    Target::Player(p) => p == you,
+                    Target::Object(pw) => {
+                        self.object_or_lki(pw).is_some_and(|o| o.controller == you)
+                            && self
+                                .characteristics_or_lki(pw)
+                                .is_some_and(|c| c.types.contains(CardType::Planeswalker))
+                    }
+                }
+        });
+        still.count() + left.count()
+    }
+
     /// The state qualifiers of a filter that a permanent's last known
     /// information answers (CR 603.10a: leaves-the-battlefield abilities
     /// look back): tapped, token, counters, face down, enchanted, equipped,
