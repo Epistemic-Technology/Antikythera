@@ -1,0 +1,44 @@
+# How many lands a payment taps when they make more than one mana each (CR
+# 601.2g, 605.1b).
+
+scenario "Gauntlet of Power: two of them and five Mountains make fifteen mana" {
+  # Each Mountain: {R} plus one from each Gauntlet.
+  battlefield A: 5 "Mountain"
+  hand A: "Gauntlet of Power", "Gauntlet of Power", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gauntlet of Power"
+  turn 1 A: choose red
+  turn 3 A: cast "Gauntlet of Power"
+  turn 3 A: choose red
+  turn 5 A: cast "Blaze" x 14 targeting player B
+  run_to turn 5 begin_combat
+  assert life B 6
+}
+
+scenario "ten Mountains under Mana Flare make twenty mana" {
+  battlefield A: 10 "Mountain", "Mana Flare"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 19 targeting player B
+  run_to turn 1 end
+  assert life B 1
+}
+
+scenario "six Gruul Turfs make twelve mana" {
+  # No doubler at all.
+  battlefield A: 6 "Gruul Turf"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 11 targeting player B
+  run_to turn 1 end
+  assert life B 9
+}
+
+scenario "six Sol Rings make twelve mana" {
+  battlefield A: 6 "Sol Ring", "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 12 targeting player B
+  run_to turn 1 end
+  assert life B 8
+}

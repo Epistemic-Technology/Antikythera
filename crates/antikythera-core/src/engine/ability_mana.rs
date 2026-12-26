@@ -52,8 +52,14 @@ const ANY_COLOR: Kinds = 0b1_1111;
 
 /// Most activations of one ability the planner considers.
 const MAX_TIMES: u8 = 3;
-/// Most combinations of activations tried for one cost.
+/// Most combinations of activations tried for one cost. Where the counts
+/// have to be cut to stay within it, every activation at once is tried
+/// after them (`every_activation`).
 const MAX_COMBOS: usize = 256;
+/// Most kinds of activation combined, and most activations of one kind:
+/// few enough that the number of combinations can be computed.
+const MAX_KINDS: usize = 8;
+const MAX_OF_KIND: u8 = 15;
 /// With more symbols than this to pay, the matching first looks for an
 /// unassigned unit before moving assigned ones (`augment`).
 const MANY_SYMS: usize = 32;
@@ -1888,16 +1894,13 @@ struct Kind<'a> {
     cap: u8,
 }
 
-#[allow(clippy::too_many_lines)] // setup, bound, combinations, search
-fn plan_with_abilities(
+/// `sources` as units the matching assigns, one for each permanent;
+/// `base` is what each makes by its own mana abilities.
+fn plain_units(
     sources: &[(ObjId, Mana)],
     base: &[(ObjId, Mana)],
     snow: &[ObjId],
-    pool: &ManaPool,
-    req: &ManaRequirement,
-    life: i32,
-    abilities: &[AbilityMana],
-) -> Option<AbilityPlan> {
+) -> SmallVec<[Plain; 16]> {
     let mut plain: SmallVec<[Plain; 16]> = SmallVec::new();
     for (id, m) in sources {
         match plain.iter_mut().find(|u| u.id == *id) {
@@ -1916,6 +1919,76 @@ fn plan_with_abilities(
             u.cost_kinds |= kinds_of(*m);
         }
     }
+    plain
+}
+
+/// A payment that starts from every activation that costs no mana and no
+/// life (each permanent used once), then gives up those it can do without,
+/// the dearest first. For boards with more activations than the
+/// combinations cover: ten Mountains under Mana Flare beside other
+/// sources of several mana.
+#[cold]
+fn every_activation(
+    plain: &[Plain],
+    pool: &ManaPool,
+    expansions: &[(ManaRequirement, u32)],
+    life: i32,
+    abilities: &[AbilityMana],
+) -> Option<AbilityPlan> {
+    let mut order: Vec<&AbilityMana> = abilities
+        .iter()
+        .filter(|a| a.cost.total() == 0 && a.life == 0 && a.times > 0)
+        .collect();
+    order.sort_by_key(|a| (std::cmp::Reverse(amount(&a.out)), a.weight));
+    let mut acts: SmallVec<[&AbilityMana; 4]> = SmallVec::new();
+    for a in order {
+        if acts.iter().any(|b| b.id == a.id) {
+            continue;
+        }
+        for _ in 0..a.times {
+            acts.push(a);
+        }
+    }
+    acts.sort_by_key(|a| (a.sac, a.weight));
+    expansions.iter().find_map(|(r, l)| {
+        if i64::from(*l) > i64::from(life) {
+            return None;
+        }
+        fewest(plain, pool, r, *l, acts.clone())
+    })
+}
+
+/// The payment `acts` and `plain` make, less every activation it can do
+/// without, the last first; `None` if all of them don't pay.
+fn fewest(
+    plain: &[Plain],
+    pool: &ManaPool,
+    req: &ManaRequirement,
+    life: u32,
+    mut acts: SmallVec<[&AbilityMana; 4]>,
+) -> Option<AbilityPlan> {
+    let mut best = match_payment(plain, pool, req, life, &acts, false)?;
+    for i in (0..acts.len()).rev() {
+        let gone = acts.remove(i);
+        match match_payment(plain, pool, req, life, &acts, false) {
+            Some(plan) => best = plan,
+            None => acts.insert(i, gone),
+        }
+    }
+    Some(best)
+}
+
+#[allow(clippy::too_many_lines)] // setup, bound, combinations, search
+fn plan_with_abilities(
+    sources: &[(ObjId, Mana)],
+    base: &[(ObjId, Mana)],
+    snow: &[ObjId],
+    pool: &ManaPool,
+    req: &ManaRequirement,
+    life: i32,
+    abilities: &[AbilityMana],
+) -> Option<AbilityPlan> {
+    let plain = plain_units(sources, base, snow);
     let mut kinds: Vec<Kind> = Vec::new();
     for a in abilities {
         match kinds.iter_mut().find(|k| {
@@ -1936,10 +2009,6 @@ fn plan_with_abilities(
         }
     }
     kinds.sort_by_key(|k| k.rep.weight);
-    kinds.truncate(8);
-    for k in &mut kinds {
-        k.cap = k.cap.min(4);
-    }
     // Not enough mana even with every activation's net gain.
     let need = req.colored.iter().sum::<u32>()
         + req.colorless
@@ -1958,6 +2027,12 @@ fn plan_with_abilities(
     if (pool.total() as usize) + plain.len() + gain < need as usize {
         return None;
     }
+    let mut cut = kinds.len() > MAX_KINDS;
+    kinds.truncate(MAX_KINDS);
+    for k in &mut kinds {
+        cut |= k.cap > MAX_OF_KIND;
+        k.cap = k.cap.min(MAX_OF_KIND);
+    }
     // Combinations of activation counts, cheapest first.
     let mut product: usize = kinds.iter().map(|k| usize::from(k.cap) + 1).product();
     while product > MAX_COMBOS {
@@ -1966,6 +2041,7 @@ fn plan_with_abilities(
         };
         product = product / (usize::from(k.cap) + 1) * usize::from(k.cap);
         k.cap -= 1;
+        cut = true;
     }
     let mut combos: Vec<SmallVec<[u8; 8]>> = vec![SmallVec::new()];
     for k in &kinds {
@@ -2006,9 +2082,13 @@ fn plan_with_abilities(
             }
         }
     }
-    // Nothing without it: one activation's mana may pay for another
+    // Nothing without it, and nothing with every activation where the
+    // combinations left some out: one activation's mana may pay for another
     // activated after it (CR 605.3a), a Signet's or a filter land's for
     // the next one.
+    if cut && let Some(plan) = every_activation(&plain, pool, &expansions, life, abilities) {
+        return Some(plan);
+    }
     if kinds.iter().all(|k| k.rep.cost.total() == 0) {
         return None;
     }
