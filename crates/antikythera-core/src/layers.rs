@@ -2069,7 +2069,9 @@ fn attackers(
     let n = state
         .attackers_this_turn
         .iter()
-        .filter(|id| {
+        .enumerate()
+        .filter(|(i, id)| !state.attacked_before(*i, **id))
+        .filter(|(_, id)| {
             let (controller, c) = match work.index.get(id) {
                 Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
                 _ => match state.lki.get(*id) {

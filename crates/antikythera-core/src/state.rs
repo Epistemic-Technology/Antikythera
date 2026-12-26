@@ -3486,6 +3486,14 @@ impl GameState {
         self.next_player(p)
     }
 
+    /// Whether `id`, the `i`th of `attackers_this_turn`, is there earlier
+    /// too: declared as an attacker in an earlier combat of the turn, and
+    /// one creature for "attacked with two or more creatures this turn".
+    #[inline]
+    pub(crate) fn attacked_before(&self, i: usize, id: ObjId) -> bool {
+        self.combats_this_turn > 1 && self.attackers_this_turn[..i].contains(&id)
+    }
+
     /// A battle's protector (CR 310.9): a Siege's is its controller's
     /// opponent (CR 310.12a), another battle's its controller (CR
     /// 310.9a). With two players the choice is forced, and a change of
@@ -3700,6 +3708,10 @@ impl GameState {
             TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn
                 .iter()
+                .enumerate()
+                // A creature that attacked in two combats counts once.
+                .filter(|(i, id)| !self.attacked_before(*i, **id))
+                .map(|(_, id)| id)
                 // "attacked this combat": declared in the current combat,
                 // still attacking or removed from combat since.
                 .filter(|id| {
