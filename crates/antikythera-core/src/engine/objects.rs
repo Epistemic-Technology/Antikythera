@@ -272,6 +272,30 @@ impl GameState {
         })
     }
 
+    /// The effects that changed the color of the permanent spell `spell`
+    /// now apply to `new`, the permanent it became (CR 400.7a) or merged
+    /// with (CR 702.140f).
+    #[cold]
+    pub(super) fn apply_spell_colors(&mut self, spell: ObjId, new: ObjId) {
+        let mut i = 0;
+        while i < self.spell_colors.len() {
+            if self.spell_colors[i].spell != spell {
+                i += 1;
+                continue;
+            }
+            let s = self.spell_colors.remove(i);
+            self.effects.push(crate::state::ContinuousEffect {
+                source: Some(s.source),
+                controller: s.controller,
+                timestamp: s.timestamp,
+                duration: s.duration,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
+            });
+            self.cbump();
+        }
+    }
+
     /// CR 730.3: the cards of a merged permanent that went to a library
     /// or graveyard together (`top`, its top card, and `siblings`), or
     /// those `order_bottomed` gives, in the order their owner chooses:
@@ -1436,23 +1460,7 @@ impl GameState {
         // CR 400.7a: an effect that changed the permanent spell's color
         // applies to the permanent too.
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
-            let mut i = 0;
-            while i < self.spell_colors.len() {
-                if self.spell_colors[i].spell != id {
-                    i += 1;
-                    continue;
-                }
-                let s = self.spell_colors.remove(i);
-                self.effects.push(crate::state::ContinuousEffect {
-                    source: Some(s.source),
-                    controller: s.controller,
-                    timestamp: s.timestamp,
-                    duration: s.duration,
-                    affected: Affected::Objects(smallvec::smallvec![new]),
-                    parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
-                });
-                self.cbump();
-            }
+            self.apply_spell_colors(id, new);
         }
         if !follow.is_empty() {
             for mut e in follow {

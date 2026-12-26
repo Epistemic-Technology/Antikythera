@@ -19,11 +19,14 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{DefFlags, KeywordAction};
+use crate::card::{DefFlags, KeywordAction, Modification};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::ObjId;
-use crate::state::{AltCast, CastInfo, GameState, Merged, OBJ_MERGED, Target, Zone};
+use crate::state::{
+    Affected, AltCast, CastInfo, ContinuousEffect, Duration, GameState, Merged, OBJ_MERGED, Target,
+    Zone,
+};
 
 impl GameState {
     /// CR 702.140b-c: a resolving mutating creature spell (`spell`'s
@@ -120,6 +123,27 @@ impl GameState {
         } else {
             self.merged[i].cards.push(spell);
         }
+        self.read_components(i);
+        let top = self.objects[perm].def;
+        let m = &mut self.merged[i];
+        m.top = top;
+        m.mutations = m.mutations.saturating_add(1);
+        let n = u32::from(m.mutations);
+        self.objects[perm].marks |= OBJ_MERGED;
+        self.count_permanent(perm, true);
+        self.cbump();
+        self.carry_spell_effects(spell, perm);
+        let player = self.objects[perm].controller;
+        self.emit(Event::Acted {
+            player,
+            obj: Some(perm),
+            action: KeywordAction::Mutates,
+            n,
+        });
+    }
+
+    /// The definitions and flags of entry `i`'s components, as they are now.
+    fn read_components(&mut self, i: usize) {
         let defs: SmallVec<[crate::card::CardRef; 3]> = self.merged[i]
             .cards
             .iter()
@@ -128,23 +152,39 @@ impl GameState {
         let flags = defs.iter().fold(DefFlags::default(), |f, d| {
             f.union(self.pool.get(*d).flags())
         });
-        let top = self.objects[perm].def;
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
-        m.top = top;
-        m.mutations = m.mutations.saturating_add(1);
-        let n = u32::from(m.mutations);
-        self.objects[perm].marks |= OBJ_MERGED;
-        self.count_permanent(perm, true);
-        self.cbump();
-        let player = self.objects[perm].controller;
-        self.emit(Event::Acted {
-            player,
-            obj: Some(perm),
-            action: KeywordAction::Mutates,
-            n,
-        });
+    }
+
+    /// CR 702.140f: an effect that modifies the mutating creature spell
+    /// modifies the permanent it merged with: its color (Purelace), the
+    /// keywords and abilities it was given (Generator Servant's haste), a
+    /// type the permission it was cast by adds (The Tomb of Aclazotz).
+    fn carry_spell_effects(&mut self, spell: ObjId, perm: ObjId) {
+        if !self.spell_colors.is_empty() {
+            self.apply_spell_colors(spell, perm);
+        }
+        if !self.spell_grants.is_empty() {
+            self.apply_spell_grants(spell, perm);
+        }
+        let added = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .and_then(|(_, r)| r.subtype);
+        if let Some(t) = added {
+            let timestamp = self.tick();
+            self.effects.push(ContinuousEffect {
+                source: Some(perm),
+                controller: self.objects[perm].controller,
+                timestamp,
+                duration: Duration::Permanent,
+                affected: Affected::Objects(smallvec::smallvec![perm]),
+                parts: smallvec::smallvec![Modification::AddSubtype(t)],
+            });
+            self.cbump();
+        }
     }
 
     /// The index of `id`'s entry in `GameState::merged`, made (with no
