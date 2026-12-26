@@ -15742,6 +15742,23 @@ impl TriggerSpec {
         }
     }
 
+    /// Whether mana abilities activated while paying a cost may trigger it:
+    /// `taps_for_mana`, or an ability's activation, mana abilities
+    /// included, told by its source.
+    pub fn sees_mana_abilities(&self) -> bool {
+        match self {
+            TriggerSpec::Activates {
+                kind: ActivationKind::OfCreature | ActivationKind::OfChosenName,
+                ..
+            }
+            | TriggerSpec::ActivatesOfSubtype { loyalty: false, .. } => true,
+            TriggerSpec::Either(pair) => {
+                pair.0.sees_mana_abilities() || pair.1.sees_mana_abilities()
+            }
+            _ => self.taps_for_mana(),
+        }
+    }
+
     /// "When you cast this spell", alone or as one of two events.
     pub fn casts_this(&self) -> bool {
         match self {

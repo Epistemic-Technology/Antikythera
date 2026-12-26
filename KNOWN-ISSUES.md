@@ -291,10 +291,6 @@ touch the most played cards come first.
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
   Compliance and Lullmage Mentor carry this trigger.
-- **"Whenever you activate an ability of a creature" misses automatic mana
-  payment.** The engine taps a creature's mana ability to pay a cost without
-  activating it as an ability, so the trigger doesn't fire (CR 605.3a says it
-  should). Elrond, Moon-Reader. `ElrondMoonReaderTest`.
 - **"With the greatest power among creatures that player controls" ignores
   creatures dying in the same event.** Kraven the Hunter compares the dying
   creature's last known power only with the creatures its controller still

@@ -335,6 +335,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         | Event::TappedBy { .. }
         | Event::TappedForTeamwork { .. }
         | Event::TappedForMana { .. }
+        | Event::PaidByManaAbility { .. }
         | Event::Untapped { .. }
         | Event::Pass { .. }
         | Event::Blocked { .. }

@@ -233,6 +233,14 @@ pub enum Event {
     TappedForMana {
         obj: ObjId,
     },
+    /// `player` activated a mana ability of `source` while paying a cost
+    /// (CR 605.3a): one activated by hand is `Activated`. Emitted only
+    /// while a permanent that sees it is on the battlefield, as
+    /// `TappedForMana`.
+    PaidByManaAbility {
+        player: PlayerId,
+        source: ObjId,
+    },
     Untapped {
         obj: ObjId,
     },
@@ -565,6 +573,7 @@ impl Event {
             | Event::BecameCrewed { .. }
             | Event::PhasedIn { .. }
             | Event::Activated { .. }
+            | Event::PaidByManaAbility { .. }
             | Event::Transformed { .. }
             | Event::Countered { .. }
             | Event::Acted { .. }
