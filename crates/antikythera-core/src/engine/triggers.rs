@@ -10,7 +10,9 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{AbilityDef, AbilityId, Condition, KeywordSet, TriggerObj, TriggerSpec, Who};
+use crate::card::{
+    AbilityDef, AbilityId, Condition, KeywordSet, TargetSpec, TriggerObj, TriggerSpec, Who,
+};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{
@@ -5124,6 +5126,22 @@ impl GameState {
             .collect()
     }
 
+    /// Whether a target is judged by X: "with mana value X or less", "with
+    /// power X or less" (`source_filter`).
+    fn target_asks_x(&self, spec: TargetSpec) -> bool {
+        let (TargetSpec::Filtered(f)
+        | TargetSpec::SpellFiltered(f)
+        | TargetSpec::SpellOr(f)
+        | TargetSpec::GraveyardCard { filter: f, .. }
+        | TargetSpec::ExileCard { filter: f, .. }) = self.pool.base_spec(spec)
+        else {
+            return false;
+        };
+        std::iter::successors(Some(self.pool.filter(f)), |g| g.or.as_deref()).any(|g| {
+            g.status.mana_value_x || g.status.bound.is_some_and(|b| b.n == crate::card::Num::X)
+        })
+    }
+
     /// Whether a triggered ability whose source has already left the zone it
     /// was in can still find the card (CR 400.7): one that triggered on that
     /// very move (CR 400.7e), an Aura's on the enchanted permanent leaving
@@ -5262,16 +5280,23 @@ impl GameState {
         // CR 107.3m: "When this creature enters, it deals X damage": the
         // ability's X is that of the spell that became the permanent, for
         // its targets ("with mana value X or less") and its effects.
-        if !self.entered_x.is_empty()
-            && let AbilityDef::Triggered(tr) = self.pool.ability(t.ability.ability)
+        // X is 0 with none chosen: not cast, cast without paying its mana
+        // cost, or 0 chosen (`entered_x` holds none of these), which only a
+        // target's bound must be told.
+        if let AbilityDef::Triggered(tr) = self.pool.ability(t.ability.ability)
             && matches!(
                 tr.trigger,
                 TriggerSpec::Enters(crate::card::TriggerObj::This)
                     | TriggerSpec::TurnedFaceUp(crate::card::TriggerObj::This)
             )
-            && let Some(&(_, x)) = self.entered_x.iter().find(|(o, _)| *o == t.ability.source)
         {
-            self.x_values.push((obj, x));
+            let source = t.ability.source;
+            let x = self.entered_x.iter().find(|(o, _)| *o == source);
+            if let Some(&(_, x)) = x {
+                self.x_values.push((obj, x));
+            } else if tr.targets.iter().any(|s| self.target_asks_x(*s)) {
+                self.x_values.push((obj, 0));
+            }
         }
         // CR 107.3m: "When you cast this spell, you gain half X life"
         // (Hydroid Krasis): the ability's X is the spell's.
