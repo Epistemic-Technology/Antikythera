@@ -611,7 +611,7 @@ impl GameState {
             Zone::Exile
         };
         let Some(card) = self
-            .current_object(ctx.source)
+            .source_now(ctx)
             .filter(|c| self.objects[*c].zone == from)
         else {
             return;
@@ -657,7 +657,7 @@ impl GameState {
     /// `Effect::SuspendTick`.
     pub(in crate::engine::casting) fn suspend_tick_effect(&mut self, ctx: &EffectCtx) {
         let Some(card) = self
-            .current_object(ctx.source)
+            .source_now(ctx)
             .filter(|c| self.objects[*c].zone == Zone::Exile)
         else {
             return;

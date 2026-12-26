@@ -6345,15 +6345,12 @@ impl GameState {
                 && s.characteristics(id).is_some_and(|c| c.is_creature())
                 && s.partner(id).is_none()
         };
-        let Some(src) = self
-            .current_object(ctx.source)
-            .filter(|s| eligible(self, *s))
-        else {
+        let Some(src) = self.source_permanent(ctx).filter(|s| eligible(self, *s)) else {
             return;
         };
         let candidates: Vec<ObjId> = if triggering {
+            // "that creature", not what it is once blinked (CR 400.7).
             ctx.trigger_obj
-                .and_then(|t| self.current_object(t))
                 .filter(|t| *t != src && eligible(self, *t))
                 .into_iter()
                 .collect()
@@ -13116,7 +13113,7 @@ impl GameState {
         let attacker = ctx
             .trigger_obj
             .and_then(|o| self.current_object(o))
-            .or_else(|| self.current_object(ctx.source));
+            .or_else(|| self.source_now(ctx));
         // "Sacrifice it. If you do, it deals 4 damage to each creature
         // blocking it." (Ib Halfheart, Goblin Tactician): the blockers of
         // the attacker as it last existed (CR 608.2h).
@@ -13297,14 +13294,7 @@ impl GameState {
                 // of the graveyard or exile it is a new object, not this
                 // one (Murderous Rider returned by Graceful Reprieve
                 // before its own trigger resolves).
-                if let Some(id) = self.current_object(ctx.source)
-                    && !(ctx.source_left && id != ctx.source && !self.moved_this_way(id))
-                    && (id == ctx.source
-                        || self.moved_this_way(id)
-                        || !self.left_graveyard_since(ctx.source))
-                {
-                    out.push(Target::Object(id));
-                }
+                out.extend(self.source_now(ctx).map(Target::Object));
             }
             Recipient::TriggeringObject => {
                 // CR 400.7: a card that has since left the graveyard or
@@ -13319,6 +13309,7 @@ impl GameState {
                         || self.moved_this_way(id)
                         || !(ctx.entered_left
                             || ctx.cast_left
+                            || (ctx.source_left && o == ctx.source)
                             || self.left_graveyard_since(o)
                             || self.lki.get(&o).is_some_and(|l| {
                                 matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
@@ -13455,7 +13446,7 @@ impl GameState {
             }
             Recipient::MostControl(f) => {
                 let filter = self.pool.filter(f);
-                let source = self.current_object(ctx.source);
+                let source = self.source_now(ctx);
                 let counts: SmallVec<[(PlayerId, usize); 4]> = self
                     .players_in_turn_order()
                     .map(|q| {
@@ -14233,7 +14224,7 @@ impl GameState {
                     .players_in_game()
                     .filter(|q| !opponents || *q != ctx.controller)
                     .collect();
-                let source = self.current_object(ctx.source);
+                let source = self.source_now(ctx);
                 for q in players {
                     let pass = match test {
                         crate::card::PlayerTest::Controls(f) => {
@@ -14280,7 +14271,7 @@ impl GameState {
             }
             Recipient::OpponentsWithout(f) => {
                 let filter = self.pool.filter(f);
-                let source = self.current_object(ctx.source);
+                let source = self.source_now(ctx);
                 let players: SmallVec<[PlayerId; 4]> = self
                     .players_in_game()
                     .filter(|q| *q != ctx.controller)
@@ -14608,7 +14599,7 @@ impl GameState {
     fn attached_host(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<ObjId> {
         use crate::card::AttachedTo;
         match a {
-            AttachedTo::Source => self.current_object(ctx.source),
+            AttachedTo::Source => self.source_now(ctx),
             AttachedTo::SourceHost => self
                 .objects
                 .get(ctx.source)
@@ -14693,7 +14684,7 @@ impl GameState {
         let Some(that) = self.that_player_in(filter, ctx) else {
             return;
         };
-        let source = self.current_object(ctx.source);
+        let source = self.source_now(ctx);
         // "Target creature you control gets +3/+3 and each other creature
         // you control gets +1/+1": a spell's "other" is other than its
         // targets, and than the tokens it created ("Create X 1/1 white
@@ -14935,16 +14926,16 @@ impl GameState {
         }
         // "each nonland permanent ... whose controller was dealt combat
         // damage by this creature this turn" (Steel Hellkite): the players
-        // the source dealt combat damage to this turn.
+        // the source, as the object it was (CR 400.7, 608.2h), dealt combat
+        // damage to this turn.
         if f.status.controller_combat_damaged {
             let mut g = f.clone();
             g.status.controller_combat_damaged = false;
-            let source = self.current_object(ctx.source).unwrap_or(ctx.source);
             let hit: Vec<PlayerId> = self
                 .players_in_game()
                 .filter(|p| {
                     self.combat_damaged_players_this_turn
-                        .contains(&(source, *p))
+                        .contains(&(ctx.source, *p))
                 })
                 .collect();
             match hit.as_slice() {
@@ -15528,7 +15519,7 @@ impl GameState {
     /// The card an ability activated from the hand exiled as its cost
     /// ("Exile this card from your hand"), while it is still in exile.
     fn source_in_exile(&self, ctx: &EffectCtx) -> Option<ObjId> {
-        self.current_object(ctx.source)
+        self.source_now(ctx)
             .filter(|id| self.objects[*id].zone == Zone::Exile)
     }
 
@@ -18133,6 +18124,24 @@ impl GameState {
                 .get(*id)
                 .is_some_and(|o| o.zone == Zone::Graveyard)
         })
+    }
+
+    /// "This", the source of what is resolving: the object it was, or what
+    /// it became by a move the ability can follow (CR 400.7e, 400.7j).
+    /// Moved by anything else it is a new object, which the ability can't
+    /// find (CR 400.7: blinked in response to its own ability).
+    fn source_now(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        self.current_object(ctx.source).filter(|id| {
+            *id == ctx.source
+                || self.moved_this_way(*id)
+                || !(ctx.source_left || self.left_graveyard_since(ctx.source))
+        })
+    }
+
+    /// The source, if it is still on the battlefield (CR 400.7).
+    fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        self.source_now(ctx)
+            .filter(|id| self.objects[*id].zone == Zone::Battlefield)
     }
 
     /// Whether the resolving spell or ability itself moved an object to

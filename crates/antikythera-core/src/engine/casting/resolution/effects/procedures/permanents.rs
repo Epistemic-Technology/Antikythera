@@ -625,12 +625,6 @@ impl GameState {
             .map(|o| o.controller)
     }
 
-    /// The source, if it is still on the battlefield (CR 400.7).
-    pub(super) fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
-        self.current_object(ctx.source)
-            .filter(|id| !ctx.source_left && self.is_in(*id, Zone::Battlefield))
-    }
-
     pub(super) fn destroy_all(&mut self, ids: &[ObjId]) {
         self.destroy_together(ids.iter().copied(), true);
     }
