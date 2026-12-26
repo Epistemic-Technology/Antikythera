@@ -3517,7 +3517,7 @@ impl GameState {
                         return;
                     }
                     if by_mana {
-                        self.pay_face_up(player, id, &mana, None, 0);
+                        self.pay_face_up(player, id, &mana, None, 0, false);
                         self.give_priority(player);
                         return;
                     }
@@ -3528,7 +3528,7 @@ impl GameState {
                 self.flow = Flow::Priority;
                 if k == 1 {
                     if let Some(mana) = self.face_up_mana_cost(obj) {
-                        self.pay_face_up(player, obj, &mana, None, 0);
+                        self.pay_face_up(player, obj, &mana, None, 0, false);
                     }
                     self.give_priority(player);
                 } else {
@@ -4109,7 +4109,7 @@ impl GameState {
             ) => {
                 self.flow = Flow::Priority;
                 if let Some(cost) = self.face_up_cost(obj) {
-                    self.pay_face_up(player, obj, &cost, Some(pick), 0);
+                    self.pay_face_up(player, obj, &cost, Some(pick), 0, true);
                 }
                 self.give_priority(player);
             }
@@ -4121,7 +4121,7 @@ impl GameState {
             (Flow::TurningFaceUp { obj }, Choice::X(x)) => {
                 self.flow = Flow::Priority;
                 if let Some(cost) = self.face_up_cost(obj) {
-                    self.pay_face_up(player, obj, &cost, None, x);
+                    self.pay_face_up(player, obj, &cost, None, x, true);
                 }
                 self.give_priority(player);
             }
@@ -4150,7 +4150,7 @@ impl GameState {
                 self.flow = Flow::TurningFaceUp { obj: id };
                 return;
             }
-            self.pay_face_up(player, id, &cost, None, 0);
+            self.pay_face_up(player, id, &cost, None, 0, true);
         }
         self.give_priority(player);
     }
