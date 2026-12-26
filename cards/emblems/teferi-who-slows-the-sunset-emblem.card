@@ -1,0 +1,4 @@
+emblem "Teferi, Who Slows the Sunset emblem" {
+  static permanent you control: has untaps during each other player's untap step
+  you draw during each opponent's draw step
+}

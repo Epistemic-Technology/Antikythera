@@ -385,13 +385,19 @@ impl GameState {
                         .get(id, o)
                         .is_none_or(|c| c.has_subtype(Subtype::AURA))
                 });
+                // CR 303.4d: an Aura that's also a creature can't enchant
+                // anything.
+                let creature = enchant.is_some()
+                    && chars
+                        .get(id, o)
+                        .is_some_and(crate::state::Characteristics::is_creature);
                 // 704.5m: an Aura not legally attached goes to its owner's
                 // graveyard.
                 if let Some(spec) = enchant
                     // "Enchant creature you control" (Spirit Loop) is
                     // judged against the Aura's controller (CR 303.4c).
                     && !o.attached_to.is_some_and(|t| {
-                        self.is_legal_attachment_for(spec, t, o.controller)
+                        !creature && self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)
                             && (def.aura_stays
                                 || !self.protected_attachment(id, t))
@@ -401,8 +407,9 @@ impl GameState {
                     // "Enchant opponent" (Psychic Possession): an opponent
                     // of the Aura's controller.
                     && !o.attached_player().is_some_and(|p| {
-                        (spec == TargetSpec::Player
-                            || (spec == TargetSpec::Opponent && p != o.controller))
+                        !creature
+                            && (spec == TargetSpec::Player
+                                || (spec == TargetSpec::Opponent && p != o.controller))
                             && self.player(p).lost.is_none()
                             // CR 702.16c: not enchanted by anything a
                             // player it has protection from controls, nor

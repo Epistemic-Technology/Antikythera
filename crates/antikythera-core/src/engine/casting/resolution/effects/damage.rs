@@ -56,7 +56,8 @@ impl GameState {
         }
     }
 
-    /// What an `Effect::DealDamage` to `to` deals damage to.
+    /// What an `Effect::DealDamage` or `Effect::DamageFrom` to `to` deals
+    /// damage to.
     fn damage_recipients(&mut self, ctx: &EffectCtx, to: Recipient) -> SmallVec<[Target; 2]> {
         // Damage "to defending player" is printed today as "to the
         // player or planeswalker that creature is attacking" (Raid
@@ -214,20 +215,25 @@ impl GameState {
             y.and_then(|t| on_battlefield(self, t)),
         ) && x != y
         {
-            let px = self.characteristics(x).map_or(0, |c| c.power.max(0));
-            let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
-            self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
-            self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
-            // "Whenever a creature you control fights" (CR 701.14).
-            for id in [x, y] {
-                if let Some(player) = self.objects.get(id).map(|o| o.controller) {
-                    self.emit(Event::Acted {
-                        player,
-                        obj: Some(id),
-                        action: crate::card::KeywordAction::Fights,
-                        n: 1,
-                    });
-                }
+            self.fight(x, y);
+        }
+    }
+
+    /// CR 701.14a: the creatures `x` and `y` fight each other.
+    pub(in crate::engine::casting) fn fight(&mut self, x: ObjId, y: ObjId) {
+        let px = self.characteristics(x).map_or(0, |c| c.power.max(0));
+        let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
+        self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
+        self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
+        // "Whenever a creature you control fights" (CR 701.14).
+        for id in [x, y] {
+            if let Some(player) = self.objects.get(id).map(|o| o.controller) {
+                self.emit(Event::Acted {
+                    player,
+                    obj: Some(id),
+                    action: crate::card::KeywordAction::Fights,
+                    n: 1,
+                });
             }
         }
     }
@@ -443,7 +449,7 @@ impl GameState {
             return;
         }
         let n = self.eval_num(amount, ctx);
-        let to_all = self.recipients(ctx, to);
+        let to_all = self.damage_recipients(ctx, to);
         for x in sources {
             for &y in &to_all {
                 self.deal_damage(x, y, n, false);
