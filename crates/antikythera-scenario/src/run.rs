@@ -151,6 +151,11 @@ struct ScryScript {
     each: bool,
 }
 
+/// Whether a scripted target names a player or an object.
+fn is_named(t: &TargetRef) -> bool {
+    !matches!(t, TargetRef::Auto | TargetRef::None)
+}
+
 /// What an `illegal` cast or activation line scripts besides its targets.
 #[derive(Clone, Copy, Default)]
 struct ScriptedChoices<'a> {
@@ -185,6 +190,10 @@ struct Runner {
     decisions: u32,
     /// Targets still to be chosen for the spell being cast.
     pending_targets: Option<Vec<TargetRef>>,
+    /// Of `pending_targets` from a `cast` or `activate` line: that line,
+    /// and the place of the first target not asked for yet
+    /// (`check_target_asked`).
+    targets_asked: Option<(usize, usize)>,
     /// Targets of further spells an effect will cast as it finishes,
     /// accepted while an earlier one's are still pending ("You may cast
     /// the copies", Infinite Diversity): each taken in turn once
@@ -396,6 +405,7 @@ impl Runner {
             actions,
             decisions: 0,
             pending_targets: None,
+            targets_asked: None,
             queued_targets: std::collections::VecDeque::new(),
             pending_illegal: false,
             legal_after_illegal: None,
@@ -1684,6 +1694,9 @@ impl Runner {
     #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         self.take_chosen_line(d, pos);
+        if let DecisionKind::ChooseTarget { index, .. } = d.kind {
+            self.check_target_asked(Some(index))?;
+        }
         if let Some(c) = self.queued_choice(d)? {
             // `answer A: yes` to the kicker the line scripts too.
             if matches!(d.kind, DecisionKind::Kicker { .. })
@@ -2931,6 +2944,7 @@ impl Runner {
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         self.check_life_paid()?;
         self.check_modifiers()?;
+        self.check_target_asked(None)?;
         self.pending_targets = None;
         // CR 723.5: a controlled player's cards are cast by the player
         // controlling them, whose line this is.
@@ -2961,7 +2975,20 @@ impl Runner {
                     | Action::IgnoreSearchBan(_)
             )
         });
+        // A `check` written before a special action is evaluated before it:
+        // the special action is held back until the checks are done.
+        let next_check = |s: &Self| {
+            s.matching(d.player, pos, false, |a| matches!(a, Action::Check(_)))
+                .first()
+                .copied()
+        };
+        let first_check = next_check(self);
+        let mut held = None;
         for i in special {
+            if first_check.is_some_and(|c| c < i) {
+                held = Some(i);
+                break;
+            }
             let (Action::TurnFaceUp(name, _)
             | Action::Suspend(name, _)
             | Action::Foretell(name)
@@ -3053,7 +3080,21 @@ impl Runner {
             _ => false,
         });
         for i in candidates {
+            if held.is_some_and(|h| h < i) && next_check(self).is_none_or(|c| held < Some(c)) {
+                return self.priority_action(d, pos);
+            }
             let a = self.actions[i].clone();
+            // An `unlock` written before a check is made first: it waits for
+            // an empty stack, as a sorcery-speed cast does below.
+            if matches!(a.action, Action::Check(_))
+                && !self.state().stack.is_empty()
+                && self
+                    .matching(d.player, pos, false, |a| matches!(a, Action::Unlock(_)))
+                    .first()
+                    .is_some_and(|u| *u < i && !self.actions[*u].illegal)
+            {
+                break;
+            }
             if let Action::Check(assertion) = &a.action {
                 match &**assertion {
                     Assertion::CanCast(name, want)
@@ -3832,12 +3873,16 @@ impl Runner {
                         // An untargeted spell leaves the script free for
                         // the triggers its cast causes.
                         if !targets.is_empty() {
+                            self.targets_asked = Some((a.line, 0));
                             self.pending_targets = Some(targets);
                         }
                     }
                     return Ok(idx);
                 }
             }
+        }
+        if held.is_some() && next_check(self).is_none_or(|c| held < Some(c)) {
+            return self.priority_action(d, pos);
         }
         index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no Pass option"))
     }
@@ -4195,6 +4240,7 @@ impl Runner {
                     );
                 }
                 if needed > 0 {
+                    self.targets_asked = Some((a.line, 0));
                     self.pending_targets = Some(targets.clone());
                 }
                 self.pending_x = x;
@@ -4202,6 +4248,40 @@ impl Runner {
                 Ok(Some(idx_u32(idx)))
             }
         }
+    }
+
+    /// The engine asks for target `index` of the spell or ability a line
+    /// puts on the stack (`None`: for no more): it doesn't ask for an
+    /// optional target with nothing legal to choose (CR 601.2c), so a
+    /// target the line names for a place passed over is one that couldn't
+    /// be chosen.
+    fn check_target_asked(&mut self, index: Option<usize>) -> Res<()> {
+        let Some((line, next)) = self.targets_asked.take() else {
+            return Ok(());
+        };
+        let Some(targets) = self.pending_targets.as_ref() else {
+            return Ok(());
+        };
+        let upto = index.unwrap_or(targets.len()).min(targets.len());
+        // A lower place is another object's (a trigger of the cast).
+        if upto < next || self.lenient_targets {
+            return Ok(());
+        }
+        if let Some(named) = targets[next..upto].iter().find(|t| is_named(t)) {
+            return fail(
+                line,
+                format!(
+                    "{} was never offered as a target: nothing was legal in its place",
+                    match named {
+                        TargetRef::Player(p) => format!("player {}", player_name(*p)),
+                        TargetRef::Object(r) => format!("{:?}", r.name),
+                        other => format!("{other:?}"),
+                    }
+                ),
+            );
+        }
+        self.targets_asked = index.map(|i| (line, i + 1));
+        Ok(())
     }
 
     fn choose_target(&mut self, d: &Decision, index: usize) -> Res<ChoiceId> {
@@ -4284,6 +4364,7 @@ impl Runner {
                 if self.pending_targets.is_some() {
                     self.queued_targets.push_back(targets.clone());
                 } else {
+                    self.targets_asked = Some((self.actions[i].line, 0));
                     self.pending_targets = Some(targets.clone());
                 }
             }
@@ -4301,7 +4382,8 @@ impl Runner {
             |a| matches!(a, Action::Cast { name: n, .. } if *n == name),
         );
         if let Some(&i) = idxs.first() {
-            self.take_chosen(i);
+            // (Its first target is being asked for.)
+            self.take_chosen(i, 1);
         }
     }
 
@@ -4362,17 +4444,19 @@ impl Runner {
             DecisionKind::Gift { .. } | DecisionKind::Teamwork { .. } => *conspired,
             _ => kicks.is_some() || x.is_some(),
         } {
-            self.take_chosen(i);
+            self.take_chosen(i, 0);
         }
     }
 
-    /// The `cast` line `i` is that of the spell an effect is casting.
-    fn take_chosen(&mut self, i: usize) {
+    /// The `cast` line `i` is that of the spell an effect is casting, which
+    /// has asked for `asked` of its targets.
+    fn take_chosen(&mut self, i: usize, asked: usize) {
         self.fired[i] = true;
         self.take_costs(i);
         if let Action::Cast { targets, .. } = &self.actions[i].action
             && !targets.is_empty()
         {
+            self.targets_asked = Some((self.actions[i].line, asked));
             self.pending_targets = Some(targets.clone());
         }
     }
@@ -5612,6 +5696,14 @@ impl Runner {
                     None => 0,
                 },
                 DecisionKind::ChooseTarget { index, .. } => {
+                    // A target named for a place passed over, with nothing
+                    // legal to choose for it.
+                    if targets
+                        .get(asked..index)
+                        .is_some_and(|skipped| skipped.iter().any(is_named))
+                    {
+                        return Ok(true);
+                    }
                     let Some(tr) = targets.get(index) else {
                         return Ok(false);
                     };
@@ -6611,6 +6703,35 @@ mod tests {
             let m = r.failure.expect("no such mode").message;
             assert!(m.contains(&format!("has {modes} modes")), "{m}");
         }
+    }
+
+    /// An optional target the engine passes over, nothing being legal for
+    /// it, can't be one a line names: Cease's two cards are from a single
+    /// graveyard.
+    #[test]
+    fn a_named_target_never_offered_is_refused() {
+        let run = |line: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Cease // Desist"
+  {line}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        let two = r#"turn 1 A: cast "Cease" targeting "Grizzly Bears", "Hill Giant", player A"#;
+        assert_eq!(run(&format!("illegal {two}")), None);
+        let m = run(two).expect("two graveyards");
+        assert!(m.contains("never offered"), "{m}");
+        let one = r#"turn 1 A: cast "Cease" targeting "Grizzly Bears", none, player A"#;
+        assert_eq!(run(one), None);
+        let m = run(&format!("illegal {one}")).expect("legal");
+        assert!(m.contains("was legal"), "{m}");
     }
 
     /// A cost named on an `illegal cast` line: refused only if the game

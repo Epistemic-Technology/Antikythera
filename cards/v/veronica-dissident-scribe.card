@@ -1,0 +1,9 @@
+card "Veronica, Dissident Scribe" {
+  oracle_id 5bf01e86-d5f2-4639-9a07-f442fd1c3bb4
+  cost {2}{R}
+  type Legendary Creature — Human Artificer Rogue
+  pt 3/3
+  keywords menace
+  triggered whenever this attacks: you may discard 1 card; if you do, draw 1 card
+  triggered whenever you discard one or more nonland cards first time each turn: create 1 "Junk"
+}

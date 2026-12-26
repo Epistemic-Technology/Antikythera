@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/m11/NecroticPlagueTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NecroticPlagueTest.testCard1" {
+  # from cards/single/m11/NecroticPlagueTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Necrotic Plague"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Necrotic Plague" any_cost targeting any "Sejiri Merfolk"
+  run_through turn 2 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert graveyard A contains 1 "Necrotic Plague"
+  assert graveyard B count 1
+  assert graveyard B contains 1 "Sejiri Merfolk"
+}
+
+scenario "NecroticPlagueTest.testCard2" {
+  # from cards/single/m11/NecroticPlagueTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Goblin Deathraiders"
+  hand A: "Necrotic Plague"
+  battlefield B: "Sejiri Merfolk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Necrotic Plague" any_cost targeting any "Sejiri Merfolk"
+  target B: "Goblin Deathraiders"
+  run_through turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Sejiri Merfolk"
+  assert battlefield A lacks "Goblin Deathraiders"
+  assert graveyard A count 2
+  assert graveyard A contains 1 "Necrotic Plague"
+  assert graveyard A contains 1 "Goblin Deathraiders"
+  assert graveyard B count 1
+  assert graveyard B contains 1 "Sejiri Merfolk"
+}

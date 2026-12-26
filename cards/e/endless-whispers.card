@@ -1,0 +1,6 @@
+card "Endless Whispers" {
+  oracle_id 47630b28-c0bc-4911-8d76-33c6fcabf2d7
+  cost {2}{B}{B}
+  type Enchantment
+  static each creature: has ability { triggered when this dies: choose target opponent; delayed target 1: that player procedure puts this card onto battlefield at beginning of the next end step }
+}

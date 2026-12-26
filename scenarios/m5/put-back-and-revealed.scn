@@ -1,0 +1,298 @@
+# Cards put onto the battlefield from a hand, graveyard or exile for a while,
+# and cards revealed from a hand.
+
+scenario "Cauldron Dance: one creature back to the hand, the other sacrificed, both with haste" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Serra Angel"
+  hand A: "Cauldron Dance", "Hill Giant"
+  turn 1 begin_combat A: cast "Cauldron Dance" targeting "Serra Angel"
+  turn 1 begin_combat A: accept "Cauldron Dance"
+  turn 1 A: attack "Serra Angel", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  run_to turn 2 upkeep
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+}
+
+# CR 607.2c, 603.7c: "sacrifice it" is about the creature from the hand, and
+# there is none.
+scenario "Cauldron Dance: with no creature card in hand, the returned one isn't sacrificed" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Serra Angel"
+  hand A: "Cauldron Dance"
+  turn 1 begin_combat A: cast "Cauldron Dance" targeting "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert hand A contains "Serra Angel"
+  assert graveyard A lacks "Serra Angel"
+}
+
+scenario "Cauldron Dance: declining the creature in hand, the returned one isn't sacrificed" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Serra Angel"
+  hand A: "Cauldron Dance", "Hill Giant"
+  turn 1 begin_combat A: cast "Cauldron Dance" targeting "Serra Angel"
+  turn 1 begin_combat A: decline "Cauldron Dance"
+  run_to turn 2 upkeep
+  assert hand A contains "Serra Angel"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Cauldron Dance: only during combat" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Serra Angel"
+  hand A: "Cauldron Dance"
+  illegal turn 1 A: cast "Cauldron Dance" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+}
+
+# CR 603.10a: against the creature's mana value as it last existed.
+scenario "Next of Kin: a lesser creature from hand, and the Aura back on it at the end step" {
+  battlefield A: "Hill Giant", "Next of Kin" on "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand A: "Grizzly Bears", "Air Elemental"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Next of Kin"
+  run_to turn 2 upkeep
+  assert attached "Next of Kin" to "Grizzly Bears"
+}
+
+scenario "Next of Kin: a creature card of the same mana value isn't lesser" {
+  battlefield A: "Hill Giant", "Next of Kin" on "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand A: "Serra Angel", "Giant Spider"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A count 2
+  assert graveyard A contains "Next of Kin"
+}
+
+# CR 603.12: the target is chosen once the cards are milled, against the
+# second spell's mana value.
+scenario "Saruman: the second spell mills, and a card worth no more is exiled, copied and cast free" {
+  battlefield A: "Saruman of Many Colors", 3 "Island"
+  hand A: "Ornithopter", "Divination"
+  library B: "Shock", "Forest", "Island"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Divination"
+  target A: "Shock"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile B contains "Shock"
+  assert graveyard B contains "Forest"
+  assert library B count 1
+}
+
+scenario "Saruman: a card with greater mana value than that spell isn't a target" {
+  battlefield A: "Saruman of Many Colors", "Mountain"
+  hand A: "Ornithopter", "Shock"
+  library B: "Divination", "Forest", "Island"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Divination"
+}
+
+# "the exiled card" is this ability's, not an earlier one's.
+scenario "Saruman: on a later turn the card exiled then is the one copied" {
+  battlefield A: "Saruman of Many Colors", 4 "Mountain"
+  hand A: "Ornithopter", "Memnite", "Shock", "Lightning Bolt"
+  library B: "Shock", "Forest", "Island", "Lava Spike", "Forest", "Forest"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Shock" targeting player B
+  target A: "Shock"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  turn 3 A: cast "Memnite"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  target A: "Lava Spike"
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 10
+}
+
+# Ruling: with no enchantment, instant or sorcery card the ward can't be paid.
+scenario "Saruman: ward, a creature card doesn't pay it" {
+  battlefield A: "Saruman of Many Colors"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder", "Grizzly Bears"
+  turn 1 B: cast "Murder" targeting "Saruman of Many Colors"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saruman of Many Colors"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Saruman: ward, an instant card does" {
+  battlefield A: "Saruman of Many Colors"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder", "Shock"
+  turn 1 B: cast "Murder" targeting "Saruman of Many Colors"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Saruman of Many Colors"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Desert Warfare: a sacrificed Desert comes back at your next end step" {
+  battlefield A: "Desert Warfare", "Ramunap Ruins", 4 "Mountain"
+  turn 1 A: activate "Ramunap Ruins" ability 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Ramunap Ruins"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ramunap Ruins"
+}
+
+# "your next end step": not the opponent's.
+scenario "Desert Warfare: a Desert card milled on the opponent's turn waits for your end step" {
+  battlefield A: "Desert Warfare"
+  battlefield B: "Island"
+  hand B: "Tome Scour"
+  library A: "Ramunap Ruins", 10 "Forest"
+  start turn 2 B
+  turn 2 B: cast "Tome Scour" targeting player A
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Ramunap Ruins"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Ramunap Ruins"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Desert Warfare: a discarded Desert card too" {
+  battlefield A: "Desert Warfare", "Merfolk Looter"
+  hand A: "Ramunap Ruins"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Ramunap Ruins"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ramunap Ruins"
+}
+
+# Ruling: gone from the graveyard first, it stays where it is.
+scenario "Desert Warfare: a Desert exiled from the graveyard doesn't come back" {
+  battlefield A: "Desert Warfare", "Ramunap Ruins", 4 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  turn 1 A: activate "Ramunap Ruins" ability 2
+  turn 1 postcombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 2 upkeep
+  assert exile A contains "Ramunap Ruins"
+  assert battlefield A lacks "Ramunap Ruins"
+}
+
+# CR 400.7: exiled in response to the trigger, too.
+scenario "Desert Warfare: a milled Desert exiled in response stays in exile" {
+  battlefield A: "Desert Warfare"
+  battlefield B: "Island", "Tormod's Crypt"
+  hand B: "Tome Scour"
+  library A: "Ramunap Ruins", 10 "Forest"
+  start turn 2 B
+  turn 2 B: cast "Tome Scour" targeting player A
+  turn 2 precombat_main B: activate "Tormod's Crypt" targeting player A in response to "Desert Warfare"
+  run_to turn 4 upkeep
+  assert exile A contains "Ramunap Ruins"
+  assert battlefield A lacks "Ramunap Ruins"
+}
+
+scenario "Desert Warfare: five Deserts make five hasty Sand Warriors at the beginning of combat" {
+  battlefield A: "Desert Warfare", 5 "Ramunap Ruins"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 5 "Sand Warrior"
+  assert has any "Sand Warrior" haste
+  assert is any "Sand Warrior" green
+}
+
+scenario "Desert Warfare: nothing with four Deserts" {
+  battlefield A: "Desert Warfare", 4 "Ramunap Ruins"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Sand Warrior"
+}
+
+# Ruling: X is 0 in a hand, so Blaze's mana value is 1 like the other two.
+scenario "Vault 21: a Treasure for each revealed card that shares its mana value" {
+  battlefield A: "Vault 21: House Gambit" with 2 lore
+  hand A: "Shock", "Lightning Bolt", "Blaze", "Hill Giant", "Mountain"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Blaze"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check known B "Shock"
+  turn 1 A: check unknown B "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Treasure"
+  assert hand A count 5
+}
+
+scenario "Vault 21: only the cards revealed count, and one alone makes none" {
+  battlefield A: "Vault 21: House Gambit" with 2 lore
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+}
+
+# Rulings: they enter as 5/5 artifact creatures; an instant or a land may be
+# among them.
+scenario "Tezzeret, Cruel Machinist: any cards from hand enter face down as 5/5 artifact creatures" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty, 6 "Mountain"
+  hand A: "Shock", "Hill Giant", "Forest", "Serra Angel"
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  illegal turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 3 "face-down creature"
+  assert pt all "face-down creature" 5 5
+  assert is any "face-down creature" artifact
+  assert hand A contains "Serra Angel"
+  assert hand A count 1
+  assert unknown B "Shock"
+}
+
+# CR 702.37e: any face-down permanent with morph may be turned face up for
+# its morph cost, and is then itself.
+scenario "Tezzeret, Cruel Machinist: a card with morph can be turned face up" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty, 5 "Mountain"
+  hand A: "Battering Craghorn"
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Battering Craghorn"
+  turn 1 postcombat_main A: unmorph "Battering Craghorn"
+  run_to turn 1 end
+  assert pt "Battering Craghorn" 3 1
+  assert is not "Battering Craghorn" artifact
+}
+
+# Ruling: an instant card dies as itself; it can't come back as a creature.
+scenario "Tezzeret, Cruel Machinist: a face-down card that dies is the card" {
+  battlefield A: "Tezzeret, Cruel Machinist" with 7 loyalty
+  battlefield B: 3 "Swamp"
+  hand A: "Shock"
+  hand B: "Murder"
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 3
+  turn 1 A: choose "Shock"
+  turn 1 postcombat_main B: cast "Murder" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+}
+
+scenario "Tezzeret, Cruel Machinist: an artifact is a 5/5 creature too until your next turn" {
+  battlefield A: "Tezzeret, Cruel Machinist", "Rod of Ruin"
+  turn 1 A: activate "Tezzeret, Cruel Machinist" ability 2 targeting "Rod of Ruin"
+  run_to turn 2 end
+  assert pt "Rod of Ruin" 5 5
+  assert is "Rod of Ruin" artifact
+  assert is "Rod of Ruin" creature
+  run_to turn 3 upkeep
+  assert is not "Rod of Ruin" creature
+}

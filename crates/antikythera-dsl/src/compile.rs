@@ -1422,11 +1422,16 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Miracle(c)) => {
                     b = b.miracle(c.clone());
                 }
-                Ability::Mechanic(Mechanic::Emerge(c)) => {
+                Ability::Mechanic(m @ (Mechanic::Emerge(c) | Mechanic::EmergeFromArtifact(c))) => {
                     if card.alt_cost.is_some() {
                         return self.err("emerge and an alternative cost of the card's own");
                     }
-                    b = b.emerge(c.clone());
+                    let from = if matches!(m, Mechanic::Emerge(_)) {
+                        antikythera_core::card::CardType::Creature
+                    } else {
+                        antikythera_core::card::CardType::Artifact
+                    };
+                    b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
                     if card.alt_cost.is_some() {
@@ -2747,6 +2752,7 @@ impl Compiler<'_> {
                             | Mechanic::Prowl(_)
                             | Mechanic::Miracle(_)
                             | Mechanic::Emerge(_)
+                            | Mechanic::EmergeFromArtifact(_)
                             | Mechanic::Offering(_)
                             | Mechanic::Replicate(_)
                             | Mechanic::Multikicker(_)
@@ -2973,45 +2979,6 @@ impl Compiler<'_> {
             }
             // "... and with first strike": abilities the permanent has as
             // long as it was kicked (fixed as it enters, CR 702.33c).
-            // "two +1/+1 counters and a lifelink counter": a second
-            // replacement for the second kind.
-            if let Ability::EntersWithIf {
-                cond,
-                more: Some((n, kind)),
-                ..
-            } = a
-            {
-                let c = self.static_cond(cond);
-                let cond = self.pool.intern_condition(c);
-                b = b.ability(AbilityDef::Replacement(ReplacementAbility {
-                    replaces: antikythera_core::card::Replaces::Enters,
-                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
-                        cond,
-                        kind: *kind,
-                        n: *n,
-                    },
-                    then: Vec::new(),
-                    condition: None,
-                    joined: false,
-                    may: false,
-                }));
-            }
-            // "... and a trample counter": a second replacement.
-            if let Ability::Mechanic(Mechanic::KickedWith(_, Some((n, kind)), _)) = a {
-                let cond = self.pool.intern_condition(StaticCondition::Kicked);
-                b = b.ability(AbilityDef::Replacement(ReplacementAbility {
-                    replaces: antikythera_core::card::Replaces::Enters,
-                    replacement: antikythera_core::card::Replacement::EnterWithCountersIf {
-                        cond,
-                        kind: *kind,
-                        n: *n,
-                    },
-                    then: Vec::new(),
-                    condition: None,
-                    joined: false,
-                    may: false,
-                }));
-            }
             if let Ability::Mechanic(Mechanic::KickedWith(_, _, ks)) = a
                 && !ks.is_empty()
             {
@@ -3267,6 +3234,7 @@ impl Compiler<'_> {
                     | SameRef::SharesTypeWith(_)
                     | SameRef::PowerAtMostTarget(_)
                     | SameRef::ManaValueAtMostTarget(_)
+                    | SameRef::ManaValueAtMostTriggering
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
                     | SameRef::RevealedName
@@ -3347,6 +3315,10 @@ impl Compiler<'_> {
                     },
                     SameRef::ManaValueAtMostTarget(n) => Same {
                         of: target(n),
+                        what: SameWhat::ManaValueAtMost,
+                    },
+                    SameRef::ManaValueAtMostTriggering => Same {
+                        of: SameOf::Triggering,
                         what: SameWhat::ManaValueAtMost,
                     },
                     SameRef::ItsColors => Same {
@@ -3625,6 +3597,7 @@ impl Compiler<'_> {
                 name: m.name.clone(),
                 up_to: None,
                 when: None,
+                different_players: false,
             });
         }
         let pair = |a: &CoreMode, b: &CoreMode| {
@@ -3645,6 +3618,7 @@ impl Compiler<'_> {
                     name: None,
                     up_to: None,
                     when: None,
+                    different_players: false,
                 };
             }
             CoreMode {
@@ -3662,6 +3636,7 @@ impl Compiler<'_> {
                 name: None,
                 up_to: None,
                 when: None,
+                different_players: false,
             }
         };
         if two {
@@ -3792,6 +3767,7 @@ impl Compiler<'_> {
     /// modes in the same order, then no mode at all. "Choose one that
     /// hasn't been chosen": the printed modes, each chosen at most once
     /// (`Mode::once`).
+    #[allow(clippy::too_many_lines)] // one arm per head
     fn head_modes(
         &mut self,
         head: crate::ast::ModeHead,
@@ -3828,6 +3804,37 @@ impl Compiler<'_> {
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
             ModeHead::Exactly(k) => return self.exact_modes(&singles, k),
+            ModeHead::DifferentPlayers(how) => {
+                use crate::ast::DifferentPlayers;
+                use antikythera_core::card::TargetSpec;
+                // One "target" word for the whole choice as far as naming
+                // the same player goes (`Mode::different_players`).
+                let spec = singles[0].targets.first().copied();
+                if !matches!(spec, Some(TargetSpec::Player | TargetSpec::Opponent))
+                    || singles
+                        .iter()
+                        .any(|m| m.targets.len() != 1 || m.targets.first().copied() != spec)
+                {
+                    return self.err(
+                        "`different players` takes modes that each target one player, or each one opponent",
+                    );
+                }
+                for m in &mut singles {
+                    m.different_players = true;
+                }
+                match how {
+                    DifferentPlayers::OneOrMore => n,
+                    DifferentPlayers::OneOrBoth if n == 2 => n,
+                    DifferentPlayers::OneOrBoth => {
+                        return self.err("`choose one or both` takes two modes");
+                    }
+                    DifferentPlayers::NoneOrTwo => {
+                        let mut out = self.exact_modes(&singles, 2)?;
+                        out.push(combined_mode(&[]));
+                        return Ok(out);
+                    }
+                }
+            }
             // CR 700.2: "choose one at random" is the game's pick as the
             // ability is put on the stack; the other is "choose one that
             // hasn't been chosen this turn".
@@ -3990,6 +3997,7 @@ impl Compiler<'_> {
                 name: None,
                 up_to: None,
                 when: None,
+                different_players: false,
             };
             for (k, p) in parts.iter().enumerate() {
                 let at = (
@@ -4062,6 +4070,7 @@ impl Compiler<'_> {
                 name: None,
                 up_to: None,
                 when: None,
+                different_players: false,
             };
             for (k, i) in set.iter().enumerate() {
                 let p = &singles[*i];
@@ -4159,10 +4168,12 @@ impl Compiler<'_> {
             StaticCond::TargetMoreHand { .. } => {
                 StaticCondition::PlayerMoreHand(antikythera_core::card::HandPlayer::That)
             }
-            StaticCond::TargetLife { life, cmp, .. } => StaticCondition::ThatLife {
-                n: *life,
-                cmp: *cmp,
-            },
+            StaticCond::TargetLife { life, cmp, .. } | StaticCond::ThatPlayerLife { life, cmp } => {
+                StaticCondition::ThatLife {
+                    n: *life,
+                    cmp: *cmp,
+                }
+            }
             StaticCond::AttackerIs { filter, you } => StaticCondition::Attacking {
                 filter: self.filter(filter),
                 you: *you,
@@ -5174,6 +5185,7 @@ impl Compiler<'_> {
                 verb: *verb,
                 colors: ColorSet::of([*color]),
             },
+            A::RevealedSameManaValue => C::RevealedSameManaValue,
             A::RevealedSymbols { color, .. } => C::RevealedSymbols(ColorSet::of([*color])),
             A::DifferentManaCosts(f) => C::DifferentManaCosts(f.as_ref().map(|f| self.filter(f))),
             A::DiscardedByTarget(n) => C::HappenedTo {
@@ -5761,6 +5773,7 @@ impl Compiler<'_> {
             put_creature: false,
             kicked: None,
             delayed_about: None,
+            delayed_controller: None,
             ups: 0,
         };
         // "Any number of target enchanted creatures you control and up to
@@ -6069,6 +6082,7 @@ impl Compiler<'_> {
             }),
             reveal_hand: c.reveal_hand,
             reveal_self: c.reveal_this,
+            reveal_chosen: c.order.contains(&crate::ast::CostItem::RevealChosen),
             behold: c.behold.as_ref().map(|b| {
                 Box::new(antikythera_core::card::Behold {
                     filter: self.filter(&b.filter),
@@ -6248,6 +6262,11 @@ impl Compiler<'_> {
             Recipient::AttackingPlayer => CoreRecipient::AttackingPlayer,
             Recipient::DefendingPlayer => CoreRecipient::DefendingPlayer,
             Recipient::DefendingPlayerWord => CoreRecipient::DefendingPlayerOnly,
+            Recipient::ControllerOf(i) | Recipient::ThatControllerOf(i)
+                if tmap.delayed_controller == Some(i) =>
+            {
+                CoreRecipient::TriggeringPlayer
+            }
             Recipient::ControllerOf(i)
             | Recipient::ThatControllerOf(i)
             | Recipient::TargetController(i)
@@ -9240,7 +9259,7 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
-            Effect::ChooseExiledThisWay(f) => {
+            Effect::ChooseExiledThisWay(f, _) => {
                 let filter = self.filter(f);
                 out.push(CoreEffect::ChooseExiledThisWay { filter });
             }
@@ -10223,6 +10242,11 @@ impl Compiler<'_> {
                             // "If a land was destroyed this way, ...
                             // Otherwise, ..." (Dire-Strain Rampage).
                             | CoreEffect::IfThisWay { .. }
+                            // Faramir, Prince of Ithilien.
+                            | CoreEffect::Procedure {
+                                what: antikythera_core::card::Procedure::DrawUnlessAttacked,
+                                ..
+                            }
                             // "If no one does, ..." (Book Burning).
                             | CoreEffect::AnyPlayerMay { .. }
                             // "You may choose a nonland card from it. If
@@ -10566,6 +10590,10 @@ impl Compiler<'_> {
                 self.tmap.put_creature = false;
                 self.tmap.spell = false;
                 let outer_targets = std::mem::take(&mut self.delayed_targets);
+                self.tmap.delayed_controller = match about {
+                    Recipient::ControllerOf(i) | Recipient::ThatControllerOf(i) => Some(*i),
+                    _ => None,
+                };
                 self.tmap.delayed_about = match about {
                     _ if own_targets.is_some() => None,
                     Recipient::Target(n) => Some(*n),
@@ -12325,6 +12353,7 @@ impl Compiler<'_> {
                 blocking,
                 graveyard,
                 attach,
+                command: _,
             } => {
                 for f in std::iter::once(filter).chain(also) {
                     out.push(CoreEffect::PutFromHand {
@@ -12912,6 +12941,8 @@ impl Compiler<'_> {
                 only_first: *only_first,
             },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
+            Trigger::Mills { whose } => TriggerSpec::Mills { whose: *whose },
+            Trigger::CausedToDiscard => TriggerSpec::CausedToDiscard,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::LandToGraveyardByOpponent => TriggerSpec::LandToGraveyardByOpponent,
             Trigger::RevealsFirstDraw { filter, yours } => TriggerSpec::RevealsFirstDraw {
@@ -13110,11 +13141,13 @@ impl Compiler<'_> {
                 whose,
                 from,
                 not_battlefield,
+                or_hand,
             } => TriggerSpec::PutIntoGraveyardFrom {
                 filter: self.filter(filter),
                 whose: *whose,
                 from: *from,
                 not_battlefield: *not_battlefield,
+                or_hand: *or_hand,
             },
             Trigger::PutIntoExile {
                 battlefield,
@@ -14091,6 +14124,7 @@ impl Compiler<'_> {
                     name: None,
                     up_to: None,
                     when: None,
+                    different_players: false,
                 };
                 for (k, p) in singles.iter().enumerate() {
                     let at = (
@@ -14626,6 +14660,7 @@ impl Compiler<'_> {
                         cond,
                         kind: *kind,
                         n: *n,
+                        more: None,
                     },
                     then: Vec::new(),
                     condition: None,
@@ -14861,7 +14896,13 @@ impl Compiler<'_> {
                     may: false,
                 })
             }
-            Ability::EntersWithIf { n, kind, cond, .. } => {
+            Ability::EntersWithIf {
+                n,
+                kind,
+                cond,
+                more,
+                ..
+            } => {
                 let c = self.static_cond(cond);
                 let cond = self.pool.intern_condition(c);
                 AbilityDef::Replacement(ReplacementAbility {
@@ -14870,6 +14911,7 @@ impl Compiler<'_> {
                         cond,
                         kind: *kind,
                         n: *n,
+                        more: more.map(|(n, kind)| (kind, n)),
                     },
                     then: Vec::new(),
                     condition: None,
@@ -15638,6 +15680,10 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                             cond,
                             kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                             n: *n,
+                            more: match m {
+                                Mechanic::KickedWith(_, Some((n, kind)), _) => Some((*kind, *n)),
+                                _ => None,
+                            },
                         },
                         then: Vec::new(),
                         condition: None,
@@ -15702,6 +15748,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::Prowl(_)
                 | Mechanic::Miracle(_)
                 | Mechanic::Emerge(_)
+                | Mechanic::EmergeFromArtifact(_)
                             | Mechanic::Offering(_)
                 | Mechanic::Replicate(_)
                 | Mechanic::Multikicker(_)
@@ -17962,6 +18009,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Prowl(_)
         | Mechanic::Miracle(_)
         | Mechanic::Emerge(_)
+        | Mechanic::EmergeFromArtifact(_)
         | Mechanic::Offering(_)
         | Mechanic::BattleCry
         | Mechanic::Rampage(_)
@@ -18692,6 +18740,10 @@ struct TargetMap {
     /// "that creature's toughness" of that target read the triggering
     /// object (CR 603.7c): the delayed ability has no targets to read.
     delayed_about: Option<usize>,
+    /// The target whose controller a delayed trigger is about (`delayed its
+    /// controller: its controller ...`): inside it, "its controller" is the
+    /// player it was made about.
+    delayed_controller: Option<usize>,
 }
 
 /// "N or more events of this kind this turn" (`StaticCondition::Happened`).
@@ -18782,6 +18834,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
         name: None,
         up_to: None,
         when: None,
+        different_players: parts.iter().any(|p| p.different_players),
     };
     for (k, p) in parts.iter().enumerate() {
         let at = (

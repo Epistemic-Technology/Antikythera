@@ -2166,7 +2166,8 @@ scenario "G12 Cease: the second card can't come from the other graveyard" {
   graveyard B: "Grizzly Bears"
   hand A: "Cease // Desist"
   start turn 1 A precombat_main
-  turn 1 A: cast "Cease" targeting "Hill Giant", "Grizzly Bears", player A
+  illegal turn 1 A: cast "Cease" targeting "Hill Giant", "Grizzly Bears", player A
+  turn 1 A: cast "Cease" targeting "Hill Giant", none, player A
   run_to turn 1 postcombat_main
   assert exile A contains "Hill Giant"
   assert graveyard B contains "Grizzly Bears"

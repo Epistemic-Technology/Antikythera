@@ -421,6 +421,11 @@ pub struct ExileCasts {
     pub madness_granted: Vec<ObjId>,
     /// Cards exiled by impulse effects that a player may play.
     pub playable: Vec<PlayableExile>,
+    /// "you may play a card exiled with Raphael" this turn (`ONE_OF`): the
+    /// player, the source, and how many such permissions are unused. Each
+    /// covers whatever is exiled with the source at the time, a card exiled
+    /// later in the turn too (CR 611.2c: it changes no characteristics).
+    pub one_of_plays: Vec<(PlayerId, ObjId, u32)>,
     /// Whether some `playable` entry ever had a `CastRider`: until one
     /// does, offers don't look for one.
     pub riders: bool,
@@ -449,8 +454,9 @@ pub struct ExileCasts {
 pub const WARP_LATER: u8 = u8::MAX;
 
 /// `PlayableExile::own_ends` with `PlayUntil::ThisTurn`: one of the cards
-/// with this mark and the same source and player may be played
-/// (`Effect::PlayOneExiledWith`); playing it ends the others'.
+/// with this mark and the same source and player may be played for each
+/// time the effect gave the permission (`Effect::PlayOneExiledWith`,
+/// `ExileCasts::one_of_plays`); the last play ends the others'.
 pub const ONE_OF: u8 = u8::MAX - 1;
 
 /// An exiled card a player may play (impulse draw), and until when.
@@ -2336,6 +2342,10 @@ pub struct GameState {
     /// battlefield tapped"); moved to `stack_batches` as it goes on the
     /// stack. Empty unless such an ability triggered.
     pub batch_kept: Vec<(Timestamp, Vec<ObjId>)>,
+    /// The pending triggers, by timestamp, that their own source's
+    /// attacking caused (`TriggerSpec::AttackTriggersAbility`). Empty
+    /// unless a permanent watches for them.
+    pub attack_caused: Vec<Timestamp>,
     /// Those objects, by the stack object of the ability: the
     /// resolution's `ThisWayLog::batch`.
     pub stack_batches: Vec<(ObjId, Vec<ObjId>)>,
@@ -2696,6 +2706,10 @@ pub struct GameState {
     /// "Until your next turn, creatures can't attack you.": the protected
     /// players, each until their next turn begins.
     pub attack_you_bans: Vec<PlayerId>,
+    /// "Creatures that player controls can't attack you or planeswalkers
+    /// you control until your next turn" (Orzhov Advokist): who can't, and
+    /// whom, until that player's next turn begins.
+    pub attack_bans_until: Vec<(PlayerId, PlayerId)>,
     /// "Until your next turn, creatures can't attack you or planeswalkers
     /// you control unless their controller pays {2} for each of those
     /// creatures." (Forbidding Spirit): (protected player, generic mana
@@ -3040,6 +3054,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// Emblems with a permission to play the cards exiled with the
+    /// permanent that made them, each with that permanent (Tibalt, Cosmic
+    /// Impostor). An emblem never leaves the command zone.
+    pub play_emblems: Vec<(ObjId, ObjId)>,
     /// The cards delve exiled while paying for the spell being cast (CR
     /// 702.66a), linked to it once the payment is done ("each instant and
     /// sorcery card exiled with it", Murktide Regent, CR 607.2a). Empty
@@ -3111,6 +3129,8 @@ pub struct GameState {
     /// (CR 613.7c: each of the kind then has that timestamp). One that
     /// entered with them isn't listed: they have its own timestamp.
     pub counter_stamps: Vec<(ObjId, crate::card::CounterKind, Timestamp)>,
+    /// When each suspected permanent became suspected (CR 613.7, 701.60c).
+    pub suspect_stamps: Vec<(ObjId, Timestamp)>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// While paying for a spell that convoke, improvise, delve or waterbend
@@ -3145,6 +3165,9 @@ pub struct GameState {
     /// was attached to (CR 704.5m, 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
+    /// Who secretly chose for a permanent (`OBJ_SECRET_CHOICE`), who alone
+    /// knows the choice and can reveal it (A Killer Among Us' ruling).
+    pub secret_choosers: Vec<(ObjId, PlayerId)>,
     /// While a delayed trigger is matched against an event: its source and
     /// what its creator chose (`DelayedTrigger::chosen`), read by
     /// `with_source_chosen`.
@@ -3197,6 +3220,11 @@ pub struct GameState {
     /// dealt damage" or "deals damage" trigger waiting with a later one is
     /// about the same damage (`Engine::join_damage`).
     pub damage_from: Timestamp,
+    /// The damage dealt so far in the damage being dealt at once to an
+    /// object (`true`) or by it, where a "is dealt 3 or more damage" or
+    /// "deals 4 or more damage" ability watches it
+    /// (`Engine::damage_at_once`). Cleared as `damage_from` moves.
+    pub damage_totals: Vec<(ObjId, bool, u32)>,
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,
@@ -4732,7 +4760,7 @@ impl GameState {
         {
             return true;
         }
-        if !self.attack_bans.is_empty()
+        if (!self.attack_bans.is_empty() || !self.attack_bans_until.is_empty())
             && let Some(a) = self.objects.get(attacker)
         {
             // "They can't attack this turn" (Peace in Our Time): the pair
@@ -4751,7 +4779,10 @@ impl GameState {
                     })
                     .map(|o| o.controller),
             };
-            if protected.is_some_and(|q| self.attack_bans.contains(&(a.controller, q))) {
+            if protected.is_some_and(|q| {
+                let pair = (a.controller, q);
+                self.attack_bans.contains(&pair) || self.attack_bans_until.contains(&pair)
+            }) {
                 return true;
             }
         }
@@ -4945,20 +4976,15 @@ impl GameState {
     }
 
     /// `abilities_lost`, for an ability kept off
-    /// `Characteristics::abilities` (disguise): a permanent whose other
-    /// abilities are all keywords has lost them when those are gone.
+    /// `Characteristics::abilities` (disguise): asked of the layers, for a
+    /// permanent may have lost all it shows there and gained the same again.
+    #[cold]
+    #[inline(never)]
     pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
-        let Some(o) = self.objects.get(id) else {
-            return false;
-        };
-        let d = self.pool.get(o.def);
-        if !d.ability_ids.is_empty() {
-            return self.abilities_lost(id);
-        }
-        !d.keywords.is_empty()
-            && self
-                .characteristics(id)
-                .is_some_and(|c| !c.keywords.intersects(d.keywords))
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            && crate::layers::loses_printed_abilities(self, id)
     }
 
     /// The abilities printed on permanent (or emblem) `id`, none once it
@@ -9329,18 +9355,22 @@ impl GameState {
     }
 
     /// The total mana value of the permanents `spell` targets ("collect
-    /// evidence X, where X is ...", Urgent Necropsy), with `extra` too.
+    /// evidence X, where X is ...", Urgent Necropsy), with `extra` too. One
+    /// targeted twice (an artifact creature) counts once.
     pub fn targets_mana_value(&self, spell: ObjId, extra: Option<ObjId>) -> u32 {
         let Some(o) = self.objects.get(spell) else {
             return 0;
         };
-        o.targets
-            .iter()
-            .filter_map(|t| match t {
-                Target::Object(id) if !t.is_none() => Some(*id),
-                _ => None,
-            })
-            .chain(extra)
+        let mut ids: SmallVec<[ObjId; 8]> = SmallVec::new();
+        for t in o.targets.iter().copied().chain(extra.map(Target::Object)) {
+            if let Target::Object(id) = t
+                && !t.is_none()
+                && !ids.contains(&id)
+            {
+                ids.push(id);
+            }
+        }
+        ids.into_iter()
             .filter(|id| {
                 self.objects
                     .get(*id)
@@ -9374,7 +9404,9 @@ impl GameState {
         if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
             return false;
         }
-        !(c.blight > 0 && self.blight_candidates(p).next().is_none())
+        // CR 701.68b: with no creature to put counters on, a player can't
+        // blight, X or 0 included.
+        !((c.blight > 0 || c.blight_x) && self.blight_candidates(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
             && c.exile_pips.is_none_or(|(color, n)| {
@@ -9690,7 +9722,7 @@ impl GameState {
     }
 
     /// `id` as it is, or as it last existed (CR 608.2h).
-    fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
+    pub(crate) fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
         self.objects
             .get(id)
             .or_else(|| self.lki.get(&id).map(|l| &l.object))
@@ -10359,8 +10391,9 @@ impl GameState {
                 .any(|p| p != you && self.player(p).poison >= *n),
             C::AttackedLastTurn => self.attacked_last_turn.contains(&(you, source)),
             C::PairedWithSoulbond => self.paired_with_soulbond(source),
-            C::Kicked => self.objects.get(source).is_some_and(|o| o.cast.kicked()),
-            C::NotKicked => self.objects.get(source).is_some_and(|o| !o.cast.kicked()),
+            // Once it has left, as it last existed (CR 608.2h).
+            C::Kicked => self.object_or_lki(source).is_some_and(|o| o.cast.kicked()),
+            C::NotKicked => self.object_or_lki(source).is_some_and(|o| !o.cast.kicked()),
             C::KickedWith(which) => self
                 .objects
                 .get(source)
@@ -10495,7 +10528,7 @@ impl GameState {
                     .is_some_and(|l| l.object.cast.bargained()),
             },
             C::Saddled => self.saddled.contains(&source),
-            C::Beheld => self.objects.get(source).is_some_and(|o| o.cast.beheld()),
+            C::Beheld => self.object_or_lki(source).is_some_and(|o| o.cast.beheld()),
             C::Teamwork => match self.objects.get(source) {
                 Some(o) => o.cast.teamwork(),
                 None => self
@@ -10523,8 +10556,7 @@ impl GameState {
                 .or_else(|| self.lki.get(&source).map(|l| l.object.cast.offspring()))
                 .unwrap_or(false),
             C::Escaped => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .is_some_and(|o| o.alt == AltCast::Escape),
             // "If this ability has been activated four or more times this
             // turn": the source's counted activations, this one included.
@@ -11171,10 +11203,10 @@ impl GameState {
 
     /// The state qualifiers of a filter that a permanent's last known
     /// information answers (CR 603.10a: leaves-the-battlefield abilities
-    /// look back): tapped, token, counters, and modified (CR 700.9; its
-    /// Auras and Equipment are still attached as the event is seen, the
-    /// state-based actions not yet performed). Other qualifiers don't
-    /// restrict here.
+    /// look back): tapped, token, counters, face down, enchanted, equipped,
+    /// suspected, transformed, and modified (CR 700.9; its Auras and
+    /// Equipment are still attached as the event is seen, the state-based
+    /// actions not yet performed). Other qualifiers don't restrict here.
     pub fn lki_status_ok(&self, f: &crate::card::ObjFilter, old: ObjId, last: &LastKnown) -> bool {
         let obj = &last.object;
         // With an alternative, one side must match whole ("attacking
@@ -11208,6 +11240,35 @@ impl GameState {
             return false;
         }
         if quals.counter.is_some_and(|c| !obj.counters_match(c)) {
+            return false;
+        }
+        // "Whenever a face-down creature you control dies" (Yarus, Roar of
+        // the Old Gods): face down as it left (CR 708.2).
+        let face_down = self.pool.is_face_down(obj.def);
+        if ((quals.face_down || quals.nameless) && !face_down) || (quals.face_up && face_down) {
+            return false;
+        }
+        // "Whenever an equipped creature you control dies" (Stone Haven
+        // Outfitter): what was attached to it as it left (CR 603.10a).
+        let had = |s: crate::card::Subtype| {
+            last.attached.iter().any(|a| {
+                self.characteristics_or_lki(*a)
+                    .is_some_and(|c| c.has_subtype(s))
+            })
+        };
+        if (quals.equipped && !had(crate::card::Subtype::EQUIPMENT))
+            || quals
+                .enchanted
+                .is_some_and(|e| had(crate::card::Subtype::AURA) != e)
+            || (quals.enchanted_or_equipped
+                && !had(crate::card::Subtype::AURA)
+                && !had(crate::card::Subtype::EQUIPMENT))
+        {
+            return false;
+        }
+        if quals.suspected.is_some_and(|s| obj.suspected() != s)
+            || (quals.transformed && !self.is_transformed(obj))
+        {
             return false;
         }
         // "Whenever a creature an opponent controls with the greatest
@@ -12225,13 +12286,21 @@ impl GameState {
                     _ => false,
                 }
             }
+            // "with equal or lesser mana value than that spell" (Saruman
+            // of Many Colors).
+            crate::card::SameWhat::ManaValueAtMost => {
+                match (self.mana_value_or_lki(id), self.mana_value_or_lki(trig)) {
+                    (Some(a), Some(b)) => a <= b,
+                    _ => false,
+                }
+            }
             // "target card with the same name as that spell" (CR 201.2),
             // the triggering object as it is or last existed.
             crate::card::SameWhat::Name => {
                 let named = |x: ObjId| {
-                    self.characteristics_or_lki(x).map(|c| c.def).filter(|d| {
-                        *d != self.pool.face_down(false) && *d != self.pool.face_down(true)
-                    })
+                    self.characteristics_or_lki(x)
+                        .map(|c| c.def)
+                        .filter(|d| !self.pool.is_face_down(*d))
                 };
                 named(id).is_some_and(|d| Some(d) == named(trig))
             }

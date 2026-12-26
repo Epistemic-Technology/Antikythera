@@ -247,7 +247,7 @@ impl GameState {
         m: &crate::card::Mode,
         source: Option<ObjId>,
     ) -> bool {
-        if m.split.is_none() {
+        if m.split.is_none() || m.different_players {
             return self.targets_available(p, &m.targets, source);
         }
         let starts = mode_target_starts(m);
@@ -711,6 +711,37 @@ impl GameState {
         true
     }
 
+    /// "Two target creatures that share a creature type": the relation is
+    /// between the targets, so the first (`i`) becomes illegal with the
+    /// second once it no longer holds ("... doesn't resolve for having no
+    /// legal targets", Rivals' Duel's ruling; CR 608.2b). The second's own
+    /// check is `that_player_ok`'s.
+    fn still_shares(&self, i: usize, specs: &[TargetSpec], targets: &[Target]) -> bool {
+        use crate::card::{SameOf, SameWhat};
+        targets.iter().enumerate().skip(i + 1).all(|(j, t)| {
+            let Some(spec) = crate::card::spec_for(specs, j) else {
+                return true;
+            };
+            let related = match self.pool.base_spec(spec) {
+                TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } => {
+                    let f = self.pool.filter(f);
+                    f.same.is_some_and(|s| {
+                        matches!(s.of, SameOf::Target(n) if usize::from(n) == i)
+                            && matches!(
+                                s.what,
+                                SameWhat::SharesCreatureType
+                                    | SameWhat::SharesNoCreatureType
+                                    | SameWhat::SharesType
+                                    | SameWhat::SharesPermanentType
+                            )
+                    })
+                }
+                _ => false,
+            };
+            !related || t.is_none() || self.that_player_ok(spec, *t, None, targets)
+        })
+    }
+
     /// Per chosen target, whether it is still legal for its spec (CR
     /// 608.2b); a variable group's spec covers the rest of the list.
     #[allow(clippy::too_many_arguments)] // the triggering event's parts
@@ -732,6 +763,7 @@ impl GameState {
                     !t.is_none()
                         && self.is_legal_target_for(controller, spec, *t, source)
                         && self.that_player_ok(spec, *t, trigger_player, targets)
+                        && self.still_shares(i, specs, targets)
                         && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
                 })
             })

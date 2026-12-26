@@ -1,0 +1,19 @@
+# Converted from XMage's cards/control/BronzeBombshellTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BronzeBombshellTest.testEndlessWhispers" {
+  # from cards/control/BronzeBombshellTest.java
+  battlefield A: "Bronze Bombshell"
+  battlefield A: "Endless Whispers"
+  battlefield A: 3 "Swamp"
+  hand A: "Hero's Downfall"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hero's Downfall" any_cost targeting any "Bronze Bombshell"
+  run_through turn 2 upkeep
+  assert graveyard A contains 1 "Hero's Downfall"
+  assert graveyard A contains 1 "Bronze Bombshell"
+  assert life A 20
+  assert life B 13
+}

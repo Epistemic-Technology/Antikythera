@@ -1,0 +1,11 @@
+card "Mikey & Mona, Mutant Sitters" {
+  oracle_id 15e14a91-a596-465f-becc-cef2e7fbbd30
+  cost {2}{G}
+  type Legendary Creature — Mutant Ninja Turtle Lizard
+  pt 2/2
+  pronoun they
+  triggered when this enters: choose one or both different players {
+    mode: target player procedure puts two plus counters on a creature of theirs
+    mode: target player procedure returns creature or land card to hand
+  }
+}

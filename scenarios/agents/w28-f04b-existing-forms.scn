@@ -70,7 +70,7 @@ scenario "Knollspine Invocation: X is the discarded card's mana value" {
 scenario "Knollspine Invocation: a card it can't pay X for does nothing" {
   battlefield A: "Knollspine Invocation", 2 "Mountain"
   hand A: "Hill Giant"
-  turn 1 A: activate "Knollspine Invocation" discarding "Hill Giant" targeting player B
+  illegal turn 1 A: activate "Knollspine Invocation" discarding "Hill Giant" targeting player B
   run_to turn 1 end
   assert life B 20
   assert hand A contains "Hill Giant"

@@ -1,0 +1,8 @@
+card "Yusri, Fortune's Flame" {
+  oracle_id 2c0a0a7d-b12f-47c8-a6a6-d046f999ec6b
+  cost {1}{U}{R}
+  type Legendary Creature — Efreet
+  pt 2/3
+  keyword flying
+  triggered whenever this attacks: procedure flip chosen number of coins
+}

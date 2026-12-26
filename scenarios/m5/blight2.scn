@@ -139,3 +139,31 @@ scenario "Requiting Hex: blights Grizzly Bears, not Tatterkite" {
   assert counters "Grizzly Bears" -1/-1 1
   assert life A 22
 }
+
+# Soul Immolation: which creature is blighted is the caster's choice, and
+# without one the cost can't be paid (CR 701.68a, b).
+scenario "Soul Immolation: X no greater than the greatest toughness, but on any creature of yours" {
+  # Ruling: "if you blight 2, you can choose to put the counters on a 1/1 creature you control."
+  battlefield A: "Hill Giant", "Suntail Hawk", 5 "Mountain"
+  battlefield B: "Serra Angel", "Jace Beleren"
+  hand A: "Soul Immolation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Immolation" x 3
+  turn 1 A: choose "Suntail Hawk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Suntail Hawk"
+  assert counters "Hill Giant" -1/-1 0
+  assert damage "Hill Giant" 0
+  assert damage "Serra Angel" 3
+  assert life B 17
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Soul Immolation: with no creature there is nothing to blight" {
+  # Ruling: "If you can't place -1/-1 counters on any creatures you control (probably because you control no creatures), you can't choose to blight."
+  battlefield A: 5 "Mountain"
+  hand A: "Soul Immolation"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Soul Immolation"
+  run_to turn 1 postcombat_main
+}

@@ -1522,6 +1522,8 @@ pub enum CountExpr {
         n: usize,
         opponent: bool,
         exile: bool,
+        /// `their hand of target opponent`: "in their hand" (Balor).
+        their: bool,
     },
     /// `exile of target 1`: "the number of cards that player owns in
     /// exile", the `n`th target player's.
@@ -1657,6 +1659,10 @@ pub enum CountExpr {
         color: antikythera_core::mana::Color,
         long: bool,
     },
+    /// `revealed cards sharing mana value`, with `foreach`: "For each of
+    /// those cards that has the same mana value as another card revealed
+    /// this way" (Vault 21: House Gambit).
+    RevealedSameManaValue,
     /// `different mana costs among graveyard nonland`: "for each different
     /// mana cost among nonland cards in your graveyard".
     DifferentManaCosts(Option<Filter>),
@@ -1822,6 +1828,10 @@ pub enum CopyCastWording {
     /// (Infinite Diversity, Mnemonic Deluge: the card the effect before
     /// exiled); the recipient is `Those::Exiled`.
     ThatCard,
+    /// `copy the exiled card`: "Copy the exiled card. You may cast ..."
+    /// (Saruman of Many Colors: the card the effect before exiled, not one
+    /// the source exiled earlier); the recipient is `Those::Exiled`.
+    TheExiledCard,
     /// `create copy of this may cast`: "Create a copy of this card. You
     /// may cast the copy." (Q, Stacking the Deck's granted ability).
     Create,
@@ -2716,6 +2726,9 @@ pub enum SameRef {
     /// `with equal or lesser mana value than target 1`: "with equal or
     /// lesser mana value" (Puca's Mischief), against that target.
     ManaValueAtMostTarget(usize),
+    /// `with equal or lesser mana value than that spell` (Saruman of Many
+    /// Colors), against the triggering spell as it is or last existed.
+    ManaValueAtMostTriggering,
     /// `that share card type`, in the spec of a spell's first targets:
     /// "two target nonland permanents that share a card type" (each
     /// shares one with the first).
@@ -4118,6 +4131,9 @@ pub enum Mechanic {
     /// CR 702.119: `emerge {6}{B}`: an alternative cost, sacrificing a
     /// creature, reduced by its mana value.
     Emerge(ManaCost),
+    /// `emerge from artifact {5}{B}{B}` (Crabomination): an artifact is
+    /// sacrificed instead of a creature.
+    EmergeFromArtifact(ManaCost),
     /// CR 702.94: `miracle {R}`: as it's drawn, the first card drawn this
     /// turn, it may be cast for this cost.
     Miracle(ManaCost),
@@ -5110,6 +5126,21 @@ pub enum ModeHead {
     /// cards from your graveyard to your hand." over modes that are only
     /// their targets ("• Target artifact card."), as `choose up to 2`.
     ReturnTargets(u8),
+    /// `choose one or both different players`: "choose one or both. Each
+    /// mode must target a different player." (CR 700.2, 115.3), over modes
+    /// with one target each, all players or all opponents.
+    DifferentPlayers(DifferentPlayers),
+}
+
+/// How many modes `ModeHead::DifferentPlayers` chooses.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
+pub enum DifferentPlayers {
+    OneOrBoth,
+    OneOrMore,
+    /// `choose none or 2 different players`: "you may choose two. Each mode
+    /// must target a different player." (Shadrix Silverquill): two of the
+    /// modes or none, not one.
+    NoneOrTwo,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]
@@ -6431,6 +6462,15 @@ pub enum Trigger {
     DiscardsBatch {
         whose: Who,
     },
+    /// `whenever an opponent mills one or more cards` (CR 701.17): once
+    /// each time the player mills; their number is `that many`.
+    Mills {
+        whose: Who,
+    },
+    /// `delayed this: whenever a spell or ability an opponent controls
+    /// causes you to discard cards this turn, return the batch to hand`:
+    /// once for the cards discarded together (Pure Intentions).
+    CausedToDiscard,
     /// `whenever you sacrifice one or more Food` (CR 603.2c).
     SacrificesBatch(Filter),
     /// `whenever you attack with one or more Faerie`, `whenever you attack
@@ -6609,6 +6649,9 @@ pub enum Trigger {
         /// `... put into a graveyard from anywhere other than the
         /// battlefield` (Syr Konrad, the Grim).
         not_battlefield: bool,
+        /// `... put into your graveyard from your hand or library` (Desert
+        /// Warfare): `from` is the library.
+        or_hand: bool,
     },
     /// `whenever one or more cards are put into exile from graveyards andor
     /// the battlefield` (`cards`, either filter the default), `whenever one
@@ -9168,7 +9211,10 @@ pub enum Effect {
     /// `choose instant or sorcery card exiled this way`: "Choose an
     /// instant or sorcery card exiled this way" (Chandra, Pyromaster),
     /// then `that created it`.
-    ChooseExiledThisWay(Filter),
+    ///
+    /// With `true`, `... from among exiled this way`: "from among them"
+    /// (Capricious Hellraiser).
+    ChooseExiledThisWay(Filter, bool),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,
@@ -11359,6 +11405,10 @@ pub enum Effect {
         graveyard: bool,
         /// `... onto battlefield attached to this` (CR 303.4f, 301.5c).
         attach: Option<Recipient>,
+        /// `from hand or command zone`: "a creature card you own ... from
+        /// your hand or from the command zone" (Next of Kin). The game has
+        /// no commanders, so no card is ever in the command zone.
+        command: bool,
     },
     /// `each opponent gets 1 poison counter`.
     AddPoison {

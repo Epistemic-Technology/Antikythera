@@ -258,13 +258,18 @@ impl GameState {
 
     /// What turning the face-down permanent `id` face up costs: its morph
     /// or disguise cost, or a manifested creature card's mana cost (CR
-    /// 701.34a); `None` if it isn't face down or can't be turned up.
+    /// 701.40b); `None` if it isn't face down or can't be turned up. A
+    /// morph or disguise cost only if it would have one face up (CR
+    /// 702.37e, 702.168d): not under Humility.
     pub(in crate::engine) fn face_up_cost(&self, id: ObjId) -> Option<Cost> {
         let o = self.objects.get(id)?;
         if !self.pool.is_face_down(o.def) || o.zone != Zone::Battlefield {
             return None;
         }
         let card = self.pool.get(o.card);
+        if card.morph.is_some() && self.no_abilities_face_up(id) {
+            return None;
+        }
         match card.morph.as_deref() {
             // "This cost is reduced by {1} for each instant and sorcery
             // card in your graveyard." (Fugitive Codebreaker).
@@ -294,6 +299,38 @@ impl GameState {
             }),
             None => None,
         }
+    }
+
+    /// Whether the face-down permanent `id` would have lost the abilities
+    /// its card gives it if it were face up (CR 702.37e, 702.168d): to
+    /// Humility, to Turn to Frog; not a land card to Humility, being no
+    /// creature then (Zoetic Cavern), but to Blood Moon (CR 305.7).
+    fn no_abilities_face_up(&self, id: ObjId) -> bool {
+        let takes = |parts: &[crate::card::Modification]| {
+            use crate::card::Modification as M;
+            parts.iter().any(|p| {
+                matches!(
+                    p,
+                    M::RemoveAllAbilities
+                        | M::RemoveAllButManaAbilities
+                        | M::SetLandType(_)
+                        | M::ChosenLandType
+                )
+            })
+        };
+        let gives = |a: &crate::card::AbilityId| matches!(self.pool.ability(*a), AbilityDef::Static(s) if takes(&s.parts));
+        // Seldom anything does: only then is the board worked out with the
+        // permanent face up. An effect's source may have lost the ability
+        // to it (Humility animated), so the printed ones are read too.
+        let any = self.effects.iter().any(|e| takes(&e.parts))
+            || self.battlefield.iter().chain(&self.emblems).any(|s| {
+                let def = self.pool.get(self.objects[*s].def);
+                def.ability_ids.iter().any(gives)
+                    || self
+                        .characteristics(*s)
+                        .is_some_and(|c| c.abilities.iter().any(gives))
+            });
+        any && self.loses_abilities_face_up(id)
     }
 
     /// CR 701.40c, 701.58c: a manifested or cloaked permanent whose card is
@@ -1078,11 +1115,15 @@ impl GameState {
     /// The additional cost a spell being cast pays: the second of two if
     /// that was chosen (CR 601.2b).
     pub(in crate::engine) fn additional_of(&self, spell: ObjId) -> &Cost {
-        let o = &self.objects[spell];
         // Jump-start or retrace a permanent gave it: its discard.
-        if let Some(c) = grants::granted_way_additional(o.alt) {
-            return c;
-        }
+        grants::granted_way_additional(self.objects[spell].alt)
+            .unwrap_or_else(|| self.own_additional_of(spell))
+    }
+
+    /// `additional_of` for the spell's own costs, paid beside those of the
+    /// way it is cast (CR 118.9d).
+    pub(in crate::engine) fn own_additional_of(&self, spell: ObjId) -> &Cost {
+        let o = &self.objects[spell];
         let def = self.pool.get(o.def);
         // "Flashback—Sacrifice three creatures.": the flashback cost's
         // chosen permanents are settled like an additional cost's (CR

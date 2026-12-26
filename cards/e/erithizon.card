@@ -1,0 +1,7 @@
+card "Erithizon" {
+  oracle_id 45645a97-f41d-47fb-b943-293ffc18fc82
+  cost {2}{G}{G}
+  type Creature — Beast
+  pt 4/4
+  triggered whenever this attacks: put 1 +1/+1 counter on target creature of defending player choice
+}

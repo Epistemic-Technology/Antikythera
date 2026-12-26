@@ -1496,6 +1496,15 @@ impl GameState {
                 }
             }
         }
+        // "As Tibalt enters, you get an emblem": made by the permanent it
+        // becomes.
+        if !self.play_emblems.is_empty() && to == Zone::Battlefield {
+            for e in &mut self.play_emblems {
+                if e.1 == id {
+                    e.1 = new;
+                }
+            }
+        }
         // What it devoured or whether its tribute was paid as it entered
         // (noted for the object about to enter).
         if !self.enter_notes.is_empty() && to == Zone::Battlefield {
@@ -1969,6 +1978,14 @@ impl GameState {
                 self.cbump();
             }
         }
+        // "you may play a card exiled with Raphael": this one too.
+        if self
+            .exile_casts
+            .as_ref()
+            .is_some_and(|e| !e.one_of_plays.is_empty())
+        {
+            self.open_one_of(source, card);
+        }
         // "You may play that card until you exile another card with this
         // creature." (CR 607.2a): a new card linked to the source ends
         // the permission for the ones before it.
@@ -1988,12 +2005,20 @@ impl GameState {
         // A permission to cast the linked cards with a rider ("Mana of any
         // type can be spent to cast those spells", a finality counter):
         // offers and payment look for it from now on (`permission_rider`).
-        if let Some(s) = self.objects.get(source)
-            && self.pool.get(s.def).ability_ids.iter().any(|a| {
-                matches!(self.pool.ability(*a), crate::card::AbilityDef::PlayExiled { more, .. }
-                    if more.spend != crate::card::SpendAs::Normal || more.finality)
+        // The source's own, or an emblem's it made.
+        let makers = self
+            .play_emblems
+            .iter()
+            .filter(|(_, m)| *m == source)
+            .map(|(e, _)| *e);
+        if std::iter::once(source).chain(makers).any(|s| {
+            self.objects.get(s).is_some_and(|s| {
+                self.pool.get(s.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::PlayExiled { more, .. }
+                        if more.spend != crate::card::SpendAs::Normal || more.finality)
+                })
             })
-        {
+        }) {
             self.exile_casts.get_or_insert_with(Box::default).riders = true;
         }
         // Counts and conditions read the links, which are off the board.
@@ -2243,6 +2268,44 @@ impl GameState {
             return u32::try_from(colors.iter().count()).unwrap_or(0);
         }
         u32::try_from(sum.max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// The players with an unused permission to play one of the cards
+    /// exiled with `source` this turn (`ExileCasts::one_of_plays`) may play
+    /// `card`, one of them.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn open_one_of(&mut self, source: ObjId, card: ObjId) {
+        let Some(e) = &mut self.exile_casts else {
+            return;
+        };
+        for &(player, s, _) in &e.one_of_plays {
+            if s != source
+                || e.playable.iter().any(|pe| {
+                    pe.card == card
+                        && pe.player == player
+                        && pe.source == source
+                        && pe.own_ends == crate::state::ONE_OF
+                })
+            {
+                continue;
+            }
+            e.playable.push(crate::state::PlayableExile {
+                one_of: false,
+                two: false,
+                card,
+                player,
+                until: crate::card::PlayUntil::ThisTurn,
+                cond: None,
+                own_ends: crate::state::ONE_OF,
+                cast_only: false,
+                free: false,
+                source,
+                adventure: false,
+                faces: crate::state::PlayableExile::FACES_ALL,
+                rider: crate::card::CastRider::default(),
+            });
+        }
     }
 
     /// The cards `source` exiled that are still in exile (CR 607.2a).
@@ -2597,6 +2660,24 @@ impl GameState {
             controller,
         });
         new
+    }
+
+    /// Whether the face-down permanent `id` would lose its card's abilities
+    /// were it face up: worked out on a copy of the game with it so.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn loses_abilities_face_up(&self, id: ObjId) -> bool {
+        let mut st = Box::new(self.clone());
+        let o = &st.objects[id];
+        let (old_flags, card) = (st.flags_of(o), o.card);
+        st.count_sources(old_flags, false, false);
+        st.face_down_count = st.face_down_count.saturating_sub(1);
+        st.objects[id].def = card;
+        let flags = st.flags_of(&st.objects[id]);
+        let legend = st.pool.get(card).is_legendary();
+        st.count_sources(flags, legend, true);
+        st.cbump();
+        crate::layers::loses_printed_abilities(&st, id)
     }
 
     /// CR 708.8: a face-down permanent turns face up as the card it is;
@@ -3764,7 +3845,7 @@ impl GameState {
         // Damage dealt by no instruction (a mana ability's, as a cost is
         // paid) is an event of its own.
         if self.lifelink_batch.is_none() {
-            self.damage_from = self.next_timestamp;
+            self.new_damage();
         }
         self.propose(Proposed::Damage {
             source,
@@ -4405,10 +4486,12 @@ impl GameState {
     /// Put the top `n` cards of `p`'s library into their graveyard (CR 701.13).
     pub(super) fn mill(&mut self, p: PlayerId, n: u32) {
         let n = self.mill_count(p, n);
+        let mut milled = 0;
         for _ in 0..n {
             let Some(top) = self.player(p).library.last().copied() else {
-                return;
+                break;
             };
+            milled += 1;
             let new = self.move_object(top, Zone::Graveyard, true);
             // "that were milled this turn" (Raul, Trouble Shooter).
             if let Some(o) = self.objects.get_mut(new)
@@ -4425,6 +4508,12 @@ impl GameState {
             {
                 m.milled = true;
             }
+        }
+        if milled > 0 {
+            self.emit(Event::Milled {
+                player: p,
+                n: milled,
+            });
         }
         if !self.bottomed.is_empty() {
             self.order_bottomed();
@@ -4472,8 +4561,16 @@ impl GameState {
             return;
         }
         self.log_event(TurnEvent::Discarded, p, 1);
-        self.emit(Event::Discard { player: p, card });
         let def = self.objects[card].def;
+        if !self
+            .pool
+            .get(def)
+            .types
+            .contains(crate::card::CardType::Land)
+        {
+            self.log_event(TurnEvent::NonlandDiscarded, p, 1);
+        }
+        self.emit(Event::Discard { player: p, card });
         if self
             .pool
             .get(def)
@@ -4648,7 +4745,7 @@ impl GameState {
         true
     }
 
-    fn discard_by_opponent(&self, p: PlayerId) -> bool {
+    pub(super) fn discard_by_opponent(&self, p: PlayerId) -> bool {
         self.this_way.is_some()
             && self
                 .stack

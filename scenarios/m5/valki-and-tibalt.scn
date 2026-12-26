@@ -1,0 +1,165 @@
+# Valki, God of Lies // Tibalt, Cosmic Impostor.
+
+scenario "Valki: the opponent's hand is revealed and a creature card exiled until he leaves" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Plains"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: "Hill Giant", "Shock", "Swords to Plowshares"
+  turn 1 A: cast "Valki, God of Lies"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 A: check known A "Shock"
+  turn 1 postcombat_main B: cast "Swords to Plowshares" targeting "Valki, God of Lies"
+  run_to turn 1 end
+  assert exile B lacks "Hill Giant"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Shock"
+}
+
+# Ruling: gone before the ability resolves, the hands are still revealed but
+# nothing is exiled (CR 611.2b).
+scenario "Valki: killed in response, the hand is revealed and nothing exiled" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Plains"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: "Hill Giant", "Shock", "Swords to Plowshares"
+  turn 1 A: cast "Valki, God of Lies"
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Swords to Plowshares" targeting "Valki, God of Lies"
+  run_to turn 1 end
+  assert exile A contains "Valki, God of Lies"
+  assert hand B contains "Hill Giant"
+  assert known A "Shock"
+}
+
+scenario "Valki: no creature card in that hand" {
+  battlefield A: 2 "Swamp"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: "Shock", "Forest"
+  turn 1 A: cast "Valki, God of Lies"
+  run_to turn 1 end
+  assert hand B count 2
+  assert known A "Forest"
+}
+
+# CR 707.2; the duration ends when he leaves, copy or not.
+scenario "Valki: X equal to the exiled card's mana value makes him a copy of it" {
+  battlefield A: 6 "Swamp"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Valki, God of Lies"
+  turn 1 A: wait
+  turn 1 A: activate "Valki, God of Lies" x 4
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert pt "Hill Giant" 3 3
+  assert battlefield A lacks "Valki, God of Lies"
+  assert exile B contains "Hill Giant"
+}
+
+# Ruling: no exiled creature card with that mana value, nothing happens.
+scenario "Valki: another X does nothing" {
+  battlefield A: 6 "Swamp"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Valki, God of Lies"
+  turn 1 A: wait
+  turn 1 A: activate "Valki, God of Lies" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Valki, God of Lies"
+  assert pt "Valki, God of Lies" 2 1
+}
+
+# CR 712.8f, 114.2, 609.4b: the emblem as he enters; mana of any color.
+scenario "Tibalt: the top card of each library is exiled, and either may be cast with any color" {
+  battlefield A: 12 "Swamp", "Mountain"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  library A: "Grizzly Bears", 5 "Forest"
+  library B: "Serra Angel", 5 "Forest"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 A: wait
+  turn 1 A: activate "Tibalt, Cosmic Impostor" ability 1
+  turn 1 postcombat_main A: cast "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Grizzly Bears"
+  assert counters "Tibalt, Cosmic Impostor" loyalty 7
+}
+
+# Ruling: a land only as the turn's land play.
+scenario "Tibalt: an exiled land may be played, and only one land a turn" {
+  battlefield A: 6 "Swamp", "Mountain"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor", "Island"
+  library A: "Grizzly Bears", 5 "Forest"
+  library B: "Plains", 5 "Forest"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 A: wait
+  turn 1 A: activate "Tibalt, Cosmic Impostor" ability 1
+  turn 1 postcombat_main A: play "Plains"
+  illegal turn 1 postcombat_main A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Plains"
+}
+
+# Ruling: the emblem works after that Tibalt has left; and only for the
+# cards exiled with him.
+scenario "Tibalt: a creature he exiled may still be cast once he is gone" {
+  battlefield A: 10 "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears", 5 "Mountain"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 A: wait
+  turn 1 A: activate "Tibalt, Cosmic Impostor" ability 2 targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Shock" targeting "Tibalt, Cosmic Impostor"
+  turn 1 postcombat_main A: check battlefield A lacks "Tibalt, Cosmic Impostor"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Tibalt: a card exiled by something else can't be played" {
+  battlefield A: 10 "Swamp", "Mountain", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor", "Swords to Plowshares"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Tibalt: all graveyards exiled, {R}{R}{R}, and their cards may be cast" {
+  battlefield A: 7 "Swamp", "Mountain"
+  hand A: "Valki, God of Lies // Tibalt, Cosmic Impostor"
+  library A: 9 "Island"
+  library B: 9 "Forest"
+  graveyard A: "Hill Giant"
+  graveyard B: "Goblin Piker", "Lightning Bolt"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 A: wait
+  turn 1 A: activate "Tibalt, Cosmic Impostor" ability 1
+  turn 3 A: activate "Tibalt, Cosmic Impostor" ability 1
+  turn 5 A: activate "Tibalt, Cosmic Impostor" ability 3
+  turn 5 A: wait
+  turn 5 A: cast "Lightning Bolt" targeting player B
+  turn 5 A: wait
+  turn 5 A: cast "Goblin Piker"
+  run_to turn 5 end
+  assert life B 17
+  assert battlefield A contains "Goblin Piker"
+  assert exile A contains "Hill Giant"
+  assert counters "Tibalt, Cosmic Impostor" loyalty 1
+}
+
+# Ruling: {R}{R}{R} even if no card was exiled.
+scenario "Tibalt: the mana with every graveyard empty" {
+  battlefield A: "Tibalt, Cosmic Impostor" with 8 loyalty
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Tibalt, Cosmic Impostor" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}

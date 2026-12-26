@@ -1,0 +1,7 @@
+card "Nebuchadnezzar" {
+  oracle_id 7c48448e-4e13-4cda-999e-e06ae0f7dcea
+  cost {3}{U}{B}
+  type Legendary Creature — Human Wizard
+  pt 3/3
+  activated {X}, {T}, during your turn: choose card name; target opponent procedure reveal X at random discard named
+}

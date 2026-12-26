@@ -452,3 +452,40 @@ scenario "play from top: Johann's permission returns the next turn" {
   run_to turn 2 draw
   assert life B 15
 }
+
+# "you must choose a value of X that makes that spell's mana value 4 or
+# greater in order to cast it" (Glarb's ruling; CR 202.3e).
+scenario "play from top: Glarb casts Blaze with X = 3" {
+  battlefield A: "Glarb, Calamity's Augur", 5 "Mountain"
+  library A: "Blaze", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "play from top: Glarb doesn't cast Blaze with X = 2" {
+  battlefield A: "Glarb, Calamity's Augur", 5 "Mountain"
+  library A: "Blaze", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "play from top: with mana for X = 2 only, Glarb doesn't offer Blaze" {
+  battlefield A: "Glarb, Calamity's Augur", 3 "Mountain"
+  library A: "Blaze", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Blaze"
+  run_to turn 1 postcombat_main
+}
+
+scenario "play from top: Glarb's {X}{X} spell needs X = 2 for a mana value of 4" {
+  battlefield A: "Glarb, Calamity's Augur", 5 "Plains"
+  library A: "Hangarback Walker", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hangarback Walker" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Hangarback Walker" +1/+1 2
+}

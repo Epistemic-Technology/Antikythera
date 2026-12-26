@@ -675,7 +675,7 @@ impl GameState {
     /// by it as its rider (`discard_way_rider`), the card having an
     /// additional cost of its own that the spell pays as from the hand.
     pub(in crate::engine) fn retraced_beside(&self, id: ObjId, def: &crate::card::CardDef) -> bool {
-        (def.additional != Cost::default() || def.additional_or.is_some())
+        def.may_give_up_more()
             && matches!(
                 self.granted_discard_way(id),
                 Some(AltCast::Retrace | AltCast::JumpStart)
@@ -696,6 +696,42 @@ impl GameState {
             }
         }
         all.len() >= (c.discard + own.discard) as usize
+    }
+
+    /// Whether `p` could pay an additional cost of the card `id`'s own
+    /// (either of two), cast as `def`, beside the card `r` discards (CR
+    /// 118.9d, 601.2h).
+    pub(in crate::engine) fn own_cost_beside(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        r: &GraveRider,
+    ) -> bool {
+        std::iter::once(&def.additional)
+            .chain(def.additional_or.as_deref())
+            .any(|c| self.additional_payable(p, c, id) && self.discards_together(p, id, r, c))
+    }
+
+    /// Whether `spell`'s caster has cards enough for `own`, a cost of the
+    /// spell's, beside the card discarded for the way it is cast
+    /// (`grave_cast_spells`).
+    pub(in crate::engine) fn spares_rider(&self, spell: ObjId, own: &Cost) -> bool {
+        self.grave_cast_spells
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .is_none_or(|(_, r)| {
+                self.discards_together(self.objects[spell].controller, spell, r, own)
+            })
+    }
+
+    /// Whether `p` could return a creature to beam up the card `id`, cast
+    /// as `def`, and pay an additional cost of its own beside it.
+    fn beam_payable(&self, p: PlayerId, id: ObjId, def: &crate::card::CardDef) -> bool {
+        self.beam_candidate_exists(p, id)
+            && std::iter::once(&def.additional)
+                .chain(def.additional_or.as_deref())
+                .any(|c| self.payable_beside(p, &BEAM_ME_UP_COST, c, id))
     }
 
     /// Of `cands`, the cards that may be chosen for `spell`'s own cost, a
@@ -915,7 +951,7 @@ impl GameState {
             {
                 let add = granted_way_additional(alt).expect("a discard way");
                 let none = if alt == AltCast::BeamMeUp {
-                    !self.beam_candidate_exists(p, id)
+                    !self.beam_payable(p, id, def)
                 } else {
                     self.discard_candidates(p, add.discard_filter.as_ref(), id)
                         .is_empty()
@@ -927,7 +963,7 @@ impl GameState {
                 if self.retraced_beside(id, def) {
                     if self
                         .discard_way_rider(id)
-                        .is_some_and(|r| self.discards_together(p, id, &r, &def.additional))
+                        .is_some_and(|r| self.own_cost_beside(p, id, def, &r))
                         && self.castable(p, def, id, sorcery_timing, sources, changers)
                     {
                         options.push(Choice::Cast(id));
@@ -1066,7 +1102,7 @@ impl GameState {
         } else if let Some(alt) = self.granted_discard_way(id) {
             let add = granted_way_additional(alt).expect("a discard way");
             let none = if alt == AltCast::BeamMeUp {
-                !self.beam_candidate_exists(p, id)
+                !self.beam_payable(p, id, def)
             } else {
                 self.discard_candidates(p, add.discard_filter.as_ref(), id)
                     .is_empty()
@@ -1568,7 +1604,7 @@ impl GameState {
         if let Some(crate::card::SacCost::Filter(f)) = &own.sacrifice
             && own.sacrifice_any == 0
         {
-            let theirs = self.sacrifice_candidates(p, f, id);
+            let theirs = self.sacrifice_candidates_own(p, f, id);
             picks.retain(|c| theirs.iter().filter(|t| *t != c).count() >= own.chosen_count());
         }
         picks

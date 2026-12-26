@@ -1,0 +1,6 @@
+card "Wand of Ith" {
+  oracle_id 3ec1ccd7-4970-4032-be7a-9e76ca6a139e
+  cost {4}
+  type Artifact
+  activated {3}, {T}, during your turn: target player procedure reveal at random discard unless life
+}

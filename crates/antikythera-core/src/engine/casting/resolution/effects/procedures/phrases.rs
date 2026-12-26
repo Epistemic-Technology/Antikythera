@@ -154,6 +154,144 @@ impl GameState {
                 }
                 self.sacrifice_all(&gone);
             }
+            P::MayDrawUpToTwo => {
+                // The number is chosen before any card is drawn.
+                if let Some(p) = them {
+                    let n = self.pick_number(p, ctx, 0, 2);
+                    self.draw_cards_by(p, n);
+                }
+            }
+            P::ReturnArtifactInstantSorcery | P::ReturnCreatureOrLand => {
+                if let Some(p) = them {
+                    let cards = self.player(p).graveyard.clone();
+                    let first = what == P::ReturnArtifactInstantSorcery;
+                    let ok = |c: &crate::state::Characteristics| {
+                        if first {
+                            c.types.contains(CardType::Artifact)
+                                || c.types.contains(CardType::Instant)
+                                || c.types.contains(CardType::Sorcery)
+                        } else {
+                            c.is_creature() || c.is_land()
+                        }
+                    };
+                    if let Some(c) = self.pick_one(p, &cards, false, ok) {
+                        self.move_object(c, Zone::Hand, false);
+                    }
+                }
+            }
+            P::TwoCountersOnTheirs => {
+                if let Some(p) = them {
+                    let creatures: Vec<ObjId> = self
+                        .permanents_of(p)
+                        .filter(|c| self.characteristics(*c).is_some_and(|k| k.is_creature()))
+                        .collect();
+                    if let Some(c) = self.pick_from(p, &creatures) {
+                        self.add_counters(c, CounterKind::PlusOnePlusOne, 2);
+                    }
+                }
+            }
+            P::CounterOnEachOfTheirs => {
+                if let Some(p) = them {
+                    let creatures: Vec<ObjId> = self
+                        .permanents_of(p)
+                        .filter(|c| self.characteristics(*c).is_some_and(|k| k.is_creature()))
+                        .collect();
+                    for c in creatures {
+                        self.add_counters(c, CounterKind::PlusOnePlusOne, 1);
+                    }
+                }
+            }
+            P::ExileTopPlayFree => {
+                if let Some(p) = them
+                    && let Some(top) = self.player(p).library.last().copied()
+                {
+                    let card = self.move_object(top, Zone::Exile, true);
+                    if self.is_in(card, Zone::Exile) {
+                        let e = self.exile_casts.get_or_insert_with(Box::default);
+                        e.playable.push(crate::state::PlayableExile {
+                            one_of: false,
+                            two: false,
+                            card,
+                            player: p,
+                            until: crate::card::PlayUntil::YourNextEndStep,
+                            cond: None,
+                            own_ends: 0,
+                            cast_only: false,
+                            free: true,
+                            source: ctx.source,
+                            adventure: false,
+                            faces: crate::state::PlayableExile::FACES_ALL,
+                            rider: crate::card::CastRider::default(),
+                        });
+                    }
+                }
+            }
+            P::ExileRevealedCreatures => {
+                let ps: Vec<PlayerId> = self
+                    .in_turn_order()
+                    .into_iter()
+                    .filter(|p| *p != me)
+                    .collect();
+                for p in &ps {
+                    self.reveal_hand(*p);
+                }
+                // CR 610.3b: gone already, nothing is exiled, though the
+                // hands are revealed all the same.
+                if self.is_in(ctx.source, Zone::Battlefield) {
+                    let mut chosen = Vec::new();
+                    for p in ps {
+                        let hand = self.player(p).hand.clone();
+                        chosen.extend(self.pick_one(
+                            me,
+                            &hand,
+                            false,
+                            crate::state::Characteristics::is_creature,
+                        ));
+                    }
+                    for c in chosen {
+                        let new = self.move_object(c, Zone::Exile, false);
+                        if self.is_in(new, Zone::Exile) {
+                            self.link_exile(ctx.source, new, true);
+                            // It goes back where it was (CR 610.3).
+                            if let Some(l) = self.linked_exiles.iter_mut().find(|l| l.card == new) {
+                                l.to_hand = true;
+                            }
+                        }
+                    }
+                }
+            }
+            P::BecomeExiledWithX => {
+                let cards: Vec<ObjId> = self
+                    .exiled_with(ctx.source)
+                    .filter(|c| {
+                        self.card_chars(*c).is_creature()
+                            && self.mana_value(&self.objects[*c]) == ctx.x
+                    })
+                    .collect();
+                if self.is_in(ctx.source, Zone::Battlefield)
+                    && let Some(c) = self.pick_from(me, &cards)
+                {
+                    self.become_copy(ctx.source, c, None);
+                }
+            }
+            P::HandFaceDownArtifacts => {
+                let hand = self.player(me).hand.clone();
+                let chosen = self.pick_any(me, hand.clone(), usize::MAX);
+                for c in &chosen {
+                    // Face down before it moves (CR 708.3).
+                    self.objects[*c].def = self.pool.face_down_artifact;
+                }
+                self.enter_all(chosen.iter().map(|c| (*c, me)).collect(), false);
+                // Neither manifested nor cast face down: only morph or
+                // disguise turns one up (CR 702.37e, 708.7).
+                for c in chosen {
+                    if let Some(new) = self.current_object(c)
+                        && self.is_in(new, Zone::Battlefield)
+                    {
+                        self.turned_face_down.push(new);
+                    }
+                }
+            }
             P::ShieldCountered => {
                 // The permanents are told as this resolves, and both parts
                 // are about those same ones (CR 611.2c).

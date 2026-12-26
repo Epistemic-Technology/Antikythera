@@ -1350,6 +1350,12 @@ pub enum StaticCond {
     /// `that player more cards in hand than you`: "that player has more
     /// cards in hand than you".
     PlayerMoreHand(antikythera_core::card::HandPlayer),
+    /// `that player life 5 or less`: "that player has 5 or less life"
+    /// (Razor Pendulum), the triggering player.
+    ThatPlayerLife {
+        life: i32,
+        cmp: antikythera_core::card::Cmp,
+    },
     /// `you control more creatures than that spell's controller`: "you
     /// control more creatures than that spell's controller" (Unified
     /// Will); `that player or that planeswalker's controller has more life
@@ -1717,4 +1723,7 @@ pub enum ThisWayWording {
     /// Equipment become attached to that creature this way, ..." (Thorin,
     /// Mountain-king), after `attach ... to target creature`.
     BecomeAttached,
+    /// `when many card milled this way, ...`: "When one or more cards are
+    /// milled this way, ..." (Saruman of Many Colors).
+    ManyAre,
 }

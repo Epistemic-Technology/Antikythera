@@ -716,8 +716,9 @@ impl GameState {
                 }
                 // CR 118.9a: its own alternative costs, by a permission that
                 // leaves the cost open. (`CastAlt` of a library card is
-                // paying life when a permission says so, `way_of`.)
-                if perms.iter().all(|t| !t.life) {
+                // paying life when a permission says so, `way_of`.) X is 0
+                // then, so a permission that needs more doesn't do.
+                if perms.iter().all(|t| !t.life) && perms.iter().any(|t| t.least_x == 0) {
                     self.own_way_options(
                         p,
                         top,
@@ -1630,6 +1631,17 @@ impl GameState {
                         .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize)
                 })
             }),
+            CountExpr::RevealedSameManaValue => {
+                // A revealed card's X is 0 (CR 202.3b).
+                let mvs: Vec<u32> = ctx
+                    .revealed
+                    .iter()
+                    .filter_map(|id| self.mana_value_or_lki(*id))
+                    .collect();
+                mvs.iter()
+                    .filter(|v| mvs.iter().filter(|w| w == v).count() > 1)
+                    .count()
+            }
             CountExpr::RevealedSymbols(colors) => ctx
                 .revealed
                 .iter()
@@ -3170,7 +3182,12 @@ impl GameState {
             act,
             ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none())
-            || act == ChooseAct::Choose;
+            || act == ChooseAct::Choose
+            // "attach an Equipment that was attached to Zack Fair":
+            // whoever controls it.
+            || (matches!(act, ChooseAct::AttachToTarget(_))
+                && filter.who.is_none()
+                && filter.attached_to == Some(crate::card::AttachedTo::Source));
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -4246,6 +4263,11 @@ impl GameState {
                 who: crate::card::Recipient::You,
                 count,
             } => self.player(ctx.controller).library.len() >= self.eval_num(*count, ctx) as usize,
+            // CR 121.3: a player who can't draw cards can't choose to.
+            Effect::DrawCards {
+                who: crate::card::Recipient::You,
+                ..
+            } => !self.cant_draw(ctx.controller),
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
@@ -5225,12 +5247,15 @@ impl GameState {
     #[inline(never)]
     fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for id in self.permanents_of(p) {
-            if let Some(cost) = self.face_up_cost(id)
-                && !self.face_up_banned(id)
-                && (self.face_up_payable(p, id, &cost, sources)
-                    || self
-                        .face_up_mana_cost(id)
-                        .is_some_and(|c| self.face_up_payable(p, id, &c, sources)))
+            let o = &self.objects[id];
+            if !self.pool.is_face_down(o.def) || self.face_up_banned(id) {
+                continue;
+            }
+            let payable = |c: Cost| self.face_up_payable(p, id, &c, sources);
+            // The mana cost first: whether the morph cost is there may take
+            // a look at the permanent face up.
+            if self.face_up_mana_cost(id).is_some_and(payable)
+                || self.face_up_cost(id).is_some_and(payable)
             {
                 options.push(Choice::TurnFaceUp(id));
             }
@@ -6845,11 +6870,16 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
-            for a in &c.abilities {
+            for (i, a) in c.abilities.iter().enumerate() {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
                 if barred || (barred_nonmana && !ab.is_mana_ability()) {
+                    continue;
+                }
+                // Another instance of one offered already: the same choice
+                // (`uses_spent` counts the instances).
+                if c.abilities.iter().take(i).any(|x| x == a) {
                     continue;
                 }
                 // CR 602.1: who may activate it.
@@ -6867,6 +6897,10 @@ impl GameState {
                 }
                 // Timing, the ability's restrictions, and its uses.
                 if !self.activation_permitted(p, id, *a, ab, sorcery_timing) {
+                    continue;
+                }
+                // "Reveal the creature type you chose": only its chooser.
+                if ab.cost.reveal_chosen && !self.secret_choosers.contains(&(id, p)) {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
@@ -9473,6 +9507,13 @@ impl GameState {
                 None
             };
             self.pay_other_costs(caster, c, spell, pick, card);
+            // Beside beam me up's creature, the spell's own cost (CR
+            // 118.9d). (Beside a discard it is chosen first, the discard a
+            // rider: `retraced_beside`.)
+            if self.objects[spell].alt == AltCast::BeamMeUp {
+                let own = self.own_additional_of(spell).clone();
+                self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
+            }
         }
         // "by paying 3 life", "by foraging" in addition to its other costs
         // (the permission it was cast from a graveyard by, CR 601.3).
@@ -9528,23 +9569,7 @@ impl GameState {
             // the cast chose paid the granted cost.
             if c.sacrifice.is_some() {
                 let own = self.additional_of(spell).clone();
-                if let Some(SacCost::Filter(f)) = &own.sacrifice
-                    && (own.sacrifice_any == 0 || x > 0)
-                {
-                    let cands = self.sacrifice_candidates(caster, f, spell);
-                    let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
-                    sacrifice = self
-                        .choose_cost_picks(caster, cands, 1, None, given_up)
-                        .first()
-                        .copied();
-                }
-                if own.discard > 0 && discard.is_none() {
-                    let cands = self.discard_candidates(caster, own.discard_filter.as_ref(), spell);
-                    discard = self
-                        .choose_cost_picks(caster, cands, 1, None, false)
-                        .first()
-                        .copied();
-                }
+                self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
             }
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix; CR
@@ -11210,6 +11235,7 @@ impl GameState {
         if self.moved_source_known.contains(&of) {
             self.moved_source_known.push(copy);
         }
+        self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
             let source = orig.ability.map_or(copy, |sa| sa.source);
@@ -11217,6 +11243,29 @@ impl GameState {
         }
         self.emit_targeted_objects(copy);
         copy
+    }
+
+    /// CR 707.10: `copy`, a copy of the spell or ability `of`, has its
+    /// division (of damage or counters, CR 601.2d), and what its costs
+    /// sacrificed or moved ("the sacrificed permanent", Fatal Grudge;
+    /// Fling's "the sacrificed creature's power").
+    fn copy_division_and_costs(&mut self, of: ObjId, copy: ObjId) {
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
+            self.divisions.push((copy, d));
+        }
+        if !self.paid_costs.is_empty()
+            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
+        {
+            let moved = moved.clone();
+            self.paid_costs.push((copy, moved));
+        }
     }
 
     /// Each target of `copy` becomes `to`.
@@ -11365,10 +11414,21 @@ impl GameState {
             o.chosen = orig.chosen;
             // CR 707.10: the copy keeps the choices made as the spell was
             // cast, an alternative cost among them (overload; blitz and
-            // prowl, cast for the card's alternative cost; dash).
+            // prowl, cast for the card's alternative cost; dash; "if this
+            // spell's mayhem cost was paid"). Not the ones cards ask about
+            // as a way of casting, which a copy wasn't: "escaped" (CR
+            // 702.138b), "foretold" (CR 702.143c), "was cast using
+            // web-slinging".
             o.alt = if matches!(
                 orig.alt,
-                AltCast::Overload | AltCast::AltCost | AltCast::Dash
+                AltCast::Overload
+                    | AltCast::AltCost
+                    | AltCast::Dash
+                    | AltCast::Mayhem
+                    | AltCast::Sneak
+                    | AltCast::Madness
+                    | AltCast::Warp
+                    | AltCast::Impending
             ) {
                 orig.alt
             } else {
@@ -11377,6 +11437,13 @@ impl GameState {
             o.targets.clone_from(&orig.targets);
         }
         self.retarget_copy(copy, retarget);
+        // CR 702.190b: what the creature returned for the sneak cost was
+        // attacking, for the copy too.
+        if orig.alt == AltCast::Sneak
+            && let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of)
+        {
+            self.ninjutsu.push((copy, at));
+        }
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
             .x_chosen(of)
@@ -11384,25 +11451,7 @@ impl GameState {
         {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self
-            .divisions
-            .iter()
-            .find(|(s, _)| *s == of)
-            .map(|d| &d.1)
-            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
-        {
-            let d = d.clone();
-            self.divisions.push((copy, d));
-        }
-        // CR 707.10: what the original's costs sacrificed or moved ("the
-        // sacrificed permanent", Fatal Grudge; Fling's "the sacrificed
-        // creature's power") is the copy's too.
-        if !self.paid_costs.is_empty()
-            && let Some((_, moved)) = self.paid_costs.iter().find(|(o, _)| *o == of)
-        {
-            let moved = moved.clone();
-            self.paid_costs.push((copy, moved));
-        }
+        self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self
             .splices
@@ -11680,7 +11729,11 @@ impl GameState {
             // scenario.
             // "As this creature enters, flip a coin." (Molten Sentry).
             ChoiceKind::Coin => {
-                let heads = self.first_flips_won(p) || self.flip_one_coin(p);
+                let first = self.first_flips_won(p);
+                if first {
+                    self.uncalled_flip_won(p);
+                }
+                let heads = first || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
             // "note your life total" (Sigarda's Splendor): no decision.
@@ -12549,7 +12602,24 @@ impl GameState {
             Recipient::TriggeringCard => {
                 if let Some(id) = ctx
                     .trigger_obj
-                    .and_then(|o| self.lki.get(&o)?.moved_to)
+                    .and_then(|o| {
+                        // "Whenever a Desert card is put into your graveyard
+                        // from your hand or library": the event names the
+                        // card where it went.
+                        let there = self
+                            .objects
+                            .get(o)
+                            .is_some_and(|x| x.zone == Zone::Graveyard);
+                        if there {
+                            return Some(o);
+                        }
+                        // Gone from the graveyard since, that card is a new
+                        // object the ability can't find (CR 400.7).
+                        let l = self.lki.get(&o)?;
+                        (l.object.zone != Zone::Graveyard)
+                            .then_some(l.moved_to)
+                            .flatten()
+                    })
                     .map(|id| self.madness_uncast(id).unwrap_or(id))
                     .filter(|id| self.objects.contains_key(*id))
                 {
@@ -14219,6 +14289,7 @@ impl GameState {
                         crate::card::SameWhat::Name
                             | crate::card::SameWhat::TotalPowerToughness
                             | crate::card::SameWhat::LesserManaValue
+                            | crate::card::SameWhat::ManaValueAtMost
                             | crate::card::SameWhat::GreaterManaValue
                             | crate::card::SameWhat::Color
                             | crate::card::SameWhat::SharesType
@@ -15006,7 +15077,7 @@ impl GameState {
         }
         self.batch_kind = kind;
         if !self.damage_run {
-            self.damage_from = self.next_timestamp;
+            self.new_damage();
         }
         self.shield_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
@@ -16825,10 +16896,13 @@ impl GameState {
             id
         };
         // "If that creature was cast for its warp cost": the permanent
-        // still on the battlefield, kept how it was cast.
+        // still on the battlefield, kept how it was cast. (A token that was
+        // a copy of a warped spell wasn't cast, CR 707.10.)
         if filter.status.warped
             && !self.objects.get(id).is_some_and(|o| {
-                o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
+                o.zone == Zone::Battlefield
+                    && o.alt == crate::state::AltCast::Warp
+                    && o.kind != ObjKind::Token
             })
         {
             return false;
@@ -17078,7 +17152,7 @@ impl GameState {
                 && effects.get(i + 1).is_some_and(deals_damage)
             {
                 run = Some(self.begin_simultaneous_damage());
-                self.damage_from = self.next_timestamp;
+                self.new_damage();
                 self.damage_run = true;
             }
             // A spree mode's third part sees the targets from its own
