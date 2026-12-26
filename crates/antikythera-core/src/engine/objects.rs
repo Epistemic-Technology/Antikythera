@@ -1783,6 +1783,8 @@ impl GameState {
             || hand_static
             || exile_static
             || library_static
+            // A card no longer encoded on a creature (CR 702.99c).
+            || (old.zone == Zone::Exile && self.encoded.iter().any(|(card, _)| *card == id))
         {
             self.cbump();
         } else if old.zone == Zone::Graveyard || to == Zone::Graveyard {

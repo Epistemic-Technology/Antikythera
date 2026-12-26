@@ -6739,7 +6739,10 @@ impl GameState {
 
     /// CR 702.99a: a creature with encoded cards dealt combat damage to a
     /// player: each encoded card's trigger, controlled by the creature's
-    /// controller. Lapsed encodings are dropped (702.99c).
+    /// controller. Lapsed encodings are dropped (702.99c). An effect that
+    /// removed all its abilities took the triggers of the cards encoded
+    /// before it (CR 613.7; `layers::own_keywords`), though they stay
+    /// encoded: of those it still has, each is one of the latest cards'.
     #[cold]
     #[inline(never)]
     pub(super) fn cipher_triggers(&mut self, creature: ObjId) {
@@ -6750,7 +6753,7 @@ impl GameState {
                 && self
                     .objects
                     .get(*c)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
         });
         let cards: Vec<ObjId> = self
             .encoded
@@ -6758,9 +6761,15 @@ impl GameState {
             .filter(|(_, c)| *c == creature)
             .map(|(card, _)| *card)
             .collect();
+        if cards.is_empty() {
+            return;
+        }
         let controller = self.objects[creature].controller;
         let ability = self.pool.builtin(crate::card::Builtin::Cipher);
-        for card in cards {
+        let has = self
+            .characteristics(creature)
+            .map_or(0, |c| c.abilities.iter().filter(|a| **a == ability).count());
+        for card in cards.iter().copied().skip(cards.len().saturating_sub(has)) {
             let def = self.objects[card].def;
             self.queue_builtin(controller, ability, card, def);
         }
