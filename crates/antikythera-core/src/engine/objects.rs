@@ -2987,6 +2987,10 @@ impl GameState {
     /// and a copy of a Case isn't solved, but a solved Case that becomes a
     /// copy of another Case stays solved.
     pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+        // CR 707.2: a bestowed permanent, or one an effect made an Aura
+        // (Lightform, a Licid), is copied as what its card is: the effect
+        // that changed its types isn't copied.
+        let def = self.pool.aura_card(def).unwrap_or(def);
         let d = self.pool.get(def);
         if !d.stages.is_empty() {
             let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");

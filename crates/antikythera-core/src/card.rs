@@ -19004,6 +19004,10 @@ pub struct CardPool {
     /// Slots held for cards that an earlier card names and that are not
     /// compiled yet (`reserve`).
     reserved: HashMap<String, CardRef>,
+    /// Each Aura a card is by an effect or its bestow ability
+    /// (`CardDef::bestow_face`, `aura_face`), with that card
+    /// (`aura_card`).
+    aura_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
     /// first such choice and dropped when a definition is added.
     nameable: OnceLock<Vec<NameableCard>>,
@@ -19266,6 +19270,7 @@ impl CardPool {
             defs: Vec::new(),
             by_name: HashMap::new(),
             reserved: HashMap::new(),
+            aura_cards: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -20411,12 +20416,27 @@ impl CardPool {
         });
         self.by_name.insert(def.name.clone(), r);
         self.nameable.take();
+        for face in [def.bestow_face, def.aura_face].into_iter().flatten() {
+            self.aura_cards.push((face, r));
+        }
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
             self.defs.push(def);
         }
         r
+    }
+
+    /// The card whose bestowed Aura, or the Aura it became, `def` is: what
+    /// a copy of that permanent is (CR 707.2: the effect that changed its
+    /// types isn't copied). A face is registered before its card, so the
+    /// card itself comes last.
+    pub fn aura_card(&self, def: CardRef) -> Option<CardRef> {
+        self.aura_cards
+            .iter()
+            .rev()
+            .find(|(face, _)| *face == def)
+            .map(|(_, card)| *card)
     }
 
     /// The definition a card not yet compiled will have, for a card that
@@ -20847,8 +20867,10 @@ impl CardPool {
 
 /// CR 702.103b: what a creature card with bestow is as a bestowed Aura
 /// spell or permanent: an Aura enchantment with enchant creature, no
-/// longer a creature, without its creature types (these are copiable
-/// values); everything else (name, mana cost, abilities) as printed.
+/// longer a creature, without its creature types; everything else (name,
+/// mana cost, abilities) as printed. A copy of the spell is bestowed too
+/// (CR 702.103c); a copy of the permanent is the card (CR 707.2,
+/// `CardPool::aura_card`).
 fn bestowed_aura(def: &CardDef) -> CardDef {
     let mut face = def.clone();
     face.types = def
