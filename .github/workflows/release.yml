@@ -1,0 +1,192 @@
+# Builds the release: the command-line tools for each platform, Python
+# wheels, and checksums, attached to a draft GitHub release that a person
+# then checks and publishes. docs/install.md tells users what comes out.
+#
+# Runs on a version tag (v1.0.0, v1.0.0-rc.1). Started by hand it builds and
+# tests everything and makes no release: the files are the run's artifacts.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Release rustc processes take several GB each, and the smallest runner
+  # has 7 GB.
+  CARGO_BUILD_JOBS: "2"
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      # The tag, the Cargo workspace and the Python package must agree:
+      # game records carry the Cargo version.
+      - id: read
+        shell: python
+        run: |
+          import os, re, sys, tomllib
+
+          def load(path):
+              with open(path, "rb") as f:
+                  return tomllib.load(f)
+
+          cargo = load("Cargo.toml")["workspace"]["package"]["version"]
+          python = load("crates/antikythera-py/pyproject.toml")["project"]["version"]
+          # 1.0.0-rc.1 is 1.0.0rc1 in Python's version scheme.
+          expected = re.sub(r"-(alpha|beta|rc)\.?", lambda m: {"alpha": "a", "beta": "b", "rc": "rc"}[m[1]], cargo)
+          if python != expected:
+              sys.exit(f"pyproject.toml says {python}, Cargo.toml says {cargo} (expected {expected})")
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != f"v{cargo}":
+              sys.exit(f"the tag is {os.environ['GITHUB_REF_NAME']}, Cargo.toml says {cargo}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={cargo}\n")
+
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  binaries:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu image, for the oldest glibc (2.35).
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          - { target: aarch64-apple-darwin, os: macos-15 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel }
+          - { target: x86_64-pc-windows-msvc, os: windows-2022 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: antikythera-${{ needs.version.outputs.version }}-${{ matrix.target }}
+    steps:
+      # The card files are compiled in as they are checked out.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install # the version in rust-toolchain.toml
+      - run: rustup target add ${{ matrix.target }}
+      # Windows gives the main thread 1 MB of stack; Linux and macOS give 8.
+      - if: runner.os == 'Windows'
+        run: echo "RUSTFLAGS=-C link-arg=/STACK:8388608" >> "$GITHUB_ENV"
+      - run: >-
+          cargo build --release --locked --target ${{ matrix.target }}
+          -p antikythera-cli -p antikythera-mcp -p antikythera-review -p antikythera-bench
+      - name: Pack
+        run: |
+          exe=""
+          if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+          mkdir -p "$NAME/scenarios"
+          for b in aky aky-mcp aky-review aky-bench; do
+            cp "target/${{ matrix.target }}/release/$b$exe" "$NAME/"
+          done
+          cp README.md LICENSE KNOWN-ISSUES.md BENCHMARK.md "$NAME/"
+          cp -r scenarios/puzzles "$NAME/scenarios/" # aky-bench puzzles reads them
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$NAME.zip" "$NAME"
+          else
+            tar -czf "$NAME.tar.gz" "$NAME"
+          fi
+      - name: Try the packed tools outside the repository
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          repo="$PWD"
+          cd "$(mktemp -d)"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x "$repo/$NAME.zip"
+          else
+            tar -xzf "$repo/$NAME.tar.gz"
+          fi
+          cd "$NAME"
+          test "$(./aky version | tr -d '\r')" = "antikythera $VERSION"
+          ./aky sim --games 5 --agent1 greedy --record-dir games
+          ./aky replay --check games/sim-1.json
+          ./aky-review --store games import games
+          ./aky-bench ladder --agents random,greedy --matchups mono-red:mono-green --pairs 1 --out ladder.jsonl
+          ./aky-bench puzzles --agent greedy --out puzzles.jsonl
+          echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' > initialize.json
+          ./aky-mcp < initialize.json > reply.json
+          grep '"name":"antikythera"' reply.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.target }}
+          path: antikythera-*.${{ runner.os == 'Windows' && 'zip' || 'tar.gz' }}
+          if-no-files-found: error
+
+  # One wheel per platform serves every Python from 3.10 (abi3). There is no
+  # source distribution: the card files lie outside the Python crate.
+  wheels:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          - { target: aarch64-apple-darwin, os: macos-15 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel }
+          - { target: x86_64-pc-windows-msvc, os: windows-2022 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: rustup toolchain install # the Linux build uses its container's rustup instead
+      - run: cp LICENSE crates/antikythera-py/ # maturin packs the one beside pyproject.toml
+      - uses: PyO3/maturin-action@v1
+        with:
+          maturin-version: v1.16.0
+          target: ${{ matrix.target }}
+          manylinux: "2_28"
+          args: --release --locked --out dist -m crates/antikythera-py/Cargo.toml
+      - name: Test the installed wheel
+        run: |
+          python -m pip install dist/*.whl "pytest>=8"
+          python -m pytest crates/antikythera-py/python/tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.target }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: [version, test, binaries, wheels]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .
+        working-directory: dist
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* --draft --verify-tag --title "Antikythera ${TAG#v}" \
+            --notes "Before publishing, add: the Scryfall snapshot date, the uncovered Modern cards, and the known issues accepted for this release (docs/v1-requirements.md)." "${prerelease[@]}"

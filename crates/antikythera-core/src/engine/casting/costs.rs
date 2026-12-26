@@ -659,9 +659,9 @@ impl GameState {
         b: &CostBasis,
         src: ObjId,
     ) -> u32 {
-        let n = self.target_times(b, generic, |t| self.cost_target_fits(ct, t, src));
-        let n = u32::try_from(n).unwrap_or(u32::MAX);
-        if ct.each { n } else { n.min(1) }
+        let most = if ct.each { usize::MAX } else { 1 };
+        let n = self.target_times(b, generic, most, |t| self.cost_target_fits(ct, t, src));
+        u32::try_from(n).unwrap_or(u32::MAX)
     }
 
     /// Makes the colored symbols the cost changers in play let `p` pay

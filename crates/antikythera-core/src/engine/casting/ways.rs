@@ -65,9 +65,15 @@ pub(in crate::engine) enum CostTargets<'a> {
     Open,
     /// Those the spell on the stack has.
     Chosen,
-    /// Those it has and this one, the specs after it still to be chosen: a
-    /// reduction one of them could bring counts.
-    Next(crate::state::Target, &'a [TargetSpec]),
+    /// Those it has and `target` (`Target::none()` for one declined, or
+    /// none), with the specs in `later` still to be chosen: a reduction
+    /// they could bring counts. The first of those may be a variable group
+    /// with `begun` targets already, `target` among them.
+    Next {
+        target: crate::state::Target,
+        later: &'a [TargetSpec],
+        begun: usize,
+    },
 }
 
 /// A choice weighed for a spell being cast before it is made: its cost is
@@ -676,20 +682,24 @@ impl GameState {
     /// creature you control is its first, Thing Swing's Hero too, but
     /// either may be the one).
     fn own_target_cost(&self, b: &CostBasis, tc: &(i32, crate::card::ObjFilter)) -> bool {
-        self.target_times(b, tc.0, |t| self.target_fits(&tc.1, t, b.p, b.id)) > 0
+        self.target_times(b, tc.0, 1, |t| self.target_fits(&tc.1, t, b.p, b.id)) > 0
     }
 
     /// How many of the targets `b.targets` names `fits` holds for, each
-    /// object or player once, for a cost change of `generic` more or,
-    /// below zero, less.
+    /// object or player once and no more than `most`, for a cost change of
+    /// `generic` more or, below zero, less. Of targets still to be chosen,
+    /// a reduction counts as many as could fit, and an increase, asked
+    /// before any is chosen, as many as must.
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn target_times(
         &self,
         b: &CostBasis,
         generic: i32,
+        most: usize,
         fits: impl Fn(crate::state::Target) -> bool,
     ) -> usize {
+        use crate::state::Target;
         let ts = &self.objects[b.id].targets;
         let chosen = || {
             ts.iter()
@@ -697,31 +707,84 @@ impl GameState {
                 .filter(|(i, t)| !ts[..*i].contains(t) && fits(**t))
                 .count()
         };
-        match b.targets {
-            CostTargets::Chosen => chosen(),
-            CostTargets::Next(t, later) => {
-                chosen()
-                    + usize::from(!ts.contains(&t) && fits(t))
-                    + usize::from(
-                        generic < 0
-                            && later
-                                .iter()
-                                .any(|s| self.open_targets(b, *s).into_iter().any(&fits)),
-                    )
+        let less = generic < 0;
+        let (sure, next, later, begun) = match b.targets {
+            CostTargets::Chosen => return chosen().min(most),
+            CostTargets::Next {
+                target,
+                later,
+                begun,
+            } => (
+                chosen() + usize::from(!ts.contains(&target) && fits(target)),
+                target,
+                if less { later } else { &[] },
+                begun,
+            ),
+            CostTargets::Open => (0, Target::none(), self.open_specs(b), 0),
+        };
+        // The fitting targets of all the specs: one that two of them could
+        // name counts once.
+        let mut could: Vec<Target> = Vec::new();
+        let mut n = 0usize;
+        for (i, spec) in later.iter().enumerate() {
+            if sure + n.min(could.len()) >= most {
+                break;
             }
-            CostTargets::Open => self
-                .open_specs(b)
-                .iter()
-                .filter(|s| {
-                    let mut legal = self.open_targets(b, **s).into_iter();
-                    if generic < 0 {
-                        legal.any(&fits)
-                    } else {
-                        !matches!(s, TargetSpec::UpTo(_)) && legal.len() > 0 && legal.all(&fits)
+            let begun = if i == 0 { begun } else { 0 };
+            let (min, max) = self.open_bounds(b, *spec, begun);
+            let legal = if max > begun {
+                self.open_targets(b, *spec)
+            } else {
+                Vec::new()
+            };
+            let of = legal.len();
+            let known = could.len();
+            let mut fitting = 0usize;
+            for t in legal {
+                if (!less || (t != next && !ts.contains(&t))) && fits(t) {
+                    if less && most == 1 {
+                        return 1;
                     }
-                })
-                .count(),
+                    fitting += 1;
+                    if !could[..known].contains(&t) {
+                        could.push(t);
+                    }
+                }
+            }
+            n = n.saturating_add(if less {
+                fitting.min(max - begun)
+            } else if of > 0 {
+                min.saturating_sub(of - fitting)
+            } else {
+                0
+            });
         }
+        (sure + n.min(could.len())).min(most)
+    }
+
+    /// The fewest and the most targets `b`'s spell takes for `spec`,
+    /// `begun` of them chosen (CR 601.2c, 601.2d). A maximum that may
+    /// depend on an X not chosen yet leaves room for one.
+    fn open_bounds(&self, b: &CostBasis, spec: TargetSpec, begun: usize) -> (usize, usize) {
+        let TargetSpec::Many(i) = spec else {
+            return (usize::from(!matches!(spec, TargetSpec::UpTo(_))), 1);
+        };
+        let effects = match b.def.modes() {
+            Some(modes) => modes
+                .get(usize::from(b.mode.unwrap_or(0)))
+                .map_or(&[][..], |m| &m.effects),
+            None => b.def.spell_ability().map_or(&[][..], |(_, e)| e),
+        };
+        let (min, mut max) = self.many_bounds_of(b.id, i, effects, b.x);
+        if !b.stack {
+            max = max.max(1);
+        }
+        // Strive: each target beyond the first has a cost of its own, so
+        // only the next one is foreseen.
+        if b.def.strive.is_some() {
+            max = max.min(begun + 1);
+        }
+        (min, max)
     }
 
     /// What `b`'s spell targets, none of it chosen yet.
