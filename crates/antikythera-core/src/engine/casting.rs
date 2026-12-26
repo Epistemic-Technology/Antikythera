@@ -2308,6 +2308,21 @@ impl GameState {
             }
             // "that card's mana value": the card revealed this way, as it
             // last existed once it has moved (CR 608.2h).
+            CountExpr::CardManaValue if ctx.milled_together().len() > 1 => {
+                return ctx
+                    .milled_together()
+                    .iter()
+                    .filter_map(|id| self.objects.get(*id))
+                    .map(|o| self.mana_value(o))
+                    .fold(0, u32::saturating_add);
+            }
+            CountExpr::CardStat(stat) if ctx.milled_together().len() > 1 => {
+                return ctx
+                    .milled_together()
+                    .iter()
+                    .map(|id| self.stat_value(*id, *stat))
+                    .fold(0, u32::saturating_add);
+            }
             CountExpr::CardManaValue => {
                 if let Some(v) = ctx.created.and_then(|id| self.returned_mana_value(id)) {
                     return v;
