@@ -10209,7 +10209,10 @@ impl GameState {
     /// `id` was just made a copy: marks it if what it copies is the back
     /// face, or the combined face of a meld pair, that its own card has as
     /// well, so that it isn't taken for a transformed or melded permanent
-    /// (`CardPool::back_copy`; CR 202.3b, c).
+    /// (`CardPool::back_copy`; CR 202.3b, c). Not for a copy that has both
+    /// faces itself, whose mana value is its front face's: a token copy of
+    /// a transformed permanent (CR 707.8a) or a copy of a spell cast
+    /// transformed (CR 707.10g).
     pub(crate) fn mark_back_copy(&mut self, id: ObjId) {
         let Some(o) = self.objects.get(id) else {
             return;

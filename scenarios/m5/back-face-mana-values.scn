@@ -130,8 +130,9 @@ scenario "202.3b Brisela: a disturbed spell with a front of mana value 4 may be 
   assert attached "Ghastly Mimicry" to "Grizzly Bears"
 }
 
-# CR 202.3b, 707.10g: a copy of a disturbed spell.
-scenario "712.8e a copy of a spell cast transformed becomes a token with mana value 0" {
+# CR 707.10g, 712.8e: the copy of a disturbed spell has both faces, and so has the token it becomes. "That token's
+# mana value is equal to the mana value of the front face." (Innistrad Remastered release notes, on disturb)
+scenario "712.8e a copy of a spell cast transformed becomes a token with its front face's mana value" {
   battlefield A: 8 "Island", "Ratchet Bomb"
   graveyard A: "Baithook Angler"
   hand A: "See Double"
@@ -141,9 +142,23 @@ scenario "712.8e a copy of a spell cast transformed becomes a token with mana va
   turn 1 A: check battlefield A contains 2 "Hook-Haunt Drifter"
   turn 1 A: activate "Ratchet Bomb" ability 2
   run_to turn 1 end
-  assert battlefield A contains 1 "Hook-Haunt Drifter"
+  assert battlefield A contains 2 "Hook-Haunt Drifter"
 }
 
+# CR 707.8a, 712.8e: so does a token copy of a transformed permanent.
+scenario "712.8e a token copy of Gatstaf Howler has its front face's mana value" {
+  battlefield A: 3 "Island", 2 "Forest", "Gatstaf Shepherd", "Ratchet Bomb"
+  hand A: "Moonmist", "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Gatstaf Howler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Gatstaf Howler"
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Gatstaf Howler"
+}
 
 # The Skulk may be blocked by a creature of mana value 2.
 scenario "702.16f Grizzly Bears (2) can block Mistmeadow Skulk" {

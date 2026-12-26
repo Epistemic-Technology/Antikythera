@@ -12465,8 +12465,6 @@ impl GameState {
             };
             o.targets.clone_from(&orig.targets);
         }
-        // A copy of a disturbed spell (CR 202.3b).
-        self.mark_back_copy(copy);
         self.retarget_copy(copy, retarget);
         // CR 702.50a, 707.2: a copy of the copy epic made has no epic either.
         if self.epic_made.contains(&of) {

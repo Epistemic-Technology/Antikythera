@@ -2897,7 +2897,6 @@ impl GameState {
         if let Some(front) = front {
             t.card = front;
         }
-        self.mark_back_copy(id);
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
             id,
