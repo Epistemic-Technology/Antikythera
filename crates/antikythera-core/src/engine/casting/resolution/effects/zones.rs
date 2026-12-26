@@ -121,7 +121,13 @@ impl GameState {
                             .is_some_and(|l| l.searched_exile == Some(id)))
                     || (o.zone == Zone::Stack
                         && (id == ctx.source
-                            || matches!(what, crate::card::Recipient::Target(_)))
+                            || matches!(
+                                what,
+                                crate::card::Recipient::Target(_)
+                                    // "If you lose the flip, return that
+                                    // spell to its owner's hand." (Krark).
+                                    | crate::card::Recipient::TriggeringObject
+                            ))
                         && o.kind != ObjKind::Ability)
             });
             if in_zone {
