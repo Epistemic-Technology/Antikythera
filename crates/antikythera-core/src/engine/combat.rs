@@ -821,11 +821,18 @@ impl GameState {
         if a.keywords.intersects(crate::card::KeywordSet::EVASION) || b.has(Keyword::Shadow) {
             let artifact = b.types.contains(crate::card::CardType::Artifact);
             // CR 702.28b: shadow blocks and is blocked only by shadow,
-            // unless the blocker may block it as though it had shadow.
-            if a.has(Keyword::Shadow) != b.has(Keyword::Shadow)
-                && !(a.has(Keyword::Shadow)
-                    && self.has_block_rule(&b, |r| matches!(r, BlockRule::BlocksShadow { .. })))
-            {
+            // unless the blocker may block it as though it had shadow. One
+            // that blocks it as though it didn't have shadow can't if it
+            // has shadow itself (Aetherflame Wall's ruling).
+            let able = match (a.has(Keyword::Shadow), b.has(Keyword::Shadow)) {
+                (false, shadow) => !shadow,
+                (true, false) => {
+                    self.has_block_rule(&b, |r| matches!(r, BlockRule::BlocksShadow { .. }))
+                }
+                (true, true) => !self
+                    .has_block_rule(&b, |r| matches!(r, BlockRule::BlocksShadow { had: false })),
+            };
+            if !able {
                 return false;
             }
             // CR 702.36b
