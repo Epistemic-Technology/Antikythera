@@ -1967,9 +1967,6 @@ impl GameState {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 self.graveyard_count(&players, f.as_deref(), you)
             }
-            CountExpr::SourcePower | CountExpr::TargetStat { .. } | CountExpr::SourceToughness => {
-                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
-            }
             CountExpr::TargetLoyalty(n) => {
                 use crate::card::CounterKind;
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
@@ -2736,7 +2733,10 @@ impl GameState {
             }
             // CR 107.1b: a negative power or toughness counts as it is, and
             // only the total can't be below 0 (Phthisis's ruling).
-            CountExpr::Sum(..) => {
+            CountExpr::Sum(..)
+            | CountExpr::SourcePower
+            | CountExpr::SourceToughness
+            | CountExpr::TargetStat { .. } => {
                 return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Happened(c) => return self.turn_count(c, you, ctx.source),
