@@ -7942,6 +7942,12 @@ impl GameState {
         if let AbilityDef::Activated(a) = pool.ability(ability) {
             if a.is_loyalty() {
                 self.loyalty_activated.push(source);
+            } else if !self.walkers_activated.contains(&source)
+                && self
+                    .characteristics(source)
+                    .is_some_and(|c| c.types.contains(crate::card::CardType::Planeswalker))
+            {
+                self.walkers_activated.push(source);
             }
             if a.per_turn > 0
                 || a.keyword == Some(ActivatedKeyword::Boast)

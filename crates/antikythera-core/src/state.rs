@@ -5505,7 +5505,9 @@ impl GameState {
 
     /// "Your devotion ... is increased by one." (Altar of the Pantheon):
     /// how many such statics `controller_of` says `p` controls. Read from
-    /// the printed definitions only, so a layer pass can ask it.
+    /// the printed definitions only, so a layer pass can ask it: only copy,
+    /// control and text-changing effects come before devotion (CR 700.5a),
+    /// so one whose abilities are lost still counts (the Altar's ruling).
     pub(crate) fn devotion_bonus(
         &self,
         p: PlayerId,
@@ -5515,13 +5517,13 @@ impl GameState {
             return 0;
         }
         let n = self
-            .player_static_ids()
-            .into_iter()
-            .filter(|id| controller_of(*id) == p)
-            .map(|id| {
-                self.pool
-                    .get(self.objects[id].def)
-                    .ability_ids
+            .battlefield
+            .iter()
+            .chain(&self.emblems)
+            .map(|id| (*id, self.pool.get(self.objects[*id].def)))
+            .filter(|(id, def)| def.flags().has_player_static() && controller_of(*id) == p)
+            .map(|(_, def)| {
+                def.ability_ids
                     .iter()
                     .filter(|a| {
                         matches!(
@@ -9238,7 +9240,10 @@ impl GameState {
         if q.blocked_this_turn && !self.blockers_this_turn.contains(&id) {
             return false;
         }
-        if q.activated_this_turn && !self.loyalty_activated.contains(&id) {
+        if q.activated_this_turn
+            && !self.loyalty_activated.contains(&id)
+            && !self.walkers_activated.contains(&id)
+        {
             return false;
         }
         // "target nonattacking creature".

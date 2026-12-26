@@ -2727,9 +2727,9 @@ pub struct StatusQuals {
     /// (`player_quals`).
     #[serde(default)]
     pub entered_under_you_this_turn: bool,
-    /// "target planeswalker that was activated this turn" (Cut Short): a
-    /// loyalty ability of it was activated this turn
-    /// (`GameState::loyalty_activated`, CR 606.3).
+    /// "target planeswalker that was activated this turn" (Cut Short): any
+    /// ability of it was activated this turn (CR 700.10;
+    /// `GameState::loyalty_activated`, `walkers_activated`).
     #[serde(default)]
     pub activated_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
