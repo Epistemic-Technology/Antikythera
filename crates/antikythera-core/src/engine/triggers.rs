@@ -182,15 +182,13 @@ impl GameState {
                 } else if let (
                     TriggerSpec::DealtExcess { .. },
                     Event::Damage {
-                        source,
                         target: Target::Object(obj),
-                        amount,
                         ..
                     },
                 ) = (&t.trigger, event)
                 {
                     // "X is that excess damage" (Fall of Cair Andros).
-                    Some(self.excess_damage(*source, *obj, *amount))
+                    Some(self.excess_damage(*obj))
                 } else {
                     None
                 };
@@ -2988,33 +2986,30 @@ impl GameState {
             (
                 TriggerSpec::OpponentsCreaturesExcessNoncombat,
                 Event::Damage {
-                    source,
                     target: Target::Object(obj),
-                    amount,
                     combat: false,
+                    ..
                 },
             ) => {
                 let o = self.objects.get(*obj)?;
                 if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
                     return None;
                 }
-                (self.excess_damage(*source, *obj, *amount) > 0)
-                    .then_some((Some(*obj), Some(o.controller)))
+                (self.excess_damage(*obj) > 0).then_some((Some(*obj), Some(o.controller)))
             }
             (
                 TriggerSpec::DealtExcess { filter, noncombat },
                 Event::Damage {
-                    source,
                     target: Target::Object(obj),
-                    amount,
                     combat,
+                    ..
                 },
             ) => {
                 if *noncombat && *combat {
                     return None;
                 }
                 let p = filter_on_battlefield(filter, *obj)?;
-                (self.excess_damage(*source, *obj, *amount) > 0).then_some((Some(*obj), Some(p)))
+                (self.excess_damage(*obj) > 0).then_some((Some(*obj), Some(p)))
             }
             (
                 TriggerSpec::NoncombatDamageEqualToughness,
@@ -5649,50 +5644,19 @@ impl GameState {
 
     // ----- resolution --------------------------------------------------------------
 
-    /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
-    /// creature `obj`: the damage is marked as the event is emitted, so the
-    /// excess is what went beyond lethal damage given the damage marked
-    /// before it (1 from a deathtouch source, CR 702.2c). For a
-    /// planeswalker, `GameState::damage_excess`; 0 for
-    /// anything else.
-    pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
-        let Some(o) = self.objects.get(obj) else {
-            return 0;
-        };
-        let Some(c) = self.characteristics(obj) else {
-            return 0;
-        };
-        // A planeswalker: beyond its loyalty before the damage, or for one
-        // that is a creature too beyond the lesser of the two (CR 120.10),
-        // as the damage was dealt.
-        if c.is_planeswalker() {
-            return self.damage_excess;
-        }
-        if !c.is_creature() {
-            return 0;
-        }
-        let (deathtouch, wither) =
-            self.characteristics_or_lki(source)
-                .map_or((false, false), |s| {
-                    (
-                        s.has(crate::card::Keyword::Deathtouch),
-                        s.has(crate::card::Keyword::Wither)
-                            || s.has(crate::card::Keyword::Infect)
-                            // "All damage is dealt as though its source
-                            // had wither." (Everlasting Torment)
-                            || (self.player_static_sources > 0
-                                && self.rule_in_force(crate::card::RuleKind::AllDamageWither)),
-                    )
-                });
-        let prior = if wither {
-            o.damage
+    /// The excess damage (CR 120.4a) in the damage just dealt to creature or
+    /// planeswalker `obj`, as it was judged when it was dealt
+    /// (`GameState::damage_excess`: a source with deathtouch, CR 702.2c,
+    /// from another permanent too: Pestilent Spirit); 0 for anything else.
+    pub(super) fn excess_damage(&self, obj: ObjId) -> u32 {
+        if self
+            .characteristics(obj)
+            .is_some_and(|c| c.is_planeswalker() || c.is_creature())
+        {
+            self.damage_excess
         } else {
-            o.damage.saturating_sub(amount)
-        };
-        let t = self.lethal_damage(obj, &c);
-        let lethal = t.saturating_sub(prior);
-        let lethal = if deathtouch { lethal.min(1) } else { lethal };
-        amount.saturating_sub(lethal)
+            0
+        }
     }
 
     /// CR 608.2 for an ability object (triggered or activated) on top of
