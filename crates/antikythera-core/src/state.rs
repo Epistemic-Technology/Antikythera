@@ -1253,14 +1253,19 @@ impl Characteristics {
         self.keywords.contains(k)
     }
 
+    /// Has every creature type: "~ is every creature type", or changeling
+    /// (CR 702.73a) unless a later effect set its creature types (CR
+    /// 613.7), which leaves it the keyword.
+    pub fn every_creature_type(&self) -> bool {
+        self.subtypes
+            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
+            || (self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+    }
+
     /// Shares a creature type with `other` (CR 205.3m); a changeling has
     /// every creature type (CR 702.73a).
     pub fn shares_creature_type(&self, other: &Characteristics) -> bool {
-        let all = |c: &Characteristics| {
-            c.has(Keyword::Changeling)
-                || c.subtypes
-                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-        };
+        let all = Characteristics::every_creature_type;
         let some = |c: &Characteristics| all(c) || c.subtypes.iter().any(|s| s.is_creature_type());
         if all(self) {
             return some(other);
@@ -1281,11 +1286,7 @@ impl Characteristics {
                 && self
                     .subtypes
                     .contains(&crate::card::Subtype::ALL_NONBASIC_LAND_TYPES))
-            || (s.is_creature_type()
-                && (self.has(Keyword::Changeling)
-                    || self
-                        .subtypes
-                        .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)))
+            || (s.is_creature_type() && self.every_creature_type())
     }
 
     /// Whether this object has protection from something with `source`'s
@@ -7177,11 +7178,7 @@ impl GameState {
             // CR 702.73a: a changeling (or "all creature types") shares
             // each type; with no other types they share them all.
             CountExpr::SharingCreatureType(_) => {
-                let all = |c: &Characteristics| {
-                    c.has(Keyword::Changeling)
-                        || c.subtypes
-                            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-                };
+                let all = Characteristics::every_creature_type;
                 let every = group.iter().filter(|(_, c)| all(c)).count();
                 let mut best = every;
                 let mut seen: SmallVec<[crate::card::Subtype; 16]> = SmallVec::new();
@@ -11250,10 +11247,7 @@ impl GameState {
             if !c.is_creature() {
                 continue;
             }
-            if c.has(Keyword::Changeling)
-                || c.subtypes
-                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-            {
+            if c.every_creature_type() {
                 every += 1;
                 continue;
             }
