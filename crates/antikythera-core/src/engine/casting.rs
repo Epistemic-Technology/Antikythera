@@ -6770,20 +6770,17 @@ impl GameState {
     }
 
     fn effect_cast_label(&self, card: ObjId, cast: &EffectCast) -> String {
-        match &cast.own {
-            Some(own) => own.describe(self),
-            None => {
-                let f = self.pool.get(cast.face);
-                // A prototype has the same name as the card.
-                let how = if self.pool.get(self.objects[card].def).prototype_face == Some(cast.face)
-                {
-                    " prototyped"
-                } else {
-                    ""
-                };
-                format!("cast {}{how}", f.name)
-            }
+        if let Some(own) = &cast.own {
+            return own.describe(self);
         }
+        // A prototype has the same name as the card.
+        let main = self.pool.get(self.objects[card].def);
+        let how = if main.prototype_face == Some(cast.face) {
+            " prototyped"
+        } else {
+            ""
+        };
+        format!("cast {}{how}", self.pool.get(cast.face).name)
     }
 
     /// Asks `p` whether to cast a card now, one of `casts`, the decision
