@@ -203,6 +203,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         | Choice::CastWarp(_)
         | Choice::CastFree(_)
         | Choice::CastFreePrototyped(_)
+        | Choice::CastFaceFree { .. }
         | Choice::CastPermitted(_)
         | Choice::CastFlashback(_)
         | Choice::CastSneak(_)
@@ -527,7 +528,9 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             Choice::Color(c) => (-1.0, -1.0, 0.0, f32::from(*c as u8), 0.0),
             Choice::Colorless => (-1.0, -1.0, 0.0, 5.0, 0.0),
             Choice::Subtype(t) => (-1.0, -1.0, 0.0, f32::from(t.0), 0.0),
-            Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
+            Choice::CastFace { card, face }
+            | Choice::CastFaceAlt { card, face }
+            | Choice::CastFaceFree { card, face } => {
                 let cost = state
                     .objects
                     .get(*card)

@@ -82,9 +82,9 @@ touch the most played cards come first.
   a target the spell's colour can't have (Doom Blade under Autumn's Veil or
   Display of Dominance, Murder at Karplusan Strider); and a required player
   target under Leyline of Sanctity (Searing Blaze).
-- **A static free cast is offered from the hand only, and not for split,
-  Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
-  Weftwalking.
+- **Weftwalking's free first spell is offered from the hand only.** "The
+  first spell each player casts during each of their turns" may come from any
+  zone the player can cast it from (a graveyard, exile).
 - **A resolving effect that casts a card free never offers its prototype.**
   Cascade or "you may cast it without paying its mana cost" into Blitz
   Automaton gives the 6/4 only, and judges its mana value as 7; the prototyped
@@ -1813,8 +1813,6 @@ wrong. What the runner can't express is here too, not in the backlog.
   what is asserted there is seen after the next player has untapped. A
   converted test that stops at XMage's cleanup step and checks what is
   tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
-- **Scenario runner: a fused spell's targets can't be scripted.** `cast_needs`
-  reads the split card's root definition.
 - **Scenario runner: `play` takes the library's top card before one of that
   name in a graveyard.** With Mountain on top of the library and in the
   graveyard, `play "Mountain"` under Muldrotha, the Gravetide names the

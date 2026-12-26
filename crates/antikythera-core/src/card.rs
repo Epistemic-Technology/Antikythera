@@ -5663,6 +5663,20 @@ pub struct PlayExiledMore {
     pub not_owned: bool,
 }
 
+impl PlayExiledMore {
+    /// The alternative cost a spell cast by the permission has (CR 118.9),
+    /// `AltCast::None` for its own costs.
+    pub(crate) fn alternative(&self) -> crate::state::AltCast {
+        if self.free {
+            crate::state::AltCast::Free
+        } else if self.life {
+            crate::state::AltCast::PayLife
+        } else {
+            crate::state::AltCast::None
+        }
+    }
+}
+
 /// How a player may spend mana on a spell or an ability (CR 609.4b).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum SpendAs {
