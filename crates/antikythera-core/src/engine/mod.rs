@@ -5300,7 +5300,6 @@ impl GameState {
                 && !asked.contains(id)
                 && self.characteristics(*id).is_some_and(|c| {
                     c.has(Keyword::MayNotUntap)
-                        && !c.has(Keyword::Phasing)
                         && !c.has(Keyword::DoesntUntap)
                         && !c.has(Keyword::CantBecomeUntapped)
                 })
@@ -5338,10 +5337,31 @@ impl GameState {
         later
     }
 
-    /// CR 502.1, 502.3: the active player's permanents phase (CR 702.26a),
-    /// then untap, all at once: what keeps a permanent from untapping is
-    /// judged before any untaps ("for as long as this creature remains
-    /// tapped"). `keep` stay tapped by their controller's choice.
+    /// CR 502.1: the active player's phased-out permanents phase in and
+    /// their permanents with phasing phase out, all at once (CR 702.26a),
+    /// before anything else in the untap step.
+    fn untap_step_phasing(&mut self, active: PlayerId) {
+        // Judged before any phases in: those don't phase out again.
+        let phasing: smallvec::SmallVec<[ObjId; 2]> = self
+            .permanents_of(active)
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.has(Keyword::Phasing))
+                    && !self.no_phase_out.iter().any(|(x, _)| x == id)
+            })
+            .collect();
+        if !self.phased_out.is_empty() && !self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
+            self.phase_in_all(active);
+        }
+        for id in phasing {
+            self.phase_out(id, false);
+        }
+    }
+
+    /// CR 502.3: the active player's permanents untap, all at once: what
+    /// keeps a permanent from untapping is judged before any untaps ("for
+    /// as long as this creature remains tapped"). `keep` stay tapped by
+    /// their controller's choice.
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // CR 701.43a: an exerted permanent stays tapped through the untap
         // step of the player who exerted it, not another controller's.
@@ -5357,37 +5377,15 @@ impl GameState {
         if !self.untap_locks.is_empty() {
             self.apply_untap_locks(active);
         }
-        let phased_in =
-            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
-                smallvec::SmallVec::new()
-            } else {
-                self.phase_in_all(active)
-            };
         // Sized up front: a filtered iterator would grow it push by push.
-        let mut perms: Vec<(ObjId, bool, bool)> = Vec::with_capacity(self.battlefield.len());
+        let mut perms: Vec<(ObjId, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {
-            let (phases, doesnt_untap) = self.characteristics(id).map_or((false, false), |c| {
-                (c.has(Keyword::Phasing), c.has(Keyword::DoesntUntap))
-            });
-            let creature_stays =
-                no_creatures && self.characteristics(id).is_some_and(|c| c.is_creature());
-            (
-                id,
-                phases,
-                doesnt_untap || creature_stays || keep.contains(&id),
-            )
+            let stays = self
+                .characteristics(id)
+                .is_some_and(|c| c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()));
+            (id, stays || keep.contains(&id))
         }));
-        let mut phasing: smallvec::SmallVec<[ObjId; 2]> = smallvec::SmallVec::new();
-        for (id, phases, doesnt_untap) in perms {
-            // Those with phasing phase out instead of untapping, all at
-            // once with those phasing in (which don't phase out again).
-            if phases
-                && !phased_in.contains(&id)
-                && !self.no_phase_out.iter().any(|(x, _)| *x == id)
-            {
-                phasing.push(id);
-                continue;
-            }
+        for (id, doesnt_untap) in perms {
             let o = &mut self.objects[id];
             o.controlled_since_turn_start = true;
             let skip = o.marks & crate::state::OBJ_SKIP_UNTAP != 0;
@@ -5396,9 +5394,6 @@ impl GameState {
                 continue;
             }
             self.untap(id);
-        }
-        for id in phasing {
-            self.phase_out(id, false);
         }
     }
 
@@ -5489,6 +5484,7 @@ impl GameState {
         self.emit(Event::StepBegin { step: self.step });
         match self.step {
             Step::Untap => {
+                self.untap_step_phasing(active);
                 // CR 502.2, 731.2: day may become night, or night day.
                 if self.desig.day_night != crate::state::DayNight::Neither {
                     self.day_night_check();
