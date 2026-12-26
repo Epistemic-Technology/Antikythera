@@ -1742,6 +1742,13 @@ pub enum EnterNote {
     Devoured(ObjId),
     /// Its tribute was paid (CR 702.104b).
     TributePaid,
+    /// It enters under this player's control, settled before it became a
+    /// copy (CR 616.1b): Gather Specimens and a Clone that copies an
+    /// uncrewed Vehicle. Used up as it enters, as is the next.
+    Under(PlayerId),
+    /// A permanent spell that enters tapped as the copy it became (a Clone
+    /// of a Vesuva).
+    Tapped,
 }
 
 /// A merged permanent (CR 730.2) or a copy of one (`GameState::merged`).

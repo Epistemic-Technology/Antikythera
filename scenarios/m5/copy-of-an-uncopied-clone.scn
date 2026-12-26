@@ -118,3 +118,16 @@ scenario "Vesuva copying a Vesuva that copied nothing, then a Forest, enters tap
   assert battlefield A contains 2 "Forest"
   assert tapped newest A "Forest"
 }
+
+scenario "Clone of an animated Vesuva that copied nothing: tapped as the land chosen" {
+  # Vesuva: "You may have this land enter tapped as a copy of any land on the battlefield."
+  battlefield A: 4 "Island", "Nature's Revolt", "Vesuva"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Vesuva"
+  turn 1 A: copy "Nesting Grounds"
+  battlefield B: "Nesting Grounds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nesting Grounds"
+  assert tapped A "Nesting Grounds"
+}

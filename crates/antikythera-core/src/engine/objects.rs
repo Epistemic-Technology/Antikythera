@@ -520,6 +520,7 @@ impl GameState {
             .filter(|_| self.enters_choice_cards > 0)
             .map(|o| (o.def, o.except, o.sized));
         self.copy_before_entering(id, controller, &mut enter);
+        let controller = self.settled_entering(id, controller, &mut enter);
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
@@ -623,6 +624,32 @@ impl GameState {
                 enter.tapped = true;
             }
         }
+    }
+
+    /// What was settled about `id` entering as it became a copy
+    /// (`EnterNote::Under`, `EnterNote::Tapped`): under whose control.
+    fn settled_entering(
+        &mut self,
+        id: ObjId,
+        mut controller: PlayerId,
+        enter: &mut Enter,
+    ) -> PlayerId {
+        use crate::state::EnterNote;
+        if self.enter_notes.is_empty() {
+            return controller;
+        }
+        self.enter_notes.retain(|(o, n)| match n {
+            EnterNote::Under(p) if *o == id => {
+                controller = *p;
+                false
+            }
+            EnterNote::Tapped if *o == id => {
+                enter.tapped = true;
+                false
+            }
+            _ => true,
+        });
+        controller
     }
 
     fn put_onto_battlefield_inner(

@@ -12646,7 +12646,21 @@ impl GameState {
             .map(|(f, w)| (f.clone(), w))?;
         // CR 616.1b: under whose control it enters is settled first
         // (Gather Specimens: "you choose which creature it copies").
-        let controller = self.enters_under(obj, controller);
+        let settled = self.enter_notes.iter().find_map(|(o, n)| match n {
+            crate::state::EnterNote::Under(p) if *o == obj => Some(*p),
+            _ => None,
+        });
+        let controller = if let Some(p) = settled {
+            p
+        } else {
+            // What it copies may not be a creature: noted for the event.
+            let under = self.enters_under(obj, controller);
+            if under != controller {
+                self.enter_notes
+                    .push((obj, crate::state::EnterNote::Under(under)));
+            }
+            under
+        };
         // A land that would enter as a basic land type has no rules text
         // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
         // untapped, as a Mountain.
@@ -12795,12 +12809,15 @@ impl GameState {
         Some((of, way))
     }
 
-    /// `choose_copy_on_entering` for a permanent spell resolving (no
-    /// permanent card with "enter tapped as a copy" is cast: those are
-    /// lands, `put_onto_battlefield_with`).
+    /// `choose_copy_on_entering` for a permanent spell resolving. (Tapped
+    /// only as a copy of a land with "enter tapped as a copy", a Clone of
+    /// an animated Vesuva.)
     fn choose_copy_on_resolving(&mut self, spell: ObjId) {
         let controller = self.objects[spell].controller;
-        self.choose_copy_on_entering(spell, controller);
+        if self.choose_copy_on_entering(spell, controller) == Some(true) {
+            self.enter_notes
+                .push((spell, crate::state::EnterNote::Tapped));
+        }
     }
 
     /// The still-legal targets of a divided effect's group with what each
