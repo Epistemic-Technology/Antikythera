@@ -1,0 +1,97 @@
+# What was attached to a permanent is judged as it was just before the permanent left the battlefield (CR 603.10a,
+# 608.2h): what left in the same event counts, and a bestowed Aura was an Aura (CR 702.103f).
+
+scenario "Hateful Eidolon: an Aura destroyed along with the creature counts" {
+  # Ruling: "counts that Aura to determine whether it triggers and how many
+  # cards you'll draw."
+  battlefield A: "Hateful Eidolon", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: 6 "Plains", "Hill Giant", "Weakness" on "Grizzly Bears"
+  battlefield A: "Pacifism" on "Hill Giant"
+  hand B: "Akroma's Vengeance"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Akroma's Vengeance"
+  run_to turn 2 end
+  assert battlefield B count 6
+  # Holy Strength on the Bears and Pacifism on the opponent's Giant.
+  assert hand A count 2
+}
+
+scenario "Hateful Eidolon: a bestowed Aura counts, then is a creature again" {
+  # CR 702.103f: Hopeful Eidolon was an Aura while attached.
+  battlefield A: "Hateful Eidolon", "Grizzly Bears", 4 "Plains", 3 "Swamp"
+  hand A: "Hopeful Eidolon", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hopeful Eidolon" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 1
+  assert is "Hopeful Eidolon" creature
+}
+
+scenario "Stone Haven Outfitter: Equipment destroyed along with the creature" {
+  # after the creature it works). CR 603.10a: the game looks back to just before.
+  battlefield A: "Stone Haven Outfitter", "Bonesplitter" on "Hill Giant", "Hill Giant"
+  battlefield B: 6 "Plains"
+  hand B: "Akroma's Vengeance"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Akroma's Vengeance"
+  run_to turn 2 end
+  assert hand A count 1
+}
+
+scenario "Dawn Evangel: a bestowed Aura was an Aura attached to it" {
+  # creature by then. CR 603.4, 608.2h.
+  battlefield A: "Dawn Evangel", "Grizzly Bears", 4 "Plains", 3 "Swamp"
+  hand A: "Hopeful Eidolon", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hopeful Eidolon" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Koll: Equipment destroyed along with the creature" {
+  # the event (listed after the creature, it is). CR 603.10a.
+  battlefield A: "Koll, the Forgemaster", "Bonesplitter" on "Hill Giant", "Hill Giant"
+  battlefield B: 6 "Plains"
+  hand B: "Akroma's Vengeance"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Akroma's Vengeance"
+  run_to turn 2 end
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Kemba: destroyed together with her Equipment, the Equipment first" {
+  battlefield A: "Bonesplitter" on "Kemba, Kha Regent", "Leonin Scimitar" on "Kemba, Kha Regent", "Kemba, Kha Regent"
+  battlefield B: 6 "Plains", "Leyline of Anticipation"
+  hand B: "Akroma's Vengeance"
+  start turn 3 A upkeep
+  turn 3 upkeep B: cast "Akroma's Vengeance" in response to trigger "Kemba, Kha Regent"
+  run_to turn 3 precombat_main
+  assert graveyard A count 3
+  assert battlefield A contains 2 "Cat"
+}
+
+scenario "Akki Ember-Keeper: a creature destroyed with its Equipment was modified" {
+  # CR 700.9. The Equipment is listed, and so destroyed, first.
+  battlefield A: "Akki Ember-Keeper", "Bonesplitter" on "Hill Giant", "Hill Giant"
+  battlefield B: 6 "Plains"
+  hand B: "Akroma's Vengeance"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Akroma's Vengeance"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "Hateful Eidolon: an Aura gone before the creature died doesn't count" {
+  battlefield A: "Hateful Eidolon", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 2 "Plains", 3 "Swamp"
+  hand A: "Disenchant", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: cast "Disenchant" targeting "Holy Strength"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}

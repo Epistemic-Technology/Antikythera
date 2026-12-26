@@ -426,6 +426,12 @@ impl GameState {
         };
         let mut removed = 0;
         for t in self.recipients(ctx, to) {
+            if let Target::Player(p) = t {
+                if kind.is_none() {
+                    removed += self.remove_player_counters_chosen(ctx, p, limit, optional);
+                }
+                continue;
+            }
             let Some(id) = on_battlefield(self, t) else {
                 continue;
             };
@@ -1022,6 +1028,53 @@ impl GameState {
                 break;
             }
             self.remove_counters(id, kinds[i], 1);
+            removed += 1;
+        }
+        removed
+    }
+
+    /// Up to `limit` counters of kinds the controller chooses come off the
+    /// player `p` ("Remove up to five counters from target ... opponent",
+    /// Price of Betrayal; CR 122.1): how many did.
+    fn remove_player_counters_chosen(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        limit: u32,
+        optional: bool,
+    ) -> u32 {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        let mut removed = 0;
+        while removed < limit {
+            let kinds = self.player_counters(p);
+            let i = match def {
+                _ if kinds.is_empty() => break,
+                Some(def) if kinds.len() > 1 || optional => {
+                    let mut options: Vec<Choice> = (0..kinds.len()).map(Choice::Mode).collect();
+                    if optional {
+                        options.push(Choice::Done);
+                    }
+                    let labels = kinds
+                        .iter()
+                        .map(|(k, _)| format!("remove a {}", k.label()))
+                        .collect();
+                    self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        options,
+                        labels,
+                    )
+                }
+                _ => 0,
+            };
+            let Some((kind, _)) = kinds.get(i) else {
+                break;
+            };
+            self.remove_player_counters(p, *kind, 1);
             removed += 1;
         }
         removed

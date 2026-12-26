@@ -375,6 +375,9 @@ impl CastInfo {
     /// The mode's fifth bit (modes 16 to 31: "choose one or more" with
     /// five modes, Casualties of War).
     const MODE_TOP: u32 = 0x8000_0000;
+    /// The mode's sixth bit (thirty-five sets of modes: Planewide
+    /// Celebration).
+    const MODE_SIXTH: u32 = 0x10_0000;
     /// Cast at all, and from where (CR 601.2a); kept by the permanent ("if
     /// you cast it from your hand").
     const CAST_MASK: u32 = 0x1C00;
@@ -658,18 +661,25 @@ impl CastInfo {
     pub const fn mode(self) -> u8 {
         let high = if self.0 & Self::MODE_HIGH != 0 { 8 } else { 0 };
         let top = if self.0 & Self::MODE_TOP != 0 { 16 } else { 0 };
-        (self.0 & Self::MODE) as u8 | high | top
+        let sixth = if self.0 & Self::MODE_SIXTH != 0 {
+            32
+        } else {
+            0
+        };
+        (self.0 & Self::MODE) as u8 | high | top | sixth
     }
 
-    /// The chosen mode, 0 to 31.
+    /// The chosen mode, 0 to 63.
     pub fn set_mode(&mut self, mode: u8) {
-        debug_assert!(mode < 32, "at most thirty-two modes");
+        debug_assert!(mode < 64, "at most sixty-four modes");
         let high = if mode & 8 != 0 { Self::MODE_HIGH } else { 0 };
         let top = if mode & 16 != 0 { Self::MODE_TOP } else { 0 };
-        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP))
+        let sixth = if mode & 32 != 0 { Self::MODE_SIXTH } else { 0 };
+        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP | Self::MODE_SIXTH))
             | (u32::from(mode) & Self::MODE)
             | high
-            | top;
+            | top
+            | sixth;
     }
 
     pub const fn beheld(self) -> bool {
