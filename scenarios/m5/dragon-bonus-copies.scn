@@ -1,0 +1,58 @@
+# "If you revealed a Dragon card or controlled a Dragon as you cast this
+# spell": a copy of the spell has the bonus only if a Dragon card was
+# revealed. Ruling: "The copy wasn't cast, so whether you controlled a
+# Dragon won't matter." (CR 707.10.)
+
+scenario "Foul-Tongue Invocation: a copy of a spell whose caster only controlled a Dragon" {
+  battlefield A: 3 "Swamp", 2 "Island", "Shivan Dragon"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  hand A: "Foul-Tongue Invocation", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foul-Tongue Invocation" targeting player B
+  turn 1 A: cast "Twincast" targeting "Foul-Tongue Invocation"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 1
+  assert life A 24
+}
+
+scenario "Foul-Tongue Invocation: a copy of a spell with a Dragon card revealed" {
+  # A Dragon controlled besides changes nothing.
+  battlefield A: 3 "Swamp", 2 "Island", "Shivan Dragon"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  hand A: "Foul-Tongue Invocation", "Twincast", "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foul-Tongue Invocation" targeting player B
+  turn 1 A: cast "Twincast" targeting "Foul-Tongue Invocation"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 1
+  assert life A 28
+}
+
+scenario "Draconic Roar: a copy has no bonus from a Dragon that was only controlled" {
+  battlefield A: 2 "Mountain", 2 "Island", "Shivan Dragon"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Draconic Roar", "Twincast"
+  turn 1 A: cast "Draconic Roar" targeting "Hill Giant"
+  turn 1 A: cast "Twincast" targeting "Draconic Roar"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Serra Angel" 3
+  assert life B 17
+}
+
+scenario "Scaleguard Sentinels: a copy of the creature spell enters with no counter" {
+  # The card has its counter, for the Dragon controlled as it was cast.
+  battlefield A: 4 "Forest", "Island", "Shivan Dragon"
+  hand A: "Scaleguard Sentinels", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scaleguard Sentinels"
+  turn 1 A: cast "Double Major" targeting "Scaleguard Sentinels"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  # Only the copy has entered.
+  turn 1 A: check battlefield A contains 1 "Scaleguard Sentinels"
+  turn 1 A: check counters "Scaleguard Sentinels" +1/+1 0
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Scaleguard Sentinels"
+}

@@ -10320,7 +10320,8 @@ impl GameState {
         });
         // "If you revealed a Dragon card or controlled a Dragon as you
         // cast this spell": a reveal-from-hand cost counts as paid when the
-        // caster controls a matching permanent.
+        // caster controls a matching permanent. A copy of the spell has only
+        // what was revealed (CR 707.10; Draconic Roar's ruling).
         if let Some(b) = def.additional.behold.as_deref()
             && b.hand
             && !self.objects[spell].cast.beheld()
@@ -10337,7 +10338,7 @@ impl GameState {
                     })
             })
         {
-            self.objects[spell].cast.set_beheld();
+            self.objects[spell].cast.set_beheld_controlled();
         }
         // CR 702.166a: bargain's sacrifice (and buyback's, "Buyback—
         // Sacrifice a land.", kept in the same list).
