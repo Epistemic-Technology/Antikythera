@@ -617,17 +617,13 @@ pub(crate) fn entering_loses_granted(
     LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
 }
 
-/// `loses_printed_abilities` for `obj` entering under `controller`, judged
-/// as it would exist on the battlefield (CR 614.12).
+/// Whether `obj`, entering under `controller`, would have lost the
+/// abilities of its rules text, judged as it would exist on the battlefield
+/// (CR 614.12).
 pub(crate) fn entering_loses_printed(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
-    let ask = Loss {
-        id: obj,
-        granted: None,
-        lost: false,
-    };
-    ask.ask(|| {
-        let _ = compute_entering(state, obj, controller);
-    })
+    compute_entering(state, obj, controller)
+        .supertypes
+        .printed_lost()
 }
 
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
