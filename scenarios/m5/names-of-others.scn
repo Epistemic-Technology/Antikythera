@@ -1,0 +1,52 @@
+# Names in common (CR 201.2a): face-down permanents have none (CR 708.2a), and "another creature" isn't the source.
+
+scenario "Chrome Replicator: two face-down creatures share no name" {
+  battlefield A: 11 "Wastes"
+  hand A: "Chrome Replicator", 2 "Bane of the Living"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bane of the Living" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Bane of the Living" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Chrome Replicator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "face-down creature"
+  assert battlefield A contains "Chrome Replicator"
+  assert battlefield A lacks "Construct"
+}
+
+scenario "Chrome Replicator: two face-up creatures with one name" {
+  battlefield A: 5 "Wastes", 2 "Grizzly Bears"
+  hand A: "Chrome Replicator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chrome Replicator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Construct"
+}
+
+scenario "Pattern Matcher: alone it finds nothing, not even its own name, but the library is shuffled" {
+  # Ruling: "You may choose to search your library for nothing and shuffle it, even if you control no other creatures."
+  battlefield A: 4 "Plains", "Forest"
+  hand A: "Pattern Matcher", "Worldly Tutor"
+  library A: "Pattern Matcher", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check known B "Grizzly Bears"
+  turn 1 A: cast "Pattern Matcher"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Pattern Matcher: another one on the battlefield lets it find a third" {
+  # Ruling: "you can have it look at the first Pattern Matcher to search for a third Pattern Matcher."
+  battlefield A: 4 "Plains", "Pattern Matcher"
+  hand A: "Pattern Matcher"
+  library A: "Island", "Pattern Matcher", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pattern Matcher"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pattern Matcher"
+}

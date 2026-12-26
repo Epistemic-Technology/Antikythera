@@ -803,6 +803,7 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
             next_time_batch: Vec::new(),
             after_damage_depth: 0,

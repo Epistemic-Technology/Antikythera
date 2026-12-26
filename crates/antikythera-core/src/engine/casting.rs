@@ -1547,13 +1547,24 @@ impl GameState {
                 // The host has left: what was attached to it then, the Auras
                 // gone to the graveyard since included (CR 608.2h; Valduk's
                 // ruling).
-                let among: &[ObjId] = was.unwrap_or(&self.battlefield);
+                let there: Vec<ObjId>;
+                let among: &[ObjId] = match was {
+                    Some(w) => {
+                        there = w.iter().map(|a| a.id).collect();
+                        &there
+                    }
+                    None => &self.battlefield,
+                };
                 among
                     .iter()
                     .filter(|id| {
+                        // As it was attached: a bestowed Aura has since
+                        // become a creature.
+                        let then = was.and_then(|w| w.iter().find(|a| a.id == **id));
                         let Some(o) = self.object_or_lki(**id) else {
                             return false;
                         };
+                        let controller = then.map_or(o.controller, |a| a.controller);
                         let gone = self
                             .lki
                             .get(id)
@@ -1561,18 +1572,21 @@ impl GameState {
                         let side = if f.status.that_owns {
                             o.owner
                         } else {
-                            o.controller
+                            controller
                         };
                         that.is_none_or(|p| side == p)
-                            && (!all_targets || players.contains(&o.controller))
+                            && (!all_targets || players.contains(&controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
                             && (was.is_some()
                                 || host.is_none_or(|h| h.is_some() && o.attached_to == h))
                             && (!to_you || o.attached_player() == Some(you))
-                            && self.characteristics_or_lki(**id).is_some_and(|c| {
-                                f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
-                            })
+                            && then
+                                .map(|a| a.characteristics)
+                                .or_else(|| self.characteristics_or_lki(**id))
+                                .is_some_and(|c| {
+                                    f.matches(**id, controller, &c, Some(ctx.source), Some(you))
+                                })
                             && match gone {
                                 Some(l) => self.lki_status_ok(f, **id, l),
                                 None => self.status_ok(f, **id),
@@ -1620,29 +1634,7 @@ impl GameState {
             // "for each Aura you controlled that was attached to it"
             // (Hateful Eidolon): on the battlefield still, or as they last
             // existed.
-            CountExpr::TriggerYourAuras => ctx.trigger_obj.map_or(0, |t| {
-                let aura = crate::card::Subtype::AURA;
-                self.battlefield
-                    .iter()
-                    .filter(|id| {
-                        let o = &self.objects[**id];
-                        o.attached_to == Some(t)
-                            && o.controller == you
-                            && self
-                                .characteristics(**id)
-                                .is_some_and(|c| c.has_subtype(aura))
-                    })
-                    .count()
-                    + self
-                        .lki
-                        .values()
-                        .filter(|l| {
-                            l.object.attached_to == Some(t)
-                                && l.object.controller == you
-                                && l.characteristics.has_subtype(aura)
-                        })
-                        .count()
-            }),
+            CountExpr::TriggerYourAuras => ctx.trigger_obj.map_or(0, |t| self.auras_on(t, you)),
             CountExpr::EnergyPaid => ctx.x as usize,
             CountExpr::TimesMutated => self.times_mutated(ctx.source) as usize,
             CountExpr::TimesKicked => self
@@ -2403,15 +2395,18 @@ impl GameState {
                 .count(),
             CountExpr::DifferentlyNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+                let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if !name.is_empty() && !names.contains(&name) {
+                        // A face-down permanent has no name (CR 708.2a).
+                        if let Some(name) = self.name_key(&c)
+                            && !self.pool.name_text(name).is_empty()
+                            && !names.contains(&name)
+                        {
                             names.push(name);
                         }
                     }
@@ -2422,17 +2417,21 @@ impl GameState {
             // one another" (Mechanized Production).
             CountExpr::MostSameNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+                let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if name.is_empty() {
+                        // Those with no name, a face-down permanent among
+                        // them, share none (CR 201.2a, 708.2a).
+                        let Some(name) = self
+                            .name_key(&c)
+                            .filter(|n| !self.pool.name_text(*n).is_empty())
+                        else {
                             continue;
-                        }
+                        };
                         match names.iter_mut().find(|(n, _)| *n == name) {
                             Some((_, k)) => *k += 1,
                             None => names.push((name, 1)),
@@ -14883,7 +14882,11 @@ impl GameState {
     /// What was attached to the permanent a filter's "attached to" names,
     /// if that permanent has left the battlefield (CR 608.2h): the source
     /// or the triggering object as it last was.
-    fn attached_was(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<&[ObjId]> {
+    fn attached_was(
+        &self,
+        ctx: &EffectCtx,
+        a: crate::card::AttachedTo,
+    ) -> Option<&[crate::state::AttachedWas]> {
         use crate::card::AttachedTo;
         let id = match a {
             AttachedTo::Source => ctx.source,
@@ -14977,7 +14980,7 @@ impl GameState {
                 })
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
                 .filter(|id| match was {
-                    Some(w) => w.contains(id),
+                    Some(w) => w.iter().any(|a| a.id == *id),
                     None => host.is_none_or(|h| self.objects[*id].attached_to == h),
                 })
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
@@ -15163,6 +15166,10 @@ impl GameState {
         f: &'f crate::card::ObjFilter,
         ctx: &EffectCtx,
     ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
+        let names_others = f
+            .name_like
+            .as_ref()
+            .is_some_and(|l| l.relation == crate::card::Relation::Other);
         if !f.chosen
             && f.same.is_none()
             && !f.status.mana_value_x
@@ -15171,8 +15178,15 @@ impl GameState {
             && !f.status.except_your_tokens
             && !f.status.controller_combat_damaged
             && !f.asks_defending()
+            && !names_others
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "with the same name as another creature you control" (Pattern
+        // Matcher): other than the source, which `status_ok` doesn't know.
+        if names_others {
+            let g = self.with_names_of_others(f, ctx.source, ctx.controller);
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each land defending player controls" (CR 508.5).
         if f.asks_defending() {
@@ -16142,6 +16156,7 @@ impl GameState {
             self.new_damage();
             self.next_time_batch.clear();
         }
+        self.follow_damage_riders();
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
@@ -16963,7 +16978,9 @@ impl GameState {
             Effect::AttackDemand { who, aim, span } => {
                 self.attack_demand_effect(ctx, *who, *aim, *span);
             }
-            Effect::ExileOnLeave { what } => self.exile_on_leave_effect(ctx, *what),
+            Effect::ExileOnLeave { what, granted } => {
+                self.exile_on_leave_effect(ctx, *what, *granted);
+            }
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
             Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),
             Effect::CastAmong { .. } => self.cast_among_effect(ctx, effect),

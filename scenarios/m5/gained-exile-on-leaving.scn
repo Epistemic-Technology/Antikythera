@@ -1,0 +1,54 @@
+# "It gains \"If this permanent would leave the battlefield, exile it instead ...\"": an ability, which "loses all
+# abilities" takes away (CR 613.1f).
+
+scenario "Llanowar Greenwidow: having lost all abilities it isn't exiled" {
+  # It "gains" the ability, so a later "loses all abilities" removes it (CR 613.1f, 613.7).
+  battlefield A: 7 "Forest"
+  battlefield B: 3 "Island", 3 "Swamp"
+  graveyard A: "Llanowar Greenwidow"
+  hand B: "Frogify", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Llanowar Greenwidow"
+  turn 2 B: cast "Frogify" targeting "Llanowar Greenwidow"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "Llanowar Greenwidow"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Llanowar Greenwidow"
+}
+
+scenario "Llanowar Greenwidow: with the ability it is exiled" {
+  battlefield A: 7 "Forest"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Llanowar Greenwidow"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Llanowar Greenwidow"
+  turn 2 B: cast "Murder" targeting "Llanowar Greenwidow"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Llanowar Greenwidow"
+}
+
+scenario "Geth, Thane of Contracts: the creature that lost all abilities isn't exiled" {
+  battlefield A: "Geth, Thane of Contracts", 3 "Swamp"
+  # A 1/1 with Geth's -1/-1: it dies at once.
+  battlefield B: 3 "Island"
+  graveyard A: "Hill Giant"
+  hand B: "Frogify"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geth, Thane of Contracts" targeting "Hill Giant"
+  turn 2 B: cast "Frogify" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Geth, Thane of Contracts: the returned creature is exiled" {
+  battlefield A: "Geth, Thane of Contracts", 3 "Swamp"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Hill Giant"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geth, Thane of Contracts" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Hill Giant"
+}

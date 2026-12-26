@@ -125,6 +125,9 @@ pub(crate) struct Enter {
     /// replacement effects change them (CR 122.6), in the order they were
     /// applied (CR 616.1): `None`s last.
     pub own_scales: [Option<OwnScales>; 8],
+    /// The lore counters read ahead's choice adds to a Saga's first, of the
+    /// same one effect (CR 714.3b).
+    pub read_ahead: u8,
     /// The kind of counter `own_kind_less` is about.
     pub own_kind: Option<CounterKind>,
     /// Then this many taken away ("prevent": all of them).
@@ -4817,16 +4820,15 @@ impl GameState {
                     0
                 };
                 // One more comes with every Saga (CR 714.3a).
-                let more = u32::try_from(k).unwrap_or(0);
+                let more = u8::try_from(k).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: if more == 0 {
-                        enter
-                    } else {
-                        enter.add_counters(CounterKind::Lore, more)
+                    enter: Enter {
+                        read_ahead: more,
+                        ..enter
                     },
                 })
             }
@@ -4845,6 +4847,23 @@ impl GameState {
                             count: crate::card::Num::N(_),
                             ..
                         }]
+                    ) =>
+            {
+                Some((source, ability))
+            }
+            _ => None,
+        };
+        // "... and remove that many +1/+1 counters" (Ugin's Conjurant): once
+        // too, for all that damage (`damage_riders`).
+        let counted_rider = match c.key {
+            Key::Ability { source, ability }
+                if fixed_rider.is_none()
+                    && c.ability.replacement == Replacement::Prevent
+                    && ev_target.is_some()
+                    && self.lifelink_batch.is_some()
+                    && matches!(
+                        c.ability.then.first(),
+                        Some(crate::card::Effect::RemoveCounters { .. })
                     ) =>
             {
                 Some((source, ability))
@@ -4924,7 +4943,14 @@ impl GameState {
                 effects: c.ability.then.clone(),
                 instead: c.ability.replacement == Replacement::DamageInstead,
             };
-            if ev_target.is_some() {
+            if let Some((_, ability)) = counted_rider {
+                match self.damage_riders.iter_mut().find(|(a, r)| {
+                    *a == ability && r.source == after.source && r.damaged == damaged
+                }) {
+                    Some((_, r)) => r.amount = r.amount.saturating_add(after.amount),
+                    None => self.damage_riders.push((ability, after)),
+                }
+            } else if ev_target.is_some() {
                 self.after_damage(after);
             } else {
                 // A draw the effects make isn't replaced by this ability
@@ -4949,10 +4975,20 @@ impl GameState {
                 }
             }
         }
-        if let Some(k) = fixed_rider {
+        if let Some(k) = fixed_rider.or(counted_rider)
+            && !self.shield_batch.contains(&k)
+        {
             self.shield_batch.push(k);
         }
         outcome
+    }
+
+    /// The damage dealt at once is done: what follows its prevention, once
+    /// for all of it (`GameState::damage_riders`).
+    pub(super) fn follow_damage_riders(&mut self) {
+        for (_, after) in std::mem::take(&mut self.damage_riders) {
+            self.after_damage(after);
+        }
     }
 
     /// The effects that follow replaced or prevented damage (CR 615.5).
@@ -5033,6 +5069,7 @@ impl GameState {
         let counters = std::mem::take(&mut self.shield_counter_batch);
         let next_time = std::mem::take(&mut self.next_time_batch);
         let ahead = std::mem::take(&mut self.damage_ahead);
+        let riders = std::mem::take(&mut self.damage_riders);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
         let there: Vec<ObjId> = if instead && self.lifelink_batch.is_some() {
@@ -5066,6 +5103,7 @@ impl GameState {
         self.shield_counter_batch = counters;
         self.next_time_batch = next_time;
         self.damage_ahead = ahead;
+        self.damage_riders = riders;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
         if instead {

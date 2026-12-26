@@ -8089,8 +8089,11 @@ impl Compiler<'_> {
                     span: *span,
                 });
             }
-            Effect::ExileOnLeave { what, .. } => {
-                out.push(CoreEffect::ExileOnLeave { what: r(*what) });
+            Effect::ExileOnLeave { what, granted } => {
+                out.push(CoreEffect::ExileOnLeave {
+                    what: r(*what),
+                    granted: *granted,
+                });
             }
             Effect::TurnFaceUp { what } => out.push(CoreEffect::TurnFaceUp { what: r(*what) }),
             Effect::ColorOfChoiceHexproof { to } => {
