@@ -2595,11 +2595,13 @@ impl GameState {
                 let def = self
                     .objects
                     .get(spell)
-                    .map(|o| o.def)
-                    .or_else(|| self.lki.get(&spell).map(|l| l.object.def));
+                    .or_else(|| self.lki.get(&spell).map(|l| &l.object))
+                    .filter(|o| !o.cast.copy())
+                    .map(|o| o.def);
                 let casts = &self.cast_this_turn;
                 // Its own cast: that spell's, else the latest of that card
-                // by you.
+                // by you. A copy wasn't cast (CR 707.10), so the original
+                // is another spell for it.
                 let own = casts.iter().rposition(|r| r.spell == spell).or_else(|| {
                     def.and_then(|d| casts.iter().rposition(|r| r.caster == you && r.def == d))
                 });
