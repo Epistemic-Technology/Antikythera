@@ -2399,7 +2399,7 @@ impl GameState {
     /// (610.3c) right after it leaves, without using the stack.
     #[cold]
     #[inline(never)]
-    fn return_exiled_until(&mut self, left: ObjId) {
+    pub(in crate::engine) fn return_exiled_until(&mut self, left: ObjId) {
         type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
