@@ -184,6 +184,19 @@ impl fmt::Debug for TypeSet {
     }
 }
 
+/// Whether a card's text has anything outside reminder text (CR 207.2a).
+fn says_more_than_reminders(text: &str) -> bool {
+    let mut depth = 0u32;
+    text.chars().any(|c| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => return depth == 0 && !c.is_whitespace(),
+        }
+        false
+    })
+}
+
 /// Supertypes (CR 205.4a).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[repr(u8)]
@@ -247,6 +260,25 @@ impl SupertypeSet {
 
     pub const fn rules_only(self) -> bool {
         self.0 & Self::RULES_ONLY != 0
+    }
+
+    /// Not a supertype either: the object has an ability kept apart from
+    /// its keywords and listed abilities: an additional or alternative
+    /// cost, which is an ability of the card (CR 113.2b), morph, affinity,
+    /// dredge, a cast restriction (`Characteristics::has_no_abilities`).
+    const UNLISTED_ABILITY: u8 = 1 << 4;
+
+    #[must_use]
+    pub const fn set_unlisted_ability(self, on: bool) -> Self {
+        if on {
+            SupertypeSet(self.0 | Self::UNLISTED_ABILITY)
+        } else {
+            SupertypeSet(self.0 & !Self::UNLISTED_ABILITY)
+        }
+    }
+
+    pub const fn unlisted_ability(self) -> bool {
+        self.0 & Self::UNLISTED_ABILITY != 0
     }
 
     /// Not a supertype either: an effect set the object's creature types
@@ -20571,7 +20603,13 @@ impl CardPool {
         def.printed = Some(crate::state::Characteristics {
             def: r,
             colors: def.colors(),
-            supertypes: def.supertypes,
+            // Every paragraph of a card's text is an ability (CR 113.2c):
+            // with none listed, the text says one kept elsewhere.
+            supertypes: def.supertypes.set_unlisted_ability(
+                def.keywords.is_empty()
+                    && def.ability_ids.is_empty()
+                    && says_more_than_reminders(&def.oracle_text),
+            ),
             types: def.types,
             subtypes: def.subtype_ids,
             power: crate::state::pt16(def.power.unwrap_or(0)),

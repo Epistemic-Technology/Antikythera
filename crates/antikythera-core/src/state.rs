@@ -1410,9 +1410,12 @@ impl Characteristics {
     /// (Dehydration) is the Aura's effect, not an ability of the creature;
     /// no creature prints it as its only ability, so it is never one here.
     /// Nor is any other rule an effect makes about it, "target creature
-    /// can't be blocked this turn" (the Petroglyphs' ruling).
+    /// can't be blocked this turn" (the Petroglyphs' ruling). A printed
+    /// ability only casting the card or another zone uses counts: "As an
+    /// additional cost to cast this spell, ..." (CR 113.2b), dredge.
     pub fn has_no_abilities(&self) -> bool {
-        (self.supertypes.rules_only() || self.lists_no_abilities())
+        !self.supertypes.unlisted_ability()
+            && (self.supertypes.rules_only() || self.lists_no_abilities())
             // CR 305.6: a basic land type's mana ability is one.
             && self.land_mana().next().is_none()
     }

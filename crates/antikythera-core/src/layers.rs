@@ -219,9 +219,10 @@ impl Work<'_> {
     fn only_rules(&self, l: &Live) -> bool {
         l.parts.iter().all(|p| match p {
             Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
-            Modification::AddAbility(a) => {
-                matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
-            }
+            Modification::AddAbility(a) => matches!(
+                self.state.pool.ability(*a),
+                AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_)
+            ),
             _ => false,
         })
     }
@@ -979,7 +980,9 @@ fn rule_in(state: &GameState, origin: Origin, part: &Modification) -> Option<Mod
             (!ks.is_empty()).then_some(Modification::AddKeywords(ks))
         }
         Modification::AddAbility(a) => match state.pool.ability(*a) {
-            AbilityDef::BlockRule(_) => true,
+            // "Enchanted creature can't be the target of spells" (Spectral
+            // Shield) states a quality of it (CR 113.12).
+            AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_) => true,
             // "Enchanted creature ... can only attack alone" (Errantry); a
             // resolved effect gives one only as an ability (Veiled
             // Serpent).
@@ -3763,7 +3766,10 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
-            c.supertypes = c.supertypes.lose_land_mana();
+            c.supertypes = c
+                .supertypes
+                .lose_land_mana()
+                .set_unlisted_ability(false);
         }
         // CR 605.1a-b: activated abilities that add mana with no target
         // (not loyalty abilities), and triggered mana abilities, stay.
@@ -3771,6 +3777,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             use crate::card::AbilityDef as A;
             keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
+            c.supertypes = c.supertypes.set_unlisted_ability(false);
             c.abilities.retain(|a| match state.pool.ability(*a) {
                 A::TapForMana(_)
                 | A::ManaTrigger { .. }
