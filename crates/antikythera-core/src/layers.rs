@@ -3406,7 +3406,9 @@ fn same_filled<'f>(
 /// `source`: a permanent's as worked out so far in this pass (they may be
 /// granted ones), a card's in another zone as printed. Basic land types'
 /// mana abilities (CR 305.6) are among them though not listed; abilities
-/// that work only from a hand or a graveyard are not. The same ability of
+/// that work only from a hand or a graveyard are not, nor one that a max
+/// speed ability or a level symbol would give the object but doesn't now
+/// (`gate_open`). The same ability of
 /// two objects is listed twice where instances count: with `each`, or if
 /// its uses are limited (`granted_twice`).
 fn activated_of(
@@ -3423,7 +3425,7 @@ fn activated_of(
     let Some(you) = controller.or_else(|| source.map(|s| work.controller_of(s))) else {
         return out;
     };
-    let mut take = |c: &Characteristics, triggered: bool| {
+    let mut take = |c: &Characteristics, on_battlefield: Option<ObjId>, triggered: bool| {
         for color in c.land_mana() {
             let a = state.pool.basic_mana(color);
             if !out.contains(&a) {
@@ -3441,7 +3443,15 @@ fn activated_of(
         }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
-                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
+                AbilityDef::Activated(ab) => {
+                    !ab.from_hand
+                        && !ab.from_graveyard
+                        && !ab.from_exile
+                        && ab
+                            .conditions
+                            .iter()
+                            .all(|cond| gate_open(work, cond, on_battlefield))
+                }
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => true,
@@ -3469,7 +3479,7 @@ fn activated_of(
         CountExpr::Permanents(f) => {
             for id in work.matching(&same_filled(work, f, source), source, Some(you)) {
                 if let Some(c) = work.get(id) {
-                    take(c, false);
+                    take(c, Some(id), false);
                 }
             }
         }
@@ -3482,7 +3492,11 @@ fn activated_of(
                 }
                 for id in &p.graveyard {
                     if card_ok(id, f.as_deref()) {
-                        take(&state.base_characteristics(&state.objects[*id]), false);
+                        take(
+                            &state.base_characteristics(&state.objects[*id]),
+                            None,
+                            false,
+                        );
                     }
                 }
             }
@@ -3491,7 +3505,7 @@ fn activated_of(
             if let Some(s) = source {
                 for id in state.exiled_with(s) {
                     if card_ok(&id, f.as_ref()) {
-                        take(&state.base_characteristics(&state.objects[id]), false);
+                        take(&state.base_characteristics(&state.objects[id]), None, false);
                     }
                 }
             }
@@ -3508,7 +3522,11 @@ fn activated_of(
                             .get(l.card)
                             .is_some_and(|o| o.zone == Zone::Exile && !o.exiled_face_down())
                     {
-                        take(&state.base_characteristics(&state.objects[l.card]), true);
+                        take(
+                            &state.base_characteristics(&state.objects[l.card]),
+                            None,
+                            true,
+                        );
                     }
                 }
             }
@@ -3517,13 +3535,33 @@ fn activated_of(
         // top card of your library, as printed.
         CountExpr::LibraryTop => {
             if let Some(t) = state.player(you).library.last() {
-                take(&state.base_characteristics(&state.objects[*t]), false);
+                take(&state.base_characteristics(&state.objects[*t]), None, false);
             }
         }
         // The card language compiles no other source.
         _ => {}
     }
     out
+}
+
+/// "Max speed — [Ability]" (CR 702.178a) and a level symbol (CR 711.2) are
+/// static abilities that give the object the ability, compiled as that
+/// ability with the condition `cond`: whether the object `on_battlefield`
+/// has it now. A card elsewhere (`None`) doesn't, for the static ability
+/// works only on the battlefield (CR 113.6). True of any other condition,
+/// a restriction the ability itself has.
+fn gate_open(work: &Work<'_>, cond: &StaticCondition, on_battlefield: Option<ObjId>) -> bool {
+    fn is_gate(cond: &StaticCondition) -> bool {
+        match cond {
+            StaticCondition::MaxSpeed => true,
+            StaticCondition::SourceCounters { kind, .. } => {
+                *kind == crate::card::CounterKind::Level
+            }
+            StaticCondition::And(a, b) => is_gate(a) && is_gate(b),
+            _ => false,
+        }
+    }
+    !is_gate(cond) || on_battlefield.is_some_and(|id| static_condition_holds(work, cond, id))
 }
 
 /// CR 113.2c: an object given the same triggered ability twice has two
