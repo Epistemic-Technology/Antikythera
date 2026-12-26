@@ -13,7 +13,7 @@ use smallvec::SmallVec;
 use crate::card::{AbilityDef, Modification};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId, Timestamp};
-use crate::state::{Affected, GameState, Zone};
+use crate::state::{Affected, GameState, Target, Zone};
 
 /// One control-changing effect, as `sync_control` applies it.
 struct ControlEffect {
@@ -244,6 +244,7 @@ impl GameState {
             }
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
+            self.stop_being_attacked(id);
             // "You control" filters read the controller.
             self.cbump();
             self.emit(Event::ControlChanged { obj: id, from, to });
@@ -301,7 +302,8 @@ impl GameState {
 
     /// CR 506.4: an attacking or blocking creature that has stopped being
     /// a creature leaves combat, and stays out if it becomes one again (a
-    /// God whose controller's devotion fell).
+    /// God whose controller's devotion fell). So does an attacked
+    /// planeswalker or battle that is neither now.
     pub(super) fn drop_noncreatures_from_combat(&mut self) {
         let Some(c) = self.combat.as_ref() else {
             return;
@@ -317,8 +319,47 @@ impl GameState {
                     && !self.is_creature_on_battlefield(*id)
             })
             .collect();
+        // One that is a creature now may still block (Spark Rupture).
+        let unattacked: SmallVec<[ObjId; 4]> = c
+            .attackers
+            .iter()
+            .filter_map(|a| match a.attacking {
+                Target::Object(id) => Some(id),
+                Target::Player(_) => None,
+            })
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && !self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_planeswalker() || c.is_battle())
+            })
+            .collect();
         for id in gone {
             self.remove_from_combat(id);
+        }
+        for id in unattacked {
+            self.stop_being_attacked(id);
+        }
+    }
+
+    /// CR 506.4c: `id`, a planeswalker or battle, leaves combat. What
+    /// attacked it goes on attacking, but nothing (`Attacker::attacking`):
+    /// unblocked, it deals no combat damage.
+    pub(super) fn stop_being_attacked(&mut self, id: ObjId) {
+        let Some(c) = self.combat.as_mut() else {
+            return;
+        };
+        let mut any = false;
+        for a in &mut c.attackers {
+            if a.attacking == Target::Object(id) {
+                a.attacking = Target::Object(ObjId::default());
+                any = true;
+            }
+        }
+        if any {
+            self.combat_bump();
         }
     }
 

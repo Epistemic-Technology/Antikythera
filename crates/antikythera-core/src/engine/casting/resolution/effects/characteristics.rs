@@ -1183,7 +1183,7 @@ impl GameState {
         n: Num,
     ) {
         // CR 608.2h: the value is locked in as the effect resolves.
-        let v = i32::try_from(self.eval_num(n, ctx)).unwrap_or(i32::MAX);
+        let v = self.eval_base_pt(n, ctx);
         for t in self.recipients(ctx, to) {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
@@ -1207,7 +1207,7 @@ impl GameState {
         n: Num,
     ) {
         // CR 608.2h: the value is locked in as the effect resolves.
-        let v = self.eval_base_power(n, ctx);
+        let v = self.eval_base_pt(n, ctx);
         for t in self.recipients(ctx, to) {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
@@ -1231,7 +1231,7 @@ impl GameState {
         n: Num,
     ) {
         // CR 608.2h: the value is locked in as the effect resolves.
-        let v = i32::try_from(self.eval_num(n, ctx)).unwrap_or(i32::MAX);
+        let v = self.eval_base_pt(n, ctx);
         for t in self.recipients(ctx, to) {
             let Some(id) = on_battlefield(self, t) else {
                 continue;

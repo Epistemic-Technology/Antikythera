@@ -4716,6 +4716,10 @@ impl GameState {
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
+            self.emit(Event::PaidByManaAbility {
+                player: p,
+                source: obj,
+            });
         }
         for id in given_up {
             self.sacrifice(id);
@@ -4791,6 +4795,10 @@ impl GameState {
                         self.tapped_produced = made;
                         self.fire_mana_triggers(perm, base);
                         self.emit(Event::TappedForMana { obj: perm });
+                        self.emit(Event::PaidByManaAbility {
+                            player: p,
+                            source: perm,
+                        });
                     }
                 }
                 base
@@ -5072,6 +5080,12 @@ impl GameState {
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {
                 self.emit(Event::TappedForMana { obj: act.id });
+            }
+            if self.mana_trigger_sources > 0 {
+                self.emit(Event::PaidByManaAbility {
+                    player: p,
+                    source: act.id,
+                });
             }
             if act.rest {
                 self.mana_ability_rest(p, act.id, act.ability, &act.mana);

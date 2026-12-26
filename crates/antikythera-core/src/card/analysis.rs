@@ -1355,12 +1355,13 @@ impl DefFlags {
         );
         // A "whenever you tap this creature for mana" trigger counts too:
         // tapping for mana is reported (`Event::TappedForMana`) only while
-        // a permanent with either is on the battlefield.
+        // a permanent with either is on the battlefield. So does "whenever
+        // you activate an ability of a creature" (`PaidByManaAbility`).
         flags.set(
             DefFlags::MANA_TRIGGER,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::ManaTrigger { .. })
-                    || matches!(a, AbilityDef::Triggered(t) if t.trigger.taps_for_mana())
+                    || matches!(a, AbilityDef::Triggered(t) if t.trigger.sees_mana_abilities())
                     || matches!(
                         a,
                         AbilityDef::Replacement(r)

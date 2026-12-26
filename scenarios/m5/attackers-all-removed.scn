@@ -1,0 +1,58 @@
+# CR 508.8: the declare blockers and combat damage steps are skipped only if no
+# creatures were declared as attackers or put onto the battlefield attacking.
+# Attackers removed from combat since (CR 506.4) were declared.
+
+scenario "Nylea: the only attacker stops being a creature, and the steps still happen" {
+  # Ruling: "it will be removed from combat. It won't rejoin combat if it resumes being a creature later during that combat."
+  battlefield A: "Nylea, God of the Hunt", 4 "Llanowar Elves", 4 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Briarpack Alpha"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 A: attack "Nylea, God of the Hunt"
+  turn 3 declare_attackers B: cast "Shock" targeting any "Llanowar Elves"
+  turn 3 declare_blockers A: cast "Briarpack Alpha"
+  run_to turn 3 postcombat_main
+  assert is "Nylea, God of the Hunt" creature
+  assert life B 20
+}
+
+scenario "the only attacker returned to hand: both players get priority in the later steps" {
+  battlefield A: "Grizzly Bears", "Mountain"
+  battlefield B: 2 "Island", "Mountain", "Hill Giant"
+  hand A: "Shock"
+  hand B: "Unsummon", "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 3 declare_blockers B: cast "Lightning Bolt" targeting player A
+  turn 3 combat_damage A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life A 17
+  assert life B 18
+}
+
+scenario "no creature declared as an attacker: the steps are skipped" {
+  battlefield A: "Grizzly Bears"
+  start turn 3 A
+  run_to turn 3 declare_blockers
+  assert step end_combat
+}
+
+
+scenario "Purphoros: removed from combat, it doesn't rejoin as devotion comes back" {
+  # "It won't rejoin combat if it resumes being a creature later during that combat."
+  battlefield A: "Purphoros, God of the Forge", 2 "Ash Zealot", 2 "Mountain", "Leyline of Anticipation"
+  battlefield B: "Mountain"
+  hand A: "Ash Zealot"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Purphoros, God of the Forge"
+  turn 1 declare_attackers B: cast "Shock" targeting oldest "Ash Zealot"
+  turn 1 declare_blockers A: check is not "Purphoros, God of the Forge" creature
+  turn 1 declare_blockers A: cast "Ash Zealot"
+  run_to turn 1 postcombat_main
+  assert is "Purphoros, God of the Forge" creature
+  # the Zealot entering deals 2; no combat damage from Purphoros
+  assert life B 18
+}

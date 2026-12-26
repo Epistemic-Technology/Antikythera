@@ -184,7 +184,8 @@ impl GameState {
                 self.ring_trigger(source, 4, d.ring_damage, None);
             }
             Event::Attack { attacker, .. } => self.ring_trigger(attacker, 2, d.ring_loot, None),
-            Event::Block { blocker, attacker } => {
+            // One put onto the battlefield blocking it too (CR 509.3d).
+            Event::Block { blocker, attacker } | Event::EnteredBlocking { blocker, attacker } => {
                 self.ring_trigger(attacker, 3, d.ring_block, Some(blocker));
             }
             Event::LifeChange { player, delta, .. } if delta < 0 => {

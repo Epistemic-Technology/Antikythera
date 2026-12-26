@@ -1,0 +1,38 @@
+# "Each player discards a card. Each opponent who can't loses 3 life.": of
+# the players who didn't, only the opponents. Liliana's rulings: "A player who
+# has a card in hand can't choose to lose 3 life instead", "If you have no
+# cards in hand, you just don't discard anything. You don't lose 3 life."
+scenario "Liliana, Waker of the Dead: a player with a card must discard it; you lose nothing with none" {
+  battlefield A: "Liliana, Waker of the Dead"
+  hand B: "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, Waker of the Dead" ability 1
+  turn 1 precombat_main B: discard "Swamp"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard B contains "Swamp"
+  assert hand B contains "Island"
+}
+
+scenario "Liliana, Waker of the Dead: an opponent with no cards loses 3 life" {
+  battlefield A: "Liliana, Waker of the Dead"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana, Waker of the Dead" ability 1
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert graveyard A contains "Island"
+}
+
+# "Each player who doesn't loses 3 life." takes in the controller.
+scenario "The Death of Gwen Stacy: its controller loses life as well" {
+  battlefield A: "The Death of Gwen Stacy" with 1 lore
+  hand B: "Swamp"
+  start turn 1 A draw
+  answer B: no
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 17
+}

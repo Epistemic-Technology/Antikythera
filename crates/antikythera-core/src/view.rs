@@ -436,6 +436,8 @@ impl GameState {
                         Target::Player(p) => {
                             let _ = write!(s, " [attacking P{}]", p.0 + 1);
                         }
+                        // What it attacked has left combat.
+                        Target::Object(t) if t == ObjId::default() => s.push_str(" [attacking]"),
                         Target::Object(t) => {
                             let _ = write!(s, " [attacking {}]", Self::label(t));
                         }

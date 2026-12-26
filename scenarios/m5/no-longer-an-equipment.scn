@@ -54,3 +54,25 @@ scenario "Saheeli: an Equipment that becomes another Equipment stays attached" {
   run_to turn 2 upkeep
   assert pt "Grizzly Bears" 3 3
 }
+
+scenario "Shuri: an Equipment becomes a Mind Stone and falls off" {
+  battlefield A: "Shuri, Wakandan Inventor", "Grizzly Bears", "Leonin Scimitar" on "Grizzly Bears", "Mind Stone", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shuri, Wakandan Inventor" targeting "Leonin Scimitar", "Mind Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Mind Stone"
+  assert pt "Grizzly Bears" 2 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Leonin Scimitar"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "True Polymorph: an Equipment that becomes a Mind Stone falls off" {
+  # Ruling: "If the target permanent is an Equipment attached to a creature and it becomes a copy of a non-Equipment permanent, it becomes unattached."
+  battlefield A: 6 "Island", "Grizzly Bears", "Leonin Scimitar" on "Grizzly Bears", "Mind Stone"
+  hand A: "True Polymorph"
+  turn 1 A: cast "True Polymorph" targeting "Leonin Scimitar", "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mind Stone"
+  assert pt "Grizzly Bears" 2 2
+}

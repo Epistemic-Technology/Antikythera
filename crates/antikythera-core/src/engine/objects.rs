@@ -520,6 +520,7 @@ impl GameState {
             .filter(|_| self.enters_choice_cards > 0)
             .map(|o| (o.def, o.except, o.sized));
         self.copy_before_entering(id, controller, &mut enter);
+        let controller = self.settled_entering(id, controller, &mut enter);
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
@@ -623,6 +624,32 @@ impl GameState {
                 enter.tapped = true;
             }
         }
+    }
+
+    /// What was settled about `id` entering as it became a copy
+    /// (`EnterNote::Under`, `EnterNote::Tapped`): under whose control.
+    fn settled_entering(
+        &mut self,
+        id: ObjId,
+        mut controller: PlayerId,
+        enter: &mut Enter,
+    ) -> PlayerId {
+        use crate::state::EnterNote;
+        if self.enter_notes.is_empty() {
+            return controller;
+        }
+        self.enter_notes.retain(|(o, n)| match n {
+            EnterNote::Under(p) if *o == id => {
+                controller = *p;
+                false
+            }
+            EnterNote::Tapped if *o == id => {
+                enter.tapped = true;
+                false
+            }
+            _ => true,
+        });
+        controller
     }
 
     fn put_onto_battlefield_inner(
@@ -1942,12 +1969,34 @@ impl GameState {
             for (kind, n) in entered {
                 if n > 0 {
                     // Tribute's are put by the player who paid it (CR
-                    // 702.104a); beside others of the kind, one event of
-                    // the controller's stands for both.
-                    let by = match enter.tribute {
-                        Some((p, t)) if kind == CounterKind::PlusOnePlusOne && t >= n => p,
-                        _ => by,
+                    // 702.104a), beside its controller's of the kind.
+                    let tribute = enter
+                        .tribute
+                        .filter(|_| kind == CounterKind::PlusOnePlusOne)
+                        .filter(|(p, _)| *p != by);
+                    let (by, other) = match tribute {
+                        Some((p, t)) if t >= n => (p, None),
+                        Some(other) => (by, Some(other)),
+                        None => (by, None),
                     };
+                    if let Some((p, t)) = other {
+                        self.log_event(TurnEvent::PlusCountersBy, p, 1);
+                        if self.tallied(TurnEvent::CountersOnCreatureBy, p) == 0
+                            && self.characteristics(new).is_some_and(|c| c.is_creature())
+                        {
+                            self.log_event(TurnEvent::CountersOnCreatureBy, p, 1);
+                        }
+                        for (by, n) in [(by, n - t), (p, t)] {
+                            self.emit(Event::CountersAdded {
+                                obj: new,
+                                kind,
+                                n,
+                                by,
+                                before: 0,
+                                share: crate::event::CounterShare::Part,
+                            });
+                        }
+                    }
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
                         let on = self.objects[new].controller;
@@ -1984,6 +2033,11 @@ impl GameState {
                         n: n - before,
                         by,
                         before,
+                        share: if other.is_some() {
+                            crate::event::CounterShare::Total
+                        } else {
+                            crate::event::CounterShare::All
+                        },
                     });
                     if kind == CounterKind::Lore {
                         self.note_final_chapter(new, before, n - before);
@@ -2976,7 +3030,47 @@ impl GameState {
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
+        self.renew_abilities(id);
         self.emit(Event::BecameCopy { obj: id, of: def });
+    }
+
+    /// `id` just became a copy (CR 707.2): the abilities it copied are new
+    /// ones, though it copied the same object before, so "activate only
+    /// once each turn", "activate only once" (exhaust), "triggers only once
+    /// each turn" and the like start over for them (the rulings of Lazav,
+    /// the Multifarious). Not for those the copy's exceptions give or
+    /// other effects grant, nor what belongs to the permanent: a loyalty
+    /// ability activated (CR 606.3), having attacked, its counters.
+    pub(super) fn renew_abilities(&mut self, id: ObjId) {
+        let used = self.activated_once.iter().any(|x| x.0 == id)
+            || self.activated_ever.iter().any(|x| x.0 == id)
+            || self.limited_this_turn.iter().any(|x| x.0 == id)
+            || self.resolved_this_turn.iter().any(|x| x.0 == id)
+            || self.grave_types_used.iter().any(|x| x.0 == id)
+            || self.modes_chosen.iter().any(|x| x.0 == id);
+        if !used {
+            return;
+        }
+        let o = &self.objects[id];
+        let kept: SmallVec<[AbilityId; 4]> = self
+            .excepts(o.except)
+            .flat_map(|x| self.pool.get(x).except_ability_ids.iter().copied())
+            .collect();
+        let copied: SmallVec<[AbilityId; 8]> = self
+            .base_characteristics(o)
+            .abilities
+            .iter()
+            .copied()
+            .filter(|a| !kept.contains(a))
+            .collect();
+        let old = |o: ObjId, a: AbilityId| o != id || !copied.contains(&a);
+        self.activated_once.retain(|x| old(x.0, x.1));
+        self.activated_ever.retain(|x| old(x.0, x.1));
+        self.limited_this_turn.retain(|x| old(x.0, x.1));
+        self.resolved_this_turn.retain(|x| old(x.0, x.1));
+        self.grave_types_used.retain(|x| old(x.0, x.1));
+        self.modes_chosen.retain(|x| old(x.0, x.1));
+        self.cbump();
     }
 
     /// What an object copying `def` becomes, without the designations that
@@ -4606,6 +4700,7 @@ impl GameState {
             n,
             by,
             before,
+            share: crate::event::CounterShare::All,
         });
         if kind == CounterKind::Lore {
             self.note_final_chapter(id, before, n);

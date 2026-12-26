@@ -178,3 +178,28 @@ scenario "The Great Synthesis: losing control ends the hand size effect for good
   run_to turn 4 upkeep
   assert hand A count 7
 }
+
+scenario "The Great Synthesis: it returns once the spells are cast, too late to see them" {
+  # Ruling: "Once you're done casting spells, before any of them resolve, The Great Synthesis will be exiled and return as Jin-Gitaxias."
+  # Seven cards drawn, two draw steps and Divination's two; none for Jin-Gitaxias.
+  battlefield A: "Jin-Gitaxias", 4 "Island"
+  hand A: "Divination", 6 "Mountain"
+  library A: 40 "Swamp"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jin-Gitaxias"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Divination"
+  assert hand A count 17
+}
+
+scenario "The Great Synthesis: with nothing cast it returns at once" {
+  battlefield A: "Jin-Gitaxias", 4 "Island"
+  hand A: 7 "Mountain"
+  library A: 40 "Swamp"
+  library B: 30 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jin-Gitaxias"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Jin-Gitaxias"
+}

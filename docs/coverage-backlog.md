@@ -46,7 +46,7 @@ what to build next.
 | Keyword mechanics | 27 | 67 |
 | Choices and randomness | 11 | 33 |
 | Counts, conditions and one-off effects | 12 | 27 |
-| Wording families and the rest | 20 | 59 |
+| Wording families and the rest | 20 | 58 |
 
 ## The features with the most cards waiting
 
@@ -1282,7 +1282,7 @@ what to build next.
 
 ## Wording families and the rest
 
-- **Forms that gate with the wrong meaning.** [34] The form that prints the
+- **Forms that gate with the wrong meaning.** [33] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
@@ -1293,7 +1293,7 @@ what to build next.
   Teller; Mordor on the March; Myrkul's Edict; Necropotence; Nexos; Panther
   Habit; Rinoa, Angel Wing; Rohgahh of Kher Keep; Runadi, Behemoth Caller;
   Savage Order; Species Specialist; Storm King's Thunder; Surge to Victory;
-  Swashbuckler Extraordinaire; The Indomitable; The Lord of Pain; Twice Upon a
+  Swashbuckler Extraordinaire; The Lord of Pain; Twice Upon a
   Time // Unlikely Meeting; Unnatural Hunger; Vampiric Embrace; Vronos, Masked
   Inquisitor.
 - **Back-references naming the wrong noun or pronoun.** [7] *(wording)* The

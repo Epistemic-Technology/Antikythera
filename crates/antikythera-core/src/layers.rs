@@ -1277,7 +1277,7 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
 /// type: changeling applied in layer 4 (CR 613.1d, 613.1f, 702.73a; its
 /// cards' rulings). The other layers read the types from the keyword.
 fn keep_changeling_types(c: &mut Characteristics) {
-    if c.has(crate::card::Keyword::Changeling) {
+    if c.every_creature_type() {
         c.subtypes.retain(|s| !s.is_creature_type());
         c.subtypes.push(Subtype::ALL_CREATURE_TYPES);
     }
@@ -1286,10 +1286,7 @@ fn keep_changeling_types(c: &mut Characteristics) {
 /// The number of creature types an object has (CR 205.3m): every one with
 /// changeling or "all creature types" (CR 702.73a).
 pub(crate) fn creature_type_count(c: &Characteristics) -> u32 {
-    if c.has(crate::card::Keyword::Changeling)
-        || c.subtypes
-            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-    {
+    if c.every_creature_type() {
         return u32::MAX;
     }
     let n = c.subtypes.iter().filter(|s| s.is_creature_type()).count();
@@ -2072,7 +2069,9 @@ fn attackers(
     let n = state
         .attackers_this_turn
         .iter()
-        .filter(|id| {
+        .enumerate()
+        .filter(|(i, id)| !state.attacked_before(*i, **id))
+        .filter(|(_, id)| {
             let (controller, c) = match work.index.get(id) {
                 Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
                 _ => match state.lki.get(*id) {
@@ -3651,7 +3650,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         }
         // CR 205.1b: the new creature type replaces the old ones; a
         // changeling's every-type (CR 702.73a, applied earlier in layer 4)
-        // goes too.
+        // goes too, though it keeps the keyword (its cards' rulings).
         Modification::SetCreatureType(s) => {
             // CR 205.1a: a new artifact type replaces the old ones likewise
             // ("is a Treasure artifact": an Equipment no longer is one).
@@ -3661,9 +3660,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             }
             c.subtypes.retain(|x| !x.is_creature_type());
             c.subtypes.push(*s);
-            c.keywords = c.keywords.difference(crate::card::KeywordSet::of([
-                crate::card::Keyword::Changeling,
-            ]));
+            c.supertypes = c.supertypes.set_creature_types_set();
         }
         // "is every creature type": one entry stands for all of them.
         Modification::AllCreatureTypes => {
@@ -3673,9 +3670,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         Modification::NoLandTypes => c.subtypes.retain(|s| !s.is_land_type()),
         Modification::NoCreatureTypes => {
             c.subtypes.retain(|x| !x.is_creature_type());
-            c.keywords = c.keywords.difference(crate::card::KeywordSet::of([
-                crate::card::Keyword::Changeling,
-            ]));
+            c.supertypes = c.supertypes.set_creature_types_set();
         }
         // Control is not a characteristic; `GameState::sync_control`
         // applies layer 2 to `GameObject::controller`. A P/T-defining

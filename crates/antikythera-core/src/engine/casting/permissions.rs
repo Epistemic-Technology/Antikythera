@@ -2269,6 +2269,42 @@ impl GameState {
         }
     }
 
+    /// The faces of an exiled card but its front that `pe` lets `p` cast
+    /// free or for their mana costs (`PlayableExile::either_cost`), cast
+    /// free.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn either_cost_faces(
+        &self,
+        p: PlayerId,
+        pe: &crate::state::PlayableExile,
+        sorcery_timing: bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.objects[pe.card].def;
+        let faces = &self.pool.get(main).faces;
+        for face in self.effect_cast_faces(pe.card) {
+            let d = self.pool.get(face);
+            if face == main || !pe.either_cost(d) {
+                continue;
+            }
+            let Some(i) = faces.iter().position(|f| *f == face) else {
+                continue;
+            };
+            let choice = Choice::CastFaceFree {
+                card: pe.card,
+                face: u8::try_from(i).unwrap_or(0),
+            };
+            if pe.allows_face(Some(i))
+                && !options.contains(&choice)
+                && self.timing_ok(p, d, pe.card, sorcery_timing)
+                && self.exile_castable_as(p, pe.card, AltCast::Free, face)
+            {
+                options.push(choice);
+            }
+        }
+    }
+
     /// `exile_castable`, the spell having the characteristics of `face`
     /// (CR 712.11c: only the face to be cast is evaluated).
     pub(in crate::engine) fn exile_castable_as(

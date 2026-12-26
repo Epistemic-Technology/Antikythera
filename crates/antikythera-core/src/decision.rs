@@ -284,7 +284,8 @@ pub enum Choice {
     /// Cast a card from hand without paying its mana cost, by a static
     /// permission (`AbilityDef::CastFree`: Omniscience); or an exiled card
     /// that may be cast so or for its mana cost
-    /// (`PlayableExile::either_cost`).
+    /// (`PlayableExile::either_cost`); its other faces are
+    /// `CastFaceFree`.
     CastFree(ObjId),
     /// The same as a prototyped spell (CR 702.160a, 718.3): prototype isn't
     /// an alternative cost.

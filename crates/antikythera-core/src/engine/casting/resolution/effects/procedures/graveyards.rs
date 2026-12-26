@@ -607,7 +607,7 @@ impl GameState {
         ok: fn(crate::card::TypeSet) -> bool,
     ) -> Vec<ObjId> {
         let faces = |st: &Self, c: ObjId| {
-            let mut f = st.effect_cast_faces(c);
+            let mut f = st.resolving_cast_faces(c);
             f.retain(|f| {
                 ok(st.pool.get(*f).types) && st.exile_castable_as(p, c, AltCast::Free, *f)
             });

@@ -1,0 +1,190 @@
+# CR 615.5: what follows prevented damage happens at once, and the damage it
+# deals may be prevented in its turn. Two such effects aimed at each other
+# go back and forth until a player stops (CR 732.2a), a shield runs out, or,
+# with nothing to stop them, the game is a draw (CR 104.4b).
+
+# Channel Harm's ruling: "This forms a loop that either player can break by
+# choosing to not have Channel Harm try to deal damage. ... no damage will be
+# dealt in either case."
+scenario "Channel Harm: two of them, and the first declines at once" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: 6 "Plains", "Mountain", "Air Elemental"
+  hand A: "Channel Harm"
+  hand B: "Channel Harm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Channel Harm" targeting "Air Elemental"
+  turn 1 begin_combat B: cast "Channel Harm" targeting "Hill Giant"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 0
+  assert damage "Air Elemental" 0
+}
+
+scenario "Channel Harm: two of them, and the second declines" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: 6 "Plains", "Mountain", "Air Elemental"
+  hand A: "Channel Harm"
+  hand B: "Channel Harm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Channel Harm" targeting "Air Elemental"
+  turn 1 begin_combat B: cast "Channel Harm" targeting "Hill Giant"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  answer A: yes
+  answer B: no
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 0
+  assert damage "Air Elemental" 0
+}
+
+scenario "Channel Harm: two of them, and either player breaks the loop" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: 6 "Plains", "Mountain", "Air Elemental"
+  hand A: "Channel Harm"
+  hand B: "Channel Harm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Channel Harm" targeting "Air Elemental"
+  turn 1 begin_combat B: cast "Channel Harm" targeting "Hill Giant"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  answer A: yes
+  answer B: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 0
+  assert damage "Air Elemental" 0
+}
+
+
+# Unscripted, both players say yes each time: they stop in the end, and the
+# game goes on.
+scenario "Channel Harm: two of them, and nobody ever declines" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: 6 "Plains", "Mountain", "Air Elemental"
+  hand A: "Channel Harm"
+  hand B: "Channel Harm", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Channel Harm" targeting "Air Elemental"
+  turn 1 begin_combat B: cast "Channel Harm" targeting "Hill Giant"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert damage "Hill Giant" 0
+  assert damage "Air Elemental" 0
+}
+
+# The Bolt's 3 go to the Air Elemental, where the shield for 5 takes 3 and
+# sends them to A; Channel Harm prevents those and deals 3 more, of which the
+# shield has 2 left to take and send on, and 1 is dealt. The 2 come back once
+# more, to a shield that is used up: 3 damage in all.
+scenario "Channel Harm against Divine Deflection: the shield runs out" {
+  battlefield A: 6 "Plains"
+  battlefield B: 6 "Plains", "Mountain", "Air Elemental"
+  hand A: "Channel Harm"
+  hand B: "Divine Deflection", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Channel Harm" targeting "Air Elemental"
+  turn 1 begin_combat B: cast "Divine Deflection" x 5 targeting player A
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Air Elemental" 3
+}
+
+# One damage goes back and forth 80 times, each shield taking it 40 times,
+# before A's is used up and it is dealt.
+scenario "Divine Deflection: two large shields wear each other out" {
+  battlefield A: 41 "Plains"
+  battlefield B: 41 "Plains", "Prodigal Sorcerer"
+  hand A: "Divine Deflection"
+  hand B: "Divine Deflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divine Deflection" x 40 targeting player B
+  turn 1 begin_combat B: cast "Divine Deflection" x 40 targeting player A
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 20
+}
+
+# B's Palm chose A's Palm as its source: the 3 it deals are prevented and
+# dealt to A, whose own Palm is used up.
+scenario "Deflecting Palm answers Deflecting Palm" {
+  battlefield A: "Mountain", "Plains"
+  battlefield B: 2 "Mountain", "Plains"
+  hand A: "Deflecting Palm"
+  hand B: "Lightning Bolt", "Deflecting Palm"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Deflecting Palm" in response to "Lightning Bolt"
+  turn 1 B: cast "Deflecting Palm" in response to "Deflecting Palm"
+  answer B: "Deflecting Palm"
+  answer A: "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+}
+
+# CR 614.5: each redirection applies to the damage once. The Bolt's 3 go to
+# B's creature, and stay there: that isn't damage to a player.
+scenario "Pariah: two, each on the other player's creature" {
+  battlefield A: "Air Elemental", "Pariah" on "Serra Angel"
+  battlefield B: "Mountain", "Serra Angel", "Pariah" on "Air Elemental"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert damage "Serra Angel" 3
+  assert damage "Air Elemental" 0
+}
+
+# CR 614.5: each Giant's effect applies once, so the damage stops at one of
+# them.
+scenario "Palisade Giant: two under one player" {
+  battlefield A: 2 "Palisade Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert battlefield A contains 2 "Palisade Giant"
+}
+
+# Its trigger deals the damage to B, whose Pariah sends it back to the
+# indestructible Doll, which triggers again: nobody can stop it, and the game
+# is a draw (CR 104.4b).
+scenario "Stuffy Doll wearing the chosen player's Pariah: a draw" {
+  battlefield A: 5 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Stuffy Doll"
+  hand B: "Pariah"
+  turn 1 A: cast "Stuffy Doll"
+  answer A: "player B"
+  turn 2 B: cast "Pariah" targeting "Stuffy Doll"
+  turn 3 A: activate "Stuffy Doll"
+  run_to turn 3 end
+  assert draw
+}
+
+# A loop through triggers that a shield ends: the Reckoner's damage to A is
+# redirected to it by A's own Pariah's Shield, until it has died of it.
+scenario "Boros Reckoner wearing Pariah's Shield stops as it dies" {
+  battlefield A: "Boros Reckoner", "Pariah's Shield" on "Boros Reckoner"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  target A: player A
+  target A: player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boros Reckoner"
+}

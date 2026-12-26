@@ -15,7 +15,7 @@ scenario "ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw" {
 }
 
 scenario "ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw" {
-  skip "known issue: 'Whenever you activate an ability of a creature' misses automatic mana payment (ran: 0 of 1 'Llanowar Elves' on the battlefield are tapped)"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: 0 of 1 'Llanowar Elves' on the battlefield are tapped)"
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   battlefield A: "Llanowar Elves"
