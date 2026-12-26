@@ -696,6 +696,7 @@ impl GameState {
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
+            token_sizes: Vec::new(),
             activated_ever: Vec::new(),
             modes_chosen: Vec::new(),
             attackers_this_turn: Vec::new(),

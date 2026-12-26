@@ -105,7 +105,7 @@ impl GameState {
                 p.card = sc;
                 p.def = sc;
                 p.except = None;
-                p.sized = crate::state::TokenSize::Printed;
+                p.sized = crate::state::TokenSize::PRINTED;
                 p.kind = sk;
             }
             {

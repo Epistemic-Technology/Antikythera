@@ -268,7 +268,7 @@ impl GameState {
             attached_to: None,
             ability: None,
             revealed: 0,
-            sized: crate::state::TokenSize::Printed,
+            sized: crate::state::TokenSize::PRINTED,
         })
     }
 
@@ -1409,7 +1409,7 @@ impl GameState {
             sized: if to == Zone::Battlefield {
                 old.sized
             } else {
-                crate::state::TokenSize::Printed
+                crate::state::TokenSize::PRINTED
             },
         });
         if prepared {

@@ -5393,7 +5393,7 @@ impl GameState {
             attached_to: None,
             ability: Some(t.ability),
             revealed: 0,
-            sized: crate::state::TokenSize::Printed,
+            sized: crate::state::TokenSize::PRINTED,
         });
         self.stack.push(obj);
         if !self.objects.contains_key(t.ability.source) && self.trigger_finds_source(&t) {

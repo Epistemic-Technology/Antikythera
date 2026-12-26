@@ -288,35 +288,33 @@ pub struct GameObject {
     pub sized: TokenSize,
 }
 
-/// The base power and toughness of a token that its definition doesn't
-/// have (`GameObject::sized`).
+/// Which base power and toughness a token has that its definition doesn't
+/// (`GameObject::sized`): an entry of `GameState::token_sizes`, counted
+/// from 1, or none. One byte, as `GameObject` is cloned on every zone
+/// change.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub enum TokenSize {
+pub struct TokenSize(u8);
+
+impl TokenSize {
     /// The definition's.
-    #[default]
-    Printed,
+    pub const PRINTED: Self = Self(0);
+
+    #[inline]
+    #[must_use]
+    pub const fn is_printed(self) -> bool {
+        self.0 == 0
+    }
+}
+
+/// The base power and toughness an effect creates a token with (CR 111.3).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum CreatedSize {
     /// "Create an X/X ... token, where X is ...": X, at least 1 (the
     /// definition is 0/0).
     X(u8),
     /// "Its power is equal to that card's power and its toughness is equal
     /// to that card's toughness.": either may be negative (CR 107.1b).
     Pt(i16, i16),
-}
-
-impl TokenSize {
-    /// The size of an X/X token.
-    pub(crate) fn x(x: i32) -> Self {
-        match u8::try_from(x.max(0)).unwrap_or(u8::MAX) {
-            0 => Self::Printed,
-            x => Self::X(x),
-        }
-    }
-
-    #[inline]
-    #[must_use]
-    pub const fn is_printed(self) -> bool {
-        matches!(self, Self::Printed)
-    }
 }
 
 impl GameObject {
@@ -2312,6 +2310,9 @@ pub struct GameState {
     /// `Effect::TokenPtX` or `Effect::TokenPt` fixed just before, for the
     /// next `Effect::CreateToken` (CR 111.3).
     pub token_pt: Option<TokenSize>,
+    /// The sizes tokens have been created with this game, each once
+    /// (`GameState::token_size`).
+    pub token_sizes: Vec<CreatedSize>,
     /// "Activate only once" abilities used (exhaust, CR 702.177a;
     /// power-up, CR 702.193a): never cleared, since the object a new
     /// zone makes is a new object with a new id (CR 400.7).
@@ -8028,6 +8029,22 @@ impl GameState {
         c
     }
 
+    /// `size` as `GameObject::sized` keeps it. A game that has made tokens
+    /// of 255 different sizes gives any other the last of them.
+    pub(crate) fn token_size(&mut self, size: CreatedSize) -> TokenSize {
+        if matches!(size, CreatedSize::X(0)) {
+            return TokenSize::PRINTED;
+        }
+        let i = self.token_sizes.iter().position(|s| *s == size);
+        let i = i.unwrap_or_else(|| {
+            if self.token_sizes.len() < usize::from(u8::MAX) {
+                self.token_sizes.push(size);
+            }
+            self.token_sizes.len() - 1
+        });
+        TokenSize(u8::try_from(i + 1).unwrap_or(u8::MAX))
+    }
+
     #[cold]
     #[inline(never)]
     pub(crate) fn printed_with_except(
@@ -8039,17 +8056,20 @@ impl GameState {
         let mut c = self.printed(def);
         // CR 111.3, 707.2: an X/X token's X, then the exceptions over it
         // (CR 707.9b: "except it's 1/1").
-        match sized {
-            TokenSize::Printed => {}
+        let size = usize::from(sized.0)
+            .checked_sub(1)
+            .and_then(|i| self.token_sizes.get(i));
+        match size.copied() {
+            None => {}
             // "an X/1 red Elemental creature token" (Purphoros's
             // Intervention): a 0/1 definition keeps its toughness.
-            TokenSize::X(x) => {
+            Some(CreatedSize::X(x)) => {
                 if c.power != 0 || c.toughness == 0 {
                     c.toughness = i16::from(x);
                 }
                 c.power = i16::from(x);
             }
-            TokenSize::Pt(power, toughness) => {
+            Some(CreatedSize::Pt(power, toughness)) => {
                 c.power = power;
                 c.toughness = toughness;
             }

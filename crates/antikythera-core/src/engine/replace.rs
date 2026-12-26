@@ -1102,7 +1102,7 @@ impl GameState {
             return out;
         }
         let copied = except
-            .map(|x| self.printed_with_except(def, Some(x), crate::state::TokenSize::Printed));
+            .map(|x| self.printed_with_except(def, Some(x), crate::state::TokenSize::PRINTED));
         let covers = |state: &GameState,
                       d: CardRef,
                       creature: bool,
@@ -5628,7 +5628,7 @@ impl GameState {
             o.zone = zone;
             o.def = o.card;
             o.except = None;
-            o.sized = crate::state::TokenSize::Printed;
+            o.sized = crate::state::TokenSize::PRINTED;
             let owner = o.owner;
             let new = self.objects.insert(o);
             self.player_mut(owner).zone_mut(zone).push(new);
