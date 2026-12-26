@@ -180,8 +180,7 @@ impl GameState {
                             // "a creature of their choice other
                             // than enchanted creature".
                             && !(filter.not_attached
-                                && self.objects.get(ctx.source).and_then(|s| s.attached_to)
-                                    == Some(*id))
+                                && self.attached_or_was(ctx.source) == Some(*id))
                             && (bounce || exile || self.can_be_sacrificed(*id))
                     })
                     .map(Choice::Sacrifice)

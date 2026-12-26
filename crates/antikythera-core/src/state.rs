@@ -2494,6 +2494,10 @@ pub struct GameState {
     /// each, whether that player had controlled it since their turn began,
     /// and who got it.
     pub control_changes: Vec<(ObjId, PlayerId, bool, PlayerId)>,
+    /// The permanents changing controller at once as their events happen,
+    /// and who controlled each before: abilities that trigger on control
+    /// lost look back in time (CR 603.10d). Empty otherwise.
+    pub control_before: Vec<(ObjId, PlayerId)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,
@@ -4231,9 +4235,7 @@ impl GameState {
                 || self.graveyard_trigger_cards > 0
                 || self.exile_works_cards > 0
                 || self.lookback.is_some()
-                || self.merged_leaving
-                || self.trigger_grant_sources > 0
-                || self.eot_grants > 0)
+                || self.trigger_grants_exist())
             || ((!self.delayed_triggers.is_empty() || self.suspended_count > 0)
                 && matches!(event, Event::StepBegin { .. }))
             // "Whenever a creature blocks this turn": a delayed trigger
@@ -11603,16 +11605,6 @@ impl GameState {
         g
     }
 
-    /// What `source` is attached to, or was as it last existed (CR
-    /// 608.2h): "equipped creature" in a relation (`SameOf::Host`).
-    pub fn host_or_lki(&self, source: ObjId) -> Option<ObjId> {
-        self.objects
-            .get(source)
-            .map(|o| o.attached_to)
-            .or_else(|| self.lki.get(&source).map(|l| l.object.attached_to))
-            .flatten()
-    }
-
     /// `f` with a `SameOf::YouControl` relation filled in from the
     /// creatures `you` control (legendary ones with `legendary`), as they
     /// are now: a color or card type any of them has, a creature type any
@@ -13273,10 +13265,7 @@ impl GameState {
                             && self.combat_with_ok(f.combat_with, source, id)
                             // "other than enchanted creature".
                             && !(f.not_attached
-                                && source
-                                    .and_then(|s| self.objects.get(s))
-                                    .and_then(|s| s.attached_to)
-                                    == Some(id))
+                                && source.and_then(|s| self.attached_or_was(s)) == Some(id))
                     }
                     TargetSpec::SpellFiltered(_)
                     | TargetSpec::GraveyardCard { .. }

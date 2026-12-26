@@ -14302,9 +14302,9 @@ pub enum TriggerSpec {
     /// 506.5).
     AttacksAlone(TriggerObj),
     /// "Whenever a creature you control attacks a player alone" (CR
-    /// 506.5): it is the only creature declared as an attacker, and it
-    /// attacks a player (not a planeswalker or battle); that player is the
-    /// triggering player.
+    /// 506.6): it is the only creature declared as an attacker attacking
+    /// that player, whatever attacks planeswalkers, battles or other
+    /// players; that player is the triggering player.
     AttacksPlayerAlone(TriggerObj),
     /// "Whenever this creature becomes blocked" (once per combat).
     BecomesBlocked(TriggerObj),
@@ -14500,8 +14500,8 @@ pub enum TriggerSpec {
     CommitsCrime { your_turn: bool },
     /// "Whenever an opponent gains control of a permanent from you" (CR
     /// 613.1b): a permanent the controller controlled comes under an
-    /// opponent's control. It is the triggering object; the opponent is
-    /// the triggering player.
+    /// opponent's control, the source itself too (CR 603.10d). It is the
+    /// triggering object; the opponent is the triggering player.
     OpponentGainsControl,
     /// "When you lose control of that Equipment this turn" (a delayed
     /// trigger about it; Stolen Uniform): the object it is about comes

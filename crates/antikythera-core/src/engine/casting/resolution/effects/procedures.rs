@@ -1744,7 +1744,9 @@ impl GameState {
                 }
             }
             P::ExileThisCard => {
-                if self.is_in(ctx.source, Zone::Stack) || self.is_in(ctx.source, Zone::Graveyard) {
+                if self.is_in(ctx.source, Zone::Stack) {
+                    self.exile_from_stack(ctx.source);
+                } else if self.is_in(ctx.source, Zone::Graveyard) {
                     self.move_object(ctx.source, Zone::Exile, false);
                 }
             }

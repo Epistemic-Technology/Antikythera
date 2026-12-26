@@ -1,0 +1,80 @@
+# CR 702.61a-b: a split second spell on the stack forbids casting spells and
+# activating abilities that aren't mana abilities; mana abilities (CR 605.1a)
+# may still be activated.
+
+scenario "Twitching Doll: its mana ability can be activated under split second" {
+  # Ruling: "Twitching Doll's first ability is a mana ability. It doesn't use the stack and can't be
+  # responded to." (CR 702.61b)
+  battlefield A: "Twitching Doll", "Bonesplitter"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  turn 2 precombat_main A: activate "Twitching Doll" ability 1 in response to "Krosan Grip"
+  run_to turn 2 postcombat_main
+  assert tapped "Twitching Doll"
+  assert counters "Twitching Doll" nest 1
+  assert graveyard A contains "Bonesplitter"
+}
+
+scenario "Azorius Signet: its mana ability can be activated under split second" {
+  # CR 702.61b, 605.1a
+  battlefield A: "Azorius Signet", "Plains", "Bonesplitter"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  turn 2 A: check stack count 1
+  turn 2 A: check can_activate "Azorius Signet"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Azorius Signet activated under split second leaves its mana in the pool" {
+  # Its {1} is paid with a Plains (CR 605.3b).
+  battlefield A: "Azorius Signet", "Plains", "Bonesplitter"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  turn 2 A: activate "Azorius Signet" in response to "Krosan Grip"
+  run_to turn 2 postcombat_main
+  assert tapped "Azorius Signet"
+  assert tapped "Plains"
+  assert graveyard A contains "Bonesplitter"
+}
+
+scenario "Chromatic Sphere draws, so split second forbids it" {
+  # Ruling: "Chromatic Sphere's ability is not a mana ability." (CR 605.1a:
+  # its effect moves a card from a library).
+  battlefield A: "Chromatic Sphere", "Plains", "Bonesplitter"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  turn 2 A: check stack count 1
+  turn 2 A: check cannot_activate "Chromatic Sphere"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Chromatic Sphere"
+}
+
+scenario "Chromatic Sphere can be activated over a spell without split second" {
+  battlefield A: "Chromatic Sphere", "Plains", "Bonesplitter"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Naturalize" targeting "Bonesplitter"
+  turn 2 A: check stack count 1
+  turn 2 A: check can_activate "Chromatic Sphere"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Mogg Fanatic's ability is no mana ability: split second forbids it" {
+  battlefield A: "Mogg Fanatic", "Bonesplitter"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  turn 2 A: check stack count 1
+  turn 2 A: check cannot_activate "Mogg Fanatic"
+  run_to turn 2 postcombat_main
+}

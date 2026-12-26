@@ -1,0 +1,60 @@
+# "With mana value X or less" on an enters trigger's target when X is 0: not
+# cast, cast without paying its mana cost, or 0 chosen (CR 107.3m; Dune
+# Drifter's ruling).
+
+scenario "Dune Drifter: not cast, X is 0" {
+  # Ruling: "If this Vehicle enters and wasn't cast ... X is 0."
+  battlefield A: 4 "Plains"
+  hand A: "Refurbish"
+  graveyard A: "Dune Drifter", "Ornithopter", "Grizzly Bears"
+  turn 1 A: cast "Refurbish" targeting "Dune Drifter"
+  illegal turn 1 A: trigger "Dune Drifter" targeting "Grizzly Bears"
+  turn 1 A: trigger "Dune Drifter" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Dune Drifter: cast without paying its mana cost, X is 0" {
+  battlefield A: "Weftwalking", 6 "Plains"
+  hand A: "Dune Drifter"
+  graveyard A: "Ornithopter", "Grizzly Bears"
+  turn 1 A: cast "Dune Drifter" free
+  illegal turn 1 A: trigger "Dune Drifter" targeting "Grizzly Bears"
+  turn 1 A: trigger "Dune Drifter" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert untapped_count "Plains" 6
+}
+
+scenario "Dune Drifter: cast with X 0, only mana value 0" {
+  # "with mana value X or less", X being 0 (CR 107.3m).
+  battlefield A: "Plains", "Swamp"
+  hand A: "Dune Drifter"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Dune Drifter" x 0
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Dune Drifter: cast with X 0, a card with mana value 0 returns" {
+  battlefield A: "Plains", "Swamp"
+  hand A: "Dune Drifter"
+  graveyard A: "Hill Giant", "Ornithopter"
+  turn 1 A: cast "Dune Drifter" x 0
+  turn 1 A: trigger "Dune Drifter" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Dune Drifter: cast with X 2, a card with mana value 2 returns, not one with 4" {
+  battlefield A: 3 "Plains", "Swamp"
+  hand A: "Dune Drifter"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Dune Drifter" x 2
+  illegal turn 1 A: trigger "Dune Drifter" targeting "Hill Giant"
+  turn 1 A: trigger "Dune Drifter" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

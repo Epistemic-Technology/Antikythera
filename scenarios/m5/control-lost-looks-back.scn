@@ -1,0 +1,68 @@
+# "Whenever an opponent gains control of a permanent from you" looks back in
+# time (CR 603.10d): who controlled Zidane before the change has the trigger.
+
+scenario "Zidane: Zidane taken from you gives you a Treasure" {
+  # "If an opponent gains control of Zidane from you, Zidane's last ability
+  # will trigger and you'll create a Treasure token."
+  battlefield A: "Zidane, Tantalus Thief"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Zidane, Tantalus Thief"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Zidane, Tantalus Thief"
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "Zidane: going back to its owner gives the thief a Treasure" {
+  # The same ruling from the thief's side: as Act of Treason ends, an opponent
+  # gains control of Zidane from B, who controlled it until then.
+  battlefield A: "Zidane, Tantalus Thief"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Zidane, Tantalus Thief"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Zidane, Tantalus Thief"
+  assert battlefield B contains 1 "Treasure"
+}
+
+scenario "Zidane and another creature taken at once: a Treasure for each" {
+  # "Zidane's last ability will trigger for each of those permanents, including itself."
+  battlefield A: "Zidane, Tantalus Thief", "Grizzly Bears", "Hill Giant"
+  battlefield B: 4 "Island"
+  hand B: "Reins of Power"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Reins of Power" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Zidane, Tantalus Thief"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 3 "Treasure"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "Zidane exchanged for a creature: a Treasure for its old controller only" {
+  # Switcheroo gives A the Hill Giant and B Zidane at once; the Hill Giant
+  # came from B, whose Zidane it isn't yet.
+  battlefield A: "Zidane, Tantalus Thief"
+  battlefield B: "Hill Giant", 5 "Island"
+  hand B: "Switcheroo"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Switcheroo" targeting "Zidane, Tantalus Thief", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Zidane, Tantalus Thief"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "Zidane staying behind: a Treasure for another creature taken" {
+  battlefield A: "Zidane, Tantalus Thief", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+}

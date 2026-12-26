@@ -3107,7 +3107,7 @@ impl GameState {
 
     /// The permanent `source` is attached to, or was as it last existed
     /// (CR 608.2h), whether or not that permanent is still there.
-    pub(super) fn attached_or_was(&self, source: ObjId) -> Option<ObjId> {
+    pub(crate) fn attached_or_was(&self, source: ObjId) -> Option<ObjId> {
         match self.objects.get(source) {
             Some(o) if o.zone == Zone::Battlefield => o.attached_to,
             _ => self.lki.get(&source).and_then(|l| l.object.attached_to),
@@ -3420,11 +3420,9 @@ impl GameState {
                         || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
                 })
                 // "a permanent other than that creature or this Equipment"
-                // (Saw): not what the source is attached to.
-                .filter(|id| {
-                    !filter.not_attached
-                        || self.objects.get(ctx.source).and_then(|o| o.attached_to) != Some(*id)
-                })
+                // (Saw): not what the source is attached to, or was as it
+                // last existed (CR 608.2h).
+                .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
@@ -5640,8 +5638,10 @@ impl GameState {
     }
 
     /// `grants_exist` for trigger detection: only grants that could give
-    /// a triggered ability (`DefFlags::grants_triggers`).
-    pub(super) fn trigger_grants_exist(&self) -> bool {
+    /// a triggered ability (`DefFlags::grants_triggers`), and a counter of a
+    /// triggered keyword. `GameState::emit` asks it before detection, too.
+    #[inline]
+    pub(crate) fn trigger_grants_exist(&self) -> bool {
         self.trigger_grant_sources > 0
             || self.eot_grants > 0
             || self.trigger_counters
@@ -7005,6 +7005,17 @@ impl GameState {
             Some(OwnWay::Rebound) => self.rebound(new, controller),
             Some(OwnWay::Buyback | OwnWay::Cast) | None => {}
         }
+    }
+
+    /// Exile the spell `id` from the stack: the object it is in exile. A
+    /// copy of a spell ceases to exist instead (CR 704.5e, 707.10a), and
+    /// `id` then names nothing.
+    pub(super) fn exile_from_stack(&mut self, id: ObjId) -> ObjId {
+        if self.objects[id].cast.copy() {
+            self.remove_from_game(id);
+            return id;
+        }
+        self.move_object(id, Zone::Exile, true)
     }
 
     /// CR 702.34a: a spell cast with flashback is exiled instead of going
@@ -14712,7 +14723,7 @@ impl GameState {
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
                 // "that shares a creature type with equipped creature": what
                 // the source is attached to, or was as it left.
-                crate::card::SameOf::Host => self.host_or_lki(ctx.source),
+                crate::card::SameOf::Host => self.attached_or_was(ctx.source),
                 crate::card::SameOf::TopOfLibrary => {
                     self.player(ctx.controller).library.last().copied()
                 }

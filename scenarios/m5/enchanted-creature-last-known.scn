@@ -1,0 +1,90 @@
+# "Other than enchanted creature" once the Aura or Equipment has left: what
+# it was attached to as it last existed (CR 608.2h).
+
+scenario "Sporogenic Infection destroyed in response: the creature it enchanted still can't be sacrificed" {
+  # CR 608.2h: "enchanted creature" uses last known information, which
+  # leaves B one creature to sacrifice and no choice.
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", 2 "Plains"
+  hand A: "Sporogenic Infection"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sporogenic Infection" targeting "Hill Giant"
+  turn 1 A: trigger "Sporogenic Infection" targeting player B
+  turn 1 B: cast "Disenchant" targeting "Sporogenic Infection" in response to trigger "Sporogenic Infection"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Saw destroyed in response: the equipped creature still can't be sacrificed" {
+  # Saw: "you may sacrifice a permanent other than that creature or this Equipment". CR 608.2h.
+  battlefield A: "Grizzly Bears", "Saw" on "Grizzly Bears", "Forest"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Disenchant" targeting "Saw" in response to trigger "Saw"
+  illegal turn 1 declare_attackers A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Saw"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Sporogenic Infection still there: the enchanted creature can't be sacrificed" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Sporogenic Infection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sporogenic Infection" targeting "Hill Giant"
+  turn 1 A: trigger "Sporogenic Infection" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Due Diligence destroyed in response: its trigger can't be turned on the creature it enchanted" {
+  # The new target must be legal (CR 115.7a): "other than enchanted
+  # creature" is judged by the Aura as it last existed, so nothing else can
+  # be the target and it stays.
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: 4 "Plains", 4 "Mountain"
+  hand A: "Due Diligence"
+  hand B: "Disenchant", "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Due Diligence" targeting "Grizzly Bears"
+  turn 1 A: trigger "Due Diligence" targeting "Hill Giant"
+  turn 1 B: cast "Bolt Bend" targeting "Due Diligence" in response to trigger "Due Diligence"
+  turn 1 B: cast "Disenchant" targeting "Due Diligence" in response to "Bolt Bend"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Due Diligence"
+  assert graveyard B contains "Bolt Bend"
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 5
+}
+
+scenario "Secret Invasion destroyed in response: nothing is exiled" {
+  # CR 610.3a: its duration has already ended.
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Secret Invasion"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting "Hill Giant"
+  turn 1 B: cast "Disenchant" targeting "Secret Invasion" in response to trigger "Secret Invasion"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Kjeldoran Pride: the creature it enchants is no target" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Hill Giant", "Kjeldoran Pride" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kjeldoran Pride" targeting "Grizzly Bears"
+  turn 1 A: activate "Kjeldoran Pride" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 4
+}

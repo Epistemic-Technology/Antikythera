@@ -778,6 +778,7 @@ impl GameState {
             drawn_this_turn: smallvec::SmallVec::new(),
             source_broke: Vec::new(),
             control_changes: Vec::new(),
+            control_before: Vec::new(),
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,

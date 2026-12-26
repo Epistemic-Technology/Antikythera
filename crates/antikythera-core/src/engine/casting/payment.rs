@@ -1990,7 +1990,7 @@ impl GameState {
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
                     && !(f.not_attached
-                        && self.objects.get(source).and_then(|o| o.attached_to) == Some(*s))
+                        && self.attached_or_was(source) == Some(*s))
                     // "Sacrifice an Aura attached to this creature"
                     // (Faunsbane Troll): not one on another permanent.
                     && (f.attached_to != Some(crate::card::AttachedTo::Source)

@@ -100,7 +100,7 @@ impl GameState {
                 continue;
             };
             if self.player(p).hand.is_empty() {
-                ctx.did = false;
+                ctx.nothing_done();
             }
             self.set_acting(Some(p));
             let n = self.eval_num(count, ctx);
@@ -155,7 +155,7 @@ impl GameState {
             };
             // "If you do" (Fire Prophecy): a card was put back.
             if self.player(p).hand.is_empty() {
-                ctx.did = false;
+                ctx.nothing_done();
             }
             for _ in 0..self.eval_num(count, ctx) {
                 let options: Vec<Choice> = self
@@ -203,7 +203,7 @@ impl GameState {
             }
             ctx.created = Some(new);
         } else {
-            ctx.did = false;
+            ctx.nothing_done();
         }
     }
 
@@ -224,7 +224,7 @@ impl GameState {
                 def: self.objects[*id].def,
             })
             .collect();
-        ctx.did = false;
+        ctx.nothing_done();
         if options.is_empty() {
             return;
         }
@@ -387,7 +387,7 @@ impl GameState {
             }
             let ps = self.player(p);
             if if *graveyard { &ps.graveyard } else { &ps.hand }.is_empty() {
-                ctx.did = false;
+                ctx.nothing_done();
             }
             for _ in 0..self.eval_num(*count, ctx) {
                 let ps = self.player(p);
@@ -627,7 +627,7 @@ impl GameState {
             // "unless you discard a card at random": not with an
             // empty hand.
             if self.player(p).hand.is_empty() {
-                ctx.did = false;
+                ctx.nothing_done();
             }
             let n = self.eval_num(count, ctx);
             if (self.player(p).hand.len() as u64) < u64::from(n) {
@@ -674,7 +674,13 @@ impl GameState {
             unreachable!("not `Effect::DiscardChosen`")
         };
         // "If you do" / "If you don't": whether a card was chosen.
-        ctx.did = false;
+        // An "Otherwise" after the conditional this stands in follows only a
+        // "you may" declined (`apply_branch`; Thought-Stalker Warlock).
+        if *optional {
+            ctx.did = false;
+        } else {
+            ctx.nothing_done();
+        }
         // CR 610.3a: "until this leaves the battlefield" after it
         // already has: nothing is exiled.
         let gone = *until
@@ -1033,7 +1039,7 @@ impl GameState {
         filter: Option<&ObjFilter>,
         or: Recipient,
     ) {
-        ctx.did = false;
+        ctx.nothing_done();
         // CR 610.3a: with the source gone, nothing is exiled.
         let gone = !self
             .objects
