@@ -864,6 +864,16 @@ impl GameState {
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
+            // "When you cast a spell with the chosen name for the first
+            // time this turn" (Medomai's Prophecy): not if that player cast
+            // one with its name earlier this turn, before the delayed
+            // ability was created or not.
+            if t.limit == crate::card::TurnLimit::FirstTime(crate::card::TurnEvent::Cast)
+                && let Event::Cast { player, spell, .. } = event
+                && self.cast_its_name_before(*player, *spell)
+            {
+                continue;
+            }
             // "... deals combat damage to that player this turn": the
             // player it is about.
             if let TriggerSpec::DealsDamage {

@@ -14250,7 +14250,7 @@ impl GameState {
             .unwrap_or(crate::card::CardRef(u32::MAX))
     }
 
-    fn resolution_chosen(&self, ctx: &EffectCtx) -> Chosen {
+    pub(super) fn resolution_chosen(&self, ctx: &EffectCtx) -> Chosen {
         if ctx.chosen != Chosen::None {
             return ctx.chosen;
         }

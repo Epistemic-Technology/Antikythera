@@ -10821,11 +10821,20 @@ impl Compiler<'_> {
                 let condition = (*trigger_first
                     && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
                 .then_some(antikythera_core::card::Condition::LeadingIf);
+                // "When you cast a spell with the chosen name for the first
+                // time this turn" (Medomai's Prophecy).
+                let limit = if *dies_word == crate::ast::DiesWord::FirstTime {
+                    antikythera_core::card::TurnLimit::FirstTime(
+                        antikythera_core::card::TurnEvent::Cast,
+                    )
+                } else {
+                    antikythera_core::card::TurnLimit::None
+                };
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
-                        limit: antikythera_core::card::TurnLimit::None,
+                        limit,
                         from_graveyard: false,
                         from_exile: false,
                         trigger,

@@ -7579,7 +7579,8 @@ pub enum DiesWord {
     The,
     /// `when first you cast <spell> this turn`: "When you cast a spell
     /// with the chosen name for the first time this turn" (Medomai's
-    /// Prophecy): `when next you cast` in other words (CR 603.7c).
+    /// Prophecy): `when next you cast` (CR 603.7c), but not for a spell
+    /// whose name that player's earlier spell this turn had.
     FirstTime,
     /// `delayed target 1: when this leaves the battlefield this turn, ...`:
     /// "When this artifact leaves the battlefield this turn, destroy that

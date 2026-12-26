@@ -3517,6 +3517,19 @@ impl GameState {
         }
     }
 
+    /// Whether `p`, casting `spell`, cast another spell with the same name
+    /// earlier this turn.
+    pub fn cast_its_name_before(&self, p: PlayerId, spell: ObjId) -> bool {
+        let Some(at) = self.cast_this_turn.iter().rposition(|r| r.spell == spell) else {
+            return false;
+        };
+        let name = self.cast_seen(at).chars.name;
+        (0..at).any(|i| {
+            let s = self.cast_seen(i);
+            s.caster == p && s.chars.name == name
+        })
+    }
+
     /// Records the spell `spell` of `cast_this_turn` as it is on the stack
     /// with characteristics `chars` (as it is cast, and again as it leaves
     /// the stack: CR 608.2h, the spell as it last existed there), in
