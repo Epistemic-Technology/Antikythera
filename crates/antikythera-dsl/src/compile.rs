@@ -7680,8 +7680,28 @@ impl Compiler<'_> {
                 what,
             } if matches!(
                 r(*what),
-                CoreRecipient::SameObject | CoreRecipient::CreatedObject
+                CoreRecipient::SameObject
+                    | CoreRecipient::CreatedObject
+                    | CoreRecipient::TriggeringObject
             ) =>
+            {
+                out.push(CoreEffect::SacrificeBy {
+                    who: CoreRecipient::EachPlayer,
+                    what: r(*what),
+                });
+            }
+            // "that player sacrifices that creature" (Lingering Death):
+            // theirs, not the ability's controller's.
+            Effect::SacrificeBy { who, what }
+                if matches!(r(*what), CoreRecipient::TriggeringObject) =>
+            {
+                out.push(CoreEffect::SacrificeBy {
+                    who: r(*who),
+                    what: r(*what),
+                });
+            }
+            Effect::SacrificedByController { what }
+                if matches!(r(*what), CoreRecipient::TriggeringObject) =>
             {
                 out.push(CoreEffect::SacrificeBy {
                     who: CoreRecipient::EachPlayer,

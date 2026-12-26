@@ -17436,6 +17436,9 @@ impl GameState {
                 | Recipient::SameObject
                 | Recipient::CreatedObject
                 | Recipient::CreatedTokens
+                // "Whenever this Equipment becomes unattached from a
+                // permanent, sacrifice that permanent." (Grafted Wargear)
+                | Recipient::TriggeringObject
         )
             // The Ring's "its controller sacrifices it" (CR
             // 701.54c) is written the same way.

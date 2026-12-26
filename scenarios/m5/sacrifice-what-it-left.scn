@@ -1,0 +1,29 @@
+# "Whenever this Equipment becomes unattached from a permanent, sacrifice
+# that permanent.": the trigger's controller does, who can't sacrifice what
+# another player controls (CR 701.21a; Grafted Exoskeleton's ruling).
+
+scenario "Grafted Exoskeleton: you can't sacrifice a creature another player controls" {
+  # Ruling: "but you don't control the permanent ... you won't be able to sacrifice it."
+  battlefield A: "Grizzly Bears", "Grafted Exoskeleton" on "Grizzly Bears"
+  battlefield B: 3 "Mountain", 2 "Plains"
+  hand B: "Act of Treason", "Disenchant"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Disenchant" targeting "Grafted Exoskeleton"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grafted Exoskeleton"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Grafted Wargear: moved off a creature that changed control, nothing is sacrificed" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Grafted Wargear" on "Grizzly Bears"
+  battlefield B: 5 "Island"
+  hand B: "Mind Control"
+  start turn 2 B
+  turn 2 B: cast "Mind Control" targeting "Grizzly Bears"
+  turn 3 A: activate "Grafted Wargear" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert attached "Grafted Wargear" to "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
