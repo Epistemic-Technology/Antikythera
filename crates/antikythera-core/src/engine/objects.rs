@@ -2254,12 +2254,6 @@ impl GameState {
                 }
             }
         }
-        if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
-            self.return_exiled_until(id);
-        }
-        if old.zone == Zone::Battlefield && !self.phased_out.is_empty() {
-            self.phase_in_until(id);
-        }
         // CR 730.3, 712.21: the one permanent left, and each of its cards was
         // put into the new zone from the battlefield, by the same event:
         // what replaced it (Rest in Peace, Dauthi Voidwalker's void counter)
@@ -2342,6 +2336,14 @@ impl GameState {
                     self.merged_left.push((new, smallvec::smallvec![sibling]));
                 }
             }
+        }
+        if old.zone == Zone::Battlefield
+            && (self.lookback.is_some()
+                || !self.linked_exiles.is_empty()
+                || !self.phased_out.is_empty())
+        {
+            self.left_until.push(id);
+            self.end_untils();
         }
         new
     }
@@ -2719,16 +2721,47 @@ impl GameState {
             .map(|l| l.card)
     }
 
-    /// CR 610.3: the cards `left` exiled "until this leaves the
-    /// battlefield" return to the battlefield under their owners' control
-    /// (610.3c) right after it leaves, without using the stack.
+    /// CR 610.3, 610.4: what lasted "until this leaves the battlefield" for
+    /// the permanents that have left (`GameState::left_until`) is undone
+    /// immediately after the event they left in: not while others are still
+    /// leaving in it (`GameState::lookback`; Day of Judgment destroying two
+    /// Banisher Priests and what a returning Clone could have copied).
+    pub(in crate::engine) fn end_untils(&mut self) {
+        if self.lookback.is_some() || self.left_until.is_empty() {
+            return;
+        }
+        let left = std::mem::take(&mut self.left_until);
+        if !self.linked_exiles.is_empty() {
+            self.return_exiled_until(&left);
+        }
+        if !self.phased_out.is_empty() {
+            self.phase_in_until(&left);
+        }
+    }
+
+    /// Whether an effect lasting "until this leaves the battlefield" can
+    /// still begin: `source` hasn't left (CR 610.3b, 610.4c). One that is
+    /// phased out hasn't (CR 702.26d).
+    pub(in crate::engine) fn not_left(&self, source: ObjId) -> bool {
+        self.is_in(source, Zone::Battlefield) || self.phased_out.iter().any(|x| x.id == source)
+    }
+
+    /// CR 610.3: the cards the permanents `left` exiled "until this leaves
+    /// the battlefield" return to the battlefield under their owners'
+    /// control (610.3c), without using the stack, all at once (610.3d).
     #[cold]
     #[inline(never)]
-    pub(in crate::engine) fn return_exiled_until(&mut self, left: ObjId) {
-        type Back = (ObjId, Option<Zone>, Option<(AbilityId, PlayerId, CardRef)>);
+    fn return_exiled_until(&mut self, left: &[ObjId]) {
+        type Back = (
+            ObjId,
+            ObjId,
+            Option<Zone>,
+            Option<(AbilityId, PlayerId, CardRef)>,
+        );
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine = (l.until && l.source == left) || l.host == Some(left);
+            let mine =
+                (l.until && left.contains(&l.source)) || l.host.is_some_and(|h| left.contains(&h));
             if mine {
                 let to = if l.to_hand {
                     Some(Zone::Hand)
@@ -2737,11 +2770,22 @@ impl GameState {
                 } else {
                     None
                 };
-                back.push((l.card, to, l.on_return));
+                back.push((l.card, l.source, to, l.on_return));
             }
             !mine
         });
-        for (card, to, on_return) in back {
+        if back.is_empty() {
+            return;
+        }
+        // What entered before this has entered; these enter together.
+        if !self.held_keep {
+            self.release_enters();
+        }
+        let holding = self.held_enters.is_some();
+        if !holding {
+            self.held_enters = Some(Vec::new());
+        }
+        for (card, source, to, on_return) in back {
             if let Some(o) = self.objects.get(card)
                 && o.zone == Zone::Exile
             {
@@ -2766,7 +2810,7 @@ impl GameState {
                             controller,
                             ability: crate::state::StackAbility {
                                 ability,
-                                source: left,
+                                source,
                                 def,
                                 trigger_obj: Some(new),
                                 trigger_player: None,
@@ -2778,6 +2822,12 @@ impl GameState {
                     }
                 }
             }
+        }
+        if !self.held_keep {
+            self.release_enters();
+        }
+        if !holding {
+            self.held_enters = None;
         }
     }
 
@@ -5962,19 +6012,41 @@ impl GameState {
         }
     }
 
+    /// Whether `x` "can't phase in" now, by any means (CR 610.4). What
+    /// phased out until something leaves only isn't brought back by an
+    /// untap step (CR 610.4a).
+    pub(in crate::engine) fn cant_phase_in(&self, x: &crate::state::PhasedOut) -> bool {
+        !matches!(x.lock, crate::state::PhaseLock::UntilLeaves(..)) && self.phase_locked(x.lock)
+    }
+
+    /// CR 611.2b: "can't phase in for as long as you control this" ends
+    /// for good once its controller has lost control of it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn expire_phase_locks(&mut self) {
+        for i in 0..self.phased_out.len() {
+            let lock = self.phased_out[i].lock;
+            if matches!(lock, crate::state::PhaseLock::WhileControlled(..))
+                && !self.phase_locked(lock)
+            {
+                self.phased_out[i].lock = crate::state::PhaseLock::None;
+            }
+        }
+    }
+
     /// CR 610.3: the permanents that phased out "until this leaves the
-    /// battlefield" phase in right after `left` leaves, tapped if the
+    /// battlefield" phase in right after `left` leave, tapped if the
     /// effect says so (becoming tapped isn't an event then). While
     /// "permanents can't phase in" they wait for an untap step after it.
     #[cold]
     #[inline(never)]
-    fn phase_in_until(&mut self, left: ObjId) {
+    fn phase_in_until(&mut self, left: &[ObjId]) {
         use crate::state::PhaseLock;
         let stuck = self.rule_in_force(crate::card::RuleKind::NoPhaseIn);
         let mut back: SmallVec<[ObjId; 2]> = SmallVec::new();
         for x in &mut self.phased_out {
             if let PhaseLock::UntilLeaves(by, tapped) = x.lock
-                && by == left
+                && left.contains(&by)
             {
                 x.lock = PhaseLock::None;
                 if tapped && let Some(o) = self.objects.get_mut(x.id) {

@@ -1628,7 +1628,7 @@ impl GameState {
             }
             P::OpponentsExileFromHand => {
                 // CR 610.3b: gone already, nothing is exiled.
-                if self.is_in(ctx.source, Zone::Battlefield) {
+                if self.not_left(ctx.source) {
                     let mut chosen = Vec::new();
                     for p in self.in_turn_order() {
                         if p != me {
