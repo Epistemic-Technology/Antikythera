@@ -1,0 +1,72 @@
+# A "next time" prevention shield that prevents nothing is not used up (CR 609.7b, 615.12).
+
+scenario "609.7b damage that couldn't be prevented leaves the shield for the next" {
+  battlefield A: "Boros Swiftblade"
+  battlefield B: "Circle of Protection: Red", 3 "Plains", "Everlasting Torment"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_blockers B: activate "Circle of Protection: Red"
+  turn 1 declare_blockers B: choose "Boros Swiftblade"
+  turn 1 first_strike_damage B: check life B 19
+  turn 1 first_strike_damage B: cast "Disenchant" targeting "Everlasting Torment"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "609.7b Pentagram of the Ages: the same for a source of any kind" {
+  battlefield A: "Boros Swiftblade"
+  battlefield B: "Pentagram of the Ages", 6 "Plains", "Everlasting Torment"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_blockers B: activate "Pentagram of the Ages"
+  turn 1 declare_blockers B: choose "Boros Swiftblade"
+  turn 1 first_strike_damage B: check life B 19
+  turn 1 first_strike_damage B: cast "Disenchant" targeting "Everlasting Torment"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Everlasting Torment"
+  assert life B 19
+}
+
+# Dark Sphere: half of 1, rounded down, is nothing: the shield prevents no damage, so it waits for the 5.
+scenario "609.7b Dark Sphere: half of 1 damage is 0, so the shield isn't used up" {
+  battlefield A: "Boros Swiftblade", 2 "Mountain", "Hill Giant"
+  battlefield B: "Dark Sphere"
+  hand A: "Fists of the Anvil"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_blockers B: activate "Dark Sphere"
+  turn 1 declare_blockers B: choose "Boros Swiftblade"
+  turn 1 first_strike_damage A: check life B 19
+  turn 1 first_strike_damage A: cast "Fists of the Anvil" targeting "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 615.7: all the damage dealt at once is prevented, whoever it is dealt to.
+scenario "615.7 Awe Strike: a trampler's damage to its blocker and to the player is all prevented" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand B: "Awe Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Awe Strike" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 26
+}
+
+# CR 615.13: damage from two sources at once is prevented at once.
+scenario "615.13 Phyrexian Vindicator blocked by two creatures triggers once for all the damage" {
+  battlefield A: "Phyrexian Vindicator"
+  battlefield B: "Serra Angel", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Vindicator"
+  turn 1 B: block "Phyrexian Vindicator" with "Serra Angel"
+  turn 1 B: block "Phyrexian Vindicator" with "Wind Drake"
+  turn 1 A: trigger "Phyrexian Vindicator" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}

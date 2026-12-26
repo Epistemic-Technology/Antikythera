@@ -3179,12 +3179,12 @@ impl GameState {
                 },
             ) => {
                 // CR 615.7: the shield applies to one damage event (to all
-                // it deals at once) and is used up, even where nothing
-                // could be prevented (CR 615.12).
-                self.use_next_time(c.key);
+                // it deals at once) and is used up, but not by damage that
+                // can't be prevented (CR 609.7b, 615.12).
                 if unpreventable {
                     Outcome::Event(ev)
                 } else {
+                    self.use_next_time(c.key);
                     self.emit(Event::Prevented {
                         source,
                         target,
@@ -3459,9 +3459,6 @@ impl GameState {
                 },
             ) => {
                 let down = r == Replacement::PreventHalfDownNextTime;
-                if down {
-                    self.use_next_time(c.key);
-                }
                 let prevented = if down { amount / 2 } else { amount.div_ceil(2) };
                 if unpreventable || prevented == 0 {
                     Outcome::Event(Proposed::Damage {
@@ -3471,6 +3468,10 @@ impl GameState {
                         combat,
                     })
                 } else {
+                    // One that prevents nothing isn't used up (CR 609.7b).
+                    if down {
+                        self.use_next_time(c.key);
+                    }
                     self.emit(Event::Prevented {
                         source,
                         target,
@@ -4875,7 +4876,8 @@ impl GameState {
             _ => None,
         };
         // "... and remove that many +1/+1 counters" (Ugin's Conjurant): once
-        // too, for all that damage (`damage_riders`).
+        // too, for all that damage (`damage_riders`). So does "When damage
+        // is prevented this way, ..." trigger (Phyrexian Vindicator).
         let counted_rider = match c.key {
             Key::Ability { source, ability }
                 if fixed_rider.is_none()
@@ -4884,7 +4886,10 @@ impl GameState {
                     && self.lifelink_batch.is_some()
                     && matches!(
                         c.ability.then.first(),
-                        Some(crate::card::Effect::RemoveCounters { .. })
+                        Some(
+                            crate::card::Effect::RemoveCounters { .. }
+                                | crate::card::Effect::Reflexive(_)
+                        )
                     ) =>
             {
                 Some((source, ability))
