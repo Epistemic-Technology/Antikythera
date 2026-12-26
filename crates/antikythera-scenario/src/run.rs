@@ -3715,12 +3715,29 @@ impl Runner {
                             *from_graveyard,
                         )?)
                     } else if *harmonized {
-                        Choice::CastHarmonize {
-                            card: self.in_graveyard(a.line, whose, name)?,
-                            tap: match tapping {
-                                Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
-                                None => None,
-                            },
+                        let tap = match tapping {
+                            Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
+                            None => None,
+                        };
+                        // A half or a back face, by its own name; for the
+                        // card's own harmonize cost before one given to it.
+                        match self.harmonized_face(d, name, tap) {
+                            Some(c) => c,
+                            None => {
+                                let card = self.in_graveyard(a.line, whose, name)?;
+                                let of = |given| Choice::CastHarmonize {
+                                    card,
+                                    tap,
+                                    face: None,
+                                    given,
+                                };
+                                let own = of(false);
+                                if !d.options.contains(&own) && d.options.contains(&of(true)) {
+                                    of(true)
+                                } else {
+                                    own
+                                }
+                            }
                         }
                     } else if *disturbed {
                         // By either face's name.
@@ -6732,14 +6749,18 @@ impl Runner {
             }
             Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
             Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
-            Choice::CastHarmonize { card, tap } => match tap {
-                Some(c) => format!(
-                    "cast {} harmonized tapping {}",
-                    self.describe_ids(&[*card]),
-                    self.describe_ids(&[*c])
-                ),
-                None => format!("cast {} harmonized", self.describe_ids(&[*card])),
-            },
+            Choice::CastHarmonize {
+                card, tap, face, ..
+            } => {
+                let of = match face {
+                    Some(i) => format!("face {i} of {}", self.describe_ids(&[*card])),
+                    None => self.describe_ids(&[*card]),
+                };
+                match tap {
+                    Some(c) => format!("cast {of} harmonized tapping {}", self.describe_ids(&[*c])),
+                    None => format!("cast {of} harmonized"),
+                }
+            }
             Choice::Suspend(id) => format!("suspend {}", self.describe_ids(&[*id])),
             Choice::Foretell(id) => format!("foretell {}", self.describe_ids(&[*id])),
             Choice::Plot(id) => format!("plot {}", self.describe_ids(&[*id])),

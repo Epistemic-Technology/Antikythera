@@ -999,12 +999,11 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            let def = self.pool.get(o.def);
-            if o.zone == Zone::Graveyard && o.owner == p && def.harmonize.is_none() {
+            if o.zone == Zone::Graveyard && o.owner == p {
                 self.harmonize_options(
                     p,
-                    def,
                     *id,
+                    true,
                     sorcery_timing,
                     &sources,
                     &changers,
@@ -1083,8 +1082,8 @@ impl GameState {
                 if def.harmonize.is_some() {
                     self.harmonize_options(
                         p,
-                        def,
                         *id,
+                        false,
                         sorcery_timing,
                         &sources,
                         &changers,

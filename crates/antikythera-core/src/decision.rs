@@ -320,6 +320,14 @@ pub enum Choice {
     CastHarmonize {
         card: ObjId,
         tap: Option<ObjId>,
+        /// The face it is cast as, by its number, if not the whole card: a
+        /// split half (CR 709.3) or a modal back face (CR 712.11b).
+        #[serde(default)]
+        face: Option<u8>,
+        /// For a harmonize cost given to it (Songcrafter Mage) though it
+        /// has one of its own: the player chooses which.
+        #[serde(default)]
+        given: bool,
     },
     /// Cast a card for the alternative cost its text offers (CR 118.9):
     /// "You may sacrifice a Mountain rather than pay this spell's mana
@@ -543,14 +551,28 @@ impl Choice {
             Choice::CastWebSlinging(id) => {
                 format!("cast {} for its web-slinging cost", name(id))
             }
-            Choice::CastHarmonize { card, tap: None } => {
-                format!("cast {} for its harmonize cost", name(card))
+            Choice::CastHarmonize {
+                card,
+                tap,
+                face,
+                given,
+            } => {
+                let of = face
+                    .and_then(|i| {
+                        let main = state.pool.get(state.objects.get(*card)?.def);
+                        main.faces.get(usize::from(i))
+                    })
+                    .map_or_else(|| name(card), |f| state.pool.get(*f).name.to_string());
+                let cost = if *given {
+                    "the harmonize cost given to it"
+                } else {
+                    "its harmonize cost"
+                };
+                match tap {
+                    None => format!("cast {of} for {cost}"),
+                    Some(c) => format!("cast {of} for {cost}, tapping {}", name(c)),
+                }
             }
-            Choice::CastHarmonize { card, tap: Some(c) } => format!(
-                "cast {} for its harmonize cost, tapping {}",
-                name(card),
-                name(c)
-            ),
             Choice::CastAlt(id) => format!("cast {} for its alternative cost", name(id)),
             Choice::CastBestow(id) => format!("cast {} for its bestow cost", name(id)),
             Choice::CastMutate(id) => format!("cast {} for its mutate cost", name(id)),

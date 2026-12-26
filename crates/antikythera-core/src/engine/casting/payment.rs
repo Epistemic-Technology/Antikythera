@@ -3052,6 +3052,7 @@ impl GameState {
                                 | AltCast::Retrace
                                 | AltCast::BeamMeUp
                                 | AltCast::Harmonize
+                                | AltCast::GrantedHarmonize
                         )
                         && (def.flashback.is_none() || o.alt != AltCast::None))
                 {

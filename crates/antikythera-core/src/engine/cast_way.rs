@@ -27,6 +27,8 @@ pub(super) struct CastWay {
     pub flashback: bool,
     /// An adventurer's or omen's spell (CR 715.3).
     pub adventure: bool,
+    /// The creature chosen to be tapped for harmonize (CR 702.180b).
+    pub tap: Option<ObjId>,
 }
 
 impl CastWay {
@@ -38,6 +40,7 @@ impl CastWay {
             evoked: false,
             flashback: false,
             adventure: false,
+            tap: None,
         }
     }
 
@@ -85,10 +88,27 @@ impl GameState {
             }
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
-            Choice::CastHarmonize { card, .. } => CastWay {
-                flashback: true,
-                ..CastWay::new(card, AltCast::Harmonize)
-            },
+            Choice::CastHarmonize {
+                card,
+                tap,
+                face,
+                given,
+            } => {
+                let alt = if given {
+                    AltCast::GrantedHarmonize
+                } else {
+                    AltCast::Harmonize
+                };
+                let main = def_of(card);
+                CastWay {
+                    flashback: true,
+                    adventure: face.is_some()
+                        && matches!(main.layout, Layout::Adventure | Layout::Omen),
+                    tap,
+                    ..CastWay::new(card, alt)
+                }
+                .face(face.and_then(|i| main.faces.get(usize::from(i)).copied()))
+            }
             // CR 702.103b: on the stack it is the Aura, enchant creature,
             // from the start.
             Choice::CastBestow(card) => {
@@ -604,8 +624,7 @@ impl GameState {
     }
 
     /// Cast `choice`'s card the way it names: what the choice uses up (a
-    /// once-each-turn permission, the creature tapped for harmonize), then
-    /// `begin_way`.
+    /// once-each-turn permission), then `begin_way`.
     #[allow(clippy::too_many_lines)] // one arm per permission used up
     pub(super) fn cast_choice(&mut self, player: PlayerId, choice: &Choice) {
         let Some(way) = self.way_of(player, choice) else {
@@ -701,16 +720,6 @@ impl GameState {
             _ => {}
         }
         self.use_granted_alt(player, &way);
-        // CR 702.180b: the creature to tap is chosen now, and its power
-        // comes off the cost.
-        let tapped = match *choice {
-            Choice::CastHarmonize { tap: Some(c), .. } => Some((
-                c,
-                self.characteristics(c)
-                    .map_or(0, |ch| u32::try_from(ch.power.max(0)).unwrap_or(0)),
-            )),
-            _ => None,
-        };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
         let rider = self.choice_rider(player, choice, &way);
@@ -767,9 +776,6 @@ impl GameState {
         }
         if let Some(r) = rider {
             self.cast_beside(spell, r);
-        }
-        if let Some((c, power)) = tapped {
-            self.harmonized.push((spell, c, power));
         }
     }
 
@@ -839,7 +845,16 @@ impl GameState {
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
             && self.linked_permission(player, card).finality;
         let owner = self.objects[card].owner;
+        // CR 702.180b: the creature to tap is chosen now, and its power
+        // comes off the cost, of the kicker too (CR 601.2f).
+        let tapped = way.tap.map(|c| {
+            let power = self.characteristics(c).map_or(0, |ch| ch.power.max(0));
+            (c, u32::try_from(power).unwrap_or(0))
+        });
         let spell = self.move_object(card, Zone::Stack, true);
+        if let Some((c, power)) = tapped {
+            self.harmonized.push((spell, c, power));
+        }
         // CR 401.5: the new top card stays hidden until the spell is cast.
         if from == Zone::Library {
             self.top_hidden = self.player(owner).library.last().copied();

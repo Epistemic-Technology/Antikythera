@@ -7,7 +7,7 @@
 //! permanent gives cards in a hand or graveyard are in `grants`.
 
 use super::{CostBasis, EffectCtx, Sources, Spend, without};
-use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, SacCost};
+use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, Zone};
@@ -191,10 +191,16 @@ impl GameState {
             Choice::CastFace { card, face } if self.land_face(card, face).is_some() => return None,
             Choice::CastFace { card, face }
             | Choice::CastFaceAlt { card, face }
-            | Choice::CastFaceFree { card, face } => {
+            | Choice::CastFaceFree { card, face }
+            | Choice::CastHarmonize {
+                card,
+                face: Some(face),
+                ..
+            } => {
                 let d = self.pool.get(self.objects.get(card)?.def);
                 (card, Some(*d.faces.get(usize::from(face))?))
             }
+            Choice::CastHarmonize { card, .. } => (card, None),
             Choice::Cast(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
@@ -205,8 +211,7 @@ impl GameState {
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
-            | Choice::CastImpending(id)
-            | Choice::CastHarmonize { card: id, .. } => (id, None),
+            | Choice::CastImpending(id) => (id, None),
             Choice::CastBestow(id)
             | Choice::CastMutate(id)
             | Choice::CastOverload(id)
@@ -796,26 +801,86 @@ impl GameState {
     }
 
     /// CR 702.180a: the ways `p` may cast `id` from their graveyard for
-    /// its harmonize cost now: tapping no creature, or one untapped
-    /// creature they control with power above 0 (its power off the
-    /// generic mana, and it no longer a mana source), each if the rest
-    /// can be paid.
+    /// its harmonize cost now, its own or (`given`) one given to it: tapping
+    /// no creature, or one untapped creature they control (its power off the
+    /// generic mana, and it no longer a mana source), each if the rest can
+    /// be paid. A split card is cast as one half, and a card given harmonize
+    /// also as another face it has (CR 709.3, 712.11b).
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
     pub(super) fn harmonize_options(
         &self,
         p: PlayerId,
-        def: &crate::card::CardDef,
         id: ObjId,
+        given: bool,
         sorcery_timing: bool,
         sources: &Sources,
         changers: &[ObjId],
         options: &mut Vec<Choice>,
     ) {
-        // Its own harmonize cost, or one given to it: its mana cost
-        // (`cost_of`).
-        if !self.timing_ok(p, def, id, sorcery_timing)
+        let def = self.pool.get(self.objects[id].def);
+        let split = def.layout == Layout::Split && def.faces.len() >= 2;
+        if !split {
+            self.harmonize_face_options(
+                p,
+                (id, None, given && def.harmonize.is_some()),
+                sorcery_timing,
+                sources,
+                changers,
+                options,
+            );
+        }
+        if !given
+            || !matches!(
+                def.layout,
+                Layout::Split | Layout::Adventure | Layout::Omen | Layout::ModalDfc
+            )
+        {
+            return;
+        }
+        for (i, f) in def.faces.iter().take(2).enumerate() {
+            if self.pool.get(*f).is_land() {
+                continue;
+            }
+            self.as_face(id, *f, || {
+                self.harmonize_face_options(
+                    p,
+                    (id, u8::try_from(i).ok(), false),
+                    sorcery_timing,
+                    sources,
+                    changers,
+                    options,
+                );
+            });
+        }
+    }
+
+    /// `harmonize_options` for the card as one face (its number; `None`: the
+    /// card itself), and whether for a cost given to it beside its own.
+    #[allow(clippy::too_many_arguments)] // as `harmonize_options`
+    fn harmonize_face_options(
+        &self,
+        p: PlayerId,
+        (id, face, given): (ObjId, Option<u8>, bool),
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.pool.get(self.objects[id].def);
+        let def = match face {
+            Some(i) => self.pool.get(main.faces[usize::from(i)]),
+            None => main,
+        };
+        let alt = if given {
+            AltCast::GrantedHarmonize
+        } else {
+            AltCast::Harmonize
+        };
+        // CR 118.6: a cost given to it is its mana cost.
+        if (given || def.harmonize.is_none()) && def.no_mana_cost
+            || !self.timing_ok(p, def, id, sorcery_timing)
             || !self.additional_payable(p, &def.additional, id)
         {
             return;
@@ -832,27 +897,26 @@ impl GameState {
         // As it is cast: exiled as it leaves the stack (CR 702.180a).
         let b = CostBasis {
             flashback: true,
-            ..self.offer_basis(p, id, def, AltCast::Harmonize)
+            ..self.offer_basis(p, id, def, alt)
+        };
+        let way = |tap: Option<ObjId>| Choice::CastHarmonize {
+            card: id,
+            tap,
+            face,
+            given,
         };
         if self.basis_payable(&b, sources, changers) {
-            options.push(Choice::CastHarmonize {
-                card: id,
-                tap: None,
-            });
+            options.push(way(None));
         }
         let tappers: Vec<(ObjId, i16)> = self
             .creatures_of(p)
             .filter(|c| !self.objects[*c].tapped)
             .filter_map(|c| Some((c, self.characteristics(c)?.power)))
-            .filter(|(_, power)| *power > 0)
             .collect();
         for (c, power) in tappers {
             let less = u32::try_from(power).unwrap_or(0);
             if self.basis_payable(&CostBasis { less, ..b }, &without(sources, &[c]), changers) {
-                options.push(Choice::CastHarmonize {
-                    card: id,
-                    tap: Some(c),
-                });
+                options.push(way(Some(c)));
             }
         }
     }

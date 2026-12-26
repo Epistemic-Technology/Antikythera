@@ -112,7 +112,7 @@ impl GameState {
             cast: o.cast,
             stack: true,
             targets: CostTargets::Chosen,
-            less: if o.alt == AltCast::Harmonize {
+            less: if o.alt.kept() == AltCast::Harmonize {
                 self.harmonized
                     .iter()
                     .find(|(s, ..)| *s == spell)
