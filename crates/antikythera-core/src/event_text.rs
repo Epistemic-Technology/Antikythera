@@ -369,6 +369,13 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         Event::Block { blocker, attacker } => {
             format!("{} blocks {}.", obj(state, *blocker), obj(state, *attacker))
         }
+        Event::EnteredBlocking { blocker, attacker } => {
+            format!(
+                "{} enters blocking {}.",
+                obj(state, *blocker),
+                obj(state, *attacker)
+            )
+        }
         Event::Damage {
             source,
             target: t,

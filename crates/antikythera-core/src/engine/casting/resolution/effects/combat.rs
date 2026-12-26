@@ -409,24 +409,36 @@ impl GameState {
                     && self.is_creature_on_battlefield(*id)
             })
             .collect();
-        let mut changed = false;
-        if let Some(c) = self.combat.as_mut() {
+        // The new blocking pairs, and the attackers that were unblocked.
+        let mut pairs: SmallVec<[(ObjId, ObjId); 2]> = SmallVec::new();
+        let mut newly: SmallVec<[ObjId; 1]> = SmallVec::new();
+        if let Some(c) = self.combat.as_mut()
+            && !tokens.is_empty()
+        {
             for a in attackers {
                 if let Some(at) = c.attackers.iter_mut().find(|x| x.id == a) {
                     for t in &tokens {
                         if !at.blockers.contains(t) {
                             at.blockers.push(*t);
+                            pairs.push((*t, a));
                         }
                     }
-                    if !tokens.is_empty() {
-                        at.blocked = true;
-                        changed = true;
+                    if !std::mem::replace(&mut at.blocked, true) {
+                        newly.push(a);
                     }
                 }
             }
         }
-        if changed {
+        if !pairs.is_empty() || !newly.is_empty() {
             self.combat_bump();
+        }
+        // CR 509.3c-d: the attacker "becomes blocked by a creature" for
+        // each, and "becomes blocked" if it wasn't already.
+        for (blocker, attacker) in pairs {
+            self.emit(Event::EnteredBlocking { blocker, attacker });
+        }
+        for attacker in newly {
+            self.emit(Event::Blocked { attacker });
         }
     }
 
