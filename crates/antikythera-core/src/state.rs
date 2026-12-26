@@ -1907,6 +1907,12 @@ pub struct LinkedExile {
     /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
     /// exiled with `source`, not with it (CR 607.2a).
     pub host: Option<ObjId>,
+    /// Exiled by an ability the permanent no longer has, a copy effect
+    /// having begun or ended since: no ability it has now is linked to
+    /// that one (CR 607.5), so `source` names nothing. The permanent, and
+    /// its definition then if the end of a copy effect can bring the
+    /// ability back (`GameState::shelve_links`).
+    pub shelved: Option<(ObjId, Option<CardRef>)>,
 }
 
 impl Moved {

@@ -4813,6 +4813,7 @@ impl GameState {
                     turn: self.turn_number,
                     on_return: None,
                     host: None,
+                    shelved: None,
                 });
             }
         }

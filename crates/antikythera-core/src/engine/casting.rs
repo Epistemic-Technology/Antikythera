@@ -6300,6 +6300,7 @@ impl GameState {
                         turn: self.turn_number,
                         on_return: None,
                         host: None,
+                        shelved: None,
                     });
                 }
             }
@@ -14369,10 +14370,9 @@ impl GameState {
                 self.linked_exiles
                     .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
                 out.extend(
-                    self.linked_exiles
-                        .iter()
-                        .filter(|l| l.source == ctx.source)
-                        .map(|l| Target::Object(l.card)),
+                    self.exiled_with_or_before(ctx.source)
+                        .into_iter()
+                        .map(Target::Object),
                 );
             }
             Recipient::ExiledCardOwner => {

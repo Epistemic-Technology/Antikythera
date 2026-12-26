@@ -2233,6 +2233,7 @@ impl GameState {
                 turn: self.turn_number,
                 on_return: None,
                 host: None,
+                shelved: None,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -2586,6 +2587,27 @@ impl GameState {
             .map(|l| l.card)
     }
 
+    /// The cards `source` exiled that are still in exile, for one of its
+    /// abilities that may be one it had before it became a copy: with none
+    /// under its abilities now, those exiled under the ones before ("becomes
+    /// a copy of that creature until end of turn. Return the exiled card ...
+    /// at the beginning of the next end step", Identity Thief; Valki, God of
+    /// Lies activated twice, his ruling).
+    pub(in crate::engine) fn exiled_with_or_before(&self, source: ObjId) -> Vec<ObjId> {
+        let own: Vec<ObjId> = self.exiled_with(source).collect();
+        if !own.is_empty() {
+            return own;
+        }
+        self.linked_exiles
+            .iter()
+            .filter(|l| {
+                l.shelved.is_some_and(|s| s.0 == source && s.1.is_some())
+                    && self.is_in(l.card, Zone::Exile)
+            })
+            .map(|l| l.card)
+            .collect()
+    }
+
     /// CR 610.3: the cards `left` exiled "until this leaves the
     /// battlefield" return to the battlefield under their owners' control
     /// (610.3c) right after it leaves, without using the stack.
@@ -2595,7 +2617,8 @@ impl GameState {
         type Back = (ObjId, Option<Zone>, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine = (l.until && l.source == left) || l.host == Some(left);
+            let mine = (l.until && (l.source == left || l.shelved.is_some_and(|s| s.0 == left)))
+                || l.host == Some(left);
             if mine {
                 let to = if l.to_hand {
                     Some(Zone::Hand)
@@ -3347,10 +3370,51 @@ impl GameState {
                 } else {
                     self.undesignated_def(t.def, Some(now))
                 };
+                let linked = !self.linked_exiles.is_empty();
+                if linked && !self.keeps_abilities(self.objects[t.obj].except) {
+                    self.shelve_links(t.obj, None);
+                }
                 self.set_copy_def(t.obj, def, t.except, t.sized);
+                if linked {
+                    self.unshelve_links(t.obj, t.def);
+                }
             }
         }
         any
+    }
+
+    /// Whether a copy effect with the exceptions `x` leaves the permanent
+    /// abilities of its own ("except it has this ability").
+    fn keeps_abilities(&self, x: Option<CardRef>) -> bool {
+        self.excepts(x)
+            .any(|x| !self.pool.get(x).except_ability_ids.is_empty())
+    }
+
+    /// CR 607.5: the abilities a copy effect gives `id` aren't linked to any
+    /// it had before, nor those it had to these: what it exiled until now
+    /// isn't "exiled with" it (Mirage Mirror, twice an Unlicensed Hearse).
+    /// `back` is the definition that had the abilities, for
+    /// `unshelve_links`.
+    fn shelve_links(&mut self, id: ObjId, back: Option<CardRef>) {
+        for l in &mut self.linked_exiles {
+            if l.source == id {
+                l.source = ObjId::default();
+                l.shelved = Some((id, back));
+            }
+        }
+        self.off_board_bump();
+    }
+
+    /// The copy effect on `id` has ended: it has the abilities of `def`
+    /// again, and what they exiled.
+    fn unshelve_links(&mut self, id: ObjId, def: CardRef) {
+        for l in &mut self.linked_exiles {
+            if l.shelved == Some((id, Some(def))) {
+                l.source = id;
+                l.shelved = None;
+            }
+        }
+        self.off_board_bump();
     }
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
@@ -3367,6 +3431,9 @@ impl GameState {
             (self.flags_of(o), self.legend_of(o))
         };
         self.count_sources(old_flags, old_legend, false);
+        if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
+            self.shelve_links(id, Some(self.objects[id].def));
+        }
         let o = &mut self.objects[id];
         o.def = def;
         o.except = x;
