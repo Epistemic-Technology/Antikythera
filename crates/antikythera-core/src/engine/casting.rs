@@ -9734,23 +9734,15 @@ impl GameState {
         self.helped = (Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
             || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0)
             .then(crate::mana::ManaPool::default);
-        // "The next time one or more creatures ... enter this turn, they
-        // enter as copies of the chosen creature." (Mystic Reflection): of
-        // one that may ask about the mana spent (Verazol).
-        let as_chosen = self
-            .replacements
-            .iter()
-            .any(|r| r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen);
-        if def.spent.record || self.spent_watchers > 0 || as_chosen {
-            let want = if self.spent_watchers > 0 {
-                self.watched_spent_use(caster, spell, def.spent)
-            } else {
-                def.spent
-            };
-            self.pay_recorded(spell, caster, &req, &sources, want, barred);
+        // What was spent is always recorded: whatever may ask about it (an
+        // emblem, a permanent that enters or a spell cast in response, what
+        // a copy effect makes of this one) needn't be there yet.
+        let want = if self.spent_watchers > 0 {
+            self.watched_spent_use(caster, spell, def.spent)
         } else {
-            self.pay_from_barred(caster, &req, &sources, barred);
-        }
+            def.spent
+        };
+        self.pay_recorded(spell, caster, &req, &sources, want, barred);
         // Expend (CR 700.14): the mana spent to cast spells this turn: the
         // cost's mana symbols, less those paid with life (CR 107.4f) or by
         // what helped pay.

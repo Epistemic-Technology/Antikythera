@@ -4341,14 +4341,13 @@ impl GameState {
         }
     }
 
-    /// Pay for `spell`, whose text asks about the mana spent to cast it,
-    /// and record what was spent (CR 601.2h). The payment is the canonical
-    /// one, except that it spends what the text wants where it can: mana
+    /// Pay for `spell` and record what was spent (CR 601.2h). The payment
+    /// is the canonical one, except that it spends what the text asking
+    /// about the mana spent wants (`want`) where it can: mana
     /// of the colors a condition names (generic mana paid with them), as
     /// many colors as it can for converge, Treasures first for "mana from
     /// a Treasure". Every rider of this kind is a bonus, so the player
     /// would choose that payment.
-    #[cold]
     #[inline(never)]
     pub(super) fn pay_recorded(
         &mut self,
@@ -4503,7 +4502,6 @@ impl GameState {
     /// `n` mana permanent `id` made while a spell whose payment is
     /// recorded is paid for: "mana from a Cave", and "using mana produced
     /// by this" (`cast_sources`).
-    #[cold]
     #[inline(never)]
     fn note_spent_source(&mut self, id: ObjId, n: usize) {
         if self.mana_from_watchers > 0 && !self.cast_sources.iter().any(|e| e.1 == id) {

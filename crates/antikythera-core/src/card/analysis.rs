@@ -1688,23 +1688,6 @@ impl CardPool {
             }))
         });
         flags.set(DefFlags::MANA_FROM_WATCH, mana_from);
-        // "If the amount of mana spent to cast that spell was less than its
-        // mana value": a target check, or a trigger condition about the
-        // triggering spell.
-        // "the amount of mana spent to cast that spell" about a target
-        // spell (Mana Sculpt): cast before the card that reads it.
-        let target_spent = def
-            .counts
-            .iter()
-            .any(|c| matches!(c, CountExpr::TargetSpent(_)));
-        let underpaid = target_spent || def.abilities.iter().any(|a| {
-            a.all_effects().iter().any(
-                |e| matches!(e, Effect::IfTarget { filter, .. } if filter.status.underpaid),
-            ) || matches!(a, AbilityDef::Triggered(t)
-                if matches!(t.condition, Some(Condition::Static(i))
-                    if matches!(self.condition(i), StaticCondition::TriggerIs(f) if f.status.underpaid)))
-        });
-        flags.set(DefFlags::UNDERPAID_WATCH, underpaid);
         // "Other creatures you control enter with an additional +1/+1
         // counter on them for each mana from a Treasure spent to cast them."
         // (Kalain, Reclusive Painter): other spells' Treasure mana.

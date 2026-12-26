@@ -3214,8 +3214,7 @@ pub struct GameState {
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
     pub linking: Option<ObjId>,
-    /// The mana spent to cast spells whose text asks about it (CR
-    /// 601.2h; `CardDef::spent`), keyed by the spell and then by the
+    /// The mana spent to cast each spell (CR 601.2h), keyed by the spell and then by the
     /// permanent it became ("if {B} was spent to cast it"). Kept until the
     /// turn ends, for intervening "if"s that resolve after the permanent
     /// left.
@@ -3255,7 +3254,7 @@ pub struct GameState {
     pub convoking: Option<Box<Convoking>>,
     /// Battlefield permanents with a condition on the mana spent to cast
     /// the spell that triggers them (`DefFlags::watches_spent`): while
-    /// nonzero, every cast records what was spent.
+    /// nonzero, payment looks for what they want spent.
     pub spent_watchers: u32,
     /// Battlefield permanents with valiant (`DefFlags::has_valiant`):
     /// while nonzero, targeting records `targeted_by_controller`.
@@ -9839,7 +9838,7 @@ impl GameState {
     }
 
     /// The mana spent to cast `id` (or the spell it was), none if it
-    /// wasn't cast or its text doesn't ask (CR 601.2h).
+    /// wasn't cast (CR 601.2h).
     pub fn spent_on(&self, id: ObjId) -> SpentMana {
         if self.spent_mana.is_empty() {
             return SpentMana::default();
