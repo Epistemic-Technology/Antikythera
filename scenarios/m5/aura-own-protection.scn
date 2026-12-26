@@ -1,0 +1,36 @@
+# CR 702.16n: "This effect doesn't remove this Aura" excepts only the
+# protection that Aura itself gives.
+
+scenario "Flickering Ward: a second one naming white removes the first" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: 2 "Flickering Ward"
+  turn 1 A: cast "Flickering Ward" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Flickering Ward" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Flickering Ward"
+  assert battlefield A contains 1 "Flickering Ward"
+}
+
+scenario "Flickering Ward: protection from white given by another effect removes it" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Flickering Ward", "Gods Willing"
+  turn 1 A: cast "Flickering Ward" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Flickering Ward"
+}
+
+scenario "Flickering Ward: naming white, it stays attached by its own protection" {
+  battlefield A: "Plains", "Grizzly Bears"
+  hand A: "Flickering Ward"
+  turn 1 A: cast "Flickering Ward" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert attached "Flickering Ward" to "Grizzly Bears"
+}

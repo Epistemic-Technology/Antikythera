@@ -9445,13 +9445,38 @@ impl GameState {
         let Some(t) = self.characteristics(target) else {
             return false;
         };
+        self.host_protected_from(&t, a, id, target, controller)
+    }
+
+    /// `protected_attachment` for an Aura whose own effect "doesn't remove
+    /// this Aura" (`CardDef::aura_stays`, CR 702.16n): protection from
+    /// anything else still does.
+    pub(crate) fn protected_attachment_by_others(&self, aura: ObjId, target: ObjId) -> bool {
+        self.protected_attachment(aura, target)
+            && self.characteristics(aura).is_some_and(|a| {
+                let controller = self.objects[aura].controller;
+                crate::layers::without_protection_from(self, aura, target).is_some_and(|t| {
+                    self.host_protected_from(&t, &a, Some(aura), target, controller)
+                })
+            })
+    }
+
+    /// `protected_from_attachment`, `target` having the characteristics `t`.
+    fn host_protected_from(
+        &self,
+        t: &Characteristics,
+        a: &Characteristics,
+        id: Option<ObjId>,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
         t.protected_from(
             a,
             controller != self.objects[target].controller,
             &self.pool,
             false,
             0,
-        ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
+        ) || id.is_some_and(|id| self.cast_this_turn_protected(t, id))
             // "can't be enchanted by other Auras" (Consecrate Land):
             // another Aura so marked is attached to it.
             || (a.has_subtype(crate::card::Subtype::AURA)

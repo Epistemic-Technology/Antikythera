@@ -18159,8 +18159,8 @@ pub struct CardDef {
     /// or token as you cast this spell."
     pub bargain: bool,
     /// "This effect doesn't remove this Aura.": protection the Aura grants
-    /// doesn't make it fall off (CR 702.16; the state-based check of CR
-    /// 704.5m ignores protection for this Aura).
+    /// doesn't make it fall off (CR 702.16n; the state-based check of CR
+    /// 704.5m leaves out that protection, and no other, for this Aura).
     pub aura_stays: bool,
     /// Strive (CR 207.2c): "This spell costs {2}{W} more to cast for each
     /// target beyond the first." Added as the total cost is determined
