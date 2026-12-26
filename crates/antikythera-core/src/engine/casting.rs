@@ -3772,6 +3772,14 @@ impl GameState {
                         };
                         f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
                     })
+                    // "When this creature dies, exile another card from a
+                    // graveyard" (Cemetery Desecrator): other than the card
+                    // the source became too (CR 603.10a).
+                    .filter(|id| {
+                        filter.relation != crate::card::Relation::Other
+                            || ctx.source_left
+                            || self.current_object_from_battlefield(ctx.source) != Some(*id)
+                    })
                     .collect()
             }
             // CR 404.2: the most recent matching cards first.
