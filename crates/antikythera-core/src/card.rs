@@ -13128,10 +13128,11 @@ impl GraveRider {
 #[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct GraveRider {
     /// "If you do, this creature enters with a +1/+1 counter on it."
-    /// (Undead Sprinter, cast by its own permission for another cost). Only
-    /// recorded on a spell, never written on a card.
+    /// (Undead Sprinter, cast by its own permission for another cost;
+    /// `GraveyardCast::counter`). Only recorded on a spell, never written
+    /// on a card.
     #[serde(default)]
-    pub counter: bool,
+    pub counter: Option<(CounterKind, u32)>,
     /// "by paying 3 life" in addition to the spell's other costs (CR
     /// 601.2f-h, 119.4).
     pub life: u32,

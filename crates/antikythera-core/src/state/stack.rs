@@ -127,6 +127,10 @@ pub enum AltCast {
     /// Cast from the graveyard with escape (CR 702.138); kept by the
     /// permanent ("escapes with").
     Escape,
+    /// The same with escape a permanent gives a card that has escape of its
+    /// own (Underworld Breach): for its mana cost and the grant's number of
+    /// other cards. The permanent it becomes keeps `Escape`.
+    GrantedEscape,
     /// Cast from the graveyard for its mayhem cost, the turn it was
     /// discarded.
     Mayhem,
@@ -233,6 +237,18 @@ pub enum AltCast {
     /// 701.67a): that much generic mana, which the caster's untapped
     /// artifacts and creatures may each pay {1} of; the spell's X is 0.
     Waterbend,
+}
+
+impl AltCast {
+    /// The way cards ask about ("escaped"), and the permanent keeps:
+    /// escape given to the card is escape (CR 702.138b).
+    #[must_use]
+    pub const fn kept(self) -> Self {
+        match self {
+            AltCast::GrantedEscape => AltCast::Escape,
+            alt => alt,
+        }
+    }
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]

@@ -30,7 +30,6 @@ scenario "MeldTest.testMeldAndStopRestrictIfMeldCreatureLeftBattlefield" {
 }
 
 scenario "MeldTest.testMeld3" {
-  skip "known issue: Vanish into Memory on a melded permanent discards for one card's toughness (ran: cards in B's Hand is 5, expected 1)"
   # from cards/abilities/keywords/MeldTest.java
   battlefield A: 7 "Plains"
   hand A: "Bruna, the Fading Light"

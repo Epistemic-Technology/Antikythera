@@ -802,6 +802,15 @@ impl Compiler<'_> {
             return Ok(());
         }
         let all = count_uses(&self.card.abilities);
+        // After "return that card to the battlefield", "that creature's
+        // toughness" is the returned permanent's (Vanish into Memory: the
+        // current information about the object, CR 608.2h).
+        let flat: Vec<&Effect> = effects.iter().flat_map(|s| &s.effects).collect();
+        let returned = flat
+            .iter()
+            .position(|e| matches!(e, Effect::ReturnToBattlefield { .. }))
+            .map_or(flat.len(), |k| k + 1);
+        let early = count_uses(&flat[..returned]);
         for &i in &inside {
             let Some(c) = self.card.counts.get(i) else {
                 continue;
@@ -829,7 +838,12 @@ impl Compiler<'_> {
                     "a count of a target's power, toughness, or mana value is read either inside a delayed ability or outside it, not both",
                 );
             }
-            self.delayed_counts.push((i, C::TriggerStat(stat)));
+            let read = if early.contains(&i) || returned == flat.len() {
+                C::TriggerStat(stat)
+            } else {
+                C::CreatedStat(stat)
+            };
+            self.delayed_counts.push((i, read));
         }
         Ok(())
     }
@@ -2110,6 +2124,15 @@ impl Compiler<'_> {
             if let Some((per, times)) = g.more {
                 b = b.grave_more(per, times);
             }
+            // "If you do, it enters with two +1/+1 counters on it."
+            // (Worldheart Phoenix): part of the permission.
+            let rider = card
+                .abilities
+                .iter()
+                .find(|a| crate::render::graveyard_cast_rider(card, a));
+            if matches!(rider, Some(Ability::EntersWithIf { more: Some(_), .. })) {
+                return self.err("a graveyard cast's \"If you do\" gives one kind of counter");
+            }
             b = b.graveyard_cast(
                 cost,
                 antikythera_core::card::GraveyardCast {
@@ -2117,7 +2140,11 @@ impl Compiler<'_> {
                     as_long_as: g.as_long_as,
                     max_speed: g.max_speed,
                     alt_mana: g.mana.is_some(),
-                    counter: g.counter,
+                    counter: match (rider, g.counter) {
+                        (Some(Ability::EntersWithIf { n, kind, .. }), _) => Some((*kind, *n)),
+                        (_, true) => Some((antikythera_core::card::CounterKind::PlusOnePlusOne, 1)),
+                        _ => None,
+                    },
                     exile: g.exile,
                     only: g.only,
                     flashback: g.flashback,
@@ -2231,6 +2258,10 @@ impl Compiler<'_> {
             }
         }
         for a in &card.abilities {
+            // (`GraveyardCast::counter`.)
+            if crate::render::graveyard_cast_rider(card, a) {
+                continue;
+            }
             // CR 702.55a: "When this creature dies, exile it haunting
             // target creature." ("When this spell card is put into a
             // graveyard after resolving" on an instant or sorcery, which
@@ -9889,6 +9920,41 @@ impl Compiler<'_> {
                     effects,
                     have_you: *have_you,
                 });
+            }
+            // "Sacrifice it at the beginning of the next end step if it has
+            // mana value 3 or less." (Angrath, the Flame-Chained): checked
+            // as the delayed ability resolves, about its creature then, not
+            // as it is created.
+            Effect::IfTarget(n, f, inner, check)
+                if check.after
+                    && *n != crate::ast::IT_TRIGGER
+                    && matches!(
+                        inner.as_slice(),
+                        [Sentence { effects, .. }] if matches!(
+                            effects.as_slice(),
+                            [Effect::Delayed {
+                                about: Recipient::Target(t),
+                                trigger_first: false,
+                                own_targets: None,
+                                ..
+                            }] if t == n
+                        )
+                    ) =>
+            {
+                let mut later = inner.clone();
+                if let [Effect::Delayed { effects, .. }] = later[0].effects.as_mut_slice() {
+                    let then = std::mem::take(effects);
+                    *effects = vec![Sentence {
+                        effects: vec![Effect::IfTarget(
+                            crate::ast::IT_TRIGGER,
+                            f.clone(),
+                            then,
+                            *check,
+                        )],
+                        ..inner[0].clone()
+                    }];
+                }
+                out.extend(self.sentences(&later)?);
             }
             Effect::IfTarget(n, f, inner, check) => {
                 let then = self.sentences(inner)?;

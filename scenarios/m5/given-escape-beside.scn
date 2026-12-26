@@ -1,0 +1,100 @@
+# Underworld Breach: "Each nonland card in your graveyard has escape. The escape
+# cost is equal to the card's mana cost plus exile three other cards from your
+# graveyard." Ruling (2020-01-24): "If a card has multiple abilities giving you
+# permission to cast it, such as two escape abilities or an escape ability and a
+# flashback ability, you choose which one to apply. The others have no effect."
+
+scenario "Worldheart Phoenix: escaped with Underworld Breach for {3}{R} it has no counters" {
+  battlefield A: 4 "Mountain", "Underworld Breach"
+  graveyard A: "Worldheart Phoenix", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Worldheart Phoenix"
+  assert exile A contains 3 "Forest"
+  assert pt "Worldheart Phoenix" 2 2
+}
+
+scenario "Worldheart Phoenix: both payable, escaped" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Underworld Breach"
+  graveyard A: "Worldheart Phoenix", 3 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard escaped
+  run_to turn 1 postcombat_main
+  assert exile A contains 3 "Wastes"
+  assert pt "Worldheart Phoenix" 2 2
+}
+
+scenario "Worldheart Phoenix: both payable, by its own permission" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Underworld Breach"
+  graveyard A: "Worldheart Phoenix", 3 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 3 "Wastes"
+  assert pt "Worldheart Phoenix" 4 4
+}
+
+scenario "Firebolt: escaped for {R} when its flashback cost can't be paid" {
+  battlefield A: "Mountain", "Underworld Breach"
+  graveyard A: "Firebolt", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains 3 "Forest"
+  # An escaped spell goes back to the graveyard (its ruling).
+  assert graveyard A contains "Firebolt"
+}
+
+scenario "Firebolt: both payable, cast with flashback and exiled" {
+  battlefield A: 5 "Mountain", "Underworld Breach"
+  graveyard A: "Firebolt", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains 3 "Forest"
+  assert exile A contains "Firebolt"
+}
+
+scenario "Firebolt: both payable, escaped" {
+  battlefield A: 5 "Mountain", "Underworld Breach"
+  graveyard A: "Firebolt", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard escaped targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains 3 "Forest"
+  assert graveyard A contains "Firebolt"
+}
+
+scenario "Firebolt: neither payable with two other cards to exile" {
+  battlefield A: 4 "Mountain", "Underworld Breach"
+  graveyard A: "Firebolt", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Firebolt"
+  run_to turn 1 postcombat_main
+}
+
+# Kroxa's own escape is {B}{B}{R}{R} and five other cards. "Sacrifice it unless
+# it escaped": escape given to it is escape (CR 702.138b).
+scenario "Kroxa, Titan of Death's Hunger: escaped with Underworld Breach's escape" {
+  battlefield A: "Swamp", "Mountain", "Underworld Breach"
+  graveyard A: "Kroxa, Titan of Death's Hunger", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard escaped
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kroxa, Titan of Death's Hunger"
+  assert exile A contains 3 "Forest"
+}
+
+scenario "Kroxa, Titan of Death's Hunger: its own escape beside Underworld Breach" {
+  battlefield A: 2 "Swamp", 2 "Mountain", "Underworld Breach"
+  graveyard A: "Kroxa, Titan of Death's Hunger", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kroxa, Titan of Death's Hunger" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kroxa, Titan of Death's Hunger"
+  assert exile A contains 5 "Forest"
+}

@@ -28,8 +28,8 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 105 |
-| 3. The engine chooses for the player | 21 |
+| 2. Wrong in a specific interaction | 106 |
+| 3. The engine chooses for the player | 20 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 159 |
@@ -112,12 +112,6 @@ touch the most played cards come first.
   Reachable with Leyline of Transformation and "can't cast more than one
   <type> spell each turn". Both now take the mana value (with X) as an
   argument; the types still come from the printed `def`, not the object.
-- **Undead Sprinter gets its counter from any flashback cast from the
-  graveyard.** "If you do, this creature enters with a +1/+1 counter" is
-  judged as "cast from the graveyard with flashback" (`CastInfo::flashback`
-  and `cast_from() == Graveyard`), so a granted flashback, or another
-  permission that casts it with flashback from the graveyard, gives the
-  counter too.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
@@ -385,9 +379,9 @@ touch the most played cards come first.
   instead of its owner's devotion to black (its ruling has the ability apply).
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
-  two creatures; the rules don't say which. The engine uses one card's (3,
-  Gisela, for Brisela); XMage's `MeldTest.testMeld3` discards at least 7. Not
-  settled which is right: a sum or a choice are the other readings.
+  two creatures; the rules don't say which. The engine uses the last one
+  returned (7, Bruna, for Brisela), which XMage's `MeldTest.testMeld3` accepts.
+  Not settled which is right: a sum or a choice are the other readings.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
@@ -521,6 +515,24 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
+- **A modal double-faced card played by its back face enters transformed.**
+  Corruption of Towashi ("... or a permanent you control enters transformed,
+  you may draw a card") triggers when Akoum Warrior is played as Akoum Teeth.
+  Its ruling (2023-04-14): "Only a transforming double-faced permanent can enter
+  the battlefield 'transformed' ... modal double-faced permanents can't enter
+  transformed, even if they enter with their back faces up." The Comprehensive
+  Rules here (2026-09-25) no longer make that distinction in the definition: CR
+  701.27g, "Some spells and abilities refer to a 'transformed permanent.' This
+  phrase refers to a double-faced permanent on the battlefield with its back
+  face up." They do keep choosing a face apart from "transformed": CR 712.11b,
+  "A player casting a modal double-faced card ... chooses which face they are
+  casting before putting it onto the stack", and 712.12, "chooses one of its
+  faces that's a land before putting it onto the battlefield"; while 712.11a and
+  712.14a use "transformed" for an instruction to cast it or put it onto the
+  battlefield "with its back face up". No rule defines "enters transformed"
+  for a face chosen by the player. `GameState::is_transformed` follows
+  701.27g. The project owner has to decide which reading applies; the skipped
+  scenario in `scenarios/m5/modal-back-transformed.scn` follows the ruling.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
   which cloaked permanent was which card from the order. A fix would
@@ -633,20 +645,14 @@ hand first.
 
 ### Casting and costs
 
-- **A card with its own escape is offered only that escape beside Underworld
-  Breach.** Kroxa or Uro under Breach can't use Breach's usually cheaper
-  escape (`cast_way_of`, `alt_base_cost` take `def.escape` first); the
-  player chooses which applies. A fix offers the granted one as its own
-  choice (as `Choice::CastPermitted` is beside a card's own way) and marks
-  the spell, since `AltCast::Escape` alone is read as the card's own
-  escape by `cast_way_of`, `alt_base_cost` (ways.rs) and the exile of
-  other cards as it is paid (casting.rs, "Escape a grant gives").
 - **Of several ways or permissions to cast one card from a graveyard, the
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
   the graveyard (Lurrus of the Dream-Den) is offered beside a card's own way
   as its own choice (`Choice::CastPermitted`), and so is a flashback given to
-  a card with flashback of its own (`Choice::CastFlashback`). Among permissions
+  a card with flashback of its own (`Choice::CastFlashback`) and escape given
+  to a card with another way (`Choice::CastEscaped`, Underworld Breach). Among
+  permissions
   (`GrantedWay::Cast`, `Effect::GraveCastTurn`) the one with the fewest riders
   is used (no added cost first, then no finality counter), and a
   once-each-turn permission (`GraveRider::once`) ranks after a second source's

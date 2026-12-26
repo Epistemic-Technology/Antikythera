@@ -1,0 +1,52 @@
+# "That many plus one" on a creature that enters with +1/+1 counters of its own
+# (modular, graft) and others an effect adds (riot). Hardened Scales' ruling
+# (2023-09-01): "If a creature you control would enter the battlefield with a
+# number of +1/+1 counters on it, it enters with that many plus one instead."
+# CR 614.5: a replacement effect "gets only one opportunity to affect an event
+# or any modified events that may replace that event".
+
+scenario "Arcbound Slasher: Hardened Scales adds one to modular 4 and riot's counter together" {
+  battlefield A: 5 "Mountain", "Hardened Scales"
+  hand A: "Arcbound Slasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Slasher"
+  turn 1 A: accept "Arcbound Slasher"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Slasher" +1/+1 6
+}
+
+scenario "Arcbound Slasher: with riot's haste, Hardened Scales adds one to modular 4" {
+  battlefield A: 5 "Mountain", "Hardened Scales"
+  hand A: "Arcbound Slasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Slasher"
+  turn 1 A: decline "Arcbound Slasher"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Slasher" +1/+1 5
+  assert has "Arcbound Slasher" haste
+}
+
+# Ruling (2023-09-01): "Each additional Hardened Scales you control will
+# increase the number of +1/+1 counters placed on a creature you control by one."
+scenario "Arcbound Slasher: two Hardened Scales add two" {
+  battlefield A: 5 "Mountain", 2 "Hardened Scales"
+  hand A: "Arcbound Slasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Slasher"
+  turn 1 A: accept "Arcbound Slasher"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Slasher" +1/+1 7
+}
+
+# Ruling (2017-02-09): "If an artifact or creature you control would enter the
+# battlefield with a number of any kind of counters on it, it enters with that
+# many plus one instead."
+scenario "Arcbound Slasher: Winding Constrictor adds one too" {
+  battlefield A: 5 "Mountain", "Winding Constrictor"
+  hand A: "Arcbound Slasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Slasher"
+  turn 1 A: accept "Arcbound Slasher"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Slasher" +1/+1 6
+}

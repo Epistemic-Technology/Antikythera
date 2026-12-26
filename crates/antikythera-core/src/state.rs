@@ -345,6 +345,16 @@ pub enum Chosen {
 impl PlayableExile {
     /// `faces`: every way allowed.
     pub const FACES_ALL: u8 = 0;
+    /// The bit of `faces` for the card cast face down (CR 702.37c).
+    pub const FACE_DOWN: u8 = 1 << 7;
+
+    /// Whether the permission lets the card be cast face down for {3}: it
+    /// covers that spell, and leaves the player the choice of an
+    /// alternative cost (CR 118.9a).
+    pub fn allows_face_down(&self) -> bool {
+        !(self.free || self.rider.life || self.rider.waterbend || self.adventure)
+            && (self.faces == Self::FACES_ALL || self.faces & Self::FACE_DOWN != 0)
+    }
 
     /// The alternative cost the permission has a spell with the
     /// characteristics `def` cast for: "without paying its mana cost",
@@ -376,7 +386,7 @@ impl PlayableExile {
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
         let bit = match face {
             None => 0,
-            Some(i) if i < 7 => i + 1,
+            Some(i) if i < 6 => i + 1,
             Some(_) => return false,
         };
         self.faces == Self::FACES_ALL || self.faces & (1 << bit) != 0
@@ -526,7 +536,8 @@ pub struct PlayableExile {
     /// Enlightened Master): the ways the permission's filter allows, each
     /// judged with the characteristics of the face cast (CR 715.3a-b,
     /// 712.11c). 0: every way; otherwise bit 0 the card itself and bit
-    /// `i + 1` its face `i` (`PlayableExile::FACES_ALL`).
+    /// `i + 1` its face `i` (`PlayableExile::FACES_ALL`), the last bit
+    /// the card face down (`FACE_DOWN`).
     pub faces: u8,
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,
@@ -6345,6 +6356,38 @@ impl GameState {
         false
     }
 
+    /// Whether a permission's spell filter `f` covers the card `card` of
+    /// `owner`'s cast as `def`, with the characteristics `c` and mana value
+    /// `mv`: what `ObjFilter::matches` sees, and the mana value and the
+    /// card's own qualities ("that has cycling", Abandoned Sarcophagus),
+    /// which it leaves to the state. Each alternative is judged whole.
+    #[allow(clippy::too_many_arguments)] // the card, and whose permission
+    pub(crate) fn card_covered(
+        f: &crate::card::ObjFilter,
+        card: ObjId,
+        owner: PlayerId,
+        c: &Characteristics,
+        mv: u32,
+        def: &crate::card::CardDef,
+        source: Option<ObjId>,
+        you: PlayerId,
+    ) -> bool {
+        let side = |g: &crate::card::ObjFilter| {
+            g.mana_value
+                .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && Self::card_quals_ok(&g.status, def)
+                && g.matches(card, owner, c, source, Some(you))
+        };
+        if f.or.is_none() {
+            return side(f);
+        }
+        std::iter::successors(Some(f), |g| g.or.as_deref()).any(|g| {
+            let mut one = g.clone();
+            one.or = None;
+            side(&one)
+        })
+    }
+
     /// Whether card `id` can't enter the battlefield from its zone:
     /// "Creature cards in graveyards and libraries can't enter the
     /// battlefield." (`PlayerStaticKind::CantEnterFrom`). Judged by the card
@@ -7164,6 +7207,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
+                | Choice::CastEscaped(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -10876,8 +10920,11 @@ impl GameState {
                     _ => AltCast::AltCost,
                 };
                 match self.objects.get(source) {
-                    Some(o) => o.alt == want,
-                    None => self.lki.get(&source).is_some_and(|l| l.object.alt == want),
+                    Some(o) => o.alt.kept() == want,
+                    None => self
+                        .lki
+                        .get(&source)
+                        .is_some_and(|l| l.object.alt.kept() == want),
                 }
             }
             C::SneakPaid(_) => match self.objects.get(source) {
@@ -10925,7 +10972,7 @@ impl GameState {
                 .unwrap_or(false),
             C::Escaped => self
                 .object_or_lki(source)
-                .is_some_and(|o| o.alt == AltCast::Escape),
+                .is_some_and(|o| o.alt.kept() == AltCast::Escape),
             // "If this ability has been activated four or more times this
             // turn": the source's counted activations, this one included.
             C::ActivatedThisTurn(n) => {

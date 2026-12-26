@@ -3987,10 +3987,10 @@ noun phrase ("This artifact is a 5/5 Golem artifact creature as long as
 ..."); with keywords after it, `this: base 4/4, add subtype Gorgon, add
 type creature, has deathtouch, lifelink` prints "This Case is a 4/4 Gorgon
 creature with deathtouch and lifelink in addition to its other types."
-(Case of the Gorgon's Kiss). On a planeswalker it prints "is a 3/4 Ninja creature and
-has hexproof" (no "in addition"), and `static during your turn, as long
-as this has one or more loyalty counters, this: base 3/4, add subtype
-Ninja, add type creature, has hexproof` with `pronoun he` prints "During
+(Case of the Gorgon's Kiss). Types that replace its own (CR 205.1a) print "is
+a 3/4 Ninja creature and has hexproof" (no "in addition"): `static during
+your turn, as long as this has one or more loyalty counters, this: base 3/4,
+set subtype Ninja, set type creature, has hexproof` with `pronoun he` prints "During
 your turn, as long as Kaito has one or more loyalty counters on him, he's
 a 3/4 Ninja creature and has hexproof." (both conditions hold). `as long as attached
 is creature, enchanted: +2/+1` prints "As long as enchanted permanent is a
@@ -8917,7 +8917,7 @@ Forms that change only how Oracle words what an existing form does:
 | `cards creature you own have flash` | "Creature cards you own that aren't on the battlefield have flash." (Teferi, Mage of Zhalfir; CR 702.8): the flash grant of `spells creature you cast have flash`, for cards their owner casts. |
 | `cast from exile first` | "You may cast this card from exile." printed before the other abilities (Eternal Scourge). |
 | `blitz from graveyard` | "You may cast this card from your graveyard using its blitz ability." (Tenacious Underdog; CR 702.152a, 601.3): the blitz cost may be paid to cast the card from its owner's graveyard too, with its usual timing (scenarios: `cast "X" from graveyard blitzed`). |
-| `enters with 2 +1/+1 counter if cast from graveyard` after `cast from graveyard for <cost>` | "... If you do, it enters with two +1/+1 counters on it." (Worldheart Phoenix). |
+| `enters with 2 +1/+1 counter if cast from graveyard` after `cast from graveyard for <cost>` | "... If you do, it enters with two +1/+1 counters on it." (Worldheart Phoenix): only when cast by this permission, not from the graveyard by another (Muldrotha, Underworld Breach). |
 | `cast free instant or sorcery spell from graveyard with mana value up to 2 exile instead` | "you may cast an instant or sorcery spell with mana value 2 or less from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead." (Sword of Once and Future): the effect cast from the graveyard with a cap. |
 | `cast free up to 1 instant or sorcery spell from among them` | "You may cast an instant or sorcery spell from among them without paying its mana cost." (Jace's Mindseeker): one spell; after a mill, "them" are the milled cards still in the graveyard (as after an exile, the exiled ones). |
 

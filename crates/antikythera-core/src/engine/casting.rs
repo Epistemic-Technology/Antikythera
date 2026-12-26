@@ -513,6 +513,14 @@ impl GameState {
                         &mut options,
                     );
                 }
+                // CR 702.37c: face down, from any zone it may be cast from
+                // (a land card with disguise too).
+                if def.morph.is_some()
+                    && pe.allows_face_down()
+                    && !options.contains(&Choice::CastFaceDown(pe.card))
+                {
+                    self.face_down_option(p, pe.card, sorcery_timing, &sources, &mut options);
+                }
                 if def.is_land() {
                     if sorcery_timing
                         && self.may_play_another_land(p)
@@ -618,7 +626,7 @@ impl GameState {
                 if perm.land && sorcery_timing && self.may_play_another_land(p) {
                     self.land_plays_of(card, &mut options);
                 }
-                if perm.faces.is_empty() {
+                if perm.faces.is_empty() && !perm.face_down {
                     continue;
                 }
                 let main = self.objects[card].def;
@@ -638,6 +646,14 @@ impl GameState {
                         .is_some();
                 if !counters_ok {
                     continue;
+                }
+                // CR 702.37c: face down for {3}, an alternative cost of its
+                // own (CR 118.9a).
+                if perm.face_down
+                    && more.alternative() == AltCast::None
+                    && !options.contains(&Choice::CastFaceDown(card))
+                {
+                    self.face_down_option(p, card, timing, &sources, &mut options);
                 }
                 // CR 709.3, 712.11b, 715.3, 720.3a: as the card itself, or
                 // as another face that is a spell of its own.
@@ -905,7 +921,11 @@ impl GameState {
                 continue;
             };
             let def = self.pool.get(o.def);
-            if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
+            if o.zone != Zone::Graveyard || o.owner != p {
+                continue;
+            }
+            self.graveyard_face_down_option(p, *id, def, sorcery_timing, &sources, &mut options);
+            if def.is_land() {
                 continue;
             }
             // CR 715.3, 709.3, 712.11: the permission is to cast the card,
@@ -10132,18 +10152,17 @@ impl GameState {
         // CR 702.138a: exile the other cards escape asks for, each the
         // caster's choice (unanswered, the oldest).
         // Escape a grant gives (Underworld Breach): its other cards.
-        let granted_escape = if self.objects[spell].alt == AltCast::Escape
-            && def.escape.is_none()
-            && self.card_grants_live()
-        {
-            self.granted_escape(spell)
-                .map(|n| (crate::mana::ManaCost::default(), n, 0))
+        let alt = self.objects[spell].alt;
+        let given =
+            alt == AltCast::GrantedEscape || (alt == AltCast::Escape && def.escape.is_none());
+        let escape = if given && self.card_grants_live() {
+            self.granted_escape(spell).map(|n| (n, 0))
+        } else if alt == AltCast::Escape {
+            def.escape.as_deref().map(|e| (e.1, e.2))
         } else {
             None
         };
-        if self.objects[spell].alt == AltCast::Escape
-            && let Some(&(_, n, types)) = def.escape.as_deref().or(granted_escape.as_ref())
-        {
+        if let Some((n, types)) = escape {
             if types > 0 {
                 self.pay_escape_types(caster, spell, types);
             } else {
@@ -11070,13 +11089,17 @@ impl GameState {
                 // "You may cast this card from your graveyard if .... If
                 // you do, this creature enters with a +1/+1 counter on it."
                 // (Undead Sprinter): cast by its own permission, which
-                // casts it with flashback (CR 614.1c).
+                // casts it as with flashback but for no alternative cost
+                // of a granted one (CR 614.1c), not by another effect's
+                // (Muldrotha, the Gravetide).
                 if counters.is_none()
                     && obj.cast.flashback()
+                    && obj.alt == AltCast::None
+                    && !obj.cast.copy()
                     && obj.cast.cast_from() == Some(Zone::Graveyard)
-                    && def.graveyard_cast.as_ref().is_some_and(|g| g.counter)
+                    && let Some(g) = &def.graveyard_cast
                 {
-                    counters = Some((CounterKind::PlusOnePlusOne, 1));
+                    counters = g.counter;
                 }
                 // "If you cast a creature spell this way, that creature
                 // enters with an additional +1/+1 counter on it." (Mikey &
@@ -11420,8 +11443,8 @@ impl GameState {
             .iter()
             .position(|(s, _)| *s == spell)?;
         let (_, r) = self.grave_cast_spells.remove(i);
-        if r.counter {
-            return Some((CounterKind::PlusOnePlusOne, 1));
+        if r.counter.is_some() {
+            return r.counter;
         }
         r.finality.then_some((CounterKind::Finality, 1))
     }

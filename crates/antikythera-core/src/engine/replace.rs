@@ -65,10 +65,27 @@ pub(crate) enum OwnScale {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) struct OwnScales {
     pub scale: OwnScale,
-    /// Only its counters of `Enter::own_kind` (Hardened Scales), not of
-    /// every kind (Doubling Season).
-    pub of_kind: bool,
+    /// The kinds it changes (`own_kind_bit`): one (Hardened Scales) or
+    /// every one (Doubling Season). For `PlusOne`, not those the event gave
+    /// it already as the effect was applied, where the one more went: the
+    /// event puts all of a kind (CR 122.6), and the effect adds one to it
+    /// once (CR 614.5).
+    pub kinds: u8,
     pub times: u8,
+}
+
+/// The bit of `OwnScales::kinds` for a kind of counter a permanent can
+/// enter with by its own rules (`entering_counters`); 0 for any other.
+pub(crate) const fn own_kind_bit(kind: CounterKind) -> u8 {
+    match kind {
+        CounterKind::PlusOnePlusOne => 1,
+        CounterKind::Loyalty => 1 << 1,
+        CounterKind::Defense => 1 << 2,
+        CounterKind::Lore => 1 << 3,
+        CounterKind::Time => 1 << 4,
+        CounterKind::Fade => 1 << 5,
+        _ => 0,
+    }
 }
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -108,7 +125,7 @@ pub(crate) struct Enter {
     /// replacement effects change them (CR 122.6), in the order they were
     /// applied (CR 616.1): `None`s last.
     pub own_scales: [Option<OwnScales>; 8],
-    /// The kind of counter the `of_kind` ones are about.
+    /// The kind of counter `own_kind_less` is about.
     pub own_kind: Option<CounterKind>,
     /// Then this many taken away ("prevent": all of them).
     pub own_kind_less: u32,
@@ -180,15 +197,12 @@ impl OwnWay {
 
 impl Enter {
     /// One more change to the counters it enters with by its own rules, of
-    /// one kind `only` or of each.
-    fn scale_own(&mut self, scale: OwnScale, only: Option<CounterKind>) {
-        if let Some(k) = only {
-            if self.own_kind.is_some_and(|o| o != k) {
-                return;
-            }
-            self.own_kind = Some(k);
+    /// one kind `only` or of each, leaving out the kinds `but`.
+    fn scale_own(&mut self, scale: OwnScale, only: Option<CounterKind>, but: u8) {
+        let kinds = only.map_or(u8::MAX, own_kind_bit) & !but;
+        if kinds == 0 {
+            return;
         }
-        let of_kind = only.is_some();
         let used = self.own_scales.iter().flatten().count();
         // A run of the same change is one step; past eight steps, a
         // change joins the last one like it.
@@ -201,13 +215,13 @@ impl Enter {
             .iter_mut()
             .rev()
             .flatten()
-            .find(|s| s.scale == scale && s.of_kind == of_kind)
+            .find(|s| s.scale == scale && s.kinds == kinds)
         {
             s.times = s.times.saturating_add(1);
         } else if let Some(free) = self.own_scales.get_mut(used) {
             *free = Some(OwnScales {
                 scale,
-                of_kind,
+                kinds,
                 times: 1,
             });
         }
@@ -2972,7 +2986,7 @@ impl GameState {
                 mut enter,
             } = ev
             {
-                enter.scale_own(OwnScale::Compleated, None);
+                enter.scale_own(OwnScale::Compleated, None, 0);
                 return Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3542,7 +3556,7 @@ impl GameState {
                 self.emit(Event::Replaced { by: c.def });
                 let half = |(k, n): (CounterKind, u32)| (k, n / 2);
                 let mut enter = enter.map_counters(|c| c.map(half));
-                enter.scale_own(OwnScale::Halve, None);
+                enter.scale_own(OwnScale::Halve, None, 0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3593,7 +3607,7 @@ impl GameState {
                 let mut enter = enter.map_counters(|c| c.map(double));
                 // Its own rules' counters too (CR 122.6).
                 if any || only.is_some() {
-                    enter.scale_own(OwnScale::Double, only);
+                    enter.scale_own(OwnScale::Double, only, 0);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -3736,6 +3750,14 @@ impl GameState {
                     })
                 };
                 let any = matches!(c.ability.replaces, Replaces::AnyCounters { .. });
+                // Of a kind the event gives it already, the one more is
+                // there; its own counters of the other kinds get theirs,
+                // even if another effect adds to the event later (riot's
+                // counter on Arcbound Slasher).
+                let but = enter
+                    .all_counters()
+                    .filter(|(_, n)| *n > 0)
+                    .fold(0, |b, (k, _)| b | own_kind_bit(k));
                 let mut enter = Enter {
                     counters: plus(enter.counters),
                     more: if any || only.is_some() {
@@ -3746,7 +3768,7 @@ impl GameState {
                     ..enter
                 };
                 if any || only.is_some() {
-                    enter.scale_own(OwnScale::PlusOne, only);
+                    enter.scale_own(OwnScale::PlusOne, only, but);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

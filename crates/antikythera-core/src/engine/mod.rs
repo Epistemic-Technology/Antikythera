@@ -3582,6 +3582,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
+                | Choice::CastEscaped(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)

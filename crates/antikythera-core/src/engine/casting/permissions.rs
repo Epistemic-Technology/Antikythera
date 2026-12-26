@@ -46,6 +46,8 @@ pub(in crate::engine) struct ExiledPermission {
     /// The faces it may be cast as: itself, an Adventure or Omen, a split
     /// card's halves, a modal double-faced card's back.
     pub faces: SmallVec<[crate::card::CardRef; 3]>,
+    /// It may be cast face down (CR 702.37c).
+    pub face_down: bool,
     /// "... and you may cast them as though they had flash".
     pub flash: bool,
 }
@@ -56,6 +58,7 @@ impl ExiledPermission {
             card,
             land: false,
             faces: SmallVec::new(),
+            face_down: false,
             flash: false,
         }
     }
@@ -232,6 +235,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -284,6 +288,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -350,6 +355,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastAlt(id)
@@ -422,6 +428,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -455,6 +462,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
+                | Choice::CastEscaped(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastImpending(_)
@@ -1164,7 +1172,10 @@ impl GameState {
                     life: bool|
          -> Option<u32> {
             let spell_fits = || {
-                let f = spells.filter(|f| f.matches(card, p, chars, src, Some(p)))?;
+                let f = spells.filter(|f| {
+                    f.matches(card, p, chars, src, Some(p))
+                        && GameState::card_quals_ok(&f.status, def)
+                })?;
                 // The mana value isn't a characteristic `matches` sees.
                 let Some((cmp, n)) = f.mana_value else {
                     return Some(0);
@@ -1388,13 +1399,9 @@ impl GameState {
             Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
             None => (self.zone_characteristics(card, o), self.mana_value(o)),
         };
+        let def = self.pool.get(face.unwrap_or(o.def));
         for (who, f, _) in &self.next_spell_free {
-            if *who == p
-                && !top
-                && f.mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                && f.matches(card, p, &chars, None, Some(p))
-            {
+            if *who == p && !top && GameState::card_covered(f, card, p, &chars, mv, def, None, p) {
                 return Some(FreeUse::Any);
             }
         }
@@ -1435,12 +1442,16 @@ impl GameState {
                 if !ok_player {
                     continue;
                 }
-                // The mana value isn't a characteristic `matches` sees.
-                if !spells
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                    || !spells.matches(card, p, &chars, Some(*src), Some(s.controller))
-                {
+                if !GameState::card_covered(
+                    spells,
+                    card,
+                    p,
+                    &chars,
+                    mv,
+                    def,
+                    Some(*src),
+                    s.controller,
+                ) {
                     continue;
                 }
                 if let Some(m) = max {
@@ -1545,6 +1556,24 @@ impl GameState {
         let filter = bounded.as_ref().unwrap_or(filter);
         let card = perm.card;
         let o = &self.objects[card];
+        // CR 702.37c: judged as the face-down spell it would be.
+        if self.pool.get(o.def).morph.is_some() {
+            let face = self.pool.face_down(false);
+            let def = self.pool.get(face);
+            if GameState::card_covered(
+                filter,
+                card,
+                p,
+                &self.printed(face),
+                0,
+                def,
+                Some(source),
+                p,
+            ) {
+                perm.face_down = true;
+                perm.flash |= flash;
+            }
+        }
         for face in self.effect_cast_faces(card) {
             let (chars, mv) = if face == o.def {
                 (self.card_characteristics(o), self.mana_value(o))
@@ -1554,12 +1583,9 @@ impl GameState {
                     self.pool.get(face).mana_cost.mana_value(),
                 )
             };
-            // The mana value isn't a characteristic `matches` sees.
-            if !self.pool.get(face).is_land()
-                && filter
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                && filter.matches(card, p, &chars, Some(source), Some(p))
+            let def = self.pool.get(face);
+            if !def.is_land()
+                && GameState::card_covered(filter, card, p, &chars, mv, def, Some(source), p)
             {
                 if !perm.faces.contains(&face) {
                     perm.faces.push(face);

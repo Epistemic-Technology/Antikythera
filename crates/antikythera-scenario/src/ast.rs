@@ -224,6 +224,10 @@ pub enum Action {
         /// `permitted`: from the graveyard by a permission to cast it
         /// from there (Lurrus) rather than its own way (escape; CR 601.3).
         permitted: bool,
+        /// `escaped`: from the graveyard with escape (CR 702.138a), where
+        /// the card has another way from there too (escape given to it by
+        /// Underworld Breach beside its own flashback).
+        escaped: bool,
         /// `free`: cast from hand without paying its mana cost by a static
         /// permission (Omniscience, CR 118.9).
         free: bool,

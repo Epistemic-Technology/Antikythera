@@ -801,19 +801,18 @@ impl GameState {
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
-        // when the event gives that kind too (one event puts them all).
+        // when the event gave that kind too as it was applied (one event
+        // puts them all).
         for (kind, n) in &mut own {
-            let in_event = counters.iter().any(|(k, _)| k == kind);
-            let of_kind = enter.own_kind == Some(*kind);
+            let bit = super::replace::own_kind_bit(*kind);
             for s in enter.own_scales.iter().flatten() {
-                if s.of_kind && !of_kind {
+                if s.kinds & bit == 0 {
                     continue;
                 }
                 match s.scale {
                     super::replace::OwnScale::Double => {
                         *n = n.saturating_mul(1 << s.times.min(16));
                     }
-                    super::replace::OwnScale::PlusOne if in_event => {}
                     super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
                     super::replace::OwnScale::Halve => *n >>= s.times.min(31),
                     super::replace::OwnScale::Compleated => {
@@ -823,7 +822,7 @@ impl GameState {
                     }
                 }
             }
-            if of_kind {
+            if enter.own_kind == Some(*kind) {
                 *n = n.saturating_sub(enter.own_kind_less);
             }
         }
@@ -1308,6 +1307,7 @@ impl GameState {
                     old.alt,
                     AltCast::Suspend
                         | AltCast::Escape
+                        | AltCast::GrantedEscape
                         | AltCast::Dash
                         | AltCast::Sneak
                         | AltCast::WebSlinging
@@ -1316,7 +1316,7 @@ impl GameState {
                         // (Full Bore).
                         | AltCast::Warp
                 ) {
-                old.alt
+                old.alt.kept()
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
                 && old.alt == AltCast::AltCost

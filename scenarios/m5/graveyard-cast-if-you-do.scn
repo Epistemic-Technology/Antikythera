@@ -1,0 +1,51 @@
+# "You may cast this card from your graveyard .... If you do, it enters with ...":
+# only a cast by that permission, not one by another effect's (CR 601.3, 614.1c;
+# Muldrotha's ruling: "If multiple effects allow you to play a card from your
+# graveyard, you must announce which permission you're using").
+
+scenario "Worldheart Phoenix: cast for {W}{U}{B}{R}{G} it has two +1/+1 counters" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  graveyard A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Worldheart Phoenix" +1/+1 2
+}
+
+scenario "Worldheart Phoenix: cast with Muldrotha's permission it has none" {
+  battlefield A: 4 "Mountain", "Muldrotha, the Gravetide"
+  graveyard A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard permitted
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Worldheart Phoenix"
+  assert pt "Worldheart Phoenix" 2 2
+}
+
+scenario "Storied Veteran: a finality counter by its own permission" {
+  battlefield A: "Swamp"
+  graveyard A: "Storied Veteran"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Storied Veteran" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Storied Veteran" finality 1
+}
+
+scenario "Storied Veteran: none by Muldrotha's permission" {
+  battlefield A: "Swamp", "Muldrotha, the Gravetide"
+  graveyard A: "Storied Veteran"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Storied Veteran" from graveyard permitted
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Storied Veteran"
+  assert counters "Storied Veteran" finality 0
+}
+
+scenario "Hundred-Battle Veteran: a finality counter by its own permission" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Hundred-Battle Veteran"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hundred-Battle Veteran" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Hundred-Battle Veteran" finality 1
+}

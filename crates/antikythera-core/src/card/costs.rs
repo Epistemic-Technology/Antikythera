@@ -529,10 +529,11 @@ pub struct GraveyardCast {
     /// rest is paid in addition.
     pub alt_mana: bool,
     /// "If you do, this creature enters with a +1/+1 counter on it."
-    /// (Undead Sprinter; CR 614.1c): a permanent spell cast by this
-    /// permission enters with one.
+    /// (Undead Sprinter; two on Worldheart Phoenix, a finality counter on
+    /// Storied Veteran; CR 614.1c): the counters a permanent spell cast by
+    /// this permission enters with, and by no other from the graveyard.
     #[serde(default)]
-    pub counter: bool,
+    pub counter: Option<(super::CounterKind, u32)>,
     /// "If you cast this card this way and it would be put into your
     /// graveyard, exile it instead." (Glimpse the Cosmos): exiled as it
     /// leaves the stack, as with flashback (CR 702.34a's wording aside).

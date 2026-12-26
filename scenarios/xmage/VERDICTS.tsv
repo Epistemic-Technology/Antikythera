@@ -24,7 +24,6 @@ BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"Whenever you cast
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 CavernOfSoulsTest.testDrakeCanBeCountered	rules	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable
-MeldTest.testMeld3	engine	Vanish into Memory on a melded permanent discards for one card's toughness
 PutOntoBattlefieldTest.testOozeFlux	prompt	with one legal pick the engine takes it unasked
 CompleatedTest.testLifePaid	prompt	the life is the only way to pay, so it is paid unasked
 EntwineTest.test_CastWithoutEntwine	prompt	a cost that can't be paid isn't asked about

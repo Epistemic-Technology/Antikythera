@@ -127,8 +127,12 @@ impl GameState {
                     Some(f) => self.printed(f),
                     None => self.zone_characteristics(card, o),
                 };
+                let def = self.pool.get(face.unwrap_or(o.def));
+                let mv = def.mana_cost.mana_value();
                 for (who, f, r) in &self.grave_turn_grants {
-                    if *who == p && f.matches(card, o.owner, &chars, None, Some(p)) {
+                    if *who == p
+                        && GameState::card_covered(f, card, o.owner, &chars, mv, def, None, p)
+                    {
                         take(r, &mut found);
                     }
                 }
@@ -270,7 +274,7 @@ impl GameState {
             return;
         }
         let found = self
-            .grants_with_source(card)
+            .grants_with_source_as(card, face)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r.each_type => {
                     let open = self.grave_types_open(p, src, a, card, face);
@@ -340,6 +344,7 @@ impl GameState {
                 || !g
                     .cards
                     .matches(spell, o.owner, &chars, Some(src), Some(who))
+                || !GameState::card_quals_ok(&g.cards.status, def)
                 || (r.once && !self.activated_once.contains(&(src, a)))
             {
                 continue;
@@ -475,21 +480,27 @@ impl GameState {
         });
         // "with mana value 2 or less" (Lurrus of the Dream-Den): the
         // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
-        // the X of a spell cast this way). `ObjFilter::matches` leaves a
-        // mana value to the state.
-        let mv = o.map(|o| self.pool.get(face.unwrap_or(o.def)).mana_cost.mana_value());
+        // the X of a spell cast this way).
+        let def = o.map(|o| self.pool.get(face.unwrap_or(o.def)));
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
-                let (Some(o), Some(zone), Some(c), Some(mv)) = (o, zone, chars.as_ref(), mv) else {
+                let (Some(o), Some(zone), Some(c), Some(def)) = (o, zone, chars.as_ref(), def)
+                else {
                     return false;
                 };
                 (g.zone == zone
                     || matches!(g.grant, GrantedWay::Madness) && zone != Zone::Battlefield)
                     && (g.players || o.owner == *who)
-                    && g.cards.matches(card, o.owner, c, Some(*src), Some(*who))
-                    && g.cards
-                        .mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    && GameState::card_covered(
+                        &g.cards,
+                        card,
+                        o.owner,
+                        c,
+                        def.mana_cost.mana_value(),
+                        def,
+                        Some(*src),
+                        *who,
+                    )
             })
             .map(|(src, _, a, g)| (src, a, &g.grant))
     }
@@ -552,6 +563,42 @@ impl GameState {
                 _ => None,
             })
             .min()
+    }
+
+    /// How a card is cast with escape a grant gives it: marked apart from
+    /// escape of its own (CR 702.138a).
+    pub(in crate::engine) fn given_escape(def: &crate::card::CardDef) -> AltCast {
+        if def.escape.is_some() {
+            AltCast::GrantedEscape
+        } else {
+            AltCast::Escape
+        }
+    }
+
+    /// Whether `p` may cast the graveyard card `id` with the escape a
+    /// permanent gives it (Underworld Breach): for its mana cost, with
+    /// enough other cards to exile. A card with no mana cost can't be cast
+    /// for it (CR 118.6).
+    fn given_escape_castable(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        !def.no_mana_cost
+            && self
+                .granted_escape(id)
+                .is_some_and(|n| self.player(p).graveyard.len() > n as usize)
+            && self.granted_castable(
+                p,
+                &self.offer_basis(p, id, def, Self::given_escape(def)),
+                sorcery_timing,
+                sources,
+                changers,
+            )
     }
 
     /// The warp cost a grant gives `card` (CR 702.185a).
@@ -706,6 +753,31 @@ impl GameState {
             .cloned()
             .or(printed)
             .or_else(|| self.discard_way_rider(card))
+    }
+
+    /// The option to cast the graveyard card `id` face down for {3}, by a
+    /// permission to cast that spell from there (`alternative_permission`):
+    /// "You can use a morph ability to cast a card from any zone from which
+    /// you could normally cast it." (CR 702.37c), judged as the 2/2 it
+    /// would be.
+    #[inline]
+    pub(in crate::engine) fn graveyard_face_down_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        if def.morph.is_some()
+            && !options.contains(&Choice::CastFaceDown(id))
+            && self
+                .alternative_permission(p, id, Some(self.pool.face_down(false)))
+                .is_some_and(|r| self.additional_payable(p, &r.cost(), id))
+        {
+            self.face_down_option(p, id, sorcery_timing, sources, options);
+        }
     }
 
     /// The options to cast the graveyard card `id` for its own alternative
@@ -937,6 +1009,7 @@ impl GameState {
             {
                 options.push(Choice::CastFace { card: id, face: 0 });
             }
+            self.graveyard_face_down_option(p, id, def, sorcery_timing, sources, options);
             // CR 601.3, 305.1: "During your turn, you may play cards from
             // your graveyard." (Hades), a land with a land play.
             if def.is_land() {
@@ -1011,6 +1084,19 @@ impl GameState {
                 options.push(Choice::CastPermitted(id));
             }
             self.graveyard_alt_options(p, id, def, sorcery_timing, sources, changers, options);
+            // CR 601.2b, 702.138a: escape given to a card whose `Cast` is
+            // another way from the graveyard: a choice of its own.
+            let escape_is_cast = def.layout != crate::card::Layout::Split
+                && def.escape.is_none()
+                && self.whole_way_of(p, id).alt == AltCast::Escape;
+            if def.layout != crate::card::Layout::Split
+                && !escape_is_cast
+                && !def.keywords.contains(crate::card::Keyword::Aftermath)
+                && !options.contains(&Choice::CastEscaped(id))
+                && self.given_escape_castable(p, id, def, sorcery_timing, sources, changers)
+            {
+                options.push(Choice::CastEscaped(id));
+            }
             if options.contains(&Choice::Cast(id)) {
                 continue;
             }
@@ -1121,19 +1207,8 @@ impl GameState {
             // CR 702.138a: escape a grant gives (Underworld Breach), for
             // its mana cost and enough other cards to exile. A card with
             // no mana cost can't be cast for it (CR 118.6).
-            if def.escape.is_none()
-                && !def.no_mana_cost
-                && let Some(n) = self.granted_escape(id)
-            {
-                if self.player(p).graveyard.len() > n as usize
-                    && self.granted_castable(
-                        p,
-                        &self.offer_basis(p, id, def, AltCast::Escape),
-                        sorcery_timing,
-                        sources,
-                        changers,
-                    )
-                {
+            if escape_is_cast && self.granted_escape(id).is_some() {
+                if self.given_escape_castable(p, id, def, sorcery_timing, sources, changers) {
                     options.push(Choice::Cast(id));
                 }
                 continue;
@@ -1317,13 +1392,22 @@ impl GameState {
             return None;
         }
         let chars = self.zone_characteristics(card, o);
+        let def = self.pool.get(o.def);
         self.card_grants_in_force()
             .find(|(src, who, a, g)| {
                 *who == p
                     && matches!(&g.grant, GrantedWay::Cast(r)
                         if r.outside && (!r.once || self.grave_once_open(p, *src, *a)))
-                    && g.cards
-                        .matches(card, o.owner, &chars, Some(*src), Some(*who))
+                    && GameState::card_covered(
+                        &g.cards,
+                        card,
+                        o.owner,
+                        &chars,
+                        def.mana_cost.mana_value(),
+                        def,
+                        Some(*src),
+                        *who,
+                    )
             })
             .map(|(src, _, a, _)| (src, a))
     }

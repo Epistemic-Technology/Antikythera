@@ -206,6 +206,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         | Choice::CastFaceFree { .. }
         | Choice::CastPermitted(_)
         | Choice::CastFlashback(_)
+        | Choice::CastEscaped(_)
         | Choice::CastSneak(_)
         | Choice::CastWebSlinging(_)
         | Choice::CastImpending(_) => 37,
@@ -435,6 +436,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             | Choice::CastFreePrototyped(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
+            | Choice::CastEscaped(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)

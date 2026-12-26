@@ -41054,18 +41054,37 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             _ => None,
         }));
         words.extend(types.iter().map(|t| type_noun(*t).to_string()));
-        // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
-        // Nightmares): a planeswalker that is a creature too.
-        if card.types.contains(&CardType::Planeswalker) {
-            return format!(
-                "{subject} is a {} and has {}.",
-                words.join(" "),
-                keywords_list(ks)
-            );
-        }
         return format!(
             "{subject} is a {} with {} in addition to its other types.",
             words.join(" "),
+            keywords_list(ks)
+        );
+    }
+    // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
+    // Nightmares): base P/T first, then the subtypes and card types that
+    // replace its own (CR 205.1a), and keywords as a second verb.
+    if let [
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        Mod::SetSubtype(sub),
+        more @ ..,
+        Mod::SetTypes(types),
+        Mod::AddKeywords(ks),
+    ] = mods
+        && !plural_form
+        && more.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
+    {
+        let mut words = vec![format!("{p}/{t}"), sub.clone()];
+        words.extend(more.iter().filter_map(|m| match m {
+            Mod::AddSubtype(s) => Some(s.clone()),
+            _ => None,
+        }));
+        words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+        return format!(
+            "{subject} is {} and has {}.",
+            with_article(&words.join(" ")),
             keywords_list(ks)
         );
     }
@@ -51950,7 +51969,9 @@ fn it_after_cond(rest: &str) -> String {
     }
 }
 
-fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
+/// Whether `a` is the "If you do, ..." of the card's own permission to be
+/// cast from the graveyard: counters only a cast by that permission gives.
+pub(crate) fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
     card.graveyard_cast.is_some()
         && matches!(
             a,
