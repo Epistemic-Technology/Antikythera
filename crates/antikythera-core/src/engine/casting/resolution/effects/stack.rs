@@ -493,7 +493,9 @@ impl GameState {
             CounteredTo::LibraryTop if !flashback => {
                 self.move_object(id, Zone::Library, true);
             }
-            CounteredTo::Suspended(n) if !flashback => {
+            // Exiled by this effect rather than by flashback or aftermath,
+            // so with its counters (Delay's ruling).
+            CounteredTo::Suspended(n) => {
                 let new = self.move_object(id, Zone::Exile, true);
                 self.make_suspended(new, n);
             }
