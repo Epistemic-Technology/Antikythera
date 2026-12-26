@@ -19365,6 +19365,9 @@ pub struct CardPool {
     /// Activate only as a sorcery." The exceptions are `embalm_except`'s.
     embalm_grant: AbilityId,
     embalm_except: CardRef,
+    /// The definition holding the exceptions of offspring's token, "except
+    /// it's 1/1" (CR 702.175a).
+    offspring_except: CardRef,
 }
 
 /// The inherent triggered abilities of the monarch (CR 725.2), the
@@ -19493,6 +19496,7 @@ impl CardPool {
             prowl_types: Vec::new(),
             embalm_grant: AbilityId(0),
             embalm_except: CardRef(0),
+            offspring_except: CardRef(0),
         };
         for c in Color::ALL {
             let id = pool.subtype(c.basic_land_type());
@@ -20138,6 +20142,12 @@ impl CardPool {
         self.embalm_grant
     }
 
+    /// What makes offspring's token 1/1 (CR 702.175a), as
+    /// `Effect::CreateTokenCopy::except_from`.
+    pub fn offspring_except(&self) -> CardRef {
+        self.offspring_except
+    }
+
     /// The built-in embalm ability (`embalm_grant`) and the definition
     /// holding its token's exceptions (CR 702.128a, 707.9b).
     fn add_embalm_grant(&mut self) {
@@ -20153,6 +20163,15 @@ impl CardPool {
             Builder::new("embalm token exceptions", "")
                 .types([CardType::Creature])
                 .copy_except(except)
+                .build(),
+        );
+        self.offspring_except = self.add(
+            Builder::new("offspring token exceptions", "")
+                .types([CardType::Creature])
+                .copy_except(CopyExcept {
+                    pt: Some((1, 1)),
+                    ..CopyExcept::default()
+                })
                 .build(),
         );
         self.embalm_grant = self.register(AbilityDef::Activated(ActivatedAbility {

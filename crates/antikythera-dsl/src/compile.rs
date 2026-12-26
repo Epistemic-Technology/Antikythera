@@ -278,7 +278,7 @@ pub fn add_card(
         faces.push(f);
     }
     // The token a keyword makes of the card (embalm, eternalize,
-    // offspring): its own definition, under a key, named like the card.
+    // encore): its own definition, under a key, named like the card.
     // A second `except` block (`except alt`, Ember Island Production): a
     // definition holding it, named `<card> (except alt)`, whose
     // exceptions `with exceptions alt` applies.
@@ -717,7 +717,7 @@ struct Compiler<'a> {
     rampage: Option<u8>,
     /// Battle cry's group ("each other attacking creature"), in `groups`.
     battle_cry: Option<u16>,
-    /// The token embalm, eternalize, or offspring creates, compiled
+    /// The token embalm or eternalize creates, compiled
     /// before the card (`derived_token`).
     token: Option<CardRef>,
     /// The condition a spell's `AsCast` condition judges as it is cast.
@@ -16147,9 +16147,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // offspring cost was paid, create a token that's a copy of
                 // it, except it's 1/1."
                 Mechanic::Offspring(_) => {
-                    let Some(token) = self.token else {
-                        return self.err("the token is missing");
-                    };
+                    let except = self.pool.offspring_except();
                     let cond = self.pool.intern_condition(StaticCondition::OffspringPaid);
                     AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
@@ -16159,12 +16157,15 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                         condition: Some(antikythera_core::card::Condition::Static(cond)),
                         targets: Vec::new(),
-                        effects: vec![CoreEffect::CreateToken {
-                            token,
+                        // What it is as the ability resolves, or last was:
+                        // it may have become a copy of something else.
+                        effects: vec![CoreEffect::CreateTokenCopy {
+                            of: CoreRecipient::Source,
+                            except: false,
                             count: Num::N(1),
-                            who: CoreRecipient::You,
                             tapped: false,
-                            attached: None,
+                            who: None,
+                            except_from: Some(except),
                         }],
                     })
                 }
@@ -18730,7 +18731,6 @@ fn derived_token(card: &Card) -> Option<Card> {
         Ability::Mechanic(
             Mechanic::Eternalize(_) | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _),
         ) => Some((Some(Color::Black), Some((4, 4)))),
-        Ability::Mechanic(Mechanic::Offspring(_)) => Some((None, Some((1, 1)))),
         _ => None,
     })?;
     let mut t = card.clone();
@@ -18748,9 +18748,8 @@ fn derived_token(card: &Card) -> Option<Card> {
     if pt.is_some() {
         t.pt = pt;
     }
-    // A token in a graveyard ceases to exist (CR 704.5d), and a token copy
-    // was never cast with offspring: the keyword that made it does nothing
-    // on it.
+    // A token in a graveyard ceases to exist (CR 704.5d): the keyword that
+    // made it does nothing on it.
     t.abilities.retain(|a| {
         !matches!(
             a,
@@ -18758,7 +18757,6 @@ fn derived_token(card: &Card) -> Option<Card> {
                 Mechanic::Embalm(_)
                     | Mechanic::Eternalize(_)
                     | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _)
-                    | Mechanic::Offspring(_)
                     | Mechanic::Encore(_)
             )
         )
