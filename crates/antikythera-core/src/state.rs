@@ -4031,7 +4031,25 @@ impl GameState {
             held.push(event);
             return;
         }
+        self.settle_entering_control(std::slice::from_ref(&event));
         self.emit_now(event);
+    }
+
+    /// A permanent's static ability applies from the moment it enters (CR
+    /// 611.3b), so an Aura that gives control of what it enchants has given
+    /// it before anything triggers on its entering (CR 603.6a; Hypnotic
+    /// Siren).
+    fn settle_entering_control(&mut self, events: &[Event]) {
+        if self.control_sources > 0
+            && events.iter().any(|e| {
+                matches!(e, Event::ZoneChange { new, to: Zone::Battlefield, .. }
+                if self.objects.get(*new).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && self.flags_of(o).has_control_static()
+                }))
+            })
+        {
+            self.sync_control();
+        }
     }
 
     /// The held enters-the-battlefield events happen now
@@ -4044,6 +4062,7 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        self.settle_entering_control(&events);
         if events.len() > 1 {
             self.entered_at_once = events
                 .iter()
