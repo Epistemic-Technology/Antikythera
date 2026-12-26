@@ -13502,14 +13502,16 @@ impl GameState {
                 // CR 400.7: a card that has since left the graveyard or
                 // exile, but not by what this resolution did, is a new
                 // object (Narcomoeba exiled in response).
-                // One that entered and has left the battlefield since is
-                // another object too (Lightning Bolt in response to
-                // "whenever a creature enters, exile it").
+                // One that entered, attacked, was dealt damage and the like
+                // and has left the battlefield since is another object too
+                // (Lightning Bolt in response to "whenever a creature
+                // enters, exile it"; Sword of Kaldra's "Exile it only if
+                // it's still on the battlefield").
                 if let Some(o) = ctx.trigger_obj
                     && let Some(id) = self.current_object(o)
                     && (id == o
                         || self.moved_this_way(id)
-                        || !(ctx.entered_left
+                        || !(ctx.object_left
                             || ctx.cast_left
                             || (ctx.source_left && o == ctx.source)
                             || self.left_graveyard_since(o)

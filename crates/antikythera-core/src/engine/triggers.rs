@@ -5698,11 +5698,14 @@ impl GameState {
                     }
                     None => true,
                 },
-            entered_left: sa
-                .trigger_obj
-                .is_some_and(|o| !self.objects.contains_key(o))
-                && matches!(self.pool.ability(sa.ability),
-                    AbilityDef::Triggered(t) if t.trigger.on_entering()),
+            object_left: sa.trigger_obj.is_some_and(|o| {
+                !self.objects.contains_key(o)
+                    && self
+                        .lki
+                        .get(&o)
+                        .is_none_or(|l| l.object.zone == Zone::Battlefield)
+            }) && matches!(self.pool.ability(sa.ability),
+                    AbilityDef::Triggered(t) if t.trigger.object_stays()),
             cast_left: sa
                 .trigger_obj
                 .filter(|o| !self.objects.contains_key(*o))
