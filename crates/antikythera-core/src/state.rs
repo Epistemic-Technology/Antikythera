@@ -6331,18 +6331,18 @@ impl GameState {
                         crate::card::PlayerStaticKind::CantCastAboveLands { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src, mv)
+                            return self.spell_matches(spells, def, p, src, mv)
                                 && mv > self.lands_controlled(p);
                         }
                         crate::card::PlayerStaticKind::LastSpellColors => {
-                            let c = self.printed(def);
+                            let c = self.spell_chars(def, p);
                             return self.casts_this_turn().next_back().is_some_and(|s| {
                                 c.colors.iter().any(|k| s.chars.colors.contains(k))
                             });
                         }
                         crate::card::PlayerStaticKind::NoMoreThanYou => {
                             use crate::card::CardType as T;
-                            let c = self.printed(def);
+                            let c = self.spell_chars(def, p);
                             return p != who
                                 && [T::Creature, T::Artifact, T::Enchantment]
                                     .into_iter()
@@ -6352,7 +6352,7 @@ impl GameState {
                         crate::card::PlayerStaticKind::CastLimitOf { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src, mv)
+                            return self.spell_matches(spells, def, p, src, mv)
                                 && self.casts_this_turn().any(|s| {
                                     s.caster == p
                                         && self.chars_match(spells, &s.chars, s.mana_value, src)
@@ -6360,7 +6360,7 @@ impl GameState {
                         }
                         _ => return false,
                     };
-                    self.printed_matches(spells, def, src, mv)
+                    self.spell_matches(spells, def, p, src, mv)
                 })
     }
 
@@ -6470,7 +6470,7 @@ impl GameState {
         for (who, kind, src) in self.player_statics_of() {
             if let crate::card::PlayerStaticKind::CantCastAboveLands { players, spells } = kind
                 && self.rule_players_include(players, who, src, p)
-                && self.printed_matches(spells, def, src, cost.mana_value())
+                && self.spell_matches(spells, def, p, src, cost.mana_value())
             {
                 let xs = cost
                     .symbols()
@@ -6486,9 +6486,9 @@ impl GameState {
     }
 
     /// Whether an `Effect::CastBan` in force now forbids `p` casting the
-    /// spell `def` (judged by its printed characteristics, X as 0).
+    /// spell `def` (`spell_chars`), with mana value `mv`.
     fn cast_banned(&self, def: crate::card::CardRef, p: PlayerId, mv: u32) -> bool {
-        let c = self.printed(def);
+        let c = self.spell_chars(def, p);
         self.cast_bans.iter().any(|b| {
             b.player == p
                 && b.starts
@@ -6513,6 +6513,27 @@ impl GameState {
                     hit
                 }
         })
+    }
+
+    /// The characteristics `def` will have as a spell of `p`'s: its printed
+    /// ones, with the colors and types that spells are given (Painter's
+    /// Servant, Encroaching Mycosynth; CR 105.3, 601.3e).
+    fn spell_chars(&self, def: crate::card::CardRef, p: PlayerId) -> Characteristics {
+        let mut c = self.printed(def);
+        self.add_zone_types_for(p, &mut c);
+        c
+    }
+
+    /// `printed_matches` for `def` cast by `p` (`spell_chars`).
+    fn spell_matches(
+        &self,
+        spells: u16,
+        def: crate::card::CardRef,
+        p: PlayerId,
+        src: ObjId,
+        mv: u32,
+    ) -> bool {
+        self.chars_match(spells, &self.spell_chars(def, p), mv, src)
     }
 
     /// Whether card `def`'s printed characteristics match the pooled
