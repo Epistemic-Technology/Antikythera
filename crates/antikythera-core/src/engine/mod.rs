@@ -823,6 +823,7 @@ impl GameState {
             cycling_now: None,
             pick_cost_cards: 0,
             attack_cost_cards: 0,
+            attack_option_cards: 0,
             hand_mana_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
@@ -1046,6 +1047,8 @@ impl GameState {
             life_source: None,
             lifelink_batch: None,
             wither_batch: Vec::new(),
+            damage_sacrificed: Vec::new(),
+            damage_batch_from: 0,
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
@@ -3563,6 +3566,7 @@ impl GameState {
                 | Choice::CastDisturb(_)
                 | Choice::CastAlt(_)
                 | Choice::CastFaceAlt { .. }
+                | Choice::CastFaceFree { .. }
                 | Choice::CastFaceDown(_)
                 | Choice::CastFace { .. }
                 | Choice::Cast(_)),
@@ -4803,7 +4807,7 @@ impl GameState {
             && self.player_static_sources > 0
             && !self.lands_from_graveyard(player)
         {
-            self.use_grave_type(player, id);
+            self.use_grave_type(player, id, None);
             // "Once during each of your turns, you may play a
             // permanent card ... from your graveyard" (The
             // Holodeck): that permission is used.

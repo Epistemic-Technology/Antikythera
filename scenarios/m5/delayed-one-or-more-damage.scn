@@ -1,0 +1,55 @@
+# A delayed "whenever one or more creatures ... deal combat damage to a player
+# this turn" triggers once for the damage dealt at once (CR 603.2c, 510.2), as
+# the same words do on a permanent.
+
+scenario "The Raven's Warning: two fliers connecting together draw once" {
+  battlefield A: "The Raven's Warning" with 1 lore, 2 "Wind Drake"
+  start turn 1 A untap
+  turn 1 A: attack "Wind Drake", "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 1
+}
+
+scenario "Jace, Cunning Castaway: two creatures connecting together loot once" {
+  battlefield A: "Jace, Cunning Castaway" with 3 loyalty, 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Cunning Castaway" ability 1
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A count 1
+}
+
+scenario "Jace, Cunning Castaway: first strike and regular damage loot twice" {
+  # "The delayed triggered ability ... can trigger more than once in a turn if creatures you
+  # control deal combat damage at different times in a turn".
+  battlefield A: "Jace, Cunning Castaway" with 3 loyalty, 2 "White Knight", 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Cunning Castaway" ability 1
+  turn 1 A: attack "White Knight", "White Knight", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert graveyard A count 2
+}
+
+scenario "Aphelia, Viper Whisperer: two Snakes connecting together halve the life once" {
+  battlefield A: "Aphelia, Viper Whisperer", 2 "Ambush Viper", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 A: attack "Ambush Viper", "Ambush Viper"
+  run_to turn 1 postcombat_main
+  # 20 - 4 = 16, half of it lost.
+  assert life B 8
+}
+
+scenario "Aphelia, Viper Whisperer: activated twice, each ability triggers once" {
+  battlefield A: "Aphelia, Viper Whisperer", 2 "Ambush Viper", 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 A: wait
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 A: attack "Ambush Viper", "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert life B 4
+}

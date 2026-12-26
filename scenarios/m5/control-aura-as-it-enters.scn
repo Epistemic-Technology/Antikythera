@@ -1,0 +1,41 @@
+# An Aura's control change applies as it enters (CR 611.3b), before what
+# triggers on its entering is found (CR 603.6a). Hypnotic Siren's ruling:
+# "that ability will trigger when Hypnotic Siren enters the battlefield.
+# You'll control that triggered ability."
+
+scenario "control Aura entering: Hypnotic Siren bestowed on a constellation creature" {
+  # "that ability will trigger when Hypnotic Siren enters the battlefield. You'll control that triggered ability."
+  battlefield A: 7 "Island"
+  battlefield B: "Eidolon of Blossoms"
+  hand A: "Hypnotic Siren"
+  turn 1 A: cast "Hypnotic Siren" bestowed targeting "Eidolon of Blossoms"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eidolon of Blossoms"
+  assert pt "Eidolon of Blossoms" 3 3
+  assert has "Eidolon of Blossoms" flying
+  assert is not "Hypnotic Siren" creature
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "control Aura entering: Mind Control on a constellation creature" {
+  # CR 603.6a: enters triggers are checked right after the event, with continuous effects applying at that time
+  battlefield A: 5 "Island"
+  battlefield B: "Eidolon of Blossoms"
+  hand A: "Mind Control"
+  turn 1 A: cast "Mind Control" targeting "Eidolon of Blossoms"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "control Aura entering: put onto the battlefield, not cast" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Eidolon of Blossoms"
+  graveyard A: "Mind Control"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eidolon of Blossoms"
+  assert hand A count 1
+  assert hand B count 0
+}

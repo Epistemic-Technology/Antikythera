@@ -13282,8 +13282,27 @@ impl P {
             };
             (words, count, filter)
         };
+        let mut filter = filter;
         let (mv, below) = if self.eat_words(&["with", "mana", "value", "up", "to"]) {
             (Some(self.num()?), false)
+        } else if matches!(words, AmongWords::It | AmongWords::ThatCard)
+            && filter.is_none()
+            && self.eat_words(&["with", "mana", "value", "equal", "to"])
+        {
+            // `cast free that card with mana value equal to count equal mana
+            // value of that spell`: "if the two spells have the same mana
+            // value" (Powerbalance), judged of the spell it is cast as.
+            let mut f = Filter::default();
+            f.status.bound = Some(antikythera_core::card::StatBound {
+                stat: antikythera_core::card::Stat::ManaValue,
+                cmp: Cmp::Exactly,
+                n: self.num()?,
+                strict: false,
+                its_controller: false,
+                granted: false,
+            });
+            filter = Some(f);
+            (None, false)
         } else if self.eat_words(&["with", "mana", "value", "below"]) {
             (Some(self.num()?), true)
         } else {
@@ -18328,6 +18347,9 @@ impl P {
                         // turn, it deals that much damage to ..." (Arcbond):
                         // the object a delayed trigger is about.
                         | Recipient::SameObject
+                        // "Create a ... token. It deals X damage to you.":
+                        // the token (CR 120.3).
+                        | Recipient::CreatedObject
                 ) =>
             {
                 self.pos -= 1;
@@ -32323,10 +32345,6 @@ impl P {
             if self.in_delayed {
                 return Ok(Recipient::SameObject);
             }
-            // After "create a ... token", the token.
-            if self.created_at == Some(self.targets.len()) && !self.at_word("deals") {
-                return Ok(Recipient::CreatedObject);
-            }
             // "Sacrifice Mogg Bombers and it deals 3 damage": the source,
             // as it last existed, whatever triggered the ability.
             let after_sacrifice_this = self.pos >= 4
@@ -32335,6 +32353,11 @@ impl P {
                 );
             if after_sacrifice_this && self.at_word("deals") {
                 return Ok(Recipient::SourceIt);
+            }
+            // After "create a ... token", the token: also as what deals
+            // damage ("It deals X damage to you.", Chainer's Torment).
+            if self.created_at == Some(self.targets.len()) {
+                return Ok(Recipient::CreatedObject);
             }
             // "When you do, it fights ...": what the sentence before acted
             // on, the reflexive ability's object (`trigger_obj`).
@@ -35033,6 +35056,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         n,
                         strict,
                         its_controller,
+                        granted: false,
                     });
                 }
                 // "with three or more level counters on it".

@@ -53,6 +53,8 @@ scenario "Medomai's Prophecy: the named spell draws two, once" {
   library A: "Island", "Island", "Island", "Island", "Island", "Island"
   library B: "Forest", "Forest", "Forest", "Forest"
   turn 1 A: choose "Shock"
+  # Not in response to chapter III, which would use up the first time.
+  turn 3 A: wait
   turn 3 A: cast "Shock" targeting player B
   turn 3 A: wait
   turn 3 A: cast "Shock" targeting player B

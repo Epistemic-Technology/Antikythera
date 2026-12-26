@@ -2568,7 +2568,8 @@ impl GameState {
         match spend {
             Spend::Spell(sc, id) | Spend::Kicking(sc, id) => {
                 if ways.0 == 0 && r.x_spells.is_none() {
-                    return self.restriction_allows_spell(r, sc, id, kicking);
+                    return self.restriction_allows_spell(r, sc, id, kicking)
+                        || (r.disturb && self.pays_disturb(sc, id));
                 }
                 let mut how = self.spell_ways(id);
                 if self.pool.is_face_down(sc.def) {
@@ -2607,6 +2608,19 @@ impl GameState {
         }
     }
 
+    /// Whether casting `id` as `sc` pays its disturb cost (CR 702.146a):
+    /// the spell cast so, or the card in a graveyard offered as its back
+    /// face, which is cast from there no other way.
+    fn pays_disturb(&self, sc: &crate::state::Characteristics, id: ObjId) -> bool {
+        self.objects.get(id).is_some_and(|o| {
+            if o.zone == Zone::Stack {
+                return o.alt == AltCast::Disturb;
+            }
+            let def = self.pool.get(o.def);
+            o.zone == Zone::Graveyard && def.disturb.is_some() && def.faces.first() == Some(&sc.def)
+        })
+    }
+
     /// `ManaRestriction::allows_spell`, with the filter's mana value
     /// ("spells with mana value 5 or greater") judged too.
     fn restriction_allows_spell(
@@ -2620,10 +2634,30 @@ impl GameState {
             if f.status.kicked || f.or.as_ref().is_some_and(|o| o.status.kicked) {
                 return self.kicked_spell_filter(f, sc, id, kicking);
             }
+            // "without {X} in its mana cost" (Titans' Nest), "that have
+            // foretell" (Niko Defies Destiny): the card's own qualifiers,
+            // each side's for itself.
+            let quals = |f: &crate::card::ObjFilter| {
+                GameState::card_quals_ok(&f.status, self.pool.get(sc.def))
+            };
+            if f.or.as_ref().is_some_and(|o| o.status.any()) {
+                let mut side = Some(f);
+                while let Some(g) = side {
+                    let mut one = g.clone();
+                    one.or = None;
+                    if one.matches_characteristics(sc)
+                        && self.spell_mana_value_ok(&one, id)
+                        && quals(&one)
+                    {
+                        return true;
+                    }
+                    side = g.or.as_deref();
+                }
+                return false;
+            }
             f.matches_characteristics(sc)
                 && self.spell_mana_value_ok(f, id)
-                // "without {X} in its mana cost" (Titans' Nest).
-                && (!f.status.no_x_cost || !self.pool.get(sc.def).mana_cost.has_x())
+                && (!f.status.any() || quals(f))
         });
         if r.wording == crate::card::SpendWording::CantCast {
             !matched

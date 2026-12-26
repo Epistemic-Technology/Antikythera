@@ -1,0 +1,21 @@
+# CR 701.54a: a creature is a player's Ring-bearer until another creature
+# becomes it or another player gains control of it.
+
+scenario "a stolen Ring-bearer is one no more" {
+  # CR 701.54a: until "another player gains control of it".
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  battlefield B: 3 "Mountain"
+  hand A: "Nazgûl"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nazgûl"
+  turn 1 A: choose "Grizzly Bears"
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert ring_bearer A none
+  assert ring_bearer B none
+  run_to turn 3 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert ring_bearer A none
+  assert is not "Grizzly Bears" legendary
+}

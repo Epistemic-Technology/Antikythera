@@ -2009,7 +2009,8 @@ pub struct Designations {
     /// How many times the Ring has tempted each player (CR 701.54c).
     pub tempted: [u8; 4],
     /// Each player's Ring-bearer, as chosen (CR 701.54a); it stops being
-    /// one as it leaves the battlefield or changes control.
+    /// one as it leaves the battlefield, and for good as another player
+    /// gains control of it.
     pub ring_bearer: [Option<ObjId>; 4],
     /// Each player's emblem named The Ring (CR 701.54c), the source of
     /// its triggered abilities.
@@ -2640,6 +2641,9 @@ pub struct GameState {
     /// (`AbilityDef::AttackCost`). Only such a card, or a copy of one,
     /// can have the cost, so combat looks for it only when this is set.
     pub attack_cost_cards: u32,
+    /// Likewise for an optional cost to attack
+    /// (`AbilityDef::AttackOption`): exert, enlist.
+    pub attack_option_cards: u32,
     /// Cards in the game, in any zone, with a mana ability activated from
     /// the hand (Simian Spirit Guide): payment looks at hands only then.
     pub hand_mana_cards: u32,
@@ -3337,6 +3341,12 @@ pub struct GameState {
     /// with the first source's controller, put together when the damage is
     /// done.
     pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
+    /// While `lifelink_batch` is open: the permanents sacrificed instead of
+    /// some of that damage (Dralnu, Lich Lord), whose abilities don't
+    /// trigger on the rest of it.
+    pub damage_sacrificed: Vec<ObjId>,
+    /// The timestamp before anything triggered on that damage.
+    pub damage_batch_from: Timestamp,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -3529,6 +3539,19 @@ impl GameState {
             chars: self.printed(r.def),
             mana_value: self.pool.get(r.def).mana_cost.mana_value(),
         }
+    }
+
+    /// Whether `p`, casting `spell`, cast another spell with the same name
+    /// earlier this turn.
+    pub fn cast_its_name_before(&self, p: PlayerId, spell: ObjId) -> bool {
+        let Some(at) = self.cast_this_turn.iter().rposition(|r| r.spell == spell) else {
+            return false;
+        };
+        let name = self.cast_seen(at).chars.name;
+        (0..at).any(|i| {
+            let s = self.cast_seen(i);
+            s.caster == p && s.chars.name == name
+        })
     }
 
     /// Records the spell `spell` of `cast_this_turn` as it is on the stack
@@ -4096,7 +4119,25 @@ impl GameState {
             held.push(event);
             return;
         }
+        self.settle_entering_control(std::slice::from_ref(&event));
         self.emit_now(event);
+    }
+
+    /// A permanent's static ability applies from the moment it enters (CR
+    /// 611.3b), so an Aura that gives control of what it enchants has given
+    /// it before anything triggers on its entering (CR 603.6a; Hypnotic
+    /// Siren).
+    fn settle_entering_control(&mut self, events: &[Event]) {
+        if self.control_sources > 0
+            && events.iter().any(|e| {
+                matches!(e, Event::ZoneChange { new, to: Zone::Battlefield, .. }
+                if self.objects.get(*new).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && self.flags_of(o).has_control_static()
+                }))
+            })
+        {
+            self.sync_control();
+        }
     }
 
     /// The held enters-the-battlefield events happen now
@@ -4109,6 +4150,7 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        self.settle_entering_control(&events);
         if events.len() > 1 {
             self.entered_at_once = events
                 .iter()
@@ -6547,11 +6589,6 @@ impl GameState {
                 .objects
                 .get(*id)
                 .is_some_and(|o| self.pool.get(o.card).choose_face_up),
-            Some(
-                crate::decision::Choice::Cast(id) | crate::decision::Choice::CastPermitted(id),
-            ) if self.pool.each_type_grants && self.player_static_sources > 0 => {
-                self.grave_type_may_ask(*id)
-            }
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
             // Or its cost takes several permanents of the player's choice
@@ -6564,6 +6601,13 @@ impl GameState {
             _ => false,
         };
         land_play
+            // Muldrotha asks however the card is cast: prototyped, for
+            // impending, as a face.
+            || (self.pool.each_type_grants
+                && self.player_static_sources > 0
+                && action
+                    .and_then(crate::decision::Choice::card)
+                    .is_some_and(|id| self.grave_type_may_ask(id)))
             // A card begun on the battlefield from the opening hand (CR
             // 103.6a) enters like any permanent: "As this enchantment
             // enters, choose a creature type" (Leyline of Transformation,
@@ -6586,7 +6630,9 @@ impl GameState {
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
-            || (self.attack_cost_cards > 0
+            // "You may exert this creature as it attacks" likewise (CR
+            // 508.1g).
+            || (self.attack_cost_cards + self.attack_option_cards > 0
                 && matches!(
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }
@@ -6872,10 +6918,8 @@ impl GameState {
     #[inline(never)]
     fn grave_type_may_ask(&self, card: ObjId) -> bool {
         use crate::card::{CardType, TypeSet};
-        self.objects.get(card).is_some_and(|o| {
-            let d = self.pool.get(o.def);
-            o.zone == Zone::Graveyard
-                && !d.is_land()
+        let several = |d: &crate::card::CardDef| {
+            !d.is_land()
                 && d.types
                     .intersection(TypeSet::of([
                         CardType::Artifact,
@@ -6886,6 +6930,11 @@ impl GameState {
                     ]))
                     .len()
                     > 1
+        };
+        self.objects.get(card).is_some_and(|o| {
+            let d = self.pool.get(o.def);
+            o.zone == Zone::Graveyard
+                && (several(d) || d.faces.iter().any(|f| several(self.pool.get(*f))))
         })
     }
 
@@ -6953,6 +7002,7 @@ impl GameState {
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
                 | Choice::CastFaceAlt { .. }
+                | Choice::CastFaceFree { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
@@ -11711,10 +11761,10 @@ impl GameState {
             if let Some(x) = x {
                 Self::fill_bound(out.to_mut(), x);
             } else if b.n != crate::card::Num::X
-                && !self.count_reads_trigger(b.n, s)
+                && !self.count_reads_trigger(b, s)
                 && let Some(controller) = controller
             {
-                let v = self.eval_num_of(b.n, s, controller);
+                let v = self.eval_bound(b, s, controller, None, 0);
                 Self::fill_bound(out.to_mut(), v);
             }
         }
@@ -11745,7 +11795,8 @@ impl GameState {
         else {
             return true;
         };
-        let bound = i64::from(self.eval_num_of(b.n, source, controller)) - i64::from(b.strict);
+        let bound =
+            i64::from(self.eval_bound(b, source, controller, None, 0)) - i64::from(b.strict);
         let have = match b.stat {
             crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
             crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
@@ -11756,20 +11807,53 @@ impl GameState {
         have.is_some_and(|h| b.cmp.holds(h, bound))
     }
 
-    /// Whether count `n` of `source`'s card reads the object that
-    /// triggered its ability ("that spell's mana value"): judged against
-    /// it in `trigger_rel_ok`, not as a target is first listed.
-    pub(crate) fn count_reads_trigger(&self, n: crate::card::Num, source: ObjId) -> bool {
-        use crate::card::CountExpr;
-        let crate::card::Num::Count(i) = n else {
-            return false;
-        };
-        let Some(def) = self
+    /// The definition whose counts `b` indexes, for a target of an ability
+    /// of `source`: `source`'s own, or for a bound in an ability it was
+    /// granted (`StatBound::granted`) the granting card's, looked for among
+    /// the abilities it has or last had.
+    pub(crate) fn bound_def(
+        &self,
+        b: crate::card::StatBound,
+        source: ObjId,
+    ) -> Option<crate::card::CardRef> {
+        let own = self
             .objects
             .get(source)
             .or_else(|| self.lki.get(&source).map(|l| &l.object))
-            .map(|o| o.def)
-        else {
+            .map(|o| o.def);
+        if !b.granted {
+            return own;
+        }
+        let names_it = |t: &crate::card::TargetSpec| {
+            self.pool
+                .spec_filter(*t)
+                .is_some_and(|f| f.status.bound == Some(b))
+        };
+        self.characteristics_or_lki(source)
+            .and_then(|c| {
+                c.abilities.iter().find_map(|a| {
+                    let targets = match self.pool.ability(*a) {
+                        crate::card::AbilityDef::Activated(a) => &a.targets,
+                        crate::card::AbilityDef::Triggered(t) => &t.targets,
+                        _ => return None,
+                    };
+                    self.pool
+                        .counts_owner(*a)
+                        .filter(|_| targets.iter().any(names_it))
+                })
+            })
+            .or(own)
+    }
+
+    /// Whether the count of `b` in a target of `source`'s ability reads the
+    /// object that triggered it ("that spell's mana value"): judged against
+    /// it in `trigger_rel_ok`, not as a target is first listed.
+    pub(crate) fn count_reads_trigger(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        use crate::card::CountExpr;
+        let crate::card::Num::Count(i) = b.n else {
+            return false;
+        };
+        let Some(def) = self.bound_def(b, source) else {
             return false;
         };
         matches!(
@@ -11785,25 +11869,57 @@ impl GameState {
                     | CountExpr::ThatSpellChosenColors
                     | CountExpr::TriggerCounters(_)
                     | CountExpr::TriggerAmount
+                    // Carried as the reflexive ability's amount.
+                    | CountExpr::ThisWay(..)
             )
         )
     }
 
-    /// Whether count `n` of `source`'s card is its triggering event's
-    /// amount (`CountExpr::TriggerAmount`).
-    pub(crate) fn count_reads_amount(&self, n: crate::card::Num, source: ObjId) -> bool {
-        let crate::card::Num::Count(i) = n else {
+    /// The count that bounds a target of a reflexive ability of `source`
+    /// and is of what the resolution that made it trigger did ("with mana
+    /// value X or less, where X is the number of creatures tapped this
+    /// way").
+    pub(crate) fn this_way_bound(
+        &self,
+        spec: crate::card::TargetSpec,
+        source: ObjId,
+    ) -> Option<crate::card::Num> {
+        use crate::card::TargetSpec;
+        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
+            self.pool.base_spec(spec)
+        else {
+            return None;
+        };
+        let b = self.pool.filter(f).status.bound?;
+        self.count_is_this_way(b, source).then_some(b.n)
+    }
+
+    /// Whether the count of `b` in a target of `source`'s ability is of
+    /// what a resolution did "this way" (`CountExpr::ThisWay`).
+    fn count_is_this_way(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = b.n else {
             return false;
         };
-        self.objects
-            .get(source)
-            .or_else(|| self.lki.get(&source).map(|l| &l.object))
-            .is_some_and(|o| {
-                matches!(
-                    self.pool.get(o.def).counts.get(usize::from(i)),
-                    Some(crate::card::CountExpr::TriggerAmount)
-                )
-            })
+        self.bound_def(b, source).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).counts.get(usize::from(i)),
+                Some(crate::card::CountExpr::ThisWay(..))
+            )
+        })
+    }
+
+    /// Whether the count of `b` in a target of `source`'s ability is the
+    /// triggering event's amount (`CountExpr::TriggerAmount`).
+    pub(crate) fn count_reads_amount(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = b.n else {
+            return false;
+        };
+        self.bound_def(b, source).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).counts.get(usize::from(i)),
+                Some(crate::card::CountExpr::TriggerAmount)
+            )
+        })
     }
 
     /// A characteristic compared with a count (`StatusQuals::bound`),
@@ -12239,21 +12355,23 @@ impl GameState {
         // triggering event's amount, with or without a triggering object.
         if let Some(b) = self.pool.filter(f).status.bound
             && let (Some(s), Target::Object(id)) = (source, t)
-            && self.count_reads_trigger(b.n, s)
-            && (trigger_obj.is_some() || self.count_reads_amount(b.n, s))
+            && self.count_reads_trigger(b, s)
+            && (trigger_obj.is_some()
+                || self.count_reads_amount(b, s)
+                || self.count_is_this_way(b, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = b.threshold(self.eval_num_trigger_amount(
-                b.n,
-                s,
-                controller,
-                trigger_obj,
-                trigger_amount,
-            ));
+            // What was done "this way" was counted as the reflexive ability
+            // triggered (`reflexive_effect`).
+            let v = b.threshold(if self.count_is_this_way(b, s) {
+                trigger_amount
+            } else {
+                self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
+            });
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))

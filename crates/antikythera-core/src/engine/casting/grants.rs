@@ -253,18 +253,27 @@ impl GameState {
     /// graveyard by an "each permanent type" permission uses
     /// (`grave_types_used`, Muldrotha): the first such permission open
     /// for it, when no permission without that limit lets it be played.
-    pub(in crate::engine) fn use_grave_type(&mut self, p: PlayerId, card: ObjId) {
+    /// `face`: the face it is cast as, whose types count (CR 601.3e).
+    pub(in crate::engine) fn use_grave_type(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) {
         if !(self.pool.card_grants && self.player_static_sources > 0) {
             return;
         }
-        if self.grave_permission(p, card).is_none_or(|r| !r.each_type) {
+        if self
+            .grave_permission_as(p, card, face)
+            .is_none_or(|r| !r.each_type)
+        {
             return;
         }
         let found = self
             .grants_with_source(card)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r.each_type => {
-                    let open = self.grave_types_open(p, src, a, card, None);
+                    let open = self.grave_types_open(p, src, a, card, face);
                     (!open.is_empty()).then_some((src, a, open))
                 }
                 _ => None,

@@ -3,14 +3,14 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
-    ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
+    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Num, ObjFilter,
+    PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{DelayedTrigger, Duration, GameState, StackAbility, Target, Zone};
+use crate::state::{DelayedTrigger, GameState, StackAbility, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -385,10 +385,15 @@ impl GameState {
         let n = self.eval_num(count, ctx) as usize;
         let did = self.choose_act(ctx, act, filter, n, up_to);
         // "Reveal any number of Dragon cards from your hand. When
-        // you do, ..." (Invasion of Tarkir): revealing none is still
-        // revealing (X can be 0).
-        let any_reveal =
-            act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
+        // you do, ..." (Invasion of Tarkir), "Tap any number of untapped
+        // artifacts you control. When you do, ..." (Yotia Declares War):
+        // none is a number too, and the reflexive ability still triggers
+        // (their rulings).
+        let any_number = matches!(
+            act,
+            crate::card::ChooseAct::RevealFromHand | crate::card::ChooseAct::Tap
+        ) && up_to
+            && n == u32::MAX as usize;
         // Only some of them: not done, for "if you do".
         let short = !up_to && n != u32::MAX as usize && did < n;
         // "Mill three cards. Then return a land card ... If you can't, ...":
@@ -396,7 +401,7 @@ impl GameState {
         if std::mem::take(&mut ctx.mill_short) {
             ctx.did = true;
         }
-        if short || did == 0 && !any_reveal {
+        if short || did == 0 && !any_number {
             ctx.did = false;
         } else if matches!(
             act,
@@ -626,6 +631,19 @@ impl GameState {
                 .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
                 .expect("a resolving spell or its last known information exists");
             let timestamp = self.tick();
+            // "When you do, shuffle target nonland permanent ... with mana
+            // value X or less ..., where X is the number of creatures
+            // tapped this way" (Teferi Akosa of Zhalfir): the number is
+            // known as the ability triggers and its target is chosen
+            // after (CR 603.12, 603.3d), so the ability carries it as its
+            // amount (`trigger_rel_ok`).
+            let bound = self
+                .pool
+                .ability(ability)
+                .targets()
+                .iter()
+                .find_map(|s| self.this_way_bound(*s, ctx.source));
+            let trigger_amount = bound.map_or(ctx.trigger_amount, |n| self.eval_num(n, ctx));
             // "You may pay {X}. When you do, put X +1/+1 counters
             // on this creature": the reflexive ability's X is the
             // resolution's.
@@ -673,7 +691,7 @@ impl GameState {
                     // just created as its object ("that token").
                     trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
                     trigger_player: ctx.trigger_player,
-                    trigger_amount: ctx.trigger_amount,
+                    trigger_amount,
                 },
                 timestamp,
             });
@@ -821,6 +839,12 @@ impl GameState {
                 abouts = smallvec::smallvec![Target::Object(*first)];
             }
         }
+        // What this resolution chose, or its source as it entered or in an
+        // earlier chapter: kept, since the source may have left ("Once a
+        // chapter ability has triggered, the ability on the stack won't be
+        // affected ... if it leaves the battlefield", Medomai's Prophecy;
+        // CR 603.7, 608.2h).
+        let chosen = self.resolution_chosen(ctx);
         for t in abouts {
             // "Target player draws a card at the beginning of the
             // next turn's upkeep" (Sapphire Charm): a delayed
@@ -843,7 +867,7 @@ impl GameState {
                         watch_source: false,
                         turn,
                         until,
-                        chosen: ctx.chosen,
+                        chosen,
                     });
                     continue;
                 }
@@ -879,7 +903,7 @@ impl GameState {
                 watch_source,
                 turn,
                 until,
-                chosen: ctx.chosen,
+                chosen,
             });
             self.emit(Event::DelayedTriggerCreated {
                 source: ctx.source,
@@ -1137,23 +1161,7 @@ impl GameState {
                         action: crate::card::KeywordAction::Enlists,
                         n: 1,
                     });
-                    let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
-                    if self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let pump = Modification::ModifyPt {
-                            power,
-                            toughness: 0,
-                        };
-                        self.effect_on(
-                            ctx,
-                            ctx.source,
-                            smallvec::smallvec![pump],
-                            Duration::UntilEndOfTurn,
-                        );
-                    }
+                    ctx.created = Some(id);
                 }
                 ChooseAct::Untap => self.untap(id),
                 ChooseAct::RemoveCounter(k) => {

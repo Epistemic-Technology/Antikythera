@@ -81,6 +81,22 @@ impl GameState {
                         && self.lki.get(&ctx.source).is_some_and(|l| {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))
+                    // "When a spell or ability an opponent controls causes
+                    // you to discard this card, return it to your hand"
+                    // (Quagnoth): the card the discard itself put into
+                    // exile (Leyline of the Void). A later "return this
+                    // card from your graveyard" (Mangara's Blessing) is a
+                    // delayed trigger about the card it became.
+                    || (o.zone == Zone::Exile
+                        && matches!(
+                            what,
+                            crate::card::Recipient::Source
+                                | crate::card::Recipient::TriggeringObject
+                        )
+                        && ctx.trigger_obj == Some(ctx.source)
+                        && self.lki.get(&ctx.source).is_some_and(|l| {
+                            l.object.zone == Zone::Hand && l.moved_to == Some(id)
+                        }))
                     // "Put a card exiled with this Saga into its
                     // owner's hand": the one chosen from them. "exile that
                     // card ... return it to your hand at the beginning of
@@ -110,21 +126,16 @@ impl GameState {
             });
             if in_zone {
                 // "Return target spell to its owner's hand."
-                // (Reprieve): a copy ceases to exist (CR 707.10a),
-                // and a spell cast with flashback is exiled instead
-                // (CR 702.34a), as `leave_stack` does.
+                // (Reprieve): a copy ceases to exist (CR 707.10a);
+                // one cast with flashback is exiled instead (CR
+                // 702.34a), which `move_object` sees to.
                 let o = &self.objects[id];
                 if o.zone == Zone::Stack && o.cast.copy() {
                     self.remove_from_game(id);
                     returned += 1;
                     continue;
                 }
-                let to = if o.zone == Zone::Stack && self.flashback_exiles(o) {
-                    Zone::Exile
-                } else {
-                    Zone::Hand
-                };
-                self.move_object(id, to, false);
+                self.move_object(id, Zone::Hand, false);
                 returned += 1;
             }
         }
@@ -916,7 +927,14 @@ impl GameState {
         {
             return;
         }
-        for t in self.recipients(ctx, what) {
+        // CR 610.3: they are exiled at once. When the source is one of
+        // them (Aligned Hedron Network as a 5/5 creature) it has left only
+        // once all are exiled, and all return then: what it exiles is kept
+        // aside as it moves (`return_exiled_until`).
+        let ts = self.recipients(ctx, what);
+        let mut aside: Vec<crate::state::LinkedExile> = Vec::new();
+        let together = self.begin_together(ts.len());
+        for t in ts {
             // A permanent, or (not "until") a card in a graveyard:
             // "Exile target creature card from your graveyard",
             // linked to a Saga's later chapters (The Cloning of
@@ -934,7 +952,14 @@ impl GameState {
                 _ => None,
             };
             if let Some(id) = on_battlefield(self, t).or(card) {
+                if until && id == ctx.source {
+                    aside = std::mem::take(&mut self.linked_exiles);
+                }
                 let new = self.move_object(id, Zone::Exile, true);
+                if !aside.is_empty() {
+                    aside.append(&mut self.linked_exiles);
+                    self.linked_exiles = std::mem::take(&mut aside);
+                }
                 ctx.created = Some(new);
                 if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                     self.link_exile(ctx.source, new, until);
@@ -943,6 +968,10 @@ impl GameState {
                     }
                 }
             }
+        }
+        self.end_together(together);
+        if until && !self.objects.contains_key(ctx.source) {
+            self.return_exiled_until(ctx.source);
         }
     }
 

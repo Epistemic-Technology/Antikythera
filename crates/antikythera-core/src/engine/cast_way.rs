@@ -139,6 +139,14 @@ impl GameState {
                 }
                 .face(main.faces.get(usize::from(face)).copied())
             }
+            Choice::CastFaceFree { card, face } => {
+                let main = def_of(card);
+                CastWay {
+                    adventure: matches!(main.layout, Layout::Adventure | Layout::Omen),
+                    ..CastWay::new(card, AltCast::Free)
+                }
+                .face(main.faces.get(usize::from(face)).copied())
+            }
             // CR 708.2a: the spell has only face-down characteristics.
             Choice::CastFaceDown(card) => {
                 let ward = matches!(
@@ -223,7 +231,15 @@ impl GameState {
                     .map(|pe| pe.alternative(d))
                     .find(|a| *a != AltCast::None)
             })
-            .unwrap_or(AltCast::None)
+            .unwrap_or_else(|| {
+                // By a permanent's permission to play the cards exiled with
+                // it (Valgavoth, Terror Eater; CR 607.2a).
+                if self.linked_face_cast(player, card, face) {
+                    self.linked_permission(player, card).alternative()
+                } else {
+                    AltCast::None
+                }
+            })
     }
 
     /// A graveyard card given flashback {0} until end of turn, without
@@ -534,11 +550,19 @@ impl GameState {
             self.use_one_of(player, way.card);
         }
         let from = self.objects[way.card].zone;
+        // Another face of a card in exile, by a permanent's permission to
+        // play the cards exiled with it or by an effect's.
+        let linked = match (choice, way.face) {
+            (Choice::CastFace { .. }, Some(f)) => {
+                from == Zone::Exile && self.linked_face_cast(player, way.card, f)
+            }
+            _ => true,
+        };
         // "Once each turn, you may cast a spell ... from among cards exiled
         // with Maralen this turn": that permission is used.
         if from == Zone::Exile
             && !self.linked_exiles.is_empty()
-            && !matches!(choice, Choice::CastFace { .. })
+            && linked
             && let Some(used) = self.linked_once_use(player, way.card)
         {
             self.activated_once.push(used);
@@ -546,7 +570,9 @@ impl GameState {
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
-            Choice::CastFree(card) | Choice::CastFreePrototyped(card) => {
+            Choice::CastFree(card)
+            | Choice::CastFreePrototyped(card)
+            | Choice::CastFaceFree { card, .. } => {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
                     self.free_cast_permission(player, card, way.face)
                 {
@@ -654,10 +680,10 @@ impl GameState {
         }
         // "a permanent spell of each permanent type": that type is used.
         if rider.as_ref().is_some_and(|r| r.each_type) {
-            self.use_grave_type(player, way.card);
+            self.use_grave_type(player, way.card, way.face);
         }
         let remove = if from == Zone::Exile
-            && !matches!(choice, Choice::CastFace { .. })
+            && linked
             && self.linked_exiles.iter().any(|l| l.card == way.card)
         {
             self.linked_permission(player, way.card).remove

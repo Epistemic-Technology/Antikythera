@@ -1945,6 +1945,9 @@ impl Compiler<'_> {
                 self.static_cond(c)
             };
             b = b.flash_if(self.pool.intern_condition(c));
+            if !card.flash_if_may {
+                b = b.flash_if_has();
+            }
         }
         if let Some((ks, c)) = card.keywords_if.as_deref() {
             let c = self.static_cond(c);
@@ -7139,7 +7142,8 @@ impl Compiler<'_> {
                     | Recipient::ThatTarget(_)
                     | Recipient::EachCreatureYouControl
                     | Recipient::Group(_)
-                    | Recipient::SameObject),
+                    | Recipient::SameObject
+                    | Recipient::CreatedObject),
                 ..
             } => {
                 for t in to {
@@ -10825,11 +10829,20 @@ impl Compiler<'_> {
                 let condition = (*trigger_first
                     && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
                 .then_some(antikythera_core::card::Condition::LeadingIf);
+                // "When you cast a spell with the chosen name for the first
+                // time this turn" (Medomai's Prophecy).
+                let limit = if *dies_word == crate::ast::DiesWord::FirstTime {
+                    antikythera_core::card::TurnLimit::FirstTime(
+                        antikythera_core::card::TurnEvent::Cast,
+                    )
+                } else {
+                    antikythera_core::card::TurnLimit::None
+                };
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
-                        limit: antikythera_core::card::TurnLimit::None,
+                        limit,
                         from_graveyard: false,
                         from_exile: false,
                         trigger,
@@ -13637,7 +13650,8 @@ impl Compiler<'_> {
     /// A modification, registering a granted ability ("has \"...\"").
     fn modification_or_grant(&mut self, m: &Mod) -> Result<Modification, CompileError> {
         if let Mod::AddAbility(a) = m {
-            let def = self.ability(a)?;
+            let mut def = self.ability(a)?;
+            self.grant_bounds(&mut def);
             self.check_granter(&def)?;
             // A granted static ability exists from layer 6 on (the grant's
             // layer): what it does in an earlier layer is never applied.
@@ -14001,7 +14015,23 @@ impl Compiler<'_> {
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
         // A granted state trigger is checked from the time it is granted
         // (`GameState::granted_state_triggers`; Olivia, Crimson Bride).
-        self.nested(|c| c.ability(a))
+        let mut def = self.nested(|c| c.ability(a))?;
+        self.grant_bounds(&mut def);
+        Ok(def)
+    }
+
+    /// The bounds on the targets of an ability to be granted read this
+    /// card's counts, whichever permanent has the ability
+    /// (`CardPool::granted_spec`).
+    fn grant_bounds(&mut self, def: &mut AbilityDef) {
+        let targets = match def {
+            AbilityDef::Activated(a) => &mut a.targets,
+            AbilityDef::Triggered(t) => &mut t.targets,
+            _ => return,
+        };
+        for t in targets {
+            *t = self.pool.granted_spec(*t);
+        }
     }
 
     /// Something compiled inside an ability (a granted ability, a backup
@@ -14755,8 +14785,6 @@ impl Compiler<'_> {
                 })
             }
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
-            // CR 701.43: modeled as an attack trigger: exerting is "it
-            // doesn't untap during your next untap step".
             // CR 702.24a: "At the beginning of your upkeep, put an age
             // counter on this permanent, then sacrifice it unless you pay
             // its upkeep cost for each age counter on it."
@@ -14776,43 +14804,30 @@ impl Compiler<'_> {
                     ])],
                 });
             }
+            // CR 701.43, 508.1g: exerting is an optional cost to attack;
+            // "when you do" is an ability of its own that triggers only if
+            // it was paid (CR 603.12), its targets chosen then.
             Ability::Exert(effects) | Ability::ExertIf(_, effects) => {
-                let condition = match a {
-                    Ability::ExertIf(c, _) => Some(crate::ast::TrigCond::Static(c.clone())),
-                    _ => None,
-                };
-                let exert = Sentence::new(vec![crate::ast::Effect::SkipNextUntap {
-                    to: Recipient::Source,
-                    steps: false,
-                }]);
-                // With targets: "you may exert it; when you do, ..." (the
-                // reflexive trigger's targets are chosen once it's exerted,
-                // CR 603.12).
-                if !crate::ast::exert_parts(effects).0.is_empty() {
-                    return exert_marked(self.ability(&Ability::Triggered {
-                        limit: antikythera_core::card::TurnLimit::None,
-                        from_graveyard: false,
-                        from_exile: false,
-                        trigger: Trigger::Attacks(TriggerObj::This),
-                        condition: condition.clone(),
-                        targets: Vec::new(),
-                        effects: vec![
-                            Sentence::new(vec![crate::ast::Effect::YouMay(vec![exert])]),
-                            effects[0].clone(),
-                        ],
-                    }));
+                let mut acts = vec![CoreEffect::YouMay(vec![CoreEffect::Exert])];
+                if !effects.is_empty() {
+                    let (targets, inner) = crate::ast::exert_parts(effects);
+                    let then = crate::ast::Effect::WhenYouDo {
+                        targets: targets.to_vec(),
+                        effects: inner.to_vec(),
+                        discarded: None,
+                        when: None,
+                        many: false,
+                    };
+                    self.effect(&then, &mut acts)?;
                 }
-                let mut inner = vec![exert];
-                inner.extend(effects.iter().cloned());
-                return exert_marked(self.ability(&Ability::Triggered {
-                    limit: antikythera_core::card::TurnLimit::None,
-                    from_graveyard: false,
-                    from_exile: false,
-                    trigger: Trigger::Attacks(TriggerObj::This),
-                    condition: condition.clone(),
-                    targets: Vec::new(),
-                    effects: vec![Sentence::new(vec![crate::ast::Effect::YouMay(inner)])],
-                }));
+                if let Ability::ExertIf(c, _) = a {
+                    let c = self.static_cond(c);
+                    acts = vec![CoreEffect::IfCondition(
+                        self.pool.intern_condition(c),
+                        acts,
+                    )];
+                }
+                AbilityDef::AttackOption(acts)
             }
             Ability::Static {
                 filter,
@@ -16368,23 +16383,52 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // to attack with and that either has haste or has been
                 // under your control continuously since this turn began.
                 // When you do, this creature gets +X/+0 until end of turn,
-                // where X is the tapped creature's power." Approximated as
-                // an attack trigger (the choice is made as it resolves).
-                Mechanic::Enlist => AbilityDef::Triggered(TriggeredAbility {
-                    free_targets: 0,
-                    limit: antikythera_core::card::TurnLimit::None,
-                    from_graveyard: false,
-                    from_exile: false,
-                    trigger: TriggerSpec::Attacks(CoreTriggerObj::This),
-                    condition: None,
-                    targets: Vec::new(),
-                    effects: vec![CoreEffect::YouMay(vec![CoreEffect::ChooseAct {
-                        act: antikythera_core::card::ChooseAct::Enlist,
-                        filter: antikythera_core::card::ObjFilter::creatures(),
-                        count: Num::N(1),
-                        up_to: false,
-                    }])],
-                }),
+                // where X is the tapped creature's power." An optional cost
+                // to attack (CR 508.1g) and a linked trigger, X read as it
+                // resolves.
+                Mechanic::Enlist => {
+                    let i = self.counts_len
+                        + self
+                            .delayed_counts
+                            .iter()
+                            .filter(|(i, _)| *i >= self.counts_len)
+                            .count();
+                    self.delayed_counts.push((
+                        i,
+                        antikythera_core::card::CountExpr::TriggerStat(
+                            antikythera_core::card::Stat::Power,
+                        ),
+                    ));
+                    let Ok(n) = u8::try_from(i) else {
+                        return self.err("too many counts");
+                    };
+                    let pump = self
+                        .pool
+                        .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                            free_targets: 0,
+                            limit: antikythera_core::card::TurnLimit::None,
+                            from_graveyard: false,
+                            from_exile: false,
+                            trigger: TriggerSpec::Reflexive,
+                            condition: None,
+                            targets: Vec::new(),
+                            effects: vec![CoreEffect::PumpVar {
+                                power: 1,
+                                toughness: 0,
+                                times: Num::Count(n),
+                                to: CoreRecipient::Source,
+                            }],
+                        }));
+                    AbilityDef::AttackOption(vec![
+                        CoreEffect::YouMay(vec![CoreEffect::ChooseAct {
+                            act: antikythera_core::card::ChooseAct::Enlist,
+                            filter: antikythera_core::card::ObjFilter::creatures(),
+                            count: Num::N(1),
+                            up_to: false,
+                        }]),
+                        CoreEffect::Reflexive(pump),
+                    ])
+                }
                 // CR 702.115a: "Whenever this creature deals combat damage
                 // to a player, that player exiles the top card of their
                 // library."
@@ -17694,6 +17738,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             n: *n,
                             strict: false,
                             its_controller: false,
+                            granted: false,
                         }),
                         ..Default::default()
                     },
@@ -19349,27 +19394,6 @@ fn same_for_swap(base: &Effect, from: Keyword, to: Keyword) -> Effect {
         }
     }
     e
-}
-
-/// An exert ability's attack trigger (`Ability::Exert`): its "you may"
-/// exerts the source (`Effect::Exert`, CR 701.43a) rather than only
-/// keeping it tapped, so "Whenever you exert a creature" sees it.
-fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, CompileError> {
-    let mut def = def?;
-    if let AbilityDef::Triggered(t) = &mut def
-        && let Some(CoreEffect::YouMay(inner)) = t.effects.first_mut()
-        && let Some(first) = inner.first_mut()
-        && matches!(
-            first,
-            CoreEffect::SkipNextUntap {
-                to: antikythera_core::card::Recipient::Source,
-                ..
-            }
-        )
-    {
-        *first = CoreEffect::Exert;
-    }
-    Ok(def)
 }
 
 /// The effect a following `if you win the flip` / `if you lose the flip`

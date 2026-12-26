@@ -1,0 +1,145 @@
+# A split card with fuse cast from the hand without paying its mana cost may be
+# cast as both halves (CR 702.102a), by an effect or by a static permission; its
+# mana value is then that of both.
+
+scenario "Oracle of Bones: a split card with fuse may be cast fused" {
+  # "If you choose to cast a split card with fuse without paying its mana cost, you may cast
+  # both halves."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Oracle of Bones", "Turn // Burn"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  answer A: yes
+  answer A: "cast Turn // Burn"
+  target A: "Craw Wurm"
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Rishkar's Expertise: a fused spell of mana value 5" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Rishkar's Expertise", "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rishkar's Expertise"
+  turn 1 A: choose "Turn // Burn"
+  turn 1 A: choose "cast Turn // Burn"
+  target A: "Craw Wurm"
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Sram's Expertise: mana value 3 is a half's, not the fused spell's" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Sram's Expertise", "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sram's Expertise"
+  turn 1 A: choose "Turn // Burn"
+  illegal turn 1 A: choose "cast Turn // Burn"
+  # Turn, the first of the two halves offered.
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Sram's Expertise: either half" {
+  battlefield A: 4 "Plains"
+  hand A: "Sram's Expertise", "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sram's Expertise"
+  turn 1 A: choose "Turn // Burn"
+  turn 1 A: choose "cast Burn"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Omniscience: a split card fused" {
+  # "If you cast a split card with fuse from your hand without paying its mana cost, you can
+  # choose to use its fuse ability and cast both halves without paying their mana costs."
+  battlefield A: "Omniscience"
+  battlefield B: "Craw Wurm"
+  hand A: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn // Burn" free targeting "Craw Wurm", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Omniscience: either half of a split card" {
+  battlefield A: "Omniscience"
+  hand A: "Turn // Burn", "Assault // Battery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burn" free targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Battery" free
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Elephant"
+}
+
+scenario "Omniscience: an aftermath half only from the graveyard" {
+  battlefield A: "Omniscience"
+  battlefield B: "Hill Giant"
+  hand A: "Cut // Ribbons"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Ribbons"
+  turn 1 A: cast "Cut" free targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Omniscience: an Adventure, then its creature not from exile" {
+  battlefield A: "Omniscience"
+  hand A: "Bonecrusher Giant // Stomp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" free targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Omniscience: a modal double-faced card's back" {
+  battlefield A: "Omniscience"
+  hand A: "Esika, God of the Tree // The Prismatic Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Prismatic Bridge" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Prismatic Bridge"
+}
+
+scenario "Omniscience: an Omen" {
+  battlefield A: "Omniscience"
+  hand A: "Marang River Regent // Coil and Catch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coil and Catch" free
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Dracogenesis: a Dragon card's Omen is no Dragon spell" {
+  battlefield A: "Dracogenesis"
+  hand A: "Marang River Regent // Coil and Catch"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Coil and Catch"
+  turn 1 A: cast "Marang River Regent" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Marang River Regent"
+}
+
+scenario "One with the Multiverse: one half from the top of the library, never fused, once a turn" {
+  battlefield A: "One with the Multiverse"
+  library A: "Turn // Burn", "Assault // Battery"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Turn // Burn"
+  turn 1 A: cast "Burn" free targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Assault"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

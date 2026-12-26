@@ -1,0 +1,22 @@
+# CR 610.3, 610.3d: a permanent that exiles itself among others "until this leaves
+# the battlefield" has left at once, and all of them return together.
+
+scenario "Aligned Hedron Network: a creature itself with power 5, it exiles itself and all return at once" {
+  # Ruling: "Aligned Hedron Network will exile itself along with other creatures
+  # with power 5 or greater. Those cards will immediately return to the battlefield."
+  # March of the Machines makes it 4/4, Glorious Anthem 5/5; the loop is broken by
+  # Disenchant on the Anthem in the second round.
+  battlefield A: 4 "Wastes", "March of the Machines", "Glorious Anthem", 2 "Plains"
+  battlefield B: "Craw Wurm" with 1 +1/+1
+  hand A: "Aligned Hedron Network", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aligned Hedron Network"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check counters "Craw Wurm" +1/+1 0
+  turn 1 A: check battlefield A contains "Aligned Hedron Network"
+  turn 1 A: cast "Disenchant" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aligned Hedron Network"
+  assert exile B contains "Craw Wurm"
+}

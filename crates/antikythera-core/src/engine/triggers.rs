@@ -219,18 +219,7 @@ impl GameState {
                         .count();
                 }
                 // CR 603.2c: "one or more ... enter", once per batch.
-                let batch = matches!(
-                    t.trigger,
-                    TriggerSpec::EntersBatch(_)
-                        | TriggerSpec::LeavesBatch { .. }
-                        | TriggerSpec::LeavesGraveyard(_)
-                        | TriggerSpec::DiscardsBatch { .. }
-                        | TriggerSpec::CausedToDiscard
-                        | TriggerSpec::SacrificesBatch(_)
-                        | TriggerSpec::Batch(_)
-                        | TriggerSpec::OpponentsDealtCombatDamage { .. }
-                        | TriggerSpec::OpponentsCreaturesExcessNoncombat
-                ) || matches!(t.trigger, TriggerSpec::Combat(c) if c.batched());
+                let batch = once_per_batch(&t.trigger);
                 // "Whenever you discard one or more cards, exile them from
                 // your graveyard." (Toluz, Clever Conductor; CR 603.2c):
                 // the discarded cards, kept as they are in the hand (the
@@ -271,18 +260,7 @@ impl GameState {
                     }
                     _ => None,
                 };
-                let player_batch = matches!(
-                    t.trigger,
-                    TriggerSpec::CreaturesDealCombatDamage(_)
-                        | TriggerSpec::OpponentDealtCombatDamageBy(_)
-                        | TriggerSpec::CreaturesDealDamage(_)
-                        | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
-                        // Life lost at once is lost once: damage from
-                        // several sources at the same time (CR 119.3,
-                        // 120.3a; "each creature deals 1 damage to its
-                        // controller").
-                        | TriggerSpec::LosesLife { .. }
-                ) || matches!(t.trigger, TriggerSpec::Combat(c) if c.per_player());
+                let player_batch = once_per_player(&t.trigger);
                 // "exile that many cards": those put on the bottom.
                 let event_amount = match (&t.trigger, event) {
                     (TriggerSpec::ScriesToBottom, Event::Scried { down, .. }) => *down,
@@ -866,6 +844,16 @@ impl GameState {
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
+            // "When you cast a spell with the chosen name for the first
+            // time this turn" (Medomai's Prophecy): not if that player cast
+            // one with its name earlier this turn, before the delayed
+            // ability was created or not.
+            if t.limit == crate::card::TurnLimit::FirstTime(crate::card::TurnEvent::Cast)
+                && let Event::Cast { player, spell, .. } = event
+                && self.cast_its_name_before(*player, *spell)
+            {
+                continue;
+            }
             // "... deals combat damage to that player this turn": the
             // player it is about.
             if let TriggerSpec::DealsDamage {
@@ -880,19 +868,32 @@ impl GameState {
             // may exile it": an event with no object of its own (damage to
             // a player) leaves "it" the object the trigger is about.
             let trigger_obj = trigger_obj.or(dt.ability.trigger_obj);
+            let caused = *spec == TriggerSpec::CausedToDiscard;
+            let (per_damage, per_player) = (once_per_damage(spec), once_per_player(spec));
+            let batched = !caused && (per_player || once_per_batch(spec));
             // "Whenever one or more nontoken creatures attack this turn,
             // create that many ..." (Basri Ket): the attackers.
             let amount = self
                 .attack_batch_amount(spec, trigger_player, &w)
-                .unwrap_or(event_amount);
+                .unwrap_or(if batched && !per_player {
+                    1
+                } else {
+                    event_amount
+                });
             let about = StackAbility {
                 trigger_obj,
                 trigger_player,
                 trigger_amount: amount,
                 ..dt.ability
             };
-            let caused = *spec == TriggerSpec::CausedToDiscard;
-            if !once && once_per_damage(spec) && self.join_damage(&mut joined, about) {
+            if !once && per_damage && self.join_damage(&mut joined, about) {
+                continue;
+            }
+            // "Whenever one or more creatures you control deal combat
+            // damage to a player this turn" (CR 603.2c): once for the
+            // damage dealt at once. Two such abilities of one source
+            // (Aphelia's activated twice) trigger once each.
+            if !once && batched && self.join_delayed_batch(&mut joined, about, per_player) {
                 continue;
             }
             // "Whenever a spell or ability an opponent controls causes you
@@ -1500,6 +1501,43 @@ impl GameState {
             }
             None => false,
         }
+    }
+
+    /// `join_batch` and `join_player_batch` for a delayed ability: the
+    /// waiting triggers of the same event it joins are those of earlier
+    /// objects of the batch, never one this event has just fired, which is
+    /// another delayed ability of the same source. `joined` as in
+    /// `join_damage`; `player`: only about the same player.
+    #[cold]
+    fn join_delayed_batch(
+        &mut self,
+        joined: &mut SmallVec<[StackAbility; 2]>,
+        about: StackAbility,
+        player: bool,
+    ) -> bool {
+        let same = |a: &StackAbility| {
+            a.ability == about.ability
+                && a.source == about.source
+                && (!player || a.trigger_player == about.trigger_player)
+        };
+        if joined.iter().any(same) {
+            return true;
+        }
+        let from = self.batch_from;
+        let unit = if player { about.trigger_amount } else { 1 };
+        let mut found = false;
+        for p in self
+            .pending_triggers
+            .iter_mut()
+            .filter(|p| p.timestamp >= from && same(&p.ability))
+        {
+            p.ability.trigger_amount += unit;
+            found = true;
+        }
+        if found {
+            joined.push(about);
+        }
+        found
     }
 
     /// CR 702.29d: "When you cycle this card" triggers from the card
@@ -2230,10 +2268,7 @@ impl GameState {
             // "Whenever this or another nontoken creature enters": the
             // source itself, whatever the other side asks of an object
             // (`status_ok` has no source to judge `this` by).
-            let this = obj == w.source
-                && f.or
-                    .as_deref()
-                    .is_some_and(|g| g.relation == crate::card::Relation::This && !g.needs_state());
+            let this = obj == w.source && f.or_this();
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
                 && (this || self.status_ok(f, obj))
                 // "Whenever a Vehicle crewed by this creature this turn
@@ -2319,6 +2354,9 @@ impl GameState {
                 let l = self.lki.get(old)?;
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
+                    // "Whenever this or another nontoken creature you
+                    // control": of the source nothing more is asked.
+                    TriggerObj::Filter(f) if *old == w.source && f.or_this() => true,
                     TriggerObj::Filter(f) => {
                         // "Whenever a nontoken creature enchanted player
                         // controls dies" (Curse of Clinging Webs).
@@ -2427,7 +2465,9 @@ impl GameState {
                     &l.characteristics,
                     Some(w.source),
                     Some(w.controller),
-                ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
+                ) && (!filter.needs_state()
+                    || (*old == w.source && filter.or_this())
+                    || self.lki_status_ok(filter, *old, l)))
                     .then_some((None, Some(l.object.controller)))
             }
             // "When the chosen creature leaves the battlefield".
@@ -2473,6 +2513,9 @@ impl GameState {
                 let l = self.lki.get(old)?;
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
+                    // "Whenever this or another nontoken creature you
+                    // control": of the source nothing more is asked.
+                    TriggerObj::Filter(f) if *old == w.source && f.or_this() => true,
                     // "Whenever a modified creature you control leaves the
                     // battlefield": its state as it last existed (CR
                     // 603.10a).
@@ -3804,12 +3847,17 @@ impl GameState {
                     blocked,
                     any,
                 },
-                Event::Block { blocker, attacker },
+                Event::Block { blocker, attacker } | Event::EnteredBlocking { blocker, attacker },
             ) => {
                 // CR 509.3b, 509.3d: once per blocking pair (a blocker that
                 // blocks several attackers makes one event per attacker);
                 // the other creature is judged as it is now (CR 509.3f).
-                let (me, that) = if *blocks && on_battlefield(what, *blocker).is_some() {
+                // One put onto the battlefield blocking never "blocks".
+                let entered = matches!(event, Event::EnteredBlocking { .. });
+                let (me, that) = if *blocks
+                    && !entered
+                    && on_battlefield(what, *blocker).is_some()
+                {
                     (*blocker, *attacker)
                 } else if *blocked && on_battlefield(what, *attacker).is_some() {
                     (*attacker, *blocker)
@@ -3854,7 +3902,10 @@ impl GameState {
                 let o = self.objects.get(that)?;
                 Some((Some(that), Some(o.controller)))
             }
-            (TriggerSpec::BlockedBy(f), Event::Block { blocker, attacker }) => {
+            (
+                TriggerSpec::BlockedBy(f),
+                Event::Block { blocker, attacker } | Event::EnteredBlocking { blocker, attacker },
+            ) => {
                 if *attacker != w.source {
                     return None;
                 }
@@ -4169,7 +4220,9 @@ impl GameState {
                     &l.characteristics,
                     Some(w.source),
                     Some(w.controller),
-                ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
+                ) && (!filter.needs_state()
+                    || (*old == w.source && filter.or_this())
+                    || self.lki_status_ok(filter, *old, l)))
                     // "that player": the graveyard's owner (Patron of the
                     // Nezumi).
                     .then_some((Some(*old), Some(owner)))
@@ -4482,7 +4535,7 @@ impl GameState {
             let o = self.objects.get(obj)?;
             let c = self.characteristics(obj)?;
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
-                && self.status_ok(f, obj))
+                && ((obj == w.source && f.or_this()) || self.status_ok(f, obj)))
             .then_some(o.controller)
         };
         match (spec, event) {
@@ -6236,6 +6289,39 @@ fn chapters_crossed(mask: u16, before: u32, n: u32) -> u16 {
         }
     };
     mask & bits(before.saturating_add(n)) & !bits(before)
+}
+
+/// Whether `spec` triggers once for all the objects of one event ("one or
+/// more ... enter", CR 603.2c).
+fn once_per_batch(spec: &TriggerSpec) -> bool {
+    matches!(
+        spec,
+        TriggerSpec::EntersBatch(_)
+            | TriggerSpec::LeavesBatch { .. }
+            | TriggerSpec::LeavesGraveyard(_)
+            | TriggerSpec::DiscardsBatch { .. }
+            | TriggerSpec::CausedToDiscard
+            | TriggerSpec::SacrificesBatch(_)
+            | TriggerSpec::Batch(_)
+            | TriggerSpec::OpponentsDealtCombatDamage { .. }
+            | TriggerSpec::OpponentsCreaturesExcessNoncombat
+    ) || matches!(spec, TriggerSpec::Combat(c) if c.batched())
+}
+
+/// Whether `spec` triggers once for each player one event is about ("one or
+/// more creatures you control deal combat damage to a player", CR 603.2c).
+fn once_per_player(spec: &TriggerSpec) -> bool {
+    matches!(
+        spec,
+        TriggerSpec::CreaturesDealCombatDamage(_)
+            | TriggerSpec::OpponentDealtCombatDamageBy(_)
+            | TriggerSpec::CreaturesDealDamage(_)
+            | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
+            // Life lost at once is lost once: damage from several sources
+            // at the same time (CR 119.3, 120.3a; "each creature deals 1
+            // damage to its controller").
+            | TriggerSpec::LosesLife { .. }
+    ) || matches!(spec, TriggerSpec::Combat(c) if c.per_player())
 }
 
 /// Whether a trigger is about all the damage dealt at once to or by its

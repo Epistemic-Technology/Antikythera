@@ -117,7 +117,10 @@ scenario "Niko Defies Destiny chapter II mana can't cast a spell without foretel
   battlefield A: "Niko Defies Destiny" with 1 lore, "Island"
   hand A: "Wind Drake"
   start turn 3 A draw
-  illegal turn 3 A: cast "Wind Drake"
+  # The chapter ability has resolved: its {W}{U} is in the pool.
+  turn 3 A: wait
+  turn 3 A: check stack count 0
+  turn 3 A: check cannot_cast "Wind Drake"
   run_to turn 3 postcombat_main
   assert hand A contains "Wind Drake"
 }

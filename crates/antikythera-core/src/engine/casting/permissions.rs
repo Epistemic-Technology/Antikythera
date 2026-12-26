@@ -36,6 +36,35 @@ pub(in crate::engine) struct TopPerm {
     pub least_x: u32,
 }
 
+/// What permanents let a player do with one exiled card
+/// (`GameState::exiled_permissions`).
+#[derive(Clone, Debug)]
+pub(in crate::engine) struct ExiledPermission {
+    pub card: ObjId,
+    /// Play it as a land.
+    pub land: bool,
+    /// The faces it may be cast as: itself, an Adventure or Omen, a split
+    /// card's halves, a modal double-faced card's back.
+    pub faces: SmallVec<[crate::card::CardRef; 3]>,
+    /// "... and you may cast them as though they had flash".
+    pub flash: bool,
+}
+
+impl ExiledPermission {
+    fn none(card: ObjId) -> Self {
+        ExiledPermission {
+            card,
+            land: false,
+            faces: SmallVec::new(),
+            flash: false,
+        }
+    }
+
+    fn any(&self) -> bool {
+        self.land || !self.faces.is_empty()
+    }
+}
+
 /// How a permission to cast a spell without paying its mana cost is used
 /// (`GameState::free_cast_permission`).
 #[derive(Copy, Clone, Debug)]
@@ -226,7 +255,9 @@ impl GameState {
                                 .is_some_and(|f| self.pool.get(*f).is_creature())
                         }))
                 }
-                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
+                Choice::CastFace { card, face }
+                | Choice::CastFaceAlt { card, face }
+                | Choice::CastFaceFree { card, face } => {
                     !(creatures
                         && self.objects.get(*card).is_some_and(|o| {
                             self.pool
@@ -264,7 +295,9 @@ impl GameState {
                 | Choice::CastMutate(id)
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id) => !in_hand(id),
-                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !in_hand(card),
+                Choice::CastFace { card, .. }
+                | Choice::CastFaceAlt { card, .. }
+                | Choice::CastFaceFree { card, .. } => !in_hand(card),
                 _ => true,
             };
             if !allowed {
@@ -297,7 +330,9 @@ impl GameState {
                     })
                 }
                 // CR 715.3a-b, 712.11c: judged as the face being cast.
-                Choice::CastFace { card, face } | Choice::CastFaceAlt { card, face } => {
+                Choice::CastFace { card, face }
+                | Choice::CastFaceAlt { card, face }
+                | Choice::CastFaceFree { card, face } => {
                     !self.objects.get(*card).is_some_and(|o| {
                         self.cast_from_hand_only(*card, p)
                             || self
@@ -399,7 +434,9 @@ impl GameState {
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id)
                 | Choice::CastDisturb(id) => !banned(id),
-                Choice::CastFace { card, .. } | Choice::CastFaceAlt { card, .. } => !banned(card),
+                Choice::CastFace { card, .. }
+                | Choice::CastFaceAlt { card, .. }
+                | Choice::CastFaceFree { card, .. } => !banned(card),
                 _ => true,
             };
             if !allowed {
@@ -429,6 +466,7 @@ impl GameState {
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
                 | Choice::CastFaceAlt { .. }
+                | Choice::CastFaceFree { .. }
                 | Choice::CastDisturb(_)
                 | Choice::CastFaceDown(_) => false,
                 _ => true,
@@ -466,12 +504,16 @@ impl GameState {
             })
     }
 
-    /// CR 702.61a: whether a spell with split second is on the stack.
+    /// CR 702.61a: whether a spell with split second is on the stack (not
+    /// an ability of a card that has it: Quagnoth's discard trigger).
     #[inline]
     pub(in crate::engine) fn split_second_on_stack(&self) -> bool {
         !self.stack.is_empty()
             && self.stack.iter().any(|s| {
                 self.objects.get(*s).is_some_and(|o| {
+                    if o.ability.is_some() {
+                        return false;
+                    }
                     self.pool
                         .get(o.def)
                         .keywords
@@ -1298,6 +1340,36 @@ impl GameState {
         }
     }
 
+    /// The other faces of `card` a static permission lets `p` cast without
+    /// paying their mana costs, each judged alone: an Adventure or Omen, a
+    /// split card's halves (from the hand fused too, CR 702.102a), a modal
+    /// double-faced card's back (CR 709.3, 712.11b, 715.3, 720.3a).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn free_face_options(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        sorcery_timing: bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.objects[card].def;
+        let faces = &self.pool.get(main).faces;
+        for face in self.effect_cast_faces(card) {
+            if face != main
+                && let Some(i) = faces.iter().position(|f| *f == face)
+                && self.free_cast_permission(p, card, Some(face)).is_some()
+                && self.timing_ok(p, self.pool.get(face), card, sorcery_timing)
+                && self.exile_castable_as(p, card, AltCast::Free, face)
+            {
+                options.push(Choice::CastFaceFree {
+                    card,
+                    face: u8::try_from(i).unwrap_or(0),
+                });
+            }
+        }
+    }
+
     /// The permission that lets `p` cast `card` from their hand without
     /// paying its mana cost now (CR 601.2b, 118.9): a static ability
     /// (`AbilityDef::CastFree`) or "the next ... spell you cast this turn"
@@ -1394,15 +1466,14 @@ impl GameState {
     }
 
     /// CR 607.2a, 601.3: the cards exiled with permanents `p` controls
-    /// that those permanents let `p` play (`AbilityDef::PlayExiled`): each
-    /// (card, as a land, as a spell).
+    /// that those permanents let `p` play (`AbilityDef::PlayExiled`).
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn exiled_permissions(
         &self,
         p: PlayerId,
-    ) -> SmallVec<[(ObjId, bool, bool, bool); 2]> {
-        let mut out: SmallVec<[(ObjId, bool, bool, bool); 2]> = SmallVec::new();
+    ) -> SmallVec<[ExiledPermission; 2]> {
+        let mut out: SmallVec<[ExiledPermission; 2]> = SmallVec::new();
         for l in &self.linked_exiles {
             let Some(o) = self.objects.get(l.card) else {
                 continue;
@@ -1410,8 +1481,7 @@ impl GameState {
             if o.zone != Zone::Exile {
                 continue;
             }
-            let chars = self.card_characteristics(o);
-            let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
+            let mut perm = ExiledPermission::none(l.card);
             for a in &self.linked_play_abilities(p, l.source) {
                 let AbilityDef::PlayExiled {
                     lands,
@@ -1441,40 +1511,69 @@ impl GameState {
                 {
                     continue;
                 }
-                land_ok |= *lands;
-                // "a spell with mana value less than or equal to the number
-                // of Elves and Faeries you control": the source's count now.
-                let bounded;
-                let spells = match spells {
-                    Some(filter) if filter.status.bound.is_some() => {
-                        let mut filled = filter.clone();
-                        if let Some(bound) = filled.status.bound {
-                            let count = self.eval_num_of(bound.n, l.source, p);
-                            GameState::fill_bound(&mut filled, count);
-                        }
-                        bounded = Some(filled);
-                        &bounded
-                    }
-                    _ => spells,
-                };
-                // The mana value isn't a characteristic `matches` sees.
-                let spell = spells.as_ref().is_some_and(|f| {
-                    f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
-                        && f.matches(l.card, p, &chars, Some(l.source), Some(p))
-                });
-                spell_ok |= spell;
-                // "... and you may cast them as though they had flash".
-                flash |= spell && more.flash;
+                self.permit_exiled(p, l.source, *lands, spells.as_ref(), more.flash, &mut perm);
             }
-            if (land_ok || spell_ok) && !out.iter().any(|(c, ..)| *c == l.card) {
-                out.push((l.card, land_ok, spell_ok, flash));
+            if perm.any() && !out.iter().any(|e| e.card == l.card) {
+                out.push(perm);
             }
         }
         if self.counter_play_sources > 0 {
             self.counter_permissions(p, &mut out);
         }
         out
+    }
+
+    /// Adds to `perm` what one permission of `source`'s, for lands
+    /// (`lands`) and for `spells`, lets `p` do with its card: each face it
+    /// may be cast as is judged as the spell that face would be (CR 709.3b,
+    /// 712.11c, 715.3a).
+    fn permit_exiled(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        lands: bool,
+        spells: Option<&crate::card::ObjFilter>,
+        flash: bool,
+        perm: &mut ExiledPermission,
+    ) {
+        perm.land |= lands;
+        let Some(filter) = spells else {
+            return;
+        };
+        // "a spell with mana value less than or equal to the number of
+        // Elves and Faeries you control": the source's count now.
+        let bounded = filter.status.bound.map(|bound| {
+            let mut filled = filter.clone();
+            let count = self.eval_num_of(bound.n, source, p);
+            GameState::fill_bound(&mut filled, count);
+            filled
+        });
+        let filter = bounded.as_ref().unwrap_or(filter);
+        let card = perm.card;
+        let o = &self.objects[card];
+        for face in self.effect_cast_faces(card) {
+            let (chars, mv) = if face == o.def {
+                (self.card_characteristics(o), self.mana_value(o))
+            } else {
+                (
+                    self.printed(face),
+                    self.pool.get(face).mana_cost.mana_value(),
+                )
+            };
+            // The mana value isn't a characteristic `matches` sees.
+            if !self.pool.get(face).is_land()
+                && filter
+                    .mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && filter.matches(card, p, &chars, Some(source), Some(p))
+            {
+                if !perm.faces.contains(&face) {
+                    perm.faces.push(face);
+                }
+                // "... and you may cast them as though they had flash".
+                perm.flash |= flash;
+            }
+        }
     }
 
     /// "During your turn, you may play cards you don't own with stash
@@ -1485,7 +1584,7 @@ impl GameState {
     /// lists them.
     #[cold]
     #[inline(never)]
-    fn counter_permissions(&self, p: PlayerId, out: &mut SmallVec<[(ObjId, bool, bool, bool); 2]>) {
+    fn counter_permissions(&self, p: PlayerId, out: &mut SmallVec<[ExiledPermission; 2]>) {
         for s in self.permanents_of(p) {
             let sdef = self.pool.get(self.objects[s].def);
             if !sdef.flags().has_counter_play() {
@@ -1518,23 +1617,37 @@ impl GameState {
                         {
                             continue;
                         }
-                        let chars = self.card_characteristics(o);
-                        let spell = spells.as_ref().is_some_and(|f| {
-                            f.mana_value
-                                .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
-                                && f.matches(card, p, &chars, Some(s), Some(p))
+                        let i = out.iter().position(|e| e.card == card).unwrap_or_else(|| {
+                            out.push(ExiledPermission::none(card));
+                            out.len() - 1
                         });
-                        if let Some(e) = out.iter_mut().find(|(c, ..)| *c == card) {
-                            e.1 |= *lands;
-                            e.2 |= spell;
-                            e.3 |= spell && more.flash;
-                        } else if *lands || spell {
-                            out.push((card, *lands, spell, spell && more.flash));
-                        }
+                        self.permit_exiled(p, s, *lands, spells.as_ref(), more.flash, &mut out[i]);
                     }
                 }
             }
         }
+    }
+
+    /// Whether a permission to play cards exiled with a permanent or with
+    /// a counter on them (`exiled_permissions`) is what lets `p` cast the
+    /// exiled `card` as another of its faces, `face`: no permission of an
+    /// effect to play the card (`ExileCasts::playable`) does.
+    pub(in crate::engine) fn linked_face_cast(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        face: crate::card::CardRef,
+    ) -> bool {
+        (!self.linked_exiles.is_empty() || self.counter_play_sources > 0)
+            && !self.exile_casts.as_ref().is_some_and(|e| {
+                e.playable
+                    .iter()
+                    .any(|pe| pe.card == card && pe.player == p)
+            })
+            && self
+                .exiled_permissions(p)
+                .iter()
+                .any(|e| e.card == card && e.faces.contains(&face))
     }
 
     /// The riders of the permissions by a counter (`counter_permissions`)
@@ -1608,10 +1721,12 @@ impl GameState {
             .is_none_or(|c| self.condition_to_cast(self.pool.condition(c), p, id))
     }
 
-    /// Whether `cond`, a condition on casting the card `id`, holds for `p`.
-    /// The spell is on the stack by the time it is checked (CR 601.2a,
-    /// 601.2e), so a card cast from the graveyard doesn't count itself there
-    /// (Proft, Sinister Mastermind's and Swift Reckoning's rulings).
+    /// Whether `cond`, a condition on casting the card `id` ("you can't cast
+    /// this spell unless ...", "you may cast this spell as though it had
+    /// flash if ..."), holds for `p`. The spell is on the stack by the time
+    /// it is checked (CR 601.2a, 601.2e), so a card cast from the graveyard
+    /// doesn't count itself there (Proft, Sinister Mastermind's and Swift
+    /// Reckoning's rulings; not "has flash as long as", `flash_if_has`).
     fn condition_to_cast(
         &self,
         cond: &crate::card::StaticCondition,
@@ -1717,9 +1832,17 @@ impl GameState {
     /// as long as ...", and a static ability granting it.
     #[inline(never)]
     fn flash_conditional(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
-        def.flash_if
-            .is_some_and(|c| self.condition_to_cast(self.pool.condition(c), p, id))
-            || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
+        def.flash_if.is_some_and(|c| {
+            let cond = self.pool.condition(c);
+            // "This spell has flash as long as ..." is judged immediately
+            // before the cast begins, the card still where it is (CR
+            // 601.3d; Graveyard Shift's ruling).
+            if def.flash_if_has {
+                self.condition_now(cond, p, id)
+            } else {
+                self.condition_to_cast(cond, p, id)
+            }
+        }) || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
     }
 
     /// "Until end of turn, you may activate loyalty abilities of Jace

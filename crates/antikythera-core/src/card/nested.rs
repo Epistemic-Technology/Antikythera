@@ -148,7 +148,9 @@ impl AbilityDef {
                 }
             }
             AbilityDef::Replacement(r) => f(Held::Apart, &r.then),
-            AbilityDef::AttackCost(effects) => f(Held::Apart, effects),
+            AbilityDef::AttackCost(effects) | AbilityDef::AttackOption(effects) => {
+                f(Held::Apart, effects);
+            }
             _ => {}
         }
     }

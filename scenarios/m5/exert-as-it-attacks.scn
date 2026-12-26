@@ -1,0 +1,51 @@
+# Exerting is an optional cost to attack, chosen as the creature is declared
+# as an attacker (CR 508.1g, 701.43a); "When you do" is an ability that
+# triggers only if it was exerted (CR 603.12). Ruling: "You can't do so
+# later in combat."
+
+scenario "exert: declined, nothing triggers" {
+  battlefield A: "Combat Celebrant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Combat Celebrant"
+  turn 1 declare_attackers A: decline "Combat Celebrant"
+  turn 1 declare_attackers A: check stack count 0
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "exert: the ability is countered, the creature was exerted all the same" {
+  battlefield A: "Combat Celebrant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Combat Celebrant"
+  turn 1 declare_attackers A: accept "Combat Celebrant"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Combat Celebrant"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Stifle"
+  assert tapped "Combat Celebrant"
+}
+
+scenario "exert: with a target, the ability is on the stack as the attack is declared" {
+  battlefield A: "Glorybringer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glorybringer"
+  turn 1 declare_attackers A: accept "Glorybringer"
+  turn 1 declare_attackers A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 16
+}
+
+scenario "exert: another permanent's \"whenever you exert\" sees it" {
+  battlefield A: "Trueheart Twins", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Trueheart Twins", "Grizzly Bears"
+  turn 1 declare_attackers A: accept "Trueheart Twins"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  run_to turn 3 precombat_main
+  assert tapped "Trueheart Twins"
+  assert untapped "Grizzly Bears"
+}

@@ -1124,7 +1124,8 @@ impl GameState {
     /// (`PlayableExile::faces`): the card itself, judged with its
     /// characteristics, and each face a card can be cast as from where it
     /// is (an Adventure, Omen, split half, or modal back face), judged
-    /// with that face's (CR 715.3a-b, 709.3a, 712.11c). `None`: no way.
+    /// with that face's (CR 715.3a-b, 709.3a, 712.11c); a prototype counts
+    /// as the first face. `None`: no way.
     fn permitted_faces(
         &self,
         f: &crate::card::ObjFilter,
@@ -1143,6 +1144,17 @@ impl GameState {
         };
         let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
         let def = self.pool.get(o.def);
+        // CR 718.3a-b: a prototyped spell has the prototype's color, cost,
+        // power, and toughness, and whether it may be cast is judged by
+        // those ("red spells", Frogmyr Enforcer).
+        if let Some(face) = def.prototype_face {
+            let prototyped = f.matches(id, o.owner, &self.printed(face), Some(source), Some(you));
+            return match (main_ok, prototyped) {
+                (false, false) => None,
+                (true, true) => Some(crate::state::PlayableExile::FACES_ALL),
+                _ => Some(u8::from(main_ok) | u8::from(prototyped) << 1),
+            };
+        }
         if def.faces.is_empty()
             || !matches!(
                 def.layout,
@@ -1734,6 +1746,17 @@ impl GameState {
             return;
         }
         let cap = mv.map(|n| self.eval_num(n, ctx));
+        // "if the two spells have the same mana value" (Powerbalance): the
+        // count as the effect happens.
+        let filled = filter
+            .and_then(|f| f.status.bound.map(|b| (f, b)))
+            .map(|(f, b)| {
+                let mut g = f.clone();
+                let v = self.eval_num(b.n, ctx);
+                GameState::fill_bound(&mut g, v);
+                g
+            });
+        let filter = filled.as_ref().or(filter);
         let source = ctx.source;
         // "the exiled cards"; also the milled ones ("target opponent mills
         // five cards. You may cast an instant or sorcery spell from among

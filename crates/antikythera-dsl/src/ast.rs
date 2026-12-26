@@ -3727,7 +3727,7 @@ pub enum Ability {
     /// `exert if not exerted this turn: effects`: "If this creature hasn't
     /// been exerted this turn, you may exert it as it attacks. When you do,
     /// [effects]." (Combat Celebrant): `Exert` offered only while the
-    /// condition holds (an intervening "if", CR 603.4).
+    /// condition holds as attackers are declared.
     ExertIf(StaticCond, Vec<Sentence>),
     /// `cumulative upkeep: an opponent gains 1 life`: "Cumulative
     /// upkeep—An opponent gains 1 life." (CR 702.24a, Wall of Shards): an
@@ -4459,8 +4459,8 @@ pub enum Mechanic {
     /// here never pays: the line has no effect.
     Assist,
     /// `enlist` (CR 702.154): as this creature attacks, you may tap a
-    /// nonattacking creature you control without summoning sickness; it
-    /// gets +X/+0 until end of turn, X that creature's power.
+    /// nonattacking creature you control without summoning sickness; when
+    /// you do, it gets +X/+0 until end of turn, X that creature's power.
     Enlist,
     /// `replicate {U}` (CR 702.56): an additional cost paid any number of
     /// times; copied once for each.
@@ -7579,7 +7579,8 @@ pub enum DiesWord {
     The,
     /// `when first you cast <spell> this turn`: "When you cast a spell
     /// with the chosen name for the first time this turn" (Medomai's
-    /// Prophecy): `when next you cast` in other words (CR 603.7c).
+    /// Prophecy): `when next you cast` (CR 603.7c), but not for a spell
+    /// whose name that player's earlier spell this turn had.
     FirstTime,
     /// `delayed target 1: when this leaves the battlefield this turn, ...`:
     /// "When this artifact leaves the battlefield this turn, destroy that
