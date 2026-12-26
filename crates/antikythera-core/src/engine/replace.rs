@@ -5702,7 +5702,9 @@ impl GameState {
             .as_ref()
             .is_some_and(|w| w.entering_as.contains(&obj));
         if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() && !as_said {
-            let mut c = self.printed(o.def);
+            // (With a token copy's exceptions: "except it's an artifact in
+            // addition to its other types", CR 707.9b.)
+            let mut c = self.printed_with_except(o.def, o.except, o.sized);
             self.add_zone_types_for(controller, &mut c);
             return c;
         }
