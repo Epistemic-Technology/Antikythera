@@ -1,0 +1,53 @@
+# "If they lost life this turn, they reveal their hand ... Otherwise, they
+# discard a card.": the second sentence is only for a condition that doesn't
+# hold, not for a reveal that found nothing (CR 608.2c).
+
+scenario "Thought-Stalker Warlock: a hand of lands after losing life, nothing is discarded" {
+  # The opponent lost life, so they reveal their hand and there is no nonland card to discard: nothing more happens.
+  # "Otherwise, they discard a card." is only for an opponent who lost no life (CR 608.2c). The engine runs both.
+  battlefield A: 3 "Swamp", "Mogg Fanatic"
+  hand A: "Thought-Stalker Warlock"
+  hand B: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Stalker Warlock"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert graveyard B count 0
+}
+
+scenario "Thought-Stalker Warlock: after losing life, only the chosen nonland card is discarded" {
+  battlefield A: 3 "Swamp", "Mogg Fanatic"
+  hand A: "Thought-Stalker Warlock"
+  hand B: "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Stalker Warlock"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B count 1
+}
+
+scenario "Thought-Stalker Warlock: with no life lost, a hand of lands loses one" {
+  battlefield A: 3 "Swamp"
+  hand A: "Thought-Stalker Warlock"
+  hand B: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Stalker Warlock"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 1
+}
+
+scenario "Nightsnare: choosing no card is still 'if you don't'" {
+  battlefield A: 4 "Swamp"
+  hand A: "Nightsnare"
+  hand B: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nightsnare" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
