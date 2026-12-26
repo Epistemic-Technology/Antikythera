@@ -6610,12 +6610,11 @@ impl GameState {
         {
             return false;
         }
-        let legendary = d.is_legendary();
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, legendary, false);
+        let o = &self.objects[id];
+        self.count_sources(self.flags_of(o), self.legend_of(o), false);
         self.objects[id].def = other;
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, self.pool.get(other).is_legendary(), true);
+        let o = &self.objects[id];
+        self.count_sources(self.flags_of(o), self.legend_of(o), true);
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();

@@ -215,8 +215,13 @@ impl GameState {
         // (CR 303.4f): a token copy of a Role (Replicator copying a Cursed
         // Role) or an Aura card returned is attached to what its
         // controller chooses. Only whether the count is zero matters.
-        if self.pool.get(def).flags().has_enters_choice()
-            || self.pool.get(def).read_ahead
+        // Its other face may be the one that enters (craft, "return it
+        // transformed").
+        self.legends |= self.may_be_legendary(def);
+        let chooses = |d: &crate::card::CardDef| d.flags().has_enters_choice() || d.read_ahead;
+        let d = self.pool.get(def);
+        if chooses(d)
+            || d.faces.iter().any(|f| chooses(self.pool.get(*f)))
             || (self.enters_choice_cards == 0 && self.pool.get(def).enchant().is_some())
         {
             self.enters_choice_cards += 1;
@@ -1793,6 +1798,7 @@ impl GameState {
             }
             let flags = self.flags_of(&self.objects[new]);
             self.count_sources(flags, self.legend_of(&self.objects[new]), true);
+            self.note_legend_shift(new);
             if self.pool.is_face_down(def) {
                 self.face_down_count += 1;
                 // "if a face-down creature entered the battlefield under
@@ -3111,6 +3117,7 @@ impl GameState {
         o.def = face_down;
         o.except = None;
         o.revealed = 0;
+        self.note_legend_shift(id);
         self.face_down_count += 1;
         self.turned_face_down.push(id);
         let flags = self.flags_of(&self.objects[id]);
@@ -3308,6 +3315,9 @@ impl GameState {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
         };
+        // A copy of a legend may end, or one stop being a copy.
+        self.legends |= legend;
+        self.legends_shift |= legend || old_legend;
         self.count_sources(flags, legend, true);
         self.cbump();
     }
@@ -5456,8 +5466,9 @@ impl GameState {
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {
             let o = &self.objects[id];
-            (self.flags_of(o), self.pool.get(o.def).is_legendary())
+            (self.flags_of(o), self.legend_of(o))
         };
+        self.legends_shift |= legend;
         self.count_sources(flags, legend, false);
         self.battlefield.retain(|x| *x != id);
         self.objects[id].zone = Zone::PhasedOut;
@@ -5561,7 +5572,7 @@ impl GameState {
                 self.battlefield.push(*id);
                 let (flags, legend) = {
                     let o = &self.objects[*id];
-                    (self.flags_of(o), self.pool.get(o.def).is_legendary())
+                    (self.flags_of(o), self.legend_of(o))
                 };
                 self.count_sources(flags, legend, true);
             }

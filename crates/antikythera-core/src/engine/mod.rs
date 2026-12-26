@@ -352,6 +352,7 @@ impl Engine {
                     o.add_counters(crate::card::CounterKind::Defense, printed_defense);
                 }
                 state.battlefield.push(id);
+                state.note_legend_shift(id);
                 let def = state.pool.get(placed);
                 state.trigger_sources += u32::from(def.has_triggers());
                 state.replacement_sources += u32::from(def.has_replacements());
@@ -972,6 +973,8 @@ impl GameState {
             spell_colors: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
+            legends: false,
+            legends_shift: false,
             renamed: false,
             token_copy_sources: 0,
             cant_sac_sources: 0,
