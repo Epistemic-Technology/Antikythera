@@ -249,6 +249,7 @@ impl GameState {
         let aim = match aim {
             DemandAim::Any => None,
             DemandAim::You => Some(Target::Player(ctx.controller)),
+            DemandAim::Opponent => Some(Target::Player(self.opponent(ctx.controller))),
             // A planeswalker gone from the battlefield can't be
             // attacked; the requirement then asks nothing.
             DemandAim::Source => Some(Target::Object(ctx.source)),

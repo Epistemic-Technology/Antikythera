@@ -2399,6 +2399,9 @@ pub enum DemandAim {
     /// The demand's controller, not their planeswalkers ("attacks you",
     /// Alluring Siren's ruling).
     You,
+    /// The demand's controller's opponent, not their planeswalkers
+    /// ("attacks that opponent this turn if able", encore, CR 702.141a).
+    Opponent,
     /// The source, a planeswalker ("attack Gideon Jura").
     Source,
     /// The player chosen as the ability resolves ("choose an opponent at

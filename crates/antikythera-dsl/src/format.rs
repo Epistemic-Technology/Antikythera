@@ -4268,6 +4268,7 @@ impl Fmt {
                 };
                 let aim = match aim {
                     DemandAim::You => "you",
+                    DemandAim::Opponent => "opponent",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
                     DemandAim::Chosen => "chosen player",

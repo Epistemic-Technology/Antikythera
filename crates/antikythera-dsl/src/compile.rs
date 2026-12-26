@@ -16600,8 +16600,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // attacks that opponent this turn if able. They gain haste.
                 // Sacrifice them at the beginning of the next end step.
                 // Activate only as a sorcery." One token: the game has one
-                // opponent, and "attacks this turn if able" is attacking
-                // whatever it can.
+                // opponent, whom the token must attack, not a planeswalker of
+                // theirs.
                 Mechanic::Encore(cost) => {
                     let Some(token) = self.token else {
                         return self.err("the token is missing");
@@ -16639,10 +16639,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                                 tapped: false,
                                 attached: None,
                             },
-                            CoreEffect::Grant {
-                                keywords: KeywordSet::NONE
-                                    .with(antikythera_core::card::Keyword::MustAttack),
-                                to: CoreRecipient::CreatedTokens,
+                            CoreEffect::AttackDemand {
+                                who: antikythera_core::card::DemandWho::Creature(
+                                    CoreRecipient::CreatedTokens,
+                                ),
+                                aim: antikythera_core::card::DemandAim::Opponent,
+                                span: antikythera_core::card::DemandSpan::ThisTurn,
                             },
                             // "The tokens gain haste.", with no duration
                             // (CR 611.2a).

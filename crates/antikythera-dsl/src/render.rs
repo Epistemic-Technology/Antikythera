@@ -21245,6 +21245,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             use antikythera_core::card::{DemandAim, DemandSpan};
             let aim_text = match aim {
                 DemandAim::You => "you".to_string(),
+                DemandAim::Opponent => "that opponent".to_string(),
                 DemandAim::Source => this_ref(ctx.card),
                 DemandAim::Any => String::new(),
                 DemandAim::Chosen => "that player".to_string(),
