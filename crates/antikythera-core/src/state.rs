@@ -8708,9 +8708,10 @@ impl GameState {
             return false;
         }
         // "if it has the same name as a spell that was cast this turn"
-        // (Twinning Glass): any player's spell, as it was cast.
+        // (Twinning Glass): any player's spell, as it was cast; the card has
+        // the name of the face it would be cast as (CR 709.3a, 715.3a).
         if q.same_name_cast_this_turn {
-            let Some(name) = self.characteristics(id).map(|c| c.name) else {
+            let Some(name) = self.source_characteristics(id).map(|c| c.name) else {
                 return false;
             };
             if !(0..self.cast_this_turn.len())
