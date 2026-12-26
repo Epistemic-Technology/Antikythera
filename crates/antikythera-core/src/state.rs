@@ -1258,6 +1258,18 @@ pub fn targets_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [TargetSpec] {
     }
 }
 
+/// What the targets of `o`, on the stack, may be changed to, or a copy's
+/// chosen anew from: `targets_in`, but for "You can't choose an untapped
+/// creature as this spell's target as you cast it.", which is about the
+/// cast alone (Enthralling Hold's ruling).
+pub fn new_target_specs(pool: &CardPool, o: &GameObject) -> Vec<TargetSpec> {
+    let def = pool.get(o.def);
+    if o.ability.is_none() && def.cast_target_tapped {
+        return def.enchant().into_iter().collect();
+    }
+    targets_in(pool, o).to_vec()
+}
+
 /// `GameState::effects_of` for an object, from any handle on the pool.
 pub fn effects_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [crate::card::Effect] {
     if let Some(a) = o.ability {

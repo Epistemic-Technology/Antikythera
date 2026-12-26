@@ -12038,7 +12038,7 @@ impl GameState {
         else {
             return Vec::new();
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, o);
         let Some(current) = o.targets.iter().copied().find(|t| !t.is_none()) else {
             return Vec::new();
         };
@@ -12159,8 +12159,7 @@ impl GameState {
     }
 
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs: Vec<TargetSpec> =
-            crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, &self.objects[copy]);
         // CR 115.3: two like "target" words may name one object here too.
         let free_targets = self.free_targets_of(copy);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
