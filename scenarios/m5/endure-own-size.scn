@@ -1,0 +1,49 @@
+# Endure N (CR 701.63a): "that permanent's controller creates an N/N white
+# Spirit creature token unless they put N +1/+1 counters on that permanent."
+# The token's size is its own, copiable (CR 111.3, 707.2); the counters are
+# put by the permanent's controller, whoever controls the ability.
+
+scenario "the player who puts the counters is the permanent's controller: Vorinclex doubles them" {
+  # Vorinclex: "If you would put one or more counters on a permanent ..., put twice that many"; B, who took the
+  # Earthcarver, puts the three counters.
+  battlefield A: 6 "Forest"
+  battlefield B: 4 "Mountain", "Vorinclex, Monstrous Raider"
+  hand A: "Dusyut Earthcarver"
+  hand B: "Blind with Anger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusyut Earthcarver"
+  turn 1 B: cast "Blind with Anger" targeting "Dusyut Earthcarver" in response to trigger "Dusyut Earthcarver"
+  turn 1 B: choose "1"
+  run_to turn 1 begin_combat
+  assert counters "Dusyut Earthcarver" +1/+1 6
+}
+
+scenario "the X/X Spirit's size is its own: a Clone of it is an X/X too" {
+  # CR 111.3, 707.2: the values the effect gives the token as it is created are copiable.
+  battlefield A: 6 "Swamp", "Krumar Initiate"
+  battlefield B: 4 "Island"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krumar Initiate" x 4
+  turn 1 A: choose "2"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy A "Spirit"
+  run_to turn 2 begin_combat
+  assert life A 16
+  assert pt A "Spirit" 4 4
+  assert pt B "Spirit" 4 4
+  assert is B "Spirit" white
+}
+
+scenario "Humility, there as the ability resolves, makes the X/X Spirit a 1/1" {
+  # CR 613.4a-b: the 4/4 is the token's own power and toughness, before Humility's effect in layer 7b.
+  battlefield A: 6 "Swamp", "Krumar Initiate"
+  battlefield B: 4 "Plains", "Vedalken Orrery"
+  hand B: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krumar Initiate" x 4
+  turn 1 B: cast "Humility"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert pt "Spirit" 1 1
+}
