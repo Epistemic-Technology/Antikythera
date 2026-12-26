@@ -9556,6 +9556,18 @@ impl Compiler<'_> {
                     "`they enter tapped and attacking` follows a sentence creating tokens, after `if <condition>,`",
                 );
             }
+            // "Draw a card for each Island you control, then discard that many
+            // cards." (Last Stand): the number drawn, whatever an earlier
+            // sentence counted.
+            Effect::Discard {
+                count: Num::ThatMuch,
+                who,
+            } if let Some(CoreEffect::DrawCards { count, who: drew }) = out.last()
+                && *drew == who.map_or(CoreRecipient::You, r) =>
+            {
+                let (count, who) = (*count, *drew);
+                out.push(CoreEffect::Discard { count, who });
+            }
             Effect::Discard { count, who } => out.push(CoreEffect::Discard {
                 count: *count,
                 who: who.map_or(CoreRecipient::You, r),
