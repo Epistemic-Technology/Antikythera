@@ -12303,18 +12303,21 @@ impl GameState {
     /// graveyards (Echoing Deeps), or nothing, as the permanent enters
     /// (CR 614.1c, 614.12); the copy effect is set on the object so that
     /// it enters with the copied values (and the copied card's "enters"
-    /// effects). Whether it copied something.
-    #[allow(clippy::too_many_lines)] // the choice, then what it carries
-    pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+    /// effects). If it copied something, whether it enters tapped for it.
+    pub(super) fn choose_copy_on_entering(
+        &mut self,
+        obj: ObjId,
+        controller: PlayerId,
+    ) -> Option<bool> {
         // Grafdigger's Cage: it stays where it is, as itself. "... and has no
         // abilities" (Xu-Ifit): nor the one that copies.
         if self.enter_banned(obj) || self.entering_without_abilities(obj) {
-            return false;
+            return None;
         }
         // A Clone cloaked or manifested is a 2/2 with no such ability (CR
         // 708.2a, 708.3).
         if self.pool.is_face_down(self.objects[obj].def) {
-            return false;
+            return None;
         }
         // The face it enters as: a back face cast transformed (Lazotep
         // Convert cast from a defeated Siege) has its own.
@@ -12328,14 +12331,36 @@ impl GameState {
                 o.card
             }
         };
-        let Some((filter, way)) = self
+        // CR 707.5, 616.1f: what it copies may itself have such an ability
+        // (a Clone that copied nothing), which then applies in turn. Nothing
+        // is copied twice: it would change nothing, and never end.
+        let mut copied: SmallVec<[ObjId; 2]> = SmallVec::new();
+        let mut tapped = None;
+        let mut card = card;
+        while let Some((of, way)) = self.copy_one_entering(obj, controller, card, &copied) {
+            copied.push(of);
+            tapped = Some(tapped.unwrap_or(false) || way.tapped);
+            card = self.objects[obj].def;
+        }
+        tapped
+    }
+
+    /// One "enter as a copy" ability of `card`, as which `obj` would enter:
+    /// the permanent chosen, not one of those `copied` already, and how it
+    /// was copied.
+    #[allow(clippy::too_many_lines)] // the choice, then what it carries
+    fn copy_one_entering(
+        &mut self,
+        obj: ObjId,
+        controller: PlayerId,
+        card: crate::card::CardRef,
+        copied: &[ObjId],
+    ) -> Option<(ObjId, crate::card::EntersCopy)> {
+        let (filter, way) = self
             .pool
             .get(card)
             .enters_as_copy()
-            .map(|(f, w)| (f.clone(), w))
-        else {
-            return false;
-        };
+            .map(|(f, w)| (f.clone(), w))?;
         // CR 616.1b: under whose control it enters is settled first
         // (Gather Specimens: "you choose which creature it copies").
         let controller = self.enters_under(obj, controller);
@@ -12346,14 +12371,14 @@ impl GameState {
             && self.type_static_sources > 0
             && crate::layers::entering_loses_rules_text(self, obj, controller)
         {
-            return false;
+            return None;
         }
         // "Raid — If you attacked this turn, you may have ..." (Protean
         // Raider).
         if let Some(c) = way.cond
             && !self.condition_now(self.pool.condition(c), controller, obj)
         {
-            return false;
+            return None;
         }
         // "any creature on the battlefield with mana value less than or
         // equal to the amount of mana spent to cast this creature"
@@ -12373,7 +12398,7 @@ impl GameState {
         let candidates: Vec<ObjId> = pool
             .into_iter()
             .filter(|id| {
-                *id != obj && {
+                *id != obj && !copied.contains(id) && {
                     let t = &self.objects[*id];
                     self.characteristics(*id).is_some_and(|c| {
                         filter.matches(*id, t.controller, &c, Some(obj), Some(controller))
@@ -12384,7 +12409,7 @@ impl GameState {
             .filter(|id| !self.entered_together(*id))
             .collect();
         if candidates.is_empty() {
-            return false;
+            return None;
         }
         let mut options: Vec<Choice> = candidates
             .iter()
@@ -12395,9 +12420,7 @@ impl GameState {
             .collect();
         options.push(Choice::NoCopy);
         let k = self.choose_mid(controller, DecisionKind::ChooseCopy, options);
-        let Some(of) = candidates.get(k).copied() else {
-            return false;
-        };
+        let of = candidates.get(k).copied()?;
         let (def, except, sized) = {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
@@ -12437,7 +12460,11 @@ impl GameState {
         {
             self.copy_counters.push((obj, k, 1));
         }
-        if way.until_eot {
+        // A lasting copy effect after it outlasts it; of two that end, it
+        // goes back to what it was before the first.
+        if !way.until_eot {
+            self.copy_eot_pending.retain(|p| p.0 != obj);
+        } else if !self.copy_eot_pending.iter().any(|p| p.0 == obj) {
             let o = &self.objects[obj];
             self.copy_eot_pending.push((obj, o.def, o.except, o.sized));
         }
@@ -12482,7 +12509,7 @@ impl GameState {
                 });
             }
         }
-        true
+        Some((of, way))
     }
 
     /// `choose_copy_on_entering` for a permanent spell resolving (no

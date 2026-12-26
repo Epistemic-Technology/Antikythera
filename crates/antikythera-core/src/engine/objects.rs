@@ -602,9 +602,8 @@ impl GameState {
         // already (`choose_copy_on_resolving`).
         if self.enters_choice_cards > 0 && self.objects[id].zone != Zone::Stack {
             let card = self.objects[id].card;
-            if let Some((_, way)) = self.pool.get(card).enters_as_copy()
-                && self.choose_copy_on_entering(id, controller)
-                && way.tapped
+            if self.pool.get(card).enters_as_copy().is_some()
+                && self.choose_copy_on_entering(id, controller) == Some(true)
             {
                 enter.tapped = true;
             }
