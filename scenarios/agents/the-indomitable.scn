@@ -1,0 +1,32 @@
+# "Whenever a creature you control deals combat damage to a player, draw a
+# card." "You may cast this card from your graveyard as long as you control
+# three or more tapped Pirates and/or Vehicles."
+
+scenario "The Indomitable: cast from the graveyard with three tapped Pirates and Vehicles" {
+  battlefield A: 4 "Island", 2 "Smuggler's Copter" tapped, "Siren Lookout" tapped
+  graveyard A: "The Indomitable"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Indomitable" from graveyard
+  run_to turn 1 begin_combat
+  assert battlefield A contains "The Indomitable"
+}
+
+scenario "The Indomitable: an untapped Vehicle doesn't count" {
+  # Ruling: "Only tapped Pirates and tapped Vehicles count".
+  battlefield A: 4 "Island", 2 "Smuggler's Copter" tapped, "Smuggler's Copter"
+  graveyard A: "The Indomitable"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "The Indomitable" from graveyard
+  run_to turn 1 begin_combat
+}
+
+scenario "The Indomitable: crewed, it draws for its own combat damage" {
+  battlefield A: "The Indomitable", "Hill Giant"
+  library A: 5 "Swamp"
+  start turn 3 A
+  turn 3 A: activate "The Indomitable"
+  turn 3 A: attack "The Indomitable"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert hand A count 2
+}

@@ -259,6 +259,8 @@ impl GameState {
                             && pe.player == player
                             && pe.allows_face(Some(usize::from(i)))
                     })
+                    // Free is another choice there (`CastFaceFree`).
+                    .filter(|pe| !pe.either_cost(d))
                     .map(|pe| pe.alternative(d))
                     .find(|a| *a != AltCast::None)
             })

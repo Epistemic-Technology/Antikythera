@@ -24,3 +24,36 @@ scenario "Arni Brokenbrow: no other creature, a base power of 1" {
   assert power "Arni Brokenbrow" 1
   assert life B 19
 }
+
+scenario "Riptide Mangler: the base power of a creature with power -3" {
+  battlefield A: "Riptide Mangler", "Grizzly Bears", 2 "Island", "Forest"
+  hand A: "Shrink"
+  turn 1 A: cast "Shrink" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Riptide Mangler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Riptide Mangler" -3
+}
+
+scenario "Eldrazi Mimic: a colorless creature that enters with power -1" {
+  # Ruling: "Keep in mind that those values may be negative".
+  battlefield A: "Eldrazi Mimic", "Mind Stone", 2 "Wastes"
+  battlefield B: "Forest"
+  hand A: "Metallic Sliver"
+  hand B: "Shrink"
+  turn 1 A: cast "Metallic Sliver"
+  turn 1 B: cast "Shrink" targeting "Metallic Sliver" in response to trigger "Eldrazi Mimic"
+  run_to turn 1 begin_combat
+  assert pt "Metallic Sliver" -4 1
+  assert pt "Eldrazi Mimic" -4 1
+}
+
+scenario "Tanazir Quandrix: the others take its negative power" {
+  battlefield A: "Tanazir Quandrix", "Hill Giant", "Forest"
+  hand A: "Shrink"
+  start turn 3 A
+  turn 3 A: attack "Tanazir Quandrix"
+  turn 3 declare_attackers A: cast "Shrink" targeting "Tanazir Quandrix" in response to trigger "Tanazir Quandrix"
+  run_to turn 3 postcombat_main
+  assert pt "Hill Giant" -1 4
+}

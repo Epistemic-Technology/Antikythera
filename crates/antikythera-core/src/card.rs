@@ -249,6 +249,20 @@ impl SupertypeSet {
         self.0 & Self::RULES_ONLY != 0
     }
 
+    /// Not a supertype either: an effect set the object's creature types
+    /// or took them all, so changeling, if it has it, no longer gives it
+    /// every one (`Characteristics::every_creature_type`).
+    const CREATURE_TYPES_SET: u8 = 1 << 5;
+
+    #[must_use]
+    pub const fn set_creature_types_set(self) -> Self {
+        SupertypeSet(self.0 | Self::CREATURE_TYPES_SET)
+    }
+
+    pub const fn creature_types_set(self) -> bool {
+        self.0 & Self::CREATURE_TYPES_SET != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -2253,7 +2267,7 @@ impl CreatureShare {
             ..Self::default()
         };
         for c in cs {
-            if c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES) {
+            if c.every_creature_type() {
                 out.all = true;
             }
             for s in &c.subtypes {
@@ -2270,7 +2284,7 @@ impl CreatureShare {
 
     /// Whether characteristics `c` share a creature type with these.
     pub fn shares(&self, c: &crate::state::Characteristics) -> bool {
-        let c_all = c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES);
+        let c_all = c.every_creature_type();
         if self.all {
             return c_all || c.subtypes.iter().any(|s| s.is_creature_type());
         }
@@ -3750,8 +3764,7 @@ impl ObjFilter {
         }
         if c.subtypes.iter().any(|s| self.not_subtypes.contains(s))
             || self.subtypes.iter().any(|s| !c.has_subtype(*s))
-            || ((c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES))
-                && self.not_subtypes.iter().any(|s| s.is_creature_type()))
+            || (c.every_creature_type() && self.not_subtypes.iter().any(|s| s.is_creature_type()))
         {
             return false;
         }
@@ -7142,6 +7155,9 @@ pub enum Recipient {
     /// didn't", "Each opponent who can't discards a card";
     /// `ThisWayLog::declined`).
     Declined,
+    /// Of those, the controller's opponents: "Each player discards a card.
+    /// Each opponent who can't loses 3 life." (Liliana, Waker of the Dead).
+    DeclinedOpponents,
     /// Each player who controls the most permanents matching the pool's
     /// `n`th interned filter, ties included ("Each player who controls the
     /// most creatures investigates.", No Witnesses), judged as the effect
@@ -15739,6 +15755,23 @@ impl TriggerSpec {
             TriggerSpec::TapsForMana { .. } => true,
             TriggerSpec::Either(pair) => pair.0.taps_for_mana() || pair.1.taps_for_mana(),
             _ => false,
+        }
+    }
+
+    /// Whether mana abilities activated while paying a cost may trigger it:
+    /// `taps_for_mana`, or an ability's activation, mana abilities
+    /// included, told by its source.
+    pub fn sees_mana_abilities(&self) -> bool {
+        match self {
+            TriggerSpec::Activates {
+                kind: ActivationKind::OfCreature | ActivationKind::OfChosenName,
+                ..
+            }
+            | TriggerSpec::ActivatesOfSubtype { loyalty: false, .. } => true,
+            TriggerSpec::Either(pair) => {
+                pair.0.sees_mana_abilities() || pair.1.sees_mana_abilities()
+            }
+            _ => self.taps_for_mana(),
         }
     }
 

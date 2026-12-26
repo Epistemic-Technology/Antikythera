@@ -1841,7 +1841,7 @@ impl GameState {
         let mut later: Vec<(ObjId, ObjId)> = rest
             .into_iter()
             .filter(|(id, _)| {
-                self.effect_cast_faces(*id)
+                self.resolving_cast_faces(*id)
                     .iter()
                     .any(|f| !self.pool.get(*f).is_land() && allowed(self, *id, *f))
             })

@@ -36,3 +36,39 @@ scenario "Nahiri: an exiled card that isn't an Equipment costs its mana" {
   assert battlefield A contains "Runeclaw Bear"
   assert untapped_count "Forest" 0
 }
+
+# CR 712.11b-c: a modal double-faced card is cast as either face, each judged
+# by itself. Halvar, God of Battle isn't an Equipment; Sword of the Realms is.
+scenario "Nahiri: an Equipment on the back face may be paid for" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 5 "Plains"
+  library A: "Halvar, God of Battle", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Sword of the Realms"
+  run_to turn 1 end
+  assert battlefield A contains "Sword of the Realms"
+  assert untapped_count "Plains" 3
+}
+
+scenario "Nahiri: an Equipment on the back face may be cast free" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 5 "Plains"
+  library A: "Halvar, God of Battle", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Sword of the Realms" free
+  run_to turn 1 end
+  assert battlefield A contains "Sword of the Realms"
+  assert untapped_count "Plains" 5
+}
+
+scenario "Nahiri: the front face that isn't an Equipment costs its mana" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 5 "Plains"
+  library A: "Halvar, God of Battle", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Halvar, God of Battle" free
+  turn 1 postcombat_main A: cast "Halvar, God of Battle"
+  run_to turn 1 end
+  assert battlefield A contains "Halvar, God of Battle"
+  assert untapped_count "Plains" 1
+}

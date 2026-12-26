@@ -4719,7 +4719,7 @@ pass	cards/single/hob/BolgOfTheNorthTest.java	BolgOfTheNorthTest.decliningSacrif
 untranslated	cards/single/hob/BolgsCompanyTest.java	BolgsCompanyTest.test_ManaAbilityDoesNotUseTheStack	unsupported: activateManaAbility; unsupported: checkManaPool
 pass	cards/single/hob/BolgsCompanyTest.java	BolgsCompanyTest.test_PaysWhileCastingASpell	
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ActivateAbilityOfCreature_Draw	
-known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	"Whenever you activate an ability of a creature" misses automatic mana payment (ran: 0 of 1 "Llanowar Elves" on the battlefield are tapped)
+known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Llanowar Elves" on the battlefield are tapped)
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OnlyOnceEachTurn	
 known-issue	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Forest" on the battlefield are tapped)
 pass	cards/single/hob/ElrondMoonReaderTest.java	ElrondMoonReaderTest.test_OpponentActivates_NoTrigger	

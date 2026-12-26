@@ -28,12 +28,12 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 106 |
-| 3. The engine chooses for the player | 17 |
+| 2. Wrong in a specific interaction | 104 |
+| 3. The engine chooses for the player | 19 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 160 |
-| 7. Tools and performance | 63 |
+| 6. Card-language traps | 159 |
+| 7. Tools and performance | 62 |
 
 ## 1. Wrong in ordinary play
 
@@ -85,13 +85,6 @@ touch the most played cards come first.
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
-- **A resolving effect that casts a card free never offers its prototype.**
-  Cascade or "you may cast it without paying its mana cost" into Blitz
-  Automaton gives the 6/4 only, and judges its mana value as 7; the prototyped
-  spell should be offered too, judged by its own characteristics (CR 718.3,
-  702.160). A static permission does (`free_cast_options`). A fix adds
-  `prototype_face` to the faces `cast_free` tries (`effect_cast_faces`); the
-  two options would show the same name.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above
@@ -298,10 +291,6 @@ touch the most played cards come first.
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
   Compliance and Lullmage Mentor carry this trigger.
-- **"Whenever you activate an ability of a creature" misses automatic mana
-  payment.** The engine taps a creature's mana ability to pay a cost without
-  activating it as an ability, so the trigger doesn't fire (CR 605.3a says it
-  should). Elrond, Moon-Reader. `ElrondMoonReaderTest`.
 - **"With the greatest power among creatures that player controls" ignores
   creatures dying in the same event.** Kraven the Hunter compares the dying
   creature's last known power only with the creatures its controller still
@@ -552,7 +541,9 @@ touch the most played cards come first.
   abilities have resolved in one turn (`MAX_RESOLUTIONS_PER_TURN`), which is
   right for a loop of mandatory actions (CR 104.4b). A loop a player could
   leave should be given a number of repetitions and then stop (CR 732.2a); the
-  engine has no shortcuts, so a player who never stops draws too. The baseline
+  engine has no shortcuts, so a player who never stops draws too. (Two effects
+  that each may deal back the damage they prevent, as two Channel Harms do,
+  stop by themselves after about 50 repetitions.) The baseline
   agents stop themselves first (`ActivationGuard`: any one ability at most 50
   times a turn). Planned for v1 as loop
   shortcuts (docs/v1-requirements.md): the player names a number of
@@ -737,6 +728,17 @@ hand first.
 - **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
   Titans' Nest's graveyard ability aren't used during payment; a player must
   activate them first.
+- **Payment never activates a mana ability of a card in a graveyard.** With
+  a Mountain and Jack-o'-Lantern ("{1}, Exile this card from your graveyard:
+  Add one mana of any color.", the only card with one) in the graveyard,
+  Fugitive Wizard isn't offered; the Lantern must be activated first. Sewer
+  Crocodile's ability, {3} less with five mana values among cards in its
+  controller's graveyard, then costs {3}{U} if the Lantern was one of the
+  five, though its cost is locked in before mana abilities are activated (CR
+  601.2f-h, 602.2b; its ruling). Cards in a hand are looked at
+  (`ability_mana`, `hand_mana_cards`); for a graveyard, a fix must also keep
+  the card from paying twice, for its mana and as a card exiled for the same
+  cost (delve, escape, collecting evidence), which `Barred` can't say.
 - **Payment can't foresee a triggered mana ability that adds mana for a
   restricted-mana source.** Roxanne, Starfall Savant's "one mana of any type
   that artifact token produced" is not counted for a permanent whose mana
@@ -937,8 +939,6 @@ the feature they also need.
   cast.** Selective Snare's type should be chosen as the spell is cast; the
   card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
   and randomness](docs/coverage-backlog.md#choices-and-randomness).
-- **`you control 3 tapped Pirate or Vehicle` applies `tapped` to the Pirates
-  only.** The Indomitable gates, but three untapped Vehicles allow the cast.
 - **`unless they sacrifice another creature` on an Aura allows the enchanted
   creature.** "Another" is read relative to the Aura: Unnatural Hunger
   gates, but its enchanted creature can be the one sacrificed.

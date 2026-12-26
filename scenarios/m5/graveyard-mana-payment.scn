@@ -1,0 +1,16 @@
+# Paying with a mana ability of a card in the graveyard.
+
+# Ruling: "Costs to activate an ability are determined only once, before mana
+# abilities are activated. If cards are removed from your graveyard after that
+# point, such as by exiling Jack-o'-Lantern from your graveyard to pay for its
+# mana ability, this won't affect the cost of activating Sewer Crocodile".
+scenario "Sewer Crocodile: the cost is locked in before Jack-o'-Lantern is exiled to pay it" {
+  skip "known issue: Payment never activates a mana ability of a card in a graveyard"
+  battlefield A: "Sewer Crocodile", "Mountain"
+  graveyard A: "Forest", "Jack-o'-Lantern", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sewer Crocodile"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Jack-o'-Lantern"
+  assert tapped "Mountain"
+}

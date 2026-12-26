@@ -1,0 +1,38 @@
+# Changeling with its creature types set or taken by a later effect.
+
+# CR 702.73a, 613.7. Ruling: "it will be only that new creature type. It will
+# still have changeling; the effect making it all creature types will simply be
+# overwritten."
+scenario "Bloodline Pretender: made a Frog it is only a Frog, still with changeling" {
+  battlefield A: "Bloodline Pretender", "Unnatural Selection", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unnatural Selection" targeting "Bloodline Pretender"
+  turn 1 A: choose Frog
+  run_to turn 1 postcombat_main
+  assert is "Bloodline Pretender" Frog
+  assert is not "Bloodline Pretender" Elf
+  assert is not "Bloodline Pretender" Shapeshifter
+  assert has "Bloodline Pretender" changeling
+}
+
+# ... and it is every type again once the effect ends.
+scenario "Changeling Outcast: every creature type again after the turn it was a Frog" {
+  battlefield A: "Changeling Outcast", "Unnatural Selection", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unnatural Selection" targeting "Changeling Outcast"
+  turn 1 A: choose Frog
+  run_to turn 2 precombat_main
+  assert is "Changeling Outcast" Elf
+  assert has "Changeling Outcast" changeling
+}
+
+# CR 702.73a: the same where the types are taken away.
+scenario "Amoeboid Changeling: a changeling that loses all creature types keeps changeling" {
+  battlefield A: "Amoeboid Changeling", "Changeling Outcast"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Changeling Outcast"
+  run_to turn 1 postcombat_main
+  assert is not "Changeling Outcast" Elf
+  assert has "Changeling Outcast" changeling
+  assert is "Amoeboid Changeling" Elf
+}

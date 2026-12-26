@@ -57,6 +57,7 @@ impl GameState {
             for id in copiers {
                 let def = self.undesignated_def(def, Some(self.objects[id].def));
                 self.set_copy_def(id, def, ex, sized);
+                self.renew_abilities(id);
                 self.emit(Event::BecameCopy { obj: id, of: def });
             }
             return;
@@ -134,6 +135,7 @@ impl GameState {
                     let d = self.undesignated_def(d, Some(def));
                     let ex = self.except_over(x, ex);
                     self.set_copy_def(id, d, ex, sz);
+                    self.renew_abilities(id);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }
                 (None, None) => continue,

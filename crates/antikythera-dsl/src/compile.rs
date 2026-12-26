@@ -6171,7 +6171,13 @@ impl Compiler<'_> {
                     CoreRecipient::AcceptedOpponents
                 }
             }
-            Recipient::Declined(_) => CoreRecipient::Declined,
+            Recipient::Declined(d) => {
+                if d.player {
+                    CoreRecipient::Declined
+                } else {
+                    CoreRecipient::DeclinedOpponents
+                }
+            }
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
             Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
@@ -14656,8 +14662,11 @@ impl Compiler<'_> {
                             },
                         )))
                     }
+                    // "attacks the player with the most life": judged only
+                    // as it attacks, not again as the ability resolves
+                    // (Preacher of the Schism's ruling).
                     Some(crate::ast::TrigCond::DefenderMostLife) => {
-                        Some(antikythera_core::card::Condition::Static(
+                        Some(antikythera_core::card::Condition::While(
                             self.pool.intern_condition(
                                 antikythera_core::card::StaticCondition::DefenderMostLife,
                             ),

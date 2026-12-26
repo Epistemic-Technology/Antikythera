@@ -458,6 +458,7 @@ impl GameState {
                     && !(pe.cast_only && self.pool.get(back).is_land())
                     // For its own costs, or below.
                     && (self.pool.get(back).is_land()
+                        || pe.either_cost(self.pool.get(back))
                         || pe.alternative(self.pool.get(back)) == AltCast::None)
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
@@ -491,13 +492,23 @@ impl GameState {
                 {
                     options.push(Choice::CastFree(pe.card));
                 }
+                // Its other faces (Sword of the Realms).
+                if pe.rider.free_equipment {
+                    self.either_cost_faces(p, pe, sorcery_timing, &mut options);
+                }
                 if pe.free || pe.rider.life || pe.rider.waterbend || pe.rider.free_equipment {
                     self.exile_cast_options(
                         p,
                         pe.card,
                         sorcery_timing,
-                        |d| pe.alternative(d),
-                        |i| pe.allows_face(i) && !(either && i.is_none()),
+                        |d| {
+                            if pe.either_cost(d) {
+                                AltCast::None
+                            } else {
+                                pe.alternative(d)
+                            }
+                        },
+                        |i| pe.allows_face(i),
                         &mut options,
                     );
                 }
@@ -3160,9 +3171,10 @@ impl GameState {
             .unwrap_or(0)
     }
 
-    /// `n` for an effect that sets a base power to it: a greatest power
-    /// below zero counts as it is (CR 107.1b; Arni Brokenbrow's ruling).
-    pub(super) fn eval_base_power(&self, n: crate::card::Num, ctx: &EffectCtx) -> i32 {
+    /// `n` for an effect that sets a base power or toughness to it: a power
+    /// or toughness below zero counts as it is (CR 107.1b; the rulings of
+    /// Arni Brokenbrow and Eldrazi Mimic).
+    pub(super) fn eval_base_pt(&self, n: crate::card::Num, ctx: &EffectCtx) -> i32 {
         use crate::card::CountExpr;
         let whole = || i32::try_from(self.eval_num(n, ctx)).unwrap_or(i32::MAX);
         let crate::card::Num::Count(i) = n else {
@@ -3174,16 +3186,25 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map(|o| ctx.counts.unwrap_or(o.def))
             .and_then(|d| self.pool.get(d).counts.get(usize::from(i)));
-        let (plus, f) = match expr {
-            Some(CountExpr::GreatestPower(f)) => (0, f),
-            Some(CountExpr::Plus(k, inner)) => match &**inner {
-                CountExpr::GreatestPower(f) => (*k, f),
-                _ => return whole(),
-            },
+        let (plus, inner) = match expr {
+            Some(CountExpr::Plus(k, inner)) => (*k, &**inner),
+            Some(e) => (0, e),
+            None => return whole(),
+        };
+        let value = match inner {
+            CountExpr::GreatestPower(f) => self.greatest_power(f, ctx),
+            CountExpr::SourcePower
+            | CountExpr::SourceToughness
+            | CountExpr::TargetStat { .. }
+            | CountExpr::TriggerStat(_)
+            | CountExpr::CreatedStat(_)
+            | CountExpr::CardStat(_)
+            | CountExpr::AttachedStat(_) => {
+                i32::try_from(self.signed_count(inner, ctx)).unwrap_or(i32::MAX)
+            }
             _ => return whole(),
         };
-        self.greatest_power(f, ctx)
-            .saturating_add(i32::try_from(plus).unwrap_or(i32::MAX))
+        value.saturating_add(i32::try_from(plus).unwrap_or(i32::MAX))
     }
 
     /// `eval_count` as a term of a sum or difference: one object's power or
@@ -3201,7 +3222,11 @@ impl GameState {
                 Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
                 _ => 0,
             },
-            CountExpr::TriggerStat(stat) => of(ctx.trigger_obj, *stat),
+            CountExpr::TriggerStat(stat) => of(
+                ctx.trigger_obj
+                    .map(|id| self.before_exile(id).unwrap_or(id)),
+                *stat,
+            ),
             CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
             CountExpr::CardStat(stat) => of(ctx.created, *stat),
             CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
@@ -4416,8 +4441,8 @@ impl GameState {
     }
 
     /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
-    /// controller wants them and it is still on the battlefield, otherwise
-    /// N Servos.
+    /// controller wants them, it is still on the battlefield, and they can
+    /// be put there (not under Solemnity), otherwise N Servos.
     fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
         let p = ctx.controller;
         let here = self
@@ -4426,6 +4451,7 @@ impl GameState {
             .filter(|o| o.zone == Zone::Battlefield)
             .map(|o| o.def);
         if let Some(def) = here
+            && !self.counters_denied(ctx.source, CounterKind::PlusOnePlusOne)
             && self.choose_mid(
                 p,
                 DecisionKind::YouMay { def },
@@ -5997,12 +6023,7 @@ impl GameState {
         }
         // A changeling has every creature type (CR 702.73a): with enough
         // of them, any type will do, listed or not.
-        let changelings = chars
-            .iter()
-            .filter(|c| {
-                c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
-            })
-            .count();
+        let changelings = chars.iter().filter(|c| c.every_creature_type()).count();
         if changelings >= b.n as usize {
             for t in (0..self.pool.subtype_count())
                 .filter_map(|i| u16::try_from(i).ok().map(Subtype))
@@ -6562,6 +6583,14 @@ impl GameState {
         out
     }
 
+    /// `effect_cast_faces` as a resolving effect lets it be cast: as a
+    /// prototyped spell too (CR 702.160a, 718.3).
+    pub(super) fn resolving_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
+        let mut faces = self.effect_cast_faces(card);
+        faces.extend(self.pool.get(self.objects[card].def).prototype_face);
+        faces
+    }
+
     /// The faces `p` may cast `card` as `alt`'s way as an effect resolves.
     pub(super) fn castable_faces(
         &self,
@@ -6569,7 +6598,7 @@ impl GameState {
         card: ObjId,
         alt: AltCast,
     ) -> SmallVec<[crate::card::CardRef; 3]> {
-        let mut faces = self.effect_cast_faces(card);
+        let mut faces = self.resolving_cast_faces(card);
         faces.retain(|f| self.exile_castable_as(p, card, alt, *f));
         faces
     }
@@ -6629,8 +6658,13 @@ impl GameState {
         alt: AltCast,
         fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
     ) -> Vec<EffectCast> {
-        let mut out: Vec<EffectCast> = self
-            .effect_cast_faces(card)
+        // Prototyped for its prototype's cost is among `effect_own_ways`.
+        let faces = if alt == AltCast::None {
+            self.effect_cast_faces(card)
+        } else {
+            self.resolving_cast_faces(card)
+        };
+        let mut out: Vec<EffectCast> = faces
             .into_iter()
             .filter(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f))
             .map(|face| EffectCast { face, own: None })
@@ -6707,7 +6741,10 @@ impl GameState {
         let k = if casts.len() < 2 {
             0
         } else {
-            let labels = casts.iter().map(|c| self.effect_cast_label(c)).collect();
+            let labels = casts
+                .iter()
+                .map(|c| self.effect_cast_label(card, c))
+                .collect();
             self.choose_mid_labeled(
                 p,
                 DecisionKind::ChooseOption { def: main },
@@ -6732,10 +6769,20 @@ impl GameState {
         cast.face
     }
 
-    fn effect_cast_label(&self, cast: &EffectCast) -> String {
+    fn effect_cast_label(&self, card: ObjId, cast: &EffectCast) -> String {
         match &cast.own {
             Some(own) => own.describe(self),
-            None => format!("cast {}", self.pool.get(cast.face).name),
+            None => {
+                let f = self.pool.get(cast.face);
+                // A prototype has the same name as the card.
+                let how = if self.pool.get(self.objects[card].def).prototype_face == Some(cast.face)
+                {
+                    " prototyped"
+                } else {
+                    ""
+                };
+                format!("cast {}{how}", f.name)
+            }
         }
     }
 
@@ -6749,7 +6796,7 @@ impl GameState {
     ) -> bool {
         let labels = match casts {
             [c @ EffectCast { own: Some(_), .. }] => {
-                vec![self.effect_cast_label(c), "no".to_string()]
+                vec![self.effect_cast_label(shown, c), "no".to_string()]
             }
             _ => Vec::new(),
         };
@@ -11201,9 +11248,18 @@ impl GameState {
     /// Ends the resolution `hold_resolution` left open, if there is one:
     /// the spell or ability leaves the stack.
     pub(super) fn finish_held_resolution(&mut self) -> bool {
-        let Some((id, exile)) = self.exile_casts.as_mut().and_then(|e| e.unfinished.take()) else {
+        let Some(e) = self.exile_casts.as_mut() else {
             return false;
         };
+        let Some((id, exile)) = e.unfinished.take() else {
+            return false;
+        };
+        if let Some((source, controller, effects)) = e.then_return.take() {
+            let outer = self.begin_this_way(id);
+            let mut ctx = EffectCtx::new(source, controller);
+            self.apply_effects(&mut ctx, &effects, &[]);
+            self.end_this_way(outer);
+        }
         let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Stack) else {
             return true;
         };
@@ -12795,7 +12851,21 @@ impl GameState {
             .map(|(f, w)| (f.clone(), w))?;
         // CR 616.1b: under whose control it enters is settled first
         // (Gather Specimens: "you choose which creature it copies").
-        let controller = self.enters_under(obj, controller);
+        let settled = self.enter_notes.iter().find_map(|(o, n)| match n {
+            crate::state::EnterNote::Under(p) if *o == obj => Some(*p),
+            _ => None,
+        });
+        let controller = if let Some(p) = settled {
+            p
+        } else {
+            // What it copies may not be a creature: noted for the event.
+            let under = self.enters_under(obj, controller);
+            if under != controller {
+                self.enter_notes
+                    .push((obj, crate::state::EnterNote::Under(under)));
+            }
+            under
+        };
         // A land that would enter as a basic land type has no rules text
         // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
         // untapped, as a Mountain.
@@ -12944,12 +13014,15 @@ impl GameState {
         Some((of, way))
     }
 
-    /// `choose_copy_on_entering` for a permanent spell resolving (no
-    /// permanent card with "enter tapped as a copy" is cast: those are
-    /// lands, `put_onto_battlefield_with`).
+    /// `choose_copy_on_entering` for a permanent spell resolving. (Tapped
+    /// only as a copy of a land with "enter tapped as a copy", a Clone of
+    /// an animated Vesuva.)
     fn choose_copy_on_resolving(&mut self, spell: ObjId) {
         let controller = self.objects[spell].controller;
-        self.choose_copy_on_entering(spell, controller);
+        if self.choose_copy_on_entering(spell, controller) == Some(true) {
+            self.enter_notes
+                .push((spell, crate::state::EnterNote::Tapped));
+        }
     }
 
     /// The still-legal targets of a divided effect's group with what each
@@ -13303,9 +13376,15 @@ impl GameState {
                 self.note_group(&out);
             }
             Recipient::EachPlayer => out.extend(self.players_in_turn_order().map(Target::Player)),
-            Recipient::Declined => {
+            Recipient::Declined | Recipient::DeclinedOpponents => {
+                let all = r == Recipient::Declined;
                 if let Some(l) = &self.this_way {
-                    out.extend(l.declined.iter().map(|p| Target::Player(*p)));
+                    out.extend(
+                        l.declined
+                            .iter()
+                            .filter(|p| all || **p != ctx.controller)
+                            .map(|p| Target::Player(*p)),
+                    );
                 }
             }
             Recipient::MostControl(f) => {
@@ -15707,6 +15786,7 @@ impl GameState {
             self.new_damage();
         }
         self.shield_batch.clear();
+        self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is
@@ -17861,6 +17941,27 @@ impl GameState {
                 if !holding {
                     self.held_enters = None;
                 }
+            }
+            // "You may cast any number of spells from your hand without
+            // paying their mana costs. Exile this Saga, then return it":
+            // "once you're done casting spells" (The Great Synthesis).
+            if matches!(effect, Effect::CastFree { .. })
+                && let rest @ [
+                    Effect::Exile {
+                        what: Recipient::Source,
+                    },
+                    Effect::ReturnToBattlefield {
+                        what: Recipient::Source,
+                        ..
+                    },
+                ] = &effects[i + 1..]
+                && !ctx.source_left
+                && let Some(e) = self.exile_casts.as_mut()
+                && !e.pending.is_empty()
+                && e.unfinished.is_none()
+            {
+                e.then_return = Some((ctx.source, ctx.controller, rest.to_vec()));
+                break;
             }
         }
         if let Some(began) = run {

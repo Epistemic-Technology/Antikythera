@@ -10,6 +10,21 @@ use crate::ids::{ObjId, PlayerId};
 use crate::state::{GameResult, LossReason, Target, Zone};
 use crate::turn::Step;
 
+/// Whose counters an `Event::CountersAdded` is about, when two players put
+/// counters of a kind on a permanent as it enters (the opponent paying
+/// tribute, CR 702.104a, and its controller).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CounterShare {
+    /// One player put them all.
+    #[default]
+    All,
+    /// Those `by` put: for "whenever you put ..." only.
+    Part,
+    /// All of them, after a `Part` for each player: for every other
+    /// ability, which sees them put once.
+    Total,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Event {
     /// An attacking creature became blocked (CR 509.1h), once per combat.
@@ -218,6 +233,14 @@ pub enum Event {
     TappedForMana {
         obj: ObjId,
     },
+    /// `player` activated a mana ability of `source` while paying a cost
+    /// (CR 605.3a): one activated by hand is `Activated`. Emitted only
+    /// while a permanent that sees it is on the battlefield, as
+    /// `TappedForMana`.
+    PaidByManaAbility {
+        player: PlayerId,
+        source: ObjId,
+    },
     Untapped {
         obj: ObjId,
     },
@@ -313,6 +336,8 @@ pub enum Event {
         /// How many of that kind it had before (a Saga's chapters, CR
         /// 714.2c).
         before: u32,
+        #[serde(default)]
+        share: CounterShare,
     },
     CountersRemoved {
         obj: ObjId,
@@ -548,6 +573,7 @@ impl Event {
             | Event::BecameCrewed { .. }
             | Event::PhasedIn { .. }
             | Event::Activated { .. }
+            | Event::PaidByManaAbility { .. }
             | Event::Transformed { .. }
             | Event::Countered { .. }
             | Event::Acted { .. }

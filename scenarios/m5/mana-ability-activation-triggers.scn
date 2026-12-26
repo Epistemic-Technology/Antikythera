@@ -1,0 +1,56 @@
+# CR 605.1a, 605.3a: a mana ability activated while paying a cost is an
+# activated ability like another for "whenever ... activates an ability".
+
+scenario "Kai Winn: a mana ability costs 3 life too" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Llanowar Elves"
+  hand A: "Kai Winn, Faithless Leader"
+  hand B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kai Winn, Faithless Leader"
+  turn 1 A: choose "Llanowar Elves"
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 begin_combat
+  assert battlefield B contains 2 "Llanowar Elves"
+  # 3 for the spell, 3 for the ability
+  assert life B 14
+}
+
+scenario "Kai Winn: an ability of another name costs nothing" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Elvish Mystic"
+  hand A: "Kai Winn, Faithless Leader"
+  hand B: "Elvish Mystic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kai Winn, Faithless Leader"
+  turn 1 A: choose "Llanowar Elves"
+  turn 2 B: cast "Elvish Mystic"
+  run_to turn 2 begin_combat
+  assert battlefield B contains 2 "Elvish Mystic"
+  assert life B 20
+}
+
+scenario "Elrond: a creature tapped for mana to pay a cost, once each turn" {
+  # Ruling: "An activated ability of a creature that's also a mana ability (such as "{T}: Add {G}") can cause Elrond's first ability to trigger."
+  battlefield A: "Elrond, Moon-Reader", 2 "Llanowar Elves"
+  hand A: 2 "Elvish Mystic"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elvish Mystic"
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Mystic"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield A contains 2 "Elvish Mystic"
+}
+
+scenario "Elrond: a land or a Mind Stone isn't a creature" {
+  battlefield A: "Elrond, Moon-Reader", "Forest", "Mind Stone"
+  hand A: "Grizzly Bears"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
