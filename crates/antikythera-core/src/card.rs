@@ -19263,9 +19263,11 @@ pub struct CardPool {
     /// 704.5k) is looked at only then.
     pub worlds: bool,
     /// Whether some card has "If you would lose the game, instead shuffle
-    /// ..." (Lich's Mirror): a check of state-based actions may then ask
-    /// whether a creature dying in it dies first.
-    pub loss_shufflers: bool,
+    /// ..." (Lich's Mirror) or "instead exile this creature ..."
+    /// (Exquisite Archangel): which of two applies is asked, and a check of
+    /// state-based actions may ask whether a creature dying in it dies
+    /// first.
+    pub loss_replacers: bool,
     /// Whether some card doubles, halves or adds to counters a player
     /// gets (Vorinclex, Monstrous Raider; Winding Constrictor; Izzet
     /// Generatorium): two of them then ask their order as counters are
@@ -19457,7 +19459,7 @@ impl CardPool {
             static_player_grants: false,
             coin_ignorers: false,
             worlds: false,
-            loss_shufflers: false,
+            loss_replacers: false,
             player_counter_mods: false,
             outside_play: false,
             each_type_grants: false,

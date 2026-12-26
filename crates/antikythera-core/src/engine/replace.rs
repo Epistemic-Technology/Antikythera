@@ -5351,64 +5351,62 @@ impl GameState {
     /// has that ability, it is exiled, their life total becomes the
     /// starting one (CR 119.5: gained or lost), and they don't lose.
     pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
-        self.lose_instead_sparing(p, &[])
+        let Some((src, kind)) = self.loss_replacement(p) else {
+            return false;
+        };
+        self.lose_instead_sparing(p, src, kind, &[]);
+        true
     }
 
-    /// The `ShuffleInsteadOfLosing` (Lich's Mirror) replacement of `p`'s
-    /// loss, if one would apply: its source.
-    pub(super) fn loss_shuffler(&self, p: PlayerId) -> Option<ObjId> {
-        if self.player_static_sources == 0 || !self.pool.loss_shufflers {
+    /// The permanent whose ability replaces `p`'s loss of the game, and
+    /// which kind it is; of several, the one `p` chooses (CR 616.1), but
+    /// for two that would shuffle everything away alike.
+    pub(super) fn loss_replacement(
+        &mut self,
+        p: PlayerId,
+    ) -> Option<(ObjId, crate::card::PlayerStaticKind)> {
+        use crate::card::PlayerStaticKind as K;
+        if self.player_static_sources == 0 || !self.pool.loss_replacers {
             return None;
         }
-        let mut first = None;
-        for (who, kind, src) in self.player_statics_of() {
-            if who != p
-                || !self
-                    .objects
-                    .get(src)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            {
-                continue;
-            }
-            match kind {
-                // `lose_instead` takes the first that applies.
-                crate::card::PlayerStaticKind::ExileInsteadOfLosing if first.is_none() => {
-                    return None;
-                }
-                crate::card::PlayerStaticKind::ShuffleInsteadOfLosing if first.is_none() => {
-                    first = Some(src);
-                }
-                _ => {}
-            }
-        }
-        first
-    }
-
-    /// `lose_instead`, leaving the permanents in `spared` where they are
-    /// (they are put into the graveyard by the same check of state-based
-    /// actions instead, the choice Lich's Mirror's ruling gives).
-    pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
-        if self.player_static_sources == 0 {
-            return false;
-        }
-        let Some((src, kind)) = self
+        let found: Vec<(ObjId, K)> = self
             .player_statics_of()
-            .find(|(who, kind, src)| {
+            .filter(|(who, kind, src)| {
                 *who == p
-                    && matches!(
-                        kind,
-                        crate::card::PlayerStaticKind::ExileInsteadOfLosing
-                            | crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
-                    )
+                    && matches!(kind, K::ExileInsteadOfLosing | K::ShuffleInsteadOfLosing)
                     && self
                         .objects
                         .get(*src)
                         .is_some_and(|o| o.zone == Zone::Battlefield)
             })
             .map(|(_, kind, src)| (src, kind))
-        else {
-            return false;
-        };
+            .collect();
+        if found.len() < 2 || found.iter().all(|(_, k)| *k == K::ShuffleInsteadOfLosing) {
+            return found.first().copied();
+        }
+        let options = found
+            .iter()
+            .enumerate()
+            .map(|(index, (src, _))| Choice::Replacement {
+                index,
+                def: self.objects[*src].def,
+            })
+            .collect();
+        let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+        found.get(k).copied()
+    }
+
+    /// The replacement of `p`'s loss that `src` gives, leaving the
+    /// permanents in `spared` where they are (they are put into the
+    /// graveyard by the same check of state-based actions instead, the
+    /// choice the rulings of Lich's Mirror and Exquisite Archangel give).
+    pub(super) fn lose_instead_sparing(
+        &mut self,
+        p: PlayerId,
+        src: ObjId,
+        kind: crate::card::PlayerStaticKind,
+        spared: &[ObjId],
+    ) {
         let goal = if kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing {
             // Lich's Mirror: the hand, the graveyard, and every permanent
             // the player owns (tokens too, which then cease to exist),
@@ -5433,7 +5431,9 @@ impl GameState {
             self.draw_n(p, 7);
             20
         } else {
-            self.move_object(src, Zone::Exile, true);
+            if !spared.contains(&src) {
+                self.move_object(src, Zone::Exile, true);
+            }
             self.starting_life
         };
         let life = self.player(p).life;
@@ -5447,7 +5447,6 @@ impl GameState {
         if kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing {
             self.player_mut(p).drew_from_empty_library = false;
         }
-        true
     }
 
     /// The static replacement abilities of permanents on the battlefield

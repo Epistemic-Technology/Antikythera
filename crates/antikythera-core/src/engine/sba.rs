@@ -176,19 +176,22 @@ impl GameState {
     /// With Lich's Mirror's replacement, a creature `p` owns that the same
     /// check puts into a graveyard (CR 704.5f-h) would be both shuffled
     /// away and put there: its ruling has the creature's controller
-    /// choose, shuffling it first (the default).
+    /// choose, shuffling it first (the default). Likewise an Exquisite
+    /// Archangel that would die as it is exiled for its own effect.
     fn lose_instead_in_check(&mut self, p: PlayerId) -> bool {
-        let Some(mirror) = self.loss_shuffler(p) else {
-            return self.lose_instead(p);
+        let Some((src, kind)) = self.loss_replacement(p) else {
+            return false;
         };
-        let def = self.objects[mirror].def;
+        let shuffles = kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing;
+        let def = self.objects[src].def;
         let dying: Vec<(ObjId, PlayerId, bool)> = self
             .battlefield
             .iter()
             .copied()
             .filter_map(|id| {
                 let o = &self.objects[id];
-                if o.owner != p {
+                let stays = if shuffles { o.owner != p } else { id != src };
+                if stays {
                     return None;
                 }
                 let c = self.characteristics(id)?;
@@ -215,13 +218,14 @@ impl GameState {
             }
         }
         if spared.is_empty() {
-            return self.lose_instead(p);
+            self.lose_instead_sparing(p, src, kind, &[]);
+            return true;
         }
         // They leave with the rest of the check: leave triggers look back
         // at the battlefield as it was (CR 603.10a).
         self.lookback = Some(self.snapshot_battlefield());
         let ids: Vec<ObjId> = spared.iter().map(|(id, _)| *id).collect();
-        let replaced = self.lose_instead_sparing(p, &ids);
+        self.lose_instead_sparing(p, src, kind, &ids);
         for (id, destroy) in spared {
             if !self
                 .objects
@@ -236,7 +240,7 @@ impl GameState {
                 self.move_object(id, Zone::Graveyard, true);
             }
         }
-        replaced
+        true
     }
 
     #[allow(clippy::too_many_lines)] // one block per state-based action

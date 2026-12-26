@@ -7236,18 +7236,23 @@ impl GameState {
     /// rare card in the game: a merged permanent's owner orders its cards
     /// as they go to a library or graveyard (CR 730.3); counters given to
     /// a player with two replacements of them (Vorinclex and Winding
-    /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
-    /// creature its player owns dies in the same check asks which happens.
+    /// Constrictor) ask their order; what replaces a loss of the game
+    /// (Lich's Mirror, Exquisite Archangel) asks which of two applies, and
+    /// whether a creature dying in the same check does so first.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
                 && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
-            || (self.pool.loss_shufflers
+            || (self.pool.loss_replacers
                 && self.player_static_sources > 0
                 && self.player_static_in_play(|k| {
-                    k == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                    matches!(
+                        k,
+                        crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                            | crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    )
                 }))
     }
 
