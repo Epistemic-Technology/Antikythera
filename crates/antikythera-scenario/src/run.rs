@@ -3447,6 +3447,9 @@ impl Runner {
                             &["activate"]
                         };
                         let cast = verbs[0] == "cast";
+                        if let Some(n) = nth {
+                            self.check_ability_number(a.line, name, n)?;
+                        }
                         let can = d.options.iter().any(|c| {
                             // A face by its own name (a split half, an
                             // adventure, a prepare spell).
@@ -3464,6 +3467,14 @@ impl Runner {
                                 }) {
                                     return true;
                                 }
+                            }
+                            // An aftermath half, by its own name: the cast
+                            // offered is of the card (CR 702.127a).
+                            if cast
+                                && let Choice::Cast(id) = c
+                                && self.aftermath_in_graveyard(*id, name)
+                            {
+                                return true;
                             }
                             // `ability N`: the Nth activated ability the
                             // permanent has.
@@ -5827,6 +5838,51 @@ impl Runner {
             })
     }
 
+    /// Whether `id` is a card in a graveyard with an aftermath half named
+    /// `name`.
+    fn aftermath_in_graveyard(&self, id: ObjId, name: &str) -> bool {
+        let st = self.state();
+        st.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+            && st.def_of(id).is_some_and(|def| {
+                def.faces.iter().any(|f| {
+                    let f = st.pool.get(*f);
+                    f.name == name && f.keywords.contains(Keyword::Aftermath)
+                })
+            })
+    }
+
+    /// `cannot_activate "X" ability N` would pass without testing anything
+    /// if N is past X's last activated ability, now or as printed (it may
+    /// have lost them). One past it says that X hasn't been given another;
+    /// more is an error.
+    fn check_ability_number(&self, line: usize, name: &str, n: usize) -> Res<()> {
+        let st = self.state();
+        let most = st
+            .objects
+            .iter()
+            .filter(|(id, _)| st.name_of(*id) == name)
+            .map(|(id, o)| {
+                let printed = st.pool.get(o.def).abilities.iter();
+                let printed = printed.filter(|a| matches!(a, AbilityDef::Activated(_)));
+                let now = st.characteristics(id).map_or(0, |ch| {
+                    let all = ch.abilities.iter().copied();
+                    all.filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
+                        .count()
+                });
+                now.max(printed.count())
+            })
+            .max();
+        match most {
+            Some(most) if most + 1 < n => fail(
+                line,
+                format!("\"{name}\" has no activated ability {n}: it has {most}"),
+            ),
+            _ => Ok(()),
+        }
+    }
+
     fn in_graveyard(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
         self.state()
             .player(p)
@@ -5837,13 +5893,7 @@ impl Runner {
             // 702.127a).
             .find(|id| {
                 let st = self.state();
-                st.name_of(*id) == name
-                    || st.def_of(*id).is_some_and(|def| {
-                        def.faces.iter().any(|f| {
-                            let f = st.pool.get(*f);
-                            f.name == name && f.keywords.contains(Keyword::Aftermath)
-                        })
-                    })
+                st.name_of(*id) == name || self.aftermath_in_graveyard(*id, name)
             })
             // One in another player's graveyard that they may cast ("you
             // may cast a spell from among those cards", Locke).
@@ -7242,6 +7292,34 @@ mod tests {
         );
         let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
         assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `cannot_activate "X" ability N`: one past the last ability, it has no
+    /// other; further past tests nothing.
+    #[test]
+    fn a_check_of_an_ability_it_lacks_fails() {
+        let run = |check: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: "Prodigal Sorcerer" tapped
+  start turn 1 A precombat_main
+  turn 1 A: check {check}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 1"#),
+            None
+        );
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 2"#),
+            None
+        );
+        let m = run(r#"cannot_activate "Prodigal Sorcerer" ability 3"#).expect("no ability 3");
+        assert!(m.contains("no activated ability 3"), "{m}");
     }
 
     /// `paying_life N` that nothing asked about: fine where life was the
