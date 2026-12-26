@@ -5836,7 +5836,10 @@ impl GameState {
             .get(sa.source)
             .map(|o| o.def)
             .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
-            .is_some_and(|d| self.pool.get(d).links_exile);
+            .is_some_and(|d| self.pool.get(d).links_exile)
+            // "has all activated abilities of ...": a borrowed pair of
+            // linked abilities is linked on the borrower.
+            || self.pool.ability_links_exile(sa.ability);
         let outer_linking = if links {
             self.linking.replace(sa.source)
         } else {

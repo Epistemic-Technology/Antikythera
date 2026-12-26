@@ -19200,6 +19200,10 @@ pub struct CardPool {
     /// For each ability, whether it names its batch's objects
     /// (`ability_keeps_batch`).
     keeps_batch: Vec<bool>,
+    /// Per ability: whether it is of a card that refers to what it exiled
+    /// (`CardDef::links_exile`): borrowed by another permanent, it is
+    /// linked there too (CR 607.2a; Robaran Mercenaries' ruling).
+    links_exile: Vec<bool>,
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
@@ -19443,6 +19447,7 @@ impl CardPool {
             enters: Vec::new(),
             counts_owner: Vec::new(),
             names_granter: Vec::new(),
+            links_exile: Vec::new(),
             keeps_batch: Vec::new(),
             granter_abilities: false,
             history: 0,
@@ -19921,9 +19926,16 @@ impl CardPool {
         self.granter_abilities |= facts.names_granter;
         self.names_granter.push(facts.names_granter);
         self.keeps_batch.push(facts.keeps_batch);
+        self.links_exile.push(false);
         self.abilities.push(a);
         self.counts_owner.push(None);
         id
+    }
+
+    /// Whether what ability `id` exiles is linked to the permanent that has
+    /// it, whichever card that is.
+    pub fn ability_links_exile(&self, id: AbilityId) -> bool {
+        self.links_exile[id.0 as usize]
     }
 
     /// Whether batched ability `id` names its batch's objects
@@ -20520,6 +20532,11 @@ impl CardPool {
         if !def.counts.is_empty() || def.copy_except.is_some() {
             for a in &def.ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);
+            }
+        }
+        if def.links_exile {
+            for a in &def.ability_ids {
+                self.links_exile[a.0 as usize] = true;
             }
         }
         // The first instance is the keyword itself (as for a granted one,
