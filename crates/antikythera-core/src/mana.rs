@@ -474,6 +474,10 @@ pub struct ManaRequirement {
     /// Symbols that an effect lets a player pay with life only as the cost
     /// is paid (K'rrik, Son of Yawgmoth): for `floor` they are mana.
     pub life_as_mana: u8,
+    /// How many of the symbols that 2 life can pay aren't Phyrexian mana
+    /// symbols, an effect letting life pay for them (K'rrik, the Defilers):
+    /// compleated doesn't count those (CR 702.150a).
+    pub not_phyrexian: u8,
     /// Whether some part of the cost was printed with {X}, whatever X is
     /// ("costs that contain {X}": the mana cost or alternative cost and
     /// every additional cost), and the same of {C}.
@@ -767,6 +771,7 @@ impl ManaRequirement {
         }
         self.any_phyrexian += other.any_phyrexian;
         self.life_as_mana = self.life_as_mana.saturating_add(other.life_as_mana);
+        self.not_phyrexian = self.not_phyrexian.saturating_add(other.not_phyrexian);
     }
 
     /// The plain requirements this one can be paid as, each with the life

@@ -10077,7 +10077,18 @@ impl GameState {
             if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
                 req.life_symbols = None;
             }
-            self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
+            // CR 702.150a: compleated counts the Phyrexian symbols among
+            // them. A {B} K'rrik lets its caster pay with life isn't one;
+            // which of two symbols of a color the mana pays for makes no
+            // other difference, so it is taken to pay the Phyrexian one.
+            let other = if def.compleated { req.not_phyrexian } else { 0 };
+            self.phyrexian_life.retain_mut(|(s, k)| {
+                if *s != spell {
+                    return true;
+                }
+                *k = k.saturating_sub(other);
+                *k > 0
+            });
         }
         // CR 702.51c: a spell that reads what convoked it remembers the
         // creatures tapped for it.
