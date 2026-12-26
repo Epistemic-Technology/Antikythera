@@ -578,24 +578,6 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
     ENTERING_LOST.with(std::cell::Cell::get)
 }
 
-thread_local! {
-    /// The permanent a pass is asked about by `loses_printed_abilities`,
-    /// and its answer.
-    static LOSS_OF: std::cell::Cell<Option<(ObjId, bool)>> = const { std::cell::Cell::new(None) };
-}
-
-/// Whether an effect takes from the permanent `id` the abilities of its
-/// rules text: "loses all abilities" (layer 6), or a basic land type set
-/// (CR 305.7). For abilities kept off `Characteristics::abilities`, such
-/// as morph.
-pub(crate) fn loses_printed_abilities(state: &GameState, id: ObjId) -> bool {
-    LOSS_OF.with(|f| f.set(Some((id, false))));
-    let _ = compute(state, None);
-    LOSS_OF
-        .with(|f| f.replace(None))
-        .is_some_and(|(_, lost)| lost)
-}
-
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects
@@ -840,6 +822,7 @@ fn pass(
                         .state
                         .base_characteristics(&work.state.objects[work.ids[i]]);
                     let c = &mut work.chars[i];
+                    c.supertypes = c.supertypes.lose_printed();
                     c.keywords = c.keywords.difference(printed.keywords);
                     c.abilities.retain(|a| !printed.abilities.contains(a));
                 }
@@ -890,22 +873,6 @@ fn pass(
     }
     if through == Layer::L7dSwitchPt {
         restore_rules(&mut work, &live);
-    }
-
-    if let Some((id, _)) = LOSS_OF.with(std::cell::Cell::get) {
-        let lost = work.index.get(&id).is_some_and(|wi| work.lost_printed[*wi])
-            || live.iter().any(|l| {
-                l.started
-                    && l.affected.as_ref().is_some_and(|a| a.contains(&id))
-                    && l.parts.iter().any(|p| {
-                        matches!(
-                            p,
-                            Modification::RemoveAllAbilities
-                                | Modification::RemoveAllButManaAbilities
-                        )
-                    })
-            });
-        LOSS_OF.with(|f| f.set(Some((id, lost))));
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
@@ -3763,13 +3730,14 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
-            c.supertypes = c.supertypes.lose_land_mana();
+            c.supertypes = c.supertypes.lose_land_mana().lose_printed();
         }
         // CR 605.1a-b: activated abilities that add mana with no target
         // (not loyalty abilities), and triggered mana abilities, stay.
         Modification::RemoveAllButManaAbilities => {
             use crate::card::AbilityDef as A;
             keep_changeling_types(c);
+            c.supertypes = c.supertypes.lose_printed();
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.retain(|a| match state.pool.ability(*a) {
                 A::TapForMana(_)

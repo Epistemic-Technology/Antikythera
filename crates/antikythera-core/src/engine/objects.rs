@@ -672,9 +672,10 @@ impl GameState {
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
     /// permanent of the card `card` enters as, on its own: whether another
-    /// daybound permanent is there doesn't matter.
-    fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
-        if self.desig.day_night != crate::state::DayNight::Night {
+    /// daybound permanent is there doesn't matter. Not one that won't have
+    /// the ability there (`lost`, CR 614.12: Humility).
+    fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
+        if lost || self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
         let d = self.pool.get(def);
@@ -1025,6 +1026,17 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
+        let daybound_lost = to == Zone::Battlefield
+            && self.desig.day_night == crate::state::DayNight::Night
+            && self.objects[id].zone != Zone::Battlefield
+            && self
+                .pool
+                .get(self.objects[id].def)
+                .marks
+                .has(crate::card::Marks::DAYBOUND)
+            && crate::layers::compute_entering(self, id, controller)
+                .supertypes
+                .printed_lost();
         // CR 401.5: every player saw the revealed top card, and knows it in
         // the hand it goes to.
         let shown = to == Zone::Hand
@@ -1213,7 +1225,10 @@ impl GameState {
             // neither door unlocked.
             match self.pool.get(old.def).doors.as_deref() {
                 Some(d) if d.root == old.def => (d.none, old.except),
-                _ => (self.daybound_entering(old.def, old.card), old.except),
+                _ => (
+                    self.daybound_entering(old.def, old.card, daybound_lost),
+                    old.except,
+                ),
             }
         } else {
             (old.card, None)
@@ -1922,9 +1937,7 @@ impl GameState {
             && self.mark_sources > 0
             && self.desig.day_night == crate::state::DayNight::Neither
             && self
-                .pool
-                .get(self.objects[new].def)
-                .marks
+                .marks_in_force(new)
                 .has(crate::card::Marks::BECOMES_DAY)
         {
             self.set_day_night(true);
@@ -2911,7 +2924,7 @@ impl GameState {
         let legend = st.pool.get(card).is_legendary();
         st.count_sources(flags, legend, true);
         st.cbump();
-        crate::layers::loses_printed_abilities(&st, id)
+        st.printed_abilities_lost(id)
     }
 
     /// CR 708.8: a face-down permanent turns face up as the card it is;

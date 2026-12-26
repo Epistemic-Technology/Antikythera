@@ -5971,7 +5971,23 @@ impl GameState {
                 .all(|(_, o)| o.damage == 0 && !o.deathtouch_damage),
             "damage on an object that is not a permanent"
         );
-        let (pool, objects) = (&self.pool, &mut self.objects);
+        // "Damage isn't removed from this creature during cleanup steps."
+        // (CR 514.2), unless it has lost that ability.
+        let keep: smallvec::SmallVec<[ObjId; 2]> = if self.mark_sources > 0 {
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects[*id].damage > 0
+                        && self
+                            .marks_in_force(*id)
+                            .has(crate::card::Marks::KEEPS_DAMAGE)
+                })
+                .collect()
+        } else {
+            smallvec::SmallVec::new()
+        };
+        let objects = &mut self.objects;
         let damaged = self
             .battlefield
             .iter()
@@ -5980,12 +5996,7 @@ impl GameState {
             let Some(o) = objects.get_mut(*id) else {
                 continue;
             };
-            // "Damage isn't removed from this creature during cleanup
-            // steps." (CR 514.2).
-            if o.damage > 0
-                && o.zone == Zone::Battlefield
-                && pool.get(o.def).marks.has(crate::card::Marks::KEEPS_DAMAGE)
-            {
+            if keep.contains(id) {
                 continue;
             }
             o.damage = 0;

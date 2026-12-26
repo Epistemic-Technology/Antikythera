@@ -6548,12 +6548,10 @@ impl GameState {
 
     /// "Transform this creature", "transform an Incubator token you
     /// control": a daybound or nightbound permanent transforms only by
-    /// those abilities (CR 702.145b, e).
+    /// those abilities (CR 702.145b, e), unless it has lost them.
     fn transform_by_effect(&mut self, id: ObjId) {
-        if self.objects.get(id).is_some_and(|o| {
-            let m = self.pool.get(o.def).marks;
-            m.has(crate::card::Marks::DAYBOUND) || m.has(crate::card::Marks::NIGHTBOUND)
-        }) {
+        let m = self.marks_in_force(id);
+        if m.has(crate::card::Marks::DAYBOUND) || m.has(crate::card::Marks::NIGHTBOUND) {
             return;
         }
         self.transform_now(id);

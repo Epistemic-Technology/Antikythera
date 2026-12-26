@@ -5233,15 +5233,32 @@ impl GameState {
     }
 
     /// `abilities_lost`, for an ability kept off
-    /// `Characteristics::abilities` (disguise): asked of the layers, for a
-    /// permanent may have lost all it shows there and gained the same again.
-    #[cold]
-    #[inline(never)]
+    /// `Characteristics::abilities` (disguise, ascend, daybound): noted by
+    /// the layers, for a permanent may have lost all it shows there and
+    /// gained the same again.
     pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
         self.objects
             .get(id)
             .is_some_and(|o| o.zone == Zone::Battlefield)
-            && crate::layers::loses_printed_abilities(self, id)
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.supertypes.printed_lost())
+    }
+
+    /// The `Marks` of the permanent `id` as it is now: those of its
+    /// definition, none once it has lost its abilities (CR 613.1f:
+    /// Humility; CR 305.7: Blood Moon). Cheap where there are none.
+    pub(crate) fn marks_in_force(&self, id: ObjId) -> crate::card::Marks {
+        let none = crate::card::Marks::NONE;
+        let m = self
+            .objects
+            .get(id)
+            .map_or(none, |o| self.pool.get(o.def).marks);
+        if m.is_empty() || self.printed_abilities_lost(id) {
+            none
+        } else {
+            m
+        }
     }
 
     /// The abilities printed on permanent (or emblem) `id`, none once it

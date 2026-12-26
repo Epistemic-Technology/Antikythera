@@ -249,6 +249,21 @@ impl SupertypeSet {
         self.0 & Self::RULES_ONLY != 0
     }
 
+    /// Not a supertype either: an effect took from the object the abilities
+    /// of its rules text (CR 613.1f; CR 305.7: a land made a basic land
+    /// type), whatever it was given since. For the abilities kept off
+    /// `Characteristics::abilities`: morph, dash, `Marks`.
+    const PRINTED_LOST: u8 = 1 << 4;
+
+    #[must_use]
+    pub const fn lose_printed(self) -> Self {
+        SupertypeSet(self.0 | Self::PRINTED_LOST)
+    }
+
+    pub const fn printed_lost(self) -> bool {
+        self.0 & Self::PRINTED_LOST != 0
+    }
+
     /// Not a supertype either: an effect set the object's creature types
     /// or took them all, so changeling, if it has it, no longer gives it
     /// every one (`Characteristics::every_creature_type`).
@@ -18408,7 +18423,8 @@ pub struct Room {
 /// Abilities that act on a player's designations as the game goes:
 /// ascend (CR 702.131b), start your engines! (CR 702.179a), "If it's
 /// neither day nor night, it becomes day as this creature enters.", and
-/// daybound and nightbound (CR 702.145).
+/// daybound and nightbound (CR 702.145). A permanent that has lost its
+/// abilities has none of them (`GameState::marks_in_force`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Marks(pub u8);
 
@@ -18424,8 +18440,7 @@ impl Marks {
     /// Storied (CR 702.195a): its controller gets an enduring story.
     pub const STORIED: Marks = Marks(32);
     /// "Damage isn't removed from this creature during cleanup steps."
-    /// (Ancient Adamantoise, CR 514.2): kept by the card's definition,
-    /// also while it has lost its abilities.
+    /// (Ancient Adamantoise, CR 514.2).
     pub const KEEPS_DAMAGE: Marks = Marks(64);
 
     pub const fn has(self, m: Marks) -> bool {

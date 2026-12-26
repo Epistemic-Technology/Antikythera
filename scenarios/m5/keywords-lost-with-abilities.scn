@@ -1,0 +1,79 @@
+# Keywords the engine keeps off the list of abilities, on a permanent that lost its
+# abilities (CR 613.1f, 305.7).
+
+scenario "702.131b: under Blood Moon Arch of Orazca has no ascend" {
+  battlefield A: "Arch of Orazca", 8 "Forest", "Blood Moon"
+  # CR 305.7: a nonbasic land made a Mountain loses its abilities.
+  run_to turn 1 postcombat_main
+  assert blessing A no
+}
+
+scenario "702.131b: under Humility a creature has no ascend" {
+  battlefield A: "Snubhorn Sentry", 8 "Forest", "Humility"
+  run_to turn 1 postcombat_main
+  assert blessing A no
+}
+
+scenario "702.131b: Humility destroyed, ascend is back and the ten permanents count" {
+  battlefield A: "Snubhorn Sentry", 9 "Forest", "Humility"
+  hand A: "Naturalize"
+  turn 1 A: check blessing A no
+  turn 1 A: cast "Naturalize" targeting "Humility"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert power "Snubhorn Sentry" 3
+}
+
+scenario "702.131b: turned into a Frog as the tenth permanent comes: the blessing waits for the end of the turn" {
+  battlefield A: "Snubhorn Sentry", 8 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Forest"
+  hand B: "Turn to Frog"
+  turn 1 upkeep B: cast "Turn to Frog" targeting "Snubhorn Sentry"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert blessing A no
+  run_to turn 2 upkeep
+  assert blessing A yes
+}
+
+scenario "702.179a the ability lost, no speed; the ability back, speed 1" {
+  # Dress Down is sacrificed at the beginning of the end step.
+  battlefield A: "Walking Sarcophagus"
+  battlefield B: "Dress Down"
+  turn 1 A: check speed A 0
+  run_to turn 2 upkeep
+  assert speed A 1
+}
+
+scenario "702.178a Blood Moon: a Raceway has neither its engines nor its max speed ability" {
+  battlefield A: "Muraganda Raceway", "Blood Moon"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert speed A 0
+  assert life B 18
+}
+
+scenario "702.195a under Humility Bifur has no storied" {
+  battlefield A: "Bifur, Melodic Rider", 2 "Ornithopter", "Humility", 2 "Forest"
+  hand A: "Naturalize"
+  turn 1 A: check story A no
+  turn 1 A: cast "Naturalize" targeting "Humility"
+  run_to turn 1 postcombat_main
+  assert story A yes
+}
+
+scenario "514.2 Ancient Adamantoise without abilities heals at cleanup" {
+  # Lignify: a 0/4 Treefolk with no abilities.
+  battlefield A: "Ancient Adamantoise", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Lignify"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Lignify" targeting "Ancient Adamantoise"
+  turn 1 A: wait
+  turn 1 B: cast "Lightning Bolt" targeting "Ancient Adamantoise"
+  run_to turn 2 upkeep
+  assert pt "Ancient Adamantoise" 0 4
+  assert damage "Ancient Adamantoise" 0
+}
