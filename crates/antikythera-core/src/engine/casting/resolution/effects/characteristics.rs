@@ -509,18 +509,21 @@ impl GameState {
             self.renamed = true;
         }
         if !types.is_empty() {
-            parts.push(if *in_addition {
-                Modification::AddTypes(*types)
-            } else if *set_types {
+            parts.push(if *set_types {
                 Modification::SetTypes(*types)
             } else {
-                Modification::BecomeTypes(*types)
+                Modification::AddTypes(*types)
             });
         }
         // CR 205.1a: the first creature type replaces the old ones,
         // the rest join it ("a 4/4 Phyrexian Eye artifact creature");
         // "in addition to its other ... types" (CR 205.1b) adds them
-        // all.
+        // all, as does "a 3/3 Elemental creature. It's still a land"; an
+        // "[creature types] artifact creature" replaces the creature types
+        // though it keeps the card types.
+        let still = !*set_types
+            && types.contains(crate::card::CardType::Creature)
+            && !types.contains(crate::card::CardType::Artifact);
         for (i, s) in subtypes.iter().enumerate() {
             // "with ... all creature types" (CR 205.3m).
             if *s == crate::card::Subtype::ALL_CREATURE_TYPES {
@@ -531,7 +534,7 @@ impl GameState {
             // type, where the card types are set.
             let artifact = s.card_type() == Some(crate::card::CardType::Artifact);
             let sets = s.is_creature_type() || (artifact && *set_types && !types.is_empty());
-            parts.push(if i == 0 && sets && !*in_addition {
+            parts.push(if i == 0 && sets && !*in_addition && !still {
                 Modification::SetCreatureType(*s)
             } else {
                 Modification::AddSubtype(*s)

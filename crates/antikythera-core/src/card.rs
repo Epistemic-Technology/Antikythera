@@ -3888,10 +3888,6 @@ pub enum Modification {
     /// 4); no layer is named for it, and nothing in this engine reads a
     /// name in between.
     SetName(NameId),
-    /// "becomes an artifact creature" (layer 4): these card types replace
-    /// its others (CR 205.1a), except land ("It's still a land", CR
-    /// 205.1b; see `Effect::Animate`).
-    BecomeTypes(TypeSet),
     /// "Enchanted creature ... is a blue Frog creature" (layer 4): these
     /// card types replace all its others, land included ("It loses all
     /// other card types"); supertypes stay (CR 205.1a).
@@ -4100,7 +4096,6 @@ impl Modification {
             | Modification::AddSupertype(_)
             | Modification::RemoveSupertype(_)
             | Modification::SetName(_)
-            | Modification::BecomeTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddLandType(_)
             | Modification::SetLandType(_)
@@ -8922,10 +8917,12 @@ pub enum Effect {
         /// place of `pt`.
         #[serde(default)]
         size: Option<Num>,
-        /// "It's a Treasure artifact ... and it loses all other card
-        /// types" (Vraska, the Silencer): `types` replace all its card
-        /// types, Land too (`Modification::SetTypes`); otherwise a land
-        /// stays a land (`Modification::BecomeTypes`).
+        /// "becomes a green Elk creature" (Oko, Thief of Crowns), "It's a
+        /// Treasure artifact ... and it loses all other card types":
+        /// `types` replace all its card types, Land too (CR 205.1a);
+        /// otherwise they join them ("becomes a 3/3 creature. It's still a
+        /// land", "becomes an artifact creature", CR 205.1b), and so do
+        /// `subtypes` unless it becomes an artifact creature.
         #[serde(default)]
         set_types: bool,
     },
