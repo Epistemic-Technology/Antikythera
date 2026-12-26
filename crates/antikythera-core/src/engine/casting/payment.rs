@@ -2140,14 +2140,26 @@ impl GameState {
     }
 
     /// Strive: whether `spell` could still be paid for with one more
-    /// target.
-    pub(in crate::engine) fn strive_payable(&self, spell: ObjId) -> bool {
+    /// target, of the group that is first in `later` and has `begun`
+    /// targets ("costs {1} less to cast for each creature it targets"
+    /// counts that one too; CR 601.2f).
+    pub(in crate::engine) fn strive_payable(
+        &self,
+        spell: ObjId,
+        later: &[TargetSpec],
+        begun: usize,
+    ) -> bool {
         let o = &self.objects[spell];
         if self.pool.get(o.def).strive.is_none() {
             return true;
         }
         let b = CostBasis {
             weighed: ways::Weighed::Target,
+            targets: ways::CostTargets::Next {
+                target: Target::none(),
+                later,
+                begun,
+            },
             ..self.spell_basis(spell, self.x_of(spell), o.cast.other_cost(), o.cast.mode())
         };
         let req = self.cost_of(&b, &self.cost_changers());
@@ -2157,14 +2169,16 @@ impl GameState {
     }
 
     /// Whether `spell` could be paid for with `t` as its next target, the
-    /// specs in `later` still to be chosen: "if it targets ..." is any of
-    /// its targets, so a cheaper cost still counts when a later spec has a
-    /// fitting legal target.
+    /// specs in `later` still to be chosen, the first of them perhaps a
+    /// variable group with `begun` targets, `t` among them: "if it targets
+    /// ..." is any of its targets, so a cheaper cost still counts when a
+    /// later target could bring it.
     pub(in crate::engine) fn target_payable(
         &self,
         spell: ObjId,
         t: Target,
         later: &[TargetSpec],
+        begun: usize,
     ) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -2172,10 +2186,22 @@ impl GameState {
         if def.target_cost.is_none() && !statics {
             return true;
         }
-        // Judged with the rest of the cost, so that what the target adds is
-        // added before anything is taken off (CR 601.2f).
+        // Judged with the rest of the cost, so that what the target adds
+        // (strive's cost too) is added before anything is taken off (CR
+        // 601.2f). A further target of a strive spell is not foreseen: it
+        // has a cost of its own (`strive_payable`).
+        let strive = def.strive.is_some();
         let b = CostBasis {
-            targets: ways::CostTargets::Next(t, later),
+            weighed: if strive && !t.is_none() {
+                ways::Weighed::Target
+            } else {
+                ways::Weighed::Nothing
+            },
+            targets: ways::CostTargets::Next {
+                target: t,
+                later: if strive { &[] } else { later },
+                begun,
+            },
             ..self.spell_basis(spell, self.x_of(spell), o.cast.other_cost(), o.cast.mode())
         };
         let req = self.cost_of(&b, &self.cost_changers());

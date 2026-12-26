@@ -1,0 +1,115 @@
+# Cost changes by a spell's targets, for a spell with several of them: the
+# total cost is worked out once all are chosen (CR 601.2c, 601.2f), so while
+# they are being chosen those still to come count as they could be.
+
+scenario "Accursed Witch: a spell targeting two of them costs {2} less" {
+  battlefield A: 2 "Accursed Witch"
+  battlefield B: "Mountain"
+  hand B: "Arc Lightning"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arc Lightning" targeting oldest A "Accursed Witch", newest A "Accursed Witch", player A dividing 1, 1, 1
+  run_to turn 2 begin_combat
+  assert life A 19
+}
+
+scenario "Accursed Witch: it may be the second target" {
+  battlefield A: "Accursed Witch"
+  battlefield B: 2 "Mountain"
+  hand B: "Arc Lightning"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arc Lightning" targeting player A, "Accursed Witch" dividing 2, 1
+  run_to turn 2 begin_combat
+  assert life A 18
+}
+
+scenario "Accursed Witch: one target of it is {1} less, no more" {
+  battlefield A: "Accursed Witch", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Arc Lightning"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Arc Lightning" targeting "Accursed Witch"
+  run_to turn 2 begin_combat
+  assert hand B contains "Arc Lightning"
+}
+
+scenario "Battlefield Thaumaturge: two targets of a variable group, two less" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Battlefield Thaumaturge", "Mountain"
+  hand B: "Arc Lightning"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arc Lightning" targeting "Hill Giant", "Craw Wurm" dividing 1, 2
+  run_to turn 2 begin_combat
+  assert damage "Craw Wurm" 2
+}
+
+scenario "Battlefield Thaumaturge: at most one creature among three targets isn't enough" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Battlefield Thaumaturge", "Mountain"
+  hand B: "Arc Lightning"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Arc Lightning" targeting player A, player B
+  turn 2 B: cast "Arc Lightning" targeting player A, "Hill Giant", "Craw Wurm" dividing 1, 1, 1
+  run_to turn 2 begin_combat
+  assert damage "Hill Giant" 1
+  assert damage "Craw Wurm" 1
+  assert life A 19
+}
+
+scenario "Battlefield Thaumaturge: three separate targets, three less" {
+  # {3}{R}{R}: each of the later targets counts, not only one of them.
+  battlefield A: "Hill Giant", "Craw Wurm", "Serra Angel"
+  battlefield B: "Battlefield Thaumaturge", 2 "Mountain"
+  hand B: "Cone of Flame"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Cone of Flame" targeting "Hill Giant", "Craw Wurm", "Serra Angel"
+  run_to turn 2 begin_combat
+  assert damage "Hill Giant" 1
+  assert damage "Craw Wurm" 2
+  assert damage "Serra Angel" 3
+}
+
+scenario "Battlefield Thaumaturge: strive's cost and the reduction for the target it is for" {
+  # {2}{G} and {1}{G}, less {2}: "add all cost increases (including ... strive
+  # abilities), then subtract all cost reductions".
+  battlefield B: "Battlefield Thaumaturge", "Grizzly Bears", 3 "Forest"
+  hand B: "Colossal Heroics"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Colossal Heroics" targeting "Battlefield Thaumaturge", "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert power "Battlefield Thaumaturge" 4
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Battlefield Thaumaturge: strive's second target isn't free" {
+  battlefield B: "Battlefield Thaumaturge", "Grizzly Bears", 2 "Forest"
+  hand B: "Colossal Heroics"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Colossal Heroics" targeting "Battlefield Thaumaturge", "Grizzly Bears"
+  turn 2 B: cast "Colossal Heroics" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert power "Battlefield Thaumaturge" 2
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Hinata: X targets of a divided X pay for X" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Hinata, Dawn-Crowned", 2 "Mountain"
+  hand B: "Rolling Thunder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rolling Thunder" x 3 targeting "Hill Giant", "Craw Wurm", player A dividing 1, 1, 1
+  run_to turn 2 begin_combat
+  assert damage "Hill Giant" 1
+  assert damage "Craw Wurm" 1
+  assert life A 19
+}
+
+scenario "Hinata: an opponent's spell that needn't have a target costs no more" {
+  # "any number of target creatures": none is a legal choice (CR 115.6).
+  battlefield A: "Hinata, Dawn-Crowned"
+  battlefield B: "Mountain"
+  hand B: "Rouse the Mob"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rouse the Mob" targeting none
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Rouse the Mob"
+}
