@@ -35,7 +35,7 @@ impl GameState {
         }) else {
             return;
         };
-        let new = self.move_object(spell, Zone::Exile, true);
+        let new = self.exile_from_stack(spell);
         if let Some(o) = self.objects.get_mut(new) {
             o.alt = AltCast::Suspended;
             o.add_counters(CounterKind::Time, n);
@@ -86,7 +86,7 @@ impl GameState {
         {
             return;
         }
-        let new = self.move_object(spell, Zone::Exile, true);
+        let new = self.exile_from_stack(spell);
         if let Some(o) = self.objects.get_mut(new) {
             o.alt = AltCast::Suspended;
             o.add_counters(CounterKind::Time, n);

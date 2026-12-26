@@ -1377,7 +1377,7 @@ impl GameState {
                 .get(ctx.source)
                 .is_some_and(|o| o.zone == Zone::Stack)
         {
-            self.move_object(ctx.source, Zone::Exile, true);
+            self.exile_from_stack(ctx.source);
         }
         done
     }

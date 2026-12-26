@@ -6890,6 +6890,17 @@ impl GameState {
         }
     }
 
+    /// Exile the spell `id` from the stack: the object it is in exile. A
+    /// copy of a spell ceases to exist instead (CR 704.5e, 707.10a), and
+    /// `id` then names nothing.
+    pub(super) fn exile_from_stack(&mut self, id: ObjId) -> ObjId {
+        if self.objects[id].cast.copy() {
+            self.remove_from_game(id);
+            return id;
+        }
+        self.move_object(id, Zone::Exile, true)
+    }
+
     /// CR 702.34a: a spell cast with flashback is exiled instead of going
     /// anywhere else as it leaves the stack.
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
