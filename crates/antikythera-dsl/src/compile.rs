@@ -3888,6 +3888,20 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
+            // "choose one and Glorfindel gets +1/+1 until end of turn."
+            ModeHead::Boosted => {
+                for m in &mut singles {
+                    m.effects.insert(
+                        0,
+                        CoreEffect::Pump {
+                            power: 1,
+                            toughness: 1,
+                            to: CoreRecipient::Source,
+                        },
+                    );
+                }
+                return Ok(singles);
+            }
             ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
@@ -4958,6 +4972,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::HappilyEverAfter => StaticCondition::HappilyEverAfter,
             StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
@@ -5432,6 +5447,7 @@ impl Compiler<'_> {
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
+            A::MakerCounters(kind, _) => C::MakerCounters(*kind),
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
@@ -6981,6 +6997,7 @@ impl Compiler<'_> {
                 look: *look,
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
+            ChoiceKind::ColorWord => CoreChoiceKind::ColorWord,
             ChoiceKind::Parity => CoreChoiceKind::Parity,
             ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
@@ -9281,11 +9298,16 @@ impl Compiler<'_> {
             }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld {
-                partner, into, pay, ..
+                partner,
+                into,
+                pay,
+                attacking,
+                ..
             } => {
                 let meld = CoreEffect::Meld {
                     partner: partner.as_str().into(),
                     into: into.as_str().into(),
+                    attacking: *attacking,
                 };
                 // "you may pay {3}{B}{G}. If you do, exile them, then meld
                 // them into ...": the payment, then the meld.
@@ -9745,6 +9767,17 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => out.push(CoreEffect::ChangeText {
+                to: r(*to),
+                colors: *colors,
+                lands: *lands,
+                until_eot: *until_eot,
+            }),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -13270,6 +13303,28 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 combat: *combat,
             },
+            Trigger::CastOrActivateX => {
+                let mut filter = antikythera_core::card::ObjFilter {
+                    types: antikythera_core::card::TypeSet::default(),
+                    any_types: antikythera_core::card::TypeSet::of([
+                        antikythera_core::card::CardType::Instant,
+                        antikythera_core::card::CardType::Sorcery,
+                    ]),
+                    ..antikythera_core::card::ObjFilter::default()
+                };
+                filter.status.x_in_cost = true;
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                    TriggerSpec::Activates {
+                        whose: Who::You,
+                        kind: antikythera_core::card::ActivationKind::XCost,
+                    },
+                )))
+            }
             Trigger::CastsFiltered {
                 whose,
                 filter,

@@ -62,6 +62,8 @@ procedures! {
     PermanentsPassed: "permanents passed left or right" => "choose left or right. Each player gains control of all nonland permanents other than {this} controlled by the next player in the chosen direction";
     /// Inniaz, the Gale Force.
     OnePassedEach: "one permanent passed each" => "each player gains control of a nonland permanent of your choice controlled by the player to their right";
+    /// Unbound Flourishing: the triggering spell, while it is on the stack.
+    DoubleItsX: "double its X" => "double the value of X";
     /// Ghazbán Ogre, Wild Dogs.
     RichestTakesThis: "player with most life takes this" => "the player with the most life gains control of this creature";
     /// Celestial Convergence, after it removes a counter.

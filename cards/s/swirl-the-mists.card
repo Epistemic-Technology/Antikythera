@@ -1,0 +1,7 @@
+card "Swirl the Mists" {
+  oracle_id eed742c3-006f-475c-aa62-41f971d328cb
+  cost {2}{U}{U}
+  type Enchantment
+  as this enters choose color word
+  instances of color words are the chosen word
+}

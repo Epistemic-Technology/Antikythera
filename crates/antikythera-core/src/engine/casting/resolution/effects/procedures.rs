@@ -101,6 +101,7 @@ impl GameState {
             | P::ReverseTurnOrder
             | P::PermanentsPassed
             | P::OnePassedEach
+            | P::DoubleItsX
             | P::RichestTakesThis
             | P::RichestWins
             | P::DrainCapped

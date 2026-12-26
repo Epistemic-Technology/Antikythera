@@ -10643,3 +10643,18 @@ followed by `then` or, in a delayed trigger, by `at beginning of ...`.
 | `impulse 1 remains spells if cast spell this turn` | "exile the top card of your library. For as long as it remains exiled, it has \"You may cast this card from exile as long as you've cast another spell this turn.\"" (Monk Class). |
 | `discard X cards` in an activated ability's cost | "Discard X cards" (Gix): X announced, at most the cards in hand. |
 | an `activated` ability in an emblem | The emblem's own, activated from the command zone (CR 114.4; Karn, Living Legacy). |
+
+### Text changes, graveyards without abilities, and one-offs for the last Modern cards (h5)
+
+| Form | Prints | Card |
+|---|---|---|
+| `change text of target permanent: color word or land type`, `...: color word`, `...: land type`, `... this turn` | "Change the text of target permanent by replacing all instances of one color word with another or one basic land type with another [until end of turn]" | Mind Bend, Glamerdye, Spectral Shift, Trait Doctoring. The word and its replacement are chosen as it resolves (`choose black`, `choose red`; `choose Swamp`, `choose Island`). The object takes a rewritten definition (`CardPool::with_text`, CR 612); a copy of it has the printed words (CR 707.2). |
+| `as this enters choose color word` with `instances of color words are the chosen word` | "All instances of color words in the text of spells and permanents are changed to the chosen color word." | Swirl the Mists |
+| `cards in graveyards lose abilities` | "Cards in graveyards lose all abilities." | Yixlid Jailer |
+| `meld attacking with "Phyrexian Dragon Engine" into "Mishra, Lost to Phyrexia"` | "If Mishra, Claimed by Gix and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into ... It enters tapped and attacking." | Mishra, Claimed by Gix |
+| `if five colors six types and starting life` | "if there are five colors among permanents you control, there are six or more card types among permanents you control and/or cards in your graveyard, and your life total is greater than or equal to your starting life total" | Happily Ever After |
+| `choose one and this gets +1/+1 { mode: ... }` | "choose one and Glorfindel gets +1/+1 until end of turn." before the bullets | Glorfindel, Dauntless Rescuer |
+| `whenever you cast instant or sorcery or activate an ability with X cost` | "Whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains {X}" | Unbound Flourishing (its other ability is `whenever you cast noninstant nonsorcery spell with X cost: procedure double its X`) |
+| `life reduced to 0 instead transform this` | "If your life total would be reduced to 0 or less, instead transform this creature and your life total becomes 3. Then if this creature didn't transform this way, you lose the game." | Enduring Angel |
+| `maker slime counters on "Gutter Grime"` | a count, in a token's own text: "the number of slime counters on Gutter Grime", the permanent that created the token | Gutter Grime |
+| `splice part opponent gains 5 life` | "Splice onto Arcane—An opponent gains 5 life." | Roar of Jukai |

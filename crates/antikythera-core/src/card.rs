@@ -12,11 +12,13 @@ use serde::{Deserialize, Serialize};
 use crate::mana::{Color, ColorSet, Mana, ManaCost};
 
 mod targets;
+mod text;
 pub use targets::{
     CostTarget, ManyTargets, STACK_COLORLESS, STACK_FROM_COLORLESS, STACK_FROM_NONCREATURE,
     STACK_FROM_PERMANENT, STACK_LEGENDARY, STACK_LOYALTY, STACK_ONE_TARGET, STACK_OTHERS,
     SpellTargets, TargetChooser, TargetSpec, colors_distinct, spec_for, types_distinct,
 };
+pub use text::TextMap;
 
 mod cost_parts;
 mod costs;
@@ -4894,6 +4896,11 @@ pub enum CountExpr {
     /// Takeno, Samurai General; CR 702.45b: its bushido abilities' N added
     /// up), as `ItsColors`.
     ItsBushido,
+    /// "the number of slime counters on Gutter Grime", of a token it made:
+    /// the counters of this kind on the permanent that created the token
+    /// (`GameState::token_makers`), none once that has left the
+    /// battlefield.
+    MakerCounters(CounterKind),
     /// The mana symbols of these colors in each affected object's mana
     /// cost ("Each creature you control gets +1/+1 for each white mana
     /// symbol in its mana cost", Light from Within; CR 107.4, a hybrid
@@ -5210,6 +5217,7 @@ impl CountExpr {
             | CountExpr::ItsManaValue
             | CountExpr::ItsCounters(_)
             | CountExpr::ItsBushido
+            | CountExpr::MakerCounters(_)
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
             | CountExpr::NamedLikeIt(_)
@@ -8321,6 +8329,10 @@ pub enum Effect {
     Meld {
         partner: Box<str>,
         into: Box<str>,
+        /// "If Mishra and a creature named Phyrexian Dragon Engine are
+        /// attacking, and you both own and control them, ... It enters
+        /// tapped and attacking."
+        attacking: bool,
     },
     /// "Flip this creature" (CR 710): an unflipped flip card on the
     /// battlefield gets its flipped half's characteristics, for as long as
@@ -9101,6 +9113,15 @@ pub enum Effect {
         add: bool,
         types: TypeSet,
         supertype: Option<Supertype>,
+    },
+    /// "Change the text of target permanent by replacing all instances of
+    /// one color word with another or one basic land type with another"
+    /// (CR 612, layer 3), chosen as it happens.
+    ChangeText {
+        to: Recipient,
+        colors: bool,
+        lands: bool,
+        until_eot: bool,
     },
     /// "becomes blue until end of turn", "becomes colorless" (layer 5).
     BecomeColor {
@@ -12184,6 +12205,9 @@ impl ChooseAct {
 pub enum ChoiceKind {
     /// A color ("choose a color other than white").
     Color { except: Option<Color> },
+    /// A color word ("As this enchantment enters, choose a color word.",
+    /// Swirl the Mists).
+    ColorWord,
     /// One or more colors ("the color or colors of your choice"): only
     /// `Effect::OfChoice` asks this, a color at a time.
     Colors,
@@ -12534,6 +12558,18 @@ pub enum PlayerStaticKind {
     /// sacrifice by the controller during the resolution of a spell or
     /// ability an opponent controls doesn't happen.
     NoOpponentSacrifice,
+    /// "If your life total would be reduced to 0 or less, instead transform
+    /// this creature and your life total becomes 3. Then if this creature
+    /// didn't transform this way, you lose the game." (Enduring Angel):
+    /// `GameState::change_life`.
+    TransformInsteadOfZero,
+    /// "Cards in graveyards lose all abilities." (Yixlid Jailer):
+    /// `GameState::sync_text`.
+    GraveyardsBare,
+    /// "All instances of color words in the text of spells and permanents
+    /// are changed to the chosen color word." (Swirl the Mists, CR 612):
+    /// `GameState::sync_text`.
+    ColorWordsChosen,
     /// "Spells and abilities your opponents control can't cause you to
     /// discard cards or sacrifice permanents." (Tamiyo, Collector of
     /// Tales; CR 701.9, 701.21): as `NoOpponentSacrifice`, and a discard
@@ -15652,6 +15688,9 @@ impl TriggerCause {
 /// Which activated abilities a `TriggerSpec::Activates` trigger sees.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ActivationKind {
+    /// "an ability, if ... that ability's activation cost contains {X}"
+    /// (Unbound Flourishing): the mana symbol, not an X of another cost.
+    XCost,
     /// "an ability of a creature": the source is a creature (mana
     /// abilities included, CR 605.3a).
     OfCreature,
@@ -19427,6 +19466,8 @@ pub struct CardPool {
     /// Activate only as a sorcery." The exceptions are `embalm_except`'s.
     embalm_grant: AbilityId,
     embalm_except: CardRef,
+    /// Definitions with changed text (CR 612).
+    texts: OnceLock<Box<text::Texts>>,
 }
 
 /// The inherent triggered abilities of the monarch (CR 725.2), the
@@ -19470,6 +19511,41 @@ pub struct DesigBuiltins {
     /// The ability of rad counters (CR 728.1).
     pub radiate: AbilityId,
     pub radiation: CardRef,
+}
+
+impl CardDef {
+    /// Take from `old` what `CardPool::add` worked out, for the same
+    /// definition with words of its text changed (`text`): none of it
+    /// depends on which color or basic land type a word names.
+    fn keep_derived(&mut self, old: &CardDef) {
+        self.except_flags = old.except_flags;
+        self.bestow_face = old.bestow_face;
+        self.mutate_face = old.mutate_face;
+        self.mutating = old.mutating;
+        self.aura_face = old.aura_face;
+        self.overload_face = old.overload_face;
+        self.awaken_face = old.awaken_face;
+        self.cleave_face = old.cleave_face;
+        self.printed = old.printed;
+        self.flags = old.flags;
+        self.combat_static = old.combat_static;
+        self.grants_player_static = old.grants_player_static;
+        self.hand_static = old.hand_static;
+        self.pick_cost = old.pick_cost;
+        self.grave_order = old.grave_order;
+        self.targeted_life = old.targeted_life;
+        self.mana_req = old.mana_req;
+        self.step_static = old.step_static;
+        self.any_static = old.any_static;
+        self.history_static = old.history_static;
+        self.other_casts = old.other_casts;
+        self.spent = old.spent;
+        self.spend_from.clone_from(&old.spend_from);
+        self.final_chapter = old.final_chapter;
+        for (r, o) in self.rooms.iter_mut().zip(&old.rooms) {
+            r.id = o.id;
+        }
+    }
 }
 
 impl Default for CardPool {
@@ -19555,6 +19631,7 @@ impl CardPool {
             prowl_types: Vec::new(),
             embalm_grant: AbilityId(0),
             embalm_except: CardRef(0),
+            texts: OnceLock::new(),
         };
         for c in Color::ALL {
             let id = pool.subtype(c.basic_land_type());
@@ -19987,13 +20064,13 @@ impl CardPool {
     /// Whether batched ability `id` names its batch's objects
     /// (`Effect::names_batch`): it keeps them as it triggers.
     pub fn ability_keeps_batch(&self, id: AbilityId) -> bool {
-        self.keeps_batch[id.0 as usize]
+        self.keeps_batch[self.first_ability(id).0 as usize]
     }
 
     /// Whether ability `id` names the Aura or Equipment granting it
     /// (`AbilityDef::names_granter`): each grant is its own instance.
     pub fn ability_names_granter(&self, id: AbilityId) -> bool {
-        self.granter_abilities && self.names_granter[id.0 as usize]
+        self.granter_abilities && self.names_granter[self.first_ability(id).0 as usize]
     }
 
     /// The number of abilities registered so far, for
@@ -20013,20 +20090,26 @@ impl CardPool {
     /// The definition whose counts ability `id`'s `Num::Count`s index,
     /// when not its source's (see `counts_owner`).
     pub fn counts_owner(&self, id: AbilityId) -> Option<CardRef> {
-        self.counts_owner.get(id.0 as usize).copied().flatten()
+        match self.counts_owner.get(id.0 as usize) {
+            Some(o) => *o,
+            None if id.0 as usize >= self.abilities.len() && self.texts.get().is_some() => {
+                self.text_counts_owner(id)
+            }
+            None => None,
+        }
     }
 
     /// Whether resolving this ability may put onto the battlefield a
     /// permanent with its own entering replacement (CR 614.1c), which could
     /// meet another replacement effect and need an order chosen (CR 616.1).
     pub fn ability_enters(&self, id: AbilityId) -> bool {
-        self.enters[id.0 as usize]
+        self.enters[self.first_ability(id).0 as usize]
     }
 
     /// Whether resolving this ability may ask its controller a question
     /// in the middle of resolution ("you may").
     pub fn ability_asks(&self, id: AbilityId) -> bool {
-        self.asks[id.0 as usize]
+        self.asks[self.first_ability(id).0 as usize]
     }
 
     /// The layers static ability `id` has parts in (`Layer::bit`); 0 if it
@@ -20034,7 +20117,7 @@ impl CardPool {
     /// of every object in every layer.
     #[inline]
     pub fn static_layers(&self, id: AbilityId) -> u16 {
-        self.static_layers[id.0 as usize]
+        self.static_layers[self.first_ability(id).0 as usize]
     }
 
     /// Register an ability that is not printed on a card: a delayed
@@ -20053,7 +20136,10 @@ impl CardPool {
     }
 
     pub fn filter(&self, i: u16) -> &ObjFilter {
-        &self.filters[i as usize]
+        match self.filters.get(i as usize) {
+            Some(f) => f,
+            None => self.text_filter(i),
+        }
     }
 
     /// The filter of a target spec that has one (of an optional or variable
@@ -20148,6 +20234,14 @@ impl CardPool {
         TargetSpec::UpTo(u16::try_from(i).expect("few optional specs"))
     }
 
+    /// The spec behind `TargetSpec::UpTo(i)` and `Random(i)`.
+    fn up_to(&self, i: u16) -> TargetSpec {
+        match self.up_to.get(i as usize) {
+            Some(s) => *s,
+            None => self.text_up_to(i),
+        }
+    }
+
     /// Intern a variable target group for `TargetSpec::Many`.
     pub fn intern_many(&mut self, m: ManyTargets) -> TargetSpec {
         let i = if let Some(i) = self.many.iter().position(|x| *x == m) {
@@ -20161,7 +20255,10 @@ impl CardPool {
 
     /// The variable target group behind `TargetSpec::Many(i)`.
     pub fn many(&self, i: u16) -> ManyTargets {
-        self.many[i as usize]
+        match self.many.get(i as usize) {
+            Some(m) => *m,
+            None => self.text_many(i),
+        }
     }
 
     /// Intern a condition for `Replacement::EnterTappedUnless` and friends.
@@ -20176,14 +20273,17 @@ impl CardPool {
     }
 
     pub fn condition(&self, i: u16) -> &StaticCondition {
-        &self.conditions[i as usize]
+        match self.conditions.get(i as usize) {
+            Some(c) => c,
+            None => self.text_condition(i),
+        }
     }
 
     /// The spec an optional target must meet; other specs are themselves.
     pub fn base_spec(&self, spec: TargetSpec) -> TargetSpec {
         match spec {
-            TargetSpec::UpTo(i) | TargetSpec::Random(i) => self.up_to[i as usize],
-            TargetSpec::Many(i) => self.many[i as usize].spec,
+            TargetSpec::UpTo(i) | TargetSpec::Random(i) => self.up_to(i),
+            TargetSpec::Many(i) => self.many(i).spec,
             s => s,
         }
     }
@@ -20711,7 +20811,10 @@ impl CardPool {
     }
 
     pub fn get(&self, r: CardRef) -> &CardDef {
-        &self.defs[r.0 as usize]
+        match self.defs.get(r.0 as usize) {
+            Some(d) => d,
+            None => self.text_def(r),
+        }
     }
 
     pub fn lookup(&self, name: &str) -> Option<CardRef> {
@@ -21051,7 +21154,10 @@ impl CardPool {
     }
 
     pub fn ability(&self, id: AbilityId) -> &AbilityDef {
-        &self.abilities[id.0 as usize]
+        match self.abilities.get(id.0 as usize) {
+            Some(a) => a,
+            None => self.text_ability(id),
+        }
     }
 
     /// Every definition with a name a player may choose: not a token's, an

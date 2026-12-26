@@ -1057,6 +1057,9 @@ pub enum CountExpr {
     /// `its bushido`: "for each point of bushido it has" (each affected
     /// creature's own; Takeno, Samurai General).
     ItsBushido,
+    /// `slime counters on "Gutter Grime"`: the counters on the permanent
+    /// that made this token, by its name.
+    MakerCounters(CounterKind, String),
     /// `counters on affected`: "for each counter on it" (the counters of
     /// every kind on each affected object, Luxior, Giada's Gift's equipped
     /// creature; as `ItsCounters`).
@@ -2927,6 +2930,8 @@ pub enum PerHand {
 /// Wall]`, `land type` (all five basic land types) or `Plains or Island`.
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ChoiceKind {
+    /// `color word` (Swirl the Mists).
+    ColorWord,
     Color {
         except: Option<Color>,
     },
@@ -5106,6 +5111,9 @@ pub enum ModeHead {
     /// `choose one or more`: "Choose one or more —", any nonempty set of
     /// the modes.
     OneOrMore,
+    /// `choose one and this gets +1/+1`: "choose one and Glorfindel gets
+    /// +1/+1 until end of turn.", each mode with the bonus first.
+    Boosted,
     /// `choose any number`: "choose any number —" (Rankle, Master of
     /// Pranks), any set of the modes, none included (CR 700.2).
     AnyNumber,
@@ -6601,6 +6609,9 @@ pub enum Trigger {
         whose: Who,
         kind: antikythera_core::card::ActivationKind,
     },
+    /// `whenever you cast instant or sorcery or activate an ability with X
+    /// cost` (Unbound Flourishing).
+    CastOrActivateX,
     /// `whenever you activate a loyalty ability of a Chandra planeswalker`,
     /// `... an ability of a Sarkhan planeswalker`, `... an ability of an
     /// Elemental` (`TriggerSpec::ActivatesOfSubtype`).
@@ -9026,6 +9037,10 @@ pub enum Effect {
     Meld {
         partner: String,
         into: String,
+        /// `meld attacking with ...`: "If Mishra, Claimed by Gix and a
+        /// creature named Phyrexian Dragon Engine are attacking, and you
+        /// both own and control them, ... It enters tapped and attacking."
+        attacking: bool,
         /// `... paying {3}{B}{G}`: "if you both own and control Vanille and
         /// a creature named Fang, Fearless l'Cie, you may pay {3}{B}{G}. If
         /// you do, exile them, then meld them into Ragnarok, Divine
@@ -9388,6 +9403,14 @@ pub enum Effect {
         bare: bool,
     },
     /// `this becomes blue`, `becomes colorless` (until end of turn).
+    /// `change text of target permanent: color word or land type`
+    /// [`this turn`].
+    ChangeText {
+        to: Recipient,
+        colors: bool,
+        lands: bool,
+        until_eot: bool,
+    },
     BecomeColor {
         to: Recipient,
         colors: Vec<Color>,

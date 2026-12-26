@@ -1,0 +1,10 @@
+card "Glorfindel, Dauntless Rescuer" {
+  oracle_id 93842030-2017-4233-a7ac-7112361c019f
+  cost {2}{G}
+  type Legendary Creature — Elf Noble
+  pt 3/2
+  triggered whenever you scry: choose one and this gets +1/+1 {
+  mode: this must be blocked if able
+  mode: this gains ability { can't be blocked by more than one creature }
+  }
+}
