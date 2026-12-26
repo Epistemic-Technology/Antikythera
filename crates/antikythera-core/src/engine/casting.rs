@@ -2584,7 +2584,9 @@ impl GameState {
                 });
             }
             CountExpr::TriggerStat(stat) => {
-                return ctx.trigger_obj.map_or(0, |id| self.stat_value(id, *stat));
+                return ctx.trigger_obj.map_or(0, |id| {
+                    self.stat_value(self.before_exile(id).unwrap_or(id), *stat)
+                });
             }
             CountExpr::AttachedStat(stat) => {
                 // "If Bind the Monster is no longer on the battlefield ...
@@ -17260,6 +17262,27 @@ impl GameState {
                 .iter()
                 .any(|m| m.new == id)
         })
+    }
+
+    /// The permanent that became the exiled object `id`, or that became it
+    /// and has gone on since (a token, CR 111.7): "whenever a creature is
+    /// exiled from the battlefield, ... its power" is as it last existed
+    /// there (CR 603.10a, 608.2h).
+    fn before_exile(&self, id: ObjId) -> Option<ObjId> {
+        let exiled = match self.objects.get(id) {
+            Some(o) => o.zone == Zone::Exile,
+            None => self
+                .lki
+                .get(&id)
+                .is_none_or(|l| l.object.zone == Zone::Exile),
+        };
+        if !exiled {
+            return None;
+        }
+        self.lki
+            .iter()
+            .find(|(_, l)| l.moved_to == Some(id) && l.object.zone == Zone::Battlefield)
+            .map(|(old, _)| *old)
     }
 
     /// What `Effect::Sacrifice` of `what` sacrifices, for `ctx.controller`.
