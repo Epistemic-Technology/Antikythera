@@ -15338,7 +15338,8 @@ impl GameState {
 
     /// "Each player loses 2 life unless they discard a card" / "... unless
     /// they sacrifice a creature, artifact, or land of their choice": each
-    /// player in turn order, from the controller, chooses (CR 101.4).
+    /// player in turn order, from the active player, chooses (CR 101.4),
+    /// then all of it happens at once (CR 608.2e).
     fn punish_each(
         &mut self,
         ctx: &mut EffectCtx,
@@ -15351,24 +15352,33 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map(|o| o.def);
         let n = self.num_players();
-        let first = ctx.controller.index();
-        let saved = ctx.controller;
+        let first = self.active_player.index();
+        let mut discards: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
+        let mut sacrifices: SmallVec<[ObjId; 2]> = SmallVec::new();
+        let mut losers: SmallVec<[PlayerId; 2]> = SmallVec::new();
         for k in 0..n {
             let p = PlayerId(u8::try_from((first + k) % n).unwrap_or(0));
             if self.player(p).lost.is_some() {
                 continue;
             }
+            // What the player could sacrifice.
+            let options: Vec<Choice> = match unless {
+                Some(f) if !self.sacrifice_barred(p) => self
+                    .permanents_of(p)
+                    .filter(|id| {
+                        self.can_be_sacrificed(*id)
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                            && self.status_ok(f, *id)
+                    })
+                    .map(Choice::Sacrifice)
+                    .collect(),
+                _ => Vec::new(),
+            };
             let can = match unless {
                 None => self.can_discard(p, 1),
-                Some(f) => {
-                    !self.sacrifice_barred(p)
-                        && self.permanents_of(p).any(|id| {
-                            self.can_be_sacrificed(id)
-                                && self
-                                    .characteristics(id)
-                                    .is_some_and(|c| f.matches_characteristics(&c))
-                        })
-                }
+                Some(_) => !options.is_empty(),
             };
             // `Mode(0)` avoids the life loss, `Mode(1)` takes it.
             let avoid = can
@@ -15384,25 +15394,37 @@ impl GameState {
                         vec![avoid.to_string(), format!("lose {life} life")],
                     ) == 0
                 });
+            if !avoid {
+                losers.push(p);
+            } else if unless.is_none() {
+                discards.extend(self.discard_picks(p, 1).into_iter().map(|c| (p, c)));
+            } else {
+                let i = self.choose_mid(p, DecisionKind::Edict, options.clone());
+                if let Choice::Sacrifice(id) = options[i] {
+                    sacrifices.push(id);
+                }
+            }
+        }
+        for (p, card) in discards {
+            self.discard_card(p, card);
+        }
+        let together = self.begin_together(sacrifices.len());
+        for id in sacrifices {
+            self.sacrifice(id);
+        }
+        self.end_together(together);
+        let saved = ctx.controller;
+        for p in losers {
             ctx.controller = p;
-            let e = match (avoid, unless) {
-                (true, None) => Effect::Discard {
-                    count: crate::card::Num::N(1),
-                    who: Recipient::You,
-                },
-                (true, Some(f)) => Effect::SacrificeChosen {
-                    who: Recipient::You,
-                    filter: f.clone(),
-                    count: crate::card::Num::N(1),
-                },
-                (false, _) => Effect::LoseLife {
+            self.apply_effect(
+                ctx,
+                &Effect::LoseLife {
                     amount: crate::card::Num::N(life),
                     who: Recipient::You,
                 },
-            };
-            self.apply_effect(ctx, &e);
-            ctx.controller = saved;
+            );
         }
+        ctx.controller = saved;
     }
 
     /// `Effect::ExileUntilTotal`: each player exiles from the top of
@@ -16205,6 +16227,19 @@ impl GameState {
             Effect::LoseGame { who } => self.lose_game_effect(ctx, *who),
             Effect::LoseHalfLife { who } => self.lose_half_life_effect(ctx, *who),
             Effect::DrawCards { count, who } => self.draw_cards_effect(ctx, *count, *who),
+            Effect::AtOnce(effects) => {
+                for e in effects {
+                    self.apply_effect_now(ctx, e);
+                }
+            }
+            Effect::OneByOne { times, effects } => {
+                for _ in 0..self.eval_num(*times, ctx) {
+                    self.batch_kind = 0;
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
             Effect::AddCounters { kind, count, to } => {
                 self.add_counters_effect(ctx, *kind, *count, *to);
             }
@@ -16241,19 +16276,6 @@ impl GameState {
             Effect::ReturnToHand { what } => self.return_to_hand_effect(ctx, *what),
             Effect::RemoveCounters { kind, count, to } => {
                 self.remove_counters_effect(ctx, *kind, *count, *to);
-            }
-            Effect::AtOnce(effects) => {
-                for e in effects {
-                    self.apply_effect_now(ctx, e);
-                }
-            }
-            Effect::OneByOne { times, effects } => {
-                for _ in 0..self.eval_num(*times, ctx) {
-                    self.batch_kind = 0;
-                    for e in effects {
-                        self.apply_effect(ctx, e);
-                    }
-                }
             }
             Effect::RemoveCountersAmong {
                 kind,
@@ -16649,8 +16671,8 @@ impl GameState {
             Effect::SacrificeInOrder { who, types } => {
                 self.sacrifice_in_order_effect(ctx, *who, types);
             }
-            Effect::SacrificeBoth { who, first, second } => {
-                self.sacrifice_both_effect(ctx, *who, first, second);
+            Effect::SacrificeParts { who, parts } => {
+                self.sacrifice_parts_effect(ctx, *who, parts);
             }
             Effect::SacrificeChosen { who, filter, count }
             | Effect::ReturnChosen { who, filter, count }

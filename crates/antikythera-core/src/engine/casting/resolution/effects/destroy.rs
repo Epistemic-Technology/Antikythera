@@ -218,20 +218,19 @@ impl GameState {
         self.end_together(together);
     }
 
-    /// `Effect::SacrificeBoth`.
+    /// `Effect::SacrificeParts`.
     #[cold]
     #[inline(never)]
-    pub(in crate::engine::casting) fn sacrifice_both_effect(
+    pub(in crate::engine::casting) fn sacrifice_parts_effect(
         &mut self,
         ctx: &mut EffectCtx,
         who: Recipient,
-        first: &(Num, ObjFilter),
-        second: &(Num, ObjFilter),
+        parts: &[(Num, ObjFilter)],
     ) {
-        let (fa, fb) = (
-            self.chosen_filter(&first.1, ctx).into_owned(),
-            self.chosen_filter(&second.1, ctx).into_owned(),
-        );
+        let filters: Vec<ObjFilter> = parts
+            .iter()
+            .map(|(_, f)| self.chosen_filter(f, ctx).into_owned())
+            .collect();
         let players = self.recipients(ctx, who);
         self.begin_asking();
         ctx.couldnt = 0;
@@ -242,48 +241,63 @@ impl GameState {
                 continue;
             };
             self.set_acting(Some(p));
-            let (most_a, most_b) = (self.eval_num(first.0, ctx), self.eval_num(second.0, ctx));
+            let most: Vec<u32> = parts.iter().map(|(n, _)| self.eval_num(*n, ctx)).collect();
             self.set_acting(None);
-            let fits = |st: &GameState, f: &ObjFilter, id: ObjId| {
-                st.characteristics(id)
-                    .is_some_and(|c| f.matches(id, p, &c, Some(ctx.source), Some(p)))
-                    && st.status_ok(f, id)
-            };
-            // Each permanent that may go, and which places it can fill.
-            let mut cands: Vec<(ObjId, bool, bool)> = Vec::new();
+            let total = most.iter().copied().fold(0, u32::saturating_add);
+            // Each permanent that may go, and which places it can fill (bit
+            // `i` for part `i`).
+            let mut cands: Vec<(ObjId, u8)> = Vec::new();
             if !self.sacrifice_barred(p) {
                 for id in self.permanents_of(p) {
-                    let (x, y) = (fits(self, &fa, id), fits(self, &fb, id));
-                    if (x || y) && self.can_be_sacrificed(id) {
-                        cands.push((id, x, y));
+                    let Some(c) = self.characteristics(id) else {
+                        continue;
+                    };
+                    let mut fits = 0u8;
+                    for (i, f) in filters.iter().enumerate() {
+                        if f.matches(id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(f, id)
+                        {
+                            fits |= 1 << i;
+                        }
+                    }
+                    if fits != 0 && self.can_be_sacrificed(id) {
+                        cands.push((id, fits));
                     }
                 }
             }
             // A pick is allowed while every permanent chosen has a place of
-            // its own. The sets of permanents that do are the independent
-            // sets of a matroid, so any such choice can be added to until
-            // as many places are filled as can be.
-            let (mut only_a, mut only_b, mut done) = (0u32, 0u32, 0u32);
-            while done < most_a.saturating_add(most_b) {
-                let open: Vec<(ObjId, bool, bool)> = cands
+            // its own: no set of parts is the only home of more of them than
+            // it has places. The sets of permanents that do are the
+            // independent sets of a matroid, so any such choice can be added
+            // to until as many places are filled as can be.
+            let room = |chosen: &[u8], more: u8| {
+                (1u8..1 << parts.len()).all(|set| {
+                    let inside = |fits: &&u8| **fits & !set == 0;
+                    let held = chosen.iter().chain([&more]).filter(inside).count();
+                    let places = most
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| set & (1 << i) != 0)
+                        .fold(0, |all: u32, (_, n)| all.saturating_add(*n));
+                    held as u64 <= u64::from(places)
+                })
+            };
+            let mut chosen: Vec<u8> = Vec::new();
+            while (chosen.len() as u64) < u64::from(total) {
+                let open: Vec<(ObjId, u8)> = cands
                     .iter()
                     .copied()
-                    .filter(|(_, x, y)| {
-                        only_a + u32::from(!y) <= most_a && only_b + u32::from(!x) <= most_b
-                    })
+                    .filter(|(_, fits)| room(&chosen, *fits))
                     .collect();
                 if open.is_empty() {
                     break;
                 }
                 let options = open.iter().map(|c| Choice::Sacrifice(c.0)).collect();
-                let (id, x, y) = open[self.choose_mid(p, DecisionKind::Edict, options)];
+                let (id, fits) = open[self.choose_mid(p, DecisionKind::Edict, options)];
                 cands.retain(|c| c.0 != id);
                 picks.push(id);
-                only_a += u32::from(!y);
-                only_b += u32::from(!x);
-                done += 1;
+                chosen.push(fits);
             }
-            let short = done < most_a.saturating_add(most_b);
+            let short = (chosen.len() as u64) < u64::from(total);
             if short {
                 ctx.couldnt += 1;
                 ctx.did = false;

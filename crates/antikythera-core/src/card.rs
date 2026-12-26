@@ -7955,12 +7955,14 @@ pub enum Effect {
         count: Num,
     },
     /// "Target player sacrifices an artifact and a land of their choice":
-    /// each player chooses permanents matching either filter, as many of
-    /// each as its count, all sacrificed at once. One that matches both
+    /// each player chooses permanents matching any of the filters, as many of
+    /// each as its count, all sacrificed at once. One that matches several
     /// fills only one of the places, so where it leaves the other place to
     /// a permanent that can fill it, that one goes too (rulings on
     /// Structural Collapse and To the Slaughter).
-    SacrificeBoth {
+    /// "Sacrifice a creature, an artifact, and a land" (Oubliette) has
+    /// three such parts.
+    SacrificeParts {
         who: Recipient,
         parts: Vec<(Num, ObjFilter)>,
     },

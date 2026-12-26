@@ -8694,7 +8694,7 @@ impl Compiler<'_> {
                 if let Some(b) = and {
                     let (n, f) = &**b;
                     let second = self.filter(f);
-                    out.push(CoreEffect::SacrificeBoth {
+                    out.push(CoreEffect::SacrificeParts {
                         who: r(*who),
                         parts: vec![(*count, filter), (*n, second)],
                     });
