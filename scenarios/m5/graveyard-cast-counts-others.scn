@@ -1,5 +1,7 @@
 # CR 601.2a, 601.2e: the spell is on the stack when it is checked whether it may
-# be cast, so a card cast from the graveyard doesn't count itself there.
+# be cast, so a card cast from the graveyard doesn't count itself there for "you
+# can't cast this spell unless" and "you may cast this spell as though it had
+# flash" if. One that "has flash as long as" does count itself (CR 601.3d).
 
 # Ruling: "there need to be seven other cards in your graveyard to cast it."
 scenario "Proft, Sinister Mastermind: six other cards are too few" {
@@ -47,4 +49,36 @@ scenario "Swift Reckoning: with two other sorcery cards, flash from the graveyar
   turn 2 declare_attackers A: cast "Swift Reckoning" from graveyard targeting "Grizzly Bears"
   run_to turn 2 postcombat_main
   assert graveyard B contains "Grizzly Bears"
+}
+
+# Ruling: "you may cast it any time you could cast an instant if you have five or
+# more mana values among cards in your graveyard immediately before you begin to
+# cast it, even if moving it to the stack would reduce that number to four."
+# Values with it: 0, 1, 2, 3, 5.
+scenario "Graveyard Shift: cast from the graveyard it counts itself" {
+  battlefield A: 5 "Swamp", 2 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Graveyard Shift", "Plains", "Lightning Bolt", "Grizzly Bears", "Cancel"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Snapcaster Mage"
+  turn 2 A: trigger "Snapcaster Mage" targeting "Graveyard Shift"
+  turn 2 A: wait
+  turn 2 A: cast "Graveyard Shift" from graveyard targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Graveyard Shift"
+}
+
+scenario "Graveyard Shift: four mana values with its own are too few" {
+  battlefield A: 5 "Swamp", 2 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Graveyard Shift", "Plains", "Lightning Bolt", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Snapcaster Mage"
+  turn 2 A: trigger "Snapcaster Mage" targeting "Graveyard Shift"
+  turn 2 A: wait
+  illegal turn 2 A: cast "Graveyard Shift" from graveyard targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Graveyard Shift"
 }

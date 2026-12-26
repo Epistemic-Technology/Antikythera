@@ -1945,6 +1945,9 @@ impl Compiler<'_> {
                 self.static_cond(c)
             };
             b = b.flash_if(self.pool.intern_condition(c));
+            if !card.flash_if_may {
+                b = b.flash_if_has();
+            }
         }
         if let Some((ks, c)) = card.keywords_if.as_deref() {
             let c = self.static_cond(c);
