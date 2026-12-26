@@ -9854,6 +9854,11 @@ impl GameState {
         sacrifice: Option<ObjId>,
         discard: Option<ObjId>,
     ) {
+        // CR 601.2a, 601.2h: the card went to the stack before any cost is
+        // paid: of a card cast from a graveyard and those exiled from it for
+        // its cost, cards leave the graveyard twice (Quintorius, Field
+        // Historian's ruling).
+        self.own_event();
         let mut req = self.cast_requirements(spell, sacrifice);
         // CR 601.2f, 733.1: the total cost is fixed only now, with the
         // card on the stack, and may be more than the cast was offered
