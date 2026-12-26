@@ -653,7 +653,8 @@ impl GameState {
     /// Counters a permanent enters the battlefield with: those the event
     /// says ("with a +1/+1 counter"), and a planeswalker's printed loyalty
     /// (CR 306.5b), less two for each Phyrexian symbol paid with life
-    /// (`life_symbols`) if it's compleated (CR 702.150a). Nothing off the
+    /// (`life_symbols`) if it's compleated (CR 702.150a). `loyalty`: its
+    /// loyalty when that isn't the number printed. Nothing off the
     /// battlefield.
     fn entering_counters(
         &self,
@@ -662,6 +663,7 @@ impl GameState {
         enter: Enter,
         life_symbols: u8,
         no_abilities: bool,
+        loyalty: Option<u32>,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
         let compleated_less = 2 * u32::from(life_symbols);
         let mut counters = SmallVec::new();
@@ -695,7 +697,8 @@ impl GameState {
             }
         };
         let d = self.pool.get(def);
-        if d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0 {
+        let loyalty = loyalty.unwrap_or(d.loyalty);
+        if d.types.contains(crate::card::CardType::Planeswalker) && loyalty > 0 {
             // CR 702.150a: compleated, "that many loyalty counters minus
             // two for each of those mana symbols".
             // Taken off here unless it was ordered among other replacement
@@ -710,7 +713,7 @@ impl GameState {
             } else {
                 0
             };
-            add(CounterKind::Loyalty, d.loyalty.saturating_sub(less));
+            add(CounterKind::Loyalty, loyalty.saturating_sub(less));
         }
         // CR 310.4b: a battle enters with its printed defense in defense
         // counters.
@@ -1085,64 +1088,36 @@ impl GameState {
         } else {
             0
         };
-        let mut counters = self.entering_counters(
+        // CR 306.5b: a loyalty other than the printed number, in its place
+        // before anything doubles the counters (CR 614.1c).
+        let x_spent = if old.zone == Zone::Stack {
+            self.x_of(id)
+        } else {
+            0
+        };
+        let copy_except = except.and_then(|e| self.pool.get(e).copy_except.as_ref());
+        let loyalty = if let Some(l) = copy_except.and_then(|x| x.loyalty) {
+            // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
+            Some(l)
+        } else if copy_except.is_some_and(|x| x.loyalty_x) && old.zone == Zone::Stack {
+            // "The copy ... has starting loyalty X." (Ob Nixilis, the
+            // Adversary): the spell's X.
+            Some(x_spent)
+        } else if self.pool.get(def).loyalty_x {
+            // "loyalty X" (Nissa, Steward of Elements; CR 107.3m): the
+            // spell's X (0 if it wasn't cast).
+            Some(x_spent)
+        } else {
+            None
+        };
+        let counters = self.entering_counters(
             def,
             to,
             enter,
             life_symbols,
             follow.iter().any(removes_abilities),
+            loyalty,
         );
-        // "loyalty X" (Nissa, Steward of Elements; CR 306.5b, 107.3m): X
-        // loyalty counters, the spell's X (0 if it wasn't cast).
-        if to == Zone::Battlefield && self.pool.get(def).loyalty_x {
-            let x = if old.zone == Zone::Stack {
-                self.x_of(id)
-            } else {
-                0
-            };
-            if x > 0 {
-                match counters
-                    .iter_mut()
-                    .find(|(k, _)| *k == CounterKind::Loyalty)
-                {
-                    Some((_, n)) => *n += x,
-                    None => counters.push((CounterKind::Loyalty, x)),
-                }
-            }
-        }
-        // "The copy ... has starting loyalty X." (Ob Nixilis, the
-        // Adversary; CR 306.5b): the spell's X in place of the printed
-        // loyalty.
-        if to == Zone::Battlefield
-            && old.zone == Zone::Stack
-            && let Some(e) = except
-            && self
-                .pool
-                .get(e)
-                .copy_except
-                .as_ref()
-                .is_some_and(|x| x.loyalty_x)
-            && let Some((_, n)) = counters
-                .iter_mut()
-                .find(|(k, _)| *k == CounterKind::Loyalty)
-        {
-            *n = self.x_of(id);
-        }
-        // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
-        if to == Zone::Battlefield
-            && let Some(e) = except
-            && let Some(l) = self
-                .pool
-                .get(e)
-                .copy_except
-                .as_ref()
-                .and_then(|x| x.loyalty)
-            && let Some((_, n)) = counters
-                .iter_mut()
-                .find(|(k, _)| *k == CounterKind::Loyalty)
-        {
-            *n = l;
-        }
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
         self.trigger_counters |= counters.iter().any(|(k, _)| k.triggers());
         // CR 614.12: "As this enters, choose ..." is chosen before it
