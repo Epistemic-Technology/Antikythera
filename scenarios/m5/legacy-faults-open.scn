@@ -56,7 +56,7 @@ scenario "Icatian Infantry gains banding and leads a band" {
   skip "known issue: Banding gained from an effect can't form a band"
   battlefield A: "Icatian Infantry", "Hill Giant", "Plains"
   battlefield B: "Craw Wurm"
-  turn 1 A: activate "Icatian Infantry"
+  turn 1 A: activate "Icatian Infantry" ability 2
   turn 1 A: attack "Icatian Infantry", "Hill Giant"
   turn 1 declare_attackers A: choose "Hill Giant"
   turn 1 B: block "Icatian Infantry" with "Craw Wurm"
