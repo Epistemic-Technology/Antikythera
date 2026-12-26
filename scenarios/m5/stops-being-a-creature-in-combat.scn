@@ -1,0 +1,42 @@
+# CR 506.4: an attacking or blocking creature that stops being a creature is
+# removed from combat, and doesn't come back if it becomes one again.
+
+scenario "Nylea: stops being a creature while attacking, and stays out of combat" {
+  # Ruling: "it will be removed from combat. It won't rejoin combat if it resumes being a creature later during that combat."
+  battlefield A: "Nylea, God of the Hunt", 4 "Llanowar Elves", 4 "Forest", "Goblin Piker"
+  battlefield B: "Mountain"
+  hand A: "Briarpack Alpha"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 A: attack "Nylea, God of the Hunt", "Goblin Piker"
+  turn 3 declare_attackers B: cast "Shock" targeting any "Llanowar Elves"
+  turn 3 declare_blockers A: cast "Briarpack Alpha"
+  run_to turn 3 postcombat_main
+  assert is "Nylea, God of the Hunt" creature
+  assert life B 18
+}
+
+scenario "Nylea: still a creature, she deals her damage" {
+  battlefield A: "Nylea, God of the Hunt", 5 "Llanowar Elves"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 A: attack "Nylea, God of the Hunt"
+  turn 3 declare_attackers B: cast "Shock" targeting any "Llanowar Elves"
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "Mogis: a blocker that stops being a creature leaves the attacker blocked" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Mogis, God of Slaughter", 5 "Goblin Piker"
+  hand A: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hill Giant"
+  turn 3 B: block "Hill Giant" with "Mogis, God of Slaughter"
+  turn 3 declare_blockers A: cast "Shock" targeting any "Goblin Piker"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}

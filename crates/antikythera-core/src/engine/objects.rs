@@ -74,10 +74,7 @@ impl GameState {
                 self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
-            Proposed::Draw { player } => {
-                self.draw_now(player);
-                None
-            }
+            Proposed::Draw { player } => self.draw_now(player),
             Proposed::ZoneChange {
                 obj,
                 to,
@@ -709,7 +706,8 @@ impl GameState {
     /// Counters a permanent enters the battlefield with: those the event
     /// says ("with a +1/+1 counter"), and a planeswalker's printed loyalty
     /// (CR 306.5b), less two for each Phyrexian symbol paid with life
-    /// (`life_symbols`) if it's compleated (CR 702.150a). Nothing off the
+    /// (`life_symbols`) if it's compleated (CR 702.150a). `loyalty`: its
+    /// loyalty when that isn't the number printed. Nothing off the
     /// battlefield.
     fn entering_counters(
         &self,
@@ -718,6 +716,7 @@ impl GameState {
         enter: Enter,
         life_symbols: u8,
         no_abilities: bool,
+        loyalty: Option<u32>,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
         let compleated_less = 2 * u32::from(life_symbols);
         let mut counters = SmallVec::new();
@@ -751,7 +750,8 @@ impl GameState {
             }
         };
         let d = self.pool.get(def);
-        if d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0 {
+        let loyalty = loyalty.unwrap_or(d.loyalty);
+        if d.types.contains(crate::card::CardType::Planeswalker) && loyalty > 0 {
             // CR 702.150a: compleated, "that many loyalty counters minus
             // two for each of those mana symbols".
             // Taken off here unless it was ordered among other replacement
@@ -766,7 +766,7 @@ impl GameState {
             } else {
                 0
             };
-            add(CounterKind::Loyalty, d.loyalty.saturating_sub(less));
+            add(CounterKind::Loyalty, loyalty.saturating_sub(less));
         }
         // CR 310.4b: a battle enters with its printed defense in defense
         // counters.
@@ -1151,54 +1151,38 @@ impl GameState {
         } else {
             0
         };
-        let mut counters = self.entering_counters(
+        // CR 306.5b: a loyalty other than the printed number, in its place
+        // before anything doubles the counters (CR 614.1c).
+        let x_spent = if old.zone == Zone::Stack {
+            self.x_of(id)
+        } else {
+            0
+        };
+        let set = self
+            .excepts(except)
+            .find_map(|e| self.pool.get(e).copy_except.as_ref()?.loyalty);
+        let loyalty = if let Some(l) = set {
+            // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
+            Some(l)
+        } else if old.zone == Zone::Stack && self.any_except(except, |x| x.loyalty_x) {
+            // "The copy ... has starting loyalty X." (Ob Nixilis, the
+            // Adversary): the spell's X.
+            Some(x_spent)
+        } else if self.pool.get(def).loyalty_x {
+            // "loyalty X" (Nissa, Steward of Elements; CR 107.3m): the
+            // spell's X (0 if it wasn't cast).
+            Some(x_spent)
+        } else {
+            None
+        };
+        let counters = self.entering_counters(
             def,
             to,
             enter,
             life_symbols,
             follow.iter().any(removes_abilities),
+            loyalty,
         );
-        // "loyalty X" (Nissa, Steward of Elements; CR 306.5b, 107.3m): X
-        // loyalty counters, the spell's X (0 if it wasn't cast).
-        if to == Zone::Battlefield && self.pool.get(def).loyalty_x {
-            let x = if old.zone == Zone::Stack {
-                self.x_of(id)
-            } else {
-                0
-            };
-            if x > 0 {
-                match counters
-                    .iter_mut()
-                    .find(|(k, _)| *k == CounterKind::Loyalty)
-                {
-                    Some((_, n)) => *n += x,
-                    None => counters.push((CounterKind::Loyalty, x)),
-                }
-            }
-        }
-        // "The copy ... has starting loyalty X." (Ob Nixilis, the
-        // Adversary; CR 306.5b): the spell's X in place of the printed
-        // loyalty.
-        if to == Zone::Battlefield
-            && old.zone == Zone::Stack
-            && self.any_except(except, |x| x.loyalty_x)
-            && let Some((_, n)) = counters
-                .iter_mut()
-                .find(|(k, _)| *k == CounterKind::Loyalty)
-        {
-            *n = self.x_of(id);
-        }
-        // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
-        if to == Zone::Battlefield
-            && let Some(l) = self
-                .excepts(except)
-                .find_map(|e| self.pool.get(e).copy_except.as_ref()?.loyalty)
-            && let Some((_, n)) = counters
-                .iter_mut()
-                .find(|(k, _)| *k == CounterKind::Loyalty)
-        {
-            *n = l;
-        }
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
         self.trigger_counters |= counters.iter().any(|(k, _)| k.triggers());
         // CR 614.12: "As this enters, choose ..." is chosen before it
@@ -1839,6 +1823,8 @@ impl GameState {
             || hand_static
             || exile_static
             || library_static
+            // A card no longer encoded on a creature (CR 702.99c).
+            || (old.zone == Zone::Exile && self.encoded.iter().any(|(card, _)| *card == id))
         {
             self.cbump();
         } else if old.zone == Zone::Graveyard || to == Zone::Graveyard {
@@ -3318,16 +3304,18 @@ impl GameState {
         self.emit(Event::RevealedHand { player: p });
     }
 
-    /// Draw a card (CR 121.1), subject to replacement effects (CR 614.11).
-    pub(super) fn draw(&mut self, p: PlayerId) {
+    /// Draw a card (CR 121.1), subject to replacement effects (CR 614.11):
+    /// the card drawn, if nothing replaced the draw (not one drawn by what
+    /// replaced it).
+    pub(super) fn draw(&mut self, p: PlayerId) -> Option<ObjId> {
         // "Players can't draw cards." (CR 101.2): nothing to replace.
         if self.cant_draw(p) {
-            return;
+            return None;
         }
         if self.dredge_cards > 0 && self.dredge(p) {
-            return;
+            return None;
         }
-        self.propose(Proposed::Draw { player: p });
+        self.propose(Proposed::Draw { player: p })
     }
 
     /// Dredge (CR 702.52a): instead of drawing, `p` may mill N cards and
@@ -3389,7 +3377,7 @@ impl GameState {
         true
     }
 
-    fn draw_now(&mut self, p: PlayerId) {
+    fn draw_now(&mut self, p: PlayerId) -> Option<ObjId> {
         if let Some(top) = self.player(p).library.last().copied() {
             // CR 701.20a: whoever had seen the top card (Delver of Secrets
             // revealed it) knows it in the hand it goes to.
@@ -3439,10 +3427,12 @@ impl GameState {
                 player: p,
                 card: new,
             });
+            Some(new)
         } else {
             self.player_mut(p).drew_from_empty_library = true;
             self.sba_touch();
             self.emit(Event::DrawFromEmptyLibrary { player: p });
+            None
         }
     }
 

@@ -6485,12 +6485,13 @@ impl GameState {
     /// printed on its front, as its Adventure or Omen (CR 715.3, 720.3a),
     /// as a modal double-faced card's back that isn't a land (CR 712.11b),
     /// or, a split card, as either half (CR 709.3; never the whole card,
-    /// and not an aftermath half, which is cast only from a graveyard),
-    /// and from a hand as both halves fused (CR 702.102a).
+    /// an aftermath half only from a graveyard, CR 702.127a, and both
+    /// halves fused only from a hand, CR 702.102a).
     pub(super) fn effect_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
         let main = self.objects[card].def;
         let in_hand = self.objects[card].zone == Zone::Hand;
         let d = self.pool.get(main);
+        let elsewhere = self.objects[card].zone != Zone::Graveyard;
         let mut out = SmallVec::new();
         if d.layout != Layout::Split || d.faces.is_empty() {
             out.push(main);
@@ -6498,7 +6499,7 @@ impl GameState {
         if matches!(d.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
             for (i, f) in d.faces.iter().enumerate() {
                 if (d.layout == Layout::Split && i >= 2 && !in_hand)
-                    || self.pool.get(*f).keywords.contains(Keyword::Aftermath)
+                    || (elsewhere && self.pool.get(*f).keywords.contains(Keyword::Aftermath))
                 {
                     continue;
                 }
@@ -6803,7 +6804,10 @@ impl GameState {
 
     /// CR 702.99a: a creature with encoded cards dealt combat damage to a
     /// player: each encoded card's trigger, controlled by the creature's
-    /// controller. Lapsed encodings are dropped (702.99c).
+    /// controller. Lapsed encodings are dropped (702.99c). An effect that
+    /// removed all its abilities took the triggers of the cards encoded
+    /// before it (CR 613.7; `layers::own_keywords`), though they stay
+    /// encoded: of those it still has, each is one of the latest cards'.
     #[cold]
     #[inline(never)]
     pub(super) fn cipher_triggers(&mut self, creature: ObjId) {
@@ -6814,7 +6818,7 @@ impl GameState {
                 && self
                     .objects
                     .get(*c)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
         });
         let cards: Vec<ObjId> = self
             .encoded
@@ -6822,9 +6826,15 @@ impl GameState {
             .filter(|(_, c)| *c == creature)
             .map(|(card, _)| *card)
             .collect();
+        if cards.is_empty() {
+            return;
+        }
         let controller = self.objects[creature].controller;
         let ability = self.pool.builtin(crate::card::Builtin::Cipher);
-        for card in cards {
+        let has = self
+            .characteristics(creature)
+            .map_or(0, |c| c.abilities.iter().filter(|a| **a == ability).count());
+        for card in cards.iter().copied().skip(cards.len().saturating_sub(has)) {
             let def = self.objects[card].def;
             self.queue_builtin(controller, ability, card, def);
         }
@@ -6836,6 +6846,10 @@ impl GameState {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
         self.flashback_exiles(o)
+            // CR 702.127a: an aftermath half cast from a graveyard, by
+            // whatever let it be.
+            || (o.cast.cast_from() == Some(Zone::Graveyard)
+                && self.pool.get(o.def).keywords.contains(Keyword::Aftermath))
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -11864,6 +11878,11 @@ impl GameState {
         let o = &self.objects[spell];
         let owner = o.owner;
         if self.pool.get(o.card).layout == Layout::Omen {
+            // CR 702.34a: exiled instead of put anywhere else.
+            if self.flashback_exiles(o) {
+                self.leave_stack(spell);
+                return;
+            }
             self.move_object(spell, Zone::Library, true);
             self.shuffle_library(owner);
             return;
@@ -15414,8 +15433,8 @@ impl GameState {
             Effect::CreateEmblem { emblem, who: None } => self.create_emblem_effect(ctx, *emblem),
             Effect::Counter { to, dest } => self.counter_effect(ctx, *to, *dest),
             Effect::ChangeTarget { what } => self.change_target_effect(ctx, *what),
-            Effect::ChangeTargetToThis { what, .. } => {
-                self.change_target_to_this_effect(ctx, *what);
+            Effect::ChangeTargetToThis { what, a } => {
+                self.change_target_to_this_effect(ctx, *what, *a);
             }
             Effect::ChangeTargetTo { what, to } => self.change_target_to_effect(ctx, *what, *to),
             Effect::NewTargets { what, how } => self.new_targets_effect(ctx, *what, *how),

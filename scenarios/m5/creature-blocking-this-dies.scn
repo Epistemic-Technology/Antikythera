@@ -1,0 +1,38 @@
+# "Whenever a creature blocking this creature dies" (Baneclaw Marauder): judged
+# by the combat as it last was (CR 603.10a), both perhaps dying together.
+
+scenario "Baneclaw Marauder: it dies with its two blockers and both still count" {
+  battlefield A: "Baneblade Scoundrel"
+  battlefield B: 2 "Hill Giant", "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 3 A: attack "Baneclaw Marauder"
+  turn 3 B: block "Baneclaw Marauder" with "Hill Giant"
+  turn 3 B: block "Baneclaw Marauder" with "Hill Giant"
+  turn 3 A: assign "Baneclaw Marauder" to "Hill Giant" 3, "Hill Giant" 2
+  # a creature that isn't blocking costs nothing
+  turn 3 declare_blockers B: wait
+  turn 3 declare_blockers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Baneblade Scoundrel"
+  assert graveyard B contains 2 "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Baneclaw Marauder: a creature dying in the main phase costs nothing" {
+  battlefield A: "Baneblade Scoundrel", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Baneclaw Marauder: its own death costs nothing" {
+  battlefield A: "Baneblade Scoundrel", 3 "Swamp"
+  hand A: "Murder"
+  turn 3 A: cast "Murder" targeting "Baneclaw Marauder"
+  run_to turn 3 postcombat_main
+  assert life A 20
+}

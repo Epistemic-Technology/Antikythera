@@ -1,0 +1,48 @@
+# Flashback given to each instant and sorcery card in a graveyard lets an
+# adventurer or omen card be cast as its Adventure or Omen (Lier's ruling; CR
+# 715.3a, 720.3a), and only so.
+
+scenario "Lier: Chop Down from the graveyard, not Giant Killer" {
+  battlefield A: "Lier, Disciple of the Drowned", 3 "Plains"
+  battlefield B: "Serra Angel"
+  graveyard A: "Giant Killer // Chop Down"
+  illegal turn 1 A: cast "Giant Killer" from graveyard
+  turn 1 A: cast "Chop Down" from graveyard targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+  assert exile A contains "Giant Killer"
+}
+
+scenario "Lier: Chop Down resolved with flashback goes on an adventure" {
+  # CR 715.3d exiles it, so flashback has nothing to replace.
+  battlefield A: "Lier, Disciple of the Drowned", 4 "Plains"
+  battlefield B: "Serra Angel"
+  graveyard A: "Giant Killer // Chop Down"
+  turn 1 A: cast "Chop Down" from graveyard targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Killer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Giant Killer"
+}
+
+scenario "Lier: an Omen from the graveyard is exiled, not shuffled into the library" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Mountain"
+  graveyard A: "Stormshriek Feral // Flush Out"
+  hand A: "Swamp"
+  library A: 4 "Island"
+  illegal turn 1 A: cast "Stormshriek Feral" from graveyard
+  turn 1 A: cast "Flush Out" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Stormshriek Feral"
+  assert hand A count 2
+  assert library A count 2
+}
+
+scenario "no Lier: Chop Down isn't cast from the graveyard" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Serra Angel"
+  graveyard A: "Giant Killer // Chop Down"
+  turn 1 A: check cannot_cast "Chop Down"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}

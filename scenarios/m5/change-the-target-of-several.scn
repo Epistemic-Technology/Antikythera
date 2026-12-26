@@ -1,0 +1,89 @@
+# "Change the target of target spell that targets only a single creature" (CR
+# 115.7a): a spell with that creature as each of several targets has them all
+# changed; "change a target" (115.7b) changes one.
+
+scenario "Muck Drubb: a spell targeting one creature three times is changed wholly" {
+  # Ruling: "In that case, you change all of those targets to Muck Drubb."
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: 5 "Forest", "Hill Giant"
+  hand A: "Muck Drubb"
+  hand B: "Seeds of Strength"
+  battlefield B: 5 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Hill Giant", "Hill Giant", "Hill Giant"
+  turn 2 A: cast "Muck Drubb" in response to "Seeds of Strength"
+  turn 2 A: trigger "Muck Drubb" targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Muck Drubb" 6 6
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Torchling: a spell targeting it three times gets one new target for all" {
+  battlefield A: "Torchling", "Mountain"
+  battlefield B: "Forest", "Plains", "Hill Giant"
+  hand B: "Seeds of Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Torchling", "Torchling", "Torchling"
+  turn 2 A: activate "Torchling" ability 3 targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 6 6
+  assert pt "Torchling" 3 3
+}
+
+scenario "Spellskite: one of three targets is changed" {
+  battlefield A: "Spellskite", "Island"
+  battlefield B: "Forest", "Plains", "Hill Giant"
+  hand B: "Seeds of Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Hill Giant", "Hill Giant", "Hill Giant"
+  turn 2 A: activate "Spellskite" targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 5 5
+  assert pt "Spellskite" 1 5
+}
+
+scenario "Mizzium Meddler: a change that would make the other target illegal isn't made" {
+  # Ruling: "If changing one target of a spell or ability to Mizzium Meddler would make other targets of that spell or ability illegal, the targets remain unchanged."
+  # Incriminate: "Choose two target creatures controlled by the same player. That player sacrifices one of them."
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  hand A: "Mizzium Meddler"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 A: cast "Mizzium Meddler" in response to "Incriminate"
+  turn 2 A: trigger "Mizzium Meddler" targeting "Incriminate"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Mizzium Meddler"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spellskite: a change that would make the other target illegal isn't made" {
+  battlefield A: "Spellskite", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 A: activate "Spellskite" targeting "Incriminate"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Spellskite"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Spellskite: with both targets its controller's, one is changed" {
+  battlefield A: "Spellskite", "Grizzly Bears", "Hill Giant", "Island"
+  battlefield B: 2 "Swamp"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 A: activate "Spellskite" targeting "Incriminate"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 A: choose "Spellskite"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Spellskite"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}

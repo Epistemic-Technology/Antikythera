@@ -1,0 +1,31 @@
+# CR 306.5b: a planeswalker enters with counters equal to its starting loyalty,
+# whatever set that number, so what doubles counters doubles it (CR 614.1c).
+
+scenario "Jace: Doubling Season doubles the token and its counters" {
+  battlefield A: 5 "Island", "Doubling Season"
+  hand A: "Jace, Mirror Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, Mirror Mage" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Jace, Mirror Mage"
+  assert counters oldest A "Jace, Mirror Mage" loyalty 8
+  assert counters newest A "Jace, Mirror Mage" loyalty 2
+}
+
+scenario "Nissa, Steward of Elements: X counters, doubled by Doubling Season" {
+  battlefield A: 3 "Forest", 2 "Island", "Doubling Season"
+  hand A: "Nissa, Steward of Elements"
+  turn 1 A: cast "Nissa, Steward of Elements" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Nissa, Steward of Elements" loyalty 6
+}
+
+scenario "Ob Nixilis, the Adversary: the copy's X counters are doubled too" {
+  # Printed 3, doubled to 6; the copy, a token as it resolves (CR 608.3f), X = 2, doubled to 4.
+  battlefield A: 3 "Swamp", "Mountain", "Doubling Season", "Grizzly Bears"
+  hand A: "Ob Nixilis, the Adversary"
+  turn 1 A: cast "Ob Nixilis, the Adversary" x 2 sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 4
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 6
+}

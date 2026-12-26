@@ -1,0 +1,84 @@
+# Cipher gives the creature its trigger (CR 702.99a): an effect that takes all
+# its abilities takes that too, if the card was encoded before the effect began
+# (CR 613.7); the card stays encoded.
+
+scenario "Undercity Plague: no trigger while the creature has lost its abilities" {
+  battlefield A: 6 "Swamp", 2 "Island", "Hill Giant"
+  hand A: "Undercity Plague", "Turn to Frog"
+  turn 1 A: cast "Undercity Plague" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: cast "Turn to Frog" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  turn 3 A: attack "Hill Giant"
+  turn 3 combat_damage A: cast "Undercity Plague" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 14
+}
+
+scenario "Stolen Identity: the encoded creature without its abilities doesn't trigger, but keeps the card" {
+  # "If that creature loses that ability and subsequently deals combat damage to a player,
+  # the triggered ability won't trigger. However, the exiled card will continue to be
+  # encoded on that creature."
+  battlefield A: 8 "Island", "Hill Giant"
+  battlefield B: "Rod of Ruin"
+  hand A: "Stolen Identity", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stolen Identity" targeting "Rod of Ruin"
+  turn 3 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  turn 5 A: attack "Hill Giant"
+  turn 5 combat_damage A: cast "Stolen Identity" targeting B "Rod of Ruin"
+  run_to turn 3 end
+  assert life B 19
+  assert battlefield A contains 1 "Rod of Ruin"
+  run_to turn 5 end
+  assert battlefield A contains 2 "Rod of Ruin"
+}
+
+scenario "Last Thoughts: encoded after the creature lost its abilities, it triggers" {
+  battlefield A: 6 "Island", "Hill Giant"
+  hand A: "Turn to Frog", "Last Thoughts"
+  library A: 6 "Swamp"
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Last Thoughts"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 combat_damage A: cast "Last Thoughts"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 2
+}
+
+scenario "Last Thoughts: of two encoded cards, the one encoded after the loss triggers" {
+  battlefield A: 7 "Island", "Swamp", "Hill Giant"
+  hand A: "Paranoid Delusions", "Turn to Frog", "Last Thoughts"
+  library A: 6 "Swamp"
+  turn 1 A: cast "Paranoid Delusions" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Last Thoughts"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 combat_damage A: cast "Last Thoughts"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Paranoid Delusions"
+}
+
+scenario "Muraganda Petroglyphs: an encoded creature has an ability, until it loses them" {
+  # 3/3 with the trigger; as a 1/1 Frog with no abilities, +2/+2.
+  battlefield A: 6 "Island", "Hill Giant", "Muraganda Petroglyphs"
+  hand A: "Last Thoughts", "Turn to Frog"
+  library A: 6 "Swamp"
+  turn 1 A: cast "Last Thoughts"
+  turn 1 A: choose "Hill Giant"
+  turn 1 begin_combat A: check pt "Hill Giant" 3 3
+  turn 1 postcombat_main A: cast "Turn to Frog" targeting "Hill Giant"
+  run_to turn 1 end
+  assert pt "Hill Giant" 3 3
+}

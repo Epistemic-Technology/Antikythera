@@ -2262,8 +2262,7 @@ impl GameState {
                 && (this || self.status_ok(f, obj))
                 // "Whenever a Vehicle crewed by this creature this turn
                 // attacks" (Balthier and Fran).
-                && (f.combat_with != Some(crate::card::CombatWith::CrewedBy)
-                    || self.combat_with_ok(f.combat_with, Some(w.source), obj))
+                && self.combat_with_ok(f.combat_with, Some(w.source), obj)
                 && (!f.enchanted
                     || enchants(obj)
                     // "this creature or equipped creature" (reconfigure).
@@ -2377,6 +2376,8 @@ impl GameState {
                                     .and_then(|s| s.attached_to)
                                     .is_some_and(|a| self.damaged_by_this_turn.contains(&(a, *old))))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
+                            // "Whenever a creature blocking this creature dies".
+                            && self.combat_with_last(f.combat_with, w.source, *old)
                             // "Whenever another creature you own dies"
                             // (Athreos, God of Passage): owned by the
                             // trigger's controller (CR 108.3).
@@ -2456,7 +2457,8 @@ impl GameState {
                     Some(w.controller),
                 ) && (!filter.needs_state()
                     || (*old == w.source && filter.or_this())
-                    || self.lki_status_ok(filter, *old, l)))
+                    || self.lki_status_ok(filter, *old, l))
+                    && self.combat_with_last(filter.combat_with, w.source, *old))
                     .then_some((None, Some(l.object.controller)))
             }
             // "When the chosen creature leaves the battlefield".
@@ -2517,6 +2519,8 @@ impl GameState {
                             Some(w.controller),
                         ) && (!f.enchanted || enchants(*old))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
+                            // "Whenever a creature blocking this creature dies".
+                            && self.combat_with_last(f.combat_with, w.source, *old)
                     }
                 };
                 // "Whenever a permanent is returned to your hand" (Azorius
@@ -4206,7 +4210,8 @@ impl GameState {
                     Some(w.controller),
                 ) && (!filter.needs_state()
                     || (*old == w.source && filter.or_this())
-                    || self.lki_status_ok(filter, *old, l)))
+                    || self.lki_status_ok(filter, *old, l))
+                    && self.combat_with_last(filter.combat_with, w.source, *old))
                     // "that player": the graveyard's owner (Patron of the
                     // Nezumi).
                     .then_some((Some(*old), Some(owner)))

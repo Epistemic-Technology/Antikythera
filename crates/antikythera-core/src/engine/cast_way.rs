@@ -167,12 +167,43 @@ impl GameState {
                 // card has there (flashback, escape; given or its own),
                 // which `cast_way_of` finds as for the whole card; a
                 // permission to cast from there is for its mana cost.
-                if self.objects[card].zone == Zone::Graveyard
-                    && main.layout == Layout::Split
-                    && self.aftermath_index(card).is_none()
-                    && !self.grave_way_open(card, main)
+                if self.objects[card].zone == Zone::Graveyard && main.layout == Layout::Split {
+                    // CR 702.127a: the aftermath half is exiled however it
+                    // was cast from there.
+                    if self.aftermath_index(card) == Some(face) {
+                        let alt = if self.free_flashback(card, main) {
+                            AltCast::Free
+                        } else {
+                            AltCast::None
+                        };
+                        return Some(
+                            CastWay {
+                                flashback: true,
+                                ..CastWay::new(card, alt)
+                            }
+                            .face(f),
+                        );
+                    }
+                    if self.grave_way_given(card, main) {
+                        return Some(self.whole_way_of(player, card).face(f));
+                    }
+                }
+                // CR 715.3, 720.3: the Adventure or Omen of a card in the
+                // graveyard with the flashback given to a card with that
+                // spell's characteristics (Lier).
+                if let Some(f) = f
+                    && self.objects[card].zone == Zone::Graveyard
+                    && matches!(main.layout, Layout::Adventure | Layout::Omen)
+                    && self.face_flashback(player, card, f)
                 {
-                    return Some(self.cast_way_of(player, card).face(f));
+                    return Some(
+                        CastWay {
+                            flashback: true,
+                            adventure: true,
+                            ..CastWay::new(card, AltCast::None)
+                        }
+                        .face(Some(f)),
+                    );
                 }
                 // From the top of the library, by the permission that
                 // covers this face: for life when none takes mana.
@@ -249,7 +280,6 @@ impl GameState {
     }
 
     /// The way `Choice::Cast` casts `id`, from where it is.
-    #[allow(clippy::too_many_lines)] // one arm per way
     fn cast_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
         let o = &self.objects[id];
         // CR 702.127a: a split card in the graveyard is cast as its
@@ -264,6 +294,14 @@ impl GameState {
             }
             .face(self.pool.get(o.def).faces.get(usize::from(i)).copied());
         }
+        self.whole_way_of(player, id)
+    }
+
+    /// `cast_way_of` leaving aftermath aside: the way of the other half
+    /// too.
+    #[allow(clippy::too_many_lines)] // one arm per way
+    fn whole_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
+        let o = &self.objects[id];
         // "If you cast a spell this way, pay life equal to its mana value
         // rather than pay its mana cost." (CR 118.9): only when no
         // permission to play the top card lets it be cast for its mana cost.
@@ -498,7 +536,7 @@ impl GameState {
                 if way.alt == AltCast::None && !way.flashback && self.card_grants_live() =>
             {
                 if matches!(choice, Choice::CastPermitted(_))
-                    || self.grave_way_open(way.card, card_def)
+                    || !self.grave_way_given(way.card, card_def)
                 {
                     self.grave_permission_as(player, way.card, way.face)
                         .cloned()

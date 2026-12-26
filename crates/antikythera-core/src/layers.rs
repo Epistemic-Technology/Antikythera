@@ -167,13 +167,12 @@ impl Work<'_> {
     /// Notes a read off the board if `matching` makes one for `filter`:
     /// only a filter judged by working characteristics, controllers and
     /// attachments alone reads nothing else.
-    fn note_filter(&self, filter: &ObjFilter) {
+    fn note_filter(filter: &ObjFilter) {
         if filter.paired
             || filter.chosen_linked
             || filter.same.is_some()
             || filter.combat_with.is_some()
             || filter.needs_state_any()
-            || (filter.no_abilities && !self.state.encoded.is_empty())
         {
             read_off_board();
         }
@@ -248,7 +247,7 @@ impl Work<'_> {
         source: Option<ObjId>,
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 4]> {
-        self.note_filter(filter);
+        Self::note_filter(filter);
         // Soulbond (CR 702.95b): the source and its partner, if paired.
         if filter.paired {
             return source
@@ -334,13 +333,6 @@ impl Work<'_> {
                     // creature you control" (Bravado): not the source's
                     // host.
                     && !(filter.not_attached && self.is_host(source, *id))
-                    // A creature a card is encoded on has its combat
-                    // damage trigger (CR 702.99a): not one with no
-                    // abilities (Muraganda Petroglyphs).
-                    && !(filter.no_abilities
-                        && self.state.encoded.iter().any(|(card, cr)| {
-                            cr == id && self.state.objects.contains_key(*card)
-                        }))
                     // "Commander creatures you own" (Flaming Fist): the
                     // effect's controller owns it.
                     && (!filter.status.you_own
@@ -749,6 +741,7 @@ fn pass(
         && state.emblems.is_empty()
         && state.graveyard_static_cards == 0
         && state.desig.tempted == [0; 4]
+        && state.encoded.is_empty()
         && state.battlefield.iter().all(plain)
         && entering.is_none_or(|(e, _)| plain(&e));
     if simple {
@@ -3741,8 +3734,7 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
         if o.zone != Zone::Battlefield {
             continue;
         }
-        let mut push = |timestamp: Timestamp, kw: crate::card::Keyword, n: u32| {
-            let part = Modification::AddKeywords(KeywordSet::of([kw]));
+        let mut push_part = |timestamp: Timestamp, part: Modification, n: u32| {
             live.push(Live {
                 origin: Origin::Own(*id),
                 source: None,
@@ -3754,6 +3746,24 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
                 started: false,
                 dead: false,
             });
+        };
+        // CR 702.99a: the trigger of each card encoded on it, from when
+        // the card was encoded, the time it was exiled (CR 613.7).
+        if !state.encoded.is_empty() {
+            read_off_board();
+            let trigger = state.pool.builtin(crate::card::Builtin::Cipher);
+            for (card, _) in state.encoded.iter().filter(|(_, c)| c == id) {
+                if let Some(o) = state.objects.get(*card) {
+                    push_part(o.timestamp, Modification::AddAbility(trigger), 1);
+                }
+            }
+        }
+        let mut push = |timestamp: Timestamp, kw: crate::card::Keyword, n: u32| {
+            push_part(
+                timestamp,
+                Modification::AddKeywords(KeywordSet::of([kw])),
+                n,
+            );
         };
         // CR 122.1b: a keyword counter. Each exalted counter is an instance
         // of exalted (CR 113.2c), which triggers separately.

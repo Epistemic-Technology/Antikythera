@@ -1,0 +1,70 @@
+# "Draw a card and reveal it. ..." (CR 614.11): when the draw is replaced, even by
+# other draws, no card is revealed and the rest does nothing (the rulings of
+# Jace, Mirror Mage, Sindbad and Pact Weapon).
+
+scenario "Jace 0: a replaced draw reveals nothing and removes nothing" {
+  # Ruling: "you don't reveal any card, even if the draw was replaced by one or more card draws. No loyalty counters will be removed"
+  battlefield A: "Jace, Mirror Mage" with 4 loyalty, "Thought Reflection"
+  library A: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Mirror Mage" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Jace, Mirror Mage" loyalty 4
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Jace 0: a draw replaced by a dredge removes nothing" {
+  battlefield A: "Jace, Mirror Mage" with 4 loyalty
+  library A: 5 "Hill Giant"
+  graveyard A: "Greater Mossdog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Mirror Mage" ability 2
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Greater Mossdog"
+  assert counters "Jace, Mirror Mage" loyalty 4
+}
+
+scenario "Jace 0: a draw nothing replaced takes its mana value" {
+  battlefield A: "Jace, Mirror Mage" with 4 loyalty
+  library A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Mirror Mage" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Jace, Mirror Mage" loyalty 2
+}
+
+scenario "Sindbad: two cards drawn instead are both kept" {
+  battlefield A: "Sindbad", "Thought Reflection"
+  library A: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sindbad"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 0
+}
+
+scenario "Fa'adiyah Seer: a dredged card isn't discarded" {
+  battlefield A: "Fa'adiyah Seer"
+  library A: 5 "Hill Giant"
+  graveyard A: "Greater Mossdog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fa'adiyah Seer"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Greater Mossdog"
+}
+
+scenario "Pact Weapon: a replaced draw gives no bonus and costs no life" {
+  battlefield A: "Pact Weapon", "Grizzly Bears", "Thought Reflection"
+  hand A: "Swamp"
+  library A: 4 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pact Weapon" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 20
+  assert life B 18
+}

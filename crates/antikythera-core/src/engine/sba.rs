@@ -273,6 +273,9 @@ impl GameState {
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
                 acted = true;
             }
+            if self.combat.is_some() {
+                self.drop_noncreatures_from_combat();
+            }
             // CR 702.131b, 702.195a: counted before anything here leaves
             // (a tenth permanent the legend rule removes).
             if self.mark_sources > 0 && self.count_designations() {

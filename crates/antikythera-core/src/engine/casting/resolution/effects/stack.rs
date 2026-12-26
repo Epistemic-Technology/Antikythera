@@ -73,10 +73,11 @@ impl GameState {
         &mut self,
         ctx: &EffectCtx,
         what: Recipient,
+        a: bool,
     ) {
         for t in self.recipients(ctx, what) {
             if let Target::Object(id) = t {
-                self.change_target_to(id, ctx.controller, Target::Object(ctx.source));
+                self.change_target_to(id, ctx.controller, Target::Object(ctx.source), !a);
             }
         }
     }
@@ -95,7 +96,7 @@ impl GameState {
         if let Some(new) = new {
             for t in self.recipients(ctx, what) {
                 if let Target::Object(id) = t {
-                    self.change_target_to(id, ctx.controller, Target::Object(new));
+                    self.change_target_to(id, ctx.controller, Target::Object(new), true);
                 }
             }
         }
@@ -523,7 +524,9 @@ impl GameState {
     /// CR 115.7a: `chooser` changes the single target of `obj` on the
     /// stack to another target legal for it (judged for its controller and
     /// source); with none, the target is unchanged. It becomes the target
-    /// anew (CR 115.7, "becomes the target" triggers).
+    /// anew (CR 115.7, "becomes the target" triggers). A spell with one
+    /// object as each of several targets has them all changed to the same
+    /// new one, legal for each (Torchling's ruling).
     #[cold]
     #[inline(never)]
     fn change_target(&mut self, obj: ObjId, chooser: PlayerId) {
@@ -543,10 +546,21 @@ impl GameState {
             return;
         };
         let current = o.targets[i];
+        let others: Vec<usize> = (i + 1..o.targets.len())
+            .filter(|j| !o.targets[*j].is_none())
+            .collect();
         let options: Vec<Choice> = self
             .legal_targets(controller, spec, Some(source))
             .into_iter()
             .filter(|t| *t != current && *t != Target::Object(obj))
+            .filter(|t| {
+                others.iter().all(|j| {
+                    crate::card::spec_for(&specs, *j).is_some_and(|spec| {
+                        self.legal_targets(controller, spec, Some(source))
+                            .contains(t)
+                    })
+                })
+            })
             .map(Choice::Target)
             .collect();
         if options.is_empty() {
@@ -565,7 +579,9 @@ impl GameState {
             )
         };
         if let Some(Choice::Target(t)) = options.get(k) {
-            self.objects[obj].targets[i] = *t;
+            for j in std::iter::once(i).chain(others) {
+                self.objects[obj].targets[j] = *t;
+            }
             self.cbump();
             self.emit_targeted_objects(obj);
         }
@@ -576,10 +592,12 @@ impl GameState {
     /// a legal target (judged for its controller and source) becomes
     /// `new`; `chooser` picks which when several could. A target already
     /// `new` is left alone (the ruling: nothing changes), and with no such
-    /// target nothing does.
+    /// target nothing does. With `all`, "change the target of" (Muck
+    /// Drubb, CR 115.7a): every target, of a spell that has one object as
+    /// each of several, or none if `new` couldn't be one of them.
     #[cold]
     #[inline(never)]
-    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target) {
+    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target, all: bool) {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
         };
@@ -604,6 +622,11 @@ impl GameState {
         // another; a like word of its own may (CR 115.3).
         let free_targets = self.free_targets_of(obj);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
+        // A change of one target among several is judged with the others
+        // (Spellskite's and Mizzium Meddler's rulings).
+        let before = (!all && o.targets.len() > 1).then(|| {
+            self.targets_legal(controller, &specs, &o.targets, Some(source), None, None, 0)
+        });
         let slots: Vec<usize> = (0..o.targets.len())
             .filter(|i| !o.targets[*i].is_none())
             .filter(|i| {
@@ -618,7 +641,23 @@ impl GameState {
                         .contains(&new)
                 })
             })
+            .filter(|i| {
+                before.as_ref().is_none_or(|before| {
+                    self.change_keeps_legal(obj, (controller, source), &specs, before, *i, new)
+                })
+            })
             .collect();
+        if all {
+            if slots.len() == o.targets.iter().filter(|t| !t.is_none()).count() && !slots.is_empty()
+            {
+                for i in slots {
+                    self.objects[obj].targets[i] = new;
+                }
+                self.cbump();
+                self.emit_targeted_objects(obj);
+            }
+            return;
+        }
         let i = match slots.as_slice() {
             [] => return,
             [i] => *i,
@@ -641,6 +680,30 @@ impl GameState {
         self.objects[obj].targets[i] = new;
         self.cbump();
         self.emit_targeted_objects(obj);
+    }
+
+    /// Whether target `i` of `obj` becoming `t` leaves it legal and makes
+    /// no other target illegal that was legal `before` (CR 115.7): two
+    /// creatures controlled by the same player (Incriminate). `whose`: the
+    /// controller and source it is judged for.
+    fn change_keeps_legal(
+        &self,
+        obj: ObjId,
+        whose: (PlayerId, ObjId),
+        specs: &[TargetSpec],
+        before: &[bool],
+        i: usize,
+        t: Target,
+    ) -> bool {
+        let mut trial = self.objects[obj].targets.clone();
+        trial[i] = t;
+        let after = self.targets_legal(whose.0, specs, &trial, Some(whose.1), None, None, 0);
+        after.get(i).copied().unwrap_or(true)
+            && before
+                .iter()
+                .zip(&after)
+                .enumerate()
+                .all(|(j, (b, a))| j == i || !*b || *a)
     }
 
     /// CR 707.10c: the copy's controller may change each of its targets to
@@ -716,23 +779,7 @@ impl GameState {
                         let Some(before) = &before_legal else {
                             return true;
                         };
-                        let mut trial = self.objects[obj].targets.clone();
-                        trial[i] = *t;
-                        let after = self.targets_legal(
-                            controller,
-                            &specs,
-                            &trial,
-                            Some(source),
-                            None,
-                            None,
-                            0,
-                        );
-                        after.get(i).copied().unwrap_or(true)
-                            && before
-                                .iter()
-                                .zip(&after)
-                                .enumerate()
-                                .all(|(j, (b, a))| j == i || !*b || *a)
+                        self.change_keeps_legal(obj, (controller, source), &specs, before, i, *t)
                     })
                     .map(Choice::Target),
             );
