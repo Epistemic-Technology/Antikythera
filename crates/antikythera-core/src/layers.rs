@@ -3610,16 +3610,14 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // CR 205.1a, 205.3d: an object losing a card type loses the
         // subtypes that go with it ("is a colorless land ... and loses all
         // other card types": a creature loses its creature types, a land
-        // made an artifact its land types).
-        Modification::SetTypes(t) => {
-            c.types = *t;
-            c.retain_typed_subtypes();
-        }
-        // "Purphoros isn't a creature": CR 205.3d as for `SetTypes`.
+        // made an artifact its land types) "for the entire time the
+        // object's card type is removed": a later effect that gives the
+        // type back gives them back, so they go once the layer is done.
+        Modification::SetTypes(t) => c.types = *t,
+        // "Purphoros isn't a creature": the same.
         Modification::RemoveTypes(t) => {
             use crate::card::TypeSet;
             c.types = TypeSet::of(c.types.iter().filter(|x| !t.contains(*x)));
-            c.retain_typed_subtypes();
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
         Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),
@@ -3638,11 +3636,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|s| !s.is_land_type());
             c.subtypes.push(Subtype::basic(*color));
         }
-        // A permanent keeps at most six subtypes besides basic land types:
-        // a seventh given by an effect is dropped (Mistform Sliver
-        // activated over and over).
         Modification::AddSubtype(s) => {
-            if !c.subtypes.contains(s) && c.subtypes.has_room(*s) {
+            if !c.subtypes.contains(s) {
                 c.subtypes.push(*s);
             }
         }

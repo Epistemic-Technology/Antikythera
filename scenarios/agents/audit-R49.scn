@@ -1,0 +1,2293 @@
+# CR 309.6: the dungeon is removed once it "isn't the source of a room ability that has triggered but not yet left the stack". The copy (707.10) has the same source.
+scenario "R49 309.6 the last room's ability copied: the dungeon stays until the copy too has left the stack" {
+  battlefield A: "Secret Door", 22 "Island", "Strionic Resonator"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check hand A count 1
+  turn 1 A: check dungeon A "Lost Mine of Phandelver" "Temple of Dumathoin"
+  turn 1 A: check completed A 0
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  turn 1 A: check dungeon A none
+  turn 1 A: check completed A 1
+  run_to turn 1 begin_combat
+}
+
+# CR 309.2c: "Dungeon cards are not permanents." Echoes: "If a triggered ability of a colorless spell you control or another colorless permanent you control triggers".
+scenario "R49 309.4c Echoes of Eternity doesn't double a room ability: a dungeon card isn't a permanent" {
+  battlefield A: "Secret Door", "Echoes of Eternity", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Goblin"
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+}
+
+# CR 724.1a: ending the turn exiles every object on the stack; the room ability has then left the stack (309.6), so the dungeon is removed and completed (309.7).
+scenario "R49 309.6 the turn ended with the last room's ability on the stack: exiled, no card, the dungeon completed" {
+  battlefield A: "Secret Door", 26 "Island"
+  hand A: "Time Stop"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait one
+  turn 1 A: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert dungeon A none
+  assert completed A 1
+}
+
+# CR 309.4c: the marker moves, then the ability triggers. Exiled by Sundial of the Infinite (724.1a) it does nothing; 309.5a goes on from that room.
+scenario "R49 309.5a the turn ended with a room's ability on the stack: the marker has moved, the next venture goes on" {
+  battlefield A: "Secret Door", "Sundial of the Infinite", 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait one
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 3 A: activate "Secret Door"
+  turn 3 A: choose "2"
+  turn 3 A: wait
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Goblin"
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+  run_to turn 3 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Dark Pool"
+  assert life B 19
+}
+
+# CR 727.1, 309.2b: a dungeon card is in the command zone until it leaves the game; a restarted game begins anew, with nothing completed in it.
+scenario "R49 309.2b a restarted game: the dungeon and the dungeons completed are gone" {
+  battlefield A: "Secret Door", 25 "Island", "Karn Liberated" with 14 loyalty
+  library A: 20 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: check completed A 1
+  turn 1 A: check dungeon A "Tomb of Annihilation" "Trapped Entry"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert completed A 0
+  assert dungeon A none
+}
+
+# Deep Mines: "Scry 3." Mad Wizard's Lair: "Draw three cards and reveal them. You may cast one of them without paying its mana cost."
+# Lost Level is left by its second arrow, so nothing else leaves the library.
+scenario "R49 309.4c Deep Mines and Mad Wizard's Lair: scry 3, then the three cards drawn" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Serra Angel", "Craw Wurm", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: scry none
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: scry none
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: scry "Forest", "Mountain", "Swamp"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert hand A count 2
+  assert completed A 1
+}
+
+# CR 611.2a: "You may play them" has no duration, so it doesn't end; 113.7a: the ability is independent of its source.
+scenario "R49 309.4c Runestone Caverns: the exiled cards stay playable after the dungeon is completed" {
+  battlefield A: "Secret Door", 35 "Island", 4 "Mountain"
+  library A: "Hill Giant", "Forest", 20 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: check completed A 1
+  turn 3 A: play "Forest"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Forest"
+}
+
+# Fungi Cavern: "Target creature gets -4/-0 until your next turn." The dungeon leaving the game doesn't end it (CR 611.2a, 113.7a).
+scenario "R49 309.4c Fungi Cavern: -4/-0 outlasts the completed dungeon, and ends as your next turn begins" {
+  battlefield A: "Secret Door", 20 "Island"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 2 B: attack "Craw Wurm"
+  turn 4 B: attack "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert completed A 1
+  assert life A 18
+  run_to turn 4 postcombat_main
+  assert life A 12
+}
+
+# Twisted Caverns: "Target creature can't attack until your next turn." Nothing about blocking.
+scenario "R49 309.4c Twisted Caverns: the creature may still block" {
+  battlefield A: "Secret Door", 15 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Dungeon of the Mad Mage" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 723.5: the controlling player makes the choices; 309.2a, 309.4c: the dungeon is owned, and its room abilities controlled, by the player who ventured.
+scenario "R49 309.2a another player controls the venturing player: they choose, the dungeon is still that player's" {
+  battlefield A: "Mindslaver", 4 "Swamp"
+  battlefield B: "Secret Door", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: activate "Secret Door"
+  turn 2 A: choose "1"
+  turn 2 A: wait
+  turn 2 A: activate "Secret Door"
+  turn 2 A: choose "1"
+  turn 2 A: wait
+  run_to turn 2 begin_combat
+  assert dungeon B "Lost Mine of Phandelver" "Goblin Lair"
+  assert dungeon A none
+  assert battlefield B contains "Goblin"
+}
+
+# Fly ventures on first-strike damage, the dungeon is completed, and Gloom Stalker has double strike; CR 510.4: in the second step the attackers that dealt none in the first deal damage. Dark Pool 1, Adventurer 1, Stalker 2.
+scenario "R49 309.7 completed between the two combat damage steps: Gloom Stalker deals its damage once" {
+  battlefield A: "Secret Door", 10 "Island", "Triumphant Adventurer", "Fly" on "Triumphant Adventurer", "Gloom Stalker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: attack "Triumphant Adventurer", "Gloom Stalker"
+  turn 1 declare_attackers A: choose "2"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert has "Gloom Stalker" double_strike
+  assert life B 16
+  assert life A 21
+}
+
+# The Adventurer's attack trigger moves the marker into the last room; completed before damage, Gloom Stalker has double strike for both steps (CR 702.4b). Dark Pool 1, Adventurer 1, Stalker 4.
+scenario "R49 309.7 completed as attackers are declared: Gloom Stalker strikes twice" {
+  battlefield A: "Secret Door", 15 "Island", "Triumphant Adventurer", "Gloom Stalker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: attack "Triumphant Adventurer", "Gloom Stalker"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert life B 14
+}
+
+# CR 608.2g: a spell cast during a resolution ignores timing permissions. Clattering Skeletons dies on the opponent's turn.
+scenario "R49 309.4c Mad Wizard's Lair on the opponent's turn: a creature card is cast as the ability resolves" {
+  battlefield A: "Secret Door", 30 "Island", "Clattering Skeletons"
+  battlefield B: 1 "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Hill Giant", "Plains", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Clattering Skeletons"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert hand A count 2
+  assert completed A 1
+}
+
+# CR 601.3: an effect that says a player can't cast more than one spell each turn holds for a spell cast without paying its mana cost.
+scenario "R49 309.4c Mad Wizard's Lair under Rule of Law: a second spell can't be cast" {
+  battlefield A: "Secret Door", 35 "Island", "Mountain", "Rule of Law"
+  hand A: "Shock"
+  library A: "Hill Giant", "Plains", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert hand A count 3
+  assert completed A 1
+}
+
+# CR 118.9d: a spell cast without paying its mana cost still has its additional costs; Bone Splinters sacrifices a creature.
+scenario "R49 309.4c Mad Wizard's Lair: an additional cost is still paid" {
+  battlefield A: "Secret Door", 35 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  library A: "Bone Splinters", "Plains", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Bone Splinters"
+  assert hand A count 2
+}
+
+# Trapped Entry: "Each player loses 1 life." CR 704.5a, 104.4a: both lose at once.
+scenario "R49 309.4c Trapped Entry: each player at 1 life, the game is a draw" {
+  life A 1
+  life B 1
+  battlefield A: "Secret Door", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  run_to end
+  assert draw
+}
+
+# Dark Pool: "Each opponent loses 1 life and you gain 1 life." Platinum Emperion: "Your life total can't change." (CR 119.8)
+scenario "R49 309.4c Dark Pool: a life total that can't change, the other player still gains" {
+  battlefield A: "Secret Door", 15 "Island"
+  battlefield B: "Platinum Emperion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 21
+}
+
+# Sulfuric Vortex: "If a player would gain life, that player gains no life instead."
+scenario "R49 309.4c Yawning Portal under Sulfuric Vortex: no life gained, the venture goes on" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Sulfuric Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert dungeon A "Dungeon of the Mad Mage" "Dungeon Level"
+}
+
+# CR 702.35a: discarded, Fiery Temper goes to exile and may be cast for its madness cost.
+scenario "R49 309.4c Veils of Fear: a madness card discarded may be cast" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Mountain"
+  hand B: "Fiery Temper"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 precombat_main B: choose "1"
+  target B: player A
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert life A 14
+  assert graveyard B contains "Fiery Temper"
+}
+
+# CR 309.5b, 309.7: a completed dungeon may be chosen anew; 704.5j: The Atropal is legendary.
+scenario "R49 309.5b Tomb of Annihilation completed twice: the legend rule keeps one Atropal" {
+  battlefield A: "Secret Door", 40 "Island"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert completed A 2
+  assert battlefield A contains 1 "The Atropal"
+  assert pt "The Atropal" 4 4
+  assert has "The Atropal" deathtouch
+  assert is "The Atropal" god
+  assert is "The Atropal" horror
+  assert is "The Atropal" black
+  assert is "The Atropal" legendary
+}
+
+# Goblin Lair: "Create a 1/1 red Goblin creature token."
+scenario "R49 309.4c Goblin Lair and Muiral's Graveyard: a red Goblin, black Skeletons" {
+  battlefield A: "Secret Door", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert pt "Goblin" 1 1
+  assert is "Goblin" red
+  assert is "Goblin" goblin
+  assert is "Goblin" creature
+}
+
+# Secret Entrance: "Search your library for a basic land card" (CR 205.4c: the supertype basic).
+scenario "R49 309.4c Secret Entrance: a snow-covered basic is a basic land card, a Stomping Ground isn't" {
+  battlefield A: 5 "Forest"
+  hand A: "Avenging Hunter"
+  library A: "Stomping Ground", "Hill Giant", "Snow-Covered Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  illegal turn 1 A: choose "Stomping Ground"
+  turn 1 A: choose "Snow-Covered Forest"
+  run_to turn 1 begin_combat
+  assert hand A contains "Snow-Covered Forest"
+  assert hand A count 1
+  assert known B "Snow-Covered Forest"
+}
+
+# Trap!: "Target player loses 5 life." Keen-Eared Sentry: "You have hexproof." CR 603.3d: a target must be chosen if there is a legal one.
+scenario "R49 309.4c Trap! with a hexproof opponent: its owner is the only legal target" {
+  battlefield A: 5 "Forest"
+  hand A: "Avenging Hunter"
+  battlefield B: "Keen-Eared Sentry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  turn 3 upkeep A: choose "1"
+  turn 3 upkeep A: trigger "Undercity" targeting "Avenging Hunter"
+  turn 5 upkeep A: choose "1"
+  run_to turn 5 precombat_main
+  assert dungeon A "Undercity" "Trap!"
+  assert life A 15
+  assert life B 20
+  assert counters "Avenging Hunter" +1/+1 2
+}
+
+# Throne: "Reveal the top ten cards of your library." CR 701.20, 609.3: as many as there are; nobody draws, nobody loses.
+scenario "R49 309.4c Throne of the Dead Three with fewer than ten cards in the library" {
+  battlefield A: 5 "Forest", 20 "Island", "Secret Door"
+  hand A: "Avenging Hunter"
+  library A: "Plains", "Swamp", "Serra Angel", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert counters "Serra Angel" +1/+1 3
+  assert has "Serra Angel" hexproof
+  assert completed A 1
+  assert library A count 2
+}
+
+# Containment Priest: "If a nontoken creature would enter and it wasn't cast, exile it instead."
+scenario "R49 309.4c Throne of the Dead Three under Containment Priest: the creature is exiled" {
+  battlefield A: 5 "Forest", 20 "Island", "Secret Door"
+  hand A: "Avenging Hunter"
+  battlefield B: "Containment Priest"
+  library A: "Plains", "Serra Angel", "Mountain", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Serra Angel"
+  assert exile A contains "Serra Angel"
+  assert completed A 1
+}
+
+# CR 614.12, 707.5: it enters as a copy, with three +1/+1 counters; "It gains hexproof" follows the object.
+scenario "R49 309.4c Throne of the Dead Three: a Clone put in copies, with the counters and hexproof" {
+  battlefield A: 5 "Forest", 20 "Island", "Secret Door"
+  hand A: "Avenging Hunter"
+  battlefield B: "Craw Wurm"
+  library A: "Plains", "Clone", "Mountain", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: copy "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters A "Craw Wurm" +1/+1 3
+  assert pt A "Craw Wurm" 9 7
+  assert has A "Craw Wurm" hexproof
+  assert has not B "Craw Wurm" hexproof
+}
+
+# CR 309.4c: the room ability is controlled by the dungeon's owner; 702.11b.
+scenario "R49 309.4c Storeroom: your own hexproof creature is a legal target, an opponent's isn't" {
+  battlefield A: "Secret Door", 15 "Island", "Slippery Bogle"
+  battlefield B: "Gladecover Scout"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  illegal turn 1 A: trigger "Lost Mine of Phandelver" targeting "Gladecover Scout"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Slippery Bogle"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert counters "Slippery Bogle" +1/+1 1
+}
+
+# CR 309.3: "they can't bring a dungeon card into the game if a dungeon card they own is in the command zone." Both players are in the same-named dungeon, each in a room of their own.
+scenario "R49 309.3 in a dungeon already, a plain venture never offers another one" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Secret Door", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 2 B: activate "Secret Door"
+  turn 2 B: choose "1"
+  run_to turn 2 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Mine Tunnels"
+  assert dungeon B "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+# CR 307.1: "during a main phase of their turn when the stack is empty".
+scenario "R49 307.1 a sorcery: not in the upkeep, not in combat, not over another spell, and in either main phase" {
+  battlefield A: 4 "Island"
+  hand A: "Divination", "Opt"
+  illegal turn 1 upkeep A: cast "Divination"
+  turn 1 A: cast "Opt"
+  turn 1 A: check cannot_cast "Divination"
+  illegal turn 1 begin_combat A: cast "Divination"
+  illegal turn 1 end_combat A: cast "Divination"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert graveyard A contains "Divination"
+  assert hand A count 3
+}
+
+# CR 307.1: "during a main phase of their turn".
+scenario "R49 307.1 a sorcery: not in the opponent's main phase with the stack empty, nor in your own end step" {
+  battlefield A: 3 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  illegal turn 1 end A: cast "Divination"
+  illegal turn 2 precombat_main A: cast "Divination"
+  illegal turn 2 postcombat_main A: cast "Divination"
+  run_to turn 2 end
+  assert hand A contains "Divination"
+}
+
+# CR 307.2: "Then it's put into its owner's graveyard."
+scenario "R49 307.2 a sorcery taken with Commandeer goes to its owner's graveyard" {
+  battlefield A: 3 "Island"
+  hand A: "Divination"
+  hand B: "Commandeer", "Opt", "Negate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Commandeer" alternative targeting "Divination"
+  run_to turn 1 begin_combat
+  assert hand B count 2
+  assert hand A count 0
+  assert graveyard A contains "Divination"
+  assert graveyard B lacks "Divination"
+}
+
+# CR 307.2, 608.2n: it is put into the graveyard as the last part of its resolution. Three types there, the sorcery would be the fourth.
+scenario "R49 307.2 a sorcery isn't in the graveyard while its instructions are followed: Traverse doesn't count itself" {
+  battlefield A: "Forest"
+  hand A: "Traverse the Ulvenwald"
+  graveyard A: "Hill Giant", "Mountain", "Shock"
+  library A: "Serra Angel", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Traverse the Ulvenwald"
+  illegal turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert hand A contains "Swamp"
+  assert hand A lacks "Serra Angel"
+}
+
+# CR 608.2n, 704.3: a 1/2 Tarmogoyf dealt 2 is 3/4 (land, kindred, instant) when state-based actions are checked.
+scenario "R49 307.2 Tarfire on a Tarmogoyf: the card is in the graveyard before the damage is judged" {
+  battlefield A: "Mountain"
+  battlefield B: "Tarmogoyf"
+  hand A: "Tarfire"
+  graveyard A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting "Tarmogoyf"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Tarmogoyf"
+  assert pt "Tarmogoyf" 3 4
+  assert damage "Tarmogoyf" 2
+}
+
+# CR 307.3, 205.3k: "Sorcery — Arcane" has the subtype Arcane; 702.47a: Splice onto Arcane.
+scenario "R49 307.3 a sorcery with the spell type Arcane is spliced onto" {
+  battlefield A: 4 "Forest", 3 "Mountain"
+  hand A: "Kodama's Reach", "Glacial Ray"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kodama's Reach" splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand A contains "Glacial Ray"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery blinked by Cloudshift stays in exile" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Cloudshift"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert exile A contains "Divination"
+  assert face_up "Divination"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery exiled by Flickerwisp stays in exile at the end step" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Flickerwisp"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery with undying stays in the graveyard" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Undying Evil", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Undying Evil" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery given \"return it to the battlefield\" stays in the graveyard" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Feign Death", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Feign Death" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery exiled by Journey to Nowhere stays in exile when the Journey goes" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Journey to Nowhere", "Demystify"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Journey to Nowhere"
+  turn 1 A: trigger "Journey to Nowhere" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Demystify" targeting "Journey to Nowhere"
+  run_to turn 1 begin_combat
+  assert exile A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert graveyard A contains "Journey to Nowhere"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery exiled by an opponent's Banisher Priest stays in exile when the Priest dies" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons"
+  library A: "Divination", 10 "Island"
+  battlefield B: 3 "Plains", "Mountain"
+  hand B: "Banisher Priest", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: trigger "Banisher Priest" targeting "face-down creature"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Banisher Priest"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Banisher Priest"
+  assert exile A contains "Divination"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 a manifested sorcery exiled by Otherworldly Journey stays in exile, no counter anywhere" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Otherworldly Journey"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Otherworldly Journey" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Divination"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 712.14b: "If a player is instructed to put a modal double-faced card onto the battlefield and its front face isn't a permanent card, the card stays in its current zone."
+scenario "R49 307.4 a modal double-faced card with a sorcery front, manifested and blinked, stays in exile" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Cloudshift"
+  library A: "Turntimber Symbiosis", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert exile A contains "Turntimber Symbiosis"
+  assert battlefield A lacks "Turntimber, Serpentine Wood"
+  assert battlefield A lacks "face-down creature"
+}
+
+# Faith's Reward: "all permanent cards in your graveyard that were put there from the battlefield this turn"; CR 110.4a: a sorcery card isn't a permanent card.
+scenario "R49 307.4 Faith's Reward doesn't return a manifested sorcery that died" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Faith's Reward", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Faith's Reward"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+  assert graveyard A contains "Faith's Reward"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 110.4: "Some kindred cards can enter the battlefield and some can't, depending on their other card types."
+scenario "R49 308.1 a manifested kindred enchantment blinked returns as itself, a kindred instant doesn't" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Cloudshift", "Soul Summons", "Cloudshift"
+  library A: "Bitterblossom", "Tarfire", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bitterblossom"
+  assert exile A contains "Tarfire"
+  assert battlefield A lacks "Tarfire"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.5: "Effects that would preclude that player from casting a sorcery spell don't affect the player's capability to perform that action."
+scenario "R49 307.5 Silence: no sorcery can be cast, equip can be activated" {
+  battlefield A: 6 "Island", "Bonesplitter", "Grizzly Bears", "Secret Door"
+  battlefield B: "Plains"
+  hand A: "Divination"
+  hand B: "Silence"
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: check cannot_cast "Divination"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 2
+  assert dungeon A "Dungeon of the Mad Mage" "Yawning Portal"
+}
+
+# CR 307.5, 606.3: only the timing counts.
+scenario "R49 307.5 Rule of Law: the spell of the turn cast, a loyalty ability and equip are still activated" {
+  battlefield A: 5 "Island", "Bonesplitter", "Grizzly Bears", "Jace Beleren" with 3 loyalty, "Rule of Law"
+  hand A: "Divination", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Divination"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 2
+  assert counters "Jace Beleren" loyalty 2
+  assert hand A count 3
+}
+
+# CR 307.5: an effect that precludes casting sorcery spells doesn't touch the ability.
+scenario "R49 307.5 Archon of Valor's Reach naming sorcery stops no ability \"only as a sorcery\"" {
+  battlefield A: 6 "Forest", 8 "Island", "Secret Door"
+  hand A: "Archon of Valor's Reach", "Divination"
+  battlefield A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Valor's Reach"
+  turn 1 A: choose "sorcery"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Divination"
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert life A 21
+}
+
+# Vedalken Orrery: "You may cast spells as though they had flash." CR 307.5: an ability "only as a sorcery" needs your main phase and an empty stack all the same.
+scenario "R49 307.5 Vedalken Orrery: a sorcery at any time, but not equip, a loyalty ability or Secret Door" {
+  battlefield A: 9 "Island", "Vedalken Orrery", "Bonesplitter", "Grizzly Bears", "Secret Door", "Jace Beleren" with 3 loyalty
+  hand A: "Divination"
+  turn 1 upkeep A: check cannot_activate "Bonesplitter"
+  turn 1 upkeep A: check cannot_activate "Secret Door"
+  turn 1 upkeep A: check cannot_activate "Jace Beleren"
+  turn 1 upkeep A: cast "Divination"
+  run_to turn 1 draw
+  assert hand A count 2
+}
+
+# CR 307.5: "the player must have priority, it must be during the main phase of their turn, and the stack must be empty".
+scenario "R49 307.5 \"only as a sorcery\": not over a spell, not in combat, not in the opponent's main phase; in your second main phase" {
+  battlefield A: 6 "Island", "Secret Door", "Bonesplitter", "Grizzly Bears"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: check cannot_activate "Secret Door"
+  turn 1 A: check cannot_activate "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Secret Door"
+  turn 1 begin_combat A: check cannot_activate "Secret Door"
+  turn 1 end_combat A: check cannot_activate "Bonesplitter"
+  turn 1 postcombat_main A: activate "Secret Door"
+  turn 1 postcombat_main A: choose "2"
+  turn 1 end A: check cannot_activate "Bonesplitter"
+  turn 2 precombat_main A: check cannot_activate "Secret Door"
+  run_to turn 2 end
+  assert life A 21
+}
+
+# Teferi: "Each opponent can cast spells only any time they could cast a sorcery." CR 307.5: priority, main phase, empty stack; abilities aren't spells.
+scenario "R49 307.5 an opponent's Teferi, Time Raveler: an instant in your own main phase, abilities at their own time" {
+  battlefield A: 3 "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 upkeep A: check cannot_cast "Shock"
+  turn 1 upkeep A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+
+# CR 307.5a: "whether the spell's controller cast it without having priority, during a phase other than their main phase, or while another object was on the stack." Armor of Thorns: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step."
+scenario "R49 307.5a Armor of Thorns cast by a cascade in your main phase: cast without having priority, it is sacrificed" {
+  battlefield A: 2 "Forest", 2 "Mountain", "Grizzly Bears"
+  hand A: "Bloodbraid Elf"
+  library A: "Armor of Thorns", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 A: cast "Armor of Thorns" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+  run_to turn 2 upkeep
+  assert graveyard A contains "Armor of Thorns"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 307.5a: cast as an ability resolves, its controller has no priority. Armor of Thorns: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step."
+scenario "R49 307.5a Armor of Thorns cast by a discover with nothing else on the stack: sacrificed too" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  hand A: "Geological Appraiser"
+  library A: "Armor of Thorns", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geological Appraiser"
+  turn 1 A: cast "Armor of Thorns" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+  run_to turn 2 upkeep
+  assert graveyard A contains "Armor of Thorns"
+}
+
+# CR 307.5a: "it's checking only whether the spell's controller cast it without having priority, during a phase other than their main phase, or while another object was on the stack."
+scenario "R49 307.5a Armor of Thorns with sorceries forbidden: only the timing is checked, it stays" {
+  battlefield A: 7 "Forest", "Plains", "Grizzly Bears"
+  hand A: "Archon of Valor's Reach", "Armor of Thorns"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Valor's Reach"
+  turn 1 A: choose "sorcery"
+  turn 1 A: wait
+  turn 1 A: cast "Armor of Thorns" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert attached "Armor of Thorns" to "Grizzly Bears"
+}
+
+# CR 307.5a: "during a phase other than their main phase": the main phase is the opponent's.
+scenario "R49 307.5a Armor of Thorns in the opponent's main phase with the stack empty: sacrificed" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  hand A: "Armor of Thorns"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Armor of Thorns" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert pt "Grizzly Bears" 4 4
+  run_to turn 3 upkeep
+  assert graveyard A contains "Armor of Thorns"
+}
+
+# CR 308.1: "Casting and resolving a kindred card follows the rules for casting and resolving a card of the other card type."
+scenario "R49 308.1 a kindred enchantment has the enchantment's timing, a kindred instant the instant's" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Bitterblossom", "Tarfire"
+  turn 1 upkeep A: check cannot_cast "Bitterblossom"
+  turn 1 upkeep A: check can_cast "Tarfire"
+  turn 1 begin_combat A: check cannot_cast "Bitterblossom"
+  turn 1 postcombat_main A: cast "Bitterblossom"
+  turn 2 B: wait
+  turn 2 end A: cast "Tarfire" targeting player B
+  run_to turn 3 upkeep
+  assert life B 18
+  assert battlefield A contains "Bitterblossom"
+  assert graveyard A contains "Tarfire"
+}
+
+# Ethersworn Canonist: "Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells."
+scenario "R49 308.1 a kindred artifact is an artifact spell for Ethersworn Canonist, a kindred enchantment isn't" {
+  battlefield A: 6 "Swamp", "Mountain", "Ethersworn Canonist"
+  hand A: "Tarfire", "Firdoch Core", "Bitterblossom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bitterblossom"
+  turn 1 A: cast "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Firdoch Core"
+}
+
+# CR 308.2: its creature types don't make it a creature.
+scenario "R49 308.1 a kindred spell is no creature spell: Essence Scatter can't, Negate can" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Bitterblossom"
+  hand B: "Essence Scatter", "Negate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bitterblossom"
+  illegal turn 1 B: cast "Essence Scatter" targeting "Bitterblossom"
+  turn 1 B: cast "Negate" targeting "Bitterblossom"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bitterblossom"
+}
+
+# CR 308.1: "Each kindred card has another card type."
+scenario "R49 308.1 Archon of Valor's Reach naming enchantment stops a kindred enchantment, not a kindred artifact" {
+  battlefield A: 6 "Forest", "Plains", 5 "Swamp"
+  hand A: "Archon of Valor's Reach", "Bitterblossom", "Firdoch Core"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Archon of Valor's Reach"
+  turn 1 A: choose "enchantment"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bitterblossom"
+  turn 1 A: check can_cast "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# Tivadar's Crusade: "Destroy all Goblins." CR 308.2: kindred subtypes are creature types; 109.2: "Goblin" alone means a permanent with that subtype.
+scenario "R49 308.2 Tivadar's Crusade destroys every Goblin, the kindred ones and the changelings too" {
+  battlefield A: 3 "Plains", "Goblin King"
+  battlefield B: "Boggart Shenanigans", "Firdoch Core", "Bitterblossom", "Hill Giant"
+  hand A: "Tivadar's Crusade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tivadar's Crusade"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Goblin King"
+  assert graveyard B contains "Boggart Shenanigans"
+  assert graveyard B contains "Firdoch Core"
+  assert battlefield B contains "Bitterblossom"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Siege-Gang Commander: "{1}{R}, Sacrifice a Goblin: This creature deals 2 damage to any target."
+scenario "R49 308.2 Siege-Gang Commander sacrifices a kindred Goblin enchantment" {
+  battlefield A: 2 "Mountain", "Siege-Gang Commander", "Boggart Mischief"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Siege-Gang Commander" sacrificing "Boggart Mischief" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Boggart Mischief"
+  assert battlefield A contains "Siege-Gang Commander"
+}
+
+# Skirk Prospector: "Sacrifice a Goblin: Add {R}."
+scenario "R49 308.2 Skirk Prospector sacrifices a kindred Goblin for mana" {
+  battlefield A: "Skirk Prospector", "Boggart Mischief"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skirk Prospector" sacrificing "Boggart Mischief"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert battlefield A contains "Skirk Prospector"
+  assert graveyard A contains "Boggart Mischief"
+}
+
+# Drowner of Secrets: "Tap an untapped Merfolk you control". Merrow Commerce: "untap all Merfolk you control": it is one.
+scenario "R49 308.2 Drowner of Secrets taps a kindred Merfolk enchantment, which untaps itself at the end step" {
+  battlefield A: "Drowner of Secrets" tapped, "Merrow Commerce"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drowner of Secrets" targeting player B
+  turn 1 A: check tapped "Merrow Commerce"
+  run_to turn 2 upkeep
+  assert graveyard B count 1
+  assert untapped "Merrow Commerce"
+  assert untapped "Drowner of Secrets"
+}
+
+# Heritage Druid: "Tap three untapped Elves you control: Add {G}{G}{G}." Not "Elf creatures".
+scenario "R49 308.2 Heritage Druid taps two Elf enchantments and itself" {
+  battlefield A: "Heritage Druid", "Prowess of the Fair", "Morcant's Eyes"
+  hand A: "Elvish Archdruid"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heritage Druid"
+  turn 1 A: cast "Elvish Archdruid"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Elvish Archdruid"
+  assert tapped "Prowess of the Fair"
+  assert tapped "Morcant's Eyes"
+}
+
+# Timber Protector: "Other Treefolk and Forests you control have indestructible."
+scenario "R49 308.2 Timber Protector makes a kindred Treefolk Aura indestructible, not bigger" {
+  battlefield A: "Timber Protector", "Lignify" on "Craw Wurm"
+  battlefield B: "Craw Wurm", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disenchant" targeting "Lignify"
+  run_to turn 2 begin_combat
+  assert attached "Lignify" to "Craw Wurm"
+  assert pt "Craw Wurm" 0 4
+  assert graveyard B contains "Disenchant"
+}
+
+# Dauntless Dourbark: "the number of Forests you control plus the number of Treefolk you control"; "trample as long as you control another Treefolk". The lignified creature is the opponent's.
+scenario "R49 308.2 Dauntless Dourbark counts Lignify, and has trample from it" {
+  battlefield A: "Dauntless Dourbark", "Lignify" on "Craw Wurm", "Forest"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Dauntless Dourbark" 3 3
+  assert has "Dauntless Dourbark" trample
+}
+
+# Knucklebone Witch: "Whenever a Goblin you control is put into a graveyard from the battlefield". Boggart Shenanigans: "Whenever another Goblin you control is put into a graveyard".
+scenario "R49 308.2 Knucklebone Witch and Boggart Shenanigans see a noncreature Goblin destroyed" {
+  battlefield A: "Knucklebone Witch", "Boggart Mischief", "Boggart Shenanigans", "Plains"
+  hand A: "Demystify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demystify" targeting "Boggart Mischief"
+  turn 1 A: trigger "Boggart Shenanigans" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Knucklebone Witch" +1/+1 1
+  assert life B 19
+}
+
+# Riptide Laboratory: "Return target Wizard you control to its owner's hand."
+scenario "R49 308.2 Riptide Laboratory returns a kindred Wizard Equipment" {
+  battlefield A: "Riptide Laboratory", 2 "Island", "Diviner's Wand"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Riptide Laboratory" targeting "Diviner's Wand"
+  run_to turn 1 begin_combat
+  assert hand A contains "Diviner's Wand"
+}
+
+# CR 702.73a: changeling makes the kindred artifact every creature type.
+scenario "R49 308.2 Ally Encampment returns Firdoch Core, an Ally by changeling" {
+  battlefield A: "Ally Encampment", "Plains", "Firdoch Core" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ally Encampment" targeting "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert hand A contains "Firdoch Core"
+}
+
+# Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+scenario "R49 308.2 Eldrazi Temple pays for the ability of a kindred Eldrazi artifact" {
+  battlefield A: "Eldrazi Temple", "Idol of False Gods"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Idol of False Gods"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Eldrazi Spawn"
+}
+
+# Eye of Ugin: "Colorless Eldrazi spells you cast cost {2} less to cast."
+scenario "R49 308.2 Eye of Ugin: a kindred Eldrazi sorcery costs {2} less" {
+  battlefield A: "Eye of Ugin", 5 "Wastes"
+  hand A: "Skittering Invasion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skittering Invasion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 5 "Eldrazi Spawn"
+}
+
+# Eye of Ugin: "Search your library for a colorless creature card".
+scenario "R49 308.2 Eye of Ugin's search can't find a kindred Eldrazi artifact card" {
+  battlefield A: "Eye of Ugin", 7 "Wastes"
+  library A: "Idol of False Gods", "Ornithopter", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eye of Ugin"
+  illegal turn 1 A: choose "Idol of False Gods"
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ornithopter"
+}
+
+# Arcane Adaptation: "Creatures you control are the chosen type in addition to their other types." Krenko and the Bears are two Goblins; Bitterblossom isn't one.
+scenario "R49 308.2 Arcane Adaptation gives its type to creatures only, not to a kindred enchantment" {
+  battlefield A: 3 "Island", "Krenko, Mob Boss", "Bitterblossom", "Grizzly Bears"
+  hand A: "Arcane Adaptation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Goblin"
+  assert is not "Bitterblossom" goblin
+  assert is "Grizzly Bears" goblin
+}
+
+# Maskwood Nexus: "Creatures you control are every creature type." Opalescence makes the enchantment a creature.
+scenario "R49 308.2 Maskwood Nexus: a kindred enchantment isn't every creature type until it is a creature" {
+  battlefield A: 4 "Plains", "Maskwood Nexus", "Bitterblossom"
+  hand A: "Opalescence"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Bitterblossom" goblin
+  turn 1 A: check is "Bitterblossom" faerie
+  turn 1 A: cast "Opalescence"
+  run_to turn 1 begin_combat
+  assert is "Bitterblossom" goblin
+  assert pt "Bitterblossom" 2 2
+}
+
+# CR 205.1b: "in addition to its other types": it keeps its creature types. Boggart Shenanigans is 3/3, +1/+1.
+scenario "R49 308.2 animated by Opalescence, a kindred Goblin enchantment gets Goblin King's bonus" {
+  battlefield A: "Opalescence", "Boggart Shenanigans", "Goblin King", "Merrow Commerce"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Boggart Shenanigans" 4 4
+  assert pt "Merrow Commerce" 2 2
+  assert pt "Goblin King" 2 2
+}
+
+# CR 205.1a: a removed card type takes its subtypes with it. Imprisoned in the Moon: "loses all other card types and abilities". Opalescence made Bitterblossom a creature.
+scenario "R49 308.2 made a land and nothing else, a kindred permanent loses its creature types" {
+  battlefield A: 3 "Island"
+  battlefield B: "Opalescence", "Bitterblossom"
+  hand A: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Bitterblossom"
+  run_to turn 2 precombat_main
+  assert is not "Bitterblossom" faerie
+  assert is not "Bitterblossom" enchantment
+  assert is not "Bitterblossom" creature
+  assert is "Bitterblossom" land
+  assert life B 20
+}
+
+# Amoeboid Changeling: "Target creature loses all creature types until end of turn."
+scenario "R49 308.2 losing all creature types, an animated kindred enchantment is no Faerie" {
+  battlefield A: "Opalescence", "Bitterblossom", "Amoeboid Changeling", "Oona's Blackguard"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Bitterblossom"
+  run_to turn 1 begin_combat
+  assert is not "Bitterblossom" faerie
+  assert is "Bitterblossom" enchantment
+  run_to turn 2 upkeep
+  assert is "Bitterblossom" faerie
+}
+
+# Oko +1: "Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3." Its ruling: "It's just a green Elk. The creature keeps any supertypes ... but loses any other card types it has (such as artifact)." (CR 205.1a)
+scenario "R49 308.2 Oko on a kindred changeling artifact: an Elk only" {
+  battlefield A: "Oko, Thief of Crowns" with 4 loyalty, "Firdoch Core"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Firdoch Core" goblin
+  turn 1 A: activate "Oko, Thief of Crowns" ability 2 targeting "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert is "Firdoch Core" elk
+  assert is not "Firdoch Core" goblin
+  assert is "Firdoch Core" creature
+  assert is not "Firdoch Core" artifact
+  assert is not "Firdoch Core" kindred
+  assert pt "Firdoch Core" 3 3
+}
+
+# CR 707.2: the copy has the card types, kindred included, and changeling. Krenko, the Core and its copy are three Goblins.
+scenario "R49 308.2 Sculpting Steel as a copy of Firdoch Core is every creature type" {
+  battlefield A: 3 "Island", "Krenko, Mob Boss", "Firdoch Core" tapped
+  hand A: "Sculpting Steel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Firdoch Core"
+  turn 1 A: wait
+  turn 1 A: activate "Krenko, Mob Boss"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Goblin"
+}
+
+# Vanquisher's Banner: "Whenever you cast a creature spell of the chosen type, draw a card."
+scenario "R49 308.2 Vanquisher's Banner: a kindred spell of the type is no creature spell, nor does the permanent get the bonus" {
+  battlefield A: 9 "Swamp", "Goblin King"
+  hand A: "Vanquisher's Banner", "Boggart Mischief"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vanquisher's Banner"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Boggart Mischief"
+  turn 1 A: decline "Boggart Mischief"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert battlefield A contains "Boggart Mischief"
+  assert pt "Goblin King" 3 3
+}
+
+# Possibility Storm: "a card that shares a card type with it"; kindred is one (CR 300.1).
+scenario "R49 308.1 kindred is a card type two cards can share: Possibility Storm finds a kindred enchantment for a kindred instant" {
+  battlefield A: "Mountain", "Possibility Storm"
+  hand A: "Tarfire"
+  library A: "Grizzly Bears", "Bitterblossom", "Shock", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarfire" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert battlefield A contains "Bitterblossom"
+  assert exile A count 0
+  assert library A count 8
+}
+
+# CR 702.72a: "sacrifice it unless you exile another [object] you control": "Champion a Faerie", not a Faerie creature.
+scenario "R49 308.2 Mistbind Clique champions a kindred Faerie enchantment" {
+  battlefield A: 4 "Island", "Bitterblossom"
+  battlefield B: 2 "Plains"
+  hand A: "Mistbind Clique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 A: trigger "Mistbind Clique" targeting player B
+  run_to turn 1 begin_combat
+  assert exile A contains "Bitterblossom"
+  assert battlefield A contains "Mistbind Clique"
+  assert tapped all "Plains"
+}
+
+# Tribal Golem: "haste as long as you control a Goblin, ... flying as long as you control a Wizard".
+scenario "R49 308.2 Tribal Golem counts noncreature Goblins and Wizards" {
+  battlefield A: "Tribal Golem", "Boggart Shenanigans", "Diviner's Wand"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Tribal Golem" haste
+  assert has "Tribal Golem" flying
+  assert has not "Tribal Golem" trample
+  assert has not "Tribal Golem" first_strike
+}
+
+# Distant Melody: "Draw a card for each permanent you control of that type."
+scenario "R49 308.2 Distant Melody counts the kindred permanents of the type" {
+  battlefield A: 4 "Island", "Bitterblossom", "Faerie Tauntings", "Scion of Oona", "Firdoch Core" tapped
+  hand A: "Distant Melody"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Distant Melody"
+  turn 1 A: choose Faerie
+  run_to turn 1 begin_combat
+  assert hand A count 4
+}
+
+# Boggart Birth Rite: "Return target Goblin card from your graveyard to your hand." CR 601.2a, 601.2c: the spell is on the stack as its target is chosen.
+scenario "R49 308.2 Boggart Birth Rite returns a kindred instant, a Goblin card; never itself" {
+  battlefield A: 2 "Swamp"
+  hand A: "Boggart Birth Rite"
+  graveyard A: "Tarfire", "Bitterblossom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Birth Rite" targeting "Tarfire"
+  run_to turn 1 begin_combat
+  assert hand A contains "Tarfire"
+  assert graveyard A contains "Boggart Birth Rite"
+  assert graveyard A contains "Bitterblossom"
+}
+
+# CR 601.2c: no legal target. The spell itself is a Goblin card but on the stack.
+scenario "R49 308.2 Boggart Birth Rite with no Goblin card in the graveyard can't be cast" {
+  battlefield A: "Swamp"
+  hand A: "Boggart Birth Rite"
+  graveyard A: "Bitterblossom"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Boggart Birth Rite"
+  run_to turn 1 begin_combat
+  assert hand A contains "Boggart Birth Rite"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead." Luminous Broodmoth: "return it to the battlefield under its owner's control with a flying counter on it."
+scenario "R49 307.4 Luminous Broodmoth: a manifested sorcery that died stays in the graveyard" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: "Luminous Broodmoth"
+  hand A: "Soul Summons", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead." Grave Betrayal: "return it to the battlefield under your control ... at the beginning of the next end step."
+scenario "R49 307.4 Grave Betrayal: a manifested sorcery stays in its owner's graveyard" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  battlefield B: "Grave Betrayal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+  assert battlefield B lacks "Divination"
+  assert battlefield B lacks "face-down creature"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead." Its creature not back, the Gift has nothing to be attached to and stays in the graveyard (CR 303.4g).
+scenario "R49 307.4 Gift of Immortality on a manifested sorcery: neither card returns" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Gift of Immortality", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Gift of Immortality" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+  assert graveyard A contains "Gift of Immortality"
+  assert battlefield A lacks "Gift of Immortality"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 False Demise on a manifested sorcery: it stays in the graveyard" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: 3 "Island"
+  hand A: "Soul Summons", "Lightning Bolt", "False Demise"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "False Demise" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 Kaya's Ghostform on a manifested sorcery exiled: it stays in exile" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Kaya's Ghostform", "Swords to Plowshares"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Kaya's Ghostform" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert exile A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert graveyard A contains "Kaya's Ghostform"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 Adarkar Valkyrie: a manifested sorcery isn't returned" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: "Adarkar Valkyrie"
+  hand A: "Soul Summons", "Lightning Bolt"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Adarkar Valkyrie" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Divination"
+  assert battlefield A lacks "Divination"
+  assert battlefield A lacks "face-down creature"
+}
+
+# Brought Back: "up to two target permanent cards in your graveyard". CR 110.4a: a sorcery card isn't a permanent card.
+scenario "R49 307.4 Brought Back can't target a sorcery card that died as a manifested creature" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  hand A: "Soul Summons", "Lightning Bolt", "Brought Back"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "face-down creature"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Brought Back" targeting "Divination"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Divination"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 Eerie Interlude: the creature card returns, the manifested sorcery stays in exile" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: "Grizzly Bears"
+  hand A: "Soul Summons", "Eerie Interlude"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Eerie Interlude" targeting "face-down creature", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert exile A contains "Divination"
+  assert exile A count 1
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Divination"
+}
+
+# CR 307.4, 400.4a: "If a sorcery would enter the battlefield, it remains in its previous zone instead."
+scenario "R49 307.4 Parallax Wave gone: the manifested sorcery stays in exile, the creature returns" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: "Grizzly Bears", "Parallax Wave" with 3 fade
+  hand A: "Soul Summons", "Demystify"
+  library A: "Divination", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Parallax Wave" targeting "face-down creature"
+  turn 1 A: activate "Parallax Wave" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check exile A count 2
+  turn 1 A: cast "Demystify" targeting "Parallax Wave"
+  run_to turn 1 begin_combat
+  assert exile A contains "Divination"
+  assert exile A count 1
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 304.4, 400.4a: the same for an instant.
+scenario "R49 307.4 Conjurer's Closet: a manifested instant goes to exile and stays there" {
+  battlefield A: 6 "Plains", 3 "Swamp", "Mountain"
+  battlefield A: "Conjurer's Closet"
+  hand A: "Soul Summons"
+  library A: "Opt", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 end A: trigger "Conjurer's Closet" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Opt"
+  assert battlefield A lacks "Opt"
+  assert battlefield A lacks "face-down creature"
+}
+
+# CR 307.5: "Effects that would preclude that player from casting a sorcery spell don't affect the player's capability to perform that action." Plot is a special action with the same timing (702.170a).
+scenario "R49 307.5 Silence: embalm, unearth, transmute, scavenge and plot keep their sorcery timing" {
+  battlefield A: 16 "Swamp", 8 "Forest", 8 "Plains", 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Silence"
+  hand A: "Dimir House Guard", "Slickshot Show-Off", "Divination"
+  graveyard A: "Anointer Priest", "Dregscape Zombie", "Drudge Beetle"
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: check cannot_cast "Divination"
+  turn 1 A: activate "Anointer Priest"
+  turn 1 A: wait
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: activate "Drudge Beetle" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Dimir House Guard"
+  turn 1 A: wait
+  turn 1 A: plot "Slickshot Show-Off"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Anointer Priest"
+  assert battlefield A contains "Dregscape Zombie"
+  assert pt "Grizzly Bears" 4 4
+  assert graveyard A contains "Dimir House Guard"
+  assert exile A contains "Slickshot Show-Off"
+}
+
+# CR 709.5e and "Activate only as a sorcery" look at timing only. Suspend differs: "take into consideration any effects that would prohibit that card from being cast" (702.62c).
+scenario "R49 307.5 Silence: a Room is unlocked and a Class levelled, but nothing is suspended" {
+  battlefield A: 6 "Swamp", 6 "Forest", 2 "Mountain", "Derelict Attic", "Kargan Dragonlord"
+  battlefield B: "Plains"
+  hand B: "Silence"
+  hand A: "Rift Bolt"
+  turn 1 upkeep B: cast "Silence"
+  illegal turn 1 A: suspend "Rift Bolt"
+  turn 1 A: activate "Kargan Dragonlord"
+  turn 1 A: wait
+  turn 1 A: unlock "Widow's Walk"
+  run_to turn 1 begin_combat
+  assert counters "Kargan Dragonlord" level 1
+  assert tapped_count "Swamp" 4
+  assert hand A contains "Rift Bolt"
+}
+
+# Wirewood Herald: "search your library for an Elf card".
+scenario "R49 308.2 Wirewood Herald finds a kindred Elf instant" {
+  battlefield A: "Wirewood Herald", "Mountain"
+  hand A: "Shock"
+  library A: "Tarfire", "Eyeblight's Ending", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Wirewood Herald"
+  illegal turn 1 A: choose "Tarfire"
+  turn 1 A: choose "Eyeblight's Ending"
+  run_to turn 1 begin_combat
+  assert hand A contains "Eyeblight's Ending"
+}
+
+# Silvergill Adept: "reveal a Merfolk card from your hand or pay {3}".
+scenario "R49 308.2 Silvergill Adept: a kindred Merfolk enchantment card is revealed" {
+  battlefield A: 2 "Island"
+  hand A: "Silvergill Adept", "Merrow Commerce"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silvergill Adept"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Silvergill Adept"
+  assert known B "Merrow Commerce"
+  assert hand A count 2
+}
+
+# Bitterblossom is no Merfolk card.
+scenario "R49 308.2 Silvergill Adept: with a kindred Faerie enchantment only, {3} must be paid" {
+  battlefield A: 2 "Island"
+  hand A: "Silvergill Adept", "Bitterblossom"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Silvergill Adept"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# Goblin Ringleader: "Put all Goblin cards revealed this way into your hand".
+scenario "R49 308.2 Goblin Ringleader takes the kindred Goblins and the changeling, not the Faerie" {
+  battlefield A: 4 "Mountain"
+  hand A: "Goblin Ringleader"
+  library A: "Tarfire", "Boggart Mischief", "Bitterblossom", "Crib Swap", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Ringleader"
+  run_to turn 1 begin_combat
+  assert hand A contains "Tarfire"
+  assert hand A contains "Boggart Mischief"
+  assert hand A contains "Crib Swap"
+  assert hand A count 3
+  assert library A contains "Bitterblossom"
+}
+
+# Wort: "return target Goblin card from your graveyard to your hand." CR 702.73a, 604.3: changeling works in every zone.
+scenario "R49 308.2 Wort, Boggart Auntie returns a kindred changeling artifact card" {
+  battlefield A: "Wort, Boggart Auntie"
+  graveyard A: "Bitterblossom", "Firdoch Core"
+  turn 1 upkeep A: trigger "Wort, Boggart Auntie" targeting "Firdoch Core"
+  run_to turn 1 precombat_main
+  assert hand A contains "Firdoch Core"
+  assert graveyard A contains "Bitterblossom"
+}
+
+# CR 613.1d, 613.1f, 613.7: changeling applies in layer 4, before Humility removes it in layer 6; the Core's own 4/4 has the later timestamp in layer 7b.
+scenario "R49 308.2 Firdoch Core animated under Humility: 4/4 and still every creature type" {
+  battlefield A: "Humility", 4 "Island", "Firdoch Core"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert pt "Firdoch Core" 4 4
+  assert is "Firdoch Core" goblin
+  assert is "Firdoch Core" faerie
+  assert is "Firdoch Core" kindred
+  assert is "Firdoch Core" artifact
+}
+
+# Engineered Plague: "All creatures of the chosen type get -1/-1."
+scenario "R49 308.2 Engineered Plague: Firdoch Core shrinks only once it is a creature, Boggart Shenanigans never" {
+  battlefield A: 3 "Swamp", 4 "Island", "Firdoch Core", "Boggart Shenanigans"
+  hand A: "Engineered Plague"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Plague"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: activate "Firdoch Core"
+  run_to turn 1 begin_combat
+  assert pt "Firdoch Core" 3 3
+  assert battlefield A contains "Boggart Shenanigans"
+}
+
+# CR 611.2a: "until your next turn": Clattering Skeletons dies on turn 2, the effect ends as turn 3 begins.
+scenario "R49 309.4c Twisted Caverns entered on the opponent's turn: over as your own turn begins" {
+  battlefield A: "Secret Door", 10 "Island", "Clattering Skeletons"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Clattering Skeletons"
+  turn 2 A: choose "2"
+  turn 2 A: trigger "Dungeon of the Mad Mage" targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  turn 4 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 21
+  run_to turn 4 end
+  assert life A 18
+}
+
+# CR 609.3: as much as possible; exiling from an empty library loses no game.
+scenario "R49 309.4c Runestone Caverns with one card in the library" {
+  battlefield A: "Secret Door", 25 "Island"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: check exile A count 1
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert not game_over
+}
+
+# CR 121.4, 704.5b: the third draw is attempted from an empty library; the state-based action that removes the dungeon comes with the one that ends the game.
+scenario "R49 309.6 Mad Wizard's Lair with two cards in the library: the player loses" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  run_to end
+  assert winner B
+}
+
+# CR 309.5, 701.49: venturing isn't casting (309.2c: dungeon cards can't be cast).
+scenario "R49 309.5a an opponent's Silence or Rule of Law doesn't stop a venture" {
+  battlefield A: "Dungeon Map", 3 "Island"
+  battlefield B: "Plains", "Rule of Law"
+  hand B: "Silence"
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: activate "Dungeon Map"
+  turn 1 A: choose "1"
+  run_to turn 1 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+# Archive: "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead." All the cards drawn are "them" (CR 121.6a, 614.6).
+scenario "R49 309.4c Mad Wizard's Lair with Alhammarret's Archive: six cards drawn, any one of them cast" {
+  battlefield A: "Secret Door", 35 "Island", "Alhammarret's Archive"
+  library A: "Plains", "Swamp", "Forest", "Mountain", "Shock", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert hand A count 5
+  assert known B "Shock"
+  assert library A contains "Serra Angel"
+  assert completed A 1
+}
+
+# Notion Thief: "instead that player skips that draw and you draw a card." "Them" are the cards the ability's controller drew.
+scenario "R49 309.4c Mad Wizard's Lair under an opponent's Notion Thief: nothing drawn, nothing revealed or cast" {
+  battlefield A: "Secret Door", 35 "Island"
+  battlefield B: "Notion Thief"
+  library B: "Hill Giant", "Shock", "Forest", 5 "Swamp"
+  library A: "Serra Angel", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert hand B count 3
+  assert unknown A "Shock"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "Serra Angel"
+  assert completed A 1
+}
+
+# Hullbreacher: "instead you create a Treasure token."
+scenario "R49 309.4c Mad Wizard's Lair under an opponent's Hullbreacher: three Treasures for them, no cards" {
+  battlefield A: "Secret Door", 35 "Island"
+  battlefield B: "Hullbreacher"
+  library A: "Serra Angel", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert battlefield B contains 3 "Treasure"
+  assert completed A 1
+}
+
+# Teferi's Ageless Insight: "draw two cards instead."
+scenario "R49 309.4c Temple of Dumathoin with Teferi's Ageless Insight: two cards" {
+  battlefield A: "Secret Door", 20 "Island", "Teferi's Ageless Insight"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# Vorinclex: "they put half that many ... rounded down."
+scenario "R49 309.4c Storeroom under an opponent's Vorinclex: half of one counter is none" {
+  battlefield A: "Secret Door", 15 "Island", "Grizzly Bears"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Academy Manufactor: "If you would create a Clue, Food, or Treasure token, instead create one of each."
+scenario "R49 309.4c Goblin Bazaar with Academy Manufactor: a Clue, a Food and a Treasure" {
+  battlefield A: "Secret Door", 15 "Island", "Academy Manufactor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+}
+
+# Rain of Gore: "If a spell or ability would cause its controller to gain life, that player loses that much life instead." CR 309.4c: the dungeon's owner controls the ability.
+scenario "R49 309.4c Yawning Portal under Rain of Gore: 1 life lost instead" {
+  battlefield A: "Secret Door", 5 "Island"
+  battlefield B: "Rain of Gore"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 19
+}
+
+# The opponent loses 1; the gain becomes a loss.
+scenario "R49 309.4c Dark Pool under Rain of Gore: each player loses 1 life" {
+  battlefield A: "Secret Door", 15 "Island", "Rain of Gore"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+}
+
+# Tamiyo: "Spells and abilities your opponents control can't cause you to discard cards". CR 309.4c: the ability is controlled by the dungeon's owner, so that player may still discard.
+scenario "R49 309.4c Veils of Fear against Tamiyo, Collector of Tales: her controller can't discard and loses 2" {
+  battlefield A: "Secret Door", 10 "Island"
+  hand A: "Forest"
+  battlefield B: "Tamiyo, Collector of Tales" with 5 loyalty
+  hand B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand B contains "Swamp"
+  assert life A 19
+  assert graveyard A contains "Forest"
+}
+
+# Waste Not: "Whenever an opponent discards a creature card, create a 2/2 black Zombie creature token."
+scenario "R49 309.4c Veils of Fear and Waste Not: the opponent's discard triggers, your own doesn't" {
+  battlefield A: "Secret Door", 10 "Island", "Waste Not"
+  hand A: "Grizzly Bears"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  turn 1 precombat_main B: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Zombie"
+  assert life A 19
+  assert life B 19
+}
+
+# Oubliette: "Discard a card and sacrifice a creature, an artifact, and a land." Mayhem Devil: "Whenever a player sacrifices a permanent".
+scenario "R49 309.4c Oubliette and an opponent's Mayhem Devil: a trigger for each of the three sacrifices" {
+  battlefield A: "Secret Door", 10 "Island", "Grizzly Bears", "Leonin Scimitar"
+  hand A: "Forest"
+  battlefield B: "Mayhem Devil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Leonin Scimitar"
+  turn 1 B: trigger "Mayhem Devil" targeting player A
+  turn 1 B: trigger "Mayhem Devil" targeting player A
+  turn 1 B: trigger "Mayhem Devil" targeting player A
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert battlefield A contains "Secret Door"
+  assert graveyard A count 4
+}
+
+# Aven Mindcensor: "If an opponent would search a library, that player searches the top four cards of that library instead."
+scenario "R49 309.4c Secret Entrance under an opponent's Aven Mindcensor: only the top four cards" {
+  battlefield A: 5 "Forest"
+  hand A: "Avenging Hunter"
+  battlefield B: "Aven Mindcensor"
+  library A: 4 "Hill Giant", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avenging Hunter"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+# Its ruling: "if an instant or sorcery card deals lethal damage to Dryad Militant, Dryad Militant will remain on the battlefield until the next time state-based actions are checked". CR 307.2, 608.2n.
+scenario "R49 307.2 Dryad Militant dealt lethal damage by a sorcery is still there as the card would go to the graveyard: exiled" {
+  battlefield A: "Mountain"
+  battlefield B: "Dryad Militant"
+  hand A: "Flame Slash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame Slash" targeting "Dryad Militant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Dryad Militant"
+  assert exile A contains "Flame Slash"
+}
+
+# CR 608.2n: the sorcery goes to the graveyard last. Knucklebone Witch, a Goblin, sees the others destroyed with it but is gone herself (603.10a).
+scenario "R49 307.2 Tivadar's Crusade with the kindred Goblins destroyed by it already in the graveyard; the sorcery follows" {
+  battlefield A: 3 "Plains", "Knucklebone Witch", "Boggart Shenanigans"
+  battlefield B: "Goblin King"
+  hand A: "Tivadar's Crusade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tivadar's Crusade"
+  turn 1 A: trigger "Boggart Shenanigans" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A count 3
+  assert graveyard B count 1
+}
+
+# CR 707.10c: new targets for the copy (Strionic Resonator).
+scenario "R49 309.4c Storeroom copied: the copy may take another target" {
+  battlefield A: "Secret Door", 17 "Island", "Strionic Resonator", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Grizzly Bears"
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 4 4
+}
+
+# CR 500.7, 611.2a: "until your next turn". Time Warp makes turn 2 yours.
+scenario "R49 309.4c Fungi Cavern: an extra turn is your next turn, and the effect ends as it begins" {
+  battlefield A: "Secret Door", 20 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 1 end
+  assert pt "Craw Wurm" 2 4
+  run_to turn 2 precombat_main
+  assert pt "Craw Wurm" 6 4
+}
+
+# CR 305.2, 601.3b, 307.1: "You may play them" changes neither the number of lands nor the timing.
+scenario "R49 309.4c Runestone Caverns: a land played from exile is the turn's land; a sorcery keeps its timing" {
+  battlefield A: "Secret Door", 28 "Island"
+  hand A: "Swamp"
+  library A: "Forest", "Divination", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Swamp"
+  turn 1 begin_combat A: check cannot_cast "Divination"
+  turn 2 upkeep A: check cannot_cast "Divination"
+  turn 3 upkeep A: check cannot_cast "Divination"
+  turn 3 A: cast "Divination"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Divination"
+  assert exile A count 0
+}
+
+# The cards were drawn (CR 121.1), so Dread Cacodemon was cast from the hand: "When this creature enters, if you cast it from your hand, destroy all creatures your opponents control, then tap all other creatures you control."
+scenario "R49 309.4c Mad Wizard's Lair: the card is cast from the hand" {
+  battlefield B: "Hill Giant"
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Dread Cacodemon", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Dread Cacodemon"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Dread Cacodemon"
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Secret Door"
+}
+
+# Drannith Magistrate: "Your opponents can't cast spells from anywhere other than their hands."
+scenario "R49 309.4c Mad Wizard's Lair under an opponent's Drannith Magistrate: cast from the hand, so allowed" {
+  battlefield B: "Drannith Magistrate"
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Hill Giant", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+}
+
+# Lavinia, Azorius Renegade: "Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."
+scenario "R49 309.4c Mad Wizard's Lair under an opponent's Lavinia: no mana spent, the spell is countered" {
+  battlefield B: "Lavinia, Azorius Renegade"
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Hill Giant", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert completed A 1
+}
+
+# CR 118.9d: additional costs, optional ones too, may be paid. Goblin Bushwhacker kicked for {R}: +1/+0 and haste for your creatures.
+scenario "R49 309.4c Mad Wizard's Lair: a kicker may be paid for the free spell" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Goblin Bushwhacker", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Goblin Bushwhacker"
+  turn 1 A: cast "Goblin Bushwhacker" kicked
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert has "Goblin Bushwhacker" haste
+  assert tapped "Mountain"
+}

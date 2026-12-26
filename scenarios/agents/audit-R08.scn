@@ -1,0 +1,1600 @@
+# R08: Comprehensive Rules 702.1 to 702.9 (keyword abilities in general, deathtouch,
+# defender, double strike, enchant, equip, first strike, flash, flying).
+
+# CR 702.1a: a "[keyword] cost" is only the variable cost of the keyword; the scavenge cost
+# is the mana cost, and exiling the card is still part of the activation cost.
+scenario "R08 702.1a a granted scavenge cost with a Phyrexian symbol may be paid with life" {
+  battlefield A: "Varolz, the Scar-Striped", 2 "Swamp"
+  graveyard A: "Porcelain Legionnaire"
+  turn 1 A: activate "Porcelain Legionnaire" paying_life 1 targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters "Varolz, the Scar-Striped" +1/+1 3
+  assert exile A contains "Porcelain Legionnaire"
+}
+
+# CR 702.1a: "equip costs you pay cost {1} less" takes {1} off the mana; the life is still paid.
+scenario "R08 702.1a a reduced equip cost keeps its nonmana part" {
+  battlefield A: "Auriok Steelshaper", "My Precious", "Grizzly Bears", "Plains"
+  turn 1 A: activate "My Precious" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "My Precious" to "Grizzly Bears"
+  assert life A 18
+}
+
+# CR 702.1a: "Equip costs you pay cost {1} less" twice over (Steelshaper and Headmaster): {2} becomes {0}.
+scenario "R08 702.1a two equip cost reductions add up" {
+  battlefield A: "Auriok Steelshaper", "Bureau Headmaster", "Basilisk Collar", "Grizzly Bears"
+  turn 1 A: activate "Basilisk Collar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Basilisk Collar" to "Grizzly Bears"
+}
+
+# CR 702.1b Example: with Past in Flames, "if you choose to cast Fire, the resulting spell has
+# Flashback {1}{R}."
+scenario "R08 702.1b Past in Flames: Fire of Fire // Ice is cast for {1}{R}" {
+  battlefield A: 6 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Fire" from graveyard targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "R08 702.1b Past in Flames: Ice of Fire // Ice is cast for {1}{U}" {
+  battlefield A: 5 "Mountain", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Past in Flames"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Ice" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert exile A contains "Fire // Ice"
+  assert hand A count 1
+}
+
+# CR 702.1c: "it grants each appropriate variant and variable of that keyword": hexproof from black.
+scenario "R08 702.1c Bleeding Effect gives the hexproof from black of a card in the graveyard" {
+  battlefield A: "Bleeding Effect", "Grizzly Bears"
+  graveyard A: "Knight of Grace"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  illegal turn 1 declare_attackers B: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" first_strike
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R08 702.1c Bleeding Effect: hexproof from black doesn't stop a red spell" {
+  battlefield A: "Bleeding Effect", "Grizzly Bears"
+  graveyard A: "Knight of Grace"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R08 702.1c Indominus Rex: hexproof from black isn't hexproof" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Indominus Rex, Alpha", "Knight of Grace"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Knight of Grace"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Indominus Rex, Alpha"
+  run_to turn 1 postcombat_main
+  assert pt "Indominus Rex, Alpha" 1 1
+}
+
+# CR 702.2b: only damage dealt since state-based actions were last checked counts.
+scenario "R08 702.2b deathtouch damage survived by indestructible doesn't kill once indestructible is lost" {
+  battlefield A: "Darksteel Colossus"
+  battlefield B: "Typhoid Rats", "Bonds of Mortality", "Forest"
+  turn 1 A: attack "Darksteel Colossus"
+  turn 1 B: block "Darksteel Colossus" with "Typhoid Rats"
+  turn 1 postcombat_main B: activate "Bonds of Mortality"
+  run_to turn 1 end
+  assert has not "Darksteel Colossus" indestructible
+  assert damage "Darksteel Colossus" 1
+  assert battlefield A contains "Darksteel Colossus"
+}
+
+# CR 702.2b, 701.19: destroyed as a state-based action, so it can be regenerated.
+scenario "R08 702.2b a creature destroyed by deathtouch can be regenerated" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Drudge Skeletons", "Craw Wurm", "Plains", "Swamp"
+  hand B: "Death Ward"
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Craw Wurm"
+  turn 1 declare_blockers B: cast "Death Ward" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert tapped "Craw Wurm"
+  assert damage "Craw Wurm" 0
+}
+
+# CR 702.2b: 3 damage in the form of -1/-1 counters is still damage from a source with deathtouch.
+scenario "R08 702.2b deathtouch with wither: counters, and destroyed" {
+  battlefield A: "Pestilent Spirit", 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+# CR 702.2b: the rule is about creatures; a planeswalker only loses loyalty.
+scenario "R08 702.2b deathtouch damage to a planeswalker removes that many counters" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Typhoid Rats" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+}
+
+# CR 702.2b, 614.9: redirected damage is still dealt by the source with deathtouch.
+scenario "R08 702.2b deathtouch damage redirected by Pariah destroys the enchanted creature" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Craw Wurm", "Pariah" on "Craw Wurm"
+  turn 1 A: attack "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Craw Wurm"
+}
+
+# CR 702.2b, 702.2d: Fire's 1 damage to each of two creatures, from a spell with deathtouch.
+scenario "R08 702.2d a divided spell with deathtouch destroys each creature it damages" {
+  battlefield A: "Pestilent Spirit", 2 "Mountain"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Fire // Ice"
+  turn 1 A: cast "Fire" targeting "Craw Wurm", "Hill Giant" dividing 1, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 702.2d: the spell needs deathtouch as it deals the damage.
+scenario "R08 702.2d the Spirit killed in response, the spell has no deathtouch" {
+  battlefield A: "Pestilent Spirit", "Mountain"
+  battlefield B: "Craw Wurm", "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 B: cast "Lightning Bolt" targeting "Pestilent Spirit" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pestilent Spirit"
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+}
+
+# CR 702.2d, 707.10: the copy is controlled by the player who made it, whose spells have no deathtouch.
+scenario "R08 702.2d an opponent's copy of a spell with deathtouch hasn't got it" {
+  battlefield A: "Pestilent Spirit", "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Island", "Craw Wurm"
+  hand A: "Shock"
+  hand B: "Twincast"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 B: cast "Twincast" targeting "Shock" in response to "Shock"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+}
+
+# CR 702.2e: the source has left, so its last known information says whether it had deathtouch.
+scenario "R08 702.2e the source returned to hand in response had deathtouch" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Prodigal Sorcerer"
+  assert graveyard B contains "Hill Giant"
+  assert life A 21
+}
+
+scenario "R08 702.2e the source still there is asked as it is now, not as it was at activation" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Smash to Smithereens"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  turn 1 B: cast "Smash to Smithereens" targeting "Basilisk Collar" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 1
+  assert life A 17
+}
+
+# Deathtouch lost before the source left: the last known information is without it.
+scenario "R08 702.2e deathtouch lost before the source left isn't remembered" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Hill Giant", 2 "Mountain", "Island"
+  hand B: "Smash to Smithereens", "Unsummon"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  turn 1 B: cast "Smash to Smithereens" targeting "Basilisk Collar" in response to trigger "Prodigal Sorcerer"
+  turn 1 B: wait one
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Prodigal Sorcerer"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 1
+}
+
+# CR 702.2c, 120.10: with deathtouch any nonzero damage is lethal; everything past 1 is excess.
+scenario "R08 702.2c excess noncombat damage of a spell with deathtouch" {
+  battlefield A: "Pestilent Spirit", 5 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Goblin Negotiation"
+  turn 1 A: cast "Goblin Negotiation" x 3 targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "R08 702.2c an instant with deathtouch: Razor Rings gains all but 1" {
+  battlefield A: "Pestilent Spirit", 2 "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Razor Rings"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 declare_attackers A: cast "Razor Rings" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 23
+}
+
+# CR 120.10: for a planeswalker excess is counted past its loyalty; deathtouch only matters for creatures.
+scenario "R08 702.2c deathtouch doesn't change the excess damage dealt to a planeswalker" {
+  battlefield A: "Pestilent Spirit", 4 "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Violent Echoes"
+  turn 1 A: cast "Violent Echoes" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert counters "Jace" loyalty 3
+}
+
+# CR 702.2c, 702.19b: 1 is lethal for the assignment even to a blocker whose damage will be prevented.
+scenario "R08 702.2c deathtouch and trample: 1 to a blocker with protection from the attacker" {
+  battlefield A: "Charging Monstrosaur", "Basilisk Collar" on "Charging Monstrosaur"
+  battlefield B: "Silver Knight"
+  turn 1 A: attack "Charging Monstrosaur"
+  turn 1 B: block "Charging Monstrosaur" with "Silver Knight"
+  turn 1 A: assign "Charging Monstrosaur" to "Silver Knight" 1, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+  assert battlefield B contains "Silver Knight"
+}
+
+# CR 702.2c: a blocker with deathtouch blocking two attackers kills both with 1 each.
+scenario "R08 702.2c a blocker with deathtouch divides 1 and 1" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Palace Guard", "Basilisk Collar" on "Palace Guard", "Bonesplitter" on "Palace Guard"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 B: block "Craw Wurm" with "Palace Guard"
+  turn 1 B: assign "Palace Guard" to "Hill Giant" 1, "Craw Wurm" 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Craw Wurm"
+  assert life B 23
+}
+
+# CR 702.2f: a creature with two instances is one creature with deathtouch: one trigger.
+scenario "R08 702.2f two instances of deathtouch: Hooded Blightfang triggers once" {
+  battlefield A: "Hooded Blightfang", "Typhoid Rats", "Basilisk Collar" on "Typhoid Rats"
+  battlefield B: "Wall of Stone"
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 22
+  assert graveyard B contains "Wall of Stone"
+}
+
+# CR 702.3b: only the declaration is forbidden; Kaalia's ruling: a creature with defender put onto the
+# battlefield attacking is attacking.
+scenario "R08 702.3b a creature with defender put onto the battlefield attacking deals its damage" {
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Elder Land Wurm"
+  turn 1 A: attack "Kaalia of the Vast"
+  turn 1 A: choose "Elder Land Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert has "Elder Land Wurm" defender
+}
+
+# CR 702.3b, 506.4: gaining defender doesn't remove an attacker from combat.
+scenario "R08 702.3b an attacker that gains defender keeps attacking" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Vedalken Orrery", "Plains"
+  hand B: "Sky Tether"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Sky Tether" targeting "Hill Giant"
+  illegal turn 3 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" defender
+  assert life B 17
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+# CR 702.3b, 508.1d: a requirement can't make a creature with defender attack.
+scenario "R08 702.3b a creature that must attack but has defender stays home" {
+  battlefield A: "Juggernaut", "Sky Tether" on "Juggernaut"
+  illegal turn 1 A: attack "Juggernaut"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Juggernaut"
+}
+
+# CR 702.3c, 613.7: losing defender takes every instance the creature has by then.
+scenario "R08 702.3c an ability that loses defender takes both instances" {
+  battlefield A: "Wishful Merfolk", "Sky Tether" on "Wishful Merfolk", 2 "Island"
+  turn 1 A: activate "Wishful Merfolk"
+  turn 1 A: attack "Wishful Merfolk"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has not "Wishful Merfolk" defender
+}
+
+scenario "R08 702.3c defender given after it was lost is there" {
+  battlefield A: "Wishful Merfolk", 2 "Island", "Plains"
+  hand A: "Sky Tether"
+  turn 1 A: activate "Wishful Merfolk"
+  turn 1 A: wait
+  turn 1 A: cast "Sky Tether" targeting "Wishful Merfolk"
+  illegal turn 1 A: attack "Wishful Merfolk"
+  run_to turn 1 postcombat_main
+  assert has "Wishful Merfolk" defender
+  assert life B 20
+}
+
+# CR 702.3c: "as though it didn't have defender" covers every instance.
+scenario "R08 702.3c two instances, one permission to attack" {
+  battlefield A: "Moat Piranhas", "Sky Tether" on "Moat Piranhas", "Assault Formation", "Forest"
+  turn 1 A: activate "Assault Formation" targeting "Moat Piranhas"
+  turn 1 A: attack "Moat Piranhas"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 611.2c: Wakestone's effect changes no characteristics, so it also covers a creature that gets
+# defender after it resolved.
+scenario "R08 702.3b Wakestone Gargoyle: a creature that gains defender later in the turn can attack" {
+  battlefield A: "Wakestone Gargoyle", "Hill Giant", 3 "Plains"
+  hand A: "Sky Tether"
+  turn 1 A: activate "Wakestone Gargoyle"
+  turn 1 A: wait
+  turn 1 A: cast "Sky Tether" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R08 702.3b Elder Land Wurm loses both instances for good as it blocks" {
+  battlefield A: "Elder Land Wurm", "Sky Tether" on "Elder Land Wurm"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Elder Land Wurm"
+  turn 3 A: attack "Elder Land Wurm"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+# "Indestructible as long as it has defender": judged on defender from any source.
+scenario "R08 702.3 Manor Gargoyle without defender can be destroyed" {
+  battlefield A: "Manor Gargoyle", "Mountain"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Manor Gargoyle"
+  turn 1 begin_combat B: cast "Murder" targeting "Manor Gargoyle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Manor Gargoyle"
+}
+
+scenario "R08 702.3 Manor Gargoyle given defender again is indestructible again" {
+  battlefield A: "Manor Gargoyle", "Mountain", "Plains"
+  hand A: "Sky Tether"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Manor Gargoyle"
+  turn 1 A: wait
+  turn 1 A: cast "Sky Tether" targeting "Manor Gargoyle"
+  turn 1 begin_combat B: cast "Murder" targeting "Manor Gargoyle"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murder"
+  assert battlefield A contains "Manor Gargoyle"
+  assert has not "Manor Gargoyle" flying
+}
+
+# Rolling Stones names Walls: a Fish with defender stays home.
+scenario "R08 702.3b Rolling Stones: a Wall attacks" {
+  battlefield A: "Rolling Stones", "Wall of Air"
+  turn 1 A: attack "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R08 702.3b Rolling Stones: a creature with defender that isn't a Wall can't" {
+  battlefield A: "Rolling Stones", "Moat Piranhas"
+  illegal turn 1 A: attack "Moat Piranhas"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 702.1b: the variable is reevaluated constantly: as an annihilator X trigger resolves, X is read then.
+scenario "R08 702.1b annihilator X: the counters removed in response, nothing is sacrificed" {
+  battlefield A: "Ulamog, the Defiler" with 3 +1/+1
+  battlefield B: "Vampire Hexmage", 4 "Swamp"
+  turn 1 A: attack "Ulamog, the Defiler"
+  turn 1 declare_attackers B: activate "Vampire Hexmage" targeting "Ulamog, the Defiler"
+  run_to turn 1 postcombat_main
+  # Ulamog's ward takes two permanents; the annihilator ability takes none.
+  assert battlefield B contains 2 "Swamp"
+  assert life B 13
+}
+
+scenario "R08 702.1b bushido X: an attacker killed in response lowers X" {
+  battlefield A: "Fumiko the Lowblood", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wall of Stone", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Fumiko the Lowblood", "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Fumiko the Lowblood" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Fumiko the Lowblood"
+  run_to turn 1 combat_damage
+  run_to turn 1 end_combat
+  assert damage "Wall of Stone" 5
+  assert life B 17
+}
+
+scenario "R08 702.1b firebending X: power raised in response raises X" {
+  battlefield A: "Firebending Student", "Forest"
+  hand A: "Giant Growth", "Flame Javelin"
+  turn 1 A: attack "Firebending Student"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Firebending Student" in response to trigger "Firebending Student"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Flame Javelin" targeting player B
+  run_to turn 1 declare_blockers
+  assert life B 16
+}
+
+scenario "R08 702.1b mobilize X: a creature card put into the graveyard in response counts" {
+  battlefield A: "Avenger of the Fallen", "Mogg Fanatic"
+  graveyard A: "Hill Giant"
+  turn 1 A: attack "Avenger of the Fallen"
+  turn 1 declare_attackers A: activate "Mogg Fanatic" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  assert life B 15
+}
+
+# The Fire // Ice example with other granting effects.
+scenario "R08 702.1b Snapcaster Mage: Fire costs {1}{R}" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Fire" from graveyard targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "R08 702.1b Lier: Ice costs {1}{U}" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Island"
+  graveyard A: "Fire // Ice"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Ice" from graveyard targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert exile A contains "Fire // Ice"
+}
+
+scenario "R08 702.1b Underworld Breach: Fire escapes for {1}{R} and three cards" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Fire // Ice", 3 "Forest"
+  turn 1 A: cast "Fire" from graveyard targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains 3 "Forest"
+  assert graveyard A contains "Fire // Ice"
+}
+
+# CR 702.1c: hexproof from [quality], again.
+scenario "R08 702.1c Urborg Scavengers: hexproof from black from the exiled card" {
+  battlefield A: "Urborg Scavengers"
+  graveyard A: "Knight of Grace"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Urborg Scavengers"
+  illegal turn 1 declare_blockers B: cast "Murder" targeting "Urborg Scavengers"
+  run_to turn 1 postcombat_main
+  assert has "Urborg Scavengers" first_strike
+  assert life B 17
+}
+
+# CR 702.4b: no creature with first strike or double strike left as the step begins: one damage step.
+scenario "R08 702.4b the only double striker killed before damage: no first-strike step" {
+  battlefield A: "Fencing Ace", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Fencing Ace", "Hill Giant"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Fencing Ace"
+  run_to turn 1 first_strike_damage
+  assert step combat_damage
+  assert life B 17
+}
+
+scenario "R08 702.4b first strike on a blocker alone makes two damage steps" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "White Knight"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Hill Giant" with "White Knight"
+  turn 1 first_strike_damage A: check life B 20
+  turn 1 first_strike_damage A: check damage "Hill Giant" 2
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains "White Knight"
+}
+
+# CR 702.4c: Quick Draw in the first combat damage step.
+scenario "R08 702.4c double strike removed in the first combat damage step" {
+  battlefield A: "Fencing Ace"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Quick Draw"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 first_strike_damage B: cast "Quick Draw" targeting "Grizzly Bears", player A
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 702.4d.
+scenario "R08 702.4d double strike given to a first striker after it dealt its first damage" {
+  battlefield A: "White Knight", 2 "Mountain"
+  hand A: "Temur Battle Rage"
+  turn 1 A: attack "White Knight"
+  turn 1 first_strike_damage A: cast "Temur Battle Rage" targeting "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 702.4b: a creature with neither as the first step began deals damage once, whatever it gains.
+scenario "R08 702.4b double strike gained during the first step by a regular attacker: one hit" {
+  battlefield A: "White Knight", "Chandra's Pyreling", "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "White Knight", "Chandra's Pyreling"
+  turn 1 first_strike_damage A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# CR 702.4e.
+scenario "R08 702.4e two instances of double strike: still two hits" {
+  battlefield A: "Fencing Ace", "True Conviction"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R08 702.4e losing double strike takes both instances" {
+  battlefield A: "Fencing Ace", "True Conviction"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Quick Draw"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 declare_attackers B: cast "Quick Draw" targeting "Grizzly Bears", player A
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 702.4a, 702.7a: two different abilities: losing first strike leaves double strike.
+scenario "R08 702.4 a double striker that loses first strike keeps double strike" {
+  battlefield A: "Fencing Ace"
+  battlefield B: "Archetype of Courage"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R08 702.4 Talruum Champion takes first strike from a double striker, not double strike" {
+  battlefield A: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  battlefield B: "Talruum Champion"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 B: block "Fencing Ace" with "Talruum Champion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fencing Ace"
+  assert graveyard B contains "Talruum Champion"
+}
+
+# CR 702.4b, 509.1h: the blocker died in the first step; the attacker stays blocked.
+scenario "R08 702.4b a double striker without trample whose blocker died deals no more damage" {
+  battlefield A: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 B: block "Fencing Ace" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Fencing Ace"
+  assert life B 20
+}
+
+scenario "R08 702.4b with trample all of the second hit goes to the player" {
+  battlefield A: "Fencing Ace", 2 "Mountain", "Craw Wurm", "Bonesplitter" on "Fencing Ace"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temur Battle Rage"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 B: block "Fencing Ace" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting "Fencing Ace"
+  turn 1 A: assign "Fencing Ace" to "Grizzly Bears" 2, player B 1
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 702.4b: a trigger on combat damage happens in each step, seeing what the first did:
+# 20 - 1 = 19, loses 10: 9; - 1 = 8, loses 4: 4.
+scenario "R08 702.4b Quietus Spike on a double striker triggers in both steps" {
+  battlefield A: "Fencing Ace", "Quietus Spike" on "Fencing Ace"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 4
+}
+
+# CR 702.4b: a double striker attacking a planeswalker that died in the first step hits nobody after.
+scenario "R08 702.4b the attacked planeswalker gone after the first step" {
+  battlefield A: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Fencing Ace" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}
+
+# CR 701.19a, 506.4: regenerated in the first step, the creature is removed from combat.
+scenario "R08 702.7b a creature regenerated in the first step deals no damage in the second" {
+  battlefield A: "Drudge Skeletons", "Swamp"
+  battlefield B: "White Knight", "Glorious Anthem"
+  turn 1 A: attack "Drudge Skeletons"
+  turn 1 B: block "Drudge Skeletons" with "White Knight"
+  turn 1 declare_blockers A: activate "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+  assert damage "White Knight" 0
+}
+
+# CR 702.7c, first sentence.
+scenario "R08 702.7c first strike given after the first step doesn't stop the regular damage" {
+  battlefield A: "White Knight", "Hill Giant", "Mountain"
+  hand A: "Quick Draw"
+  turn 1 A: attack "White Knight", "Hill Giant"
+  turn 1 first_strike_damage A: cast "Quick Draw" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# CR 702.7c, second sentence.
+scenario "R08 702.7c first strike removed after the first step gives no second hit" {
+  battlefield A: "White Knight", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Quick Draw"
+  turn 1 A: attack "White Knight", "Hill Giant"
+  turn 1 first_strike_damage B: cast "Quick Draw" targeting "Grizzly Bears", player A
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R08 702.7b first strike removed before damage: the creature deals regular damage" {
+  battlefield A: "White Knight"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Quick Draw"
+  turn 1 A: attack "White Knight"
+  turn 1 B: block "White Knight" with "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Quick Draw" targeting "Grizzly Bears", player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "White Knight"
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# CR 702.7d; and first strike with double strike: the two together are still two hits.
+scenario "R08 702.7d two instances of first strike: one hit" {
+  battlefield A: "White Knight", "Archetype of Courage"
+  turn 1 A: attack "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R08 702.7b first strike and double strike on one creature: two hits" {
+  battlefield A: "Fencing Ace", "Archetype of Courage"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Damage prevented from the first step on: only the second hit is stopped.
+scenario "R08 702.4b a Fog cast in the first damage step stops the second hit only" {
+  battlefield A: "Fencing Ace", "Hill Giant"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  turn 1 A: attack "Fencing Ace", "Hill Giant"
+  turn 1 first_strike_damage B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 702.4b, 506.4c-d: a creature that changes controller between the steps is removed from combat.
+scenario "R08 702.4b a double striker taken between the two steps deals no more damage" {
+  battlefield A: "Fencing Ace"
+  battlefield B: "Vedalken Orrery", 3 "Mountain"
+  hand B: "Act of Treason"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 first_strike_damage B: cast "Act of Treason" targeting "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B contains "Fencing Ace"
+}
+
+# CR 702.5a, 303.4c: an Aura with enchant creature on a land that is only a creature this turn.
+scenario "R08 702.5a enchant creature on an animated land falls off when the land stops being a creature" {
+  battlefield A: "Faerie Conclave", 4 "Island", 2 "Plains"
+  hand A: "Pacifism"
+  turn 1 A: activate "Faerie Conclave"
+  turn 1 A: wait
+  turn 1 A: cast "Pacifism" targeting "Faerie Conclave"
+  turn 1 postcombat_main A: check attached "Pacifism" to "Faerie Conclave"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Pacifism"
+  assert battlefield A contains "Faerie Conclave"
+}
+
+# An Aura with enchant land doesn't care that the land is also a creature.
+scenario "R08 702.5a enchant land stays on a land that becomes a creature" {
+  battlefield A: "Faerie Conclave", "Underworld Connections" on "Faerie Conclave", 2 "Island"
+  turn 1 A: activate "Faerie Conclave"
+  run_to turn 2 upkeep
+  assert attached "Underworld Connections" to "Faerie Conclave"
+}
+
+scenario "R08 702.5a enchant creature on a crewed Vehicle lasts until it stops being a creature" {
+  battlefield A: "Smuggler's Copter", "Hill Giant", 2 "Plains"
+  hand A: "Pacifism"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Pacifism" targeting "Smuggler's Copter"
+  turn 1 postcombat_main A: check attached "Pacifism" to "Smuggler's Copter"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Pacifism"
+}
+
+scenario "R08 702.5a enchant creature can't target a Vehicle nobody crewed" {
+  battlefield A: "Smuggler's Copter", "Hill Giant", 2 "Plains"
+  hand A: "Pacifism"
+  illegal turn 1 A: cast "Pacifism" targeting "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Pacifism"
+}
+
+# CR 702.5a, 608.2b: the target must still meet the restriction as the Aura spell resolves.
+scenario "R08 702.5a enchant creature without flying: the target gains flying in response" {
+  battlefield A: 4 "Forest"
+  hand A: "Roots"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Jump"
+  turn 1 A: cast "Roots" targeting "Hill Giant"
+  turn 1 B: cast "Jump" targeting "Hill Giant" in response to "Roots"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Roots"
+  assert untapped "Hill Giant"
+}
+
+scenario "R08 702.5a enchant creature without flying: the creature gains flying later" {
+  battlefield A: "Hill Giant", "Island"
+  battlefield B: "Roots" on "Hill Giant"
+  hand A: "Jump"
+  turn 1 A: cast "Jump" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Roots"
+}
+
+# CR 303.4f: an Aura put onto the battlefield without being cast targets nothing.
+scenario "R08 702.5a Sun Titan puts Pacifism on a creature with shroud" {
+  battlefield A: "Sun Titan"
+  graveyard A: "Pacifism"
+  battlefield B: "Hill Giant", "Lightning Greaves" on "Hill Giant"
+  turn 1 A: attack "Sun Titan"
+  turn 1 declare_attackers A: trigger "Sun Titan" targeting "Pacifism"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Hill Giant"
+}
+
+# CR 702.5d: an Aura with enchant player can't target a permanent.
+scenario "R08 702.5d a Curse can't target a creature" {
+  battlefield A: 4 "Swamp"
+  hand A: "Curse of Oblivion"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: cast "Curse of Oblivion" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Curse of Oblivion"
+}
+
+scenario "R08 702.5d a Curse can't target a player with hexproof" {
+  battlefield A: 4 "Swamp"
+  hand A: "Curse of Oblivion"
+  battlefield B: "Leyline of Sanctity"
+  illegal turn 1 A: cast "Curse of Oblivion" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 702.16c-d, 303.4c: a player with protection from everything can't be enchanted.
+scenario "R08 702.5d a Curse falls off a player who gains protection from everything" {
+  battlefield B: 3 "Plains"
+  hand B: "Teferi's Protection"
+  hand A: "Curse of the Pierced Heart"
+  battlefield A: 2 "Mountain"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 1 begin_combat B: cast "Teferi's Protection"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Curse of the Pierced Heart"
+}
+
+# CR 702.5d: hexproof gained afterwards changes nothing.
+scenario "R08 702.5d hexproof doesn't remove a Curse already there" {
+  battlefield A: 2 "Mountain"
+  hand A: "Curse of the Pierced Heart"
+  battlefield B: 4 "Plains"
+  hand B: "Leyline of Sanctity"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 2 B: cast "Leyline of Sanctity"
+  run_to turn 4 draw
+  assert battlefield A contains "Curse of the Pierced Heart"
+  assert life B 18
+}
+
+# CR 702.5a, 701.3b: an Aura can't be moved to what its enchant ability doesn't allow.
+scenario "R08 702.5a Aura Finesse can't move an enchant artifact Aura to a creature" {
+  battlefield A: "Darksteel Ingot", "Ensoul Artifact" on "Darksteel Ingot", "Hill Giant", "Island"
+  hand A: "Aura Finesse"
+  turn 1 A: cast "Aura Finesse" targeting "Ensoul Artifact", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Ensoul Artifact" to "Darksteel Ingot"
+  assert pt "Hill Giant" 3 3
+  assert hand A count 1
+}
+
+scenario "R08 702.5a Aura Finesse can't move enchant creature you control to an opponent's creature" {
+  battlefield A: "Grizzly Bears", "Setessan Training" on "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Aura Finesse"
+  turn 1 A: cast "Aura Finesse" targeting "Setessan Training", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Setessan Training" to "Grizzly Bears"
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 303.4c: "can't be enchanted by other Auras" takes off those already there.
+scenario "R08 702.5a Consecrate Land removes another Aura and keeps itself" {
+  battlefield A: "Plains", "Forest", "Wild Growth" on "Forest"
+  hand A: "Consecrate Land"
+  turn 1 A: cast "Consecrate Land" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert attached "Consecrate Land" to "Forest"
+  assert graveyard A contains "Wild Growth"
+}
+
+# CR 702.5a: a Licid that became an Aura has enchant creature.
+scenario "R08 702.5a Gliding Licid falls off a land that stops being a creature" {
+  battlefield A: "Faerie Conclave", 4 "Island", "Gliding Licid"
+  turn 1 A: activate "Faerie Conclave"
+  turn 1 A: wait
+  turn 1 A: activate "Gliding Licid" targeting "Faerie Conclave"
+  turn 1 postcombat_main A: check attached "Gliding Licid" to "Faerie Conclave"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Gliding Licid"
+}
+
+# CR 702.6a: the target must be a creature the activating player controls, also as it resolves.
+scenario "R08 702.6a equip: the target taken by the opponent in response" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Plains"
+  battlefield B: "Vedalken Orrery", 3 "Mountain"
+  hand B: "Act of Treason"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 B: cast "Act of Treason" targeting "Hill Giant" in response to trigger "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R08 702.6a equip: the target dies in response, the Equipment stays where it was" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant" in response to trigger "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+}
+
+# CR 702.6a, 113.8: "you" is the ability's controller, who no longer controls the Equipment.
+scenario "R08 702.6a equip: the Equipment taken in response is still attached to the target" {
+  battlefield A: "Hill Giant", "Bonesplitter", "Plains"
+  battlefield B: "Craw Wurm", "Island"
+  hand B: "Stolen Uniform"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 B: cast "Stolen Uniform" targeting "Craw Wurm", "Bonesplitter" in response to trigger "Bonesplitter"
+  run_to turn 2 upkeep
+  assert attached "Bonesplitter" to "Hill Giant"
+  assert pt "Hill Giant" 5 3
+  assert pt "Craw Wurm" 6 4
+  assert battlefield A contains "Bonesplitter"
+}
+
+# CR 301.5c-d: control of the Equipment, not of the creature, gives the right to activate equip.
+scenario "R08 702.6a the controller of the equipped creature can't activate the opponent's equip" {
+  battlefield A: "Bonesplitter" on "Hill Giant", "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm", "Plains"
+  turn 2 B: check attached "Bonesplitter" to B "Hill Giant"
+  turn 2 B: check cannot_activate "Bonesplitter"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Bonesplitter"
+}
+
+# CR 701.3b: attaching to the object it is already attached to does nothing.
+scenario "R08 702.6a equipping the creature already equipped isn't becoming attached" {
+  battlefield A: "Hill Giant", "Enormous Energy Blade" on "Hill Giant", 2 "Swamp"
+  turn 1 A: activate "Enormous Energy Blade" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R08 702.6a equipping the creature already equipped isn't becoming unattached" {
+  battlefield A: "Hill Giant", "Captain's Hook" on "Hill Giant", "Swamp"
+  turn 1 A: activate "Captain's Hook" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Captain's Hook" to "Hill Giant"
+  assert tapped "Swamp"
+}
+
+scenario "R08 702.6a moving Captain's Hook destroys the creature it leaves" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Captain's Hook" on "Hill Giant", "Swamp"
+  turn 1 A: activate "Captain's Hook" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Captain's Hook" to "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+# CR 301.5c: an Equipment that is a creature can't equip; the ability resolves and does nothing.
+scenario "R08 702.6a an Equipment that became a creature in response isn't attached" {
+  battlefield A: "Hill Giant", "Bonesplitter", "Plains"
+  battlefield B: "Karn, Silver Golem", "Island"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 B: activate "Karn, Silver Golem" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert is "Bonesplitter" creature
+}
+
+# CR 702.6a: equip targets.
+scenario "R08 702.6a equip can't target a creature with shroud" {
+  battlefield A: "Hill Giant", "Lightning Greaves" on "Hill Giant", "Bonesplitter", "Plains"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R08 702.6a equip can target your own creature with hexproof" {
+  battlefield A: "Gladecover Scout", "Bonesplitter", "Plains"
+  turn 1 A: activate "Bonesplitter" targeting "Gladecover Scout"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Gladecover Scout"
+}
+
+scenario "R08 702.6a equip can't target a creature with protection from artifacts" {
+  battlefield A: "Tel-Jilad Chosen", "Bonesplitter", "Plains"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Tel-Jilad Chosen"
+  run_to turn 1 postcombat_main
+  assert pt "Tel-Jilad Chosen" 2 1
+}
+
+# CR 702.6c: the restriction is on the equip ability, not on what the Equipment may be attached to.
+scenario "R08 702.6c Excalibur attached by Brass Squire to a creature that isn't legendary" {
+  battlefield A: "Excalibur, Sword of Eden", "Brass Squire", "Hill Giant", 2 "Plains"
+  illegal turn 1 A: activate "Excalibur, Sword of Eden" targeting "Hill Giant"
+  turn 1 A: activate "Brass Squire" targeting "Excalibur, Sword of Eden", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Excalibur, Sword of Eden" to "Hill Giant"
+  assert pt "Hill Giant" 13 3
+}
+
+# CR 702.6c: "only a creature that's controlled by the player activating the ability".
+scenario "R08 702.6c equip legendary creature can't target an opponent's legendary creature" {
+  battlefield A: "Excalibur, Sword of Eden", 2 "Plains"
+  battlefield B: "Isamaru, Hound of Konda"
+  illegal turn 1 A: activate "Excalibur, Sword of Eden" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert pt "Isamaru, Hound of Konda" 2 2
+}
+
+# CR 702.6d: either equip ability; the granted one costs {0} but takes only a Knight.
+scenario "R08 702.6d a second equip ability granted by Syr Gwyn" {
+  battlefield A: "Syr Gwyn, Hero of Ashvale", "Bonesplitter", "Hill Giant"
+  turn 1 A: activate "Bonesplitter" ability 2 targeting "Syr Gwyn, Hero of Ashvale"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Syr Gwyn, Hero of Ashvale"
+}
+
+scenario "R08 702.6d the granted equip Knight can't target another creature" {
+  battlefield A: "Syr Gwyn, Hero of Ashvale", "Bonesplitter", "Hill Giant"
+  illegal turn 1 A: activate "Bonesplitter" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R08 702.6d the printed equip ability still works beside the granted one" {
+  battlefield A: "Syr Gwyn, Hero of Ashvale", "Bonesplitter", "Hill Giant", "Plains"
+  turn 1 A: activate "Bonesplitter" ability 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+# CR 702.6e, 301.5c: the planeswalker Luxior equips is a creature, so other Equipment may join it,
+# and falls off once Luxior has moved.
+scenario "R08 702.6e another Equipment on the planeswalker, until Luxior moves away" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift", "Short Sword", "Hill Giant", 5 "Plains"
+  turn 1 A: activate "Luxior, Giada's Gift" ability 1 targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Short Sword" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check pt "Jace Beleren" 4 4
+  turn 1 A: activate "Luxior, Giada's Gift" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Luxior, Giada's Gift" to "Hill Giant"
+  assert battlefield A contains "Short Sword"
+  assert is not "Jace Beleren" creature
+  assert is "Jace Beleren" planeswalker
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R08 702.6e equip planeswalker: the planeswalker loses all its loyalty in response" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift", "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Luxior, Giada's Gift" ability 1 targeting "Jace Beleren"
+  turn 1 B: cast "Lightning Bolt" targeting "Jace Beleren" in response to trigger "Luxior, Giada's Gift"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert battlefield A contains "Luxior, Giada's Gift"
+}
+
+# CR 702.8a: "any zone from which you could play the card it's on": exile, the top of the library, the graveyard.
+scenario "R08 702.8a flash from exile on the opponent's turn" {
+  battlefield A: 5 "Mountain", 2 "Forest"
+  hand A: "Light Up the Stage"
+  library A: "Ambush Viper", "Grizzly Bears", 10 "Plains"
+  turn 1 A: cast "Light Up the Stage"
+  turn 2 upkeep A: check cannot_cast "Grizzly Bears"
+  turn 2 upkeep A: cast "Ambush Viper"
+  run_to turn 2 draw
+  assert battlefield A contains "Ambush Viper"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R08 702.8a flash from the top of the library on the opponent's turn" {
+  battlefield A: "Vizier of the Menagerie", 2 "Forest"
+  library A: "Forest", "Ambush Viper", 10 "Plains"
+  hand A: "Opt"
+  battlefield A: "Island"
+  turn 2 upkeep A: cast "Opt"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Ambush Viper"
+  run_to turn 2 draw
+  assert battlefield A contains "Ambush Viper"
+}
+
+scenario "R08 702.8a no flash: the top creature waits for the main phase" {
+  battlefield A: "Vizier of the Menagerie", 2 "Forest"
+  library A: "Grizzly Bears", 10 "Plains"
+  turn 2 upkeep A: check cannot_cast "Grizzly Bears"
+  run_to turn 2 draw
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R08 702.8a flash from the graveyard in the upkeep, with Lurrus" {
+  battlefield A: "Lurrus of the Dream-Den", 2 "Forest"
+  graveyard A: "Ambush Viper", "Grizzly Bears"
+  turn 1 upkeep A: check cannot_cast "Grizzly Bears"
+  turn 1 upkeep A: cast "Ambush Viper" from graveyard
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Ambush Viper"
+}
+
+# CR 305.3: a land can't be played in another player's turn, flash or not.
+scenario "R08 702.8a Dryad Arbor with flash can't be played in the opponent's turn" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  hand A: "Dryad Arbor"
+  turn 2 upkeep A: check cannot_play "Dryad Arbor"
+  run_to turn 2 draw
+  assert hand A contains "Dryad Arbor"
+}
+
+# CR 702.8a, 702.62a: suspending follows when the card could be cast.
+scenario "R08 702.8a a creature card given flash is suspended in the opponent's turn" {
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Island"
+  hand A: "Riftwing Cloudskate"
+  turn 2 upkeep A: suspend "Riftwing Cloudskate"
+  run_to turn 2 draw
+  assert exile A contains "Riftwing Cloudskate"
+}
+
+scenario "R08 702.8a without flash it can't be suspended then" {
+  battlefield A: 2 "Island"
+  hand A: "Riftwing Cloudskate"
+  illegal turn 2 upkeep A: suspend "Riftwing Cloudskate"
+  run_to turn 2 draw
+  assert hand A contains "Riftwing Cloudskate"
+}
+
+# CR 101.2: a "can't" beats the permission of flash.
+scenario "R08 702.8a an opponent's Teferi, Time Raveler stops flash in their turn" {
+  battlefield A: 2 "Forest"
+  hand A: "Ambush Viper"
+  battlefield B: "Teferi, Time Raveler"
+  turn 1 upkeep A: check cannot_cast "Ambush Viper"
+  turn 1 begin_combat A: check cannot_cast "Ambush Viper"
+  turn 1 A: check can_cast "Ambush Viper"
+  turn 2 upkeep A: check cannot_cast "Ambush Viper"
+  run_to turn 2 draw
+  assert hand A contains "Ambush Viper"
+}
+
+scenario "R08 702.8a flash is no help against split second" {
+  battlefield A: 2 "Forest", "Bonesplitter"
+  hand A: "Ambush Viper"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  turn 2 B: cast "Krosan Grip" targeting "Bonesplitter"
+  illegal turn 2 precombat_main A: cast "Ambush Viper" in response to "Krosan Grip"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Bonesplitter"
+  assert hand A contains "Ambush Viper"
+}
+
+# CR 702.8b: flash of its own and flash given by Vedalken Orrery.
+scenario "R08 702.8b two instances of flash" {
+  battlefield A: 2 "Forest", "Vedalken Orrery"
+  hand A: "Ambush Viper"
+  turn 2 end A: cast "Ambush Viper"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Ambush Viper"
+}
+
+# Flash ends with what gave it, though the spell cast stays legal.
+scenario "R08 702.8a Crashing Tide resolves though the Merfolk is gone" {
+  battlefield A: "Merfolk of the Pearl Trident", 3 "Island"
+  hand A: "Crashing Tide"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 upkeep A: cast "Crashing Tide" targeting "Hill Giant"
+  turn 2 upkeep B: cast "Lightning Bolt" targeting "Merfolk of the Pearl Trident" in response to "Crashing Tide"
+  run_to turn 2 draw
+  assert hand B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "R08 702.8a Mutual Destruction: the only permanent with flash is its own sacrifice" {
+  battlefield A: "Ambush Viper", "Swamp"
+  hand A: "Mutual Destruction"
+  battlefield B: "Hill Giant"
+  turn 2 upkeep A: cast "Mutual Destruction" sacrificing "Ambush Viper" targeting "Hill Giant"
+  run_to turn 2 draw
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Ambush Viper"
+}
+
+# CR 702.8a: an Aura with flash, cast in combat after blockers.
+scenario "R08 702.8a an Aura with flash cast after blocks" {
+  battlefield A: "Grizzly Bears", "Plains"
+  hand A: "Shardmage's Rescue"
+  battlefield B: "Runeclaw Bear"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Runeclaw Bear"
+  turn 1 declare_blockers A: cast "Shardmage's Rescue" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Runeclaw Bear"
+}
+
+# CR 715.3a-b: the Omen spell isn't the Dragon: it is a sorcery without flash (but the Dragon on the
+# battlefield lets its controller cast it).
+scenario "R08 702.8a the flash of a creature card isn't its Omen's" {
+  battlefield A: 5 "Forest", 5 "Island", "Hill Giant"
+  hand A: "Whirlwing Stormbrood"
+  turn 2 upkeep A: check cannot_cast "Dynamic Soar"
+  turn 2 upkeep A: check can_cast "Whirlwing Stormbrood"
+  run_to turn 2 draw
+  assert hand A contains "Whirlwing Stormbrood"
+}
+
+# CR 702.9b, 509.1b: evasion matters only as blockers are declared.
+scenario "R08 702.9b flying gained after the block changes nothing" {
+  battlefield A: "Hill Giant", "Island"
+  hand A: "Jump"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Jump" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R08 702.9b a flying blocker that loses flying still blocks" {
+  battlefield A: "Wind Drake", "Forest"
+  hand A: "Canopy Claws"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Serra Angel"
+  turn 1 declare_blockers A: cast "Canopy Claws" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Wind Drake"
+}
+
+scenario "R08 702.9b flying lost after attacking: a ground creature blocks" {
+  battlefield A: "Wind Drake"
+  battlefield B: "Hill Giant", "Forest"
+  hand B: "Canopy Claws"
+  turn 1 A: attack "Wind Drake"
+  turn 1 declare_attackers B: cast "Canopy Claws" targeting "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wind Drake"
+}
+
+# CR 702.9b, 509.1b: every evasion ability applies: flying and shadow.
+scenario "R08 702.9b flying and shadow: a creature with shadow alone can't block" {
+  battlefield A: "Dauthi Slayer", "Levitation"
+  battlefield B: "Soltari Foot Soldier"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Soltari Foot Soldier"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R08 702.9b flying and shadow: a creature with flying alone can't block" {
+  battlefield A: "Dauthi Slayer", "Levitation"
+  battlefield B: "Wind Drake"
+  turn 1 A: attack "Dauthi Slayer"
+  illegal turn 1 B: block "Dauthi Slayer" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R08 702.9b flying and shadow: a creature with both blocks" {
+  battlefield A: "Dauthi Slayer", "Levitation"
+  battlefield B: "Soltari Foot Soldier", "Levitation"
+  turn 1 A: attack "Dauthi Slayer"
+  turn 1 B: block "Dauthi Slayer" with "Soltari Foot Soldier"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Soltari Foot Soldier"
+}
+
+# CR 702.9b: "can block only creatures with flying" is about the attacker as blocks are declared.
+scenario "R08 702.9b Cloud Elemental can't block a ground creature" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Cloud Elemental"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Cloud Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R08 702.9b Cloud Elemental blocks an attacker given flying" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Cloud Elemental", "Island"
+  hand B: "Jump"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Jump" targeting "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Cloud Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 702.9b with menace: one flyer and one creature with reach together.
+scenario "R08 702.9b flying and menace: blocked by a flyer and a creature with reach" {
+  battlefield A: "Wind Drake", "Captain's Hook" on "Wind Drake"
+  battlefield B: "Kitesail Scout", "Giant Spider"
+  turn 1 A: attack "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Kitesail Scout"
+  turn 1 B: block "Wind Drake" with "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Wind Drake"
+}
+
+scenario "R08 702.9b flying and menace: a flyer and a ground creature can't" {
+  battlefield A: "Wind Drake", "Captain's Hook" on "Wind Drake"
+  battlefield B: "Kitesail Scout", "Hill Giant"
+  turn 1 A: attack "Wind Drake"
+  illegal turn 1 B: block "Wind Drake" with "Kitesail Scout"
+  illegal turn 1 B: block "Wind Drake" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 702.9c, 613.7: losing flying takes every instance; what is given later stays.
+scenario "R08 702.9c a flyer under Levitation loses both instances" {
+  battlefield A: "Wind Drake", "Levitation"
+  battlefield B: "Hill Giant", "Forest"
+  hand B: "Canopy Claws"
+  turn 1 A: attack "Wind Drake"
+  turn 1 declare_attackers B: cast "Canopy Claws" targeting "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R08 702.9c Levitation cast after Gravity Sphere gives flying" {
+  battlefield A: "Gravity Sphere", "Wind Drake", 4 "Island"
+  hand A: "Levitation"
+  turn 1 A: check has not "Wind Drake" flying
+  turn 1 A: cast "Levitation"
+  run_to turn 1 postcombat_main
+  assert has "Wind Drake" flying
+}
+
+# "Creatures without flying can't attack" only looks at the declaration.
+scenario "R08 702.9 Moat: a creature given flying attacks, and stays attacking without it" {
+  battlefield A: "Hill Giant", "Island"
+  hand A: "Jump"
+  battlefield B: "Moat", "Forest"
+  hand B: "Canopy Claws"
+  turn 1 A: cast "Jump" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Canopy Claws" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 702.9a-b: Wonder's flying lasts while the card is in the graveyard; Treetop Scout wants flying, not reach.
+scenario "R08 702.9b flying given from a graveyard is lost with the card, before blocks" {
+  battlefield A: "Hill Giant", "Island"
+  graveyard A: "Wonder"
+  battlefield B: "Craw Wurm", "Tormod's Crypt"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: activate "Tormod's Crypt" targeting player A
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R08 702.9b Treetop Scout: reach isn't flying" {
+  battlefield A: "Treetop Scout"
+  battlefield B: "Giant Spider"
+  turn 1 A: attack "Treetop Scout"
+  illegal turn 1 B: block "Treetop Scout" with "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 702.1c: hexproof from [quality] is a variant of hexproof, for each card with such a list.
+scenario "R08 702.1c Eater of Virtue gives the hexproof from black of the exiled card" {
+  battlefield A: "Eater of Virtue" on "Knight of Grace", "Knight of Grace", "Hill Giant", 2 "Plains"
+  battlefield B: "Mountain", 3 "Swamp"
+  hand B: "Lightning Bolt", "Murder"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting "Knight of Grace"
+  turn 1 A: activate "Eater of Virtue" targeting "Hill Giant"
+  illegal turn 1 begin_combat B: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" first_strike
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R08 702.1c Soulflayer has the hexproof from black of the card it delved" {
+  battlefield A: 5 "Swamp"
+  hand A: "Soulflayer"
+  graveyard A: "Knight of Grace"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: cast "Soulflayer"
+  illegal turn 1 begin_combat B: cast "Murder" targeting "Soulflayer"
+  run_to turn 1 postcombat_main
+  assert has "Soulflayer" first_strike
+}
+
+scenario "R08 702.1c Majestic Myriarch gains hexproof from black" {
+  battlefield A: "Majestic Myriarch", "Knight of Grace"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Majestic Myriarch"
+  illegal turn 1 declare_attackers B: cast "Murder" targeting "Majestic Myriarch"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 702.1d, 702.29e: a card with plainscycling is a card with a cycling ability.
+scenario "R08 702.1d Zenith Flare counts a card with plainscycling" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  hand A: "Zenith Flare"
+  graveyard A: "Eternal Dragon", "Krosan Tusker", "Grizzly Bears"
+  turn 1 A: cast "Zenith Flare" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R08 702.1d Vile Manifestation counts a card with plainscycling" {
+  battlefield A: "Vile Manifestation"
+  graveyard A: "Eternal Dragon", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Vile Manifestation" 1 4
+}
+
+# CR 702.1d: "cards with flashback" are those that have it now, given or printed.
+scenario "R08 702.1d Tombfire exiles a card given flashback, not one without" {
+  battlefield A: 4 "Mountain", "Swamp"
+  hand A: "Past in Flames", "Tombfire"
+  graveyard A: "Shock", "Grizzly Bears"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Tombfire" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert exile A contains "Past in Flames"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 702.1d: "creature with defender", where an Aura gives the defender.
+scenario "R08 702.1d a creature given defender is a creature with defender" {
+  battlefield A: "Mountain"
+  hand A: "Clear a Path"
+  battlefield B: "Hill Giant", "Sky Tether" on "Hill Giant"
+  turn 1 A: cast "Clear a Path" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R08 702.1d a creature that lost defender isn't one" {
+  battlefield A: "Mountain"
+  hand A: "Clear a Path"
+  battlefield B: "Wishful Merfolk", 2 "Island"
+  turn 1 upkeep B: activate "Wishful Merfolk"
+  illegal turn 1 A: cast "Clear a Path" targeting "Wishful Merfolk"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wishful Merfolk"
+}
+
+scenario "R08 702.1d Noggle Bandit is blocked by a creature given defender" {
+  battlefield A: "Noggle Bandit"
+  battlefield B: "Hill Giant", "Sky Tether" on "Hill Giant"
+  turn 1 A: attack "Noggle Bandit"
+  turn 1 B: block "Noggle Bandit" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Noggle Bandit"
+}
+
+# CR 702.2b: first strike and deathtouch: the other creature is gone before it deals damage.
+scenario "R08 702.2b a first striker with deathtouch survives a bigger blocker" {
+  battlefield A: "White Knight", "Basilisk Collar" on "White Knight"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "White Knight"
+  turn 1 B: block "White Knight" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "White Knight"
+  assert life A 22
+}
+
+# CR 702.2c, 702.19b: two blockers get 1 each, the rest tramples over.
+scenario "R08 702.2c deathtouch and trample past two blockers" {
+  battlefield A: "Charging Monstrosaur", "Basilisk Collar" on "Charging Monstrosaur"
+  battlefield B: "Craw Wurm", "Wall of Stone"
+  turn 1 A: attack "Charging Monstrosaur"
+  turn 1 B: block "Charging Monstrosaur" with "Craw Wurm"
+  turn 1 B: block "Charging Monstrosaur" with "Wall of Stone"
+  turn 1 A: assign "Charging Monstrosaur" to "Craw Wurm" 1, "Wall of Stone" 1, player B 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Wall of Stone"
+  assert life B 17
+}
+
+# CR 702.4b: a blocking double striker kills in the first step and takes nothing.
+scenario "R08 702.4b a double striking blocker kills the attacker in the first step" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Fencing Ace"
+}
+
+# CR 702.4b: a blocker with double strike hits the attacker twice.
+scenario "R08 702.4b a double striking blocker hits twice" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Fencing Ace", "Bonesplitter" on "Fencing Ace", "Glorious Anthem"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield B contains "Fencing Ace"
+}
+
+# CR 702.5d, 707: a copy of a Curse asks for a player.
+scenario "R08 702.5d Copy Enchantment as a Curse enchants a player" {
+  battlefield A: 2 "Mountain", 3 "Island"
+  hand A: "Curse of the Pierced Heart", "Copy Enchantment"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Curse of the Pierced Heart"
+  assert life B 18
+}
+
+# CR 702.6a, 301.5d: an Equipment given away stays attached; its new controller may equip.
+scenario "R08 702.6a an Equipment given to the opponent: they equip it, its old controller can't" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", 4 "Mountain"
+  hand A: "Harmless Offering"
+  battlefield B: "Craw Wurm", "Forest"
+  turn 1 A: cast "Harmless Offering" targeting player B, "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check attached "Bonesplitter" to "Hill Giant"
+  turn 1 A: check pt "Hill Giant" 5 3
+  turn 1 A: check cannot_activate "Bonesplitter"
+  turn 2 B: activate "Bonesplitter" targeting "Craw Wurm"
+  run_to turn 2 begin_combat
+  assert attached "Bonesplitter" to "Craw Wurm"
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 702.6c: a trigger that attaches ignores the equip restriction too.
+scenario "R08 702.6c Kor Outfitter attaches Excalibur to itself" {
+  battlefield A: "Excalibur, Sword of Eden", 2 "Plains"
+  hand A: "Kor Outfitter"
+  turn 1 A: cast "Kor Outfitter"
+  run_to turn 1 postcombat_main
+  assert attached "Excalibur, Sword of Eden" to "Kor Outfitter"
+}
+
+# CR 702.9, 608.2b: "target creature with flying" that lost flying.
+scenario "R08 702.9 Plummet does nothing to a creature that lost flying in response" {
+  battlefield A: 2 "Forest"
+  hand A: "Plummet"
+  battlefield B: "Wind Drake", "Forest"
+  hand B: "Canopy Claws"
+  turn 1 A: cast "Plummet" targeting "Wind Drake"
+  turn 1 B: cast "Canopy Claws" targeting "Wind Drake" in response to "Plummet"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wind Drake"
+}
+
+# CR 702.9b: a creature with flying can block one without.
+scenario "R08 702.9b a flyer blocks a ground creature" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

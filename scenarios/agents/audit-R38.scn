@@ -1,0 +1,1734 @@
+# Audit R38: rules section 122, Counters.
+
+scenario "R38 122.1 counters of one name are interchangeable: a permanent that becomes another card uses the ones it has" {
+  battlefield A: "Mirage Mirror" with 2 charge, 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Ratchet Bomb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Ratchet Bomb"
+  turn 1 A: wait
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R38 122.1 +1/+1 counters put by one card pay for another card's ability" {
+  battlefield A: "Grizzly Bears" with 3 +1/+1, "Forest", 2 "Island"
+  battlefield B: "Runaway Steam-Kin"
+  hand A: "Cytoshape", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Runaway Steam-Kin"
+  turn 1 A: wait
+  turn 1 A: activate "Runaway Steam-Kin"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  # The red Lightning Bolt puts one counter on it.
+  assert pt A "Runaway Steam-Kin" 2 2
+}
+
+scenario "R38 122.1 Aether Snap: every kind goes from every permanent, a planeswalker dies, a Siege is defeated" {
+  battlefield A: 5 "Swamp", "Invasion of Dominaria", "Grizzly Bears" with 2 +1/+1 and 1 flying, "Mind Stone" with 1 charge
+  battlefield B: "Jace Beleren"
+  poison B: 2
+  hand A: "Aether Snap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert graveyard B contains "Jace Beleren"
+  assert battlefield A contains "Serra Faithkeeper"
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" flying
+  assert counters "Mind Stone" charge 0
+  assert poison B 2
+}
+
+scenario "R38 122.1 'one or more loyalty counters are removed': counters taken off by one instruction are one event" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Chandra, Fire Artisan"
+  hand A: "Render Inert"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Render Inert" targeting "Chandra, Fire Artisan"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 end
+  assert life A 16
+}
+
+scenario "R38 122.1 'remove a counter from this creature' as a cost: the player chooses the kind" {
+  battlefield A: "Burdened Stoneback" with 1 -1/-1 and 1 stun, 2 "Plains"
+  battlefield A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Burdened Stoneback" targeting "Grizzly Bears"
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert has "Grizzly Bears" indestructible
+  assert counters "Burdened Stoneback" -1/-1 1
+  assert counters "Burdened Stoneback" stun 0
+}
+
+scenario "R38 122.1 Doubling Season has no say in counters on a player" {
+  battlefield A: "Doubling Season", "Forest"
+  hand A: "Attune with Aether"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Attune with Aether"
+  run_to turn 1 end
+  assert energy A 2
+}
+
+scenario "R38 122.1a +1/+0 counters are applied before power and toughness are switched" {
+  battlefield A: "Clockwork Beast" with 3 +1/+0, "Island"
+  hand A: "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Clockwork Beast" 3 4
+  turn 1 A: cast "Twisted Image" targeting "Clockwork Beast"
+  run_to turn 1 end
+  assert pt "Clockwork Beast" 4 3
+}
+
+scenario "R38 122.1a -0/-1 counters and a +1/+1 counter add up, and don't cancel each other" {
+  battlefield A: "Wall of Roots" with 2 -0/-1 and 1 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Wall of Roots" 1 4
+  assert counters "Wall of Roots" -0/-1 2
+  assert counters "Wall of Roots" +1/+1 1
+}
+
+scenario "R38 122.1a, 122.3 a +2/+2 counter isn't cancelled by -1/-1 counters" {
+  battlefield A: "Baron Sengir" with 1 +2/+2 and 2 -1/-1
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Baron Sengir" 5 5
+  assert counters "Baron Sengir" +2/+2 1
+  assert counters "Baron Sengir" -1/-1 2
+}
+
+scenario "R38 122.1a a +1/+1 counter counts on top of a base power and toughness set later" {
+  battlefield A: 2 "Island"
+  battlefield B: "Craw Wurm" with 2 +1/+1
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert pt "Craw Wurm" 3 3
+}
+
+scenario "R38 122.1a +1/+1 counters on a noncreature artifact count once it is a creature" {
+  battlefield A: "Mind Stone" with 2 +1/+1, 4 "Island"
+  hand A: "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Mind Stone" creature
+  turn 1 A: cast "March of the Machines"
+  run_to turn 1 end
+  assert pt "Mind Stone" 4 4
+}
+
+# A cost is no effect: Doubling Season doesn't apply, "if you would put" does.
+scenario "R38 122.1a a -0/-1 counter put as a cost isn't doubled by Doubling Season" {
+  battlefield A: "Wall of Roots", "Doubling Season"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+  assert counters "Wall of Roots" -0/-1 1
+}
+
+scenario "R38 122.1a a -0/-1 counter put as a cost is doubled by Vorinclex" {
+  battlefield A: "Wall of Roots", "Vorinclex, Monstrous Raider"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert counters "Wall of Roots" -0/-1 2
+  assert pt "Wall of Roots" 0 3
+}
+
+# 614.17b: a cost that includes an event that can't happen can't be paid.
+scenario "R38 122.1a, 614.17b under Solemnity Wall of Roots makes no mana" {
+  battlefield A: "Wall of Roots", "Solemnity"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "R38 122.1a, 120.3d the source's controller puts the -1/-1 counters: their Vorinclex doubles them" {
+  battlefield A: "Glistener Elf", "Vorinclex, Monstrous Raider"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  turn 1 B: block "Glistener Elf" with "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Craw Wurm" -1/-1 2
+}
+
+scenario "R38 122.1a, 614.16 a -1/-1 counter a spell's effect puts is doubled by Doubling Season" {
+  battlefield A: 3 "Mountain", "Craw Wurm", "Doubling Season"
+  hand A: "Puncture Bolt", "Flame Jab"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puncture Bolt" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Craw Wurm" -1/-1 2
+}
+
+scenario "R38 122.1b one of two flying counters removed, it still flies" {
+  battlefield A: "Thrull Parasite", "Grizzly Bears" with 2 flying
+  start turn 1 A precombat_main
+  turn 1 A: activate "Thrull Parasite" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" flying 1
+  assert has "Grizzly Bears" flying
+}
+
+scenario "R38 122.1b the only flying counter removed, it no longer flies" {
+  battlefield A: "Thrull Parasite", "Grizzly Bears" with 1 flying
+  start turn 1 A precombat_main
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 A: activate "Thrull Parasite" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has not "Grizzly Bears" flying
+}
+
+# 613.7c: "each counter of that kind receives a new timestamp identical to that of the new counter".
+scenario "R38 122.1b, 613.7c a second flying counter gives the first a new timestamp after Humility's" {
+  battlefield A: "Grizzly Bears" with 1 flying, "Humility", 2 "Island"
+  hand A: "Contentious Plan"
+  start turn 1 A precombat_main
+  turn 1 A: check has not "Grizzly Bears" flying
+  turn 1 A: cast "Contentious Plan"
+  answer A: "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" flying 2
+  assert has "Grizzly Bears" flying
+}
+
+scenario "R38 122.1b, 613.7c with the new counter removed again the old one keeps the new timestamp" {
+  battlefield A: "Grizzly Bears" with 1 flying, "Humility", 6 "Island", 3 "Swamp"
+  hand A: "Contentious Plan", "Render Inert"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Contentious Plan"
+  answer A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Render Inert" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: choose "1"
+  turn 1 postcombat_main A: choose done
+  run_to turn 1 end
+  assert counters "Grizzly Bears" flying 1
+  assert has "Grizzly Bears" flying
+}
+
+scenario "R38 122.1b, 113.11 a flying counter gives nothing to a creature that can't have flying" {
+  battlefield A: "Archetype of Imagination"
+  battlefield B: "Grizzly Bears" with 1 flying
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert has not "Grizzly Bears" flying
+  assert counters "Grizzly Bears" flying 1
+}
+
+scenario "R38 122.1b a double strike counter: two hits" {
+  battlefield A: "Grizzly Bears" with 1 double_strike
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R38 122.1b first strike and double strike counters: still two hits only" {
+  battlefield A: "Grizzly Bears" with 1 double_strike and 1 first_strike
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R38 122.1b an indestructible counter on a land" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Forest" with 1 indestructible
+  hand A: "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  run_to turn 1 end
+  assert battlefield B contains "Forest"
+  assert counters "Forest" indestructible 1
+}
+
+scenario "R38 122.1b a flying counter on a land that becomes a creature" {
+  battlefield A: "Mutavault" with 1 flying, "Forest"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  illegal turn 1 B: block "Mutavault" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R38 122.1b a shadow counter: a creature without shadow can't block it" {
+  battlefield A: "Grizzly Bears" with 1 shadow
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R38 122.1b a shadow counter: it can't block a creature without shadow" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Grizzly Bears" with 1 shadow
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R38 122.1b shadow counters on both: the block is legal" {
+  battlefield A: "Hill Giant" with 1 shadow
+  battlefield B: "Grizzly Bears" with 1 shadow
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R38 122.1b, 702.147a a decayed counter: sacrificed at end of combat after attacking" {
+  battlefield A: "Hill Giant" with 1 decayed
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R38 122.1b, 702.147a a decayed counter: it can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant" with 1 decayed
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# The counter is gone before the end of combat, but the delayed trigger isn't.
+scenario "R38 122.1b, 702.147a decayed: the counter removed after the attack, it is sacrificed all the same" {
+  battlefield A: "Hill Giant" with 1 decayed, "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R38 122.1b an exalted counter on a land counts for a lone attacker" {
+  battlefield A: "Forest" with 2 exalted, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R38 122.1b deathtouch and trample counters together" {
+  battlefield A: "Hill Giant" with 1 deathtouch and 1 trample
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  turn 1 A: assign "Hill Giant" to "Craw Wurm" 1, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R38 122.1b a hexproof counter: not the opponent's target" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears" with 1 hexproof
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting B "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R38 122.1b a hexproof counter doesn't stop its controller" {
+  battlefield A: "Mountain", "Grizzly Bears" with 1 hexproof
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R38 122.1b, 707.2 a Clone doesn't copy keyword counters" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant" with 1 flying and 2 +1/+1
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert has not A "Hill Giant" flying
+  assert pt A "Hill Giant" 3 3
+}
+
+scenario "R38 122.1b vigilance and menace counters" {
+  battlefield A: "Hill Giant" with 1 vigilance and 1 menace
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Hill Giant"
+}
+
+scenario "R38 122.1b Hurricane hits the creature with a flying counter only" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Grizzly Bears" with 1 flying, "Runeclaw Bear"
+  hand A: "Hurricane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hurricane" x 2
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Runeclaw Bear"
+}
+
+scenario "R38 122.1b Odric shares keywords that come from counters" {
+  battlefield A: "Odric, Lunarch Marshal", "Grizzly Bears" with 1 flying and 1 lifelink, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+  assert life A 23
+}
+
+scenario "R38 122.1b the indestructible counter gone, damage already marked destroys the creature" {
+  battlefield A: "Mountain", "Vampire Hexmage"
+  battlefield B: "Grizzly Bears" with 1 indestructible
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check damage "Grizzly Bears" 2
+  turn 1 A: activate "Vampire Hexmage" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R38 122.1b, 122.2 turned face down, a creature keeps its counters and what they give" {
+  battlefield A: "Serra Angel" with 2 +1/+1 and 1 lifelink, 5 "Island"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 end
+  assert pt "face-down creature" 4 4
+  assert has "face-down creature" lifelink
+  assert has not "face-down creature" flying
+}
+
+scenario "R38 122.1b, 613.7c a creature that enters with a keyword counter after Humility keeps the keyword" {
+  battlefield A: "Humility", 6 "Forest"
+  hand A: "Wakanda Forever!"
+  library A: "Craw Wurm", "Shock", "Shock", "Shock", "Shock", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wakanda Forever!"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert pt "Craw Wurm" 1 1
+  assert counters "Craw Wurm" indestructible 1
+  assert has "Craw Wurm" indestructible
+}
+
+scenario "R38 122.1c, 702.12b damage to an indestructible creature still takes a shield counter" {
+  battlefield A: "Mountain"
+  battlefield B: "Darksteel Myr" with 1 shield
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert counters "Darksteel Myr" shield 0
+  assert damage "Darksteel Myr" 0
+}
+
+# 614.17c: an event that can't happen isn't replaced.
+scenario "R38 122.1c, 614.17c destroying an indestructible creature doesn't take a shield counter" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Darksteel Myr" with 1 shield, "Grizzly Bears" with 1 shield
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 end
+  assert counters "Darksteel Myr" shield 1
+  assert counters "Grizzly Bears" shield 0
+}
+
+scenario "R38 122.1c a shield counter on a Siege prevents damage to it" {
+  battlefield A: "Invasion of Dominaria" with 1 shield, 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: check counters "Invasion of Dominaria" defense 5
+  turn 1 A: check counters "Invasion of Dominaria" shield 0
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+scenario "R38 122.1c a shield counter saves a planeswalker from destruction" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Jace Beleren" with 1 shield
+  hand A: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hero's Downfall" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert battlefield B contains "Jace Beleren"
+  assert counters "Jace Beleren" shield 0
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# 120.8: a source that would deal 0 damage deals none.
+scenario "R38 122.1c, 120.8 blocked by a creature with 0 power, the shield counter stays" {
+  battlefield A: "Grizzly Bears" with 1 shield
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+}
+
+scenario "R38 122.1c infect damage to a creature with a shield counter: no -1/-1 counters" {
+  battlefield A: "Glistener Elf"
+  battlefield B: "Hill Giant" with 1 shield
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  turn 1 B: block "Glistener Elf" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" shield 0
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "R38 122.1c umbra armor may be used first, the shield counter stays" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant" with 1 shield, "Hyena Umbra" on "Hill Giant"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Hill Giant"
+  turn 1 precombat_main B: apply "Hyena Umbra"
+  run_to turn 1 end
+  assert graveyard B contains "Hyena Umbra"
+  assert counters "Hill Giant" shield 1
+}
+
+scenario "R38 122.1c the legend rule isn't destruction: a shield counter doesn't help" {
+  battlefield A: "Isamaru, Hound of Konda" with 1 shield, "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert counters "Isamaru, Hound of Konda" shield 0
+}
+
+scenario "R38 122.1c prevented by a shield counter, the damage triggers nothing" {
+  battlefield A: "Mountain"
+  battlefield B: "Ripjaw Raptor" with 1 shield
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Ripjaw Raptor"
+  run_to turn 1 end
+  assert hand B count 0
+  assert counters "Ripjaw Raptor" shield 0
+}
+
+scenario "R38 122.1c lifelink gains nothing from damage a shield counter prevented" {
+  battlefield A: "Ajani's Sunstriker"
+  battlefield B: "Hill Giant" with 1 shield
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ajani's Sunstriker"
+  turn 1 B: block "Ajani's Sunstriker" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R38 122.1c damage redirected to a creature with a shield counter is prevented there" {
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears" with 1 shield, "Pariah" on "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" shield 0
+}
+
+# 118.11: the cost is paid though the action was replaced.
+scenario "R38 122.1d, 118.11 {Q} with a stun counter: the counter goes and the cost is paid, so it can be paid again" {
+  battlefield A: "Merrow Wavebreakers" tapped with 1 stun, 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Merrow Wavebreakers"
+  turn 1 A: wait
+  turn 1 A: check tapped "Merrow Wavebreakers"
+  turn 1 A: check has "Merrow Wavebreakers" flying
+  turn 1 A: check counters "Merrow Wavebreakers" stun 0
+  turn 1 A: activate "Merrow Wavebreakers"
+  run_to turn 1 end
+  assert untapped "Merrow Wavebreakers"
+}
+
+# 701.26b: only tapped permanents can be untapped.
+scenario "R38 122.1d, 701.26b untapping an untapped creature doesn't take its stun counter" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant" with 1 stun
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" stun 1
+  assert untapped "Hill Giant"
+}
+
+scenario "R38 122.1d Act of Treason on a tapped creature takes the counter; it stays tapped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant" tapped with 1 stun
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  illegal turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" stun 0
+  assert tapped "Hill Giant"
+}
+
+scenario "R38 122.1d a creature that doesn't untap during its untap step keeps its stun counter" {
+  battlefield A: "Claustrophobia" on "Hill Giant"
+  battlefield B: "Hill Giant" tapped with 1 stun
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 1
+}
+
+scenario "R38 122.1d a stun counter works on a creature without abilities" {
+  battlefield A: "Humility"
+  battlefield B: "Hill Giant" tapped with 1 stun
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+}
+
+# 502.1 phasing in comes before 502.3 untapping.
+scenario "R38 122.1d a phased-out creature phases in and then loses its stun counter in the same untap step" {
+  battlefield A: "Hill Giant" tapped with 1 stun, "Island"
+  hand A: "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slip Out the Back" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R38 122.1d, 122.5 the stun counter moved away, the creature untaps" {
+  battlefield A: "Hill Giant" tapped with 1 stun, "Nesting Grounds", "Island"
+  battlefield B: "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert untapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert counters "Grizzly Bears" stun 0
+}
+
+scenario "R38 122.1d an exerted creature doesn't untap, so its stun counter stays" {
+  battlefield A: "Glory-Bound Initiate", "Nesting Grounds", "Island", "Hill Giant" with 1 stun
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glory-Bound Initiate"
+  turn 1 A: accept "Glory-Bound Initiate"
+  turn 1 postcombat_main A: activate "Nesting Grounds" targeting "Hill Giant", "Glory-Bound Initiate"
+  run_to turn 3 upkeep
+  assert tapped "Glory-Bound Initiate"
+  assert counters "Glory-Bound Initiate" stun 1
+  run_to turn 5 upkeep
+  assert tapped "Glory-Bound Initiate"
+  assert counters "Glory-Bound Initiate" stun 0
+}
+
+scenario "R38 122.1e a planeswalker that is only a land can have no loyalty; a planeswalker again, it goes" {
+  battlefield A: "Vampire Hexmage", "Imprisoned in the Moon" on "Jace Beleren", 2 "Plains"
+  battlefield B: "Jace Beleren"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 0
+  turn 1 A: check battlefield B contains "Jace Beleren"
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 end
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R38 122.1e loyalty counters on a creature mean nothing, and none is no loss" {
+  battlefield A: "Grizzly Bears" with 2 loyalty, "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R38 122.1e a copy of a planeswalker enters with its printed loyalty, not the other's counters" {
+  battlefield A: 4 "Island"
+  battlefield B: "Jace Beleren" with 4 loyalty
+  hand A: "Clever Impersonator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Jace Beleren"
+  run_to turn 1 end
+  assert counters A "Jace Beleren" loyalty 3
+}
+
+scenario "R38 122.1e loyalty counters are counters: Angelic Sleuth investigates for a planeswalker bounced" {
+  battlefield A: "Angelic Sleuth", "Jace Beleren", 2 "Island"
+  hand A: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boomerang" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "R38 122.1e a planeswalker that died of having no loyalty had no counters" {
+  battlefield A: "Angelic Sleuth", "Jace Beleren", "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert graveyard A contains "Jace Beleren"
+  assert battlefield A lacks "Clue"
+}
+
+scenario "R38 122.1f both players get their tenth poison counter at once: a draw" {
+  battlefield A: 3 "Swamp"
+  poison A: 9
+  poison B: 9
+  hand A: "Ichor Rats"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ichor Rats"
+  run_to end
+  assert draw
+}
+
+scenario "R38 122.1f more than ten poison counters at once" {
+  battlefield A: "Glistener Elf" with 11 +1/+1
+  poison B: 1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  run_to end
+  assert winner A
+  assert life B 20
+  assert poison B 13
+}
+
+scenario "R38 122.1f, 704.5c poison and life at once: ten poison counters lose the game though life is gained" {
+  battlefield A: "Glistener Elf" with 1 lifelink
+  poison B: 9
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  run_to end
+  assert winner A
+  assert life A 21
+}
+
+scenario "R38 122.1g a Siege losing its last defense counters to an effect is defeated" {
+  battlefield A: "Invasion of Dominaria", "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R38 122.1g, 310.7 a Siege with 0 defense stays while its trigger waits, and goes to the graveyard when that is countered" {
+  battlefield A: "Invasion of Dominaria", "Vampire Hexmage"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Invasion of Dominaria"
+  turn 1 precombat_main B: cast "Stifle" targeting "Invasion of Dominaria" in response to trigger "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A lacks "Serra Faithkeeper"
+  assert graveyard A contains "Invasion of Dominaria"
+}
+
+scenario "R38 122.1g Doubling Season doubles the defense counters a Siege enters with" {
+  battlefield A: "Doubling Season", 3 "Plains"
+  hand A: "Invasion of Dominaria"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 10
+}
+
+scenario "R38 122.1g the opponent may proliferate a Siege's defense" {
+  battlefield A: "Invasion of Dominaria"
+  battlefield B: 2 "Island"
+  hand B: "Contentious Plan"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Contentious Plan"
+  answer B: "Invasion of Dominaria"
+  run_to turn 2 end
+  assert counters "Invasion of Dominaria" defense 6
+}
+
+scenario "R38 122.1g, 120.3h infect damage to a battle just removes defense counters" {
+  battlefield A: "Invasion of Dominaria", "Glistener Elf"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf" at "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 4
+  assert poison B 0
+}
+
+scenario "R38 122.1h a finality counter beats persist" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Kitchen Finks" with 1 finality
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Kitchen Finks"
+  run_to turn 1 end
+  assert exile B contains "Kitchen Finks"
+  assert life B 20
+}
+
+scenario "R38 122.1h sacrificed as a cost it is exiled, and nothing died" {
+  battlefield A: "Viscera Seer", "Grizzly Bears" with 1 finality, "Blood Artist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R38 122.1h a planeswalker out of loyalty is exiled" {
+  battlefield A: "Mountain"
+  battlefield B: "Jace Beleren" with 1 finality
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert exile B contains "Jace Beleren"
+}
+
+scenario "R38 122.1h, 122.1e the finality counter removed together with the loyalty: the graveyard" {
+  battlefield A: "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 1 finality
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R38 122.1h a land sacrificed for its own ability is exiled" {
+  battlefield A: "Evolving Wilds" with 1 finality
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 end
+  assert exile A contains "Evolving Wilds"
+  assert battlefield A contains "Forest"
+}
+
+scenario "R38 122.1h a finality counter with modular: exiled, no counters handed on" {
+  battlefield A: "Viscera Seer", "Arcbound Worker" with 1 +1/+1 and 1 finality, "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Arcbound Worker"
+  run_to turn 1 end
+  assert exile A contains "Arcbound Worker"
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "R38 122.1h, 122.5 a finality counter moved onto an opponent's creature" {
+  battlefield A: "Grizzly Bears" with 1 finality, "Nesting Grounds", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert counters "Grizzly Bears" finality 0
+}
+
+scenario "R38 122.1h an Aura with a finality counter is exiled when its creature dies" {
+  battlefield A: "Grizzly Bears", "Rancor" on "Grizzly Bears" with 1 finality, "Viscera Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Rancor"
+  assert hand A lacks "Rancor"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R38 122.1h Doubling Season doubles finality counters, for the same single exile" {
+  battlefield A: "Doubling Season", "Viscera Seer", 2 "Swamp", "Grizzly Bears" with 1 finality, "Hill Giant", "Nesting Grounds"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters "Hill Giant" finality 2
+  turn 1 A: activate "Viscera Seer" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+}
+
+scenario "R38 122.1i, 728.1 rad counters: lands milled cost no life and take no counter" {
+  rad A: 3
+  library A: "Forest", "Forest", "Forest", "Shock"
+  start turn 1 A
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert rad A 3
+  assert graveyard A count 3
+}
+
+scenario "R38 122.1i, 728.1 rad counters: 1 life and one counter for each nonland card" {
+  rad A: 3
+  library A: "Forest", "Shock", "Hill Giant", "Shock"
+  start turn 1 A
+  run_to turn 1 end
+  assert life A 18
+  assert rad A 1
+  assert graveyard A count 3
+}
+
+scenario "R38 122.1i, 728.1 rad counters trigger in that player's own precombat main phase only" {
+  rad B: 2
+  library B: "Shock", "Forest", "Shock", "Shock", "Shock"
+  start turn 1 A
+  run_to turn 1 end
+  assert life B 20
+  assert library B count 5
+  run_to turn 2 end
+  assert life B 19
+  assert rad B 1
+  assert graveyard B count 2
+}
+
+scenario "R38 122.1i, 728.1 rad counters: an ability on the stack that Stifle counters" {
+  rad A: 2
+  library A: "Shock", "Shock", "Shock"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A
+  turn 1 precombat_main B: cast "Stifle" targeting auto
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert life A 20
+  assert rad A 2
+  assert library A count 3
+}
+
+# 701.17c: a milled card is found in the public zone it moved to.
+scenario "R38 122.1i, 701.17c rad counters: cards exiled by Rest in Peace were still milled" {
+  rad A: 2
+  library A: "Shock", "Hill Giant", "Shock"
+  battlefield B: "Rest in Peace"
+  start turn 1 A
+  run_to turn 1 end
+  assert exile A count 2
+  assert life A 18
+  assert rad A 0
+}
+
+scenario "R38 122.1i rad counters: a player whose life total can't change loses the counters all the same" {
+  rad A: 2
+  library A: "Shock", "Hill Giant", "Shock"
+  battlefield A: "Platinum Emperion"
+  start turn 1 A
+  run_to turn 1 end
+  assert life A 20
+  assert rad A 0
+}
+
+scenario "R38 122.1i rad counters can kill" {
+  rad A: 3
+  life A 2
+  library A: "Shock", "Hill Giant", "Shock", "Shock"
+  start turn 1 A
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+scenario "R38 122.1i rad counters: fewer cards in the library than counters" {
+  rad A: 3
+  library A: "Shock"
+  start turn 1 A
+  run_to turn 1 end
+  assert life A 19
+  assert rad A 2
+  assert graveyard A count 1
+  assert not game_over
+}
+
+scenario "R38 122.1i Nightkin Ambusher's four rad counters wait for the player's next precombat main phase" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Nightkin Ambusher"
+  library A: "Shock", "Shock", "Shock", "Shock", "Shock", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nightkin Ambusher"
+  turn 1 A: trigger "Nightkin Ambusher" targeting player A
+  run_to turn 2 upkeep
+  assert rad A 4
+  assert graveyard A count 0
+  run_to turn 3 end
+  assert life A 16
+  assert rad A 0
+}
+
+# 728.1 "if that player has one or more rad counters": checked again as the second one resolves (603.4).
+scenario "R38 122.1i, 603.4 the rad trigger copied: the second finds no counters left" {
+  rad A: 2
+  battlefield A: "Strionic Resonator", 2 "Island"
+  library A: "Shock", "Shock", "Shock", "Shock", "Shock"
+  start turn 1 A
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 end
+  assert tapped "Strionic Resonator"
+  assert life A 18
+  assert rad A 0
+  assert graveyard A count 2
+}
+
+scenario "R38 122.1i the rad trigger copied: both mill, counting the counters left" {
+  rad A: 2
+  battlefield A: "Strionic Resonator", 2 "Island"
+  library A: "Forest", "Shock", "Shock", "Shock", "Shock"
+  start turn 1 A
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 end
+  assert life A 18
+  assert rad A 0
+  assert graveyard A count 3
+}
+
+# "Any effects that interact with counters a player gets, has, or loses can interact with rad counters."
+scenario "R38 122.1i Suncleanser takes a player's rad, poison and energy counters, and none come back" {
+  rad B: 3
+  poison B: 4
+  energy B: 2
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Suncleanser", "Prologue to Phyresis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 2 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Prologue to Phyresis"
+  run_to turn 1 end
+  assert rad B 0
+  assert poison B 0
+  assert energy B 0
+}
+
+scenario "R38 122.1i Winding Constrictor: one more rad counter" {
+  battlefield A: "Tato Farmer", "Winding Constrictor"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert rad A 3
+}
+
+scenario "R38 122.1i, 608.2h rad counters are counted as the trigger resolves: one more by proliferating in response" {
+  rad A: 1
+  battlefield B: 3 "Island"
+  hand B: "Steady Progress"
+  library A: "Forest", "Shock", "Shock", "Shock"
+  start turn 1 A
+  turn 1 precombat_main B: cast "Steady Progress"
+  answer B: "player A"
+  run_to turn 1 end
+  assert graveyard A count 2
+  assert life A 19
+  assert rad A 1
+}
+
+scenario "R38 122.1i rad counters: a land creature card milled is no nonland card" {
+  rad A: 1
+  library A: "Dryad Arbor", "Shock"
+  start turn 1 A
+  run_to turn 1 end
+  assert graveyard A contains "Dryad Arbor"
+  assert life A 20
+  assert rad A 1
+}
+
+scenario "R38 122.1j, 122.5 a hone counter moved from one Equipment to another" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Grizzly Bears" with 1 hone, "Short Sword" on "Hill Giant", "Nesting Grounds", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Grizzly Bears" 5 2
+  turn 1 A: activate "Nesting Grounds" targeting "Bonesplitter", "Short Sword"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Hill Giant" 5 4
+}
+
+scenario "R38 122.1j two hone counters, the wearer an opponent's creature" {
+  battlefield A: "Bonesplitter" on "Grizzly Bears" with 2 hone
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 6 2
+}
+
+scenario "R38 122.1j a hone counter on an Equipment that is a creature gives it nothing" {
+  battlefield A: "Bonesplitter" with 1 hone, "March of the Machines"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Bonesplitter" 1 1
+}
+
+scenario "R38 122.1j the hone bonus counts before power and toughness are switched" {
+  battlefield A: "Grizzly Bears", "Short Sword" on "Grizzly Bears" with 1 hone, "Island"
+  hand A: "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 4
+}
+
+scenario "R38 122.2 returned to hand and cast again, a creature has no counters" {
+  battlefield A: "Grizzly Bears" with 3 +1/+1 and 1 flying, "Island", 2 "Forest"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" flying
+}
+
+# The counters are not "removed": Chandra's trigger sees nothing.
+scenario "R38 122.2 a planeswalker returned to hand: its counters weren't removed" {
+  battlefield A: "Chandra, Fire Artisan", 2 "Island"
+  hand A: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boomerang" targeting "Chandra, Fire Artisan"
+  run_to turn 1 end
+  assert hand A contains "Chandra, Fire Artisan"
+  assert life B 20
+}
+
+scenario "R38 122.2 blinked, a creature is free of its stun and finality counters" {
+  battlefield A: "Grizzly Bears" tapped with 2 stun and 1 finality, "Plains", "Viscera Seer"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check untapped "Grizzly Bears"
+  turn 1 A: check counters "Grizzly Bears" stun 0
+  turn 1 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R38 122.2 a change of controller is no change of zone: the counters stay" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears" with 2 +1/+1 and 1 flying
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R38 122.2, 400.7 an artifact returned to hand and cast again has none of its charge counters" {
+  battlefield A: "Mind Stone" with 3 charge, 2 "Island"
+  hand A: "Hurkyl's Recall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hurkyl's Recall" targeting player A
+  turn 3 A: cast "Mind Stone"
+  run_to turn 3 end
+  assert counters "Mind Stone" charge 0
+}
+
+scenario "R38 122.2, 122.8 returned to hand, Hei Bai's counters are put on another creature" {
+  battlefield A: "Hei Bai, Spirit of Balance" with 2 +1/+1 and 1 stun, "Grizzly Bears", "Island"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Hei Bai, Spirit of Balance"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+  assert counters "Grizzly Bears" stun 1
+}
+
+scenario "R38 122.2, 730.2 a creature mutated keeps its counters" {
+  battlefield A: "Grizzly Bears" with 2 +1/+1 and 1 lifelink, 5 "Island"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Dreamtail Heron" 5 6
+  assert has "Dreamtail Heron" lifelink
+}
+
+scenario "R38 122.2 turned face up, a creature keeps the counters put on it face down" {
+  battlefield A: 6 "Mountain", 2 "Forest"
+  hand A: "Atarka Efreet", "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Atarka Efreet" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "face-down creature"
+  turn 3 A: unmorph "Atarka Efreet"
+  run_to turn 3 end
+  assert pt "Atarka Efreet" 7 3
+}
+
+scenario "R38 122.3 five +1/+1 and three -1/-1 counters: two +1/+1 stay" {
+  battlefield A: "Grizzly Bears" with 5 +1/+1 and 3 -1/-1
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Grizzly Bears" -1/-1 0
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R38 122.3 not only creatures: a noncreature artifact's +1/+1 and -1/-1 counters go in pairs" {
+  battlefield A: "Mind Stone" with 1 +1/+1 and 2 -1/-1
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert counters "Mind Stone" +1/+1 0
+  assert counters "Mind Stone" -1/-1 1
+}
+
+# A state-based action, so both kinds are there to proliferate while the spell resolves.
+scenario "R38 122.3 both kinds are there until the spell has resolved: Grim Affliction proliferates both" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Craw Wurm" with 2 +1/+1
+  hand A: "Grim Affliction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grim Affliction" targeting "Craw Wurm"
+  answer A: "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Craw Wurm" +1/+1 1
+  assert counters "Craw Wurm" -1/-1 0
+  assert pt "Craw Wurm" 7 5
+}
+
+scenario "R38 122.3, 704.3 dying of -1/-1 counters with a +1/+1 counter on it: no undying" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Young Wolf" with 1 +1/+1
+  hand A: "Blight Rot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blight Rot" targeting "Young Wolf"
+  run_to turn 1 end
+  assert graveyard B contains "Young Wolf"
+}
+
+scenario "R38 122.5 the creature whose counter would move is gone: none appears" {
+  battlefield A: "Simic Fluxmage" with 2 +1/+1, "Hill Giant", 3 "Island"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simic Fluxmage" targeting "Hill Giant"
+  turn 1 A: cast "Unsummon" targeting "Simic Fluxmage"
+  run_to turn 1 end
+  assert hand A contains "Simic Fluxmage"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "R38 122.5 the creature whose counter would move was blinked: a new object without counters" {
+  battlefield A: "Simic Fluxmage" with 2 +1/+1, "Hill Giant", 2 "Island", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simic Fluxmage" targeting "Hill Giant"
+  turn 1 A: cast "Cloudshift" targeting "Simic Fluxmage"
+  run_to turn 1 end
+  assert pt "Simic Fluxmage" 1 2
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# Solemnity names artifacts, creatures, enchantments, and lands, not planeswalkers.
+scenario "R38 122.5 under Solemnity a counter can still move onto a planeswalker" {
+  battlefield A: "Solemnity", "Mind Stone" with 2 charge, "Jace Beleren", "Nesting Grounds", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Mind Stone", "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Mind Stone" charge 1
+  assert counters "Jace Beleren" charge 1
+}
+
+scenario "R38 122.5 under Solemnity a loyalty counter can't move onto a creature, so it isn't removed" {
+  battlefield A: "Solemnity", "Hill Giant", "Jace Beleren", "Nesting Grounds", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Jace Beleren", "Hill Giant"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Hill Giant" loyalty 0
+}
+
+scenario "R38 122.5 moving puts the counter on: your Vorinclex makes it two" {
+  battlefield A: "Vorinclex, Monstrous Raider", "Hill Giant" with 1 +1/+1, "Nesting Grounds", "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R38 122.5 a flying counter moved: one creature loses flying, the other gains it" {
+  battlefield A: "Hill Giant" with 1 flying, "Grizzly Bears", 2 "Island"
+  hand A: "Fate Transfer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fate Transfer" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert has not "Hill Giant" flying
+  assert has "Grizzly Bears" flying
+}
+
+# 714.2b: a chapter ability triggers when a lore counter is put on, however it is.
+scenario "R38 122.5, 714.2b a lore counter moved onto another Saga triggers its next chapter" {
+  battlefield A: "The Eldest Reborn" with 1 lore, "History of Benalia" with 1 lore, "Nesting Grounds", "Plains"
+  start turn 1 A begin_combat
+  turn 1 postcombat_main A: activate "Nesting Grounds" targeting "The Eldest Reborn", "History of Benalia"
+  run_to turn 1 end
+  assert counters "The Eldest Reborn" lore 0
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "R38 122.5, 122.1g a Siege's last defense counter moved away defeats it" {
+  battlefield A: "Invasion of Dominaria", "Hill Giant", "Nesting Grounds", "Island", 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: check counters "Invasion of Dominaria" defense 1
+  turn 1 A: activate "Nesting Grounds" targeting "Invasion of Dominaria", "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" defense 1
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+# Goldberry: "Move a counter of each kind not on Goldberry".
+scenario "R38 122.5, 122.3 Goldberry takes a -1/-1 counter beside a flying one" {
+  battlefield A: "Goldberry, River-Daughter", "Craw Wurm" with 2 -1/-1 and 1 flying
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goldberry, River-Daughter" ability 1 targeting "Craw Wurm"
+  run_to turn 1 end
+  assert pt "Goldberry, River-Daughter" 0 2
+  assert has "Goldberry, River-Daughter" flying
+  assert pt "Craw Wurm" 5 3
+}
+
+scenario "R38 122.6 Auntie Ool: a creature of yours entering with -1/-1 counters draws a card" {
+  battlefield A: "Auntie Ool, Cursewretch", 2 "Plains"
+  hand A: "Burdened Stoneback"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burdened Stoneback"
+  run_to turn 1 end
+  assert hand A count 1
+  assert counters "Burdened Stoneback" -1/-1 2
+}
+
+scenario "R38 122.6 Auntie Ool: an opponent's creature entering with -1/-1 counters costs them 1 life" {
+  battlefield A: "Auntie Ool, Cursewretch"
+  battlefield B: 2 "Plains"
+  hand B: "Burdened Stoneback"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Burdened Stoneback"
+  run_to turn 2 end
+  assert life B 19
+}
+
+scenario "R38 122.6 Danny Pink: entering with counters is the first time that turn, more are not" {
+  battlefield A: "Danny Pink", "Plains", "Forest"
+  hand A: "Star Pupil", "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Star Pupil"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  turn 1 A: cast "Battlegrowth" targeting "Star Pupil"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R38 122.6 a creature given a counter as it enters triggers its own 'counters are put on this'" {
+  battlefield A: "Grumgully, the Generous", "Island"
+  hand A: "Benthic Biomancer"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Benthic Biomancer"
+  run_to turn 1 end
+  assert pt "Benthic Biomancer" 2 2
+  assert graveyard A count 1
+}
+
+scenario "R38 122.6 a token entering with counters: Animation Module sees them put on" {
+  battlefield A: "Animation Module", 3 "Island", "Forest"
+  hand A: "Eyes of Gitaxias"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eyes of Gitaxias"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Incubator"
+  assert battlefield A contains 1 "Servo"
+}
+
+scenario "R38 122.6, 122.1b Winding Constrictor adds one of each kind a creature enters with" {
+  battlefield A: "Winding Constrictor", 2 "Mountain", 3 "Wastes"
+  hand A: "Voidpouncer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voidpouncer" kicked
+  run_to turn 1 end
+  assert counters "Voidpouncer" +1/+1 3
+  assert counters "Voidpouncer" trample 2
+}
+
+scenario "R38 122.6a an opponent's creature enters with counters its controller puts: your Vorinclex halves them" {
+  battlefield A: "Vorinclex, Monstrous Raider"
+  battlefield B: 2 "Plains"
+  hand B: "Burdened Stoneback"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Burdened Stoneback"
+  run_to turn 2 end
+  assert counters "Burdened Stoneback" -1/-1 1
+}
+
+# Persist names nobody, so the creature's new controller, B, puts the counter: half of one is none.
+scenario "R38 122.6a persist under another player's control: the owner puts the counter, and Vorinclex halves it" {
+  battlefield A: "Vorinclex, Monstrous Raider", "Control Magic" on "Kitchen Finks", 2 "Swamp"
+  battlefield B: "Kitchen Finks"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Kitchen Finks"
+  run_to turn 1 end
+  assert battlefield B contains "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 0
+}
+
+scenario "R38 122.6a persist under another player's control: its owner puts the counter, so the owner's Vorinclex doubles it" {
+  battlefield A: "Control Magic" on "Kitchen Finks", 2 "Swamp"
+  battlefield B: "Kitchen Finks", "Vorinclex, Monstrous Raider"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Kitchen Finks"
+  run_to turn 1 end
+  assert graveyard B contains "Kitchen Finks"
+  assert life B 22
+}
+
+# Tribute says which player: "an opponent of your choice may put".
+scenario "R38 122.6a tribute: the opponent puts the counters, so your Vorinclex halves them" {
+  battlefield A: "Vorinclex, Monstrous Raider", 5 "Forest"
+  hand A: "Snake of the Golden Grove"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 1
+  assert life A 20
+}
+
+scenario "R38 122.6a tribute: the opponent's own Vorinclex doubles the counters they put" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Snake of the Golden Grove"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 6
+}
+
+scenario "R38 122.6a tribute under Doubling Season: an effect puts them on a permanent you control" {
+  battlefield A: "Doubling Season", 5 "Forest"
+  hand A: "Snake of the Golden Grove"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 1 end
+  assert counters "Snake of the Golden Grove" +1/+1 6
+}
+
+# Undying returns it under its owner's control: not "a permanent you control" for A.
+scenario "R38 122.6a undying under another player's control: that player's Doubling Season has no say" {
+  battlefield A: "Doubling Season", "Control Magic" on "Young Wolf", "Viscera Seer"
+  battlefield B: "Young Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Young Wolf"
+  run_to turn 1 end
+  assert battlefield B contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "R38 122.7 the fourth plan counter comes with the fifth: it triggers, once" {
+  battlefield A: "Political Triumph" with 3 plan, "Doubling Season", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Political Triumph"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "R38 122.7 the tenth counter again, after one was removed, triggers again" {
+  battlefield A: "Shang-Chi and the Ten Rings" with 10 +1/+1, "Thrull Parasite", "Forest"
+  hand A: "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Thrull Parasite" targeting "Shang-Chi and the Ten Rings"
+  turn 1 A: wait
+  turn 1 A: check counters "Shang-Chi and the Ten Rings" +1/+1 9
+  turn 1 A: cast "Battlegrowth" targeting "Shang-Chi and the Ten Rings"
+  run_to turn 1 end
+  assert life A 23
+  assert hand A count 5
+  assert counters "Shang-Chi and the Ten Rings" +1/+1 15
+}
+
+scenario "R38 122.7, 122.5 an hour counter moved onto a Midnight Clock is its twelfth" {
+  battlefield A: "Midnight Clock" with 11 hour, "Reckoner Bankbuster" with 1 hour, "Nesting Grounds", "Island"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Reckoner Bankbuster", "Midnight Clock"
+  run_to turn 1 end
+  assert exile A contains "Midnight Clock"
+  assert hand A count 7
+}
+
+scenario "R38 122.7 the twelfth hour counter by proliferating" {
+  battlefield A: "Midnight Clock" with 11 hour, 2 "Island"
+  hand A: "Contentious Plan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Contentious Plan"
+  answer A: "Midnight Clock"
+  run_to turn 1 end
+  assert exile A contains "Midnight Clock"
+  assert hand A count 7
+}
+
+scenario "R38 122.7 the tenth counter put while the ability is lost: nothing, then or later" {
+  battlefield A: "Shang-Chi and the Ten Rings" with 9 +1/+1, 2 "Island", 2 "Forest"
+  hand A: "Turn to Frog", 2 "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Shang-Chi and the Ten Rings"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Shang-Chi and the Ten Rings"
+  turn 2 precombat_main A: cast "Battlegrowth" targeting "Shang-Chi and the Ten Rings"
+  run_to turn 2 end
+  assert life A 20
+  assert hand A count 0
+  assert counters "Shang-Chi and the Ten Rings" +1/+1 11
+}
+
+scenario "R38 122.7, 122.6 entering with ten counters puts the tenth on it" {
+  battlefield A: "Shang-Chi and the Ten Rings" with 10 +1/+1, 5 "Island"
+  hand A: "Dominion Saboteur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dominion Saboteur"
+  turn 1 A: copy "Shang-Chi and the Ten Rings"
+  run_to turn 1 end
+  assert life A 25
+  assert hand A count 5
+}
+
+scenario "R38 122.7, 122.6 entering with nine counters doesn't" {
+  battlefield A: "Shang-Chi and the Ten Rings" with 9 +1/+1, 5 "Island"
+  hand A: "Dominion Saboteur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dominion Saboteur"
+  turn 1 A: copy "Shang-Chi and the Ten Rings"
+  run_to turn 1 end
+  assert life A 20
+  assert hand A count 0
+}
+
+scenario "R38 122.7 the counters gone in response, the twelfth counter's trigger resolves all the same" {
+  battlefield A: "Midnight Clock" with 11 hour, 3 "Island"
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Midnight Clock" ability 2
+  turn 1 B: wait one
+  turn 1 B: activate "Vampire Hexmage" targeting "Midnight Clock"
+  turn 1 B: wait one
+  turn 1 B: check counters "Midnight Clock" hour 0
+  turn 1 B: check battlefield A contains "Midnight Clock"
+  run_to turn 1 end
+  assert exile A contains "Midnight Clock"
+  assert hand A count 7
+}
+
+scenario "R38 122.8 dying, a creature hands on every kind of counter it had" {
+  battlefield A: "Star Pupil" with 2 +1/+1 and 1 flying and 1 shield, "Viscera Seer", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  turn 1 A: trigger "Star Pupil" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" flying
+  assert counters "Grizzly Bears" shield 1
+}
+
+scenario "R38 122.8 killed by -1/-1 counters, it hands on those too" {
+  battlefield A: "Dockworker Drone" with 1 +1/+1, "Craw Wurm"
+  battlefield B: 3 "Swamp"
+  hand B: "Blight Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blight Rot" targeting "Dockworker Drone"
+  run_to turn 2 end
+  assert graveyard A contains "Dockworker Drone"
+  assert counters "Craw Wurm" -1/-1 3
+  assert counters "Craw Wurm" +1/+1 0
+  assert pt "Craw Wurm" 3 1
+}
+
+scenario "R38 122.8 modular names a kind: only the +1/+1 counters are handed on" {
+  battlefield A: "Arcbound Worker" with 2 +1/+1 and 1 trample, "Viscera Seer", "Darksteel Myr"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Arcbound Worker"
+  run_to turn 1 end
+  assert counters "Darksteel Myr" +1/+1 2
+  assert has not "Darksteel Myr" trample
+}
+
+scenario "R38 122.8 put, not moved: Hardened Scales adds to the +1/+1 counters, not to the others" {
+  battlefield A: "Star Pupil" with 2 +1/+1 and 1 flying, "Viscera Seer", "Grizzly Bears", "Hardened Scales"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  turn 1 A: trigger "Star Pupil" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 3
+  assert counters "Grizzly Bears" flying 1
+}
+
+scenario "R38 122.8 'leaves the battlefield': exiled, its counters are put on another creature" {
+  battlefield A: "Broodguard Elite" with 3 +1/+1 and 1 reach, "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Swords to Plowshares" targeting "Broodguard Elite"
+  run_to turn 1 end
+  assert exile A contains "Broodguard Elite"
+  assert life A 23
+  assert pt "Grizzly Bears" 5 5
+  assert has "Grizzly Bears" reach
+}
+
+scenario "R38 122.8 dying together, each creature's counters go to the survivor" {
+  battlefield A: "Host of the Hereafter" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1, "Darksteel Myr", 4 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 end
+  assert counters "Darksteel Myr" +1/+1 3
+}
+
+scenario "R38 122.8 a stolen creature's counters go to a creature of the player who controlled it" {
+  battlefield A: 3 "Mountain", "Viscera Seer", "Hill Giant"
+  battlefield B: "Star Pupil" with 2 +1/+1, "Grizzly Bears"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Star Pupil"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  turn 1 A: trigger "Star Pupil" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 2
+  assert graveyard B contains "Star Pupil"
+}
+
+scenario "R38 122.8 The Ozolith: the counters are put on it as it is, then moved" {
+  battlefield A: "The Ozolith", "Star Pupil" with 1 +1/+1 and 1 finality, "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Swords to Plowshares" targeting "Star Pupil"
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "The Ozolith" finality 0
+  assert counters "Grizzly Bears" finality 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R38 122.8 under Solemnity a dying creature's counters go nowhere" {
+  battlefield A: "Star Pupil" with 2 +1/+1, "Viscera Seer", "Grizzly Bears", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Star Pupil"
+}
+
+scenario "R38 122.8 killed by the loss of its counters, it has none to hand on" {
+  battlefield A: "Star Pupil" with 2 +1/+1, "Grizzly Bears"
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Vampire Hexmage" targeting "Star Pupil"
+  run_to turn 1 end
+  assert graveyard A contains "Star Pupil"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R38 122.8 a token's counters are handed on too" {
+  battlefield A: "Star Pupil" with 1 +1/+1, 3 "Island", "Viscera Seer", "Grizzly Bears"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Star Pupil"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  turn 1 A: trigger "Star Pupil" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Star Pupil"
+  turn 1 A: trigger "Star Pupil" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert battlefield A lacks "Star Pupil"
+  assert graveyard A contains 1 "Star Pupil"
+}
+
+scenario "R38 122.9 Zack Fair's counters, whatever their kind, come from his last moment on the battlefield" {
+  battlefield A: "Zack Fair" with 1 +1/+1 and 1 lifelink and 1 -1/-1, "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zack Fair" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" lifelink
+  assert has "Grizzly Bears" indestructible
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R38 122.9 under Solemnity Zack Fair is sacrificed and no counters are put" {
+  battlefield A: "Zack Fair" with 1 +1/+1, "Grizzly Bears", "Island", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zack Fair" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" indestructible
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Zack Fair"
+}
+
+scenario "R38 113.6i a creature that can't have counters doesn't enter with any" {
+  battlefield A: "Grumgully, the Generous", 3 "Mountain"
+  hand A: "Tatterkite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tatterkite"
+  run_to turn 1 end
+  assert pt "Tatterkite" 2 1
+  assert counters "Tatterkite" +1/+1 0
+}

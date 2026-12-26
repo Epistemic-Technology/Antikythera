@@ -38,7 +38,7 @@ All in `Effect::facts`, which names each of the 431 effects once. A fact is abou
 | `ADDS_MANA` | `Effect::adds_mana`, `ActivatedAbility::is_mana_ability`, `DefFlags::MANA_ABILITY` | It adds mana (CR 106.4) | The ability uses the stack and payment can't activate it (CR 605.1a) |
 | `NAMES_GRANTER` | `Effect::names_granter`, `CardPool::ability_names_granter` | It acts on the Aura or Equipment granting its ability | The card doesn't compile: `check_granter` in `compile.rs` refuses a `Granter` the engine won't read |
 | `NAMES_BATCH` | `Effect::names_batch`, `CardPool::ability_keeps_batch` | It names the objects of its batched trigger | The trigger doesn't keep its batch, and the effect finds nothing |
-| `ENTERS_UNKNOWN` | `CardPool::ability_enters` | It may put a permanent onto the battlefield whose definition isn't known ahead, which may meet a replacement effect or the legend rule | As for `ASKS` |
+| `ENTERS_UNKNOWN` | `CardPool::ability_enters` | It may put a permanent onto the battlefield whose definition isn't known ahead, which may choose something as it enters, or meet a replacement effect or the legend rule. Counts only in a game with a card that chooses as it enters, a replacement effect, or a legend | As for `ASKS` |
 
 How holders are joined:
 

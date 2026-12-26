@@ -1,0 +1,1571 @@
+# Audit R28: CR 702.181 to 702.189 (mobilize, job select, tiered, station,
+# warp, infinity, mayhem, web-slinging, firebending), with 721 and 701.64.
+
+# ---- 702.181 Mobilize
+
+scenario "R28 702.181a mobilize under Divine Visitation: Angels, tapped, attacking and sacrificed" {
+  # Divine Visitation's ruling: "Anything else specified in the effect
+  # creating the token (such as tapped, attacking, ...) still applies."
+  battlefield A: "Voice of Victory", "Divine Visitation"
+  turn 1 A: attack "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Angel"
+  assert battlefield A lacks "Warrior"
+  assert tapped all "Angel"
+  assert life B 11
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Angel"
+}
+
+scenario "R28 702.181a mobilize with Chatterfang: the Squirrels attack and are sacrificed too" {
+  # Chatterfang's ruling: "Anything else specified in the effect creating the
+  # token (such as tapped, attacking, ... or "Exile that token at end of
+  # combat") applies to both the original tokens and the Squirrels."
+  battlefield A: "Voice of Victory", "Chatterfang, Squirrel General"
+  turn 1 A: attack "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  assert battlefield A contains 2 "Squirrel"
+  assert life B 15
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "R28 702.181a a copied mobilize trigger: every Warrior is sacrificed" {
+  # CR 707.10: the copy makes its own two tokens and its own delayed trigger.
+  battlefield A: "Voice of Victory", "Strionic Resonator", 2 "Plains"
+  turn 1 A: attack "Voice of Victory"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Warrior"
+  assert life B 15
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "R28 702.181a Isshin: mobilize triggers an additional time" {
+  battlefield A: "Shock Brigade", "Isshin, Two Heavens as One"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "R28 702.181a a Warrior another player controls at the end step isn't sacrificed" {
+  # CR 701.21a: "A player can't sacrifice ... something that's a permanent
+  # they don't control." The delayed trigger is used up.
+  battlefield A: "Shock Brigade"
+  battlefield B: "Vedalken Orrery", 3 "Mountain"
+  hand B: "Act of Treason"
+  turn 1 A: attack "Shock Brigade"
+  turn 1 postcombat_main B: cast "Act of Treason" targeting "Warrior"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Warrior"
+  run_to turn 4 precombat_main
+  assert battlefield A contains 1 "Warrior"
+}
+
+scenario "R28 702.181a a phased-out Warrior isn't sacrificed, then or later" {
+  # CR 702.26b: a phased-out permanent is treated as though it doesn't exist.
+  battlefield A: "Shock Brigade", 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: attack "Shock Brigade"
+  turn 1 postcombat_main A: cast "Reality Ripple" targeting "Warrior"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Warrior"
+  run_to turn 5 upkeep
+  assert battlefield A contains 1 "Warrior"
+}
+
+scenario "R28 702.181a the turn ended with the sacrifice on the stack: the Warriors stay" {
+  # CR 724.1b: the trigger is exiled from the stack; it was the only one.
+  battlefield A: "Voice of Victory", "Sundial of the Infinite", "Plains"
+  turn 1 A: attack "Voice of Victory"
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 4 precombat_main
+  assert battlefield A contains 2 "Warrior"
+}
+
+scenario "R28 702.181a the turn ended in combat: sacrificed at the opponent's end step" {
+  # CR 724.1d skips the end step; "the next end step" is then B's.
+  battlefield A: "Voice of Victory", "Sundial of the Infinite", "Plains"
+  turn 1 A: attack "Voice of Victory"
+  turn 1 combat_damage A: activate "Sundial of the Infinite"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 3 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "R28 702.181a Stifle on the delayed sacrifice: the Warrior stays for good" {
+  battlefield A: "Shock Brigade"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Shock Brigade"
+  turn 1 end B: cast "Stifle" targeting "Shock Brigade"
+  run_to turn 4 precombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield A contains 1 "Warrior"
+}
+
+scenario "R28 702.181a two combats: a Warrior from each, all sacrificed at the one end step" {
+  battlefield A: "Shock Brigade", "Aggravated Assault", 5 "Mountain"
+  turn 1 A: attack "Shock Brigade"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Shock Brigade"
+  run_to turn 1 end_combat
+  assert life B 18
+  run_to turn 1 end
+  assert life B 16
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "R28 702.181a Propaganda isn't paid for the Warriors" {
+  # CR 508.4: a creature put onto the battlefield attacking wasn't declared;
+  # costs to attack don't apply to it.
+  battlefield A: "Voice of Victory", 2 "Plains"
+  battlefield B: "Propaganda"
+  turn 1 A: attack "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Plains" 2
+  assert life B 17
+}
+
+scenario "R28 702.181a Hallowed Moonlight: no Warriors" {
+  battlefield A: "Shock Brigade"
+  battlefield B: 2 "Plains"
+  hand B: "Hallowed Moonlight"
+  turn 1 upkeep B: cast "Hallowed Moonlight"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Warrior"
+  assert life B 19
+}
+
+scenario "R28 702.181a the attacker removed from combat in response: the Warriors attack all the same" {
+  battlefield A: "Voice of Victory", "Reconnaissance"
+  turn 1 A: attack "Voice of Victory"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Voice of Victory"
+  run_to turn 1 postcombat_main
+  assert untapped "Voice of Victory"
+  assert life B 18
+}
+
+scenario "R28 702.181a without abilities as it attacks: no trigger" {
+  battlefield A: "Shock Brigade"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Shock Brigade"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Warrior"
+  assert life B 19
+}
+
+scenario "R28 702.181a without abilities in response: the trigger is there already" {
+  # CR 113.7a.
+  battlefield A: "Shock Brigade"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Shock Brigade"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Warrior"
+  assert life B 18
+}
+
+scenario "R28 702.181a a borrowed Shock Brigade mobilizes for its new controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Shock Brigade"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Shock Brigade"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Warrior"
+  assert life B 18
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+  assert battlefield B contains "Shock Brigade"
+}
+
+# ---- 702.182 Job select
+
+scenario "R28 702.182a Panharmonicon: two Heroes, the Equipment on the later one" {
+  # The second trigger attaches it again, to the Hero that one makes.
+  battlefield A: "Panharmonicon", 2 "Plains"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hero"
+  assert power oldest A "Hero" 1
+  assert power newest A "Hero" 2
+}
+
+scenario "R28 702.182a an opponent's Elesh Norn: no Hero" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Elesh Norn, Mother of Machines"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monk's Fist"
+  assert battlefield A lacks "Hero"
+}
+
+scenario "R28 702.182a Torpor Orb doesn't stop an Equipment that is no creature" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Torpor Orb"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert attached "Monk's Fist" to "Hero"
+}
+
+scenario "R28 702.182a Divine Visitation: the Equipment goes on the Angel" {
+  battlefield A: 2 "Plains", "Divine Visitation"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert attached "Monk's Fist" to "Angel"
+  assert pt "Angel" 5 4
+  assert is "Angel" Monk
+  assert battlefield A lacks "Hero"
+}
+
+scenario "R28 702.182a blinked in response: the first trigger can't attach the new object" {
+  # CR 400.7: the new Monk's Fist's own trigger resolves first and attaches
+  # it to its Hero; the first trigger makes a Hero and attaches nothing.
+  battlefield A: 5 "Island"
+  hand A: "Monk's Fist", "Ghostly Flicker"
+  turn 1 A: cast "Monk's Fist"
+  turn 1 A: cast "Ghostly Flicker" targeting "Monk's Fist", any "Island" in response to trigger "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ghostly Flicker"
+  assert battlefield A contains 2 "Hero"
+  assert power oldest A "Hero" 2
+  assert power newest A "Hero" 1
+}
+
+scenario "R28 702.182a March of the Machines: an Equipment that is a creature can't be attached" {
+  # CR 301.5c.
+  battlefield A: 2 "Plains", "March of the Machines"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert is "Monk's Fist" creature
+  assert pt "Hero" 1 1
+  assert is not "Hero" Monk
+}
+
+scenario "R28 702.182a stolen in response: your Hero wears the opponent's Equipment" {
+  # CR 301.5d: an Equipment's controller is separate from the creature's.
+  battlefield A: 2 "Plains"
+  battlefield B: "Vedalken Orrery", 4 "Island"
+  hand A: "Monk's Fist"
+  hand B: "Steal Artifact"
+  turn 1 A: cast "Monk's Fist"
+  turn 1 precombat_main B: cast "Steal Artifact" targeting "Monk's Fist" in response to trigger "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Monk's Fist"
+  assert battlefield A contains "Hero"
+  assert attached "Monk's Fist" to "Hero"
+  assert pt "Hero" 2 1
+}
+
+scenario "R28 702.182a the trigger copied: two Heroes, the last one made wears it" {
+  battlefield A: 4 "Plains", "Strionic Resonator"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  turn 1 A: activate "Strionic Resonator" targeting "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hero"
+  assert power oldest A "Hero" 1
+  assert power newest A "Hero" 2
+}
+
+scenario "R28 702.182a Hallowed Moonlight: no Hero, the Equipment stays unattached" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Monk's Fist"
+  hand B: "Hallowed Moonlight"
+  turn 1 upkeep B: cast "Hallowed Moonlight"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monk's Fist"
+  assert battlefield A lacks "Hero"
+}
+
+scenario "R28 702.182a attached elsewhere in response, it moves to the Hero" {
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Mountain"
+  hand A: "Monk's Fist", "Magnetic Theft"
+  turn 1 A: cast "Monk's Fist"
+  turn 1 A: cast "Magnetic Theft" targeting "Monk's Fist", "Grizzly Bears" in response to trigger "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Magnetic Theft"
+  assert attached "Monk's Fist" to "Hero"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "R28 702.182a Copy Artifact entering as Monk's Fist has job select" {
+  battlefield A: 2 "Island"
+  battlefield B: "Monk's Fist"
+  hand A: "Copy Artifact"
+  turn 1 A: cast "Copy Artifact"
+  turn 1 A: copy "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hero"
+  assert pt "Hero" 2 1
+}
+
+scenario "R28 702.182a Night of Souls' Betrayal: the Hero is equipped before it could die" {
+  # Create and attach are one resolution; state-based actions come after
+  # (CR 704.3), when the Hero is a 2/1.
+  battlefield A: 3 "Plains"
+  battlefield B: "Night of Souls' Betrayal"
+  hand A: "Paladin's Arms"
+  turn 1 A: cast "Paladin's Arms"
+  run_to turn 1 postcombat_main
+  assert attached "Paladin's Arms" to "Hero"
+  assert pt "Hero" 2 1
+}
+
+scenario "R28 702.182a Night of Souls' Betrayal: Monk's Fist gives no toughness and the Hero dies" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Night of Souls' Betrayal"
+  hand A: "Monk's Fist"
+  turn 1 A: cast "Monk's Fist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monk's Fist"
+  assert battlefield A lacks "Hero"
+}
+
+# ---- 702.183 Tiered
+
+scenario "R28 702.183a a cost reduction applies to the mode's cost" {
+  # CR 601.2f: {R} + {3} - {1}.
+  battlefield A: 3 "Mountain", "Goblin Electromancer"
+  battlefield B: "Serra Angel"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R28 702.183a the reduction is {1} and no more" {
+  battlefield A: 2 "Mountain", "Goblin Electromancer"
+  battlefield B: "Serra Angel"
+  hand A: "Thunder Magic"
+  illegal turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "R28 702.183a Trinisphere counts the mode's cost" {
+  # CR 601.2f: {R} + {3} is four already; Trinisphere adds nothing.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Serra Angel", "Trinisphere"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R28 702.183a Trinisphere: the free mode costs three" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Trinisphere"
+  hand A: "Thunder Magic"
+  illegal turn 1 A: cast "Thunder Magic" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R28 702.183a Thalia's tax and the mode's cost are both paid" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Serra Angel", "Thalia, Guardian of Thraben"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R28 702.183a Fist of Suns: the alternative cost and the mode's cost" {
+  # CR 118.9d: additional costs apply to the alternative cost.
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Forest", 4 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" alternative mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert tapped all "Mountain"
+  assert tapped "Plains"
+}
+
+scenario "R28 702.183a Omniscience and Helm of Awakening: {3} less {1}" {
+  # CR 118.9d.
+  battlefield A: "Omniscience", "Helm of Awakening", 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" free mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R28 702.183a a copy cast from Isochron Scepter pays for its mode" {
+  # Ruling: "without paying its mana cost", "you must still choose exactly
+  # one mode and pay the associated additional cost."
+  battlefield A: 7 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Isochron Scepter", "Thunder Magic"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert tapped_count "Mountain" 7
+}
+
+scenario "R28 702.183a a mode without a legal target can't be chosen, another can" {
+  # CR 700.2a; Omnislash targets nothing.
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cloud's Limit Break"
+  illegal turn 1 precombat_main A: cast "Cloud's Limit Break" mode 1 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Cloud's Limit Break" mode 3
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Cloud's Limit Break"
+}
+
+scenario "R28 702.183a Chalice of the Void with one counter counters a seven-mana Thundaga" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Craw Wurm", "Chalice of the Void" with 1 charge
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" mode 3 targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Thunder Magic"
+  assert tapped_count "Mountain" 7
+}
+
+scenario "R28 702.183a Hive Mind: the opponent's copy is of the same mode, for nothing" {
+  # CR 700.2g.
+  battlefield A: 4 "Mountain", "Hive Mind", "Air Elemental"
+  battlefield B: "Serra Angel"
+  hand A: "Thunder Magic"
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Serra Angel"
+  turn 1 precombat_main B: choose "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Air Elemental"
+}
+# ---- 702.184 Station, 721 Station cards
+
+scenario "R28 702.184a station copied: the tapped creature's power twice" {
+  # CR 707.10: the copy remembers the creature tapped for the cost.
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", "Lithoform Engine", 2 "Island"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" targeting "Wurmwall Sweeper"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 6
+}
+
+scenario "R28 702.184a Solemnity: the creature is tapped for no counters" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Solemnity"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R28 702.184a stolen in response: the counters go on it all the same" {
+  # "on this permanent": it is still the same object.
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Vedalken Orrery", 4 "Island"
+  hand B: "Steal Artifact"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  turn 1 precombat_main B: cast "Steal Artifact" targeting "Wurmwall Sweeper"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Wurmwall Sweeper"
+  assert counters "Wurmwall Sweeper" charge 3
+}
+
+scenario "R28 702.184a blinked in response: the new permanent gets no counters" {
+  # CR 400.7.
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  turn 1 A: cast "Ghostly Flicker" targeting "Wurmwall Sweeper", any "Island"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ghostly Flicker"
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R28 702.184a Winding Constrictor: one more charge counter" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", "Winding Constrictor"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 4
+}
+
+scenario "R28 702.184a an opponent's Vorinclex: half the counters, rounded down" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 1
+}
+
+scenario "R28 702.184a an uncrewed Vehicle can't station" {
+  # "Tap another untapped creature": an uncrewed Vehicle is no creature.
+  battlefield A: "Wurmwall Sweeper", "Smuggler's Copter"
+  illegal turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R28 702.184a a crewed Vehicle stations with its power" {
+  battlefield A: "Wurmwall Sweeper", "Smuggler's Copter", "Grizzly Bears"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Smuggler's Copter"
+  run_to turn 1 begin_combat
+  assert tapped "Smuggler's Copter"
+  assert counters "Wurmwall Sweeper" charge 3
+}
+
+scenario "R28 702.184a a stationed Spacecraft creature stations another" {
+  battlefield A: "Wedgelight Rammer" with 9 charge, "Wurmwall Sweeper"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Wedgelight Rammer"
+  run_to turn 1 begin_combat
+  assert tapped "Wedgelight Rammer"
+  assert counters "Wurmwall Sweeper" charge 3
+}
+
+scenario "R28 702.184a Stony Silence: an artifact can't be stationed" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Stony Silence"
+  illegal turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R28 702.184a Stony Silence doesn't touch a Planet land's station" {
+  battlefield A: "Adagia, Windswept Bastion", "Hill Giant"
+  battlefield B: "Stony Silence"
+  turn 1 A: activate "Adagia, Windswept Bastion" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Adagia, Windswept Bastion" charge 3
+}
+
+scenario "R28 702.184a Cursed Totem: a Spacecraft can be stationed until it's a creature" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Cursed Totem"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Wurmwall Sweeper" sacrificing "Serra Angel"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 5
+  assert untapped "Serra Angel"
+}
+
+scenario "R28 702.184a Suppression Field: station costs {2}" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", 2 "Plains"
+  battlefield B: "Suppression Field"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 2
+  assert counters "Wurmwall Sweeper" charge 3
+}
+
+scenario "R28 702.184a Suppression Field: with one land it can't be stationed" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant", "Plains"
+  battlefield B: "Suppression Field"
+  illegal turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R28 702.184a Stifle counters station; the creature stays tapped" {
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  turn 1 precombat_main B: cast "Stifle" targeting "Wurmwall Sweeper"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R28 702.184a both players' creatures: only your own may be tapped" {
+  battlefield A: "Wurmwall Sweeper"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R28 721.2b Humility after the Spacecraft: a 1/1 creature without flying" {
+  # CR 613.6: the station symbol's effect made it a creature in layer 4 and
+  # goes on applying; Humility's later timestamp wins in layers 6 and 7b.
+  battlefield A: "Wedgelight Rammer" with 9 charge
+  battlefield B: "Humility"
+  run_to turn 1 begin_combat
+  assert is "Wedgelight Rammer" creature
+  assert pt "Wedgelight Rammer" 1 1
+  assert has not "Wedgelight Rammer" flying
+}
+
+scenario "R28 721.2b Dress Down: still a 3/4 creature, without flying" {
+  # Dress Down is later in layer 6, and sets no power or toughness.
+  battlefield A: "Wedgelight Rammer" with 9 charge
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  turn 1 upkeep B: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert is "Wedgelight Rammer" creature
+  assert pt "Wedgelight Rammer" 3 4
+  assert has not "Wedgelight Rammer" flying
+  assert has not "Wedgelight Rammer" first_strike
+}
+
+scenario "R28 721.4 stationed as a creature under Dress Down: no station ability" {
+  battlefield A: "Wedgelight Rammer" with 9 charge, "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  turn 1 upkeep B: cast "Dress Down"
+  illegal turn 1 A: activate "Wedgelight Rammer" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Wedgelight Rammer" charge 9
+}
+
+scenario "R28 721.2b a +1/+1 counter on a Spacecraft counts once it's a creature" {
+  battlefield A: "Wurmwall Sweeper" with 2 +1/+1 and 3 charge, "Grizzly Bears"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Wurmwall Sweeper" 4 4
+}
+
+scenario "R28 721.2b stationed the turn it was cast, it can't attack" {
+  # CR 302.6.
+  battlefield A: "Serra Angel", 2 "Plains"
+  hand A: "Wurmwall Sweeper"
+  turn 1 A: cast "Wurmwall Sweeper"
+  turn 1 A: wait
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Serra Angel"
+  illegal turn 1 A: attack "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert is "Wurmwall Sweeper" creature
+  assert life B 20
+}
+
+scenario "R28 721.2c in the library a Spacecraft isn't a creature card" {
+  # "station cards do not have power or toughness" outside the battlefield,
+  # and the types are the printed ones: Ranger-Captain can't find it.
+  battlefield A: 3 "Plains"
+  library A: "Forest", "Synthesizer Labship", "Forest"
+  hand A: "Ranger-Captain of Eos"
+  turn 1 A: cast "Ranger-Captain of Eos"
+  run_to turn 1 begin_combat
+  assert library A contains "Synthesizer Labship"
+  assert hand A count 0
+}
+
+scenario "R28 721.2b a stationed Spacecraft dies as a creature" {
+  battlefield A: "Wedgelight Rammer" with 9 charge, "Blood Artist"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 upkeep B: cast "Murder" targeting "Wedgelight Rammer"
+  turn 1 upkeep A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Wedgelight Rammer"
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R28 721.2b below its number a Spacecraft doesn't die as a creature" {
+  battlefield A: "Wedgelight Rammer" with 8 charge, "Blood Artist"
+  battlefield B: "Forest"
+  hand B: "Oxidize"
+  turn 1 upkeep B: cast "Oxidize" targeting "Wedgelight Rammer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Wedgelight Rammer"
+  assert life A 20
+}
+
+# ---- 702.185 Warp
+
+scenario "R28 702.185a warped during the end step: exiled at the next turn's end step" {
+  # "At the beginning of the next end step": this turn's has begun.
+  battlefield A: "Vedalken Orrery", 5 "Island"
+  hand A: "Starbreach Whale"
+  turn 1 end A: cast "Starbreach Whale" warped
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Starbreach Whale"
+  run_to turn 3 upkeep
+  assert exile A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a after the current turn has ended: cast in the opponent's next turn" {
+  battlefield A: "Vedalken Orrery", 7 "Island"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 2 upkeep A: cast "Starbreach Whale" from exile
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a not cast again in the end step it's exiled in" {
+  battlefield A: "Vedalken Orrery", 7 "Island"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 end A: wait
+  run_to turn 2 upkeep
+  assert exile A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a the delayed trigger countered: the permanent stays" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Starbreach Whale"
+  hand B: "Stifle"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 end B: cast "Stifle" targeting "Starbreach Whale"
+  run_to turn 4 precombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a the turn ended with the exile on the stack: the permanent stays" {
+  battlefield A: 3 "Island", "Sundial of the Infinite"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a the end step skipped: exiled at the opponent's, cast a turn later" {
+  # CR 724.1d; then "after the current turn has ended".
+  battlefield A: 5 "Island", "Sundial of the Infinite"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 begin_combat A: activate "Sundial of the Infinite"
+  turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Starbreach Whale"
+  run_to turn 3 upkeep
+  assert exile A contains "Starbreach Whale"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185c cast from exile for its mana cost, no spell was warped this turn" {
+  battlefield A: 5 "Island", "Insatiable Skittermaw"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 2 upkeep
+  assert counters "Insatiable Skittermaw" +1/+1 1
+  run_to turn 4 upkeep
+  assert battlefield A contains "Starbreach Whale"
+  assert counters "Insatiable Skittermaw" +1/+1 1
+}
+
+scenario "R28 702.185a returned to hand by Remand, it is warped again" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Starbreach Whale"
+  hand B: "Remand"
+  turn 1 precombat_main A: cast "Starbreach Whale" warped
+  turn 1 precombat_main B: cast "Remand" targeting "Starbreach Whale"
+  turn 1 postcombat_main A: cast "Starbreach Whale" warped
+  run_to turn 1 end
+  assert battlefield A contains "Starbreach Whale"
+  run_to turn 2 upkeep
+  assert exile A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a without its abilities it is still exiled" {
+  # The delayed trigger was created by the spell; the permanent's own
+  # abilities don't matter.
+  battlefield A: 7 "Island"
+  hand A: "Starbreach Whale", "Ovinize"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 postcombat_main A: cast "Ovinize" targeting "Starbreach Whale"
+  turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 2 upkeep
+  assert exile A contains "Starbreach Whale"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a turned into a copy of a Bear it is exiled and castable as itself" {
+  battlefield A: 5 "Island", "Forest", "Grizzly Bears"
+  hand A: "Starbreach Whale", "Cytoshape"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Starbreach Whale"
+  turn 1 postcombat_main A: choose "Grizzly Bears"
+  turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert exile A contains "Starbreach Whale"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a Drannith Magistrate: not cast from exile" {
+  battlefield A: 5 "Island"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  illegal turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 4 upkeep
+  assert exile A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a Chalice of the Void sees the mana value, not the warp cost" {
+  # CR 118.9c.
+  battlefield A: "Plains"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Haliya, Guided by Light"
+  turn 1 A: cast "Haliya, Guided by Light" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Haliya, Guided by Light"
+}
+
+scenario "R28 702.185a Chalice of the Void with three counters does counter it" {
+  battlefield A: "Plains"
+  battlefield B: "Chalice of the Void" with 3 charge
+  hand A: "Haliya, Guided by Light"
+  turn 1 A: cast "Haliya, Guided by Light" warped
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Haliya, Guided by Light"
+}
+
+scenario "R28 702.185a Trinisphere: a warp cost of {W} is three mana" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Trinisphere"
+  hand A: "Haliya, Guided by Light"
+  illegal turn 1 A: cast "Haliya, Guided by Light" warped
+  run_to turn 1 begin_combat
+  assert hand A contains "Haliya, Guided by Light"
+}
+
+scenario "R28 702.185a Thalia taxes a noncreature card's warp cost" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Loading Zone"
+  turn 1 A: cast "Loading Zone" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Loading Zone"
+  assert tapped_count "Forest" 2
+}
+
+scenario "R28 702.185a Helm of Awakening reduces the warp cost" {
+  battlefield A: "Island", "Helm of Awakening"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a an extra turn is a later turn" {
+  battlefield A: 7 "Island"
+  hand A: "Starbreach Whale", "Time Warp"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 postcombat_main A: cast "Time Warp" targeting player A
+  turn 2 A: cast "Starbreach Whale" from exile
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185b exiled by something else first, it wasn't warped away and can't be cast" {
+  battlefield A: 5 "Island"
+  battlefield B: "Vedalken Orrery", 3 "Plains"
+  hand A: "Starbreach Whale"
+  hand B: "Banishing Light"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 postcombat_main B: cast "Banishing Light"
+  turn 1 postcombat_main B: trigger "Banishing Light" targeting "Starbreach Whale"
+  illegal turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 4 upkeep
+  assert exile A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a the delayed trigger copied: exiled once, castable later" {
+  battlefield A: 5 "Island", "Strionic Resonator"
+  hand A: "Starbreach Whale"
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 end A: activate "Strionic Resonator" targeting "Starbreach Whale"
+  turn 3 A: cast "Starbreach Whale" from exile
+  run_to turn 2 upkeep
+  assert tapped "Strionic Resonator"
+  assert exile A contains "Starbreach Whale"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Starbreach Whale"
+}
+
+scenario "R28 702.185a Tannuk's warp beside the card's own: the cheaper is still there" {
+  battlefield A: 2 "Mountain", "Tannuk, Steadfast Second"
+  hand A: "Red Tiger Mechan"
+  turn 1 A: cast "Red Tiger Mechan" warped
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Red Tiger Mechan"
+  run_to turn 2 upkeep
+  assert exile A contains "Red Tiger Mechan"
+}
+
+scenario "R28 702.185a Angel of Jubilation: life can't be paid for a warp cost" {
+  battlefield A: "Swamp"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Timeline Culler"
+  illegal turn 1 A: cast "Timeline Culler" warped
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert hand A contains "Timeline Culler"
+}
+
+scenario "R28 702.185a two warped creatures: both exiled, both cast later" {
+  battlefield A: 7 "Plains"
+  hand A: "Haliya, Guided by Light", "Knight Luminary"
+  turn 1 A: cast "Haliya, Guided by Light" warped
+  turn 1 A: wait
+  turn 1 A: cast "Knight Luminary" warped
+  turn 3 A: cast "Haliya, Guided by Light" from exile
+  turn 3 A: wait
+  turn 3 A: cast "Knight Luminary" from exile
+  run_to turn 2 upkeep
+  assert exile A contains "Haliya, Guided by Light"
+  assert exile A contains "Knight Luminary"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Haliya, Guided by Light"
+  assert battlefield A contains "Knight Luminary"
+}
+# ---- 702.186 Infinity, 701.64 Harness
+
+scenario "R28 702.186b a harnessed Mind Stone stays harnessed for the player who takes it" {
+  # CR 701.64b: harnessed until it leaves the battlefield.
+  battlefield A: "The Mind Stone", 7 "Plains"
+  battlefield B: 4 "Island", "Thragtusk"
+  hand B: "Steal Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 2 B: cast "Steal Artifact" targeting "The Mind Stone"
+  turn 2 end B: trigger "The Mind Stone" targeting "Thragtusk"
+  run_to turn 3 upkeep
+  assert battlefield B contains "The Mind Stone"
+  assert battlefield B contains 1 "Beast"
+  assert life B 25
+}
+
+scenario "R28 701.64b a copy of a harnessed Mind Stone isn't harnessed" {
+  # Ruling: "Being harnessed isn't copiable."
+  battlefield A: "The Mind Stone", 9 "Plains", "Mirage Mirror", "Mirror Gallery", "Thragtusk"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate "Mirage Mirror" targeting "The Mind Stone"
+  turn 1 end A: trigger "The Mind Stone" targeting "Thragtusk"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Beast"
+  assert life A 25
+}
+
+scenario "R28 701.64b Mirage Mirror harnessed as a Mind Stone is harnessed again when it's one again" {
+  # Ruling: a harnessed permanent that becomes a copy of something else
+  # "stays harnessed".
+  battlefield A: 9 "Plains", "Mirage Mirror", "Thragtusk"
+  battlefield B: "The Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "The Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate A "The Mind Stone"
+  turn 3 A: activate "Mirage Mirror" targeting B "The Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Beast"
+  assert battlefield A contains "Mirage Mirror"
+  run_to turn 4 upkeep
+  assert battlefield A contains 2 "Beast"
+}
+
+scenario "R28 701.64b harnessed as a Mind Stone, it has no such ability as itself" {
+  battlefield A: 9 "Plains", "Mirage Mirror", "Thragtusk"
+  battlefield B: "The Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "The Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate A "The Mind Stone"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R28 701.64b phased out and back in, it is still harnessed" {
+  # CR 702.26d: phasing isn't a zone change.
+  battlefield A: "The Mind Stone", 7 "Plains", "Thragtusk"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 1 postcombat_main B: cast "Reality Ripple" targeting "The Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Beast"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R28 701.64a harnessed twice, the ability is there once" {
+  battlefield A: "The Mind Stone", 7 "Plains", "Thragtusk"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 3 A: activate "The Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Beast"
+  run_to turn 4 upkeep
+  assert battlefield A contains 2 "Beast"
+}
+
+scenario "R28 702.186b Stony Silence: it can't be harnessed" {
+  battlefield A: "The Mind Stone", 7 "Plains", "Thragtusk"
+  battlefield B: "Stony Silence"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "The Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Beast"
+}
+
+scenario "R28 702.186b Stony Silence leaves the ability of a harnessed Stone" {
+  battlefield A: "The Mind Stone", 7 "Plains", "Thragtusk"
+  battlefield B: 2 "Plains"
+  hand B: "Stony Silence"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 2 B: cast "Stony Silence"
+  run_to turn 4 upkeep
+  assert battlefield A contains 2 "Beast"
+}
+
+scenario "R28 702.186b its abilities lost, the ability is gone for the turn; harnessed it stays" {
+  battlefield A: "The Mind Stone", 9 "Plains", "Karn, Silver Golem", "Thragtusk"
+  battlefield B: 2 "Island"
+  hand B: "Ovinize"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Silver Golem" targeting "The Mind Stone"
+  turn 1 postcombat_main B: cast "Ovinize" targeting "The Mind Stone"
+  turn 3 end A: trigger "The Mind Stone" targeting "Thragtusk"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Ovinize"
+  assert battlefield A lacks "Beast"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R28 702.186b bounced in response, the Stone isn't harnessed" {
+  # CR 400.7: "Harness The Mind Stone" finds no Mind Stone.
+  battlefield A: "The Mind Stone", 9 "Plains", "Thragtusk"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Mind Stone"
+  turn 1 precombat_main B: cast "Boomerang" targeting "The Mind Stone"
+  turn 1 postcombat_main A: cast "The Mind Stone"
+  run_to turn 2 upkeep
+  assert battlefield A contains "The Mind Stone"
+  assert battlefield A lacks "Beast"
+}
+
+# ---- 702.187 Mayhem
+
+scenario "R28 702.187a Rest in Peace: discarded into exile, no mayhem" {
+  battlefield A: "Wild Mongrel", 4 "Mountain"
+  battlefield B: "Rest in Peace"
+  hand A: "Spider-Islanders"
+  turn 1 A: activate "Wild Mongrel" discarding "Spider-Islanders"
+  illegal turn 1 postcombat_main A: cast "Spider-Islanders" any_cost
+  run_to turn 1 end
+  assert exile A contains "Spider-Islanders"
+}
+
+scenario "R28 702.187b Helm of Awakening reduces a mayhem cost" {
+  battlefield A: "Wild Mongrel", "Mountain", "Helm of Awakening"
+  battlefield B: "Air Elemental"
+  hand A: "Electro's Bolt"
+  turn 1 A: activate "Wild Mongrel" discarding "Electro's Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Electro's Bolt" from graveyard targeting "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Air Elemental"
+}
+
+scenario "R28 702.187b the resolved spell is in the graveyard, a new card that wasn't discarded" {
+  # CR 400.7; mayhem doesn't exile the card.
+  battlefield A: "Wild Mongrel", 4 "Mountain"
+  battlefield B: "Air Elemental", "Serra Angel"
+  hand A: "Electro's Bolt"
+  turn 1 A: activate "Wild Mongrel" discarding "Electro's Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Electro's Bolt" from graveyard targeting "Air Elemental"
+  illegal turn 1 postcombat_main A: cast "Electro's Bolt" from graveyard targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Electro's Bolt"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "R28 702.187b Trinisphere: a mayhem cost of {B} is three mana" {
+  battlefield A: "Wild Mongrel", 2 "Swamp"
+  battlefield B: "Trinisphere"
+  hand A: "Swarm, Being of Bees"
+  turn 1 A: activate "Wild Mongrel" discarding "Swarm, Being of Bees"
+  illegal turn 1 postcombat_main A: cast "Swarm, Being of Bees" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Swarm, Being of Bees"
+}
+
+scenario "R28 702.187b Drannith Magistrate: no spell from the graveyard" {
+  battlefield A: "Wild Mongrel", 2 "Swamp"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Swarm, Being of Bees"
+  turn 1 A: activate "Wild Mongrel" discarding "Swarm, Being of Bees"
+  illegal turn 1 postcombat_main A: cast "Swarm, Being of Bees" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Swarm, Being of Bees"
+}
+
+scenario "R28 702.187b Drannith Magistrate doesn't stop playing Oscorp Industries" {
+  # 702.187c: a land is played, not cast.
+  battlefield A: "Wild Mongrel"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Oscorp Industries"
+  turn 1 A: activate "Wild Mongrel" discarding "Oscorp Industries"
+  turn 1 postcombat_main A: play "Oscorp Industries"
+  run_to turn 1 end
+  assert battlefield A contains "Oscorp Industries"
+  assert life A 18
+}
+
+scenario "R28 702.187b Chalice of the Void sees the mana value, not the mayhem cost" {
+  battlefield A: "Wild Mongrel", "Swamp"
+  battlefield B: "Chalice of the Void" with 1 charge
+  hand A: "Swarm, Being of Bees"
+  turn 1 A: activate "Wild Mongrel" discarding "Swarm, Being of Bees"
+  turn 1 postcombat_main A: cast "Swarm, Being of Bees" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Swarm, Being of Bees"
+}
+
+scenario "R28 702.187b discarded before Green Goblin was there: 'as long as you discarded it this turn'" {
+  battlefield A: "Norman Osborn", "Wild Mongrel", "Island", "Swamp", 3 "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Wild Mongrel" discarding "Shock"
+  turn 1 A: wait
+  turn 1 A: activate "Norman Osborn"
+  turn 1 postcombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Green Goblin"
+  assert life B 18
+}
+
+scenario "R28 702.187b Green Goblin gone, so is the mayhem it gave" {
+  battlefield A: "Green Goblin", "Wild Mongrel", 3 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Shock"
+  hand B: "Murder"
+  turn 1 A: activate "Wild Mongrel" discarding "Shock"
+  turn 1 precombat_main B: cast "Murder" targeting "Green Goblin"
+  illegal turn 1 postcombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Green Goblin"
+  assert life B 20
+}
+
+scenario "R28 702.187b a given mayhem cost with {X}: X is chosen, {2} less" {
+  # CR 107.3: X is chosen for an alternative cost that is the mana cost;
+  # {3}{R} less {2}.
+  battlefield A: "Green Goblin", "Wild Mongrel", 2 "Mountain"
+  hand A: "Blaze"
+  turn 1 A: activate "Wild Mongrel" discarding "Blaze"
+  turn 1 postcombat_main A: cast "Blaze" from graveyard x 3 targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R28 702.187b returned to the hand and discarded again: mayhem again" {
+  # Ultimate-style loop: cast, countered by Remand to the hand, discarded.
+  battlefield A: "Wild Mongrel", 4 "Mountain"
+  battlefield B: 2 "Island", "Air Elemental"
+  hand A: "Electro's Bolt"
+  hand B: "Remand"
+  turn 1 precombat_main A: activate "Wild Mongrel" discarding "Electro's Bolt"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Electro's Bolt" from graveyard targeting "Air Elemental"
+  turn 1 precombat_main B: cast "Remand" targeting "Electro's Bolt" in response to "Electro's Bolt"
+  turn 1 postcombat_main A: activate "Wild Mongrel" discarding "Electro's Bolt"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Electro's Bolt" from graveyard targeting "Air Elemental"
+  run_to turn 1 end
+  assert graveyard B contains "Remand"
+  assert graveyard B contains "Air Elemental"
+}
+
+scenario "R28 702.187b an opponent's Mind Rot on their own turn: an instant can be cast then" {
+  # Sadistic Slash: no "timing rules" trouble for an instant.
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Swamp", "Air Elemental"
+  hand A: "Sadistic Slash", "Forest"
+  hand B: "Mind Rot"
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 begin_combat A: cast "Sadistic Slash" from graveyard targeting "Air Elemental"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Air Elemental"
+}
+
+# ---- 702.188 Web-slinging
+
+scenario "R28 702.188a from the top of the library, for the web-slinging cost" {
+  # The ability functions while the spell is on the stack, wherever it was
+  # cast from.
+  battlefield A: "Future Sight", "Plains", "Grizzly Bears"
+  library A: "Spider-Man, Web-Slinger", "Forest", "Forest"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" webslung sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Spider-Man, Web-Slinger"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a from the graveyard with Muldrotha, for the web-slinging cost" {
+  battlefield A: "Muldrotha, the Gravetide", "Plains", "Grizzly Bears"
+  graveyard A: "Spider-Man, Web-Slinger"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" from graveyard webslung sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Spider-Man, Web-Slinger"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: a legendary spell is web-slung" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Zurgo Stormrender"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Zurgo Stormrender" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Zurgo Stormrender"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: a legendary planeswalker spell too" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Jace Beleren" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Jace Beleren"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: not a colorless legendary spell" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Karn, Silver Golem"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Karn, Silver Golem" alternative
+  run_to turn 1 end
+  assert hand A contains "Karn, Silver Golem"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: not a nonlegendary spell" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Serra Angel" alternative
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: a warped legend cast from exile by web-slinging" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Haliya, Guided by Light"
+  turn 1 A: cast "Haliya, Guided by Light" warped
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 postcombat_main A: cast "Haliya, Guided by Light" from exile alternative sacrificing "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Haliya, Guided by Light"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a Trinisphere: a web-slinging cost of {W} is three mana" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Trinisphere"
+  hand A: "Spider-Man, Web-Slinger"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" webslung sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a Chalice of the Void sees mana value 3" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Chalice of the Void" with 3 charge
+  hand A: "Spider-Man, Web-Slinger"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" webslung sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Spider-Man, Web-Slinger"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R28 702.188a a land that is a creature may be the one returned" {
+  battlefield A: 2 "Plains", "Mutavault"
+  hand A: "Spider-Man, Web-Slinger"
+  turn 1 begin_combat A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" webslung sacrificing "Mutavault"
+  run_to turn 1 end
+  assert battlefield A contains "Spider-Man, Web-Slinger"
+  assert hand A contains "Mutavault"
+}
+
+scenario "R28 702.188a Thalia: Spider-Sense web-slung costs {1}{U}" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Thalia, Guardian of Thraben", "Mountain", "Mountain"
+  hand A: "Spider-Sense"
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 postcombat_main A: cast "Spider-Sense" webslung sacrificing "Grizzly Bears" targeting "Shock" in response to "Shock"
+  run_to turn 1 end
+  assert life A 20
+  assert tapped_count "Island" 2
+  assert hand A contains "Grizzly Bears"
+}
+
+# ---- 702.189 Firebending
+
+scenario "R28 702.189a Isshin: firebending triggers an additional time" {
+  battlefield A: "Fire Sages", "Isshin, Two Heavens as One", "Vedalken Orrery"
+  hand A: "Blaze"
+  turn 1 A: attack "Fire Sages"
+  turn 1 declare_blockers A: cast "Blaze" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R28 702.189b a copied firebending trigger firebends again" {
+  # Two abilities resolve: two cards for Avatar Aang, four mana.
+  battlefield A: "Avatar Aang", "Strionic Resonator", 2 "Island", "Vedalken Orrery"
+  hand A: "Blaze"
+  turn 1 A: attack "Avatar Aang"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Avatar Aang"
+  turn 1 declare_blockers A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert hand A count 2
+}
+
+scenario "R28 702.189b firebending for no mana is still firebending" {
+  # CR 702.189b: the ability resolved; its X is 0 (CR 107.1b).
+  battlefield A: "Avatar Aang", "Firebending Student"
+  battlefield B: 1 "Swamp"
+  hand B: "Weakness"
+  battlefield B: "Vedalken Orrery"
+  turn 1 upkeep B: cast "Weakness" targeting "Firebending Student"
+  turn 1 A: attack "Firebending Student"
+  run_to turn 1 postcombat_main
+  assert power "Firebending Student" -1
+  assert hand A count 1
+}
+
+scenario "R28 702.189b a firebending ability countered: the player didn't firebend" {
+  battlefield A: "Avatar Aang"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Avatar Aang"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Avatar Aang"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert hand A count 0
+}
+
+scenario "R28 702.189b an opponent's firebending isn't yours" {
+  battlefield A: "Fire Sages"
+  battlefield B: "Avatar Aang"
+  turn 1 A: attack "Fire Sages"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
+
+scenario "R28 702.189a Leyline Tyrant keeps the mana past combat" {
+  battlefield A: "Fire Sages", "Leyline Tyrant"
+  hand A: "Blaze"
+  turn 1 A: attack "Fire Sages"
+  turn 1 postcombat_main A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Blaze"
+}
+
+scenario "R28 702.189a the mana doesn't last into a second combat phase" {
+  # "Until end of combat" ends with this combat phase (CR 500.5a).
+  battlefield A: "Fire Sages", "Aurelia, the Warleader"
+  hand A: "Shock"
+  turn 1 declare_attackers combat 1 A: attack "Fire Sages", "Aurelia, the Warleader"
+  turn 1 end_combat combat 1 A: check can_cast "Shock"
+  turn 1 declare_attackers combat 2 A: attack "Aurelia, the Warleader"
+  turn 1 declare_blockers combat 2 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R28 702.189a firebending X as a Frog: X is 1" {
+  # X is read as the ability resolves; the ability exists without its source's
+  # (CR 113.7a).
+  battlefield A: "Fire Lord Zuko", "Vedalken Orrery"
+  battlefield B: 2 "Island"
+  hand A: "Blaze"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Fire Lord Zuko"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Fire Lord Zuko"
+  illegal turn 1 declare_blockers A: cast "Blaze" x 1 targeting player B
+  turn 1 combat_damage A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaze"
+  assert life B 19
+}
+
+scenario "R28 702.189a negative power firebends nothing and takes nothing away" {
+  # CR 107.1b; the mana of the other instance is untouched.
+  battlefield A: "Firebending Student", "Fire Sages", "Weakness" on "Firebending Student"
+  hand A: "Shock"
+  turn 1 A: attack "Firebending Student", "Fire Sages"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R28 702.189a a stolen firebender's mana is the attacking player's" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Fire Sages"
+  hand A: "Act of Treason", "Shock"
+  turn 1 A: cast "Act of Treason" targeting "Fire Sages"
+  turn 1 A: attack "Fire Sages"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R28 702.189a Turn to Frog before the attack: no firebending" {
+  battlefield A: "Fire Sages"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Turn to Frog"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Fire Sages"
+  turn 1 A: attack "Fire Sages"
+  turn 1 declare_blockers A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+# ---- more interactions
+
+scenario "R28 721.2b March of the Machines first: a stationed Spacecraft keeps its own power" {
+  # CR 613.8: March's "noncreature artifact" depends on the station symbol's
+  # effect, which makes it a creature; March never applies to it.
+  battlefield A: "March of the Machines", "Wurmwall Sweeper" with 4 charge, "Wedgelight Rammer" with 9 charge
+  run_to turn 1 begin_combat
+  assert pt "Wedgelight Rammer" 3 4
+  assert has "Wedgelight Rammer" flying
+}
+
+scenario "R28 721.2b March of the Machines later: the same" {
+  battlefield A: "Wedgelight Rammer" with 9 charge, "March of the Machines"
+  run_to turn 1 begin_combat
+  assert pt "Wedgelight Rammer" 3 4
+}
+
+scenario "R28 702.184a tapping for station is becoming tapped" {
+  # Verity Circle: "becomes tapped, if it isn't being declared as an
+  # attacker"; the cost is paid before the ability resolves.
+  battlefield A: "Wurmwall Sweeper", "Hill Giant"
+  battlefield B: "Verity Circle"
+  turn 1 A: activate "Wurmwall Sweeper" sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B count 1
+}
+
+scenario "R28 702.188a beside a given web-slinging, the spell's own cheaper one" {
+  battlefield A: "Amazing Spider-Man", "Plains", "Grizzly Bears"
+  hand A: "Spider-Man, Web-Slinger"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Spider-Man, Web-Slinger" webslung sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Spider-Man, Web-Slinger"
+}
+
+scenario "R28 702.188a Amazing Spider-Man: an untapped creature can't be returned" {
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Zurgo Stormrender"
+  illegal turn 1 A: cast "Zurgo Stormrender" alternative
+  run_to turn 1 begin_combat
+  assert hand A contains "Zurgo Stormrender"
+}
+
+scenario "R28 702.183a a new target doesn't change the mode" {
+  # CR 700.2f: Thundara's 4 damage goes to the new target.
+  battlefield A: 4 "Mountain", "Serra Angel"
+  battlefield B: 4 "Mountain", "Air Elemental"
+  hand A: "Thunder Magic"
+  hand B: "Bolt Bend"
+  turn 1 A: cast "Thunder Magic" mode 2 targeting "Air Elemental"
+  turn 1 precombat_main B: cast "Bolt Bend" targeting "Thunder Magic" in response to "Thunder Magic"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Air Elemental"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "R28 702.181a the creature chose a planeswalker, the Warriors the player and another planeswalker" {
+  # CR 508.4: a separate choice for each.
+  battlefield A: "Voice of Victory"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  turn 1 A: attack "Voice of Victory" at "Jace Beleren"
+  turn 1 declare_attackers A: choose "Jace Beleren"
+  turn 1 declare_attackers A: choose "player B"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life B 19
+}
+
+scenario "R28 702.189a three firebenders attack, one mana pool" {
+  battlefield A: "Fire Sages", "Loyal Fire Sage", "Vindictive Warden"
+  turn 1 A: attack "Fire Sages", "Loyal Fire Sage", "Vindictive Warden"
+  turn 1 combat_damage A: activate "Vindictive Warden"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R28 702.189a mana of the first main phase isn't kept by firebending" {
+  # Only "this mana" lasts; Sol Ring's {C}{C} is lost as the step ends.
+  battlefield A: "Vindictive Warden", "Sol Ring"
+  turn 1 begin_combat A: activate "Sol Ring"
+  turn 1 A: attack "Vindictive Warden"
+  turn 1 declare_blockers A: check cannot_activate "Vindictive Warden"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R28 702.187b Leyline of the Void on the opponent's side: no mayhem" {
+  battlefield A: "Wild Mongrel", 2 "Swamp"
+  battlefield B: "Leyline of the Void"
+  hand A: "Swarm, Being of Bees"
+  turn 1 A: activate "Wild Mongrel" discarding "Swarm, Being of Bees"
+  illegal turn 1 postcombat_main A: cast "Swarm, Being of Bees" any_cost
+  run_to turn 1 end
+  assert exile A contains "Swarm, Being of Bees"
+}

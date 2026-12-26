@@ -353,8 +353,12 @@ impl GameState {
             .this_way
             .as_ref()
             .is_some_and(|l| l.excess_to_controller);
-        for x in sources {
-            let p = self.stat_value(x, crate::card::Stat::Power);
+        // Dealt at once: each one's power before any of it is dealt.
+        let dealers: SmallVec<[(ObjId, u32); 2]> = sources
+            .into_iter()
+            .map(|x| (x, self.stat_value(x, crate::card::Stat::Power)))
+            .collect();
+        for (x, p) in dealers {
             let p = if twice { p.saturating_mul(2) } else { p };
             for &y in &to_all {
                 if other && y == Target::Object(x) {

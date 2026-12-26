@@ -771,6 +771,22 @@ impl GameState {
                 .any(|(f, src, who, a)| *a == attacker && self.fits_now(f, *src, *who, blocker))
     }
 
+    /// CR 702.28b: shadow blocks and is blocked only by shadow, unless the
+    /// blocker `b` may block `a` as though it had shadow. One that blocks it
+    /// as though it didn't have shadow can't if it has shadow itself
+    /// (Aetherflame Wall's ruling).
+    fn shadow_allows(&self, a: &Characteristics, b: &Characteristics) -> bool {
+        match (a.has(Keyword::Shadow), b.has(Keyword::Shadow)) {
+            (false, shadow) => !shadow,
+            (true, false) => {
+                self.has_block_rule(b, |r| matches!(r, BlockRule::BlocksShadow { .. }))
+            }
+            (true, true) => {
+                !self.has_block_rule(b, |r| matches!(r, BlockRule::BlocksShadow { had: false }))
+            }
+        }
+    }
+
     /// Evasion: flying (CR 702.9b).
     pub(super) fn can_block(&self, blocker: ObjId, attacker: ObjId) -> bool {
         let (Some(b), Some(a)) = (
@@ -801,7 +817,7 @@ impl GameState {
         // CR 702.16e: can't be blocked by creatures with the quality.
         if a.protected_from(
             &b,
-            self.objects[blocker].controller != self.objects[attacker].controller,
+            self.protection_opposes(&a, attacker, self.objects[blocker].controller),
             &self.pool,
             false,
             || self.mana_value(&self.objects[blocker]),
@@ -820,12 +836,7 @@ impl GameState {
         }
         if a.keywords.intersects(crate::card::KeywordSet::EVASION) || b.has(Keyword::Shadow) {
             let artifact = b.types.contains(crate::card::CardType::Artifact);
-            // CR 702.28b: shadow blocks and is blocked only by shadow,
-            // unless the blocker may block it as though it had shadow.
-            if a.has(Keyword::Shadow) != b.has(Keyword::Shadow)
-                && !(a.has(Keyword::Shadow)
-                    && self.has_block_rule(&b, |r| matches!(r, BlockRule::BlocksShadow { .. })))
-            {
+            if !self.shadow_allows(&a, &b) {
                 return false;
             }
             // CR 702.36b
@@ -2316,6 +2327,7 @@ impl GameState {
             self.deal_damage(source, target, amount, true);
         }
         self.damage_ahead.clear();
+        self.combat_redirects.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }

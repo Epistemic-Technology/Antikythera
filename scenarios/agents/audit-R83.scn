@@ -1,0 +1,1458 @@
+# CR 720 (Omen cards), subrule by subrule. Dirgur Island Dragon // Skimming Strike: "{1}{U} Instant — Omen: Tap up to one
+# target creature. Draw a card." Sagu Wildling // Roost Seek: "{G} Sorcery — Omen: Search your library for a basic land card,
+# reveal it, put it into your hand, then shuffle."
+
+# --- 720.3d: "As an Omen spell resolves, its controller shuffles it into its owner's library instead of putting it into its
+# owner's graveyard as it resolves."
+scenario "R83 720.3d an Omen resolving is one shuffle: an opponent's Cosi's Trickster grows once" {
+  battlefield A: 2 "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+  assert library A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3d Roost Seek shuffles for its search and again for the card" {
+  battlefield A: "Forest"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Sagu Wildling"
+  turn 1 A: cast "Roost Seek"
+  run_to turn 1 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 2
+}
+
+scenario "R83 720.3d Rest in Peace doesn't stop an Omen: it isn't put into a graveyard" {
+  battlefield A: 2 "Island", "Rest in Peace"
+  hand A: "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert library A contains "Dirgur Island Dragon"
+  assert exile A lacks "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3d Rest in Peace exiles a countered Omen" {
+  battlefield A: 2 "Island", "Rest in Peace"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Negate"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Negate" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dirgur Island Dragon"
+  assert library A lacks "Dirgur Island Dragon"
+}
+
+# The card is drawn from an empty library before the Omen goes there: CR 704.5b.
+scenario "R83 720.3d Skimming Strike with an empty library: its caster loses though the card is shuffled in" {
+  battlefield A: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  library A:
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 2 upkeep
+  assert game_over
+  assert winner B
+}
+
+scenario "R83 720.3d Roost Seek with an empty library: the card is the whole library, and is drawn next" {
+  battlefield A: "Forest"
+  hand A: "Sagu Wildling"
+  library A:
+  turn 1 A: cast "Roost Seek"
+  turn 2 A: check library A count 1
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert hand A contains "Sagu Wildling"
+}
+
+# Owner, not controller: Gonti exiles an opponent's card, Commandeer takes the spell.
+scenario "R83 720.3d an opponent's card cast as an Omen by Gonti goes into its owner's library" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  hand A: "Gonti, Lord of Luxury"
+  library B: "Dirgur Island Dragon", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Dirgur Island Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library B count 7
+  assert library B contains "Dirgur Island Dragon"
+  assert library A lacks "Dirgur Island Dragon"
+  assert exile B lacks "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3d Commandeer: the new controller draws, the owner's library gets the card" {
+  battlefield A: 7 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Commandeer"
+  hand B: "Dirgur Island Dragon"
+  library B: 8 "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Skimming Strike" targeting none
+  turn 2 A: cast "Commandeer" targeting "Skimming Strike"
+  run_to turn 2 postcombat_main
+  # B drew for the turn; A drew for the Omen.
+  assert hand A count 1
+  assert hand B count 1
+  assert library B contains "Dirgur Island Dragon"
+  assert library A lacks "Dirgur Island Dragon"
+}
+
+# --- leaving the stack another way. Ruling: "If an Omen spell is countered or an effect causes it to otherwise leave the
+# stack, it won't be shuffled into its owner's library." "If the spell leaves the stack, it immediately resumes using its
+# normal characteristics."
+scenario "R83 720.4 Remand returns the whole card, which can then be cast as the creature" {
+  battlefield A: 8 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Remand"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Remand" targeting "Skimming Strike"
+  turn 1 A: wait
+  turn 1 A: cast "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dirgur Island Dragon"
+  assert pt "Dirgur Island Dragon" 4 4
+}
+
+scenario "R83 720.3d Lapse of Certainty: on top of the library, with no shuffle" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island", "Cosi's Trickster"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Lapse of Certainty"
+  battlefield B: 3 "Plains"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Lapse of Certainty" targeting "Skimming Strike"
+  run_to turn 3 precombat_main
+  assert hand A contains "Dirgur Island Dragon"
+  assert counters "Cosi's Trickster" +1/+1 0
+}
+
+scenario "R83 720.3d Venser returns an Omen spell to hand" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Venser, Shaper Savant"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Venser, Shaper Savant"
+  turn 1 B: trigger "Venser, Shaper Savant" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dirgur Island Dragon"
+  assert hand A count 1
+}
+
+scenario "R83 720.3d Time Stop exiles an Omen spell" {
+  battlefield A: 2 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Time Stop"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert exile A contains "Dirgur Island Dragon"
+  assert hand A count 0
+}
+
+scenario "R83 720.3 Aven Interrupter: an Omen exiled and plotted may be cast as the creature" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Aven Interrupter"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Aven Interrupter"
+  turn 1 B: trigger "Aven Interrupter" targeting "Skimming Strike"
+  # {2} more: "Spells your opponents cast from graveyards or from exile cost {2} more to cast."
+  turn 3 A: cast "Dirgur Island Dragon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3 Aven Interrupter: or as the Omen again, which is then shuffled away" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Aven Interrupter"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Aven Interrupter"
+  turn 1 B: trigger "Aven Interrupter" targeting "Skimming Strike"
+  turn 3 A: cast "Skimming Strike" targeting "Aven Interrupter"
+  run_to turn 3 postcombat_main
+  assert tapped "Aven Interrupter"
+  assert library A contains "Dirgur Island Dragon"
+  assert exile A lacks "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3 Spell Queller: the exiled Omen's card may be cast free as the creature when it leaves" {
+  battlefield A: 2 "Island", "Swamp", "Swamp", "Swamp"
+  battlefield B: 2 "Island", "Plains"
+  hand A: "Dirgur Island Dragon", "Doom Blade"
+  hand B: "Spell Queller"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Spell Queller"
+  turn 1 B: trigger "Spell Queller" targeting "Skimming Strike"
+  turn 1 postcombat_main A: cast "Doom Blade" targeting "Spell Queller"
+  turn 1 postcombat_main A: cast "Dirgur Island Dragon"
+  run_to turn 1 end
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+# --- 720.3a: "When casting an omen card as an Omen, only the alternative characteristics are evaluated to see if it can be
+# cast."
+scenario "R83 720.3a Electrodominance for 2 casts Skimming Strike, not the {5}{U} Dragon" {
+  battlefield A: 4 "Mountain"
+  hand A: "Electrodominance", "Dirgur Island Dragon"
+  turn 1 A: cast "Electrodominance" x 2 targeting player B
+  turn 1 A: choose "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Dirgur Island Dragon"
+  assert hand A count 1
+}
+
+scenario "R83 720.3a Electrodominance for 1 can't cast Skimming Strike" {
+  battlefield A: 3 "Mountain"
+  hand A: "Electrodominance", "Dirgur Island Dragon"
+  turn 1 A: cast "Electrodominance" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3a the creature can't be cast on the opponent's turn, its instant Omen can" {
+  battlefield B: 6 "Island"
+  battlefield A: "Grizzly Bears"
+  hand B: "Dirgur Island Dragon"
+  illegal turn 1 B: cast "Dirgur Island Dragon"
+  turn 1 begin_combat B: cast "Skimming Strike" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert library B contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3a a sorcery Omen can't be cast on the opponent's turn" {
+  battlefield B: "Forest"
+  hand B: "Sagu Wildling"
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 B: cast "Roost Seek"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Sagu Wildling"
+}
+
+scenario "R83 720.3a Muldrotha: a permanent spell from the graveyard, so the Dragon but not its Omen" {
+  battlefield A: 6 "Island", "Muldrotha, the Gravetide"
+  graveyard A: "Dirgur Island Dragon"
+  turn 1 A: check cannot_cast "Skimming Strike"
+  turn 1 A: cast "Dirgur Island Dragon" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3a Kess: an instant or sorcery spell from the graveyard, so the Omen but not the Dragon" {
+  battlefield A: 6 "Island", "Kess, Dissident Mage"
+  graveyard A: "Dirgur Island Dragon"
+  illegal turn 1 A: cast "Dirgur Island Dragon" from graveyard
+  turn 1 A: check can_cast "Skimming Strike"
+  turn 1 postcombat_main A: cast "Skimming Strike" from graveyard targeting none
+  run_to turn 1 end
+  assert hand A count 1
+  assert graveyard A lacks "Dirgur Island Dragon"
+}
+
+# "You may cast that card": either way (CR 720.3).
+scenario "R83 720.3 Conduit of Worlds: the nonland permanent card in the graveyard may be cast as its Omen" {
+  battlefield A: 2 "Island", "Conduit of Worlds"
+  graveyard A: "Dirgur Island Dragon"
+  turn 1 A: activate "Conduit of Worlds" targeting "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A contains "Dirgur Island Dragon"
+  assert graveyard A lacks "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3 Bolas's Citadel: the Omen of the top card costs its own mana value in life" {
+  battlefield A: "Bolas's Citadel"
+  library A: "Dirgur Island Dragon", "Shock", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A contains "Shock"
+  assert library A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3 Bolas's Citadel: the Dragon costs 6 life" {
+  battlefield A: "Bolas's Citadel"
+  library A: "Dirgur Island Dragon", "Shock", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert life A 14
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+# Cascade looks at the card's mana value (6, CR 720.4), then the spell cast may be either (CR 702.85a).
+scenario "R83 720.4 cascade from a mana value 4 spell passes an omen card of mana value 6" {
+  battlefield A: 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: "Dirgur Island Dragon", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3 Maelstrom Wanderer cascades into an omen card and casts the Omen" {
+  battlefield A: 4 "Forest", 2 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Maelstrom Wanderer"
+  library A: "Dirgur Island Dragon", 9 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maelstrom Wanderer"
+  answer A: yes
+  answer A: "cast Skimming Strike"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Maelstrom Wanderer"
+}
+
+# "...exiles cards from the top of their library until they exile a card that shares a card type with it": the omen card in
+# the library is only a creature card (CR 720.4).
+scenario "R83 720.4 Possibility Storm: an instant Omen passes an omen card and finds the instant" {
+  battlefield A: 2 "Island", "Possibility Storm"
+  hand A: "Dirgur Island Dragon"
+  library A: "Runescale Stormbrood", "Shock", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skimming Strike" targeting none
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A count 6
+  assert library A contains "Dirgur Island Dragon"
+  assert library A contains "Runescale Stormbrood"
+  assert hand A count 0
+}
+
+# Ruling of Dream Devourer: "If you foretell a modal double-faced card, the foretell cost will be based on the mana cost of
+# the face you cast from exile." So {1}{U} reduced by {2} is {U} for the Omen (CR 720.3a).
+scenario "R83 720.3a Dream Devourer: a foretold omen card is cast as its Omen for {U}" {
+  battlefield A: 2 "Swamp", "Dream Devourer"
+  hand A: "Dirgur Island Dragon", "Island"
+  battlefield B: "Hill Giant"
+  turn 1 A: foretell "Dirgur Island Dragon"
+  turn 3 A: play "Island"
+  turn 3 A: check tapped_count "Swamp" 0
+  turn 3 A: cast "Skimming Strike" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped_count "Swamp" 0
+  assert library A contains "Dirgur Island Dragon"
+}
+
+# --- 720.3b: "While on the stack as an Omen, the spell has only its alternative characteristics."
+scenario "R83 720.3b Essence Scatter can't target an Omen of a creature card" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Skimming Strike" targeting none
+  illegal turn 1 B: cast "Essence Scatter" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R83 720.3b Muddle the Mixture can target it, not the creature spell" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Muddle the Mixture"
+  turn 1 A: cast "Dirgur Island Dragon"
+  illegal turn 1 B: cast "Muddle the Mixture" targeting "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3b Disdainful Stroke: the Omen's mana value 2, not the card's 6" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Skimming Strike" targeting none
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R83 720.3b Disdainful Stroke reaches Exude Toxin with X = 2, whose card has mana value 4 as well" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Scavenger Regent"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Exude Toxin" x 2
+  turn 1 B: cast "Disdainful Stroke" targeting "Exude Toxin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Scavenger Regent"
+}
+
+scenario "R83 720.3b Disdainful Stroke doesn't reach Exude Toxin with X = 1, though the card's mana value is 4" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Scavenger Regent"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Exude Toxin" x 1
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Exude Toxin"
+  run_to turn 1 postcombat_main
+  assert library A contains "Scavenger Regent"
+}
+
+# Whirlwing Stormbrood is blue, Dynamic Soar {2}{G} is green.
+scenario "R83 720.3b Pyroblast doesn't counter the green Omen of a blue card" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Whirlwing Stormbrood"
+  hand B: "Pyroblast"
+  turn 1 A: cast "Dynamic Soar" targeting "Grizzly Bears"
+  turn 1 B: cast "Pyroblast" mode 1 targeting "Dynamic Soar"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert graveyard B contains "Pyroblast"
+}
+
+scenario "R83 720.3b Pyroblast counters the blue Omen of a red card" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Mountain", "Island"
+  hand A: "Runescale Stormbrood"
+  hand B: "Pyroblast", "Ponder"
+  start turn 2 B
+  turn 2 B: cast "Ponder"
+  turn 2 A: cast "Chilling Screech" targeting "Ponder"
+  turn 2 B: cast "Pyroblast" mode 1 targeting "Chilling Screech" in response to "Chilling Screech"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Runescale Stormbrood"
+}
+
+scenario "R83 720.3b Prowling Serpopard: the Omen isn't a creature spell and can be countered" {
+  battlefield A: 2 "Island", "Prowling Serpopard"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Negate"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Negate" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3b Desertion on an Omen: no creature spell was countered, so the card is put into the graveyard" {
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Desertion"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Desertion" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dirgur Island Dragon"
+  assert battlefield B lacks "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3b an Omen is an instant spell cast: Young Pyromancer, Guttersnipe, prowess" {
+  battlefield A: 2 "Island", "Young Pyromancer", "Guttersnipe", "Monastery Swiftspear"
+  hand A: "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Elemental"
+  assert life B 18
+  assert pt "Monastery Swiftspear" 2 3
+}
+
+scenario "R83 720.4 the card cast as the creature is none: no Pyromancer token, no Guttersnipe damage, no prowess" {
+  battlefield A: 6 "Island", "Young Pyromancer", "Guttersnipe", "Monastery Swiftspear"
+  hand A: "Dirgur Island Dragon"
+  turn 1 A: cast "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Elemental"
+  assert life B 20
+  assert pt "Monastery Swiftspear" 1 2
+}
+
+scenario "R83 720.3c a copied Omen is an instant spell copied: Archmage Emeritus draws for the cast and the copy" {
+  battlefield A: 2 "Island", 2 "Mountain", "Archmage Emeritus"
+  hand A: "Dirgur Island Dragon", "Reverberate"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 A: cast "Reverberate" targeting "Skimming Strike"
+  run_to turn 1 postcombat_main
+  # three magecraft triggers (two casts, one copy) and two Skimming Strikes
+  assert hand A count 5
+}
+
+scenario "R83 720.3b Goblin Electromancer makes the Omen cost {U}" {
+  battlefield A: "Island", "Goblin Electromancer"
+  hand A: "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 1 postcombat_main
+  assert library A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.4 Goblin Electromancer doesn't make the Dragon cheaper" {
+  battlefield A: 5 "Island", "Goblin Electromancer"
+  hand A: "Dirgur Island Dragon"
+  illegal turn 1 A: cast "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3b Thalia taxes the Omen as a noncreature spell" {
+  battlefield A: "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Sagu Wildling"
+  illegal turn 1 A: cast "Roost Seek"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sagu Wildling"
+}
+
+scenario "R83 720.4 Thalia doesn't tax the creature half" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Sagu Wildling"
+  turn 1 A: cast "Sagu Wildling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sagu Wildling"
+}
+
+scenario "R83 720.3b Trinisphere: Roost Seek costs three" {
+  battlefield A: 2 "Forest", "Trinisphere"
+  hand A: "Sagu Wildling"
+  illegal turn 1 A: cast "Roost Seek"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sagu Wildling"
+}
+
+# --- 720.4: "In every zone except the stack ... an omen card has only its normal characteristics."
+scenario "R83 720.4 Isochron Scepter: an omen card in hand is no instant card" {
+  battlefield A: 2 "Island"
+  hand A: "Isochron Scepter", "Dirgur Island Dragon"
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dirgur Island Dragon"
+  assert exile A count 0
+}
+
+scenario "R83 720.4 Inquisition of Kozilek: the card's mana value is 5, not the Omen's 1" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Sagu Wildling"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Sagu Wildling"
+}
+
+scenario "R83 720.4 Duress can't take an omen card" {
+  battlefield A: "Swamp"
+  hand A: "Duress"
+  hand B: "Sagu Wildling"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Sagu Wildling"
+}
+
+scenario "R83 720.4 Merchant Scroll can't find an omen card" {
+  battlefield A: 2 "Island"
+  hand A: "Merchant Scroll"
+  library A: "Dirgur Island Dragon", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merchant Scroll"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.4 Snapcaster Mage can't target an omen card in the graveyard" {
+  battlefield A: 4 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Dirgur Island Dragon", "Shock"
+  turn 1 A: cast "Snapcaster Mage"
+  illegal turn 1 A: trigger "Snapcaster Mage" targeting "Dirgur Island Dragon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dirgur Island Dragon"
+  assert stack count 0
+}
+
+scenario "R83 720.4 Dark Confidant: the revealed omen card's mana value is 6" {
+  battlefield A: "Dark Confidant"
+  library A: "Dirgur Island Dragon", 5 "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert life A 14
+  assert hand A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.4 Counterbalance: an omen card on top has mana value 6, so a two-mana spell isn't countered" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Counterbalance"
+  hand A: "Grizzly Bears"
+  library B: "Dirgur Island Dragon", 5 "Plains"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: accept "Counterbalance"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R83 720.4 a manifested omen card is turned up for the creature's cost only" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Soul Summons"
+  library A: "Dirgur Island Dragon", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  illegal turn 1 postcombat_main A: unmorph "Dirgur Island Dragon"
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R83 720.2c drawing an omen card is drawing one card" {
+  battlefield A: 3 "Island", "Sheoldred, the Apocalypse"
+  hand A: "Divination"
+  library A: "Dirgur Island Dragon", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert hand A count 2
+}
+
+# --- 720.5: "If an effect instructs a player to choose a card name and the player wants to choose an omen card's alternative
+# name, the player may do so."
+scenario "R83 720.5 Meddling Mage names the Omen: the creature may still be cast" {
+  battlefield A: 6 "Island"
+  battlefield B: "Plains", "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Meddling Mage"
+  start turn 2 B
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Skimming Strike"
+  illegal turn 3 A: cast "Skimming Strike" targeting none
+  turn 3 postcombat_main A: cast "Dirgur Island Dragon"
+  run_to turn 3 end
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.5 Meddling Mage names the creature: the Omen may still be cast" {
+  battlefield A: 6 "Island"
+  battlefield B: "Plains", "Island"
+  hand A: "Dirgur Island Dragon"
+  hand B: "Meddling Mage"
+  start turn 2 B
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Dirgur Island Dragon"
+  illegal turn 3 A: cast "Dirgur Island Dragon"
+  turn 3 postcombat_main A: cast "Skimming Strike" targeting none
+  run_to turn 3 end
+  assert library A contains "Dirgur Island Dragon"
+}
+
+# The card in hand has only its normal name (CR 720.4).
+scenario "R83 720.5, 720.4 Cabal Therapy naming the Omen discards nothing" {
+  battlefield A: "Swamp"
+  hand A: "Cabal Therapy"
+  hand B: "Dirgur Island Dragon"
+  turn 1 A: cast "Cabal Therapy" targeting player B
+  turn 1 A: choose "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.5, 720.4 Slaughter Games naming the Omen finds nothing" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Slaughter Games"
+  hand B: "Dirgur Island Dragon"
+  graveyard B: "Dirgur Island Dragon"
+  turn 1 A: cast "Slaughter Games" targeting player B
+  turn 1 A: choose "Skimming Strike"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Dirgur Island Dragon"
+  assert graveyard B contains "Dirgur Island Dragon"
+}
+
+# --- the Omen's instructions impossible: the card is still shuffled in (CR 101.3, 720.3d).
+scenario "R83 720.3d Ashiok, Dream Render: Roost Seek can't search, the card is still shuffled in" {
+  battlefield A: "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Sagu Wildling"
+  library A: 4 "Island"
+  turn 1 A: cast "Roost Seek"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+  assert library A contains "Sagu Wildling"
+}
+
+scenario "R83 720.3d Narset, Parter of Veils: no second draw, the card is still shuffled in" {
+  battlefield B: 2 "Island", "Hill Giant"
+  battlefield A: "Narset, Parter of Veils"
+  hand B: "Dirgur Island Dragon"
+  start turn 2 B
+  turn 2 B: cast "Skimming Strike" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert hand B count 1
+  assert library B contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3d an indestructible target: Petty Revenge resolves and is shuffled in" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Darksteel Myr"
+  hand A: "Disruptive Stormbrood"
+  turn 1 A: cast "Petty Revenge" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert library A contains "Disruptive Stormbrood"
+}
+
+# CR 107.3: cast without paying its mana cost, X is 0.
+scenario "R83 720.3b Omniscience: Exude Toxin cast free has X = 0" {
+  battlefield A: "Omniscience", 3 "Swamp"
+  battlefield B: "Memnite"
+  hand A: "Scavenger Regent"
+  turn 1 A: cast "Exude Toxin" free
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Memnite"
+  assert library A contains "Scavenger Regent"
+}
+
+scenario "R83 720.3d Eidolon of Rhetoric: the Omen was the turn's one spell" {
+  battlefield A: 8 "Island", "Eidolon of Rhetoric"
+  hand A: 2 "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: cast "Dirgur Island Dragon"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+# CR 719 (Case cards) and 718 (prototype cards): the corners audit-R25 and audit-R26 leave.
+# Case of the Filched Falcon: "To solve — You control three or more artifacts." "Solved — {2}{U}, Sacrifice this Case: Put four
+# +1/+1 counters on target noncreature artifact. It becomes a 0/0 Bird creature with flying in addition to its other types."
+
+# --- 719.3a: "At the beginning of your end step, if [condition] and this Case is not solved, this Case becomes solved."
+scenario "R83 719.3a a condition met only during the end step doesn't solve the Case" {
+  battlefield A: 6 "Island", "Case of the Filched Falcon", 2 "Darksteel Relic"
+  hand A: "Shimmer Myr"
+  turn 1 end A: cast "Shimmer Myr"
+  turn 2 upkeep A: check cannot_activate "Case of the Filched Falcon"
+  run_to turn 2 draw
+  assert battlefield A contains "Shimmer Myr"
+}
+
+# Y'shtola Rhul: "Then if it's the first end step of the turn, there is an additional end step after this step."
+scenario "R83 719.3a an additional end step solves it, the condition met in the first" {
+  battlefield A: 6 "Island", "Case of the Filched Falcon", 2 "Darksteel Relic", "Y'shtola Rhul"
+  hand A: "Shimmer Myr"
+  turn 1 end A: cast "Shimmer Myr"
+  turn 1 end A: trigger "Y'shtola Rhul" targeting "Y'shtola Rhul"
+  turn 2 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 2 draw
+  assert battlefield A contains "Shimmer Myr"
+}
+
+scenario "R83 719.3a the turn ended with the ability on the stack: not solved, but at the next end step" {
+  battlefield A: 4 "Island", "Case of the Filched Falcon", 2 "Darksteel Relic", "Sundial of the Infinite"
+  turn 1 end A: activate "Sundial of the Infinite" in response to "Case of the Filched Falcon"
+  turn 2 upkeep A: check cannot_activate "Case of the Filched Falcon"
+  turn 4 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 4 draw
+}
+
+scenario "R83 719.3a taken unsolved, it is solved at the new controller's end step by the new controller's artifacts" {
+  battlefield A: "Case of the Filched Falcon"
+  battlefield B: 6 "Island", 3 "Darksteel Relic"
+  hand B: "Archmage's Charm"
+  start turn 2 B
+  turn 2 B: cast "Archmage's Charm" mode 3 targeting "Case of the Filched Falcon"
+  turn 3 upkeep B: check can_activate "Case of the Filched Falcon"
+  run_to turn 3 draw
+}
+
+scenario "R83 719.3a taken unsolved, its old controller's artifacts don't count" {
+  battlefield A: "Case of the Filched Falcon", 3 "Darksteel Relic"
+  battlefield B: 6 "Island"
+  hand B: "Archmage's Charm"
+  start turn 2 B
+  turn 2 B: cast "Archmage's Charm" mode 3 targeting "Case of the Filched Falcon"
+  turn 3 upkeep B: check cannot_activate "Case of the Filched Falcon"
+  run_to turn 4 end
+  assert battlefield B contains "Case of the Filched Falcon"
+}
+
+scenario "R83 719.3a a pump until end of turn counts at the beginning of the end step" {
+  battlefield A: "Forest", "Case of the Trampled Garden", "Grizzly Bears", "Hill Giant"
+  hand A: "Giant Growth"
+  turn 1 postcombat_main A: cast "Giant Growth" targeting "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 combat_damage
+  assert counters "Hill Giant" +1/+1 1
+  assert has "Hill Giant" trample
+}
+
+# --- 719.3b: "Solved is a designation a permanent can have ... it stays solved until it leaves the battlefield."
+# Phasing isn't leaving the battlefield (CR 702.26d).
+scenario "R83 719.3b phased out and in, a solved Case is still solved" {
+  battlefield A: 8 "Plains", 3 "Island", "Case of the Filched Falcon", 3 "Darksteel Relic"
+  hand A: "Clever Concealment"
+  turn 2 A: cast "Clever Concealment" targeting "Case of the Filched Falcon"
+  turn 3 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 3 draw
+}
+
+scenario "R83 719.3a phased out at the end step, it isn't solved" {
+  battlefield A: 8 "Plains", 3 "Island", "Case of the Filched Falcon", 3 "Darksteel Relic"
+  hand A: "Clever Concealment"
+  turn 1 postcombat_main A: cast "Clever Concealment" targeting "Case of the Filched Falcon"
+  turn 3 upkeep A: check cannot_activate "Case of the Filched Falcon"
+  turn 4 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 4 draw
+}
+
+scenario "R83 719.3b a copy of a solved Case is solved at the next end step itself" {
+  battlefield A: 6 "Island", "Case of the Filched Falcon", 3 "Darksteel Relic"
+  hand A: "Copy Enchantment"
+  turn 3 A: cast "Copy Enchantment"
+  turn 3 A: copy "Case of the Filched Falcon"
+  turn 3 postcombat_main A: activate "Case of the Filched Falcon" targeting any "Darksteel Relic"
+  turn 4 upkeep A: check cannot_activate "Case of the Filched Falcon"
+  turn 5 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 5 draw
+  assert battlefield A contains 1 "Case of the Filched Falcon"
+}
+
+# --- 719.3c / 702.169
+scenario "R83 719.3c Pithing Needle stops a solved Case's activated ability" {
+  battlefield A: 4 "Island", "Case of the Filched Falcon", 3 "Darksteel Relic"
+  hand A: "Pithing Needle"
+  turn 3 A: check can_activate "Case of the Filched Falcon"
+  turn 3 A: cast "Pithing Needle"
+  turn 3 A: choose "Case of the Filched Falcon"
+  turn 3 postcombat_main A: check cannot_activate "Case of the Filched Falcon"
+  run_to turn 3 end
+  assert battlefield A contains "Case of the Filched Falcon"
+}
+
+scenario "R83 719.3c the solved ability may be activated in response to Disenchant" {
+  battlefield A: 3 "Island", "Case of the Filched Falcon", 2 "Darksteel Relic", "Mind Stone"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 2 B: cast "Disenchant" targeting "Case of the Filched Falcon"
+  turn 2 A: activate "Case of the Filched Falcon" targeting "Mind Stone"
+  run_to turn 2 postcombat_main
+  assert pt "Mind Stone" 4 4
+}
+
+# "Solved — Creatures you control get +1/+0."
+scenario "R83 702.169b a solved Case taken pumps its new controller's creatures only" {
+  battlefield A: "Case of the Gateway Express", 3 "Grizzly Bears"
+  battlefield B: 5 "Mountain", "Hill Giant"
+  hand B: "Zealous Conscripts"
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 2 B: check pt any A "Grizzly Bears" 3 2
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Case of the Gateway Express"
+  run_to turn 2 postcombat_main
+  assert pt all "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 4 3
+  assert pt "Zealous Conscripts" 4 3
+}
+
+# Case of the Gorgon's Kiss {B}: "Solved — This Case is a 4/4 Gorgon creature with deathtouch and lifelink in addition to its
+# other types." Its effect has the Case's own timestamp (CR 613.7a), so Opalescence's base power and toughness (its mana
+# value, 1) win when Opalescence is newer.
+scenario "R83 719.3c, 613.7a a solved Case that is a 4/4 under a newer Opalescence is 1/1" {
+  battlefield A: 2 "Island", "Case of the Gorgon's Kiss", "Opalescence"
+  hand A: "Mind Sculpt"
+  library B: 7 "Memnite", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Sculpt" targeting player B
+  run_to turn 2 upkeep
+  assert pt "Case of the Gorgon's Kiss" 1 1
+  assert has "Case of the Gorgon's Kiss" deathtouch
+  assert is "Case of the Gorgon's Kiss" Gorgon
+}
+
+scenario "R83 719.3c, 613.7a under an older Opalescence it is 4/4" {
+  battlefield A: 2 "Island", "Opalescence", "Case of the Gorgon's Kiss"
+  hand A: "Mind Sculpt"
+  library B: 7 "Memnite", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Case of the Gorgon's Kiss" 1 1
+  turn 1 A: cast "Mind Sculpt" targeting player B
+  run_to turn 2 upkeep
+  assert pt "Case of the Gorgon's Kiss" 4 4
+}
+
+# Case of the Pilfered Proof: "Solved — If one or more tokens would be created under your control, those tokens plus a Clue
+# token are created instead." With Parallel Lives the player chooses the order (CR 616.1).
+scenario "R83 702.169b Pilfered Proof first, then Parallel Lives: four Soldiers and two Clues" {
+  battlefield A: 2 "Plains", "Case of the Pilfered Proof", "Parallel Lives", 3 "Novice Inspector"
+  hand A: "Raise the Alarm"
+  turn 2 A: cast "Raise the Alarm"
+  turn 2 A: apply "Case of the Pilfered Proof"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Soldier"
+  assert battlefield A contains 2 "Clue"
+}
+
+scenario "R83 702.169b Parallel Lives first, then Pilfered Proof: four Soldiers and one Clue" {
+  battlefield A: 2 "Plains", "Case of the Pilfered Proof", "Parallel Lives", 3 "Novice Inspector"
+  hand A: "Raise the Alarm"
+  turn 2 A: cast "Raise the Alarm"
+  turn 2 A: apply "Parallel Lives"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Soldier"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "R83 702.169b two solved Pilfered Proofs: a Clue for each" {
+  battlefield A: 2 "Plains", 2 "Case of the Pilfered Proof", 3 "Novice Inspector"
+  hand A: "Raise the Alarm"
+  turn 2 A: cast "Raise the Alarm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 2 "Clue"
+}
+
+# Academy Manufactor: "If you would create a Clue, Food, or Treasure token, instead create one of each." It applies to the
+# Clue the Case adds (CR 616.1f).
+scenario "R83 702.169b the Clue Pilfered Proof adds is one of each with Academy Manufactor" {
+  battlefield A: 2 "Plains", "Case of the Pilfered Proof", "Academy Manufactor", 3 "Novice Inspector"
+  hand A: "Raise the Alarm"
+  turn 2 A: cast "Raise the Alarm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+}
+
+# --- Cases and the other two card kinds of this section.
+# Case of the Uneaten Feast: "Solved — Sacrifice this Case: Creature cards in your graveyard gain 'You may cast this card from
+# your graveyard' until end of turn." Ruling (prototype): "The prototype ability functions in any zone that the spell could be
+# cast from."
+scenario "R83 718.3 Case of the Uneaten Feast: a creature card in the graveyard is cast prototyped" {
+  battlefield A: 4 "Plains", 3 "Mountain", "Case of the Uneaten Feast"
+  hand A: "Angel's Mercy"
+  graveyard A: "Blitz Automaton"
+  turn 1 A: cast "Angel's Mercy"
+  turn 3 A: activate "Case of the Uneaten Feast"
+  turn 3 A: wait
+  turn 3 A: cast "Blitz Automaton" from graveyard prototyped
+  run_to turn 3 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R83 720.3 Case of the Uneaten Feast: an omen card in the graveyard is cast as its Omen and shuffled away" {
+  battlefield A: 4 "Plains", 2 "Island", "Case of the Uneaten Feast"
+  battlefield B: "Hill Giant"
+  hand A: "Angel's Mercy"
+  graveyard A: "Dirgur Island Dragon"
+  turn 1 A: cast "Angel's Mercy"
+  turn 3 A: activate "Case of the Uneaten Feast"
+  turn 3 A: wait
+  turn 3 A: cast "Skimming Strike" from graveyard targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hill Giant"
+  assert library A contains "Dirgur Island Dragon"
+}
+
+# Case of the Locked Hothouse: "Solved — ... you may play lands and cast creature and enchantment spells from the top of your
+# library."
+scenario "R83 720.3a Case of the Locked Hothouse: the creature from the top, not its sorcery Omen" {
+  battlefield A: 7 "Forest", "Case of the Locked Hothouse"
+  library A: "Plains", "Sagu Wildling", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 3 A: check cannot_cast "Roost Seek"
+  turn 3 A: cast "Sagu Wildling"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Sagu Wildling"
+}
+
+scenario "R83 718.3 Case of the Locked Hothouse: a creature spell cast prototyped from the top" {
+  battlefield A: 6 "Forest", "Mountain", "Case of the Locked Hothouse"
+  library A: "Plains", "Blitz Automaton", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Blitz Automaton" prototyped
+  run_to turn 3 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert tapped_count "Forest" 2
+}
+
+# Case of the Shifting Visage: "Solved — Whenever you cast a nonlegendary creature spell, copy that spell."
+scenario "R83 718.3c Case of the Shifting Visage copies a prototyped spell: a prototyped token" {
+  battlefield A: 3 "Mountain", "Case of the Shifting Visage"
+  graveyard A: 15 "Plains"
+  hand A: "Blitz Automaton"
+  turn 3 A: cast "Blitz Automaton" prototyped
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Blitz Automaton"
+  assert pt all "Blitz Automaton" 3 2
+  assert is newest A "Blitz Automaton" red
+  assert is oldest A "Blitz Automaton" red
+}
+
+scenario "R83 720.3b Case of the Shifting Visage doesn't copy an Omen: no creature spell" {
+  battlefield A: 2 "Island", "Case of the Shifting Visage"
+  graveyard A: 15 "Plains"
+  hand A: "Dirgur Island Dragon"
+  turn 3 A: cast "Skimming Strike" targeting none
+  run_to turn 3 postcombat_main
+  # the turn's draw and one Skimming Strike
+  assert hand A count 2
+}
+
+scenario "R83 720.4 Case of the Shifting Visage copies the Dragon cast as a creature" {
+  battlefield A: 6 "Island", "Case of the Shifting Visage"
+  graveyard A: 15 "Plains"
+  hand A: "Dirgur Island Dragon"
+  turn 3 A: cast "Dirgur Island Dragon"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Dirgur Island Dragon"
+}
+
+# Case of the Ransacked Lab: "Instant and sorcery spells you cast cost {1} less to cast. To solve — You've cast four or more
+# instant and sorcery spells this turn. Solved — Whenever you cast an instant or sorcery spell, draw a card."
+scenario "R83 720.3b Case of the Ransacked Lab: four Omens at {U} each solve it, and a fifth draws two" {
+  battlefield A: 5 "Island", "Case of the Ransacked Lab"
+  hand A: 5 "Dirgur Island Dragon"
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 2 upkeep A: cast "Skimming Strike" targeting none
+  run_to turn 2 draw
+  assert hand A count 6
+}
+
+# --- 718, prototype. Blitz Automaton {7} 6/4 haste, prototype {2}{R} 3/2.
+scenario "R83 718.3b phased out and in, a prototyped permanent is still prototyped" {
+  battlefield A: 3 "Mountain", "Island"
+  hand A: "Blitz Automaton", "Slip Out the Back"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 postcombat_main A: cast "Slip Out the Back" targeting "Blitz Automaton"
+  run_to turn 3 precombat_main
+  assert pt "Blitz Automaton" 4 3
+  assert is "Blitz Automaton" red
+}
+
+scenario "R83 718.3b under an opponent's control it is still prototyped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Blitz Automaton"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 2 B: cast "Act of Treason" targeting "Blitz Automaton"
+  turn 2 B: attack "Blitz Automaton"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# CR 718.3b, 105.2: the color of the prototype's cost, then Painter's Servant's in addition.
+scenario "R83 718.3b Painter's Servant adds a color to the prototype's" {
+  battlefield A: 5 "Mountain"
+  hand A: "Painter's Servant", "Blitz Automaton"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert is "Blitz Automaton" red
+  assert is "Blitz Automaton" green
+}
+
+# Eldrazi Mimic: "Whenever another colorless creature you control enters, you may have this creature's base power and
+# toughness become equal to that creature's power and toughness until end of turn."
+scenario "R83 718.3b Eldrazi Mimic doesn't see a prototyped creature: it is red" {
+  battlefield A: 3 "Mountain", "Eldrazi Mimic"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Eldrazi Mimic" 2 1
+}
+
+scenario "R83 718.4 Eldrazi Mimic sees the whole card: a colorless 6/4" {
+  battlefield A: 7 "Mountain", "Eldrazi Mimic"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Eldrazi Mimic" 6 4
+}
+
+scenario "R83 718.3a Trinisphere: Goring Warplow prototyped for {1}{B} costs three" {
+  battlefield A: 2 "Swamp", "Trinisphere"
+  hand A: "Goring Warplow"
+  illegal turn 1 A: cast "Goring Warplow" prototyped
+  run_to turn 1 postcombat_main
+  assert hand A contains "Goring Warplow"
+}
+
+scenario "R83 718.5 Urza's Incubator naming Construct reduces the prototype's cost too" {
+  battlefield A: 4 "Mountain"
+  hand A: "Urza's Incubator", "Blitz Automaton"
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Construct
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R83 718.4 Inquisition of Kozilek: in hand a prototype card has its own mana value 7" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Blitz Automaton"
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Blitz Automaton"
+}
+
+scenario "R83 718.4 Collected Company passes by a prototype card" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Goring Warplow", "Grizzly Bears", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Goring Warplow"
+}
+
+# Ruling: "If the spell leaves the stack in any other way ... it immediately resumes using its normal characteristics."
+scenario "R83 718.3 a prototyped spell exiled and plotted by Aven Interrupter is cast whole" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Blitz Automaton"
+  hand B: "Aven Interrupter"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 B: cast "Aven Interrupter"
+  turn 1 B: trigger "Aven Interrupter" targeting "Blitz Automaton"
+  turn 3 A: cast "Blitz Automaton"
+  run_to turn 3 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "R83 718.4 a prototype card foretold with Dream Devourer is cast whole for {5}" {
+  battlefield A: 2 "Swamp", 3 "Mountain", "Dream Devourer"
+  hand A: "Blitz Automaton"
+  turn 1 A: foretell "Blitz Automaton"
+  turn 3 A: cast "Blitz Automaton"
+  run_to turn 3 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "R83 718.3b mutated under a prototyped creature: still a red 3/2, now flying" {
+  battlefield A: 3 "Mountain", 4 "Island"
+  hand A: "Blitz Automaton", "Dreamtail Heron"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Blitz Automaton"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert is "Blitz Automaton" red
+  assert has "Blitz Automaton" flying
+}
+
+scenario "R83 718.3d Quicksilver Gargantuan copying a prototyped permanent: 7/7, but red and mana value 3" {
+  battlefield A: 3 "Mountain", 7 "Island"
+  battlefield B: 3 "Swamp", "Forest"
+  hand A: "Blitz Automaton", "Quicksilver Gargantuan"
+  hand B: "Abrupt Decay"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy "Blitz Automaton"
+  turn 1 postcombat_main A: check pt newest A "Blitz Automaton" 7 7
+  turn 1 postcombat_main A: check is newest A "Blitz Automaton" red
+  turn 1 end B: cast "Abrupt Decay" targeting newest A "Blitz Automaton"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Quicksilver Gargantuan"
+}
+
+# Ruling of Hulking Metamorph: "Use the appropriate printed power and toughness (either 7/7 or 3/3)".
+scenario "R83 718.3d Hulking Metamorph prototyped copying a prototyped permanent: a red 3/3 of mana value 3" {
+  battlefield A: 3 "Mountain", 4 "Island"
+  battlefield B: 3 "Swamp", "Forest"
+  hand A: "Blitz Automaton", "Hulking Metamorph"
+  hand B: "Abrupt Decay"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Hulking Metamorph" prototyped
+  turn 1 A: copy "Blitz Automaton"
+  turn 1 postcombat_main A: check pt newest A "Blitz Automaton" 3 3
+  turn 1 postcombat_main A: check is newest A "Blitz Automaton" red
+  turn 1 postcombat_main A: check is not newest A "Blitz Automaton" blue
+  turn 1 end B: cast "Abrupt Decay" targeting newest A "Blitz Automaton"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hulking Metamorph"
+}
+
+scenario "R83 720.3 Bring to Light: the creature card found is cast as its Omen" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Bring to Light"
+  library A: "Sagu Wildling", "Forest", 4 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bring to Light"
+  answer A: yes
+  answer A: "cast Roost Seek"
+  turn 1 postcombat_main A: check life A 20
+  run_to turn 1 end
+  assert battlefield A lacks "Sagu Wildling"
+  assert library A contains "Sagu Wildling"
+  assert hand A count 1
+}
+
+# Taigam: "Whenever you cast your second spell each turn, copy it, then exile the spell you cast with four time counters on
+# it. If it doesn't have suspend, it gains suspend." Suspend's last ability lets its owner play the card: either way (720.3).
+scenario "R83 720.3 Taigam: a suspended omen card is cast as the Dragon, with haste" {
+  battlefield A: 3 "Island", "Taigam, Master Opportunist"
+  hand A: "Opt", "Dirgur Island Dragon"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 9 A: attack "Dirgur Island Dragon"
+  run_to turn 9 postcombat_main
+  assert life B 16
+}
+
+# CR 118.9, ruling: "Effects that allow you to cast a spell ... without paying its mana cost may allow you to apply those to
+# the Omen."
+scenario "R83 720.3 Spell Queller gone: the exiled card is cast free as its Omen again" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  battlefield B: 2 "Island", "Plains", "Hill Giant"
+  hand A: "Dirgur Island Dragon", "Doom Blade"
+  hand B: "Spell Queller"
+  turn 1 A: cast "Skimming Strike" targeting "Hill Giant"
+  turn 1 B: cast "Spell Queller"
+  turn 1 B: trigger "Spell Queller" targeting "Skimming Strike"
+  turn 1 postcombat_main A: check untapped "Hill Giant"
+  turn 1 postcombat_main A: cast "Doom Blade" targeting "Spell Queller"
+  answer A: yes
+  answer A: "cast Skimming Strike"
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert library A contains "Dirgur Island Dragon"
+}
+
+# "you may cast noncreature spells from among those cards": the Omen is one, the creature card isn't.
+scenario "R83 720.3a Narset, Enlightened Master: an omen card exiled is cast as its Omen, not as the creature" {
+  battlefield A: "Narset, Enlightened Master"
+  library A: "Sagu Wildling", "Dirgur Island Dragon", "Plains", "Swamp", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Narset, Enlightened Master"
+  illegal turn 1 postcombat_main A: cast "Dirgur Island Dragon"
+  turn 1 postcombat_main A: cast "Roost Seek"
+  run_to turn 1 end
+  assert library A contains "Sagu Wildling"
+  assert hand A count 1
+  assert exile A contains "Dirgur Island Dragon"
+}
+
+scenario "R83 720.3a Teferi, Time Raveler's +1: the sorcery Omen on the opponent's turn, not the creature" {
+  battlefield A: 6 "Forest", "Teferi, Time Raveler" with 4 loyalty
+  battlefield B: "Mountain"
+  hand A: "Sagu Wildling"
+  hand B: "Shock"
+  turn 1 A: activate "Teferi, Time Raveler" ability 1
+  turn 2 upkeep A: check cannot_cast "Sagu Wildling"
+  turn 2 upkeep A: cast "Roost Seek"
+  run_to turn 2 draw
+  assert library A contains "Sagu Wildling"
+}
+
+scenario "R83 720.3 Hostage Taker: an opponent's Dragon exiled may be cast as its Omen, into its owner's library" {
+  battlefield A: 6 "Island", "Swamp"
+  battlefield B: "Dirgur Island Dragon", "Hill Giant"
+  hand A: "Hostage Taker"
+  battlefield A: 2 "Island"
+  turn 1 A: cast "Hostage Taker"
+  # ward {2}
+  turn 1 A: trigger "Hostage Taker" targeting "Dirgur Island Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Skimming Strike" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert library B contains "Dirgur Island Dragon"
+  assert hand A count 1
+}
+
+scenario "R83 720.4 Reanimate on an omen card: its creature, and life for mana value 5" {
+  battlefield A: "Swamp"
+  graveyard A: "Sagu Wildling"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Sagu Wildling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sagu Wildling"
+  # -5, then its enters ability gains 3
+  assert life A 18
+}
+
+scenario "R83 718.4 Reanimate on a prototype card: 7 life, a colorless 6/4" {
+  battlefield A: "Swamp"
+  graveyard A: "Blitz Automaton"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert pt "Blitz Automaton" 6 4
+  assert is not "Blitz Automaton" red
+}
+
+# Emerge {5}{U}{U}: "sacrifice a creature and pay the emerge cost reduced by that creature's mana value".
+scenario "R83 718.3b a prototyped creature sacrificed for emerge reduces the cost by 3" {
+  battlefield A: 3 "Mountain", 4 "Island"
+  hand A: "Blitz Automaton", "Elder Deep-Fiend"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Elder Deep-Fiend" alternative sacrificing "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elder Deep-Fiend"
+  assert tapped_count "Island" 4
+}
+
+scenario "R83 718.3b three Islands aren't enough for that emerge" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Blitz Automaton", "Elder Deep-Fiend"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Elder Deep-Fiend"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blitz Automaton"
+}
+
+scenario "R83 718.3a Foundry Inspector: the prototyped artifact spell costs {1}{R}" {
+  battlefield A: 2 "Mountain", "Foundry Inspector"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "R83 719.3c Slip Out the Back on a Case-made Bird: the solved ability's effect lasts through phasing" {
+  battlefield A: 4 "Island", "Case of the Filched Falcon", 2 "Darksteel Relic", "Mind Stone"
+  hand A: "Slip Out the Back"
+  turn 3 A: activate "Case of the Filched Falcon" targeting "Mind Stone"
+  turn 3 postcombat_main A: cast "Slip Out the Back" targeting "Mind Stone"
+  run_to turn 5 precombat_main
+  assert pt "Mind Stone" 5 5
+  assert is "Mind Stone" Bird
+}
+
+scenario "R83 719.3b the Case's designation outlives a control change's end" {
+  battlefield A: "Case of the Filched Falcon", 3 "Darksteel Relic", 3 "Island"
+  battlefield B: 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Case of the Filched Falcon"
+  turn 2 postcombat_main A: check cannot_activate "Case of the Filched Falcon"
+  turn 3 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 3 draw
+}
+
+# "You may cast spells from among those cards this turn": either way, into its owner's library as it resolves.
+scenario "R83 720.3d Mnemonic Betrayal: an opponent's omen card cast as its Omen goes into that player's library" {
+  battlefield A: 3 "Island", 2 "Swamp"
+  graveyard B: "Dirgur Island Dragon"
+  hand A: "Mnemonic Betrayal"
+  turn 1 A: cast "Mnemonic Betrayal"
+  turn 1 A: wait
+  turn 1 A: cast "Skimming Strike" targeting none
+  run_to turn 2 upkeep
+  assert library B contains "Dirgur Island Dragon"
+  assert graveyard B count 0
+  assert hand A count 1
+}
+
+# Wort, the Raidmother: "Each red or green instant or sorcery spell you cast has conspire."
+scenario "R83 720.3b, 720.3c a red sorcery Omen has conspire with Wort; one card in the library afterwards" {
+  battlefield A: 2 "Mountain", "Wort, the Raidmother", "Raging Goblin", "Goblin Piker"
+  hand A: "Stormshriek Feral", 2 "Swamp"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flush Out" conspired
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert hand A count 4
+  assert library A count 7
+  assert library A contains 1 "Stormshriek Feral"
+}
+
+scenario "R83 720.3d Wheel of Sun and Moon: a resolved Omen is shuffled in, a countered one goes to the bottom" {
+  battlefield A: 2 "Island", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Dirgur Island Dragon", "Wheel of Sun and Moon"
+  hand B: "Negate"
+  library A: 6 "Swamp"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Skimming Strike" targeting none
+  turn 1 B: cast "Negate" targeting "Skimming Strike" in response to "Skimming Strike"
+  run_to turn 3 precombat_main
+  assert graveyard A count 0
+  assert library A contains "Dirgur Island Dragon"
+  assert hand A lacks "Dirgur Island Dragon"
+}
+
+# CR 718.3d, 707.3: "The copy's copiable values become the copied information."
+scenario "R83 718.3d a copy of a copy of a prototyped permanent" {
+  battlefield A: 3 "Mountain", 8 "Island"
+  hand A: "Blitz Automaton", 2 "Clone"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Blitz Automaton"
+  assert pt all "Blitz Automaton" 3 2
+  assert is newest A "Blitz Automaton" red
+}
+
+# CR 707.2b: "Once an object has been copied, changing the copiable values of the original object won't cause the copy to
+# change." The original blinked is a 6/4, the copy still the prototype.
+scenario "R83 718.3d, 707.2b the original blinked, its copy is still prototyped" {
+  battlefield A: 3 "Mountain", 4 "Island", 2 "Plains"
+  hand A: "Blitz Automaton", "Clone", "Flicker of Fate"
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Blitz Automaton"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting oldest A "Blitz Automaton"
+  run_to turn 1 postcombat_main
+  # the returned card is the newer object
+  assert pt newest A "Blitz Automaton" 6 4
+  assert pt oldest A "Blitz Automaton" 3 2
+}
+
+# Mirage Mirror {3}: "{2}: This artifact becomes a copy of target artifact, creature, enchantment, or land until end of turn."
+# The effect lasts through the end step (CR 514.2), so the copy's "to solve" ability triggers and resolves.
+scenario "R83 719.3a Mirage Mirror as a copy of a Case is solved at the end step" {
+  battlefield A: 5 "Island", "Case of the Filched Falcon", 3 "Darksteel Relic", "Mirage Mirror"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: activate "Mirage Mirror" targeting "Case of the Filched Falcon"
+  turn 1 end B: wait
+  turn 1 end B: cast "Disenchant" targeting oldest A "Case of the Filched Falcon"
+  turn 1 end A: wait
+  turn 1 end A: activate "Case of the Filched Falcon" targeting any "Darksteel Relic"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Case of the Filched Falcon"
+  assert graveyard A contains "Mirage Mirror"
+  assert is any "Darksteel Relic" Bird
+}

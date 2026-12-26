@@ -1,0 +1,1510 @@
+# CR 610.3d, its Example: Banisher Priests destroyed together, the exiled cards
+# are returned at the same time.
+scenario "R70 610.3d two Banisher Priests destroyed at once: the returned creatures see each other enter" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Essence Warden", "Grizzly Bears", 4 "Plains"
+  hand A: 2 "Banisher Priest"
+  hand B: "Day of Judgment"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Essence Warden"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 2 B: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Essence Warden"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Essence Warden"
+  assert battlefield B contains "Grizzly Bears"
+  # the first Priest entered (1), then the Bears as they return together (1)
+  assert life B 22
+}
+scenario "R70 610.3d the same with the exiles in the other order" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Essence Warden", "Grizzly Bears", 4 "Plains"
+  hand A: 2 "Banisher Priest"
+  hand B: "Day of Judgment"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Essence Warden"
+  turn 2 B: cast "Day of Judgment"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Essence Warden"
+  assert battlefield B contains "Grizzly Bears"
+  # both Priests entered, and the Bears
+  assert life B 23
+}
+# A Clone entering at the same time as a creature can't copy it: that creature
+# isn't on the battlefield yet (CR 610.3d, 707.5, 614.12a).
+scenario "R70 610.3d a Clone returned together with the Angel can't copy it" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Serra Angel", 4 "Plains", 4 "Island"
+  hand A: 2 "Banisher Priest"
+  hand B: "Clone", "Day of Judgment"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Serra Angel"
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting oldest B "Serra Angel"
+  turn 3 A: wait
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting B "Serra Angel"
+  turn 4 B: cast "Day of Judgment"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Clone"
+  assert exile B contains "Serra Angel"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 1 "Serra Angel"
+  assert graveyard B contains "Clone"
+}
+# CR 303.4f/g: the Aura needs something already on the battlefield; the creature
+# returning with it isn't yet, so the Aura stays in exile.
+scenario "R70 610.3d an Aura returned together with a creature can't be put on it" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 3 "Forest"
+  hand A: 2 "Banishing Light"
+  hand B: "Tranquility"
+  turn 1 A: cast "Banishing Light"
+  turn 1 A: trigger "Banishing Light" targeting "Holy Strength"
+  turn 1 A: wait
+  turn 1 A: cast "Banishing Light"
+  turn 1 A: trigger "Banishing Light" targeting "Grizzly Bears"
+  turn 2 B: cast "Tranquility"
+  run_to turn 2 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert exile B contains "Holy Strength"
+}
+# Containment Priest's replacement effect isn't there yet for what enters with it
+# (CR 614.12).
+scenario "R70 610.3d Containment Priest returned with a creature doesn't exile it" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Containment Priest", "Grizzly Bears", 4 "Plains"
+  hand A: 2 "Banisher Priest"
+  hand B: "Day of Judgment"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Containment Priest"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 2 B: cast "Day of Judgment"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Containment Priest"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "R70 610.3 Containment Priest on the battlefield: the returning creature is exiled anew" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Containment Priest", "Grizzly Bears", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Banisher Priest"
+  assert exile B contains "Grizzly Bears"
+}
+# The return comes immediately AFTER the Priest left (CR 610.3): Blood Artist
+# wasn't there as it died.
+scenario "R70 610.3 Blood Artist back from exile didn't see the Priest die" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Blood Artist", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 2 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Blood Artist"
+  assert life A 20
+  assert life B 20
+}
+# Immediately after, not after the spell: the spliced Hideous Laughter finds the
+# Bears back on the battlefield.
+scenario "R70 610.3 the creature is back before the spell's next instruction" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 4 "Island", 4 "Swamp"
+  hand A: "Banisher Priest"
+  hand B: "Consuming Vortex", "Hideous Laughter"
+  turn 1 A: cast "Banisher Priest"
+  turn 2 B: cast "Consuming Vortex" splicing "Hideous Laughter" targeting "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Banisher Priest"
+  assert graveyard B contains "Grizzly Bears"
+}
+# Destroy all creatures: the creature returned wasn't there to be destroyed.
+scenario "R70 610.3 Phyrexian Rebirth: the returned creature is neither destroyed nor counted" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 6 "Plains"
+  hand A: "Banisher Priest"
+  hand B: "Phyrexian Rebirth"
+  turn 1 A: cast "Banisher Priest"
+  turn 2 B: cast "Phyrexian Rebirth"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Phyrexian Horror" 1 1
+}
+# Phasing out isn't leaving the battlefield (CR 702.26d).
+scenario "R70 610.3 the Priest phased out hasn't left: the card stays in exile" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 2 "Island", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Reality Ripple", "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 2 B: cast "Reality Ripple" targeting "Banisher Priest"
+  turn 3 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Banisher Priest"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert exile B contains "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "R70 610.3 the Priest changing controllers hasn't left either" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 3 "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Banisher Priest"
+  turn 2 B: cast "Act of Treason" targeting "Banisher Priest"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Banisher Priest"
+  assert exile B contains "Grizzly Bears"
+}
+scenario "R70 610.3 a Priest exiled by a Priest: one card back at once, and later the Priest exiles anew" {
+  battlefield A: 3 "Plains", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears", 3 "Plains"
+  hand A: "Banisher Priest", "Shock"
+  hand B: "Banisher Priest"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: trigger "Banisher Priest" targeting A "Banisher Priest"
+  turn 3 A: cast "Shock" targeting B "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Banisher Priest"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Banisher Priest"
+  assert graveyard B contains "Banisher Priest"
+  assert exile B contains "Grizzly Bears"
+}
+# Both component cards were exiled, and both return (CR 730.3).
+scenario "R70 610.3 a mutated creature exiled until the Priest leaves: both cards return" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 5 "Island", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Dreamtail Heron", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting "Dreamtail Heron"
+  turn 4 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Dreamtail Heron"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Dreamtail Heron"
+  assert battlefield B contains "Grizzly Bears"
+}
+scenario "R70 610.3 a transformed permanent returns front face up" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Ravager of the Fells", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Ravager of the Fells"
+  turn 2 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Huntmaster of the Fells"
+  assert life B 22
+}
+# The event is the leaving of that object, whatever it has become.
+scenario "R70 610.3 the Priest made a copy of another creature: the card returns as that leaves" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Forest", 2 "Island", 2 "Mountain", "Forest"
+  hand A: "Banisher Priest"
+  hand B: "Cytoshape", "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Hill Giant"
+  turn 2 B: cast "Cytoshape" targeting "Banisher Priest"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check exile B contains "Hill Giant"
+  turn 2 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Banisher Priest"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "R70 610.3b the Priest blinked in response: the first trigger exiles nothing" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Banisher Priest", "Cloudshift"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Hill Giant"
+  turn 1 A: cast "Cloudshift" targeting "Banisher Priest" in response to trigger "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+}
+# CR 610.3a: an activated ability, its source gone after it was put on the stack.
+scenario "R70 610.3a Angel of Condemnation gone before its exerted ability resolves: nothing is exiled" {
+  battlefield A: "Angel of Condemnation", 3 "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Angel of Condemnation" ability 2 targeting "Hill Giant"
+  turn 1 B: cast "Lightning Bolt" targeting "Angel of Condemnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Angel of Condemnation"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "R70 610.3a Angel of Condemnation's exerted ability: back as the Angel dies" {
+  battlefield A: "Angel of Condemnation", 3 "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Angel of Condemnation" ability 2 targeting "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Angel of Condemnation"
+  run_to turn 2 precombat_main
+  assert exile B contains "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+# CR 610.2: the first ability's return is a delayed trigger, and happens though
+# its source has left.
+scenario "R70 610.2 Angel of Condemnation's first ability returns the card though the Angel died" {
+  battlefield A: "Angel of Condemnation", 3 "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Angel of Condemnation" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Angel of Condemnation"
+  run_to turn 1 end
+  assert graveyard A contains "Angel of Condemnation"
+  assert exile B contains "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "R70 610.3a In the Trenches destroyed in response: nothing is exiled" {
+  battlefield A: "In the Trenches", 6 "Plains"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 A: activate "In the Trenches" targeting "Hill Giant"
+  turn 1 B: cast "Naturalize" targeting "In the Trenches"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "R70 610.3b Trapjaw Tyrant killed by the damage: its enrage trigger exiles nothing" {
+  battlefield A: "Trapjaw Tyrant"
+  battlefield B: "Darksteel Myr", 9 "Mountain"
+  hand B: "Blasphemous Act"
+  start turn 2 B
+  turn 2 B: cast "Blasphemous Act"
+  turn 2 A: trigger "Trapjaw Tyrant" targeting "Darksteel Myr"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Trapjaw Tyrant"
+  assert battlefield B contains "Darksteel Myr"
+}
+# The card returns to its previous zone (CR 610.3): the hand.
+scenario "R70 610.3 Intellect Devourer: the card goes back to the hand it came from" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Intellect Devourer"
+  hand B: "Serra Angel", "Flame Slash"
+  turn 1 A: cast "Intellect Devourer"
+  turn 1 B: choose "Serra Angel"
+  turn 2 B: cast "Flame Slash" targeting "Intellect Devourer"
+  run_to turn 1 postcombat_main
+  run_to turn 2 precombat_main
+  assert exile B contains "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Serra Angel"
+}
+scenario "R70 610.3c Lagrella: the opponent's creature returns to its owner, with no counters" {
+  battlefield A: "Grizzly Bears", "Forest", "Plains", "Island"
+  battlefield B: "Hill Giant", "Mountain", "Mountain", "Mountain"
+  hand A: "Lagrella, the Magpie"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Lagrella, the Magpie"
+  turn 1 A: trigger "Lagrella, the Magpie" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Lagrella, the Magpie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert pt A "Grizzly Bears" 4 4
+  assert pt B "Hill Giant" 3 3
+}
+scenario "R70 610.4a phased in by Time and Tide, it isn't tapped as Oubliette leaves" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 2 "Island", 2 "Forest"
+  hand A: "Oubliette"
+  hand B: "Time and Tide", "Naturalize"
+  turn 1 A: cast "Oubliette"
+  turn 2 B: cast "Time and Tide"
+  turn 2 B: wait
+  turn 2 B: check untapped "Hill Giant"
+  turn 2 B: cast "Naturalize" targeting "Oubliette"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Oubliette"
+  assert untapped "Hill Giant"
+}
+scenario "R70 610.4a phased in by another effect and out again, it doesn't phase in as Oubliette leaves" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 4 "Island", 2 "Forest"
+  hand A: "Oubliette"
+  hand B: "Time and Tide", "Reality Ripple", "Naturalize"
+  turn 1 A: cast "Oubliette"
+  turn 2 B: cast "Time and Tide"
+  turn 2 B: wait
+  turn 2 B: cast "Reality Ripple" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Naturalize" targeting "Oubliette"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Oubliette"
+  assert battlefield B lacks "Hill Giant"
+  # Reality Ripple's phasing out ends with its controller's untap step
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert untapped "Hill Giant"
+}
+# With Oubliette still there: the second phasing out isn't Oubliette's, so the
+# untap step brings the creature back (CR 610.4a, 502.1).
+scenario "R70 610.4a phased out again by another effect, it phases in as usual though Oubliette remains" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 4 "Island"
+  hand A: "Oubliette"
+  hand B: "Time and Tide", "Reality Ripple"
+  turn 1 A: cast "Oubliette"
+  turn 2 B: cast "Time and Tide"
+  turn 2 B: wait
+  turn 2 B: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Oubliette"
+  assert battlefield B contains "Hill Giant"
+}
+# CR 610.4d: both phase in at once, so each is there for the other's trigger.
+scenario "R70 610.4d two Oubliettes destroyed at once: both creatures are in when a phase-in trigger targets" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Hill Giant", "Shimmering Efreet", 3 "Forest"
+  hand A: 2 "Oubliette"
+  hand B: "Tranquility"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Shimmering Efreet"
+  turn 1 A: wait
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Hill Giant"
+  turn 2 B: cast "Tranquility"
+  turn 2 B: trigger "Shimmering Efreet" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B lacks "Shimmering Efreet"
+  run_to turn 2 postcombat_main
+  assert tapped "Shimmering Efreet"
+  assert battlefield B lacks "Hill Giant"
+}
+# Oubliette phased out hasn't left the battlefield.
+scenario "R70 610.4 Oubliette itself phased out: the creature stays phased out until it leaves" {
+  battlefield A: 6 "Swamp", 3 "Plains"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Oubliette", "Teferi's Protection"
+  hand B: "Naturalize"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: wait
+  turn 1 A: cast "Teferi's Protection"
+  turn 4 B: cast "Naturalize" targeting "Oubliette"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Oubliette"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Oubliette"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert tapped "Hill Giant"
+}
+# The control effect ended while it was phased out (CR 702.26e/f).
+scenario "R70 610.4 a creature stolen for the turn and phased out by Oubliette phases in under its owner's control" {
+  battlefield A: 4 "Swamp", 3 "Mountain"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Act of Treason", "Oubliette"
+  hand B: "Naturalize"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Hill Giant"
+  turn 2 B: cast "Naturalize" targeting "Oubliette"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+# 611.2b "It can't phase in for as long as you control this Saga."
+scenario "R70 611.2b The Phasing of Zhalfir given away: the permanent phases in at the next untap step" {
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "The Phasing of Zhalfir", "Donate"
+  turn 1 A: cast "The Phasing of Zhalfir"
+  answer A: "1"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "The Phasing of Zhalfir"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B contains "The Phasing of Zhalfir"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "R70 611.2b The Phasing of Zhalfir destroyed in response: it phases out, and in again as usual" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "The Phasing of Zhalfir"
+  hand B: "Naturalize"
+  turn 1 A: cast "The Phasing of Zhalfir"
+  answer A: "1"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  turn 1 B: cast "Naturalize" targeting "The Phasing of Zhalfir" in response to trigger "The Phasing of Zhalfir"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Phasing of Zhalfir"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+}
+# A Clone and what it copied, exiled by one Aligned Hedron Network.
+scenario "R70 610.3d one source: a Clone returned with the Craw Wurm can't copy it" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Craw Wurm", 4 "Island", 2 "Forest"
+  hand A: "Aligned Hedron Network"
+  hand B: "Clone", "Naturalize"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Craw Wurm"
+  turn 3 A: cast "Aligned Hedron Network"
+  turn 4 B: cast "Naturalize" targeting "Aligned Hedron Network"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Clone"
+  assert exile B contains "Craw Wurm"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 1 "Craw Wurm"
+  assert graveyard B contains "Clone"
+}
+# All the nonland permanents are destroyed at once; the Artist is back only
+# after that (CR 610.3), so it saw nobody die.
+scenario "R70 610.3 Planar Cleansing: Blood Artist returns after everything was destroyed" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Blood Artist", 6 "Plains", "Hill Giant"
+  hand A: "Banisher Priest"
+  hand B: "Planar Cleansing"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Blood Artist"
+  turn 2 B: cast "Planar Cleansing"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Blood Artist"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+}
+scenario "R70 610.4 Planar Cleansing: Blood Artist phases in after everything was destroyed" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Blood Artist", 9 "Plains", 3 "Island"
+  hand A: "Oubliette"
+  hand B: "Planar Cleansing", "Banisher Priest"
+  turn 1 A: cast "Oubliette"
+  # a creature younger than Oubliette
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: wait
+  turn 2 B: cast "Planar Cleansing"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Banisher Priest"
+  assert graveyard A contains "Oubliette"
+  assert tapped "Blood Artist"
+  assert life A 20
+  assert life B 20
+}
+scenario "R70 610.4 Planar Cleansing with a creature older than Oubliette" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Blood Artist", 6 "Plains"
+  hand A: "Oubliette"
+  hand B: "Planar Cleansing"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Blood Artist"
+  turn 2 B: cast "Planar Cleansing"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Blood Artist"
+  assert life A 20
+}
+scenario "R70 611.2a no duration: Mist Dragon flies turns later, though the ability's source is itself" {
+  battlefield A: "Mist Dragon"
+  turn 1 A: activate "Mist Dragon" ability 1
+  run_to turn 4 upkeep
+  assert has "Mist Dragon" flying
+}
+# 611.2a: no duration, and the source is gone: the Vampire stays one.
+scenario "R70 611.2a no duration: Olivia's victim stays a Vampire after she has left" {
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Lightning Strike"
+  turn 1 A: activate "Olivia Voldaren" ability 1 targeting "Hill Giant"
+  turn 2 B: cast "Lightning Strike" targeting "Olivia Voldaren"
+  run_to turn 4 upkeep
+  assert is "Hill Giant" Vampire
+  assert is "Hill Giant" Giant
+}
+# 611.2b Olivia: "for as long as you control Olivia": she is taken and given back.
+scenario "R70 611.2b Olivia taken for a turn: what she held goes back for good" {
+  battlefield A: "Olivia Voldaren", 5 "Swamp", 2 "Mountain"
+  battlefield B: "Vampire Nighthawk", 3 "Mountain"
+  hand B: "Act of Treason"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Vampire Nighthawk"
+  turn 2 B: cast "Act of Treason" targeting "Olivia Voldaren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire Nighthawk"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Olivia Voldaren"
+  assert battlefield B contains "Vampire Nighthawk"
+}
+# 611.2b: the ability resolves with Olivia controlled by another player.
+scenario "R70 611.2b Olivia taken in response: the control effect never begins" {
+  battlefield A: "Olivia Voldaren", 5 "Swamp"
+  battlefield B: "Vampire Nighthawk", 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Vampire Nighthawk"
+  turn 1 B: cast "Act of Aggression" targeting "Olivia Voldaren"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Olivia Voldaren"
+  assert battlefield B contains "Vampire Nighthawk"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Olivia Voldaren"
+  assert battlefield B contains "Vampire Nighthawk"
+}
+scenario "R70 611.2b Aegis Angel gone before its trigger resolves: no indestructible" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: 4 "Swamp", "Mountain"
+  hand A: "Aegis Angel"
+  hand B: "Murder", "Shock"
+  turn 1 A: cast "Aegis Angel"
+  turn 1 A: trigger "Aegis Angel" targeting "Grizzly Bears"
+  turn 1 B: cast "Murder" targeting "Aegis Angel" in response to trigger "Aegis Angel"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Aegis Angel"
+  assert graveyard A contains "Grizzly Bears"
+}
+# 611.2b for a restriction: phased out, the Specialist isn't controlled; the
+# duration is over and doesn't start again.
+scenario "R70 611.2b Extraction Specialist phased out: its creature may attack, also once it is back" {
+  battlefield A: 3 "Plains", 2 "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Extraction Specialist", "Reality Ripple"
+  turn 1 A: cast "Extraction Specialist"
+  turn 1 A: trigger "Extraction Specialist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Extraction Specialist"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Extraction Specialist"
+  assert life B 18
+}
+# "Those creatures get +2/+0": the set is the red-white radiance group then.
+scenario "R70 611.2c Rally the Righteous: a creature that changes color afterwards keeps the bonus, one that joins the color gets none" {
+  battlefield A: "Savannah Lions", "Raging Goblin", "Serra Angel", "Plains", 2 "Mountain", 2 "Plains", "Island"
+  hand A: "Rally the Righteous", "Cerulean Wisps", "Niveous Wisps"
+  turn 1 A: cast "Rally the Righteous" targeting "Savannah Lions"
+  turn 1 A: wait
+  turn 1 A: cast "Cerulean Wisps" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Niveous Wisps" targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert is "Serra Angel" blue
+  assert pt "Serra Angel" 6 4
+  assert is "Raging Goblin" white
+  assert pt "Raging Goblin" 1 1
+}
+# 611.3a: the static ability follows the color at every moment.
+scenario "R70 611.3a Honor of the Pure: lost as a creature turns blue, gained as one turns white, and back" {
+  battlefield A: "Honor of the Pure", "Savannah Lions", "Raging Goblin", "Plains", "Island"
+  hand A: "Cerulean Wisps", "Niveous Wisps"
+  turn 1 A: cast "Cerulean Wisps" targeting "Savannah Lions"
+  turn 1 A: wait
+  turn 1 A: cast "Niveous Wisps" targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Savannah Lions" 2 1
+  assert pt "Raging Goblin" 2 2
+  run_to turn 2 upkeep
+  assert pt "Savannah Lions" 3 2
+  assert pt "Raging Goblin" 1 1
+}
+# The second Example: a rule, so it applies to creatures that come later and to
+# what becomes a creature later.
+scenario "R70 611.2c Ethereal Haze: damage by a creature cast later and by a land animated later is prevented" {
+  battlefield A: "Plains", 3 "Mountain", "Mishra's Factory"
+  hand A: "Ethereal Haze", "Raging Goblin"
+  turn 1 A: cast "Ethereal Haze"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: activate "Mishra's Factory" ability 1
+  turn 1 A: attack "Raging Goblin", "Mishra's Factory"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Raging Goblin"
+  assert tapped "Mishra's Factory"
+}
+scenario "R70 611.2c Ethereal Haze stops creatures' damage only: Shock still deals its" {
+  battlefield A: "Plains", "Mountain", "Prodigal Sorcerer"
+  hand A: "Ethereal Haze", "Shock"
+  turn 1 A: cast "Ethereal Haze"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "R70 611.2c Safe Passage: a creature you take later is covered, one you lose isn't" {
+  battlefield A: 3 "Plains", 3 "Mountain", "Grizzly Bears", "Prodigal Pyromancer"
+  battlefield B: "Hill Giant"
+  hand A: "Safe Passage", "Act of Treason"
+  turn 1 A: cast "Safe Passage"
+  turn 1 A: wait
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+}
+scenario "R70 611.2d Might of the Masses: X is counted on resolution, and then stays" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Raging Goblin", "Forest", 2 "Forest"
+  battlefield B: 2 "Mountain"
+  hand A: "Might of the Masses"
+  hand B: 2 "Shock"
+  turn 1 A: cast "Might of the Masses" targeting "Hill Giant"
+  turn 1 B: cast "Shock" targeting "Raging Goblin" in response to "Might of the Masses"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 5 5
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Hill Giant" 5 5
+}
+scenario "R70 611.2d Strength of Cedars: a land played afterwards adds nothing" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Strength of Cedars", "Forest"
+  turn 1 A: cast "Strength of Cedars" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 7 7
+}
+scenario "R70 611.2e Rise from the Grave: Ayara and Wayward Servant see a black Zombie enter" {
+  battlefield A: "Ayara, First of Locthwain", "Wayward Servant", 5 "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Rise from the Grave"
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+scenario "R70 611.2e Rise from the Grave: as a Zombie it enters with Metallic Mimic's counter" {
+  battlefield A: 5 "Swamp", 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Metallic Mimic", "Rise from the Grave"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Zombie
+  turn 1 A: wait
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert pt "Grizzly Bears" 3 3
+}
+scenario "R70 611.2e Portal to Phyrexia: a Phyrexian as it enters, with Metallic Mimic's counter" {
+  start turn 1 A precombat_main
+  battlefield A: "Portal to Phyrexia", 2 "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Metallic Mimic"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Phyrexian
+  turn 3 upkeep A: trigger "Portal to Phyrexia" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert is "Grizzly Bears" Phyrexian
+  assert counters "Grizzly Bears" +1/+1 1
+}
+# "Put a flying counter on it" comes after entering; "It's a Spirit" with it.
+scenario "R70 611.2e Call a Surprise Witness: a Spirit entering, but not a creature with flying entering" {
+  battlefield A: "Mausoleum Wanderer", "Waterkin Shaman", 2 "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Call a Surprise Witness"
+  turn 1 A: cast "Call a Surprise Witness" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert is "Grizzly Bears" Spirit
+  assert pt "Mausoleum Wanderer" 2 2
+  assert pt "Waterkin Shaman" 2 1
+}
+scenario "R70 611.2e Grave Betrayal: a black Zombie as it enters at the end step" {
+  battlefield A: "Grave Betrayal", "Ayara, First of Locthwain", "Wayward Servant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+  assert life B 18
+}
+scenario "R70 611.2e Dread Slaver: a black Zombie as it enters" {
+  battlefield A: "Dread Slaver", "Ayara, First of Locthwain", "Wayward Servant"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Dread Slaver"
+  turn 1 B: block "Dread Slaver" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 18
+}
+scenario "R70 611.2e Arbiter of the Ideal: the land enters as an enchantment, and lands are not nonland" {
+  battlefield A: "Arbiter of the Ideal" tapped, "Setessan Champion"
+  library A: "Forest", "Hill Giant", "Plains", "Plains"
+  start turn 1 A
+  turn 1 upkeep A: accept "Arbiter of the Ideal"
+  run_to turn 1 precombat_main
+  assert is "Forest" enchantment
+  assert counters "Setessan Champion" +1/+1 1
+  assert hand A contains "Hill Giant"
+}
+# "It's a Demon in addition" (Infernal Vessel): it enters as one.
+scenario "R70 611.2e Infernal Vessel: back as a Demon, it dies for good the second time" {
+  battlefield A: "Infernal Vessel"
+  battlefield B: "Mountain", 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Infernal Vessel"
+  turn 2 B: wait
+  turn 2 B: check is "Infernal Vessel" Demon
+  turn 2 B: check pt "Infernal Vessel" 4 3
+  turn 2 B: cast "Lightning Bolt" targeting "Infernal Vessel"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Infernal Vessel"
+}
+scenario "R70 611.2c Tribal Unity: one that changes type keeps the bonus, one that takes the type later gets none" {
+  battlefield A: "Raging Goblin", "Grizzly Bears", "Unnatural Selection", 4 "Forest", 2 "Island"
+  hand A: "Tribal Unity"
+  turn 1 A: cast "Tribal Unity" x 1
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: activate "Unnatural Selection" targeting "Raging Goblin"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: activate "Unnatural Selection" targeting "Grizzly Bears"
+  turn 1 A: choose Goblin
+  run_to turn 1 postcombat_main
+  assert is "Raging Goblin" Bear
+  assert pt "Raging Goblin" 2 2
+  assert is "Grizzly Bears" Goblin
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "R70 611.3a Muscle Sliver: what becomes a Sliver gets the bonus, what stops being one loses it" {
+  battlefield A: "Muscle Sliver", "Predatory Sliver", "Grizzly Bears", "Unnatural Selection", 2 "Island"
+  turn 1 A: activate "Unnatural Selection" targeting "Grizzly Bears"
+  turn 1 A: choose Sliver
+  turn 1 A: wait
+  turn 1 A: activate "Unnatural Selection" targeting "Predatory Sliver"
+  turn 1 A: choose Goblin
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Predatory Sliver" 1 1
+  # its own bonus and Predatory Sliver's
+  assert pt "Muscle Sliver" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Predatory Sliver" 3 3
+}
+# An ability granted to a set by a resolving ability (CR 611.2c).
+scenario "R70 611.2c Commander Mustard: only the Soldiers there as it resolves gain the trigger" {
+  battlefield A: "Commander Mustard", 6 "Plains", 3 "Mountain", "Elite Vanguard"
+  hand A: "Elite Vanguard"
+  turn 1 A: activate "Commander Mustard"
+  turn 1 A: wait
+  turn 1 A: cast "Elite Vanguard"
+  # both have haste from him
+  turn 1 A: attack "Elite Vanguard", "Elite Vanguard"
+  run_to turn 1 declare_blockers
+  assert life B 19
+}
+scenario "R70 611.2e Ever After: both creatures enter as black Zombies" {
+  battlefield A: "Ayara, First of Locthwain", "Wayward Servant", 6 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Ever After"
+  turn 1 A: cast "Ever After" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "R70 611.2e Liliana, Death's Majesty: a black Zombie as it enters" {
+  battlefield A: "Ayara, First of Locthwain", "Wayward Servant", "Liliana, Death's Majesty"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: activate "Liliana, Death's Majesty" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "R70 611.2e Valkyrie's Call: it has flying as it enters, and is an Angel" {
+  battlefield A: "Valkyrie's Call", "Waterkin Shaman", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert has "Grizzly Bears" flying
+  assert pt "Waterkin Shaman" 3 2
+}
+scenario "R70 611.2e Abuelo's Awakening: an artifact enters as a Spirit creature with flying" {
+  battlefield A: "Waterkin Shaman", "Mausoleum Wanderer", "Essence Warden", 4 "Plains"
+  graveyard A: "Mind Stone"
+  hand A: "Abuelo's Awakening"
+  turn 1 A: cast "Abuelo's Awakening" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert pt "Mind Stone" 1 1
+  assert pt "Waterkin Shaman" 3 2
+  assert pt "Mausoleum Wanderer" 2 2
+  assert life A 21
+}
+scenario "R70 611.2e Excava: the returned card enters as a Spirit with flying" {
+  battlefield A: "Excava, the Risen Past", "Waterkin Shaman", "Mausoleum Wanderer"
+  graveyard A: "Mind Stone"
+  turn 1 A: attack "Excava, the Risen Past"
+  turn 1 A: trigger "Excava, the Risen Past" targeting "Mind Stone"
+  run_to turn 1 combat_damage
+  assert pt "Waterkin Shaman" 3 2
+  assert pt "Mausoleum Wanderer" 2 2
+}
+scenario "R70 611.2e Terror of Towashi: a Phyrexian as it enters, with Metallic Mimic's counter" {
+  battlefield A: "Terror of Towashi", 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Metallic Mimic"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Phyrexian
+  turn 1 A: attack "Terror of Towashi"
+  turn 1 declare_attackers A: accept "Terror of Towashi"
+  turn 1 declare_attackers A: trigger "Terror of Towashi" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" Phyrexian
+  assert counters "Grizzly Bears" +1/+1 1
+}
+# "has no abilities" applies as it enters: its enters ability never triggers.
+scenario "R70 611.2e Xu-Ifit: a Skeleton as it enters for Metallic Mimic, without its enters ability" {
+  battlefield A: "Xu-Ifit, Osteoharmonist", 2 "Swamp"
+  graveyard A: "Elvish Visionary"
+  hand A: "Metallic Mimic"
+  library A: "Plains", "Hill Giant"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Skeleton
+  turn 1 A: wait
+  turn 1 A: activate "Xu-Ifit, Osteoharmonist" targeting "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert counters "Elvish Visionary" +1/+1 1
+  assert hand A count 0
+}
+# "Gains haste" and the like come after entering; a color or type set by a
+# static ability is there at once (611.3c).
+scenario "R70 611.3c Levitation: a creature enters with flying" {
+  battlefield A: "Levitation", "Waterkin Shaman", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Waterkin Shaman" 3 2
+}
+scenario "R70 611.3c Archetype of Imagination: an opponent's flier enters without flying" {
+  battlefield A: "Archetype of Imagination"
+  battlefield B: "Waterkin Shaman", 5 "Plains"
+  hand B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: cast "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert pt "Waterkin Shaman" 2 1
+}
+scenario "R70 611.3c Symmetry Matrix: judged with Undead Warchief's +2/+1" {
+  battlefield A: "Symmetry Matrix", "Undead Warchief", 4 "Swamp"
+  library A: "Hill Giant", "Serra Angel", "Island"
+  hand A: "Walking Corpse", "Diregraf Ghoul"
+  # 2/2 enters as a 4/3: no trigger
+  turn 1 A: cast "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Hill Giant"
+}
+scenario "R70 611.3c Symmetry Matrix: a 1/2 Zombie enters as a 3/3 under Undead Warchief" {
+  battlefield A: "Symmetry Matrix", "Undead Warchief", 4 "Swamp"
+  library A: "Forest", "Forest", "Forest", "Hill Giant", "Island"
+  hand A: "Undead Butler"
+  turn 1 A: cast "Undead Butler"
+  turn 1 A: accept "Symmetry Matrix"
+  run_to turn 1 postcombat_main
+  assert pt "Undead Butler" 3 3
+  assert hand A count 1
+}
+scenario "R70 611.3c Night of Souls' Betrayal: a 1/1 enters as a 0/0, triggers, and dies" {
+  battlefield A: "Night of Souls' Betrayal", 2 "Forest"
+  library A: "Hill Giant", "Island"
+  hand A: "Elvish Visionary"
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elvish Visionary"
+  assert hand A contains "Hill Giant"
+}
+# 611.3b: the effect lasts exactly as long as the permanent is there.
+scenario "R70 611.3b a lord killed in response to damage: the smaller creature dies" {
+  battlefield A: "Celestial Crusader", "White Knight"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "White Knight"
+  turn 2 B: wait
+  turn 2 B: check pt "White Knight" 3 3
+  turn 2 B: check damage "White Knight" 2
+  turn 2 B: cast "Shock" targeting "Celestial Crusader"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Celestial Crusader"
+  assert graveyard A contains "White Knight"
+}
+scenario "R70 611.2f two Hardened Berserkers: both effects wait for the same next spell" {
+  battlefield A: 2 "Hardened Berserker", 2 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Hardened Berserker", "Hardened Berserker"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+scenario "R70 611.2f Hardened Berserker: a free or cheap spell uses the effect up" {
+  battlefield A: "Hardened Berserker", 3 "Mountain"
+  hand A: "Ornithopter", "Hill Giant"
+  turn 1 A: attack "Hardened Berserker"
+  turn 1 postcombat_main A: cast "Ornithopter"
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+}
+scenario "R70 611.2f Hardened Berserker: playing a land isn't casting a spell" {
+  battlefield A: "Hardened Berserker", 2 "Mountain"
+  hand A: "Mountain", "Hill Giant"
+  turn 1 A: attack "Hardened Berserker"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+scenario "R70 611.2f Flockchaser Phantom dead: the next spell still has convoke" {
+  battlefield A: "Flockchaser Phantom", "Grizzly Bears", "Raging Goblin", 2 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Hill Giant"
+  hand B: "Murder"
+  turn 1 A: attack "Flockchaser Phantom"
+  turn 1 end_combat B: cast "Murder" targeting "Flockchaser Phantom"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Flockchaser Phantom"
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert tapped "Raging Goblin"
+}
+scenario "R70 611.2d Kaza: X is fixed as her ability resolves" {
+  battlefield A: "Kaza, Roil Chaser", "Fugitive Wizard", 2 "Swamp"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand A: "Murder", "Strangle"
+  hand B: 2 "Shock"
+  turn 1 A: activate "Kaza, Roil Chaser"
+  turn 1 A: wait
+  turn 1 B: cast "Shock" targeting "Kaza, Roil Chaser"
+  turn 1 postcombat_main A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Kaza, Roil Chaser"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "R70 610.5 Hatchery Sliver killed with the replicate trigger on the stack: the copy is still made" {
+  battlefield A: "Hatchery Sliver", 4 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Predatory Sliver"
+  hand B: "Shock"
+  turn 1 A: cast "Predatory Sliver" replicated 1
+  turn 1 B: cast "Shock" targeting "Hatchery Sliver" in response to "Predatory Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hatchery Sliver"
+  assert battlefield A contains 2 "Predatory Sliver"
+}
+# "Spells you control have" is no such effect: it applies only while Samut is
+# there (CR 611.3a).
+scenario "R70 611.3a Samut's split second is gone from a spell once she is" {
+  battlefield A: "Samut, Tyrant of Naktamun", "Phyrexian Altar", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Samut, Tyrant of Naktamun"
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Shock"
+}
+scenario "R70 611.3d Serra Paragon killed with the spell on the stack: the permanent has the ability" {
+  battlefield A: "Serra Paragon", 2 "Forest", "Mountain"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Murder"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 B: cast "Murder" targeting "Serra Paragon" in response to "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert life A 22
+}
+scenario "R70 611.3d a Clone of the permanent doesn't have the ability Serra Paragon gave" {
+  battlefield A: "Serra Paragon", 2 "Forest", 4 "Island", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Clone", "Shock"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert life A 20
+}
+# 611.2a: a duration that is an event: "until this card is cast from exile".
+scenario "R70 611.2a Masked Bandits cast from exile and countered: the land has lost the ability" {
+  battlefield A: "Plains", 2 "Mountain", "Swamp", "Forest", 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Masked Bandits"
+  hand B: "Counterspell"
+  turn 1 A: activate "Masked Bandits" targeting "Plains"
+  turn 3 A: check can_activate "Plains"
+  turn 3 A: cast "Masked Bandits" from exile
+  turn 3 B: cast "Counterspell" targeting "Masked Bandits"
+  turn 5 A: check cannot_activate "Plains"
+  run_to turn 5 postcombat_main
+  assert graveyard A contains "Masked Bandits"
+}
+scenario "R70 612.8 Witness Protection names a face-down creature: it shares the name with another" {
+  battlefield A: 5 "Island", 3 "Mountain", "Skirk Marauder"
+  battlefield B: "Hill Giant", "Swamp", "Forest", "Swamp"
+  hand A: 2 "Witness Protection", "Battering Craghorn"
+  hand B: "Maelstrom Pulse"
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting "Hill Giant"
+  turn 2 B: cast "Maelstrom Pulse" targeting B "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Legitimate Businessperson"
+  assert battlefield B contains "Legitimate Businessperson"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Battering Craghorn"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Skirk Marauder"
+}
+scenario "R70 612.8 two effects set the name: the later one's is the only name" {
+  battlefield A: 3 "Island", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Witness Protection", 2 "Honest Work"
+  turn 1 A: cast "Witness Protection" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Honest Work" targeting "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Humble Merchant"
+  assert battlefield B lacks "Legitimate Businessperson"
+  assert battlefield B lacks "Grizzly Bears"
+}
+scenario "R70 612.8 the other way round" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Witness Protection", "Honest Work"
+  turn 1 A: cast "Honest Work" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting "Humble Merchant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Legitimate Businessperson"
+  assert battlefield B lacks "Humble Merchant"
+}
+scenario "R70 612.8 a renamed Relentless Rats isn't counted by the others" {
+  battlefield A: 3 "Relentless Rats", "Island"
+  hand A: "Witness Protection"
+  turn 1 A: cast "Witness Protection" targeting oldest A "Relentless Rats"
+  run_to turn 1 upkeep
+  assert pt all "Relentless Rats" 4 4
+  run_to turn 1 postcombat_main
+  assert pt all "Relentless Rats" 3 3
+  assert pt "Legitimate Businessperson" 1 1
+}
+scenario "R70 612.8 a renamed legend and one with the printed name live side by side" {
+  battlefield A: "Isamaru, Hound of Konda", "Island", "Plains"
+  hand A: "Witness Protection", "Isamaru, Hound of Konda"
+  turn 1 A: cast "Witness Protection" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert battlefield A contains 1 "Legitimate Businessperson"
+}
+scenario "R70 612.8 the name is no copiable value: a Clone has the creature's own" {
+  battlefield A: "Isamaru, Hound of Konda", 5 "Island"
+  hand A: "Witness Protection", "Clone"
+  turn 1 A: cast "Witness Protection" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "Legitimate Businessperson"
+}
+scenario "R70 612.8 the printed name is gone: Echoing Decay on the other Bears spares the renamed one" {
+  battlefield A: "Island", 2 "Swamp"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Witness Protection", "Echoing Decay"
+  turn 1 A: cast "Witness Protection" targeting oldest B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Echoing Decay" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Legitimate Businessperson"
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+scenario "R70 612.8 Sakashima keeping his own name is renamed too, and has it back later" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand A: "Sakashima the Impostor", "Witness Protection"
+  hand B: "Naturalize"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting "Sakashima the Impostor"
+  turn 2 B: cast "Naturalize" targeting "Witness Protection"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Sakashima the Impostor"
+  assert pt "Legitimate Businessperson" 1 1
+  run_to turn 2 postcombat_main
+  assert pt "Sakashima the Impostor" 2 2
+}
+scenario "R70 612.8 Mirrorweave of a renamed creature: the others get its own name, it keeps the given one" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Island"
+  hand A: "Witness Protection", "Mirrorweave"
+  turn 1 A: cast "Witness Protection" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Legitimate Businessperson"
+  assert battlefield A lacks "Hill Giant"
+}
+scenario "R70 611.3c the same, the lord exiled first" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Celestial Crusader", "White Knight", "Garruk's Packleader", 3 "Plains", 3 "Mountain"
+  hand A: 2 "Banisher Priest"
+  hand B: "Volcanic Fallout"
+  library B: "Hill Giant", "Serra Angel", "Island"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Celestial Crusader"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "White Knight"
+  turn 2 B: cast "Volcanic Fallout"
+  run_to turn 2 postcombat_main
+  assert pt "White Knight" 3 3
+  assert hand B contains "Serra Angel"
+  assert hand B lacks "Island"
+}
+scenario "R70 611.3c Twilight's Call: a lord and a 2/2 return together, the 2/2 enters as a 3/3" {
+  battlefield A: 6 "Swamp", "Garruk's Packleader"
+  graveyard A: "White Knight", "Celestial Crusader"
+  library A: "Serra Angel", "Island"
+  hand A: "Twilight's Call"
+  turn 1 A: cast "Twilight's Call"
+  run_to turn 1 postcombat_main
+  assert pt "White Knight" 3 3
+  assert hand A contains "Serra Angel"
+  assert hand A lacks "Island"
+}
+scenario "R70 611.3c Twilight's Call: the lord first in the graveyard" {
+  battlefield A: 6 "Swamp", "Garruk's Packleader"
+  graveyard A: "Celestial Crusader", "White Knight"
+  library A: "Serra Angel", "Island"
+  hand A: "Twilight's Call"
+  turn 1 A: cast "Twilight's Call"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A lacks "Island"
+}
+scenario "R70 610.3d Containment Priest exiled after the creature: returned with it, it still doesn't exile it" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Containment Priest", "Grizzly Bears", 4 "Plains"
+  hand A: 2 "Banisher Priest"
+  hand B: "Day of Judgment"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Containment Priest"
+  turn 2 B: cast "Day of Judgment"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Containment Priest"
+  assert battlefield B contains "Grizzly Bears"
+}
+# One Aligned Hedron Network, a Containment Priest made big: the Priest and the
+# Wurm return together.
+scenario "R70 610.3d one source: Containment Priest and a creature return together" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Containment Priest" with 3 +1/+1, "Craw Wurm", 2 "Forest"
+  hand A: "Aligned Hedron Network"
+  hand B: "Naturalize"
+  turn 1 A: cast "Aligned Hedron Network"
+  turn 2 B: cast "Naturalize" targeting "Aligned Hedron Network"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Containment Priest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Containment Priest"
+  assert battlefield B contains "Craw Wurm"
+}
+scenario "R70 611.2b Dungeon Geists taken for a turn: the creature it held untaps, for good" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  hand A: "Dungeon Geists"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Dungeon Geists"
+  turn 2 B: cast "Act of Treason" targeting "Dungeon Geists"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Dungeon Geists"
+  assert untapped "Hill Giant"
+}
+scenario "R70 611.2b Dungeon Geists phased out and back: the creature it held untaps" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Dungeon Geists"
+  hand B: "Reality Ripple"
+  turn 1 A: cast "Dungeon Geists"
+  turn 2 B: cast "Reality Ripple" targeting "Dungeon Geists"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Dungeon Geists"
+  assert untapped "Hill Giant"
+}
+scenario "R70 611.2b Aegis Angel taken for a turn: the indestructible she gave is over" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: 4 "Mountain"
+  hand A: "Aegis Angel"
+  hand B: "Act of Treason", "Shock"
+  turn 1 A: cast "Aegis Angel"
+  turn 1 A: trigger "Aegis Angel" targeting "Grizzly Bears"
+  turn 2 B: cast "Act of Treason" targeting "Aegis Angel"
+  turn 4 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert has "Grizzly Bears" indestructible
+  run_to turn 2 postcombat_main
+  assert has not "Grizzly Bears" indestructible
+  run_to turn 4 postcombat_main
+  assert battlefield A contains "Aegis Angel"
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "R70 611.2b Aegis Angel phased out: the indestructible doesn't come back with her" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Aegis Angel"
+  hand B: "Reality Ripple"
+  turn 1 A: cast "Aegis Angel"
+  turn 1 A: trigger "Aegis Angel" targeting "Grizzly Bears"
+  turn 2 B: cast "Reality Ripple" targeting "Aegis Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Aegis Angel"
+  assert has not "Grizzly Bears" indestructible
+}
+scenario "R70 611.2b Extraction Specialist taken for a turn: the creature may attack from then on" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Extraction Specialist"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Extraction Specialist"
+  turn 1 A: trigger "Extraction Specialist" targeting "Grizzly Bears"
+  turn 2 B: cast "Act of Treason" targeting "Extraction Specialist"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Extraction Specialist"
+  assert life B 18
+}
+# The target's own changes don't end "for as long as you control this creature".
+scenario "R70 611.2b Master Thief: the artifact phases out and in, still under the Thief's controller" {
+  battlefield A: 6 "Island"
+  battlefield B: "Rod of Ruin", 2 "Island"
+  hand A: "Master Thief"
+  hand B: "Reality Ripple"
+  turn 1 A: cast "Master Thief"
+  turn 2 B: cast "Reality Ripple" targeting "Rod of Ruin"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Rod of Ruin"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Rod of Ruin"
+}
+# 611.3b: "the object generating it is in the appropriate zone".
+scenario "R70 611.3b Wonder exiled from the graveyard: the attackers can be blocked again" {
+  battlefield A: "Island", "Grizzly Bears"
+  graveyard A: "Wonder"
+  battlefield B: "Hill Giant", "Tormod's Crypt"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: activate "Tormod's Crypt" targeting player A
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert has "Grizzly Bears" flying
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "R70 610.4d one Out of Time: creatures it held phase in together, one's trigger may take another" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Shimmering Efreet", "Hill Giant", 2 "Forest"
+  hand A: "Out of Time"
+  hand B: "Naturalize"
+  turn 1 A: cast "Out of Time"
+  turn 2 B: cast "Naturalize" targeting "Out of Time"
+  turn 2 B: trigger "Shimmering Efreet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Shimmering Efreet"
+  assert battlefield B lacks "Hill Giant"
+}
+# Phased out, a creature with phasing held by Oubliette doesn't come in at untap
+# either (CR 610.4a names the whole turn-based action).
+scenario "R70 610.4a a creature with phasing held by Oubliette stays out through its untap steps" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Teferi's Imp"
+  hand A: "Oubliette"
+  turn 1 A: cast "Oubliette"
+  run_to turn 4 precombat_main
+  assert battlefield B lacks "Teferi's Imp"
+}
+scenario "R70 610.4a Oubliette's own creature by Time and Tide, then Oubliette untouched: it stays in" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Oubliette"
+  hand B: "Time and Tide"
+  turn 1 A: cast "Oubliette"
+  turn 2 B: cast "Time and Tide"
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Oubliette"
+}
+# The return happens after the event, not in the middle of it: when the Clone
+# enters, every creature is gone (CR 610.3).
+scenario "R70 610.3 Day of Judgment: a Clone returned from under the Priest can't copy a creature destroyed with it" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Plains", 4 "Island"
+  hand A: "Banisher Priest"
+  hand B: "Clone", "Day of Judgment"
+  battlefield A: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Hill Giant"
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting B "Hill Giant"
+  turn 4 B: cast "Day of Judgment"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Clone"
+}
+# But the Thief phased out isn't controlled, so its duration never starts.
+scenario "R70 611.2b Master Thief phased out in response: nothing is taken" {
+  battlefield A: 4 "Island"
+  battlefield B: "Rod of Ruin", 2 "Island"
+  hand A: "Master Thief"
+  hand B: "Reality Ripple"
+  turn 1 A: cast "Master Thief"
+  turn 1 B: cast "Reality Ripple" targeting "Master Thief" in response to trigger "Master Thief"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Rod of Ruin"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Master Thief"
+  assert battlefield B contains "Rod of Ruin"
+}
+# The Priest taken in response: it hasn't left either.
+scenario "R70 610.3b the Priest taken in response: the creature is exiled until it leaves" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", 5 "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 B: cast "Act of Aggression" targeting "Banisher Priest" in response to trigger "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Banisher Priest"
+  assert exile B contains "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Banisher Priest"
+  assert exile B contains "Hill Giant"
+}
+# Rest in Peace doesn't matter to an exile; the card that has changed zones in
+# the meantime isn't found (CR 400.7).
+scenario "R70 610.3 the exiled card taken elsewhere first: nothing returns" {
+  battlefield A: 3 "Plains", 7 "Forest"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Banisher Priest", "Ruin Processor"
+  hand B: "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: wait
+  turn 1 A: cast "Ruin Processor"
+  turn 2 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 25
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Banisher Priest"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "R70 610.3 a planeswalker returned is a new object with its printed loyalty" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Liliana, Death's Majesty" with 1 loyalty, 2 "Forest"
+  hand A: "Banishing Light"
+  hand B: "Naturalize"
+  turn 1 A: cast "Banishing Light"
+  turn 2 B: cast "Naturalize" targeting "Banishing Light"
+  run_to turn 2 postcombat_main
+  assert counters "Liliana, Death's Majesty" loyalty 5
+}
+# A copy of the ability refers to the same Priest: both cards return.
+scenario "R70 610.3 Strionic Resonator copies the Priest's ability: both return, together" {
+  battlefield A: 5 "Plains", "Strionic Resonator"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Hill Giant"
+  turn 1 A: activate "Strionic Resonator" targeting "Banisher Priest"
+  turn 1 A: choose "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+# The duration of a control effect ends as the Sower is gone, before state-based
+# actions and triggers; and a second effect made later is unaffected (611.2b).
+scenario "R70 611.2b two control effects: the later, without a duration, holds when the Sower leaves" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 3 "Mountain", "Mountain"
+  hand A: "Sower of Temptation"
+  hand B: "Act of Treason", "Shock"
+  turn 1 A: cast "Sower of Temptation"
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Sower of Temptation"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Hill Giant"
+}

@@ -1,0 +1,2795 @@
+# Rules audit R09: CR 702.10 to 702.18 (haste, hexproof, indestructible, intimidate,
+# landwalk, lifelink, protection, reach, shroud).
+
+# ---- 702.10 Haste
+
+scenario "R09 702.10b a creature with haste taken this turn can attack for its new controller" {
+  # 702.10b: it can attack though not controlled continuously since the turn began.
+  battlefield A: 4 "Island"
+  battlefield B: "Raging Goblin"
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.10b a creature without haste taken this turn can't attack" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R09 702.10b haste lost before attackers are declared: a creature cast this turn can't attack" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Raging Goblin", "Turn to Frog"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Raging Goblin"
+  illegal turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.10b haste lost after attacking: the creature is still attacking" {
+  # 508.1a is checked as attackers are declared only.
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Raging Goblin", "Turn to Frog"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert has not "Raging Goblin" haste
+}
+
+scenario "R09 702.10c haste lets a creature that attacked pay the untap symbol" {
+  # 702.10c: "the tap symbol or the untap symbol".
+  battlefield A: 4 "Plains", "Fervor"
+  hand A: "Patrol Signaler"
+  turn 1 A: cast "Patrol Signaler"
+  turn 1 A: attack "Patrol Signaler"
+  turn 1 declare_attackers A: activate "Patrol Signaler"
+  run_to turn 1 postcombat_main
+  assert untapped "Patrol Signaler"
+  assert battlefield A contains "Kithkin Soldier"
+  assert life B 19
+}
+
+scenario "R09 702.10c without haste a tapped creature taken this turn can't pay the untap symbol" {
+  battlefield A: 4 "Island", 2 "Plains"
+  battlefield B: "Patrol Signaler" tapped
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Patrol Signaler"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert battlefield A contains "Patrol Signaler"
+}
+
+scenario "R09 702.10c with Fervor the same tapped creature can pay the untap symbol" {
+  battlefield A: 4 "Island", 2 "Plains", "Fervor"
+  battlefield B: "Patrol Signaler" tapped
+  hand A: "Control Magic"
+  turn 1 A: cast "Control Magic" targeting "Patrol Signaler"
+  turn 1 A: wait
+  turn 1 A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert battlefield A contains "Kithkin Soldier"
+  assert untapped "Patrol Signaler"
+}
+
+scenario "R09 702.10c an artifact cast this turn that becomes a creature needs haste to tap" {
+  # 302.6 asks how long it has been controlled, not how long it has been a creature.
+  battlefield A: 2 "Island"
+  hand A: "Tormod's Crypt", "Ensoul Artifact"
+  turn 1 A: cast "Tormod's Crypt"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Tormod's Crypt"
+  turn 1 A: cast "Ensoul Artifact" targeting "Tormod's Crypt"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Tormod's Crypt"
+  run_to turn 1 end
+  assert is "Tormod's Crypt" creature
+}
+
+scenario "R09 702.10c an artifact cast this turn that becomes a creature can tap with haste" {
+  battlefield A: 2 "Island", "Fervor"
+  hand A: "Tormod's Crypt", "Ensoul Artifact"
+  turn 1 A: cast "Tormod's Crypt"
+  turn 1 A: wait
+  turn 1 A: cast "Ensoul Artifact" targeting "Tormod's Crypt"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Tormod's Crypt"
+  turn 1 A: attack "Tormod's Crypt"
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "R09 702.10c an artifact controlled since the turn began can tap once it becomes a creature" {
+  battlefield A: 2 "Island", "Tormod's Crypt"
+  hand A: "Ensoul Artifact"
+  turn 1 A: cast "Ensoul Artifact" targeting "Tormod's Crypt"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Tormod's Crypt"
+  turn 1 A: attack "Tormod's Crypt"
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "R09 702.10c Dryad Arbor played this turn makes no mana without haste" {
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+}
+
+scenario "R09 702.10c Dryad Arbor played this turn makes mana with haste" {
+  battlefield A: "Fervor"
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert tapped "Dryad Arbor"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "R09 702.10c haste gives no license to a tapped creature" {
+  # Haste only lifts 302.6; {T} still needs an untapped creature.
+  battlefield A: "Fervor", "Prodigal Sorcerer" tapped
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 A: attack "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R09 702.10d two sources of haste, one goes away, haste stays" {
+  battlefield A: "Mountain", "Fervor", 2 "Forest"
+  hand A: "Raging Goblin", "Naturalize"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Naturalize" targeting "Fervor"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fervor"
+  assert life B 19
+}
+
+# ---- 702.11 Hexproof
+
+scenario "R09 702.11b an opponent's Aura already attached stays when the creature gains hexproof" {
+  # Hexproof stops targeting only; an Aura isn't put into the graveyard for it.
+  battlefield A: "Grizzly Bears", "Swiftfoot Boots", "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Swiftfoot Boots" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has "Grizzly Bears" hexproof
+  assert attached "Pacifism" to "Grizzly Bears"
+}
+
+scenario "R09 702.11b hexproof looks at the permanent's current controller" {
+  # The Bogle is A's now: B is the opponent.
+  battlefield A: "Forest"
+  battlefield B: "Slippery Bogle", "Mountain"
+  battlefield A: "Control Magic" on "Slippery Bogle"
+  hand A: "Giant Growth"
+  hand B: "Shock"
+  turn 1 A: cast "Giant Growth" targeting "Slippery Bogle"
+  illegal turn 1 B: cast "Shock" targeting "Slippery Bogle"
+  run_to turn 1 end
+  assert pt "Slippery Bogle" 4 4
+}
+
+scenario "R09 702.11b a hexproof creature spell can be countered" {
+  # Hexproof functions on the battlefield only (702.11b, "on a permanent").
+  battlefield A: "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Slippery Bogle"
+  hand B: "Counterspell"
+  turn 1 A: cast "Slippery Bogle"
+  turn 1 B: cast "Counterspell" targeting "Slippery Bogle"
+  run_to turn 1 end
+  assert graveyard A contains "Slippery Bogle"
+}
+
+scenario "R09 702.11b a hexproof card in a graveyard can be targeted" {
+  battlefield B: "Swamp"
+  graveyard A: "Slippery Bogle"
+  hand B: "Cremate"
+  turn 1 B: cast "Cremate" targeting "Slippery Bogle"
+  run_to turn 1 end
+  assert exile A contains "Slippery Bogle"
+}
+
+scenario "R09 702.11b a redirected spell may take its own controller's hexproof creature" {
+  # B changes the target; the spell is still A's, and the Bogle's controller is A.
+  battlefield A: "Slippery Bogle", "Mountain"
+  battlefield B: "Island", "Mountain"
+  hand A: "Shock"
+  hand B: "Swerve"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Swerve" targeting "Shock"
+  turn 1 B: choose "Slippery Bogle"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard A contains "Slippery Bogle"
+}
+
+scenario "R09 702.11b a redirected spell can't be given the hexproof creature of the player who redirects it" {
+  # The Shock is A's: B's Bogle is an illegal new target (115.7a), so player A is the only other one.
+  battlefield A: "Mountain"
+  battlefield B: "Island", "Mountain", "Slippery Bogle"
+  hand A: "Shock"
+  hand B: "Swerve"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Swerve" targeting "Shock"
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield B contains "Slippery Bogle"
+}
+
+scenario "R09 702.11b a spell taken with Commandeer is its new controller's" {
+  # B now controls Shock, so A's Bogle becomes an illegal target for it.
+  battlefield A: "Slippery Bogle", "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Shock"
+  hand B: "Commandeer"
+  turn 1 A: cast "Shock" targeting "Slippery Bogle"
+  turn 1 B: cast "Commandeer" targeting "Shock"
+  turn 1 B: choose "Slippery Bogle"
+  run_to turn 1 end
+  assert battlefield A contains "Slippery Bogle"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R09 702.11b a trigger that must target takes your own creature when the opponent's is hexproof" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Slippery Bogle"
+  hand A: "Flametongue Kavu"
+  turn 1 A: cast "Flametongue Kavu"
+  illegal turn 1 A: trigger "Flametongue Kavu" targeting "Slippery Bogle"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Slippery Bogle"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R09 702.11c a Curse already on a player stays when they gain hexproof" {
+  battlefield B: "Mountain", "Forest"
+  battlefield A: 4 "Plains"
+  hand A: "Leyline of Sanctity"
+  hand B: "Curse of the Pierced Heart"
+  start turn 2 B
+  turn 2 B: cast "Curse of the Pierced Heart" targeting player A
+  turn 3 A: cast "Leyline of Sanctity"
+  run_to turn 5 draw
+  assert battlefield B contains "Curse of the Pierced Heart"
+  assert life A 18
+}
+
+scenario "R09 702.11d an ability of a black creature sacrificed as its cost is a black source's" {
+  # Targets are chosen before the Fume Spitter is sacrificed (602.2b).
+  battlefield A: "Fume Spitter"
+  battlefield B: "Knight of Grace"
+  illegal turn 1 A: activate "Fume Spitter" targeting "Knight of Grace"
+  run_to turn 1 end
+  assert battlefield B contains "Knight of Grace"
+}
+
+scenario "R09 702.11d a source that turns black in response makes the target illegal" {
+  # The source's quality is checked again as the ability resolves (608.2b).
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Knight of Grace", "Swamp"
+  hand B: "Aphotic Wisps"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Knight of Grace"
+  turn 1 B: cast "Aphotic Wisps" targeting "Prodigal Pyromancer"
+  run_to turn 1 end
+  assert damage "Knight of Grace" 0
+}
+
+scenario "R09 702.11d a black source that left as a black creature is judged by last known information" {
+  # The source turned black, then left: last known information says black (113.7a, 608.2h).
+  battlefield A: "Prodigal Pyromancer"
+  battlefield B: "Knight of Grace", "Swamp", "Island"
+  hand B: "Aphotic Wisps", "Unsummon"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Knight of Grace"
+  turn 1 B: cast "Unsummon" targeting "Prodigal Pyromancer"
+  turn 1 B: cast "Aphotic Wisps" targeting "Prodigal Pyromancer"
+  run_to turn 1 end
+  assert hand A contains "Prodigal Pyromancer"
+  assert damage "Knight of Grace" 0
+}
+
+scenario "R09 702.11d hexproof from a color doesn't stop blocks or untargeted damage of that color" {
+  battlefield A: "Knight of Grace"
+  battlefield B: "Black Knight", "Pestilence", "Swamp"
+  start turn 1 A
+  turn 1 A: attack "Knight of Grace"
+  turn 1 B: block "Knight of Grace" with "Black Knight"
+  turn 1 declare_blockers B: activate "Pestilence"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Knight of Grace"
+}
+
+scenario "R09 702.11d hexproof from planeswalkers stops a loyalty ability and not a creature's" {
+  battlefield A: "Liliana, the Last Hope" with 3 loyalty, "Prodigal Sorcerer"
+  battlefield B: "Eradicator Valkyrie"
+  illegal turn 1 A: activate "Liliana, the Last Hope" ability 1 targeting "Eradicator Valkyrie"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Eradicator Valkyrie"
+  run_to turn 1 end
+  assert damage "Eradicator Valkyrie" 1
+}
+
+scenario "R09 702.11e a creature that loses hexproof loses hexproof from a color, one instant later gains it anew" {
+  # Bonds of Mortality has resolved; hexproof gained afterwards has a later timestamp and works.
+  battlefield A: 3 "Forest", "Bonds of Mortality", 2 "Swamp"
+  battlefield B: "Knight of Grace", "Forest"
+  hand A: "Grasp of Darkness"
+  hand B: "Ranger's Guile"
+  turn 1 A: activate "Bonds of Mortality"
+  turn 1 A: wait
+  turn 1 A: cast "Grasp of Darkness" targeting "Knight of Grace"
+  turn 1 B: cast "Ranger's Guile" targeting "Knight of Grace" in response to "Grasp of Darkness"
+  run_to turn 1 end
+  assert battlefield B contains "Knight of Grace"
+}
+
+scenario "R09 702.11g hexproof from each color taken away for the turn" {
+  # 702.11e: losing hexproof takes every one of the separate abilities (702.11g).
+  battlefield A: "Bonds of Mortality", "Forest", "Mountain", 2 "Swamp"
+  battlefield B: "Breaker of Creation"
+  hand A: "Shock", "Grasp of Darkness"
+  turn 1 A: activate "Bonds of Mortality"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Breaker of Creation"
+  turn 1 A: cast "Grasp of Darkness" targeting "Breaker of Creation"
+  run_to turn 1 end
+  assert graveyard B contains "Breaker of Creation"
+}
+
+scenario "R09 702.11h two instances of hexproof: one ends, the other still works" {
+  battlefield A: "Mountain"
+  battlefield B: "Slippery Bogle", "Swiftfoot Boots" on "Slippery Bogle", 2 "Forest"
+  hand A: "Shock"
+  hand B: "Naturalize"
+  turn 1 upkeep B: cast "Naturalize" targeting "Swiftfoot Boots"
+  illegal turn 1 A: cast "Shock" targeting "Slippery Bogle"
+  run_to turn 1 end
+  assert graveyard B contains "Swiftfoot Boots"
+  assert has "Slippery Bogle" hexproof
+}
+
+# ---- 702.12 Indestructible
+
+scenario "R09 702.12b lethal damage marked, then indestructible lost: destroyed at once" {
+  # 704.5g applies the next time state-based actions are checked.
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Darksteel Gargoyle"
+  hand A: "Lightning Bolt", "Shock"
+  battlefield A: "Bonds of Mortality"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Gargoyle"
+  turn 1 A: wait
+  turn 1 A: check damage "Darksteel Gargoyle" 3
+  turn 1 A: activate "Bonds of Mortality"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Gargoyle"
+}
+
+scenario "R09 702.12b damage and indestructible until end of turn end together at cleanup" {
+  # 514.2: damage wears off and "until end of turn" ends simultaneously, so it lives.
+  battlefield A: "Mountain"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Shock"
+  hand B: "Withstand Death"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Withstand Death" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+  assert has not "Grizzly Bears" indestructible
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R09 702.12b an Aura that gives indestructible is destroyed together with the creature it saves" {
+  # All are destroyed at once: the creature is indestructible at that moment.
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Indestructibility" on "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 end
+  assert graveyard B contains "Indestructibility"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R09 702.12b with lethal damage marked the Aura's loss destroys the creature" {
+  battlefield A: 6 "Plains", "Mountain"
+  battlefield B: "Grizzly Bears", "Indestructibility" on "Grizzly Bears"
+  hand A: "Akroma's Vengeance", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R09 702.12b deathtouch damage doesn't destroy an indestructible creature" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Darksteel Gargoyle"
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Darksteel Gargoyle"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Gargoyle"
+  assert graveyard A contains "Typhoid Rats"
+}
+
+scenario "R09 702.12b deathtouch damage is remembered only until the next state-based action check" {
+  # 704.5h: dealt damage by a deathtouch source since the last check. Losing indestructible later
+  # leaves 1 damage on a 3/3: it lives.
+  battlefield A: "Typhoid Rats", "Bonds of Mortality", "Forest"
+  battlefield B: "Darksteel Gargoyle"
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Darksteel Gargoyle"
+  turn 1 postcombat_main A: activate "Bonds of Mortality"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Gargoyle"
+  assert has not "Darksteel Gargoyle" indestructible
+}
+
+scenario "R09 702.12b zero toughness is not destruction" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Darksteel Gargoyle"
+  hand A: "Grasp of Darkness"
+  turn 1 A: cast "Grasp of Darkness" targeting "Darksteel Gargoyle"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Gargoyle"
+}
+
+scenario "R09 702.12b the legend rule, a sacrifice and exile get past indestructible" {
+  battlefield A: 2 "Swamp", "Plains"
+  battlefield B: "Darksteel Gargoyle", "Darksteel Myr"
+  hand A: "Diabolic Edict", "Swords to Plowshares"
+  turn 1 A: cast "Swords to Plowshares" targeting "Darksteel Gargoyle"
+  turn 1 A: wait
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Darksteel Gargoyle"
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R09 702.12b two legendary indestructible permanents: one is put into the graveyard" {
+  battlefield A: "Shadowspear", "Kaldra Compleat", 7 "Plains"
+  hand A: "Kaldra Compleat"
+  turn 1 A: cast "Kaldra Compleat"
+  run_to turn 1 end
+  assert graveyard A contains "Kaldra Compleat"
+  assert battlefield A contains 1 "Kaldra Compleat"
+}
+
+scenario "R09 702.12b umbra armor isn't used for an indestructible creature" {
+  # Nothing would be destroyed, so there is nothing to replace.
+  battlefield A: 4 "Plains"
+  battlefield B: "Darksteel Myr", "Hyena Umbra" on "Darksteel Myr"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Myr"
+  assert attached "Hyena Umbra" to "Darksteel Myr"
+}
+
+scenario "R09 702.12b a trampler needs only lethal damage for an indestructible blocker" {
+  # 702.19b: lethal damage ignores indestructible. 6 power, 1 toughness.
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Darksteel Myr"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Darksteel Myr"
+  turn 1 A: assign "Colossal Dreadmaw" to "Darksteel Myr" 1, player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield B contains "Darksteel Myr"
+}
+
+scenario "R09 702.12b an indestructible permanent's destruction doesn't happen, the rest of the spell does" {
+  battlefield A: "Island"
+  battlefield B: "Darksteel Myr"
+  hand A: "Pongify"
+  turn 1 A: cast "Pongify" targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B contains "Ape"
+}
+
+scenario "R09 702.12b an indestructible card's spell can be countered and the card discarded" {
+  battlefield A: 3 "Plains", "Swamp"
+  battlefield B: 2 "Island", "Swamp"
+  hand A: "Darksteel Myr", "Darksteel Ingot"
+  hand B: "Counterspell", "Mind Rot"
+  battlefield B: 2 "Swamp"
+  turn 1 A: cast "Darksteel Myr"
+  turn 1 B: cast "Counterspell" targeting "Darksteel Myr"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 end
+  assert graveyard A contains "Darksteel Myr"
+  assert graveyard A contains "Darksteel Ingot"
+}
+
+scenario "R09 702.12b an indestructible planeswalker creature takes damage as loyalty and dies at 0" {
+  # 704.5i isn't destruction.
+  battlefield A: 4 "Plains", "Mountain"
+  battlefield B: "Jace Beleren" with 2 loyalty, "Indestructibility" on "Jace Beleren"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard B contains "Indestructibility"
+}
+
+scenario "R09 702.12c two instances: losing the Aura leaves the printed one" {
+  battlefield A: 2 "Forest", 4 "Plains"
+  battlefield B: "Darksteel Myr", "Indestructibility" on "Darksteel Myr"
+  hand A: "Naturalize", "Wrath of God"
+  turn 1 A: cast "Naturalize" targeting "Indestructibility"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Myr"
+}
+
+# ---- 702.13 Intimidate
+
+scenario "R09 702.13b an artifact creature of another color may block" {
+  # Glaze Fiend is a black artifact creature; the Boar is red.
+  battlefield A: "Bladetusk Boar"
+  battlefield B: "Glaze Fiend"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Glaze Fiend"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b a multicolored creature shares one of its colors" {
+  battlefield A: "Bladetusk Boar"
+  battlefield B: "Goblin Electromancer"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Goblin Electromancer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b a colorless creature with intimidate shares no color with a colorless creature" {
+  # Colorless isn't a color (105.2c): only artifact creatures can block Ulamog's Crusher.
+  battlefield A: "Ulamog's Crusher", 3 "Swamp"
+  battlefield B: "Eldrazi Spawn", 3 "Wastes"
+  hand A: "Hideous Visage"
+  turn 1 A: cast "Hideous Visage"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 B: choose "Wastes"
+  turn 1 B: choose "Wastes"
+  illegal turn 1 B: block "Ulamog's Crusher" with "Eldrazi Spawn"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R09 702.13b an artifact creature may block a colorless creature with intimidate" {
+  battlefield A: "Ulamog's Crusher", 3 "Swamp"
+  battlefield B: "Memnite", 3 "Wastes"
+  hand A: "Hideous Visage"
+  turn 1 A: cast "Hideous Visage"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 B: choose "Wastes"
+  turn 1 B: choose "Wastes"
+  turn 1 B: block "Ulamog's Crusher" with "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b the attacker's color is the one it has as blockers are declared" {
+  # Deathlace makes the red Boar black: a black creature may block, a red one may not.
+  battlefield A: "Bladetusk Boar"
+  battlefield B: "Phyrexian Rager", "Swamp"
+  hand B: "Deathlace"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 declare_attackers B: cast "Deathlace" targeting "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Phyrexian Rager"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b after the color change the old color no longer blocks" {
+  battlefield A: "Bladetusk Boar", "Swamp"
+  battlefield B: "Raging Goblin"
+  hand A: "Deathlace"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 declare_attackers A: cast "Deathlace" targeting "Bladetusk Boar"
+  illegal turn 1 B: block "Bladetusk Boar" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.13b a color change after blocks doesn't undo the block" {
+  # 509.1b restrictions are checked as blockers are declared only.
+  battlefield A: "Bladetusk Boar", "Swamp"
+  battlefield B: "Raging Goblin"
+  hand A: "Deathlace"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Raging Goblin"
+  turn 1 declare_blockers A: cast "Deathlace" targeting "Bladetusk Boar"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R09 702.13c two instances of intimidate are one" {
+  # Bellowing Tanglewurm gives a second instance to a green creature that already has one.
+  battlefield A: 2 "Bellowing Tanglewurm"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Bellowing Tanglewurm"
+  turn 1 B: block "Bellowing Tanglewurm" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b intimidate and menace both have to be met" {
+  battlefield A: "Bladetusk Boar", "Goblin War Drums"
+  battlefield B: "Memnite", "Raging Goblin"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Memnite"
+  turn 1 B: block "Bladetusk Boar" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b intimidate and menace: a legal and an illegal blocker aren't two" {
+  battlefield A: "Bladetusk Boar", "Goblin War Drums"
+  battlefield B: "Memnite", "Grizzly Bears"
+  turn 1 A: attack "Bladetusk Boar"
+  illegal turn 1 B: block "Bladetusk Boar" with "Memnite"
+  illegal turn 1 B: block "Bladetusk Boar" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# ---- 702.14 Landwalk
+
+scenario "R09 702.14c snow swampwalk needs one land that is both snow and a Swamp" {
+  # "with both the specified supertype and the specified subtype"
+  battlefield A: "Legions of Lim-Dûl"
+  battlefield B: "Swamp", "Snow-Covered Forest", "Grizzly Bears"
+  turn 1 A: attack "Legions of Lim-Dûl"
+  turn 1 B: block "Legions of Lim-Dûl" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.14c Urborg makes a snow Forest a snow Swamp" {
+  battlefield A: "Legions of Lim-Dûl", "Urborg, Tomb of Yawgmoth"
+  battlefield B: "Snow-Covered Forest", "Grizzly Bears"
+  turn 1 A: attack "Legions of Lim-Dûl"
+  illegal turn 1 B: block "Legions of Lim-Dûl" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.14d Example: a creature with the same landwalk doesn't cancel it" {
+  # The defender controls a snow Forest and a creature with snow forestwalk, and still can't block.
+  battlefield A: "Rime Dryad"
+  battlefield B: "Snow-Covered Forest", "Rime Dryad"
+  turn 1 A: attack "Rime Dryad"
+  illegal turn 1 B: block "Rime Dryad" with "Rime Dryad"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.14c the attacker's own land of the type doesn't count" {
+  battlefield A: "Bog Wraith", "Swamp"
+  battlefield B: "Grizzly Bears", "Forest"
+  turn 1 A: attack "Bog Wraith"
+  turn 1 B: block "Bog Wraith" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.14c a dual land has the land type" {
+  battlefield A: "River Bear"
+  battlefield B: "Grizzly Bears", "Tropical Island"
+  turn 1 A: attack "River Bear"
+  illegal turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.14c a dual land under Blood Moon lost the type" {
+  # Tropical Island is only a Mountain (305.7).
+  battlefield A: "River Bear", "Blood Moon"
+  battlefield B: "Grizzly Bears", "Tropical Island"
+  turn 1 A: attack "River Bear"
+  turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.14c mountainwalk against a nonbasic land under Blood Moon" {
+  battlefield A: "Mountain Goat", "Blood Moon"
+  battlefield B: "Grizzly Bears", "Tropical Island"
+  turn 1 A: attack "Mountain Goat"
+  illegal turn 1 B: block "Mountain Goat" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.14c the land sacrificed before blocks: the creature can be blocked" {
+  battlefield A: "River Bear"
+  battlefield B: "Grizzly Bears", "Island", "Zuran Orb"
+  turn 1 A: attack "River Bear"
+  turn 1 declare_attackers B: activate "Zuran Orb"
+  turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 22
+}
+
+scenario "R09 702.14c landwalk gained after blocks does nothing" {
+  battlefield A: "Deeptread Merrow", "Island"
+  battlefield B: "Grizzly Bears", "Island"
+  turn 1 A: attack "Deeptread Merrow"
+  turn 1 B: block "Deeptread Merrow" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Deeptread Merrow"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Deeptread Merrow"
+}
+
+scenario "R09 702.14c landwalk applies when a planeswalker is attacked" {
+  # The defending player is the planeswalker's controller (508.5).
+  battlefield A: "River Bear"
+  battlefield B: "Grizzly Bears", "Island", "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "River Bear" at "Jace Beleren"
+  illegal turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R09 702.14e two instances of islandwalk are one, and losing one source leaves the other" {
+  battlefield A: 2 "Lord of Atlantis", "Merfolk of the Pearl Trident", "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting oldest "Lord of Atlantis"
+  turn 1 A: attack "Merfolk of the Pearl Trident"
+  illegal turn 1 B: block "Merfolk of the Pearl Trident" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.14a an effect that asks for a creature with islandwalk sees a granted one" {
+  battlefield A: "Merfolk Assassin", 2 "Lord of Atlantis"
+  battlefield B: "Merfolk of the Pearl Trident", "Grizzly Bears"
+  illegal turn 1 A: activate "Merfolk Assassin" targeting "Grizzly Bears"
+  turn 1 precombat_main A: activate "Merfolk Assassin" targeting "Merfolk of the Pearl Trident"
+  run_to turn 1 end
+  assert graveyard B contains "Merfolk of the Pearl Trident"
+}
+
+scenario "R09 702.14c landwalk of a creature that loses its abilities is gone" {
+  battlefield A: "River Bear"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "River Bear"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "River Bear"
+  turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "River Bear"
+}
+
+# ---- 702.15 Lifelink
+
+scenario "R09 702.15b a stolen creature's lifelink is its controller's" {
+  battlefield A: "Control Magic" on "Child of Night"
+  battlefield B: "Child of Night"
+  start turn 2 B precombat_main
+  turn 3 A: attack "Child of Night"
+  run_to turn 3 postcombat_main
+  assert life A 22
+  assert life B 18
+}
+
+scenario "R09 702.15b life is gained together with the damage, so 1 life isn't lost first" {
+  # Combat damage is simultaneous: B at 2 takes 4 and gains 3 before state-based actions (120.4).
+  life B 2
+  battlefield A: "Zombie Goliath", "Grizzly Bears"
+  battlefield B: "Serra Ascendant", "Unholy Strength" on "Serra Ascendant"
+  turn 1 A: attack "Zombie Goliath", "Grizzly Bears"
+  turn 1 B: block "Zombie Goliath" with "Serra Ascendant"
+  run_to turn 1 postcombat_main
+  assert life B 3
+  assert not game_over
+}
+
+scenario "R09 702.15b 0 life after the gain still loses" {
+  life B 2
+  battlefield A: "Zombie Goliath", "Craw Wurm"
+  battlefield B: "Serra Ascendant", "Unholy Strength" on "Serra Ascendant"
+  turn 1 A: attack "Zombie Goliath", "Craw Wurm"
+  turn 1 B: block "Zombie Goliath" with "Serra Ascendant"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "R09 702.15b the first strike lifelink gain comes before the regular damage" {
+  life B 2
+  battlefield A: "Zombie Goliath", "Grizzly Bears"
+  battlefield B: "White Knight", "Basilisk Collar" on "White Knight"
+  turn 1 A: attack "Zombie Goliath", "Grizzly Bears"
+  turn 1 B: block "Zombie Goliath" with "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 2
+  assert battlefield B contains "White Knight"
+}
+
+scenario "R09 702.15b wither damage from a lifelink source gains life too" {
+  # "in addition to any other results that damage causes"
+  battlefield A: "Boggart Ram-Gang", "Basilisk Collar" on "Boggart Ram-Gang"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "R09 702.15b infect damage to a player from a lifelink source gains life" {
+  battlefield A: "Glistener Elf", "Basilisk Collar" on "Glistener Elf"
+  turn 1 A: attack "Glistener Elf"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 20
+  assert poison B 1
+}
+
+scenario "R09 702.15b excess damage to a small creature counts in full" {
+  battlefield A: "Vampire Nighthawk", "Unholy Strength" on "Vampire Nighthawk"
+  battlefield B: "Healer's Hawk"
+  turn 1 A: attack "Vampire Nighthawk"
+  turn 1 B: block "Vampire Nighthawk" with "Healer's Hawk"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 21
+}
+
+scenario "R09 702.15b damage redirected to another creature still gains life" {
+  battlefield A: "Child of Night"
+  battlefield B: "Pariah" on "Wall of Omens", "Wall of Omens"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert damage "Wall of Omens" 2
+}
+
+scenario "R09 702.15b with Tainted Remedy the lifelink gain is a loss for the source's controller" {
+  battlefield A: "Child of Night"
+  battlefield B: "Tainted Remedy"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "R09 702.15c the source left in response: last known information says lifelink" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R09 702.15c the source lost lifelink before it left: no life" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 3 "Island", 3 "Forest"
+  hand B: "Unsummon", "Naturalize"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Naturalize" targeting "Basilisk Collar"
+  turn 1 B: wait one
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}
+
+scenario "R09 702.15c a source still on the battlefield is judged as the damage is dealt" {
+  # It had lifelink on activation, not on resolution.
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Naturalize" targeting "Basilisk Collar"
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}
+
+scenario "R09 702.15c a creature that enters and leaves before Warstorm Surge resolves had lifelink" {
+  battlefield A: "Warstorm Surge", 2 "Swamp"
+  battlefield B: "Island"
+  hand A: "Child of Night"
+  hand B: "Unsummon"
+  turn 1 A: cast "Child of Night"
+  turn 1 A: trigger "Warstorm Surge" targeting player B
+  turn 1 B: cast "Unsummon" targeting "Child of Night" in response to trigger "Warstorm Surge"
+  run_to turn 1 end
+  assert hand A contains "Child of Night"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R09 702.15d a spell with lifelink deals its damage from the stack" {
+  battlefield A: "Heartflame Duelist", "Mountain", "Ajani's Pridemate"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life A 22
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "R09 702.15b Fling with a lifelink creature: the source is Fling" {
+  battlefield A: "Child of Night", 2 "Mountain"
+  hand A: "Fling"
+  turn 1 A: cast "Fling" sacrificing "Child of Night" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert life A 20
+}
+
+scenario "R09 702.15e Example: two lifelink creatures at once, Ajani's Pridemate triggers twice" {
+  battlefield A: "Ajani's Pridemate", "Child of Night", "Healer's Hawk"
+  turn 1 A: attack "Child of Night", "Healer's Hawk"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R09 702.15e each of the separate gains is doubled by itself" {
+  battlefield A: "Ajani's Pridemate", "Child of Night", "Healer's Hawk", "Alhammarret's Archive"
+  turn 1 A: attack "Child of Night", "Healer's Hawk"
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R09 702.15e a double striker with lifelink gains life in each damage step" {
+  battlefield A: "Ajani's Pridemate", "Fencing Ace", "Basilisk Collar" on "Fencing Ace"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R09 702.15e one source damaging several creatures and a player is one event" {
+  # Chandra's Ignition: the creature deals the damage, once, to all of them.
+  battlefield A: "Ajani's Pridemate", "Child of Night", 5 "Mountain"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Chandra's Ignition"
+  turn 1 A: cast "Chandra's Ignition" targeting "Child of Night"
+  run_to turn 1 end
+  assert life A 28
+  assert life B 18
+  assert graveyard A contains "Ajani's Pridemate"
+}
+
+scenario "R09 702.15f two instances of lifelink gain life once" {
+  battlefield A: "Child of Night", "Basilisk Collar" on "Child of Night", "Ajani's Pridemate"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "R09 702.15f Spirit Link isn't lifelink and adds to it" {
+  battlefield A: "Child of Night", "Spirit Link" on "Child of Night"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+scenario "R09 702.15b both creatures of a fight with lifelink" {
+  battlefield A: "Child of Night", "Forest"
+  battlefield B: "Vampire Nighthawk"
+  hand A: "Prey Upon"
+  turn 1 A: cast "Prey Upon" targeting "Child of Night", "Vampire Nighthawk"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 22
+}
+
+# ---- 702.16 Protection
+
+scenario "R09 702.16a protection from creatures stops a creature card's ability from the hand" {
+  # "any sources not on the battlefield that are of that card type"
+  battlefield A: "Beloved Chaplain", "Forest", "Mountain"
+  hand A: "Ghor-Clan Rampager"
+  turn 1 A: attack "Beloved Chaplain"
+  illegal turn 1 declare_attackers A: activate "Ghor-Clan Rampager" targeting "Beloved Chaplain"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A contains "Ghor-Clan Rampager"
+}
+
+scenario "R09 702.16a protection from creatures stops a channel ability of a creature card" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Beloved Chaplain"
+  hand A: "Ghost-Lit Raider"
+  illegal turn 1 A: activate "Ghost-Lit Raider" targeting "Beloved Chaplain"
+  run_to turn 1 end
+  assert battlefield B contains "Beloved Chaplain"
+}
+
+scenario "R09 702.16a protection from creatures doesn't stop an Adventure, an instant on the stack" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Beloved Chaplain"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting "Beloved Chaplain"
+  run_to turn 1 end
+  assert graveyard B contains "Beloved Chaplain"
+}
+
+scenario "R09 702.16a protection from Zombies stops a changeling spell" {
+  # Nameless Inversion is a kindred instant with every creature type on the stack.
+  battlefield A: 2 "Swamp"
+  battlefield B: "Elite Inquisitor"
+  hand A: "Nameless Inversion"
+  illegal turn 1 A: cast "Nameless Inversion" targeting "Elite Inquisitor"
+  run_to turn 1 end
+  assert battlefield B contains "Elite Inquisitor"
+}
+
+scenario "R09 702.16a protection from creatures doesn't stop a kindred instant" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Beloved Chaplain"
+  hand A: "Nameless Inversion"
+  turn 1 A: cast "Nameless Inversion" targeting "Beloved Chaplain"
+  run_to turn 1 end
+  assert graveyard B contains "Beloved Chaplain"
+}
+
+scenario "R09 702.16b the source's color changed in response: no longer the stated quality" {
+  # Pyromancer's ability targets a creature that gains protection from red; the Pyromancer is blue by then.
+  battlefield A: "Prodigal Pyromancer", "Island"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Cerulean Wisps"
+  hand B: "Stave Off"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Grizzly Bears"
+  turn 1 B: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 B: choose red
+  turn 1 B: wait one
+  turn 1 A: cast "Cerulean Wisps" targeting "Prodigal Pyromancer" in response to "Stave Off"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "R09 702.16b the source left: its last color counts" {
+  battlefield A: "Prodigal Pyromancer", 2 "Island"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Unsummon"
+  hand B: "Stave Off"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Grizzly Bears"
+  turn 1 B: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 B: choose red
+  turn 1 A: cast "Unsummon" targeting "Prodigal Pyromancer" in response to "Stave Off"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R09 702.16b protection doesn't stop what doesn't target: Wrath of God and Diabolic Edict" {
+  battlefield A: 4 "Plains", 2 "Swamp"
+  battlefield B: "White Knight", "Black Knight"
+  hand A: "Wrath of God", "Diabolic Edict"
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  turn 1 B: choose "White Knight"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert graveyard B contains "White Knight"
+  assert graveyard B contains "Black Knight"
+}
+
+scenario "R09 702.16b protection works against its controller's own spells" {
+  battlefield A: "White Knight", "Swamp"
+  hand A: "Unholy Strength"
+  illegal turn 1 A: cast "Unholy Strength" targeting "White Knight"
+  run_to turn 1 end
+  assert hand A contains "Unholy Strength"
+}
+
+scenario "R09 702.16c an Aura put onto the battlefield can't be put on a protected creature" {
+  # 303.4g: with nothing it can enchant, it stays in the graveyard.
+  battlefield A: "White Knight", 4 "Plains"
+  graveyard A: "Unholy Strength"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 end
+  assert graveyard A contains "Unholy Strength"
+}
+
+scenario "R09 702.16c the Aura changes color and falls off" {
+  battlefield A: "Swamp"
+  battlefield B: "White Knight", "Holy Strength" on "White Knight"
+  hand A: "Deathlace"
+  turn 1 A: cast "Deathlace" targeting "Holy Strength"
+  run_to turn 1 end
+  assert graveyard B contains "Holy Strength"
+  assert pt "White Knight" 2 2
+}
+
+scenario "R09 702.16c the control Aura falls off and the creature goes back" {
+  battlefield A: "Control Magic" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand B: "Stave Off"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 B: choose blue
+  run_to turn 1 end
+  assert graveyard A contains "Control Magic"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R09 702.16d the Equipment comes off and stays on the battlefield" {
+  battlefield A: "Grizzly Bears", "Basilisk Collar" on "Grizzly Bears", 2 "Forest"
+  hand A: "Tel-Jilad Defiance"
+  turn 1 A: cast "Tel-Jilad Defiance" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: activate "Basilisk Collar" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Basilisk Collar"
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "R09 702.16d Equipment with a color comes off a creature with protection from the color" {
+  battlefield A: "Grizzly Bears", "Embercleave" on "Grizzly Bears", "Basilisk Collar" on "Grizzly Bears", "Plains"
+  hand A: "Stave Off"
+  turn 1 A: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert battlefield A contains "Embercleave"
+  assert has not "Grizzly Bears" trample
+  assert attached "Basilisk Collar" to "Grizzly Bears"
+}
+
+scenario "R09 702.16e damage that can't be prevented is dealt" {
+  battlefield A: "Everlasting Torment", "Pestilence", "Swamp"
+  battlefield B: "White Knight"
+  turn 1 A: activate "Pestilence"
+  run_to turn 1 end
+  assert counters "White Knight" -1/-1 1
+}
+
+scenario "R09 702.16e a trampler of the stated color must still assign lethal damage to the blocker" {
+  # 702.19b: assigning looks at toughness only; the damage to the Knight is prevented afterwards.
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Mirran Crusader"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Mirran Crusader"
+  turn 1 A: assign "Colossal Dreadmaw" to "Mirran Crusader" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Mirran Crusader"
+}
+
+scenario "R09 702.16e prevented damage of a deathtouch and lifelink source does nothing" {
+  battlefield A: "Vampire Nighthawk"
+  battlefield B: "Skyshroud Falcon"
+  battlefield B: "Black Ward" on "Skyshroud Falcon"
+  turn 1 A: attack "Vampire Nighthawk"
+  turn 1 B: block "Vampire Nighthawk" with "Skyshroud Falcon"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield B contains "Skyshroud Falcon"
+}
+
+scenario "R09 702.16f a creature with protection may block one of the stated color" {
+  # Protection restricts who blocks it, not whom it blocks.
+  battlefield A: "Phyrexian Rager"
+  battlefield B: "White Knight"
+  turn 1 A: attack "Phyrexian Rager"
+  turn 1 B: block "Phyrexian Rager" with "White Knight"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Phyrexian Rager"
+  assert battlefield B contains "White Knight"
+  assert life B 20
+}
+
+scenario "R09 702.16f protection gained after the block doesn't undo it" {
+  battlefield A: "Savannah Lions", "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Stave Off"
+  turn 1 A: attack "Savannah Lions"
+  turn 1 B: block "Savannah Lions" with "Craw Wurm"
+  turn 1 declare_blockers A: cast "Stave Off" targeting "Savannah Lions"
+  turn 1 A: choose green
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Savannah Lions"
+  assert damage "Craw Wurm" 2
+}
+
+scenario "R09 702.16g one of two protections is taken away, the other stays" {
+  battlefield A: "Cephalid Snitch", 3 "Swamp", "Mountain"
+  battlefield B: "Paladin en-Vec"
+  hand A: "Grasp of Darkness", "Shock"
+  turn 1 A: activate "Cephalid Snitch" targeting "Paladin en-Vec"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting "Paladin en-Vec"
+  turn 1 A: cast "Grasp of Darkness" targeting "Paladin en-Vec"
+  run_to turn 1 end
+  assert graveyard B contains "Paladin en-Vec"
+}
+
+scenario "R09 702.16h protection from each color is five abilities: black can be taken away alone" {
+  # "it behaves as multiple separate protection abilities". The Snitch is made colorless first.
+  battlefield A: "Cephalid Snitch", "Island", 3 "Swamp", "Mountain"
+  battlefield B: "Iridescent Angel"
+  hand A: "Moonlace", "Grasp of Darkness", "Shock"
+  turn 1 A: cast "Moonlace" targeting "Cephalid Snitch"
+  turn 1 A: wait
+  turn 1 A: activate "Cephalid Snitch" targeting "Iridescent Angel"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting "Iridescent Angel"
+  turn 1 A: cast "Grasp of Darkness" targeting "Iridescent Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Iridescent Angel"
+}
+
+scenario "R09 702.16h protection from each color doesn't stop a colorless source" {
+  battlefield A: "Rod of Ruin", 3 "Island", "Memnite"
+  battlefield B: "Iridescent Angel"
+  turn 1 A: activate "Rod of Ruin" targeting "Iridescent Angel"
+  run_to turn 1 end
+  assert damage "Iridescent Angel" 1
+}
+
+scenario "R09 702.16j protection from everything: not its controller's either, but it may block and be sacrificed" {
+  battlefield A: "Craw Wurm", 2 "Swamp"
+  battlefield B: "Progenitus", "Forest"
+  hand A: "Diabolic Edict"
+  hand B: "Giant Growth"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 declare_attackers B: cast "Giant Growth" targeting "Progenitus"
+  turn 1 B: block "Craw Wurm" with "Progenitus"
+  turn 1 postcombat_main A: cast "Diabolic Edict" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Craw Wurm"
+  assert library B contains "Progenitus"
+}
+
+scenario "R09 702.16j protection from everything takes off a colorless Equipment put on it" {
+  # Magnetic Theft can't even target it.
+  battlefield A: "Mountain", "Basilisk Collar"
+  battlefield B: "Progenitus"
+  hand A: "Magnetic Theft"
+  illegal turn 1 A: cast "Magnetic Theft" targeting "Basilisk Collar", "Progenitus"
+  run_to turn 1 end
+  assert has not "Progenitus" lifelink
+}
+
+scenario "R09 702.16k a creature the opponent owns but you control may target it" {
+  # "each object that player owns not controlled by another player": A controls this one.
+  battlefield A: "Grizzly Bears", "Cliffside Rescuer", "Control Magic" on "Prodigal Sorcerer"
+  battlefield B: "Prodigal Sorcerer", "Prodigal Pyromancer"
+  start turn 2 B precombat_main
+  turn 3 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  turn 3 A: wait
+  illegal turn 3 begin_combat B: activate "Prodigal Pyromancer" targeting "Grizzly Bears"
+  turn 3 postcombat_main A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "R09 702.16k a creature you own that the opponent controls can't block it" {
+  battlefield A: "Grizzly Bears", "Cliffside Rescuer", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.16m protection from black twice: Cephalid Snitch takes both" {
+  # "loses protection from black": every instance.
+  battlefield A: "Cephalid Snitch", 2 "Swamp"
+  battlefield B: "White Knight", "Black Ward" on "White Knight"
+  hand A: "Grasp of Darkness"
+  turn 1 A: activate "Cephalid Snitch" targeting "White Knight"
+  turn 1 A: wait
+  turn 1 A: cast "Grasp of Darkness" targeting "White Knight"
+  run_to turn 1 end
+  assert graveyard B contains "White Knight"
+}
+
+scenario "R09 702.16n White Ward stays, another white Aura goes" {
+  # "This effect doesn't remove this Aura": only that Aura is spared.
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Plains"
+  hand A: "White Ward"
+  turn 1 A: cast "White Ward" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "White Ward" to "Grizzly Bears"
+  assert graveyard A contains "Holy Strength"
+}
+
+# ---- 702.17 Reach
+
+scenario "R09 702.17b a creature that only flyers may block can't be blocked by reach" {
+  battlefield A: "Treetop Scout"
+  battlefield B: "Giant Spider"
+  turn 1 A: attack "Treetop Scout"
+  illegal turn 1 B: block "Treetop Scout" with "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.17b reach isn't flying" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Giant Spider"
+  hand A: "Plummet"
+  illegal turn 1 A: cast "Plummet" targeting "Giant Spider"
+  run_to turn 1 end
+  assert battlefield B contains "Giant Spider"
+}
+
+scenario "R09 702.17b a creature with reach is blocked by ground creatures" {
+  battlefield A: "Giant Spider"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Giant Spider"
+  turn 1 B: block "Giant Spider" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.17b reach lost after the block: still blocking" {
+  battlefield A: "Wind Drake", 2 "Island"
+  battlefield B: "Giant Spider"
+  hand A: "Turn to Frog"
+  turn 1 A: attack "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Giant Spider"
+  turn 1 declare_blockers A: cast "Turn to Frog" targeting "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Giant Spider"
+}
+
+scenario "R09 702.17b reach lost before blocks: can't block the flyer" {
+  battlefield A: "Wind Drake", 2 "Island"
+  battlefield B: "Giant Spider"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Giant Spider"
+  turn 1 A: attack "Wind Drake"
+  illegal turn 1 B: block "Wind Drake" with "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.17b reach doesn't answer a second evasion ability" {
+  # Flying and intimidate: a green Spider isn't a blue Drake's color.
+  battlefield A: "Wind Drake", 3 "Swamp"
+  battlefield B: "Giant Spider"
+  hand A: "Hideous Visage"
+  turn 1 A: cast "Hideous Visage"
+  turn 1 A: attack "Wind Drake"
+  illegal turn 1 B: block "Wind Drake" with "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.17c two instances of reach: one lost, the other stays" {
+  battlefield A: "Wind Drake", 2 "Forest"
+  battlefield B: "Canopy Spider", "Aether Web" on "Canopy Spider"
+  hand A: "Naturalize"
+  turn 1 A: cast "Naturalize" targeting "Aether Web"
+  turn 1 A: attack "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Canopy Spider"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# ---- 702.18 Shroud
+
+scenario "R09 702.18a an Aura put onto the battlefield without targeting may enchant a creature with shroud" {
+  # 303.4f: the player chooses what it enchants; that isn't targeting.
+  battlefield A: "Grizzly Bears", "Lightning Greaves" on "Grizzly Bears", 4 "Plains"
+  graveyard A: "Holy Strength"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Grizzly Bears"
+}
+
+scenario "R09 702.18a a shroud creature can't be equipped, and its Greaves can go to another" {
+  battlefield A: "Grizzly Bears", "Lightning Greaves" on "Grizzly Bears", "Basilisk Collar", "Hill Giant", 4 "Plains"
+  illegal turn 1 A: activate "Basilisk Collar" targeting "Grizzly Bears"
+  turn 1 A: activate "Lightning Greaves" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 postcombat_main A: activate "Basilisk Collar" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Lightning Greaves" to "Hill Giant"
+  assert attached "Basilisk Collar" to "Grizzly Bears"
+}
+
+scenario "R09 702.18a effects that say 'loses hexproof' leave shroud" {
+  battlefield A: "Shadowspear", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Lightning Greaves" on "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: activate "Shadowspear" ability 1
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R09 702.18a a player with shroud can't be targeted even by their own spells" {
+  battlefield A: "Ivory Mask", 3 "Swamp"
+  hand A: "Mind Rot"
+  illegal turn 1 A: cast "Mind Rot" targeting player A
+  run_to turn 1 end
+  assert hand A contains "Mind Rot"
+}
+
+scenario "R09 702.18a a shroud creature with an Aura already on it keeps it" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Lightning Greaves", "Plains"
+  turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Grizzly Bears"
+}
+
+scenario "R09 702.18b two instances of shroud: one goes, the other works" {
+  battlefield A: "Grizzly Bears", "Lightning Greaves" on "Grizzly Bears", "Whispersilk Cloak" on "Grizzly Bears"
+  battlefield B: 2 "Forest", "Mountain"
+  hand B: "Naturalize", "Shock"
+  turn 1 upkeep B: cast "Naturalize" targeting "Lightning Greaves"
+  illegal turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Greaves"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R09 702.10c a cost that taps an untapped creature isn't the tap symbol" {
+  # 302.6 and 702.10c speak of the creature's own abilities with {T}: Springleaf Drum may tap a new creature.
+  battlefield A: "Springleaf Drum", 2 "Forest"
+  hand A: "Grizzly Bears", "Raging Goblin"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum" sacrificing "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "R09 702.10b enlist may tap a creature that arrived this turn only if it has haste" {
+  # 702.154a: "an untapped creature that has haste or has been controlled continuously"
+  battlefield A: "Balduvian Berserker", "Mountain"
+  hand A: "Raging Goblin"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: attack "Balduvian Berserker"
+  turn 1 declare_attackers A: accept "Balduvian Berserker"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Raging Goblin"
+}
+
+scenario "R09 702.10b haste that ends with its enchantment: the creature that arrived this turn can't attack" {
+  battlefield A: 2 "Forest", "Fervor"
+  battlefield B: 2 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Naturalize"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 begin_combat B: cast "Naturalize" targeting "Fervor"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.11b hexproof gained in response: one of two targets becomes illegal" {
+  # 608.2b: the other target is still dealt its share.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Arc Lightning"
+  hand B: "Ranger's Guile"
+  turn 1 A: cast "Arc Lightning" targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 0
+  assert damage "Hill Giant" 1
+}
+
+scenario "R09 702.11b an ability any player may activate counts as its activator's" {
+  # The ability doesn't target, so hexproof is no bar to the opponent's activation.
+  battlefield A: "Mountain"
+  battlefield B: "Flailing Soldier", "Swiftfoot Boots" on "Flailing Soldier"
+  turn 1 A: activate B "Flailing Soldier" ability 2
+  run_to turn 1 end
+  assert pt "Flailing Soldier" 1 1
+  assert has "Flailing Soldier" hexproof
+}
+
+scenario "R09 702.11b an opponent moves an Aura onto a hexproof creature without targeting it" {
+  # Aura Graft targets only the Aura.
+  battlefield A: 2 "Island"
+  battlefield B: "Slippery Bogle", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Aura Graft"
+  turn 1 A: cast "Aura Graft" targeting "Holy Strength"
+  run_to turn 1 end
+  assert attached "Holy Strength" to "Slippery Bogle"
+}
+
+scenario "R09 702.11c a player's hexproof doesn't cover their permanents" {
+  battlefield A: "Mountain"
+  battlefield B: "Leyline of Sanctity", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R09 702.11c a hexproof player gained in response makes one of two linked targets illegal" {
+  # Searing Blaze: the player is an illegal target, the creature is still a legal one (608.2b).
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Plains", "Hill Giant"
+  hand A: "Searing Blaze"
+  hand B: "Gilded Light"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  turn 1 B: cast "Gilded Light"
+  run_to turn 1 end
+  assert life B 20
+  assert damage "Hill Giant" 1
+}
+
+scenario "R09 702.12b destroy that doesn't happen doesn't stop damage to its controller" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Choking Sands"
+  turn 1 A: cast "Choking Sands" targeting "Darksteel Citadel"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Citadel"
+  assert life B 18
+}
+
+scenario "R09 702.12b -1/-1 counters kill it by toughness, not destruction" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Darksteel Gargoyle"
+  hand A: "Skinrender"
+  turn 1 A: cast "Skinrender"
+  turn 1 A: trigger "Skinrender" targeting "Darksteel Gargoyle"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Gargoyle"
+}
+
+scenario "R09 702.12b regeneration isn't used up by a destruction that can't happen" {
+  # Regenerate replaces "would be destroyed" (701.19a); an indestructible creature wouldn't be.
+  battlefield A: "Mountain"
+  battlefield B: "Darksteel Myr", "Regeneration" on "Darksteel Myr", "Forest"
+  hand A: "Shock"
+  turn 1 upkeep B: activate "Regeneration"
+  turn 1 A: cast "Shock" targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert untapped "Darksteel Myr"
+  assert damage "Darksteel Myr" 2
+}
+
+scenario "R09 702.12b the giver sacrificed for its own ability: indestructible until end of turn" {
+  # Fight to the Death would destroy both; the Lions are indestructible, the Giant isn't.
+  battlefield A: "Savannah Lions", "Selfless Spirit", "Mountain", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Fight to the Death"
+  turn 1 A: attack "Savannah Lions"
+  turn 1 B: block "Savannah Lions" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Selfless Spirit"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Fight to the Death"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R09 702.12b the giver and the creature: the static source dies at the same time" {
+  # Shield of Kaldra is itself indestructible by its own ability, so both survive.
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Shield of Kaldra" on "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 end
+  assert battlefield B contains "Shield of Kaldra"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R09 702.13b intimidate given to a creature of all colors: any colored creature blocks" {
+  battlefield A: "Transguild Courier", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hideous Visage"
+  turn 1 A: cast "Hideous Visage"
+  turn 1 A: attack "Transguild Courier"
+  turn 1 B: block "Transguild Courier" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b intimidate given to a creature of all colors: a colorless one can't block" {
+  battlefield A: "Transguild Courier", 3 "Swamp"
+  battlefield B: "Eldrazi Spawn"
+  hand A: "Hideous Visage"
+  turn 1 A: cast "Hideous Visage"
+  turn 1 A: attack "Transguild Courier"
+  illegal turn 1 B: block "Transguild Courier" with "Eldrazi Spawn"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.13b intimidate of a bestowed Aura goes with the Aura" {
+  battlefield A: "Raging Goblin", 6 "Swamp"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Cavern Lampad"
+  hand B: "Naturalize"
+  turn 1 A: cast "Cavern Lampad" bestowed targeting "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 declare_attackers B: cast "Naturalize" targeting "Cavern Lampad"
+  turn 1 B: block "Raging Goblin" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.14c a phased-out land isn't there: the creature can be blocked" {
+  # 702.26b: treated as though it doesn't exist.
+  battlefield A: "River Bear"
+  battlefield B: 3 "Island", "Grizzly Bears"
+  hand B: "Reality Ripple"
+  battlefield B: "Forest"
+  battlefield B: "Forest"
+  turn 1 A: attack "River Bear"
+  turn 1 declare_attackers B: cast "Reality Ripple" targeting any "Island"
+  illegal turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.14c its only Swamp phased out, the defender can block a swampwalker" {
+  battlefield A: "Bog Wraith"
+  battlefield B: "Swamp", 2 "Island", "Grizzly Bears"
+  hand B: "Reality Ripple"
+  turn 1 A: attack "Bog Wraith"
+  turn 1 declare_attackers B: cast "Reality Ripple" targeting "Swamp"
+  turn 1 B: block "Bog Wraith" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.14c an animated land still counts for landwalk" {
+  # Dryad Arbor is a Forest and a creature.
+  battlefield A: "Shanodin Dryads"
+  battlefield B: "Dryad Arbor", "Grizzly Bears"
+  turn 1 A: attack "Shanodin Dryads"
+  illegal turn 1 B: block "Shanodin Dryads" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.15b the source's controller as the damage is dealt gains the life" {
+  # B takes the Sorcerer in response: the ability is still A's, the source is B's.
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 5 "Mountain", "Hill Giant"
+  hand B: "Word of Seizing"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Word of Seizing" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R09 702.15b the last controller of a lifelink source that has left gains the life" {
+  # B takes it and it is bounced: its last known controller is B.
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 5 "Mountain", "Island"
+  hand B: "Word of Seizing", "Unsummon"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player A
+  turn 1 B: cast "Word of Seizing" targeting "Prodigal Sorcerer"
+  turn 1 B: wait one
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 21
+}
+
+scenario "R09 702.15b lifelink damage to a planeswalker gains life" {
+  battlefield A: "Child of Night"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "Child of Night" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R09 702.15b lifelink damage dealt to its own controller" {
+  # Rakdos Charm: the creature deals 1 to its controller, who gains 1 back.
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Child of Night", "Grizzly Bears"
+  hand A: "Rakdos Charm"
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R09 702.15b at 1 life, a lifelinker's damage to its own controller doesn't kill" {
+  life B 1
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Child of Night"
+  hand A: "Rakdos Charm"
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 end
+  assert life B 1
+  assert not game_over
+}
+
+scenario "R09 702.15b lifelink of a creature blocked by Alms Beast works for its controller" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Alms Beast"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Alms Beast"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+}
+
+scenario "R09 702.15b a source that can't have its damage raise life: Leyline of Punishment" {
+  battlefield A: "Child of Night", "Ajani's Pridemate"
+  battlefield B: "Leyline of Punishment"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+  assert counters "Ajani's Pridemate" +1/+1 0
+}
+
+scenario "R09 702.15e lifelink creatures of both players at once" {
+  battlefield A: "Child of Night", "Ajani's Pridemate"
+  battlefield B: "Healer's Hawk", "Ajani's Pridemate"
+  turn 1 A: attack "Child of Night"
+  turn 1 B: block "Child of Night" with "Healer's Hawk"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 21
+  assert counters A "Ajani's Pridemate" +1/+1 1
+  assert counters B "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "R09 702.16a protection from creatures allows a bestowed Aura spell" {
+  # 702.103b: cast bestowed, it's an Aura spell and not a creature.
+  battlefield A: "Beloved Chaplain", "Memnite", 5 "Island"
+  hand A: "Nimbus Naiad"
+  # Memnite is a second legal target: with none, the cast isn't offered (reported).
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Beloved Chaplain"
+  run_to turn 1 end
+  assert attached "Nimbus Naiad" to "Beloved Chaplain"
+  assert pt "Beloved Chaplain" 3 3
+}
+
+scenario "R09 702.16a protection from creatures stops a mutating creature spell" {
+  # 702.140a: it stays a creature spell and targets.
+  battlefield A: "Commander Eesha", 4 "Island"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Commander Eesha"
+  run_to turn 1 end
+  assert pt "Commander Eesha" 2 4
+}
+
+scenario "R09 702.16a protection from creatures stops the reconfigure ability of an Equipment creature" {
+  battlefield A: "Commander Eesha", "Lizard Blades", 2 "Mountain"
+  illegal turn 1 A: activate "Lizard Blades" targeting "Commander Eesha"
+  run_to turn 1 end
+  assert has not "Commander Eesha" double_strike
+}
+
+scenario "R09 702.16a a reconfigured Equipment isn't a creature, so it stays on" {
+  # 702.151b: while attached it isn't a creature; Spirit Mantle's protection from creatures doesn't mind it.
+  battlefield A: "Hill Giant", "Lizard Blades", 2 "Mountain", 2 "Plains"
+  hand A: "Spirit Mantle"
+  turn 1 A: activate "Lizard Blades" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Spirit Mantle" targeting "Hill Giant"
+  run_to turn 1 end
+  assert attached "Lizard Blades" to "Hill Giant"
+  assert attached "Spirit Mantle" to "Hill Giant"
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "R09 702.16b one of two targets gains protection, the other is still hit" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Plains"
+  hand A: "Arc Lightning"
+  hand B: "Stave Off"
+  turn 1 A: cast "Arc Lightning" targeting "Grizzly Bears", "Hill Giant" dividing 2, 1
+  turn 1 B: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 B: choose red
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Hill Giant" 1
+}
+
+scenario "R09 702.16c an Aura spell whose target gained protection goes to the graveyard" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Unholy Strength"
+  hand B: "Stave Off"
+  turn 1 A: cast "Unholy Strength" targeting "Grizzly Bears"
+  turn 1 B: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 B: choose black
+  run_to turn 1 end
+  assert graveyard A contains "Unholy Strength"
+}
+
+scenario "R09 702.16c a bestowed Aura of the color becomes a creature instead of going to the graveyard" {
+  # 702.103f is the exception to 704.5m.
+  battlefield A: "Grizzly Bears", 5 "Island", "Plains"
+  hand A: "Nimbus Naiad", "Stave Off"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 A: choose blue
+  run_to turn 1 end
+  assert battlefield A contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R09 702.16c an Aura on a land with protection from its color falls off" {
+  battlefield A: "Forest", "Lingering Mirage" on "Forest", 2 "Plains"
+  hand A: "Razor Barrier"
+  turn 1 A: cast "Razor Barrier" targeting "Forest"
+  turn 1 A: choose "2"
+  turn 1 A: choose blue
+  run_to turn 1 end
+  assert graveyard A contains "Lingering Mirage"
+}
+
+scenario "R09 702.16c protection until end of turn ends: what fell off doesn't come back" {
+  battlefield A: "Grizzly Bears", "Basilisk Collar" on "Grizzly Bears", 2 "Forest"
+  hand A: "Tel-Jilad Defiance"
+  turn 1 A: cast "Tel-Jilad Defiance" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" deathtouch
+  assert battlefield A contains "Basilisk Collar"
+}
+
+scenario "R09 702.16d an effect that attaches every Equipment can't put one on a protected creature" {
+  # Balan attaches without targeting; with protection from artifacts none can be attached (701.3b).
+  battlefield A: "Balan, Wandering Knight", "Basilisk Collar", "Vulshok Morningstar", 2 "Plains", 2 "Forest"
+  hand A: "Tel-Jilad Defiance"
+  turn 1 A: cast "Tel-Jilad Defiance" targeting "Balan, Wandering Knight"
+  turn 1 A: wait
+  turn 1 A: activate "Balan, Wandering Knight"
+  run_to turn 1 end
+  assert pt "Balan, Wandering Knight" 3 3
+  assert has not "Balan, Wandering Knight" lifelink
+}
+
+scenario "R09 702.16e damage redirected to a protected creature is prevented there" {
+  # Pariah moves the black Rager's damage to the White Knight.
+  battlefield A: "Phyrexian Rager"
+  battlefield B: "White Knight", "Pariah" on "White Knight"
+  turn 1 A: attack "Phyrexian Rager"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B contains "White Knight"
+  assert damage "White Knight" 0
+}
+
+scenario "R09 702.16e wither damage from a source of the color puts no counters" {
+  battlefield A: "Boggart Ram-Gang"
+  battlefield B: "Mirran Crusader"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Mirran Crusader"
+  run_to turn 1 postcombat_main
+  assert counters "Mirran Crusader" -1/-1 0
+  assert battlefield B contains "Mirran Crusader"
+}
+
+scenario "R09 702.16e a planeswalker with protection from red" {
+  battlefield A: 2 "Mountain", "Raging Goblin"
+  battlefield B: "Jace Beleren" with 3 loyalty, 2 "Plains"
+  hand B: "Angelic Intervention"
+  hand A: "Lightning Bolt"
+  turn 1 upkeep B: cast "Angelic Intervention" targeting "Jace Beleren"
+  turn 1 upkeep B: choose "2"
+  turn 1 upkeep B: choose red
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Jace Beleren"
+  turn 1 A: attack "Raging Goblin" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R09 702.16e a player with protection from red is dealt nothing by a red spell that doesn't target" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Plains"
+  hand A: "Flame Rift"
+  hand B: "Seht's Tiger"
+  turn 1 upkeep B: cast "Seht's Tiger"
+  turn 1 upkeep B: choose red
+  turn 1 A: cast "Flame Rift"
+  run_to turn 1 end
+  assert life A 16
+  assert life B 20
+}
+
+scenario "R09 702.16e infect damage from a source of the color gives no poison" {
+  battlefield A: "Glistener Elf"
+  battlefield B: 4 "Plains"
+  hand B: "Seht's Tiger"
+  turn 1 upkeep B: cast "Seht's Tiger"
+  turn 1 upkeep B: choose green
+  turn 1 A: attack "Glistener Elf"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+}
+
+scenario "R09 702.16e protection of the damage source itself is no matter" {
+  battlefield A: "White Knight"
+  battlefield B: "Phyrexian Rager"
+  hand A: "Prey Upon"
+  battlefield A: "Forest"
+  turn 1 A: cast "Prey Upon" targeting "White Knight", "Phyrexian Rager"
+  run_to turn 1 end
+  assert graveyard B contains "Phyrexian Rager"
+  assert battlefield A contains "White Knight"
+}
+
+scenario "R09 702.16f a creature that turned the stated color can't block" {
+  battlefield A: "White Knight", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Deathlace"
+  turn 1 A: cast "Deathlace" targeting "Grizzly Bears"
+  turn 1 A: attack "White Knight"
+  illegal turn 1 B: block "White Knight" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.16f a face-down creature is colorless and may block" {
+  battlefield A: "White Knight"
+  battlefield B: 3 "Swamp"
+  hand B: "Grinning Demon"
+  start turn 2 B
+  turn 2 B: cast "Grinning Demon" face_down
+  turn 3 A: attack "White Knight"
+  turn 3 B: block "White Knight" with "face-down creature"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.16a protection from a card name: the other half of the split card is another name" {
+  # On the stack a split card has only the half's characteristics (709.4a).
+  battlefield A: "Mountain"
+  battlefield B: "Runed Halo", 2 "Plains"
+  hand A: "Assault // Battery"
+  hand B: "Runed Halo"
+  start turn 2 B
+  turn 2 B: cast "Runed Halo"
+  turn 2 B: choose "Assault"
+  illegal turn 3 A: cast "Assault" targeting player B
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "R09 702.16j protection from everything doesn't stop attacks or life loss" {
+  battlefield A: 6 "Swamp", "Grizzly Bears", "Vito, Thorn of the Dusk Rose"
+  battlefield B: 4 "Plains"
+  hand B: "The One Ring"
+  start turn 2 B
+  turn 2 B: cast "The One Ring"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: activate "Vito, Thorn of the Dusk Rose"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+
+scenario "R09 702.16m the same protection printed and granted: the granted one ends, the printed one stays" {
+  battlefield A: "Phyrexian Rager"
+  battlefield B: "White Knight", "Plains"
+  hand B: "Stave Off"
+  turn 1 B: cast "Stave Off" targeting "White Knight"
+  turn 1 B: choose black
+  turn 3 A: attack "Phyrexian Rager"
+  turn 3 B: block "Phyrexian Rager" with "White Knight"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "White Knight"
+  assert damage "White Knight" 0
+}
+
+scenario "R09 702.17b reach given at instant speed before blocks" {
+  battlefield A: "Wind Drake"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand B: "Aether Web"
+  turn 1 A: attack "Wind Drake"
+  turn 1 declare_attackers B: cast "Aether Web" targeting "Grizzly Bears"
+  turn 1 B: block "Wind Drake" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Wind Drake"
+}
+
+scenario "R09 702.17b flying gained after a ground block changes nothing" {
+  battlefield A: "Grizzly Bears", "Merrow Levitator"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Merrow Levitator" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R09 702.18a shroud stops the creature's controller's own targeting trigger" {
+  # Gempalm-like choice: with only a shrouded creature, a mandatory target has none (603.3d).
+  battlefield A: "Memnite", "Whispersilk Cloak" on "Memnite", "Swiftfoot Boots", 2 "Plains"
+  hand A: "Kor Outfitter"
+  turn 1 A: cast "Kor Outfitter"
+  illegal turn 1 A: trigger "Kor Outfitter" targeting "Swiftfoot Boots", "Memnite"
+  turn 1 A: trigger "Kor Outfitter" targeting "Swiftfoot Boots", "Kor Outfitter"
+  run_to turn 1 end
+  assert attached "Swiftfoot Boots" to "Kor Outfitter"
+}
+
+scenario "R09 702.18a shroud isn't a bar to an untargeted return or a mass effect" {
+  battlefield A: 3 "Mountain", 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Lightning Greaves" on "Grizzly Bears"
+  hand A: "Volcanic Fallout"
+  turn 1 A: cast "Volcanic Fallout"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R09 702.18a shroud given in response: the player is an illegal target" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Plains"
+  hand A: "Mind Rot"
+  hand B: "Gilded Light", "Forest", "Island"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: cast "Gilded Light"
+  run_to turn 1 end
+  assert hand B count 2
+}
+
+scenario "R09 702.18a a creature that loses its abilities loses shroud" {
+  battlefield A: "Mountain", "Humility"
+  battlefield B: "Giant Solifuge"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Giant Solifuge"
+  run_to turn 1 end
+  assert graveyard B contains "Giant Solifuge"
+}
+
+scenario "R09 702.10b a Vehicle cast this turn and crewed can't attack without haste" {
+  # 302.6 applies to whatever is a creature; crewing doesn't change when it arrived.
+  battlefield A: 2 "Island", "Grizzly Bears"
+  hand A: "Smuggler's Copter"
+  turn 1 A: cast "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  illegal turn 1 A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R09 702.10b a Vehicle cast this turn and crewed attacks with haste" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Fervor"
+  hand A: "Smuggler's Copter"
+  turn 1 A: cast "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.10b a planeswalker creature cast this turn attacks only with haste" {
+  battlefield A: 3 "Plains"
+  hand A: "Gideon Blackblade"
+  turn 1 A: cast "Gideon Blackblade"
+  turn 1 A: wait
+  turn 1 A: check is "Gideon Blackblade" creature
+  illegal turn 1 A: attack "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.10b a planeswalker creature cast this turn attacks with Fervor" {
+  battlefield A: 3 "Plains", "Fervor"
+  hand A: "Gideon Blackblade"
+  turn 1 A: cast "Gideon Blackblade"
+  turn 1 A: attack "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R09 702.10b haste gained after losing all abilities counts" {
+  # 613.7: the Boots' effect is newer than the Frog's.
+  battlefield A: 3 "Island", 2 "Forest", "Swiftfoot Boots"
+  hand A: "Grizzly Bears", "Turn to Frog"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Swiftfoot Boots" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.11b Spellskite with hexproof can't take an opponent's spell" {
+  # The new target must be legal for the spell, which A controls (115.7).
+  battlefield A: "Mountain"
+  battlefield B: "Spellskite", "Swiftfoot Boots" on "Spellskite", "Grizzly Bears", "Island"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: activate "Spellskite" targeting "Shock"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Spellskite" 0
+}
+
+scenario "R09 702.11d hexproof from black stops the cycling trigger of a black card" {
+  # The source of the trigger is the black card in the graveyard.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Knight of Grace", "Grizzly Bears"
+  hand A: "Death Pulse"
+  turn 1 A: activate "Death Pulse"
+  illegal turn 1 A: trigger "Death Pulse" targeting "Knight of Grace"
+  turn 1 A: trigger "Death Pulse" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Knight of Grace" 2 2
+}
+
+scenario "R09 702.11d hexproof from activated abilities covers loyalty abilities" {
+  # Loyalty abilities are activated abilities (606.2).
+  battlefield A: "Liliana, the Last Hope" with 3 loyalty
+  battlefield B: "Volatile Stormdrake", "Grizzly Bears"
+  illegal turn 1 A: activate "Liliana, the Last Hope" ability 1 targeting "Volatile Stormdrake"
+  run_to turn 1 end
+  assert pt "Volatile Stormdrake" 3 2
+}
+
+scenario "R09 702.11d hexproof from abilities is no bar to a spell" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Volatile Stormdrake", "Grizzly Bears"
+  hand A: "Terminate"
+  turn 1 A: cast "Terminate" targeting "Volatile Stormdrake"
+  run_to turn 1 end
+  assert graveyard B contains "Volatile Stormdrake"
+}
+
+scenario "R09 702.12b Fumigate counts only what it destroyed" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Darksteel Myr", "Grizzly Bears", "Hill Giant"
+  hand A: "Fumigate"
+  turn 1 A: cast "Fumigate"
+  run_to turn 1 end
+  assert life A 22
+  assert battlefield B contains "Darksteel Myr"
+}
+
+scenario "R09 702.12b an indestructible Aura with nothing to enchant is put into the graveyard" {
+  # 704.5m isn't destruction.
+  battlefield A: "Holy Strength" on "Grizzly Bears", "Indestructibility" on "Holy Strength", "Grizzly Bears"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Holy Strength"
+  assert graveyard A contains "Indestructibility"
+}
+
+scenario "R09 702.12b an indestructible Saga is sacrificed after its last chapter" {
+  battlefield A: "The Eldest Reborn" with 2 lore, "Indestructibility" on "The Eldest Reborn"
+  graveyard A: "Hill Giant"
+  start turn 1 A
+  run_to turn 1 end
+  assert graveyard A contains "The Eldest Reborn"
+}
+
+scenario "R09 702.13b a creature made an artifact may block a creature with intimidate" {
+  battlefield A: "Bladetusk Boar"
+  battlefield B: "Grizzly Bears", "Liquimetal Coating"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 declare_attackers B: activate "Liquimetal Coating" targeting "Grizzly Bears"
+  turn 1 B: block "Bladetusk Boar" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.13b a creature that loses its abilities loses intimidate" {
+  battlefield A: "Bladetusk Boar"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bladetusk Boar"
+}
+
+scenario "R09 702.14a snow landwalk: any snow land, whatever its type" {
+  battlefield A: "Zombie Musher"
+  battlefield B: "Snow-Covered Plains", "Grizzly Bears"
+  turn 1 A: attack "Zombie Musher"
+  illegal turn 1 B: block "Zombie Musher" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.14a snow landwalk: a snow creature isn't a snow land" {
+  battlefield A: "Zombie Musher"
+  battlefield B: "Plains", "Zombie Musher"
+  turn 1 A: attack "Zombie Musher"
+  turn 1 B: block "Zombie Musher" with "Zombie Musher"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.15b an ability granted by an Aura: the creature is the source, its lifelink counts" {
+  battlefield A: "Child of Night", "Hermetic Study" on "Child of Night"
+  start turn 2 B
+  turn 3 A: activate "Child of Night" targeting player B
+  run_to turn 3 end
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R09 702.15b the Aura itself is the source of its own ability: no lifelink" {
+  battlefield A: "Child of Night", "Fire Whip" on "Child of Night"
+  turn 1 A: activate "Fire Whip" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert life A 20
+}
+
+scenario "R09 702.16b the source of a granted ability is the creature, not the blue Aura" {
+  # Guma has protection from blue; the green Bears deal the damage.
+  battlefield A: "Grizzly Bears", "Hermetic Study" on "Grizzly Bears"
+  battlefield B: "Guma"
+  turn 1 A: activate "Grizzly Bears" targeting "Guma"
+  run_to turn 1 end
+  assert damage "Guma" 1
+}
+
+scenario "R09 702.16a protection from legendary creatures needs both" {
+  # A legendary planeswalker isn't a legendary creature; a nonlegendary creature isn't either.
+  battlefield A: "Liliana, the Last Hope" with 3 loyalty, "Prodigal Pyromancer"
+  battlefield B: "Tsabo Tavoc"
+  turn 1 A: activate "Liliana, the Last Hope" ability 1 targeting "Tsabo Tavoc"
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Tsabo Tavoc"
+  run_to turn 1 end
+  assert pt "Tsabo Tavoc" 5 3
+  assert damage "Tsabo Tavoc" 1
+}
+
+scenario "R09 702.16f protection from legendary creatures: a legend can't block" {
+  battlefield A: "Tsabo Tavoc"
+  battlefield B: "Isamaru, Hound of Konda"
+  turn 1 A: attack "Tsabo Tavoc"
+  illegal turn 1 B: block "Tsabo Tavoc" with "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R09 702.16f protection from legendary creatures: another creature can block" {
+  battlefield A: "Tsabo Tavoc"
+  battlefield B: "Savannah Lions"
+  turn 1 A: attack "Tsabo Tavoc"
+  turn 1 B: block "Tsabo Tavoc" with "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.16a protection from Goblins: Mutavault is one while it is a creature" {
+  battlefield A: "Warren-Scourge Elf"
+  battlefield B: "Mutavault", "Forest"
+  turn 1 A: attack "Warren-Scourge Elf"
+  turn 1 declare_attackers B: activate "Mutavault"
+  illegal turn 1 B: block "Warren-Scourge Elf" with "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R09 702.16a a creature that lost its creature types is no longer a Goblin" {
+  # Nameless Inversion: +3/-3 and no creature types; the Goblin Piker made bigger first may block.
+  battlefield A: "Warren-Scourge Elf"
+  battlefield B: "Raging Goblin", 2 "Swamp", "Forest"
+  hand B: "Nameless Inversion", "Giant Growth"
+  turn 1 A: attack "Warren-Scourge Elf"
+  turn 1 declare_attackers B: cast "Giant Growth" targeting "Raging Goblin"
+  turn 1 declare_attackers B: wait one
+  turn 1 declare_attackers B: cast "Nameless Inversion" targeting "Raging Goblin"
+  turn 1 B: block "Warren-Scourge Elf" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Warren-Scourge Elf"
+}
+
+scenario "R09 702.16b a spell can't be turned onto a creature with protection from its color" {
+  # 115.7a: Silver Knight isn't legal for a red spell; player A is the only other target.
+  battlefield A: "Mountain", "Silver Knight"
+  battlefield B: "Island", "Mountain"
+  hand A: "Shock"
+  hand B: "Swerve"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Swerve" targeting "Shock"
+  run_to turn 1 end
+  assert life A 18
+  assert damage "Silver Knight" 0
+}
+
+scenario "R09 702.16b a copied spell keeps a target that gained protection, and does nothing to it" {
+  # 707.10c: the target may be left unchanged even if illegal; it's checked on resolution.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Plains"
+  hand A: "Shock", "Reverberate"
+  hand B: "Stave Off"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: cast "Reverberate" targeting "Shock"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: cast "Stave Off" targeting "Hill Giant" in response to "Reverberate"
+  turn 1 B: choose red
+  run_to turn 1 end
+  assert damage "Hill Giant" 0
+}
+
+scenario "R09 702.16e radiance: the protected creature sharing the color takes nothing" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Savannah Lions", "Silver Knight"
+  hand A: "Cleansing Beam"
+  turn 1 A: cast "Cleansing Beam" targeting "Savannah Lions"
+  run_to turn 1 end
+  assert graveyard B contains "Savannah Lions"
+  assert battlefield B contains "Silver Knight"
+}
+
+scenario "R09 702.16e damage prevented by protection sets off no damage trigger" {
+  battlefield A: "Repercussion", 2 "Mountain"
+  battlefield B: "Silver Knight", "Craw Wurm"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R09 702.16k the opponent's Aura on your protected creature goes, your own stays" {
+  battlefield A: "Cliffside Rescuer", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears", "Basilisk Collar"
+  turn 1 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Pacifism"
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "R09 702.17b reach and a flyer with protection: protection decides" {
+  battlefield A: "Azorius First-Wing"
+  battlefield B: "Arasta of the Endless Web"
+  turn 1 A: attack "Azorius First-Wing"
+  illegal turn 1 B: block "Azorius First-Wing" with "Arasta of the Endless Web"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R09 702.18a shroud given by an activated ability in response: the spell does nothing" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Pemmin's Aura" on "Grizzly Bears", "Island"
+  hand A: "Terminate"
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  turn 1 B: activate "Pemmin's Aura" ability 3
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R09 702.18a a card with shroud in the graveyard or on the stack can be targeted" {
+  battlefield A: 2 "Forest", "Swamp"
+  battlefield B: 2 "Island"
+  hand A: 1 "Humble Budoka"
+  hand B: "Counterspell"
+  graveyard B: "Humble Budoka"
+  hand A: "Cremate"
+  turn 1 A: cast "Cremate" targeting B "Humble Budoka"
+  turn 1 A: wait
+  turn 1 A: cast "Humble Budoka"
+  turn 1 B: cast "Counterspell" targeting "Humble Budoka" in response to "Humble Budoka"
+  run_to turn 1 end
+  assert exile B contains "Humble Budoka"
+  assert graveyard A contains "Humble Budoka"
+}
+
+scenario "R09 702.10c an ability granted by an Aura needs haste on a creature that arrived this turn" {
+  battlefield A: 2 "Island", "Forest"
+  battlefield A: "Forest"
+  hand A: "Hermetic Study", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Hermetic Study" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Hermetic Study" to "Grizzly Bears"
+}
+
+scenario "R09 702.10c an ability granted by an Aura works at once with haste" {
+  battlefield A: 2 "Island", "Forest", "Fervor"
+  battlefield A: "Forest"
+  hand A: "Hermetic Study", "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Hermetic Study" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R09 702.11b the hexproof creature goes back to its owner in response: illegal target" {
+  # A controls the Bogle as it's targeted; as the spell resolves its controller is B.
+  battlefield A: 2 "Forest", "Control Magic" on "Slippery Bogle"
+  battlefield B: "Slippery Bogle", 2 "Forest"
+  hand A: "Giant Growth"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Slippery Bogle"
+  turn 1 B: cast "Naturalize" targeting "Control Magic"
+  run_to turn 1 end
+  assert battlefield B contains "Slippery Bogle"
+  assert pt "Slippery Bogle" 1 1
+}
+
+scenario "R09 702.13b with Lure only creatures able to block must: intimidate leaves the others out" {
+  # 509.1c: a requirement can't make an illegal block.
+  battlefield A: "Bladetusk Boar", "Lure" on "Bladetusk Boar"
+  battlefield B: "Memnite", "Grizzly Bears"
+  turn 1 A: attack "Bladetusk Boar"
+  turn 1 B: block "Bladetusk Boar" with "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Memnite"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R09 702.14c a creature with two kinds of landwalk needs one land of either kind" {
+  battlefield A: "Bog Wraith", "Fishliver Oil" on "Bog Wraith"
+  battlefield B: "Island", "Grizzly Bears"
+  turn 1 A: attack "Bog Wraith"
+  illegal turn 1 B: block "Bog Wraith" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.16a protection from red and a red-black source" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Terminate"
+  illegal turn 1 A: cast "Terminate" targeting "Silver Knight"
+  run_to turn 1 end
+  assert battlefield B contains "Silver Knight"
+}
+
+scenario "R09 702.16a protection from red and a devoid spell paid with red mana" {
+  # 702.114a: devoid makes it colorless; the mana doesn't matter.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Touch of the Void"
+  turn 1 A: cast "Touch of the Void" targeting "Silver Knight"
+  run_to turn 1 end
+  assert exile B contains "Silver Knight"
+}
+
+scenario "R09 702.16a protection from multicolored stops a creature with hybrid mana symbols" {
+  # {R/G} makes a card both red and green (105.2).
+  battlefield A: "Enemy of the Guildpact"
+  battlefield B: "Boggart Ram-Gang"
+  turn 1 A: attack "Enemy of the Guildpact"
+  illegal turn 1 B: block "Enemy of the Guildpact" with "Boggart Ram-Gang"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R09 702.16a protection from monocolored lets a colorless and a multicolored creature block" {
+  battlefield A: "Guardian of the Guildpact"
+  battlefield B: "Memnite", "Boggart Ram-Gang"
+  turn 1 A: attack "Guardian of the Guildpact"
+  turn 1 B: block "Guardian of the Guildpact" with "Memnite"
+  turn 1 B: block "Guardian of the Guildpact" with "Boggart Ram-Gang"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Guardian of the Guildpact"
+}
+
+scenario "R09 702.16f protection from green and Dryad Arbor, green by its color indicator" {
+  battlefield A: "Mirran Crusader"
+  battlefield B: "Dryad Arbor"
+  turn 1 A: attack "Mirran Crusader"
+  illegal turn 1 B: block "Mirran Crusader" with "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R09 702.16f protection from lands: an animated land can't block" {
+  battlefield A: "Horizon Drake"
+  battlefield B: "Blinkmoth Nexus", "Forest"
+  turn 1 A: attack "Horizon Drake"
+  turn 1 declare_attackers B: activate "Blinkmoth Nexus"
+  illegal turn 1 B: block "Horizon Drake" with "Blinkmoth Nexus"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R09 702.16f with Lure a creature of the stated color doesn't block, another must" {
+  battlefield A: "White Knight", "Lure" on "White Knight"
+  battlefield B: "Phyrexian Rager", "Grizzly Bears"
+  turn 1 A: attack "White Knight"
+  turn 1 B: block "White Knight" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Phyrexian Rager"
+}
+
+scenario "R09 702.16e protection gained between the two damage steps" {
+  # Fencing Ace-like: the first strike damage was dealt, the regular damage is prevented.
+  battlefield A: "Fencing Ace"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Stave Off"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 B: block "Fencing Ace" with "Hill Giant"
+  turn 1 first_strike_damage B: cast "Stave Off" targeting "Hill Giant"
+  turn 1 B: choose white
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert graveyard A contains "Fencing Ace"
+}
+
+scenario "R09 702.16b metalcraft reached in response: the target has protection by then" {
+  # 608.2b: Shock's target is judged again on resolution.
+  battlefield A: "Mountain"
+  battlefield B: "Etched Champion", "Memnite", 4 "Forest"
+  hand A: "Shock"
+  hand B: "Needlebug"
+  turn 1 A: cast "Shock" targeting "Etched Champion"
+  turn 1 B: cast "Needlebug"
+  run_to turn 1 end
+  assert battlefield B contains "Etched Champion"
+  assert damage "Etched Champion" 0
+}
+
+scenario "R09 702.16b protection from each color lost before blocks" {
+  # Etched Champion loses protection from each color; the red creature may block it from then on.
+  battlefield A: "Etched Champion", "Memnite", "Tormod's Crypt"
+  battlefield B: "Raging Goblin", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Etched Champion"
+  turn 1 declare_attackers B: cast "Shock" targeting "Memnite"
+  turn 1 B: block "Etched Champion" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R09 702.18a equip fails when the creature gains shroud in response" {
+  battlefield A: "Grizzly Bears", "Pemmin's Aura" on "Grizzly Bears", "Island", "Basilisk Collar", 2 "Plains", 2 "Island"
+  turn 1 A: activate "Basilisk Collar" targeting "Grizzly Bears"
+  turn 1 A: activate "Pemmin's Aura" ability 3
+  run_to turn 1 end
+  assert has "Grizzly Bears" shroud
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "R09 702.15e first strike and regular lifelink damage are separate events" {
+  battlefield A: "Ajani's Pridemate", "White Knight", "Basilisk Collar" on "White Knight", "Child of Night"
+  turn 1 A: attack "White Knight", "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R09 702.12b an indestructible creature and a pinger with deathtouch, two damage events" {
+  battlefield A: "Prodigal Sorcerer", "Gorgon Flail" on "Prodigal Sorcerer"
+  battlefield B: "Darksteel Myr", "Craw Wurm"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Myr"
+  assert damage "Darksteel Myr" 1
+}
+
+scenario "R09 702.16k a spell the opponent owns but you cast isn't theirs" {
+  # "each object that player owns not controlled by another player"
+  battlefield A: "Cliffside Rescuer", "Grizzly Bears", 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  hand B: "Giant Growth"
+  turn 1 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Mindclaw Shaman"
+  turn 1 A: choose "Giant Growth"
+  target A: player B
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert graveyard B contains "Giant Growth"
+}
+
+scenario "R09 702.15c the giver of lifelink destroyed together with the source" {
+  # The Cavalier last existed with lifelink from the Whip.
+  battlefield A: "Cavalier of Flame", "Whip of Erebos"
+  battlefield B: 6 "Plains"
+  graveyard A: 3 "Mountain"
+  hand B: "Akroma's Vengeance"
+  start turn 2 B
+  turn 2 B: cast "Akroma's Vengeance"
+  run_to turn 2 end
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R09 702.15b a dying creature's lifelink is its last controller's" {
+  # B controls A's Cavalier as it dies: the damage goes to A, the life to B.
+  battlefield A: "Cavalier of Flame", "Basilisk Collar" on "Cavalier of Flame", 6 "Plains"
+  battlefield B: "Control Magic" on "Cavalier of Flame"
+  graveyard B: 2 "Mountain"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 22
+  assert graveyard A contains "Cavalier of Flame"
+}
+
+scenario "R09 702.16a an animated enchantment is a creature and an enchantment source" {
+  # Opalescence: Holy Mantle-like protection from creatures stops Pestilence once it is a creature.
+  battlefield A: "Pestilence", "Opalescence", "Swamp"
+  battlefield B: "Beloved Chaplain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pestilence"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B contains "Beloved Chaplain"
+}
+
+scenario "R09 702.14 all creatures lose islandwalk under Mystic Decree, other landwalks stay" {
+  battlefield A: "River Bear", "Bog Wraith", "Mystic Decree"
+  battlefield B: "Island", "Swamp", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "River Bear", "Bog Wraith"
+  turn 1 B: block "River Bear" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert has not "River Bear" islandwalk
+}
+
+scenario "R09 702.14c Blood Moon and Urborg: a nonbasic land is a Mountain and only a basic is a Swamp source" {
+  # Urborg itself is a nonbasic land: under Blood Moon it's a Mountain without its ability (305.7, 613.8).
+  battlefield A: "Bog Wraith", "Blood Moon"
+  battlefield B: "Urborg, Tomb of Yawgmoth", "Forest", "Grizzly Bears"
+  turn 1 A: attack "Bog Wraith"
+  turn 1 B: block "Bog Wraith" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R09 702.15b lifelink still gains the whole damage when Worship keeps the player at 1" {
+  # Damage is dealt in full; only the life total is held at 1.
+  life B 2
+  battlefield A: "Vampire Nighthawk", "Unholy Strength" on "Vampire Nighthawk"
+  battlefield B: "Worship", "Grizzly Bears"
+  turn 1 A: attack "Vampire Nighthawk"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 1
+}
+
+scenario "R09 702.15b noncombat damage turned into -1/-1 counters is no damage: no lifelink" {
+  # Soul-Scar Mage: "put that many -1/-1 counters on that creature instead".
+  battlefield A: "Soul-Scar Mage", "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Craw Wurm"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Craw Wurm" -1/-1 1
+  assert life A 20
+}
+
+scenario "R09 702.15b half of the lifelink damage prevented: only the rest counts" {
+  battlefield A: "Child of Night", "Unholy Strength" on "Child of Night"
+  battlefield B: "Orbs of Warding"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R09 702.16 a copy doesn't copy protection given by an effect" {
+  # 707.2: only copiable values; Clone of the protected Bears has no protection.
+  battlefield A: 4 "Island", "Mountain", "Plains", "Grizzly Bears"
+  hand A: "Clone", "Stave Off", "Shock"
+  turn 1 A: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest A "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R09 702.16 protection gained stays on a creature that becomes a copy" {
+  battlefield A: 2 "Island", 2 "Forest", "Plains", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Cytoshape", "Stave Off"
+  hand B: "Shock"
+  turn 1 A: cast "Stave Off" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  illegal turn 1 begin_combat B: cast "Shock" targeting A "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R09 702.12b indestructible gained stays on a creature that becomes a copy" {
+  battlefield A: 2 "Island", 3 "Forest", 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Cytoshape", "Withstand Death", "Wrath of God"
+  turn 1 A: cast "Withstand Death" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 postcombat_main A: cast "Wrath of God"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R09 702.12b printed indestructible goes when it becomes a copy" {
+  battlefield A: 2 "Island", 2 "Forest", 4 "Plains"
+  battlefield B: "Darksteel Myr", "Hill Giant"
+  hand A: "Cytoshape", "Wrath of God"
+  turn 1 A: cast "Cytoshape" targeting "Darksteel Myr"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R09 702.10b printed haste goes when it becomes a copy" {
+  battlefield A: 2 "Island", 2 "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Raging Goblin", "Cytoshape"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Raging Goblin"
+  turn 1 A: choose "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R09 702.11b hexproof from a copy effect: Mirrorweave on a hexproof creature of your own" {
+  battlefield A: 4 "Island", "Slippery Bogle", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Mirrorweave"
+  hand B: "Shock"
+  turn 1 A: cast "Mirrorweave" targeting "Slippery Bogle"
+  illegal turn 1 begin_combat B: cast "Shock" targeting newest A "Slippery Bogle"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Slippery Bogle"
+  assert battlefield B contains "Slippery Bogle"
+}
