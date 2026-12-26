@@ -1403,6 +1403,16 @@ impl GameState {
                     to: Recipient::Source,
                     ..
                 } => !self.counters_denied(id, *kind),
+                // CR 121.2b: a player who can't draw them all can't pay a
+                // cost of drawing them (Psychic Vortex under Narset, Parter
+                // of Veils).
+                Effect::DrawCards {
+                    who: Recipient::You,
+                    count,
+                } => {
+                    let each = self.eval_num(*count, ctx);
+                    !self.cant_draw_all(ctx.controller, each.saturating_mul(n))
+                }
                 _ => self.can_do(ctx, e),
             });
         let paid = payable
