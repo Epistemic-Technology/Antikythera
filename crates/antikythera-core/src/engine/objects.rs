@@ -4376,7 +4376,7 @@ impl GameState {
                         sc,
                         self.objects
                             .get(source)
-                            .is_none_or(|s| s.controller != o.controller),
+                            .is_none_or(|s| self.protection_opposes(&c, id, s.controller)),
                         &self.pool,
                         // Damage from a spell (CR 702.16: "from spells").
                         self.objects

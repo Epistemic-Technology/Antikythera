@@ -801,7 +801,7 @@ impl GameState {
         // CR 702.16e: can't be blocked by creatures with the quality.
         if a.protected_from(
             &b,
-            self.objects[blocker].controller != self.objects[attacker].controller,
+            self.protection_opposes(&a, attacker, self.objects[blocker].controller),
             &self.pool,
             false,
             0,

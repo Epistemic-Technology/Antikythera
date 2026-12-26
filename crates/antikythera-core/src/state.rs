@@ -9280,6 +9280,41 @@ impl GameState {
         })
     }
 
+    /// Whether what `by` controls is an opponent's for the protection of the
+    /// permanent `id`, with characteristics `c` ("protection from each of
+    /// your opponents", `Characteristics::protected_from`). Given by a
+    /// resolved spell or ability, the players are the opponents of its
+    /// controller, whoever controls the permanent now (Cliffside Rescuer's
+    /// ruling).
+    #[inline]
+    pub(crate) fn protection_opposes(&self, c: &Characteristics, id: ObjId, by: PlayerId) -> bool {
+        let now = self.objects[id].controller != by;
+        if c.has(Keyword::ProtectionFromFilter) && !self.effects.is_empty() {
+            self.given_protection_opposes(id, by).unwrap_or(now)
+        } else {
+            now
+        }
+    }
+
+    /// `protection_opposes` by the effects that gave `id` a protection from
+    /// what some players control; `None` without one.
+    #[cold]
+    fn given_protection_opposes(&self, id: ObjId, by: PlayerId) -> Option<bool> {
+        let gives = |m: &crate::card::Modification| {
+            matches!(m, crate::card::Modification::AddAbility(a)
+                if matches!(self.pool.ability(*a),
+                    crate::card::AbilityDef::Protection(f) if f.who.is_some()))
+        };
+        self.effects
+            .iter()
+            .filter(|e| {
+                matches!(&e.affected, Affected::Objects(ids) if ids.contains(&id))
+                    && e.parts.iter().any(gives)
+            })
+            .map(|e| e.controller != by)
+            .reduce(|a, b| a || b)
+    }
+
     /// `protected_attachment` for an Aura or Equipment with the
     /// characteristics `a` that `controller` controls or will control;
     /// `id` is the object, if it exists yet.
@@ -9295,7 +9330,7 @@ impl GameState {
         };
         t.protected_from(
             a,
-            controller != self.objects[target].controller,
+            self.protection_opposes(&t, target, controller),
             &self.pool,
             false,
             0,
@@ -13830,7 +13865,7 @@ impl GameState {
                                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
                             c.protected_from(
                                 &sc,
-                                caster != obj.controller,
+                                self.protection_opposes(&c, id, caster),
                                 &self.pool,
                                 spell,
                                 source.map_or(0, |s| self.stack_x_mana(s)),
