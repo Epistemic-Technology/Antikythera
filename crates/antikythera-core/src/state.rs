@@ -3101,6 +3101,16 @@ pub struct GameState {
     /// Legendary permanents on the battlefield, for the legend rule's
     /// snapshot gate (see `may_need_mid_decision`).
     pub legendary_count: u32,
+    /// An object that is legendary, or has a legendary face, has been in
+    /// this game in any zone: what an effect puts onto the battlefield may
+    /// then meet its namesake, there already or entering with it (CR
+    /// 704.5j). Never cleared.
+    pub legends: bool,
+    /// A permanent that could become a legend, or another one, with
+    /// nothing entering has been on the battlefield: a double-faced or flip
+    /// card, a copy, a face-down or phased-out permanent. Never cleared.
+    /// `legends_may_meet` is then asked whatever `legendary_count` says.
+    pub legends_shift: bool,
     /// An effect or static ability has named a permanent or made it
     /// legendary in this game (`Modification::SetName`, `AddSupertype`;
     /// `DefFlags::has_renames`): names and the legend rule then read
@@ -6782,9 +6792,28 @@ impl GameState {
             })
     }
 
+    /// Note a permanent that could become a legend, or another one, with
+    /// nothing entering (`legends_shift`): one not plainly its card, or
+    /// with another face to turn to.
+    pub(crate) fn note_legend_shift(&mut self, id: ObjId) {
+        use crate::card::Layout;
+        if self.legends_shift || !self.legends {
+            return;
+        }
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        self.legends_shift = (o.def != o.card
+            || matches!(
+                self.pool.get(o.def).layout,
+                Layout::Transform | Layout::ModalDfc | Layout::Flip
+            ))
+            && (self.may_be_legendary(o.def) || self.may_be_legendary(o.card));
+    }
+
     /// Whether a definition, one of its faces, or one of its Room door
     /// states is legendary.
-    fn may_be_legendary(&self, r: crate::card::CardRef) -> bool {
+    pub(crate) fn may_be_legendary(&self, r: crate::card::CardRef) -> bool {
         let d = self.pool.get(r);
         d.is_legendary()
             || d.faces.iter().any(|f| self.pool.get(*f).is_legendary())
@@ -6869,43 +6898,57 @@ impl GameState {
         })
     }
 
-    /// With two or more legendary permanents on the battlefield, whether
-    /// an action with nothing new entering could meet the legend rule (CR
-    /// 704.5j): two of them already share a name (a change of control, or
-    /// an effect ending, can bring them under one player), or some
-    /// permanent is not plainly its card (a copy, a transformed or
-    /// face-down permanent, a copy exception, a card with faces, a
-    /// phased-out permanent), whose name and supertypes could change with
-    /// no spell resolving. What enters is judged by the stack and
-    /// land-play checks of `may_need_mid_decision`.
+    /// Whether an action with nothing new entering could meet the legend
+    /// rule (CR 704.5j): two permanents share the name of a legend, or could
+    /// come to. Each counts under every legendary name it could have without
+    /// a copy effect resolving: the one it has, those of its faces (it
+    /// transforms, flips, or turns with day and night), its card's (it is
+    /// turned face up, or was a copy), and what it was before a copy effect
+    /// that ends. Whose they are doesn't matter (control may change), and a
+    /// phased-out one may phase in. What enters, or becomes a copy as a
+    /// spell or ability resolves, is judged by the stack and land-play
+    /// checks of `may_need_mid_decision`.
     #[cold]
     #[inline(never)]
     fn legends_may_meet(&self) -> bool {
-        if !self.phased_out.is_empty() {
-            return true;
-        }
         let mut names: SmallVec<[&str; 8]> = SmallVec::new();
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            let d = self.pool.get(o.def);
-            if o.def != o.card || o.except.is_some() || !d.faces.is_empty() {
-                // One that could never be legendary (a Room, an adventurer
-                // card, with no legendary face or door) meets no legend;
-                // making it legendary or naming it is `renamed`'s.
-                if o.except.is_some()
-                    || self.may_be_legendary(o.def)
-                    || self.may_be_legendary(o.card)
-                {
-                    return true;
-                }
+        let phased = self.phased_out.iter().map(|x| x.id);
+        for id in self.battlefield.iter().copied().chain(phased) {
+            let Some(o) = self.objects.get(id) else {
                 continue;
-            }
-            if self.legend_of(o) {
-                let name = self.obj_name(o);
-                if names.contains(&name) {
-                    return true;
+            };
+            let first = names.len();
+            let mut met = false;
+            let mut add = |name| {
+                met |= names[..first].contains(&name);
+                if !names[first..].contains(&name) {
+                    names.push(name);
                 }
-                names.push(name);
+            };
+            if self.legend_of(o) {
+                add(self.obj_name(o));
+            }
+            // Plainly its card, with one face: that name only.
+            if o.def != o.card
+                || !self.pool.get(o.def).faces.is_empty()
+                || !self.temp_copies.is_empty()
+            {
+                let ended = self.temp_copies.iter().filter(|t| t.obj == id);
+                let was = ended.map(|t| (t.def, t.except));
+                for (def, except) in [(o.def, o.except), (o.card, None)].into_iter().chain(was) {
+                    // "except it's legendary" goes for either face.
+                    let made = self.any_except(except, |c| c.legendary);
+                    let d = self.pool.get(def);
+                    let faces = d.faces.iter().map(|f| self.pool.get(*f));
+                    for d in std::iter::once(d).chain(faces) {
+                        if made || d.is_legendary() {
+                            add(d.name.as_str());
+                        }
+                    }
+                }
+            }
+            if met {
+                return true;
             }
         }
         false
@@ -6948,8 +6991,9 @@ impl GameState {
     /// Whether applying an action could ask a player a question in the
     /// middle of an event: which of several replacement effects applies
     /// first (CR 616.1; two or more effects must exist), or which legendary
-    /// permanent to keep under the legend rule (CR 704.5j; two legendary
-    /// permanents, or one and a legendary spell about to resolve). The
+    /// permanent to keep under the legend rule (CR 704.5j; two permanents
+    /// that could be legends of one name, or something entering that could
+    /// be one). The
     /// `Engine` snapshots the state before an action when this holds.
     #[allow(clippy::too_many_lines)] // one check per kind of question
     pub fn may_need_mid_decision(&self, action: Option<&crate::decision::Choice>) -> bool {
@@ -7122,7 +7166,7 @@ impl GameState {
             || self.group_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
-            || (self.legendary_count >= 2 && self.legends_may_meet())
+            || ((self.legendary_count >= 2 || self.legends_shift) && self.legends_may_meet())
             // An effect can make a permanent legendary or name it at any
             // time (CR 704.5j then asks which to keep).
             || self.renamed
@@ -7147,11 +7191,14 @@ impl GameState {
                 // enters, choose a color", CR 614.12) in the game, so may
                 // anything that puts a permanent onto the battlefield.
                 let choosers = self.enters_choice_cards > 0;
+                // The same goes for a legend anywhere in the game: two of a
+                // name can enter together (Slimefoot and Squee returning
+                // another), so none need be on the battlefield yet.
+                let entering_asks = choosers || replacers >= 1 || self.legends;
                 match o.ability {
                     Some(a) => {
                         self.pool.ability_asks(a.ability)
-                            || ((replacers >= 1 || self.legendary_count >= 1 || choosers)
-                                && self.pool.ability_enters(a.ability))
+                            || (entering_asks && self.pool.ability_enters(a.ability))
                     }
                     None => {
                         d.has_mid_choice()
@@ -7169,9 +7216,7 @@ impl GameState {
                                     s.cards.iter().any(|(_, c)| {
                                         let d = self.pool.get(*c);
                                         d.has_mid_choice()
-                                            || ((choosers
-                                                || replacers >= 1
-                                                || self.legendary_count >= 1)
+                                            || (entering_asks
                                                 && d.ability_ids
                                                     .iter()
                                                     .any(|a| self.pool.ability_enters(*a)))
@@ -7191,7 +7236,7 @@ impl GameState {
                             // a card to the battlefield (Self-Reflection
                             // copying a legendary creature) is judged like
                             // an ability that does.
-                            || ((choosers || replacers >= 1 || self.legendary_count >= 1)
+                            || (entering_asks
                                 && d.ability_ids.iter().any(|a| self.pool.ability_enters(*a)))
                             // The cards spliced onto it (CR 702.47a) ask
                             // what they would ask by themselves.
@@ -7199,7 +7244,7 @@ impl GameState {
                                 s.cards.iter().any(|(_, card)| {
                                     let d = self.pool.get(*card);
                                     d.has_mid_choice()
-                                        || ((choosers || replacers >= 1 || self.legendary_count >= 1)
+                                        || (entering_asks
                                             && d.ability_ids
                                                 .iter()
                                                 .any(|a| self.pool.ability_enters(*a)))
