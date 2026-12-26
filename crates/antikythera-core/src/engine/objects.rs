@@ -947,6 +947,28 @@ impl GameState {
         }
     }
 
+    /// Whether `id`, moving to `to`, is exiled instead by what it carries
+    /// itself.
+    #[inline]
+    pub(super) fn own_exile(&self, id: ObjId, to: Zone) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let leaving = o.zone == Zone::Battlefield;
+        // CR 702.84a: an unearthed permanent that would leave the
+        // battlefield is exiled instead of put anywhere else.
+        (leaving && o.exile_on_leave() && to != Zone::Battlefield)
+            || (to == Zone::Graveyard
+                // CR 122.1h: a permanent with a finality counter on it that
+                // would be put into a graveyard from the battlefield is
+                // exiled instead.
+                && ((leaving && o.counters(CounterKind::Finality) > 0)
+                    // "If this would be put into a graveyard from anywhere,
+                    // exile it instead." (a disturbed card's back face, CR
+                    // 702.146).
+                    || (self.pool.get(o.def).graveyard_exile && !self.graveyard_exile_lost(id))))
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -960,21 +982,7 @@ impl GameState {
         controller: PlayerId,
         enter: Enter,
     ) -> ObjId {
-        // "If this would be put into a graveyard from anywhere, exile it
-        // instead." (a disturbed card's back face, CR 702.146).
-        // CR 122.1h: a permanent with a finality counter on it that would
-        // be put into a graveyard from the battlefield is exiled instead.
-        // CR 702.84a: an unearthed permanent that would leave the
-        // battlefield is exiled instead of put anywhere else.
-        let to = if (to == Zone::Graveyard
-            && (self.pool.get(self.objects[id].def).graveyard_exile
-                && !self.graveyard_exile_lost(id)
-                || (self.objects[id].zone == Zone::Battlefield
-                    && self.objects[id].counters(CounterKind::Finality) > 0)))
-            || (self.objects[id].zone == Zone::Battlefield
-                && self.objects[id].exile_on_leave()
-                && to != Zone::Battlefield)
-        {
+        let to = if self.own_exile(id, to) {
             Zone::Exile
         } else {
             to

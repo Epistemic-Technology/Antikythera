@@ -406,6 +406,9 @@ enum Key {
     DiscardEnters,
     /// One of the resolving spell's own (`Enter::own_ways`).
     Own(OwnWay),
+    /// The moving object's own exile, which `move_object_now` applies to
+    /// what no other effect replaced (`own_exile`).
+    OwnExile,
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -1824,7 +1827,50 @@ impl GameState {
                 },
             });
         }
+        self.add_own_exile(ev, applied, &mut out);
         out
+    }
+
+    /// CR 616.1: unearth's exile (CR 702.84a), a finality counter's (CR
+    /// 122.1h) or the card's own ("If this would be put into a graveyard
+    /// from anywhere, exile it instead", CR 702.146) beside the `out` that
+    /// also apply to the move `ev`, the first option. Alone it needs no
+    /// choice, and `move_object_now` applies it; nor does it beside effects
+    /// that only exile the object too.
+    fn add_own_exile(&self, ev: &Proposed, applied: &Applied, out: &mut Vec<Candidate>) {
+        let Proposed::ZoneChange { obj, to, .. } = ev else {
+            return;
+        };
+        if matches!(to, Zone::Battlefield | Zone::Exile)
+            || applied.contains(&Key::OwnExile)
+            || out.iter().all(|c| {
+                c.ability.replacement == Replacement::Instead(Zone::Exile)
+                    && c.ability.then.is_empty()
+                    && !c.ability.may
+                    && !self.pool.get(c.def).links_exile
+            })
+            || !self.own_exile(*obj, *to)
+        {
+            return;
+        }
+        let o = &self.objects[*obj];
+        out.insert(
+            0,
+            Candidate {
+                key: Key::OwnExile,
+                def: o.def,
+                source: *obj,
+                controller: o.controller,
+                ability: ReplacementAbility {
+                    replaces: Replaces::ThisToGraveyard,
+                    replacement: Replacement::Instead(Zone::Exile),
+                    then: Vec::new(),
+                    condition: None,
+                    joined: false,
+                    may: false,
+                },
+            },
+        );
     }
 
     /// The spell `ev` puts onto the battlefield whose compleated applies: a
