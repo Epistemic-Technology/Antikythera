@@ -3520,9 +3520,17 @@ impl GameState {
                         || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
                 })
                 // "a permanent other than that creature or this Equipment"
-                // (Saw): not what the source is attached to, or was as it
-                // last existed (CR 608.2h).
-                .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
+                // (Saw): not the creature the ability triggered on, though
+                // the Equipment has moved since; else not what the source
+                // is attached to, or was as it last existed (CR 608.2h).
+                .filter(|id| {
+                    !filter.not_attached
+                        || ctx
+                            .trigger_obj
+                            .filter(|t| *t != ctx.source)
+                            .or_else(|| self.attached_or_was(ctx.source))
+                            != Some(*id)
+                })
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Sacrifice || self.can_be_sacrificed(*id))
