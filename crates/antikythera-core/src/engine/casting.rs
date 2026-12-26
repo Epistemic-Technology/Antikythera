@@ -16081,6 +16081,11 @@ impl GameState {
             Effect::CreateToken { .. } => 1,
             Effect::Exile { .. } => 2,
             Effect::ReturnToHand { .. } => 3,
+            Effect::Together(all) => match all.first() {
+                Some(Effect::Exile { .. }) => 2,
+                Some(Effect::ReturnToHand { .. }) => 3,
+                _ => 0,
+            },
             _ => 0,
         };
         if kind == 0 || kind != self.batch_kind {
@@ -16148,7 +16153,7 @@ impl GameState {
                 toughness,
                 to,
             } => self.pump_effect(ctx, *power, *toughness, *to),
-            Effect::Destroy { to } => self.destroy_effect(ctx, *to),
+            Effect::Destroy { to } => self.destroy_effect(ctx, &[*to], true),
             Effect::GainLife { amount, who } => self.gain_life_effect(ctx, *amount, *who),
             Effect::LoseLife { amount, who } => self.lose_life_effect(ctx, *amount, *who),
             Effect::LoseGame { who } => self.lose_game_effect(ctx, *who),
@@ -16187,7 +16192,7 @@ impl GameState {
             }
             Effect::DistributeOne(kind) => self.distribute_one_effect(ctx, *kind),
             Effect::DistributeFlush => self.distribute_flush_effect(),
-            Effect::ReturnToHand { what } => self.return_to_hand_effect(ctx, *what),
+            Effect::ReturnToHand { what } => self.return_to_hand_effect(ctx, &[*what]),
             Effect::RemoveCounters { kind, count, to } => {
                 self.remove_counters_effect(ctx, *kind, *count, *to);
             }
@@ -16222,7 +16227,8 @@ impl GameState {
             }
             Effect::RemoveAllCounters { to } => self.remove_all_counters_effect(ctx, *to),
             Effect::Regenerate { to } => self.regenerate_effect(ctx, *to),
-            Effect::DestroyNoRegen { to } => self.destroy_no_regen_effect(ctx, *to),
+            Effect::DestroyNoRegen { to } => self.destroy_effect(ctx, &[*to], false),
+            Effect::Together(all) => self.together_effect(ctx, all),
             Effect::Mill {
                 count: crate::card::Num::N(crate::card::MILL_BOTTOM),
                 who,
@@ -16832,11 +16838,13 @@ impl GameState {
                 this_turn,
                 watch_source,
             } => self.delayed_effect(ctx, *ability, *about, *this_turn, *watch_source),
-            Effect::Exile { what } => self.exile_effect(ctx, *what),
+            Effect::Exile { what } => self.exile_effect(ctx, &[*what]),
             Effect::ExileUntilHost { what, host } => {
                 self.exile_until_host_effect(ctx, *what, *host);
             }
-            Effect::ExileLinked { what, until } => self.exile_linked_effect(ctx, *what, *until),
+            Effect::ExileLinked { what, until } => {
+                self.exile_linked_effect(ctx, &[*what], *until);
+            }
             Effect::ReturnToBattlefield { .. } => self.return_to_battlefield_effect(ctx, effect),
             Effect::BecomeCopy {
                 of,

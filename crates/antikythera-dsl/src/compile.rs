@@ -7361,13 +7361,14 @@ impl Compiler<'_> {
                 };
                 let mut to = to.clone();
                 to.sort_by_key(|t| !attached_to_host(t));
-                for t in &to {
-                    out.push(if *no_regen {
+                let all = to.iter().map(|t| {
+                    if *no_regen {
                         CoreEffect::DestroyNoRegen { to: r(*t) }
                     } else {
                         CoreEffect::Destroy { to: r(*t) }
-                    });
-                }
+                    }
+                });
+                push_together(out, all.collect());
             }
             Effect::GainLife { amount, who } => {
                 self.they_control_for_target(*amount, *who)?;
@@ -7445,9 +7446,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::TriggerAgainWhileTapped { to: r(*to) });
             }
             Effect::ReturnToHand { what, .. } => {
-                for w in what {
-                    out.push(CoreEffect::ReturnToHand { what: r(*w) });
-                }
+                let all = what
+                    .iter()
+                    .map(|w| CoreEffect::ReturnToHand { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::ReturnToBattlefield {
                 what,
@@ -7578,9 +7580,8 @@ impl Compiler<'_> {
                 });
             }
             Effect::Exile { what } => {
-                for w in what {
-                    out.push(CoreEffect::Exile { what: r(*w) });
-                }
+                let all = what.iter().map(|w| CoreEffect::Exile { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::GraveyardToBattlefield {
                 filter,
@@ -18682,21 +18683,39 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     for a in &mut def.abilities {
         if let AbilityDef::Triggered(t) = a {
             for e in &mut t.effects {
-                if let CoreEffect::Exile { what } = *e {
-                    *e = CoreEffect::ExileLinked { what, until: false };
-                }
+                link_exile(e);
                 // "you may exile target nonland permanent ... and all other
                 // permanents with the same name as that permanent"
                 // (Detention Sphere): an optional exile is linked too.
                 if let CoreEffect::YouMay(inner) = e {
-                    for e in inner {
-                        if let CoreEffect::Exile { what } = *e {
-                            *e = CoreEffect::ExileLinked { what, until: false };
-                        }
-                    }
+                    inner.iter_mut().for_each(link_exile);
                 }
             }
         }
+    }
+}
+
+/// An `Exile`, or several at once, linked to its source (CR 607.2a).
+fn link_exile(e: &mut CoreEffect) {
+    match e {
+        CoreEffect::Exile { what } => {
+            *e = CoreEffect::ExileLinked {
+                what: *what,
+                until: false,
+            };
+        }
+        CoreEffect::Together(all) => all.iter_mut().for_each(link_exile),
+        _ => {}
+    }
+}
+
+/// Onto `out`, the parts of one instruction to destroy, exile or return
+/// several things: carried out as one (CR 608.2c).
+fn push_together(out: &mut Vec<CoreEffect>, mut all: Vec<CoreEffect>) {
+    if all.len() > 1 {
+        out.push(CoreEffect::Together(all));
+    } else {
+        out.append(&mut all);
     }
 }
 

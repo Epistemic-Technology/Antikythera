@@ -7732,6 +7732,13 @@ pub enum Effect {
     DestroyNoRegen {
         to: Recipient,
     },
+    /// One instruction over several targets or groups ("destroy target
+    /// artifact and target creature", "exile target creature and all
+    /// Equipment attached to it"): one `Destroy`, `DestroyNoRegen`,
+    /// `Exile`, `ExileLinked` or `ReturnToHand` for each, all of one kind.
+    /// What each names is determined before anything moves, and all of it
+    /// moves at once (CR 608.2c, 603.10a).
+    Together(Vec<Effect>),
     /// The recipient player puts the top `count` cards of their library into
     /// their graveyard (CR 701.13).
     Mill {
