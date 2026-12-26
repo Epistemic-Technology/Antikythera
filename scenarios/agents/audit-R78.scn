@@ -1,0 +1,1471 @@
+# Comprehensive Rules 705 (Flipping a Coin), 706 (Rolling a Die) and 709
+# (Split Cards). Coins and dice come from the seed: a run of single flips
+# with seed 0 is lost, won, lost, won, lost; seed 1 won, won, lost, won, won;
+# seed 2 four lost, one won; seed 4 lost, won, lost, lost, won; seed 7 won,
+# won, lost. A run of d20 with seed 0 is 14, 15, 15, 10; seed 1: 11, 9, 20;
+# seed 2: 4, 18, 11, 11; seed 3: 3, 13, 13; seed 4: 20, 15, 13, 2; seed 5:
+# 5, 5, 6; seed 7: 3, 4, 4.
+
+# ---- 705 ----
+
+# 705.2: "Only the player who flips the coin wins or loses the flip; no
+# other players are involved."
+scenario "R78 705.2 an opponent's lost flip is no win of yours" {
+  seed 0
+  battlefield A: "Tavern Scoundrel", "Chance Encounter"
+  battlefield B: "Tavern Swindler"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Tavern Swindler"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert counters "Chance Encounter" luck 0
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R78 705.2 an opponent's won flip is theirs alone" {
+  seed 1
+  battlefield A: "Tavern Scoundrel", "Chance Encounter"
+  battlefield B: "Tavern Swindler"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Tavern Swindler"
+  run_to turn 2 postcombat_main
+  assert life B 23
+  assert counters "Chance Encounter" luck 0
+  assert battlefield A lacks "Treasure"
+}
+
+# 705.2: heads or tails only: "No player wins or loses a coin flip for this
+# kind of effect."
+scenario "R78 705.2 Molten Sentry's heads isn't a flip won" {
+  seed 1
+  battlefield A: "Chance Encounter", 4 "Mountain"
+  hand A: "Molten Sentry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Molten Sentry"
+  run_to turn 1 postcombat_main
+  assert pt "Molten Sentry" 5 2
+  assert counters "Chance Encounter" luck 0
+}
+
+# 705.2: tails isn't a flip lost either (Karplusan Minotaur's "whenever you
+# lose a coin flip").
+scenario "R78 705.2 Odds' tails isn't a flip lost" {
+  seed 0
+  battlefield A: "Karplusan Minotaur", "Island", 2 "Mountain"
+  hand A: "Odds // Ends", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Odds" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 20
+  assert damage "Karplusan Minotaur" 0
+}
+
+# 705.1: each copy of the spell flips its own coin (seed 0: lost by the copy,
+# won by the original).
+scenario "R78 705.1 a copied Stitch in Time flips again: one extra turn" {
+  seed 0
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Stitch in Time", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stitch in Time"
+  turn 1 A: cast "Twincast" targeting "Stitch in Time" in response to "Stitch in Time"
+  run_to turn 3 upkeep
+  # Turn 1 A, turn 2 A (extra), turn 3 B.
+  turn 3 precombat_main B: check life B 20
+  run_to turn 3 postcombat_main
+}
+
+scenario "R78 705.1 a copied Stitch in Time, both flips won: two extra turns" {
+  seed 1
+  battlefield A: 4 "Island", "Mountain", "Grizzly Bears"
+  hand A: "Stitch in Time", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stitch in Time"
+  turn 1 A: cast "Twincast" targeting "Stitch in Time" in response to "Stitch in Time"
+  turn 2 A: attack "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+# 705.3, Krark's Thumb: two Thumbs replace each of the two flips again, four
+# coins (seed 7: won, won, lost, lost). With one Thumb the first two coins
+# are both won and there is nothing to choose.
+scenario "R78 705.3 one Krark's Thumb: both coins won" {
+  seed 7
+  battlefield A: "Krark's Thumb", "Tavern Swindler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "R78 705.3 two Krark's Thumbs: four coins, a lost one may be kept" {
+  seed 7
+  battlefield A: 2 "Krark's Thumb", "Mirror Gallery", "Tavern Swindler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  turn 1 A: decline "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert life A 17
+}
+
+# 705.3: the ignored coin wasn't flipped: one win is one trigger, and a loss
+# ignored is no loss for Karplusan Minotaur.
+scenario "R78 705.3 Krark's Thumb: the ignored lost coin triggers nothing" {
+  seed 0
+  battlefield A: "Krark's Thumb", "Karplusan Minotaur", "Tavern Swindler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  turn 1 A: accept "Krark's Thumb"
+  turn 1 A: trigger "Karplusan Minotaur" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 19
+  assert damage "Karplusan Minotaur" 0
+}
+
+scenario "R78 705.3 Krark's Thumb: the ignored won coin triggers nothing" {
+  seed 0
+  battlefield A: "Krark's Thumb", "Tavern Scoundrel", "Tavern Swindler", "Chance Encounter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  turn 1 A: decline "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert counters "Chance Encounter" luck 0
+  assert battlefield A lacks "Treasure"
+}
+
+# Krark's Thumb's ruling: "this replaces each individual coin flip" (seed 1:
+# won won, lost won, won ...: every pair has a won coin).
+scenario "R78 705.3 Krark's Thumb: three coins, three pairs" {
+  seed 1
+  battlefield A: "Krark's Thumb", "Goblin Traprunner"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Traprunner"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 3 "Goblin"
+}
+
+# Krark's Thumb with a flip that has no call: the tails coin may be kept, and
+# nothing was won or lost (705.2).
+scenario "R78 705.3 Krark's Thumb: Odds, tails kept, Shock copied" {
+  seed 0
+  battlefield A: "Krark's Thumb", "Tavern Scoundrel", "Island", 2 "Mountain"
+  hand A: "Odds // Ends", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Odds" targeting "Shock" in response to "Shock"
+  turn 1 A: decline "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A lacks "Treasure"
+}
+
+
+scenario "R78 705.3 Krark's Thumb: Krark copies the spell with the won coin" {
+  seed 0
+  battlefield A: "Krark's Thumb", "Krark, the Thumbless", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: accept "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Shock"
+}
+
+# Flip until you lose a flip: each flip is its own pair (seed 4: lost won,
+# lost lost): one win.
+scenario "R78 705.3 Krark's Thumb: Mirror March, a pair for each flip" {
+  seed 4
+  battlefield A: "Krark's Thumb", "Mirror March", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Krark's Thumb"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# The flipper's Thumb counts, not the one of the source's controller's
+# opponent; a stolen creature's flip is its new controller's.
+
+# 705.3: Edgar states the result: "ignore the actual results of that flip and
+# use the indicated results instead". (Seed 0's first coin is lost.)
+scenario "R78 705.3 Edgar on the opponent's turn: your first flip there is won" {
+  seed 0
+  battlefield A: "Edgar, King of Figaro", "Frenetic Efreet", "Chance Encounter"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Frenetic Efreet"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Frenetic Efreet"
+  assert battlefield A lacks "Frenetic Efreet"
+  assert counters "Chance Encounter" luck 1
+}
+
+scenario "R78 705.3 Edgar without his abilities: the coin is random again" {
+  seed 0
+  battlefield A: "Edgar, King of Figaro", "Tavern Swindler", 2 "Island"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Edgar, King of Figaro"
+  turn 1 A: wait
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  assert life A 17
+}
+
+scenario "R78 705.3 a stolen Edgar wins his new controller's flip" {
+  seed 0
+  battlefield A: "Tavern Swindler", 3 "Mountain"
+  battlefield B: "Edgar, King of Figaro"
+  hand A: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threaten" targeting "Edgar, King of Figaro"
+  turn 1 A: wait
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "R78 705.3 the opponent's Edgar does nothing for your flip" {
+  seed 0
+  battlefield A: "Tavern Swindler"
+  battlefield B: "Edgar, King of Figaro"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  assert life A 17
+}
+
+# "The first time you flip one or more coins each turn": two Edgars both speak
+# of the same first time. (Seed 0: the second flip is the first random coin,
+# lost.)
+scenario "R78 705.3 two Edgars: still only the first flip" {
+  seed 0
+  battlefield A: 2 "Edgar, King of Figaro", "Mirror Gallery", 2 "Tavern Swindler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  turn 1 A: wait
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  # 20 - 3 + 6 - 3.
+  assert life A 20
+}
+
+# All the coins of one instruction are the first time (Goblin Traprunner's
+# three; seed 2 would lose all of them).
+scenario "R78 705.3 Edgar: three coins at once are all won" {
+  seed 2
+  battlefield A: "Edgar, King of Figaro", "Goblin Traprunner", "Chance Encounter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Traprunner"
+  run_to turn 1 combat_damage
+  assert battlefield A contains 3 "Goblin"
+  assert counters "Chance Encounter" luck 3
+}
+
+# Edgar and the Thumb together: whichever applies first, the coins that are
+# flipped come up heads and are won, once.
+scenario "R78 705.3 Edgar with Krark's Thumb: one flip won" {
+  seed 2
+  battlefield A: "Edgar, King of Figaro", "Krark's Thumb", "Tavern Swindler", "Chance Encounter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tavern Swindler"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Chance Encounter" luck 1
+}
+
+# A coin flipped to pay a cost is a flip too (Karplusan Minotaur's cumulative
+# upkeep), and Edgar's first of the turn.
+scenario "R78 705.3 Edgar wins the coin of a cumulative upkeep" {
+  seed 0
+  battlefield A: "Karplusan Minotaur", "Edgar, King of Figaro"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Karplusan Minotaur"
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Karplusan Minotaur"
+  assert life B 19
+  assert life A 20
+}
+
+# Ruling of Karplusan Minotaur: "If you flip, you call heads or tails for each
+# flip." With two age counters two coins, seed 0: one lost, one won.
+scenario "R78 705.2 two coins for a cumulative upkeep, one lost, one won" {
+  seed 0
+  battlefield A: "Karplusan Minotaur" with 1 age, "Chance Encounter"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert counters "Karplusan Minotaur" age 2
+  assert counters "Chance Encounter" luck 1
+}
+
+# ---- 706 ----
+
+# 706.6: "that roll is considered to have never happened. No abilities
+# trigger because of the ignored roll." Two Guides: three dice, the two
+# lowest ignored (seed 1: 11, 9, 20).
+scenario "R78 706.6 one Pixie Guide: the higher of 11 and 9" {
+  seed 1
+  battlefield A: "Pixie Guide", "Feywild Trickster", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+  assert battlefield A contains 1 "Faerie Dragon"
+}
+
+scenario "R78 706.6 two Pixie Guides: three dice, the highest kept" {
+  seed 1
+  battlefield A: 2 "Pixie Guide", "Feywild Trickster", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+  assert battlefield A contains 1 "Faerie Dragon"
+}
+
+scenario "R78 706.6 a Pixie Guide and a Barbarian Class add up" {
+  seed 1
+  battlefield A: "Pixie Guide", "Barbarian Class", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+}
+
+scenario "R78 706.6 Wyll with a Pixie Guide: three dice, one counter" {
+  seed 1
+  battlefield A: "Pixie Guide", "Wyll, Blade of Frontiers", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+  assert counters "Wyll, Blade of Frontiers" +1/+1 1
+}
+
+# "If you would roll": an opponent's Guide is no help (seed 2: 4, 18).
+scenario "R78 706.6 an opponent's Pixie Guide doesn't add a die" {
+  seed 2
+  battlefield A: 5 "Mountain"
+  battlefield B: "Pixie Guide"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+}
+
+scenario "R78 706.6 a Pixie Guide without its abilities doesn't add a die" {
+  seed 2
+  battlefield A: "Pixie Guide", 5 "Mountain", 2 "Island"
+  hand A: "Swarming Goblins", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Pixie Guide"
+  turn 1 A: wait
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+}
+
+# The dice are rolled as the ability resolves: a Guide killed in response
+# isn't there any more.
+scenario "R78 706.6 a Pixie Guide killed in response doesn't add a die" {
+  seed 2
+  battlefield A: "Pixie Guide", 5 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Swarming Goblins"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Pixie Guide" in response to trigger "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pixie Guide"
+  assert battlefield A contains 1 "Goblin"
+}
+
+# Farideh: "if any of those results was 10 or higher": seed 5's 5 and 5 no,
+# seed 2's 4 ignored and 18 kept yes, one card for the one trigger.
+scenario "R78 706.6 Farideh with a Pixie Guide: only the kept result counts" {
+  seed 2
+  battlefield A: "Pixie Guide", "Farideh, Devil's Chosen", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert has "Farideh, Devil's Chosen" flying
+}
+
+# 706.6: "multiple results are tied for the lowest": one of them is ignored,
+# the other is the result (seed 5: 5 and 5).
+scenario "R78 706.6 two equal dice: one is ignored, the other counts" {
+  seed 5
+  battlefield A: "Pixie Guide", "Farideh, Devil's Chosen", 5 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Goblin"
+  assert hand A count 0
+  assert has "Farideh, Devil's Chosen" menace
+}
+
+# 706.2: the natural result is that of the die kept (seed 1: 11, 9, 20).
+scenario "R78 706.2 a natural 20 on the third die returns Critical Hit" {
+  seed 1
+  battlefield A: 2 "Pixie Guide", 5 "Mountain"
+  graveyard A: "Critical Hit"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Critical Hit"
+}
+
+# 706.2: modifiers apply to the die that counts: seed 2 without a Guide 4 - 3
+# = 1, with one 18 - 3 = 15.
+scenario "R78 706.2 The Deck of Many Things: 4 less three cards is 1" {
+  seed 2
+  battlefield A: "The Deck of Many Things", 2 "Forest"
+  graveyard A: "Hill Giant"
+  hand A: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A count 4
+}
+
+scenario "R78 706.2 The Deck of Many Things with a Pixie Guide: 18 less three" {
+  seed 2
+  battlefield A: "The Deck of Many Things", "Pixie Guide", 2 "Forest"
+  graveyard A: "Hill Giant"
+  hand A: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 5
+}
+
+# 706.3a: "0 or less": exactly 0 (seed 7 rolls a 3), and below it.
+scenario "R78 706.3a The Deck of Many Things: 3 less three cards is 0" {
+  seed 7
+  battlefield A: "The Deck of Many Things", 2 "Forest"
+  graveyard A: "Hill Giant"
+  hand A: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains 3 "Grizzly Bears"
+}
+
+scenario "R78 706.3a The Deck of Many Things: 3 less five cards is below 0" {
+  seed 7
+  battlefield A: "The Deck of Many Things", 2 "Forest"
+  graveyard A: "Hill Giant"
+  hand A: 5 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# 706.3c: rolling again is a new roll, so "whenever you roll one or more
+# dice" triggers for each (seed 4: 20, 15, 13).
+scenario "R78 706.3c Delina rolls three times: three rolls, three tokens" {
+  seed 4
+  battlefield A: "Delina, Wild Mage", "Brazen Dwarf", "Grizzly Bears"
+  battlefield B: 5 "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 4 "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "R78 706.3c Delina: declined after the first roll" {
+  seed 4
+  battlefield A: "Delina, Wild Mage", "Brazen Dwarf", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  answer A: no
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert life B 19
+}
+
+# 706.3c: "including any applicable modifiers": the second roll has the extra
+# die too (seed 2: 4 and 18, then 11 and 11; then nothing more).
+scenario "R78 706.3c Delina with a Pixie Guide: the extra die each time" {
+  seed 2
+  battlefield A: "Delina, Wild Mage", "Pixie Guide", "Brazen Dwarf", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  answer A: yes
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 3 "Grizzly Bears"
+  assert life B 18
+}
+
+# 706.3b: the roll belongs to the ability, so a copy of the ability or spell
+# rolls for itself (seed 2: the copy 4, the original 18).
+scenario "R78 706.3b a copied Recruitment Drive rolls its own die" {
+  seed 2
+  battlefield A: "Brazen Dwarf", 3 "Plains", 2 "Island"
+  hand A: "Recruitment Drive", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Recruitment Drive"
+  turn 1 A: cast "Twincast" targeting "Recruitment Drive" in response to "Recruitment Drive"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert battlefield A contains 2 "Knight"
+  assert life B 18
+}
+
+scenario "R78 706.3b a copied triggered ability rolls its own die" {
+  seed 2
+  battlefield A: "Strionic Resonator", 7 "Mountain"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+}
+
+# 706.4: no results table: the text says how the result is used.
+scenario "R78 706.4 Ancient Copper Dragon with a Pixie Guide: 18 Treasures" {
+  seed 2
+  battlefield A: "Ancient Copper Dragon", "Pixie Guide"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ancient Copper Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 18 "Treasure"
+}
+
+# The player who controls the ability rolls: Maddening Hex's controller, not
+# the enchanted player.
+scenario "R78 706.1 Maddening Hex: its controller is the one who rolls" {
+  battlefield A: "Brazen Dwarf", "Feywild Trickster", 3 "Mountain"
+  battlefield B: "Feywild Trickster", "Mountain"
+  hand A: "Maddening Hex"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maddening Hex" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Faerie Dragon"
+  assert battlefield B lacks "Faerie Dragon"
+  assert life A 18
+  assert battlefield A contains "Maddening Hex"
+}
+
+# 706.3b: the roll and its table are one ability: with the target gone the
+# ability doesn't resolve and nothing is rolled.
+scenario "R78 706.3b Delina: her target gone, no roll to trigger on" {
+  seed 4
+  battlefield A: "Delina, Wild Mage", "Brazen Dwarf", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Delina, Wild Mage"
+  run_to turn 1 declare_blockers
+  assert battlefield A lacks "Grizzly Bears"
+  assert life B 20
+}
+
+# ---- 709, split cards ----
+
+# 709.4, 709.4b, 709.4c: Farm {2}{W} is an instant and Market {2}{U} a
+# sorcery, so in the library the card is a blue instant card (Farm itself
+# isn't blue, Market isn't an instant).
+scenario "R78 709.4c Merchant Scroll finds Farm // Market, a blue instant card" {
+  battlefield A: 2 "Island"
+  hand A: "Merchant Scroll"
+  library A: "Plains", "Farm // Market", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Merchant Scroll"
+  turn 1 A: choose "Farm // Market"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Farm // Market"
+}
+
+scenario "R78 709.4b Force of Will exiles Farm // Market, a blue card in the hand" {
+  battlefield A: 1 "Mountain"
+  hand A: "Shock"
+  hand B: "Force of Will", "Farm // Market"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Force of Will" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile B contains "Farm // Market"
+  assert graveyard A contains "Shock"
+}
+
+# 709.4b: Fire // Ice has mana value 4, not 2 and 2 (Muddle the Mixture's
+# transmute finds mana value 2 only).
+scenario "R78 709.4b transmute for 2 doesn't find Fire // Ice" {
+  battlefield A: 3 "Island"
+  hand A: "Muddle the Mixture"
+  library A: "Fire // Ice", "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Muddle the Mixture"
+  illegal turn 1 A: choose "Fire // Ice"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Fire // Ice"
+  assert library A contains "Fire // Ice"
+}
+
+# 709.4c: one card, two types: with a creature and a land card that is
+# delirium. 709.2: it is one card.
+scenario "R78 709.4c Struggle // Survive is two card types for delirium" {
+  battlefield A: "Forest"
+  hand A: "Traverse the Ulvenwald"
+  graveyard A: "Struggle // Survive", "Grizzly Bears", "Forest"
+  library A: "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Traverse the Ulvenwald"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R78 709.4c Fire // Ice is one card type for delirium" {
+  battlefield A: "Forest"
+  hand A: "Traverse the Ulvenwald"
+  graveyard A: "Fire // Ice", "Grizzly Bears", "Forest"
+  library A: "Plains", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Traverse the Ulvenwald"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Hill Giant"
+  assert hand A contains "Plains"
+}
+
+# 709.2: two cards discarded, not one split card for both.
+scenario "R78 709.2 a split card discarded is one card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Fire // Ice", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: discard "Fire // Ice"
+  turn 1 precombat_main B: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 2
+}
+
+# 709.2, 709.3b: the half on the stack is the whole card when it moves.
+scenario "R78 709.2 Commit puts the whole card of a Battery spell into the library" {
+  battlefield A: 4 "Forest"
+  battlefield B: 4 "Island"
+  hand A: "Assault // Battery"
+  hand B: "Commit // Memory"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battery"
+  turn 1 precombat_main B: cast "Commit" targeting "Battery" in response to "Battery"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Elephant"
+  assert library A contains "Assault // Battery"
+  assert library A count 3
+  assert graveyard A count 0
+  assert graveyard B contains "Commit // Memory"
+}
+
+# 709.3a: "Only the chosen half is evaluated to see if it can be cast."
+scenario "R78 709.3a Iona naming red: Fire can't be cast, Ice can" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Mountain", "Island"
+  hand A: "Iona, Shield of Emeria"
+  hand B: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Iona, Shield of Emeria"
+  turn 1 A: choose red
+  turn 2 B: check cannot_cast "Fire"
+  turn 2 B: check can_cast "Ice"
+  turn 2 B: cast "Ice" targeting "Iona, Shield of Emeria"
+  run_to turn 2 postcombat_main
+  assert tapped "Iona, Shield of Emeria"
+}
+
+# 702.102b, 709.4d: the fused spell is red and white; one half is one color.
+scenario "R78 709.4d Iona naming white: Wear alone, not fused" {
+  battlefield A: 9 "Plains", "Ornithopter", "Glorious Anthem"
+  battlefield B: 2 "Mountain", "Plains"
+  hand A: "Iona, Shield of Emeria"
+  hand B: "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Iona, Shield of Emeria"
+  turn 1 A: choose white
+  illegal turn 2 B: cast "Wear // Tear" targeting "Ornithopter", "Glorious Anthem"
+  turn 2 B: check cannot_cast "Tear"
+  turn 2 B: cast "Wear" targeting "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Glorious Anthem"
+}
+
+# 709.3b: "The other half's characteristics are treated as though they didn't
+# exist": Discovery's sorcery timing doesn't bind Dispersal, nor the reverse.
+scenario "R78 709.3a the instant half on the opponent's turn, not the sorcery half" {
+  battlefield A: 3 "Island", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Discovery // Dispersal"
+  start turn 2 B precombat_main
+  turn 2 A: check cannot_cast "Discovery"
+  turn 2 A: cast "Dispersal"
+  run_to turn 2 postcombat_main
+  # Returned to hand, then discarded: B's only card.
+  assert graveyard B contains "Hill Giant"
+}
+
+# 709.4a: "An object has the chosen name if one of its names is the chosen
+# name"; on the stack a half has its own name only (709.3b).
+scenario "R78 709.4a Runed Halo naming Away: Far // Away fused can't target the player" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: 3 "Island", 2 "Swamp"
+  hand A: "Runed Halo"
+  hand B: "Far // Away"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Away"
+  illegal turn 2 B: cast "Away" targeting player A
+  illegal turn 2 B: cast "Far // Away" targeting "Hill Giant", player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R78 709.4a Runed Halo naming Far: fused no, Away alone yes" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: 3 "Island", 2 "Swamp"
+  hand A: "Runed Halo"
+  hand B: "Far // Away"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Far"
+  illegal turn 2 B: cast "Far // Away" targeting "Hill Giant", player A
+  turn 2 B: cast "Away" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+# 709.4a: the card in the graveyard has both names, so it has "the same name
+# as that spell" whichever half was cast; the effect allows either half.
+scenario "R78 709.4a Harness the Storm: Fire cast, the graveyard card cast as Ice" {
+  battlefield A: "Harness the Storm", 2 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Fire // Ice"
+  graveyard A: "Fire // Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fire" targeting player B, none
+  target A: "Fire // Ice"
+  # Only the Islands are left to pay with.
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Hill Giant"
+}
+
+# 702.127a with it: the aftermath half may be cast from the graveyard, and is
+# exiled as it leaves the stack.
+scenario "R78 709.4a Harness the Storm: Cut cast, the graveyard card cast as Ribbons" {
+  battlefield A: "Harness the Storm", 2 "Mountain", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Cut // Ribbons"
+  graveyard A: "Cut // Ribbons"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cut" targeting "Hill Giant"
+  answer A: x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Cut // Ribbons"
+}
+
+# ---- 709.5, Rooms ----
+
+scenario "R78 709.5 Echoing Truth: the same door unlocked is the same name" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Bottomless Pool"
+  hand A: "Echoing Truth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Truth" targeting any "Bottomless Pool"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}
+
+scenario "R78 709.5 Echoing Truth: different doors unlocked, different names" {
+  battlefield A: 2 "Island"
+  battlefield B: "Bottomless Pool", "Locker Room"
+  hand A: "Echoing Truth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Truth" targeting "Bottomless Pool"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert battlefield B contains "Locker Room"
+}
+
+# 709.5: with both doors unlocked it has both names, one of them shared with
+# the other Room (201.2a).
+scenario "R78 709.5 Echoing Truth: a fully unlocked Room shares a name with one of its doors" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Bottomless Pool", 5 "Island"
+  hand A: "Echoing Truth"
+  start turn 2 B precombat_main
+  turn 2 B: unlock "Locker Room"
+  turn 2 postcombat_main A: cast "Echoing Truth" targeting "Bottomless Pool // Locker Room"
+  run_to turn 2 end
+  assert hand B count 2
+  assert battlefield B count 5
+}
+
+scenario "R78 709.5 Echoing Truth: targeting the half-open Room takes the fully unlocked one" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Bottomless Pool", 5 "Island"
+  hand A: "Echoing Truth"
+  start turn 2 B precombat_main
+  turn 2 B: unlock "Locker Room"
+  turn 2 postcombat_main A: cast "Echoing Truth" targeting "Bottomless Pool"
+  run_to turn 2 end
+  assert hand B count 2
+  assert battlefield B count 5
+}
+
+# 709.5: a locked half's mana cost isn't the permanent's: mana value 0 with
+# both locked, so Opalescence makes it a 0/0.
+scenario "R78 709.5 Opalescence: a Room with no door unlocked is 0/0 and dies" {
+  battlefield A: "Opalescence", "Bottomless Pool // Locker Room"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bottomless Pool // Locker Room"
+}
+
+scenario "R78 709.5 Opalescence: a Room grows as its other door is unlocked" {
+  battlefield A: "Opalescence", "Bottomless Pool", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Bottomless Pool" 1 1
+  turn 1 A: unlock "Locker Room"
+  run_to turn 1 postcombat_main
+  assert pt "Bottomless Pool // Locker Room" 6 6
+  assert is "Bottomless Pool // Locker Room" creature
+}
+
+# The same through locking (709.5g): with its only unlocked door locked it is
+# 0/0.
+scenario "R78 709.5g Opalescence: locking the last open door kills the Room" {
+  battlefield A: "Opalescence", "Bottomless Pool", "Marina Vendrell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marina Vendrell" targeting "Bottomless Pool"
+  turn 1 A: choose "lock Bottomless Pool"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bottomless Pool // Locker Room"
+}
+
+# 709.5, 105.2: the colors come from the mana cost of the unlocked halves.
+scenario "R78 709.5 a Room has the colors of its unlocked doors" {
+  battlefield A: "Smoky Lounge", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Smoky Lounge" red
+  turn 1 A: check is not "Smoky Lounge" blue
+  turn 1 A: unlock "Misty Salon"
+  run_to turn 1 postcombat_main
+  assert is "Smoky Lounge // Misty Salon" red
+  assert is "Smoky Lounge // Misty Salon" blue
+}
+
+scenario "R78 709.5 Renounce the Guilds: a half-open two-color Room isn't multicolored" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Smoky Lounge"
+  hand A: "Renounce the Guilds"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Renounce the Guilds"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Smoky Lounge"
+}
+
+scenario "R78 709.5 Renounce the Guilds: fully unlocked it is multicolored" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Smoky Lounge", 4 "Island"
+  hand A: "Renounce the Guilds"
+  start turn 2 B precombat_main
+  turn 2 B: unlock "Misty Salon"
+  turn 2 postcombat_main A: cast "Renounce the Guilds"
+  run_to turn 2 end
+  assert graveyard B contains "Smoky Lounge // Misty Salon"
+}
+
+# 709.5, 700.5: only the unlocked halves' mana symbols count for devotion.
+scenario "R78 709.5 devotion counts the unlocked door's symbols" {
+  battlefield A: "Unholy Annex", 5 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  # {B}{B} and {2}{B}.
+  assert life B 17
+}
+
+scenario "R78 709.5 devotion counts both doors' symbols" {
+  battlefield A: "Unholy Annex", 10 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Ritual Chamber"
+  turn 1 A: wait
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  # {B}{B}, {2}{B} and {3}{B}{B}.
+  assert life B 15
+}
+
+scenario "R78 709.5 devotion counts nothing of a locked Room" {
+  battlefield A: "Unholy Annex // Ritual Chamber", 5 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 709.4b: elsewhere a Room card is both halves: Zur can't find Grand Entryway
+# // Elegant Rotunda (2 and 3), nor can Sun Titan return Underwater Tunnel //
+# Slimy Aquarium (1 and 4).
+scenario "R78 709.4b Zur finds no Room of mana value 5" {
+  battlefield A: "Zur the Enchanter"
+  library A: "Grand Entryway // Elegant Rotunda", "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Zur the Enchanter"
+  illegal turn 1 declare_attackers A: choose "Grand Entryway // Elegant Rotunda"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grand Entryway // Elegant Rotunda"
+}
+
+scenario "R78 709.4b Sun Titan can't return a Room card of mana value 5" {
+  battlefield A: "Sun Titan"
+  graveyard A: "Underwater Tunnel // Slimy Aquarium", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sun Titan"
+  illegal turn 1 A: trigger "Sun Titan" targeting "Underwater Tunnel // Slimy Aquarium"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Underwater Tunnel // Slimy Aquarium"
+}
+
+# 709.3a for a Room: Lurrus judges the half being cast.
+scenario "R78 709.3a Lurrus: the door of mana value 1, not that of 4" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Island"
+  graveyard A: "Underwater Tunnel // Slimy Aquarium"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Slimy Aquarium"
+  turn 1 A: cast "Underwater Tunnel" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Underwater Tunnel"
+}
+
+# 709.5e: unlocking isn't casting, so a banned name doesn't stop it.
+scenario "R78 709.5e Meddling Mage naming Elegant Rotunda: the door still unlocks" {
+  battlefield A: "Plains", "Island"
+  battlefield B: 5 "Plains"
+  hand A: "Meddling Mage"
+  hand B: "Grand Entryway // Elegant Rotunda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Elegant Rotunda"
+  turn 2 B: check cannot_cast "Elegant Rotunda"
+  turn 2 B: cast "Grand Entryway"
+  turn 2 B: wait
+  turn 2 B: unlock "Elegant Rotunda"
+  turn 2 B: trigger "Grand Entryway // Elegant Rotunda" targeting "Glimmer", none
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grand Entryway // Elegant Rotunda"
+  assert counters "Glimmer" +1/+1 1
+}
+
+# 709.5b, 709.5d: the copiable values hold both halves but no designation:
+# Copy Enchantment enters locked, without a trigger, and each half can be
+# unlocked for its cost, which triggers (709.5h).
+scenario "R78 709.5b Copy Enchantment as a Room: locked, then unlocked" {
+  battlefield A: "Grand Entryway", 3 "Island", 2 "Plains"
+  hand A: "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Grand Entryway"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Glimmer"
+  turn 1 A: check battlefield A contains 1 "Grand Entryway"
+  turn 1 A: unlock "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grand Entryway"
+  assert battlefield A contains 1 "Glimmer"
+}
+
+# 709.5b: the token a copied Room spell becomes has the other half too.
+scenario "R78 709.5b the token copy of a Room spell can have its other door unlocked" {
+  battlefield A: 15 "Swamp", "Lithoform Engine"
+  hand A: "Unholy Annex // Ritual Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ritual Chamber"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Ritual Chamber" in response to "Ritual Chamber"
+  turn 1 A: wait
+  turn 1 A: unlock "Unholy Annex"
+  turn 1 A: unlock "Unholy Annex"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Unholy Annex // Ritual Chamber"
+  assert battlefield A contains 2 "Demon"
+}
+
+# 709.5g, 709.5h: locked and unlocked again, the door triggers again.
+scenario "R78 709.5h a door locked and unlocked again triggers again" {
+  battlefield A: "Grand Entryway", "Marina Vendrell", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marina Vendrell" targeting "Grand Entryway"
+  turn 1 A: choose "lock Grand Entryway"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Grand Entryway"
+  turn 1 A: unlock "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grand Entryway"
+  assert battlefield A contains 1 "Glimmer"
+}
+
+# 709.5i: "when that permanent has one of the two unlocked designations and
+# gets the other": each time it happens.
+scenario "R78 709.5i a Room fully unlocked, locked and fully unlocked again" {
+  battlefield A: "Balemurk Leech", "Derelict Attic", "Marina Vendrell", 8 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Widow's Walk"
+  turn 1 A: wait
+  turn 1 A: activate "Marina Vendrell" targeting "Derelict Attic // Widow's Walk"
+  turn 1 A: choose "lock Widow's Walk"
+  turn 1 A: wait
+  turn 1 A: check life B 19
+  turn 1 A: unlock "Widow's Walk"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 709.5c, 709.5g: a locked half's rules text is gone at once.
+scenario "R78 709.5g a door locked: its static ability ends" {
+  battlefield A: "Lecture Hall", "Marina Vendrell", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Hill Giant" hexproof
+  turn 1 A: activate "Marina Vendrell" targeting "Lecture Hall"
+  turn 1 A: choose "lock Lecture Hall"
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" hexproof
+}
+
+# 702.26d: a permanent that phases out and in keeps its designations: the same
+# object, its door still open.
+scenario "R78 709.5c a Room that phased out and in keeps its open door" {
+  battlefield A: "Bottomless Pool", 3 "Plains", 5 "Island"
+  hand A: "Teferi's Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teferi's Protection"
+  turn 3 A: check battlefield A contains "Bottomless Pool"
+  turn 3 A: unlock "Locker Room"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Bottomless Pool // Locker Room"
+}
+
+# 709.5d with an additional permission: a Room cast at instant speed enters
+# with its door unlocked, but the other can't be unlocked then (709.5e).
+scenario "R78 709.5e with flash a door is cast on the opponent's turn, not unlocked" {
+  battlefield A: "Vedalken Orrery", 5 "Plains"
+  hand A: "Grand Entryway // Elegant Rotunda"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Grand Entryway"
+  turn 2 A: wait
+  illegal turn 2 A: unlock "Elegant Rotunda"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grand Entryway"
+  assert battlefield A contains "Glimmer"
+}
+
+# 709.5h: the trigger is the player's who unlocks; a Room whose unlock trigger
+# is on the stack and leaves still has its effect (113.7a).
+scenario "R78 709.5h the unlock trigger outlives the Room" {
+  battlefield A: "Elegant Rotunda", 2 "Plains"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Grand Entryway"
+  turn 1 precombat_main B: cast "Disenchant" targeting "Grand Entryway // Elegant Rotunda"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grand Entryway // Elegant Rotunda"
+  assert battlefield A contains "Glimmer"
+}
+
+# 709.5, 709.5b, 709.5c: a permanent that becomes a copy of a Room has no
+# unlocked designation: no name or rules text, but each half can be unlocked
+# (709.5e), which triggers (709.5h).
+scenario "R78 709.5b Mirage Mirror as a Room: locked, a door can be unlocked" {
+  battlefield A: "Mirage Mirror", "Grand Entryway", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Grand Entryway"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Mirage Mirror"
+  turn 1 A: check battlefield A contains 1 "Grand Entryway"
+  turn 1 A: check battlefield A lacks "Glimmer"
+  turn 1 A: unlock "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grand Entryway"
+  assert battlefield A contains 1 "Glimmer"
+}
+
+# 709.5d: a token copy enters without having been cast: both halves locked.
+scenario "R78 709.5d Extravagant Replication: the token Room is locked" {
+  battlefield A: "Extravagant Replication", "Grand Entryway", 2 "Plains"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Extravagant Replication" targeting "Grand Entryway"
+  turn 3 A: check battlefield A contains 1 "Grand Entryway"
+  turn 3 A: check battlefield A lacks "Glimmer"
+  turn 3 A: check battlefield A count 5
+  turn 3 A: unlock "Grand Entryway"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Grand Entryway"
+  assert battlefield A contains 1 "Glimmer"
+}
+
+# The copy of a Room card made by Anikthea: a 3/3 Zombie creature, locked.
+scenario "R78 709.5d Anikthea: a Room card's token is a locked 3/3" {
+  battlefield A: "Anikthea, Hand of Erebos", 2 "Plains"
+  graveyard A: "Grand Entryway // Elegant Rotunda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Anikthea, Hand of Erebos"
+  turn 1 A: trigger "Anikthea, Hand of Erebos" targeting "Grand Entryway // Elegant Rotunda"
+  turn 1 postcombat_main A: check battlefield A count 4
+  turn 1 postcombat_main A: check battlefield A lacks "Grand Entryway"
+  turn 1 postcombat_main A: unlock "Grand Entryway"
+  run_to turn 1 end
+  assert exile A contains "Grand Entryway // Elegant Rotunda"
+  assert pt "Grand Entryway" 3 3
+  assert battlefield A contains "Glimmer"
+}
+
+# 201.2a: an object with no name has the same name as no other object, so
+# neither locked Room "has the same name as another permanent you control".
+scenario "R78 709.5 Yenna may copy one of two Rooms with no door unlocked" {
+  battlefield A: "Yenna, Redtooth Regent", 2 "Bottomless Pool // Locker Room", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yenna, Redtooth Regent" targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A count 6
+}
+
+scenario "R78 709.5 Yenna: two Rooms with the same door unlocked, no target" {
+  battlefield A: "Yenna, Redtooth Regent", 2 "Bottomless Pool", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Yenna, Redtooth Regent"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R78 709.5 Yenna: the same Room card with different doors unlocked" {
+  battlefield A: "Yenna, Redtooth Regent", "Bottomless Pool", "Locker Room", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Yenna, Redtooth Regent" targeting "Locker Room"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 6
+  assert battlefield A contains 1 "Locker Room"
+}
+
+# 709.5e: "any time they have priority and the stack is empty during a main
+# phase of their turn": the second main phase too, not combat.
+scenario "R78 709.5e a door unlocked in the second main phase, not in combat" {
+  battlefield A: "Grand Entryway", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: unlock "Elegant Rotunda"
+  turn 1 postcombat_main A: unlock "Elegant Rotunda"
+  run_to turn 1 end
+  assert battlefield A contains "Grand Entryway // Elegant Rotunda"
+}
+
+# 709.5f: an effect unlocks at any time, for nothing.
+scenario "R78 709.5f Ghostly Keybearer unlocks one door of a Room with both locked" {
+  battlefield A: "Ghostly Keybearer", "Grand Entryway // Elegant Rotunda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ghostly Keybearer"
+  turn 1 A: trigger "Ghostly Keybearer" targeting auto
+  turn 1 combat_damage A: choose "unlock Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grand Entryway"
+  assert battlefield A contains "Glimmer"
+}
+
+# ---- 705 and 706 with other objects ----
+
+# 705.1: a copied flip trigger flips its own coin (seed 1: won, won; seed 4:
+# lost by the copy, won by the original).
+scenario "R78 705.1 a copied Skyclaw Thrash trigger, both flips won" {
+  seed 1
+  battlefield A: "Skyclaw Thrash", "Strionic Resonator", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Skyclaw Thrash"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Skyclaw Thrash"
+  run_to turn 1 combat_damage
+  assert pt "Skyclaw Thrash" 6 6
+}
+
+scenario "R78 705.1 a copied Skyclaw Thrash trigger, one flip won" {
+  seed 4
+  battlefield A: "Skyclaw Thrash", "Strionic Resonator", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Skyclaw Thrash"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Skyclaw Thrash"
+  run_to turn 1 combat_damage
+  assert pt "Skyclaw Thrash" 5 5
+  assert has "Skyclaw Thrash" flying
+}
+
+# 705.2: until you lose a flip: every win is its own (seed 6: won three times,
+# then lost).
+scenario "R78 705.2 Zndrsplt: three wins and a loss, three cards" {
+  seed 6
+  battlefield A: "Zndrsplt, Eye of Wisdom", "Chance Encounter"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert counters "Chance Encounter" luck 3
+}
+
+# 706.3a with a lost creature: the ability resolves after its source has left;
+# the die is still rolled (113.7a; seed 4: a 20).
+scenario "R78 706.3b Swarming Goblins killed in response still rolls" {
+  seed 4
+  battlefield A: 5 "Mountain", "Brazen Dwarf"
+  battlefield B: "Mountain"
+  hand A: "Swarming Goblins"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Swarming Goblins" in response to trigger "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swarming Goblins"
+  assert battlefield A contains 3 "Goblin"
+  assert life B 19
+}
+
+# 706.6 and control: a stolen Pixie Guide helps the one who controls it (seed
+# 2: 4 and 18).
+scenario "R78 706.6 a stolen Pixie Guide adds the die for its new controller" {
+  seed 2
+  battlefield A: 8 "Mountain"
+  battlefield B: "Pixie Guide"
+  hand A: "Threaten", "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threaten" targeting "Pixie Guide"
+  turn 1 A: wait
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+}
+
+# 706.2: "The number indicated on the top face": a 20 less three cards is the
+# result 17, but the natural result 20 (Critical Hit), with the row 10-19.
+scenario "R78 706.2 The Deck of Many Things: natural 20, result 17" {
+  seed 4
+  battlefield A: "The Deck of Many Things", 2 "Forest"
+  graveyard A: "Critical Hit"
+  hand A: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Deck of Many Things"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Critical Hit"
+  assert hand A count 6
+}
+
+# 709.5b: a permanent that becomes a copy of a Room gets its two halves, not
+# its unlocked designations; what it has itself (709.5c: its left half is
+# unlocked) applies to the left half of the new Room. Nothing is unlocked, so
+# nothing triggers. (Unlocked it is a 1/1 under Opalescence; locked it would
+# be a 0/0 and die.)
+scenario "R78 709.5c a Room that becomes a copy of another keeps its left door open" {
+  battlefield A: "Opalescence", "Grand Entryway", "Underwater Tunnel", 3 "Breeding Pool"
+  library A: 5 "Swamp"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grand Entryway"
+  turn 1 A: choose "Underwater Tunnel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Underwater Tunnel"
+  assert library A count 5
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grand Entryway"
+  assert battlefield A lacks "Glimmer"
+}
+
+scenario "R78 709.5c the copied Room's right door is open, the copy's isn't" {
+  battlefield A: "Opalescence", "Grand Entryway", "Slimy Aquarium", 3 "Breeding Pool"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grand Entryway"
+  turn 1 A: choose "Slimy Aquarium"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Slimy Aquarium"
+  assert battlefield A contains 1 "Underwater Tunnel"
+}
+
+# A creature that becomes a copy of a Room has no unlocked half: mana value 0,
+# a 0/0 under Opalescence.
+scenario "R78 709.5c a creature that becomes a copy of a Room has both doors locked" {
+  battlefield A: "Opalescence", "Grizzly Bears", "Underwater Tunnel", 3 "Breeding Pool"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Underwater Tunnel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Underwater Tunnel"
+}
+
+scenario "R78 709.5c a Room that was something else for a turn is open again" {
+  battlefield A: "Opalescence", "Grizzly Bears", "Underwater Tunnel", 3 "Breeding Pool", 4 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Underwater Tunnel"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Underwater Tunnel"
+}
+
+# 705.2: Mana Clash's coins have no winner; Krark's Thumb gives its controller
+# a pair each time (seed 4: LW and L, LW and L, WW and L, LL and L, WL and W).
+scenario "R78 705.3 Krark's Thumb: Mana Clash, a pair for its controller only" {
+  seed 4
+  battlefield A: "Krark's Thumb", "Mountain", "Chance Encounter"
+  hand A: "Mana Clash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 16
+  assert counters "Chance Encounter" luck 0
+}
+
+# 705.3: the opponent's Edgar turns only their own first coin to heads (seed 2:
+# tails; tails tails; tails heads; tails tails; heads heads).
+scenario "R78 705.3 Mana Clash against Edgar: the opponent's first coin is heads" {
+  seed 2
+  battlefield A: "Mountain"
+  battlefield B: "Edgar, King of Figaro", "Chance Encounter"
+  hand A: "Mana Clash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mana Clash" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 18
+  assert counters "Chance Encounter" luck 1
+}
+
+# Krark's Thumb's ruling: each coin flipped at once is a pair of its own (seed
+# 1: won won, lost won, won lost).
+scenario "R78 705.3 Krark's Thumb: Rakdos, a pair for each creature" {
+  seed 1
+  battlefield A: "Krark's Thumb", 6 "Mountain", "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  hand A: "Rakdos, the Showstopper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos, the Showstopper"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 3
+}
+
+# The Thumb replaces the coins of a cost too (seed 0: lost, won).
+scenario "R78 705.3 Krark's Thumb: the coin of a cumulative upkeep" {
+  seed 0
+  battlefield A: "Karplusan Minotaur", "Krark's Thumb"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Karplusan Minotaur"
+  turn 3 upkeep A: accept "Krark's Thumb"
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+  assert life A 20
+}
+
+# Fiery Gambit: each flip is a pair; the second pair of seed 4 is lost twice.
+scenario "R78 705.3 Krark's Thumb: Fiery Gambit, the second pair is lost" {
+  seed 4
+  battlefield A: "Krark's Thumb", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  turn 1 A: accept "Krark's Thumb"
+  turn 1 A: choose "flip again"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+# 705.2: the player who flips wins or loses: the ability's controller, not the
+# creature's owner (seed 1: won).
+scenario "R78 705.2 a stolen Goblin Archaeologist: its new controller wins the flip" {
+  seed 1
+  battlefield A: 4 "Mountain", "Chance Encounter"
+  battlefield B: "Goblin Archaeologist", "Bonesplitter", "Chance Encounter"
+  hand A: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threaten" targeting "Goblin Archaeologist"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Archaeologist" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert counters A "Chance Encounter" luck 1
+  assert counters B "Chance Encounter" luck 0
+}
+
+# 706.3b: the target is chosen before the roll, the roll made on resolution;
+# nothing is rolled for an ability countered.
+scenario "R78 706.3b a countered ability rolls nothing" {
+  battlefield A: 7 "Mountain", "Brazen Dwarf"
+  battlefield B: 2 "Island"
+  hand A: "Swarming Goblins"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  turn 1 precombat_main B: cast "Stifle" targeting "Swarming Goblins" in response to trigger "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Goblin"
+  assert life B 20
+}
+
+# 706.6: a die ignored can't be the natural 20 that triggers, but the lowest is
+# never the 20 unless both are (seed 4: 20 and 15).
+scenario "R78 706.6 a natural 20 beside an ignored die: one Critical Hit trigger" {
+  seed 4
+  battlefield A: "Pixie Guide", "Brazen Dwarf", 5 "Mountain"
+  graveyard A: "Critical Hit"
+  hand A: "Swarming Goblins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Goblin"
+  assert hand A contains "Critical Hit"
+  assert life B 19
+}

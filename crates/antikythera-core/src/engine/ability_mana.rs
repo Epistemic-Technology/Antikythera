@@ -22,7 +22,8 @@
 use smallvec::SmallVec;
 
 use crate::card::{
-    AbilityDef, AbilityId, ActivatedAbility, CounterKind, Effect, EffectCond, SacCost, Who,
+    AbilityDef, AbilityId, ActivatedAbility, CountExpr, CounterKind, Effect, EffectCond, Num,
+    SacCost, Who,
 };
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ManaPool, ManaRequirement};
@@ -35,6 +36,8 @@ use super::casting::{Barred, EffectCtx, Sources, leaves_as_cost};
 /// order, then colorless.
 type Kinds = u8;
 const COLORLESS: Kinds = 1 << 5;
+/// An amount of mana the ability's cost sets, any number (`could_amount`).
+const VARIES: u32 = u32::MAX;
 /// So many mana of the same kinds.
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub(super) struct Run {
@@ -493,29 +496,29 @@ impl GameState {
         }
     }
 
-    /// The controller and characteristics of a permanent tapped for mana,
-    /// as it last existed if it was sacrificed for the same ability (CR
-    /// 106.12, 608.2h; Tinder Farm).
-    pub(super) fn tapped_permanent(
+    /// The controller and characteristics of a permanent tapped for mana: as
+    /// it last existed if the mana ability's cost took it away ("{T},
+    /// Sacrifice this land: Add {C}{C}" taps the land for mana: CR 106.12,
+    /// 608.2h).
+    pub(super) fn mana_tapped(
         &self,
         id: ObjId,
     ) -> Option<(PlayerId, crate::state::Characteristics)> {
-        match self.objects.get(id) {
-            Some(o) => Some((o.controller, self.characteristics(id)?)),
-            None => self
-                .lki
-                .get(&id)
-                .filter(|l| l.object.zone == crate::state::Zone::Battlefield)
-                .map(|l| (l.object.controller, l.characteristics.clone())),
+        if let Some(o) = self.objects.get(id) {
+            return Some((o.controller, self.characteristics(id)?));
         }
+        let last = self.lki.get(&id)?;
+        Some((last.object.controller, last.characteristics))
     }
 
-    /// `status_ok` for `tapped_permanent`.
+    /// `status_ok` for a permanent tapped for mana (`mana_tapped`).
     pub(super) fn tapped_status_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
-        match self.lki.get(&id) {
-            Some(l) if !self.objects.contains_key(id) => self.lki_status_ok(f, id, l),
-            _ => self.status_ok(f, id),
+        if self.objects.contains_key(id) {
+            return self.status_ok(f, id);
         }
+        self.lki
+            .get(&id)
+            .is_some_and(|last| self.lki_status_ok(f, id, last))
     }
 
     /// The triggered mana abilities (`AbilityDef::ManaTrigger`) that
@@ -528,7 +531,7 @@ impl GameState {
     pub(super) fn mana_boosts(&self, tapped: ObjId) -> (SmallVec<[ManaBoost; 2]>, u32) {
         let mut out = SmallVec::new();
         let mut times = 1u32;
-        let Some((owner, tc)) = self.tapped_permanent(tapped) else {
+        let Some((by, tc)) = self.mana_tapped(tapped) else {
             return (out, times);
         };
         for src in &self.battlefield {
@@ -556,7 +559,7 @@ impl GameState {
                             what
                         };
                         if (!what.enchanted || o.attached_to == Some(tapped))
-                            && what.matches(tapped, owner, &tc, Some(*src), Some(o.controller))
+                            && what.matches(tapped, by, &tc, Some(*src), Some(o.controller))
                             && self.tapped_status_ok(what, tapped)
                         {
                             out.push(ManaBoost {
@@ -577,7 +580,7 @@ impl GameState {
                                 r.replacement,
                                 crate::card::Replacement::Double | crate::card::Replacement::Triple
                             )
-                            && what.matches(tapped, owner, &tc, Some(*src), Some(o.controller))
+                            && what.matches(tapped, by, &tc, Some(*src), Some(o.controller))
                             && self.tapped_status_ok(what, tapped)
                         {
                             times = times.saturating_mul(match r.replacement {
@@ -601,7 +604,7 @@ impl GameState {
                     continue;
                 };
                 let src = dt.ability.source;
-                if what.matches(tapped, owner, &tc, Some(src), Some(dt.controller))
+                if what.matches(tapped, by, &tc, Some(src), Some(dt.controller))
                     && self.tapped_status_ok(what, tapped)
                 {
                     out.push(ManaBoost {
@@ -622,7 +625,7 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(super) fn mana_damped(&self, tapped: ObjId) -> bool {
-        let Some((owner, tc)) = self.tapped_permanent(tapped) else {
+        let Some((by, tc)) = self.mana_tapped(tapped) else {
             return false;
         };
         self.battlefield.iter().any(|src| {
@@ -637,7 +640,7 @@ impl GameState {
                                     two_or_more: true,
                                 } if what.matches(
                                     tapped,
-                                    owner,
+                                    by,
                                     &tc,
                                     Some(*src),
                                     Some(o.controller),
@@ -658,7 +661,7 @@ impl GameState {
     #[inline(never)]
     pub(super) fn mana_shift(&self, tapped: ObjId) -> Option<(Kinds, bool)> {
         use crate::card::{Replacement, Replaces, Subtype};
-        let (owner, tc) = self.tapped_permanent(tapped)?;
+        let (controller, tc) = self.mana_tapped(tapped)?;
         let mut kinds: Kinds = 0;
         let mut one = false;
         let mut apply =
@@ -674,7 +677,7 @@ impl GameState {
                     _ => 0,
                 };
                 if made != 0
-                    && what.matches(tapped, owner, &tc, src, Some(p))
+                    && what.matches(tapped, controller, &tc, src, Some(p))
                     && self.tapped_status_ok(what, tapped)
                 {
                     kinds |= made;
@@ -992,7 +995,7 @@ impl GameState {
         restricted_base: usize,
         restriction: Option<&crate::card::ManaRestriction>,
     ) {
-        let Some((p, _)) = self.tapped_permanent(tapped) else {
+        let Some((p, _)) = self.mana_tapped(tapped) else {
             return;
         };
         // "If a land is tapped for two or more mana, it produces {C}
@@ -1057,6 +1060,9 @@ impl GameState {
             for e in pool.ability(a).effects() {
                 self.apply_effect(&mut ctx, e);
             }
+            // Its damage has had its results before whatever is being paid
+            // for goes on.
+            self.settle_damage();
         }
     }
 
@@ -1246,9 +1252,27 @@ impl GameState {
         ch: &crate::state::Characteristics,
         asks: &mut Asks,
     ) -> Kinds {
+        // CR 106.7: "taking into account any applicable replacement
+        // effects": Damping Sphere's {C} for two or more mana, and the
+        // multipliers that make one mana two.
+        let replaced = self.mana_trigger_sources > 0;
+        let damped = replaced && self.mana_damped(id);
+        let times = if damped { self.mana_boosts(id).1 } else { 1 };
+        let mut any_damped = false;
+        let mut damp = |k: Kinds, n: u32| {
+            if !damped || k == 0 || n.saturating_mul(times) < 2 {
+                return k;
+            }
+            any_damped = true;
+            if n == VARIES && times < 2 {
+                k | COLORLESS
+            } else {
+                COLORLESS
+            }
+        };
         let mut kinds: Kinds = 0;
         for color in ch.land_mana() {
-            kinds |= 1 << (color as u8);
+            kinds |= damp(1 << (color as u8), 1);
         }
         let chosen = o.chosen.color().map_or(0, |c| 1 << (c as u8));
         let of = |m: Mana| {
@@ -1261,39 +1285,106 @@ impl GameState {
         for a in &ch.abilities {
             match self.pool.ability(*a) {
                 AbilityDef::TapForMana(mana) | AbilityDef::SacForMana(mana) => {
-                    kinds |= of(*mana);
+                    kinds |= damp(of(*mana), 1);
                 }
-                AbilityDef::RestrictedMana { mana, .. } => kinds |= of(*mana),
+                AbilityDef::RestrictedMana { mana, .. } => kinds |= damp(of(*mana), 1),
                 AbilityDef::Activated(ab) if ab.is_mana_ability() => {
-                    for e in &ab.effects {
-                        kinds |= self.effect_kinds(e, (id, o.controller), chosen, asks);
+                    let ctx = EffectCtx {
+                        counts: self.pool.counts_owner(*a),
+                        ..EffectCtx::new(id, o.controller)
+                    };
+                    let asked = asks.len();
+                    let (mut k, n) = self.could_add(&ab.effects, &ctx, chosen, asks);
+                    if ab.cost.tap {
+                        // Mana of the types other lands could produce, more
+                        // than one of it: {C} too.
+                        if asks.len() > asked && damp(ANY_COLOR, n) == COLORLESS {
+                            asks.truncate(asked);
+                            k = COLORLESS;
+                        }
+                        k = damp(k, n);
                     }
+                    kinds |= k;
                 }
                 _ => {}
             }
         }
-        // CR 106.7: replacement effects count.
+        // Applied before a replacement that changes only the type, the {C}
+        // is changed too; applied after it, not.
         if kinds != 0
-            && self.mana_trigger_sources > 0
-            && let Some((shifted, _)) = self.mana_shift(id)
+            && replaced
+            && let Some((shifted, one)) = self.mana_shift(id)
         {
-            return shifted;
+            return if any_damped && (!one || times > 1) {
+                shifted | COLORLESS
+            } else {
+                shifted
+            };
         }
         kinds
     }
 
-    /// The kinds of mana an effect of a mana ability of the permanent `id`
-    /// (`p`'s) could add, however much (CR 106.7: what it would add if it
-    /// resolved now), but for what it asks of other lands, which is added
-    /// to `asks`. Every effect that adds mana (`EffectFacts::ADDS_MANA`)
-    /// is named, and the holders are those of `Effect::adds_mana`.
+    /// The kinds of mana `effects`, of a mana ability of `ctx`'s source,
+    /// would add if they resolved now (CR 106.7), and how much in all;
+    /// what they ask of other lands is added to `asks`.
+    fn could_add(
+        &self,
+        effects: &[Effect],
+        ctx: &EffectCtx,
+        chosen: Kinds,
+        asks: &mut Asks,
+    ) -> (Kinds, u32) {
+        effects.iter().fold((0, 0), |(kinds, n), e| {
+            let (k, m) = self.effect_kinds(e, ctx, chosen, asks);
+            if m == 0 {
+                (kinds, n)
+            } else {
+                (kinds | k, n.saturating_add(m))
+            }
+        })
+    }
+
+    /// The amount `n` as a mana ability would add it now: `VARIES` for one
+    /// its cost sets ("Remove X storage counters"; CR 106.7: whether the
+    /// cost could be paid doesn't matter).
+    fn could_amount(&self, n: Num, ctx: &EffectCtx) -> u32 {
+        fn paid(c: &CountExpr) -> bool {
+            match c {
+                CountExpr::X | CountExpr::MovedStat { .. } | CountExpr::ThisWay(..) => true,
+                CountExpr::Times(_, c) | CountExpr::Plus(_, c) => paid(c),
+                CountExpr::Sum(a, b) => paid(a) || paid(b),
+                _ => false,
+            }
+        }
+        let of_cost = match n {
+            Num::N(_) => false,
+            Num::Count(i) => ctx
+                .counts
+                .or_else(|| self.objects.get(ctx.source).map(|o| o.def))
+                .and_then(|d| self.pool.get(d).counts.get(usize::from(i)))
+                .is_some_and(paid),
+            _ => true,
+        };
+        if of_cost {
+            VARIES
+        } else {
+            self.eval_num(n, ctx)
+        }
+    }
+
+    /// The kinds of mana an effect of a mana ability of `ctx`'s source
+    /// would add if it resolved now, and how much of it (CR 106.7), but for
+    /// what it asks of other lands, whose kinds are added to `asks`. Every
+    /// effect that adds mana (`EffectFacts::ADDS_MANA`) is named, and the
+    /// holders are those of `Effect::adds_mana`.
     fn effect_kinds(
         &self,
         e: &Effect,
-        (id, p): (ObjId, PlayerId),
+        ctx: &EffectCtx,
         chosen: Kinds,
         asks: &mut Asks,
-    ) -> Kinds {
+    ) -> (Kinds, u32) {
+        let (id, p) = (ctx.source, ctx.controller);
         let of = |m: Mana| {
             if m == Mana::Chosen {
                 chosen
@@ -1301,29 +1392,58 @@ impl GameState {
                 kinds_of(m)
             }
         };
+        let one = |k: Kinds| (k, u32::from(k != 0));
         match e {
-            Effect::AddMana(ms) | Effect::AddManaOneOf(ms) => ms.iter().fold(0, |k, m| k | of(*m)),
-            Effect::AddManaTimes { mana, .. } => of(*mana),
-            Effect::AddManaCombination { colors, .. }
-            | Effect::AddManaOneOfTimes { colors, .. } => color_kinds(*colors),
-            Effect::AddManaTwoColors(_) => ANY_COLOR,
+            Effect::AddMana(ms) => ms
+                .iter()
+                .map(|m| of(*m))
+                .filter(|k| *k != 0)
+                .fold((0, 0), |(kinds, n), k| (kinds | k, n + 1)),
+            Effect::AddManaOneOf(ms) => one(ms.iter().fold(0, |k, m| k | of(*m))),
+            // "that color equal to your devotion to that color" (Nykthos).
+            Effect::AddManaTimes {
+                mana: Mana::Any,
+                count,
+            } if self.is_devotion_chosen(*count, ctx) => {
+                let mut kinds = 0;
+                let mut most = 0;
+                for c in Color::ALL {
+                    let n = self.devotion(p, ColorSet::default().with(c));
+                    if n > 0 {
+                        kinds |= 1 << (c as u8);
+                        most = n.max(most);
+                    }
+                }
+                (kinds, most)
+            }
+            Effect::AddManaTimes { mana, count } => (of(*mana), self.could_amount(*count, ctx)),
+            Effect::AddManaCombination { colors, count, .. }
+            | Effect::AddManaOneOfTimes { colors, count } => {
+                (color_kinds(*colors), self.could_amount(*count, ctx))
+            }
+            Effect::AddManaTwoColors(n) => (ANY_COLOR, u32::from(*n)),
             // What they would find now: the colors of the cards exiled
             // with it (Pit of Offerings), among permanents or cards in a
             // graveyard (Plaza of Heroes, The Grey Havens, Tarnation
             // Vista), of the permanent itself.
-            Effect::AddManaExiledColors | Effect::AddManaEachExiledColor => {
-                color_kinds(self.exiled_colors(id))
+            Effect::AddManaExiledColors => one(color_kinds(self.exiled_colors(id))),
+            Effect::AddManaEachExiledColor => {
+                let k = color_kinds(self.exiled_colors(id));
+                (k, k.count_ones())
             }
             Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
-                color_kinds(self.color_among_choices(e, p, id))
+                one(color_kinds(self.color_among_choices(e, p, id)))
             }
-            Effect::AddManaColorsAmong(f) => color_kinds(self.colors_among(p, f, id)),
+            Effect::AddManaColorsAmong(f) => {
+                let k = color_kinds(self.colors_among(p, f, id));
+                (k, k.count_ones())
+            }
             Effect::AddManaLandCould {
                 whose,
                 basic,
                 any_type,
                 gate,
-                ..
+                times,
             } => {
                 asks.push(Ask {
                     whose: *whose,
@@ -1331,30 +1451,40 @@ impl GameState {
                     gate: *gate,
                     any_type: *any_type,
                 });
-                0
+                (0, u32::from((*times).max(1)))
             }
             // "Double the amount of each type of unspent mana you have."
             // (Doubling Cube): the types in the pool.
-            Effect::DoublePool => self.pool_kinds(p),
+            Effect::DoublePool => (self.pool_kinds(p), self.unspent_mana(p)),
             // CR 903.4f: no commander, no mana. "That much mana of that
             // type" is of a tap for mana, which an ability resolving on
             // its own doesn't have (CR 106.7: "no type of mana can be
             // defined this way").
-            Effect::AddManaCommander { .. } | Effect::AddManaProduced => 0,
-            Effect::Instead { base, alt, .. } => base
-                .iter()
-                .chain(alt)
-                .fold(0, |k, e| k | self.effect_kinds(e, (id, p), chosen, asks)),
+            Effect::AddManaCommander { .. } | Effect::AddManaProduced => (0, 0),
+            // "Add {U}. If you played a land this turn, add {B} instead."
+            // (River of Tears): the branch that would happen now.
+            Effect::Instead {
+                cond: EffectCond::Static(i),
+                base,
+                alt,
+            } => {
+                let holds = self.condition_for(self.pool.condition(*i), p, id, None);
+                self.could_add(if holds { alt } else { base }, ctx, chosen, asks)
+            }
+            // A check only the resolution can make: either.
+            Effect::Instead { base, alt, .. } => {
+                let first = self.could_add(base, ctx, chosen, asks);
+                let other = self.could_add(alt, ctx, chosen, asks);
+                (first.0 | other.0, first.1.max(other.1))
+            }
             // CR 106.7: what the mana may be spent on doesn't matter, nor
             // which player gets it.
             Effect::SpendOnly { effects, .. }
             | Effect::SpendRider { effects, .. }
-            | Effect::PlayerDoes { effects, .. } => effects
-                .iter()
-                .fold(0, |k, e| k | self.effect_kinds(e, (id, p), chosen, asks)),
+            | Effect::PlayerDoes { effects, .. } => self.could_add(effects, ctx, chosen, asks),
             e => {
                 debug_assert!(!e.adds_mana(), "a mana effect with no kinds: {e:?}");
-                0
+                (0, 0)
             }
         }
     }

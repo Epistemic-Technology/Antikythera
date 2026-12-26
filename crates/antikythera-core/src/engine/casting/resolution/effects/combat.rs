@@ -185,9 +185,10 @@ impl GameState {
     ) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
-                self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                 if yours {
                     self.stays_tapped.push((id, ctx.controller));
+                } else {
+                    self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
                 }
             }
         }
@@ -377,10 +378,11 @@ impl GameState {
 
     /// `Effect::Exert`.
     pub(in crate::engine::casting) fn exert_effect(&mut self, ctx: &EffectCtx) {
-        if let Some(o) = self.objects.get_mut(ctx.source)
-            && o.zone == Zone::Battlefield
+        if self
+            .objects
+            .get(ctx.source)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
         {
-            o.marks |= crate::state::OBJ_SKIP_UNTAP;
             self.exerted.push((ctx.source, ctx.controller));
             self.note_exert(ctx.source);
         }

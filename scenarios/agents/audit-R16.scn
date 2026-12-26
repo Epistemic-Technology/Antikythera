@@ -1,0 +1,2175 @@
+# Rules audit R16: CR 702.73 to 702.81 (changeling, evoke, hideaway, prowl, reinforce, conspire, persist, wither, retrace).
+
+# --- 702.73 Changeling ---
+
+scenario "R16 702.73a changeling works in the hand: Goblin Lackey puts a changeling in" {
+  # CR 702.73a: "This ability works everywhere, even outside the game."
+  battlefield A: "Goblin Lackey"
+  hand A: "Woodland Changeling"
+  turn 1 A: attack "Goblin Lackey"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a changeling works in the graveyard, on an instant card: Crib Swap is a Goblin card" {
+  battlefield A: "Swamp"
+  graveyard A: "Crib Swap"
+  hand A: "Boggart Birth Rite"
+  turn 1 A: cast "Boggart Birth Rite" targeting "Crib Swap"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Crib Swap"
+}
+
+scenario "R16 702.73a changeling works on the stack: Crib Swap is an Elf spell" {
+  battlefield A: 3 "Plains", "Lys Alana Huntmaster"
+  battlefield B: "Hill Giant"
+  hand A: "Crib Swap"
+  turn 1 A: cast "Crib Swap" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains 1 "Elf Warrior"
+  assert battlefield B contains 1 "Shapeshifter"
+}
+
+scenario "R16 702.73a a changeling spell is a Faerie spell: Faerie Trickery can't target it" {
+  battlefield A: 2 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Woodland Changeling"
+  hand B: "Faerie Trickery"
+  turn 1 A: cast "Woodland Changeling"
+  illegal turn 1 B: cast "Faerie Trickery" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a a changeling is an Elf, a Vampire: no target for Eyeblight's Ending" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Woodland Changeling", "Hill Giant"
+  hand A: "Eyeblight's Ending"
+  illegal turn 1 A: cast "Eyeblight's Ending" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a a changeling is a Zombie: no target for Victim of Night" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Woodland Changeling", "Hill Giant"
+  hand A: "Victim of Night"
+  illegal turn 1 A: cast "Victim of Night" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a Goblins destroyed: a noncreature kindred artifact with changeling too" {
+  # "All Goblins" are all permanents with the subtype (CR 109.2); Firdoch Core is a Kindred Artifact.
+  battlefield A: 3 "Plains", "Firdoch Core", "Universal Automaton", "Hill Giant"
+  battlefield B: "Raging Goblin", "Woodland Changeling"
+  hand A: "Tivadar's Crusade"
+  turn 1 A: cast "Tivadar's Crusade"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Firdoch Core"
+  assert graveyard A contains "Universal Automaton"
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Woodland Changeling"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R16 702.73a Extinction naming any type destroys changelings" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Woodland Changeling", "Hill Giant", "Grizzly Bears"
+  hand A: "Extinction"
+  turn 1 A: cast "Extinction"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Woodland Changeling"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R16 702.73a, 604.3, 613.3 Conspiracy sets the type after the characteristic-defining ability" {
+  # The CDA applies first in layer 4 whatever the timestamps; Conspiracy then makes it only an Elf.
+  battlefield A: 5 "Swamp", 2 "Forest", "Goblin King"
+  hand A: "Conspiracy", "Woodland Changeling"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert is "Woodland Changeling" elf
+  assert is not "Woodland Changeling" goblin
+  assert is not "Woodland Changeling" shapeshifter
+  assert pt "Woodland Changeling" 2 2
+}
+
+scenario "R16 702.73a Reaper King sees a changeling enter as a Scarecrow, and pumps it" {
+  battlefield A: "Reaper King", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Woodland Changeling"
+  turn 1 A: cast "Woodland Changeling"
+  turn 1 A: trigger "Reaper King" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Woodland Changeling" 3 3
+}
+
+scenario "R16 702.73a face down, a changeling has no creature types; turned up it has them all" {
+  # CR 708.2: a face-down permanent has no characteristics but those of the effect.
+  battlefield A: 2 "Plains", 2 "Forest", "Goblin King"
+  hand A: "Soul Summons"
+  library A: "Woodland Changeling", "Forest", "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check is not "face-down creature" goblin
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert is "Woodland Changeling" goblin
+  assert pt "Woodland Changeling" 3 3
+}
+
+scenario "R16 702.73a champion a Goblin or Shaman: a changeling will do" {
+  battlefield A: 4 "Mountain", "Woodland Changeling"
+  hand A: "Lightning Crafter"
+  turn 1 A: cast "Lightning Crafter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lightning Crafter"
+  assert exile A contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a protection from Demons and from Dragons: a changeling can't block Baneslayer Angel" {
+  battlefield A: "Baneslayer Angel"
+  battlefield B: "Avian Changeling"
+  turn 1 A: attack "Baneslayer Angel"
+  illegal turn 1 B: block "Baneslayer Angel" with "Avian Changeling"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R16 702.73a Captivating Vampire: changelings are Vampires to tap" {
+  battlefield A: "Captivating Vampire", 4 "Woodland Changeling"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Captivating Vampire" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" vampire
+  assert tapped_count "Woodland Changeling" 4
+}
+
+scenario "R16 702.73a an effect giving every type and a later Turn to Frog go by timestamp; re-equipping is newer" {
+  # CR 613.7e: an Equipment receives a new timestamp as it becomes attached.
+  battlefield A: 5 "Island", "Runed Stalactite" on "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Grizzly Bears" frog
+  turn 1 A: check is not "Grizzly Bears" goblin
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  run_to turn 1 postcombat_main
+  assert attached "Runed Stalactite" to "Grizzly Bears"
+}
+
+scenario "R16 702.73a a Stalactite moved onto a Frog makes it every type" {
+  battlefield A: 4 "Island", "Runed Stalactite", "Grizzly Bears"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Runed Stalactite" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" goblin
+  assert is "Grizzly Bears" frog
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R16 702.73a a copy of a creature that is every type by an effect isn't, a copy of a changeling is" {
+  # CR 707.2: only copiable values; changeling is one, Runed Stalactite's effect isn't.
+  battlefield A: 8 "Island", "Runed Stalactite" on "Grizzly Bears", "Grizzly Bears", "Avian Changeling"
+  hand A: 2 "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not newest "Grizzly Bears" goblin
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Avian Changeling"
+  run_to turn 1 postcombat_main
+  assert is newest "Avian Changeling" goblin
+  assert has newest "Avian Changeling" changeling
+}
+
+scenario "R16 702.73a changeling has nothing to do with Mikaeus's non-Humans" {
+  # A changeling is a Human: no +1/+1, no undying.
+  battlefield A: "Mikaeus, the Unhallowed", "Woodland Changeling", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert graveyard A contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a a changeling's combat damage to Mikaeus's controller is a Human's" {
+  battlefield A: "Woodland Changeling"
+  battlefield B: "Mikaeus, the Unhallowed"
+  turn 1 A: attack "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Woodland Changeling"
+}
+
+# --- 702.74 Evoke ---
+
+scenario "R16 702.74a evoked under Humility: no abilities as it enters, so no draw and no sacrifice" {
+  # Both triggers function on the battlefield; the permanent enters without them (CR 603.6d-e, 613.1f).
+  battlefield A: 3 "Island", "Humility"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 0
+  assert pt "Mulldrifter" 1 1
+}
+
+scenario "R16 702.74a the evoke trigger is independent of its source: losing abilities doesn't save it" {
+  # CR 113.7a.
+  battlefield A: 5 "Island"
+  hand A: "Mulldrifter", "Turn to Frog"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Turn to Frog" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "R16 702.74a a Clone of an evoked creature wasn't evoked itself" {
+  battlefield A: 7 "Island", "Vedalken Orrery"
+  hand A: "Mulldrifter", "Clone"
+  library A: 10 "Island"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Clone" in response to trigger "Mulldrifter"
+  turn 1 A: copy "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Mulldrifter"
+  assert graveyard A contains 1 "Mulldrifter"
+  assert hand A count 4
+}
+
+scenario "R16 702.74a a copy of an evoked creature spell was evoked too: the token is sacrificed" {
+  # CR 707.10: a copy of a spell copies the decisions made for it, alternative costs included.
+  battlefield A: 6 "Island", "Forest"
+  hand A: "Mulldrifter", "Double Major"
+  library A: 10 "Island"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Double Major" targeting "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Mulldrifter"
+  assert graveyard A contains 1 "Mulldrifter"
+  assert hand A count 4
+}
+
+scenario "R16 702.74a a cost reduction applies to the evoke cost" {
+  # CR 601.2f: Urza's Incubator, Elemental: {2}{U} becomes {U}.
+  battlefield A: 3 "Island"
+  hand A: "Urza's Incubator", "Mulldrifter"
+  library A: 10 "Plains"
+  library B: 5 "Plains"
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Elemental
+  turn 3 A: cast "Mulldrifter" evoked
+  run_to turn 3 postcombat_main
+  assert hand A count 3
+  assert graveyard A contains "Mulldrifter"
+  assert tapped_count "Island" 1
+}
+
+scenario "R16 702.74a an evoked spell keeps its mana value: Chalice on five counters it" {
+  battlefield A: 3 "Island"
+  battlefield B: "Chalice of the Void" with 5 charge
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 0
+}
+
+scenario "R16 702.74a an evoked spell keeps its mana value: Chalice on three doesn't counter it" {
+  battlefield A: 3 "Island"
+  battlefield B: "Chalice of the Void" with 3 charge
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R16 702.74a, 118.9a cast free by Omniscience it isn't evoked" {
+  battlefield A: "Omniscience"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "R16 702.74a, 118.9a Omniscience doesn't pay an evoke cost" {
+  battlefield A: "Omniscience", 2 "Island"
+  hand A: "Mulldrifter"
+  illegal turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R16 702.74a Panharmonicon doubles both triggers; one sacrifice is enough" {
+  battlefield A: 3 "Island", "Panharmonicon"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert graveyard A contains 1 "Mulldrifter"
+}
+
+scenario "R16 702.74a persist given in response to the sacrifice: it returns unevoked and stays" {
+  battlefield A: 3 "Island", "Cauldron of Souls"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: wait one
+  turn 1 A: activate "Cauldron of Souls" targeting "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert counters "Mulldrifter" -1/-1 1
+  assert hand A count 4
+}
+
+scenario "R16 702.74a undying from Mikaeus: the evoked creature comes back and stays" {
+  battlefield A: 3 "Island", "Mikaeus, the Unhallowed"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert pt "Mulldrifter" 4 4
+  assert hand A count 4
+}
+
+scenario "R16 702.74a evoked from the graveyard by Muldrotha's permission" {
+  # "functions in any zone from which the card with evoke can be cast"
+  battlefield A: 3 "Island", "Muldrotha, the Gravetide"
+  graveyard A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" from graveyard evoked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Mulldrifter"
+}
+
+scenario "R16 702.74a evoke paid with one mana of each color: neither of Deceit's abilities, still sacrificed" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Deceit"
+  hand B: "Shock"
+  turn 1 A: cast "Deceit" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deceit"
+  assert battlefield B contains "Hill Giant"
+  assert hand B contains "Shock"
+}
+
+scenario "R16 702.74a an evoke trigger doubled by Strionic Resonator: the second finds nothing" {
+  battlefield A: 5 "Island", "Strionic Resonator", "Grizzly Bears"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Mulldrifter"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R16 702.74a a leaves trigger comes from the evoke sacrifice" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Spitebellows"
+  turn 1 A: cast "Spitebellows" evoked
+  turn 1 A: trigger "Spitebellows" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spitebellows"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R16 702.74a evoked with Rest in Peace out: exiled, the abilities still happen" {
+  battlefield A: 3 "Island", "Rest in Peace"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# --- 702.75 Hideaway ---
+
+scenario "R16 702.75a the rest go to the bottom: the fifth card is drawn next" {
+  battlefield A: "Island"
+  hand A: "Mosswort Bridge"
+  library A: "Serra Angel", "Swamp", "Mountain", "Plains", "Opt", "Forest"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Swamp"
+  run_to turn 3 precombat_main
+  assert exile A contains "Swamp"
+  assert face_down "Swamp"
+  assert hand A contains "Opt"
+  assert library A count 4
+  assert library A contains "Serra Angel"
+}
+
+scenario "R16 702.75a fewer cards than N: one of what there is, the other goes back" {
+  # CR 609.3: do as much as possible.
+  hand A: "Mosswort Bridge"
+  library A: "Serra Angel", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert exile A contains "Serra Angel"
+  assert library A count 1
+}
+
+scenario "R16 702.75b hideaway 4 lands enter tapped, a hideaway 5 artifact doesn't" {
+  battlefield A: 2 "Plains"
+  hand A: "Windbrisk Heights", "Collector's Cage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Windbrisk Heights"
+  turn 1 A: wait
+  turn 1 A: cast "Collector's Cage"
+  run_to turn 1 postcombat_main
+  assert tapped "Windbrisk Heights"
+  assert untapped "Collector's Cage"
+  assert exile A count 2
+  assert library A count 38
+}
+
+scenario "R16 702.75a under Blood Moon a hideaway land enters untapped as a Mountain and hides nothing" {
+  # The land enters without its abilities (CR 305.7, 603.6d, 614.12).
+  battlefield A: "Blood Moon"
+  hand A: "Mosswort Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  run_to turn 1 postcombat_main
+  assert untapped "Mosswort Bridge"
+  assert exile A count 0
+  assert library A count 40
+}
+
+scenario "R16 702.75a hideaway is a triggered ability: Stifle leaves the library alone" {
+  battlefield B: "Island"
+  hand A: "Mosswort Bridge"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 B: cast "Stifle" targeting "Mosswort Bridge"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert library A count 40
+}
+
+scenario "R16 702.75a Vesuva entering as Mosswort Bridge hides a card of its own" {
+  battlefield B: "Mosswort Bridge"
+  hand A: "Vesuva"
+  library A: "Serra Angel", 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert known A "Serra Angel"
+  assert tapped A "Mosswort Bridge"
+}
+
+scenario "R16 702.75a, 607.2a a land that becomes a Bridge didn't exile the other Bridge's card" {
+  # "The exiled card" is the one this permanent's own hideaway ability exiled.
+  battlefield A: 3 "Forest", "Thespian's Stage", 2 "Craw Wurm"
+  hand B: "Mosswort Bridge"
+  library B: "Serra Angel", 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: play "Mosswort Bridge"
+  turn 2 B: choose "Serra Angel"
+  turn 3 A: activate "Thespian's Stage" ability 2 targeting B "Mosswort Bridge"
+  turn 5 A: activate A "Mosswort Bridge"
+  run_to turn 5 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "R16 702.75a a new controller of the land may play the card it exiled" {
+  battlefield B: 5 "Island", 2 "Craw Wurm", "Forest"
+  hand A: "Mosswort Bridge"
+  hand B: "Annex"
+  library A: "Serra Angel", 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  turn 2 B: cast "Annex" targeting "Mosswort Bridge"
+  turn 4 B: activate "Mosswort Bridge"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert exile A lacks "Serra Angel"
+}
+
+scenario "R16 702.75a the hidden adventurer card may be cast as its Adventure" {
+  # CR 715.3: playing the card, its player may cast it as an Adventure.
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge"
+  library A: "Bonecrusher Giant", 10 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 3 A: activate "Mosswort Bridge"
+  answer A: "Stomp"
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+  assert face_up "Bonecrusher Giant"
+}
+
+scenario "R16 702.75a each land plays its own card" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge", "Spinerock Knoll"
+  library A: "Serra Angel", 3 "Swamp", 1 "Opt", "Air Elemental", 20 "Swamp"
+  library B: 9 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  turn 3 A: play "Spinerock Knoll"
+  turn 3 A: choose "Air Elemental"
+  turn 5 A: activate "Mosswort Bridge"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Air Elemental"
+}
+
+scenario "R16 702.75a an empty library: nothing is exiled, nothing to play, and no loss" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge", "Vesuva"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert not game_over
+  assert life A 20
+}
+
+# --- 702.76 Prowl ---
+
+scenario "R16 702.76a damage by a Rogue you controlled only then: Threaten, then prowl after it went back" {
+  battlefield A: 3 "Mountain", 2 "Swamp"
+  battlefield B: "Slither Blade"
+  hand A: "Threaten", "Morsel Theft"
+  turn 1 A: cast "Threaten" targeting "Slither Blade"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Morsel Theft" prowled targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 23
+  assert hand A count 1
+}
+
+scenario "R16 702.76a a Rogue an opponent controlled as it dealt the damage doesn't count" {
+  battlefield A: "Island"
+  battlefield B: "Slither Blade"
+  hand A: "Thieves' Fortune"
+  start turn 2 B
+  turn 2 B: attack "Slither Blade"
+  illegal turn 2 end_combat A: cast "Thieves' Fortune" prowled
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert hand A contains "Thieves' Fortune"
+}
+
+scenario "R16 702.76a the creature's types as it dealt the damage: a Frog before, no prowl" {
+  battlefield A: "Slither Blade", 2 "Island", 2 "Swamp"
+  hand A: "Turn to Frog", "Morsel Theft"
+  turn 1 begin_combat A: cast "Turn to Frog" targeting "Slither Blade"
+  turn 1 A: attack "Slither Blade"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.76a the creature's types as it dealt the damage: a Frog afterwards, prowl" {
+  battlefield A: "Slither Blade", 2 "Island", 2 "Swamp"
+  hand A: "Turn to Frog", "Morsel Theft"
+  turn 1 A: attack "Slither Blade"
+  turn 1 end_combat A: cast "Turn to Frog" targeting "Slither Blade"
+  turn 1 postcombat_main A: cast "Morsel Theft" prowled targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 1
+}
+
+scenario "R16 702.76a noncombat damage by a Rogue doesn't enable prowl" {
+  battlefield A: "Hermetic Study" on "Slither Blade", "Slither Blade", 2 "Swamp"
+  hand A: "Morsel Theft"
+  turn 1 A: activate "Slither Blade" targeting player B
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.76a combat damage to a planeswalker isn't damage to a player" {
+  battlefield A: "Slither Blade", 2 "Swamp"
+  battlefield B: "Jace Beleren"
+  hand A: "Morsel Theft"
+  turn 1 A: attack "Slither Blade" at "Jace Beleren"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R16 702.76a infect damage is combat damage: Blighted Agent enables prowl" {
+  battlefield A: "Blighted Agent", 2 "Swamp"
+  hand A: "Morsel Theft"
+  turn 1 A: attack "Blighted Agent"
+  turn 1 postcombat_main A: cast "Morsel Theft" prowled targeting player B
+  run_to turn 1 end
+  assert poison B 1
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "R16 702.76a prevented damage wasn't dealt" {
+  battlefield A: "Slither Blade", "Forest", 2 "Swamp"
+  hand A: "Fog", "Morsel Theft"
+  turn 1 A: attack "Slither Blade"
+  turn 1 declare_blockers A: cast "Fog"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R16 702.76a a prowl instant in the combat damage step, not before" {
+  battlefield A: "Slither Blade", "Island"
+  hand A: "Thieves' Fortune"
+  turn 1 A: attack "Slither Blade"
+  illegal turn 1 declare_blockers A: cast "Thieves' Fortune" prowled
+  turn 1 combat_damage A: cast "Thieves' Fortune" prowled
+  run_to turn 1 end_combat
+  assert graveyard A contains "Thieves' Fortune"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a a noncreature Rogue spell doesn't get Arcane Adaptation's type" {
+  battlefield A: 3 "Island", 2 "Swamp", "Llanowar Elves"
+  hand A: "Arcane Adaptation", "Morsel Theft"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Llanowar Elves"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.76a Conspiracy naming Elf: a Rogue creature's damage no longer enables a kindred Rogue spell" {
+  battlefield A: 7 "Swamp", "Slither Blade"
+  hand A: "Conspiracy", "Morsel Theft"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Slither Blade"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.76a prowl from the top of the library" {
+  battlefield A: 3 "Island", "Future Sight", "Slither Blade"
+  library A: "Latchkey Faerie", 10 "Swamp"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" prowled
+  run_to turn 1 end
+  assert battlefield A contains "Latchkey Faerie"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a prowl from the graveyard by Muldrotha's permission" {
+  battlefield A: 3 "Island", "Muldrotha, the Gravetide", "Slither Blade"
+  graveyard A: "Latchkey Faerie"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" from graveyard prowled
+  run_to turn 1 end
+  assert battlefield A contains "Latchkey Faerie"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a, 118.9a cast free, the prowl cost wasn't paid" {
+  battlefield A: "Omniscience", "Slither Blade"
+  hand A: "Latchkey Faerie"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" free
+  run_to turn 1 end
+  assert battlefield A contains "Latchkey Faerie"
+  assert hand A count 0
+}
+
+scenario "R16 702.76a a copy of a prowled creature spell was cast for prowl too" {
+  # CR 707.10: alternative costs paid are copied.
+  battlefield A: 4 "Island", "Forest", "Slither Blade"
+  hand A: "Latchkey Faerie", "Double Major"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" prowled
+  turn 1 postcombat_main A: cast "Double Major" targeting "Latchkey Faerie"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Latchkey Faerie"
+  assert hand A count 2
+}
+
+scenario "R16 702.76a a Clone of a prowled creature wasn't cast for prowl" {
+  battlefield A: 7 "Island", "Slither Blade"
+  hand A: "Latchkey Faerie", "Clone"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" prowled
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy "Latchkey Faerie"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Latchkey Faerie"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a a Rogue token's damage; one Goblin or Rogue type is enough" {
+  battlefield A: "Raging Goblin", 2 "Swamp"
+  hand A: "Stinkdrinker Bandit"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert battlefield A contains "Stinkdrinker Bandit"
+}
+
+scenario "R16 702.76a a Goblin doesn't help a spell that is only a Rogue" {
+  battlefield A: "Raging Goblin", 2 "Swamp"
+  hand A: "Morsel Theft"
+  turn 1 A: attack "Raging Goblin"
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.76a an equipped Rogue's damage, enables prowl once it is dealt" {
+  battlefield A: "Slither Blade", "Island", "Behemoth Sledge" on "Slither Blade"
+  hand A: "Thieves' Fortune"
+  turn 1 A: attack "Slither Blade"
+  turn 1 combat_damage A: cast "Thieves' Fortune" prowled
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+  assert hand A count 1
+}
+
+# --- 702.77 Reinforce ---
+
+scenario "R16 702.77a reinforce functions only in the hand: not from the battlefield" {
+  battlefield A: "Mosquito Guard", "Grizzly Bears", 2 "Plains"
+  turn 1 A: check cannot_activate "Mosquito Guard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mosquito Guard"
+}
+
+scenario "R16 702.77a reinforce functions only in the hand: not from the graveyard" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  graveyard A: "Mosquito Guard"
+  illegal turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mosquito Guard"
+}
+
+scenario "R16 702.77a Pithing Needle stops a card's reinforce" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Mosquito Guard"
+  hand B: "Pithing Needle"
+  start turn 2 B
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Mosquito Guard"
+  illegal turn 3 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Mosquito Guard"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R16 702.77a Suppression Field taxes reinforce: three lands aren't enough" {
+  battlefield A: "Grizzly Bears", 3 "Plains", "Suppression Field"
+  hand A: "Mosquito Guard"
+  illegal turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mosquito Guard"
+}
+
+scenario "R16 702.77a Suppression Field taxes reinforce: four lands pay it" {
+  battlefield A: "Grizzly Bears", 4 "Plains", "Suppression Field"
+  hand A: "Mosquito Guard"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert tapped_count "Plains" 4
+}
+
+scenario "R16 702.77a a card in hand is no creature you control: Training Grounds takes nothing off" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Training Grounds"
+  hand A: "Burrenton Bombardier"
+  illegal turn 1 A: activate "Burrenton Bombardier" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Burrenton Bombardier"
+}
+
+scenario "R16 702.77a neither Cursed Totem nor Damping Matrix stops a creature card in hand" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: "Cursed Totem", "Damping Matrix"
+  hand A: "Mosquito Guard"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R16 702.77a Rings of Brighthearth copies reinforce, for another target" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 5 "Plains", "Rings of Brighthearth"
+  hand A: "Burrenton Bombardier"
+  turn 1 A: activate "Burrenton Bombardier" targeting "Grizzly Bears"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "R16 702.77a Stifle counters reinforce; the card was discarded as a cost" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Mosquito Guard"
+  hand B: "Stifle"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  turn 1 B: cast "Stifle" targeting "Mosquito Guard"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mosquito Guard"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R16 702.77a the target gone in response: nothing" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: "Island"
+  hand A: "Mosquito Guard"
+  hand B: "Unsummon"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mosquito Guard"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R16 702.77b a permanent with reinforce has an activated ability: The Enigma Jewel crafts with it" {
+  battlefield A: "The Enigma Jewel // Locus of Enlightenment", 9 "Island", 3 "Mosquito Guard"
+  graveyard A: "Fowl Strike"
+  start turn 2 A precombat_main
+  turn 2 A: activate "The Enigma Jewel" ability 2
+  run_to turn 2 end
+  assert battlefield A contains "Locus of Enlightenment"
+  assert exile A contains 3 "Mosquito Guard"
+  assert exile A contains "Fowl Strike"
+}
+
+scenario "R16 702.77b Skill Borrower has the top card's reinforce, but it works only in the hand" {
+  battlefield A: "Skill Borrower", "Grizzly Bears", 3 "Plains"
+  library A: "Burrenton Bombardier", 5 "Plains"
+  turn 1 A: check cannot_activate "Skill Borrower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Skill Borrower"
+}
+
+scenario "R16 702.77b Necrotic Ooze has reinforce from a graveyard, but can't use it on the battlefield" {
+  battlefield A: "Necrotic Ooze", 3 "Plains"
+  graveyard A: "Burrenton Bombardier"
+  turn 1 A: check cannot_activate "Necrotic Ooze"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Necrotic Ooze"
+}
+
+scenario "R16 702.77a discarding for reinforce is a discard" {
+  battlefield A: "Glint-Horn Buccaneer", 2 "Plains"
+  hand A: "Mosquito Guard"
+  turn 1 A: activate "Mosquito Guard" targeting "Glint-Horn Buccaneer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert pt "Glint-Horn Buccaneer" 3 5
+}
+
+scenario "R16 702.77a with Rest in Peace the discarded card is exiled, the cost is still paid" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Rest in Peace"
+  hand A: "Mosquito Guard"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mosquito Guard"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R16 702.77a reinforce X with X 0" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Swell of Courage"
+  turn 1 A: activate "Swell of Courage" x 0 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swell of Courage"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R16 702.77a Blood Moon doesn't touch a land card in hand: Rustic Clachan reinforces" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Blood Moon"
+  hand A: "Rustic Clachan"
+  turn 1 A: activate "Rustic Clachan" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rustic Clachan"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R16 702.77a the source is the white card: a creature with protection from white is no target" {
+  battlefield A: "Grizzly Bears", "Black Knight", 2 "Plains"
+  hand A: "Mosquito Guard"
+  illegal turn 1 A: activate "Mosquito Guard" targeting "Black Knight"
+  run_to turn 1 postcombat_main
+  assert counters "Black Knight" +1/+1 0
+}
+
+scenario "R16 702.77a Solemnity: the cost is paid, no counter comes" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Solemnity"
+  hand A: "Mosquito Guard"
+  turn 1 A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mosquito Guard"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R16 702.77a an activated ability isn't a spell: at instant speed under Teferi, on the opponent's turn" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  battlefield B: "Teferi, Time Raveler", "Hill Giant"
+  hand A: "Mosquito Guard"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Mosquito Guard" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# --- 702.78 Conspire ---
+
+scenario "R16 702.78b three instances, each paid with its own two creatures" {
+  # Wort's, Raiding Schemes's and the card's own: three copies.
+  battlefield A: 4 "Mountain", "Wort, the Raidmother", "Raiding Schemes", 6 "Raging Goblin"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" targeting player B
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 8
+  assert tapped_count "Raging Goblin" 6
+}
+
+scenario "R16 702.78b two instances and two creatures: only one can be paid" {
+  battlefield A: 4 "Mountain", "Raiding Schemes", 2 "Raging Goblin"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped_count "Raging Goblin" 2
+}
+
+scenario "R16 702.78b two instances, one paid: one copy" {
+  battlefield A: 4 "Mountain", "Raiding Schemes", 4 "Raging Goblin"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped_count "Raging Goblin" 2
+}
+
+scenario "R16 702.78a a colorless spell shares a color with nothing" {
+  battlefield A: "Raiding Schemes", 2 "Raging Goblin"
+  hand A: "Darksteel Relic"
+  turn 1 A: cast "Darksteel Relic" conspired
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Darksteel Relic"
+  assert tapped_count "Raging Goblin" 0
+}
+
+scenario "R16 702.78a Painter's Servant colors the spell: it can be conspired" {
+  battlefield A: 2 "Mountain", "Raiding Schemes", 2 "Raging Goblin"
+  hand A: "Painter's Servant", "Darksteel Relic"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Darksteel Relic" conspired
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Darksteel Relic"
+  assert tapped_count "Raging Goblin" 2
+}
+
+scenario "R16 702.78a Painter's Servant colors the creatures too" {
+  battlefield A: 6 "Mountain", "Hill Giant", "Grizzly Bears", "Air Elemental"
+  hand A: "Painter's Servant", "Burn Trail"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  answer A: "Grizzly Bears"
+  answer A: "Air Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped "Grizzly Bears"
+  assert tapped "Air Elemental"
+  assert untapped "Hill Giant"
+}
+
+scenario "R16 702.78a conspire's copy comes from a triggered ability: Stifle stops it" {
+  battlefield A: 4 "Mountain", 2 "Raging Goblin"
+  battlefield B: "Island"
+  hand A: "Burn Trail"
+  hand B: "Stifle"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  turn 1 B: cast "Stifle" targeting "Burn Trail" in response to trigger "Burn Trail"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Raging Goblin" 2
+}
+
+scenario "R16 702.78a a copy isn't cast: Twincast on a conspired spell makes one more copy, not two" {
+  battlefield A: 4 "Mountain", 2 "Island", 2 "Raging Goblin"
+  hand A: "Burn Trail", "Twincast"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  turn 1 A: cast "Twincast" targeting "Burn Trail"
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "R16 702.78a a conspired spell is one spell cast" {
+  battlefield A: 4 "Mountain", 2 "Raging Goblin", "Young Pyromancer"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "R16 702.78a tapped creatures and the opponent's can't conspire" {
+  battlefield A: 4 "Mountain", "Raging Goblin", "Goblin Piker" tapped
+  battlefield B: 2 "Raging Goblin"
+  hand A: "Burn Trail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped A "Raging Goblin"
+}
+
+scenario "R16 702.78a each creature shares a color, not the same one" {
+  battlefield A: 5 "Swamp", "Raging Goblin", "Typhoid Rats"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Traitor's Roar"
+  turn 1 A: cast "Traitor's Roar" conspired targeting "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert tapped "Raging Goblin"
+  assert tapped "Typhoid Rats"
+}
+
+scenario "R16 702.78a cast without paying its mana cost, the additional cost may still be paid" {
+  # CR 118.9d.
+  battlefield A: "Omniscience", 2 "Raging Goblin"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" free conspired targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R16 702.78a a copy cast from Isochron Scepter can be conspired" {
+  battlefield A: 4 "Forest", 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Isochron Scepter", "Barkshell Blessing"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Barkshell Blessing" conspired targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 7 7
+  assert tapped_count "Grizzly Bears" 2
+}
+
+scenario "R16 702.78a the conspirators needn't still be there" {
+  battlefield A: 5 "Mountain", 2 "Raging Goblin", "Goblin Bombardment"
+  battlefield B: "Hill Giant"
+  hand A: "Burn Trail"
+  turn 1 A: cast "Burn Trail" conspired targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+# --- 702.79 Persist ---
+
+scenario "R16 702.79a two instances of persist: the first returns it, the second finds a new object" {
+  battlefield A: "Kitchen Finks", "Cauldron of Souls", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: activate "Cauldron of Souls" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 1
+  assert life A 22
+}
+
+scenario "R16 702.79a persist and undying together: one of them returns it, again and again" {
+  # Returned by one, the creature has the other's kind of counter only, so the other works next time.
+  battlefield A: "Kitchen Finks", "Mikaeus, the Unhallowed", 9 "Swamp"
+  hand A: 3 "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kitchen Finks"
+  assert life A 26
+}
+
+scenario "R16 702.79a Doubling Season: it returns with two counters" {
+  battlefield A: "Kitchen Finks", "Doubling Season", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitchen Finks"
+  assert life A 22
+}
+
+scenario "R16 702.79a killed by wither damage it had -1/-1 counters: no return" {
+  battlefield A: "Boggart Ram-Gang"
+  battlefield B: "Kitchen Finks"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+  assert life B 20
+}
+
+scenario "R16 702.79a lethal ordinary damage and a wither counter at once: it had a counter as it died" {
+  battlefield A: "Kitchen Finks"
+  battlefield B: "Grizzly Bears", "Scuzzback Scrapper"
+  turn 1 A: attack "Kitchen Finks"
+  turn 1 B: block "Kitchen Finks" with "Grizzly Bears"
+  turn 1 B: block "Kitchen Finks" with "Scuzzback Scrapper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitchen Finks"
+  assert life A 20
+}
+
+scenario "R16 702.79a a token with persist doesn't come back" {
+  # CR 111.7-8.
+  battlefield A: "Kitchen Finks", 3 "Island", 3 "Swamp"
+  hand A: "Quasiduplicate", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 0
+  assert graveyard A lacks "Kitchen Finks"
+  assert life A 22
+}
+
+scenario "R16 702.79a without its abilities it doesn't return: Turn to Frog" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: "Kitchen Finks"
+  hand A: "Turn to Frog", "Shock"
+  turn 1 A: cast "Turn to Frog" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+}
+
+scenario "R16 702.79a Hushbringer: dying causes no persist" {
+  battlefield A: "Hushbringer", 3 "Swamp"
+  battlefield B: "Kitchen Finks"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+}
+
+scenario "R16 702.79a Stifle on persist leaves it in the graveyard" {
+  battlefield A: 3 "Swamp", "Island"
+  battlefield B: "Kitchen Finks"
+  hand A: "Murder", "Stifle"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  turn 1 A: cast "Stifle" targeting "Kitchen Finks" in response to trigger "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+}
+
+scenario "R16 702.79a an animated land with persist returns as a land with the counter" {
+  # "this permanent": Mutavault died as a creature; the counter stays on the land.
+  battlefield A: "Mutavault", "Cauldron of Souls", 3 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron of Souls" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: check is not "Mutavault" creature
+  turn 1 A: check counters "Mutavault" -1/-1 1
+  turn 1 A: activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert pt "Mutavault" 1 1
+}
+
+scenario "R16 702.79a a creature that was only a copy of Kitchen Finks comes back as itself" {
+  battlefield A: "Kitchen Finks", "Grizzly Bears", 2 "Island", 4 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Cytoshape"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Kitchen Finks"
+  turn 1 begin_combat B: cast "Murder" targeting newest A "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kitchen Finks"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert pt "Grizzly Bears" 1 1
+  assert life A 20
+}
+
+scenario "R16 702.79a, 730.3 a merged permanent with persist: every card returns, each with a counter" {
+  battlefield A: "Kitchen Finks", 4 "Island", 3 "Swamp"
+  hand A: "Dreamtail Heron", "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert counters "Kitchen Finks" -1/-1 1
+  assert counters "Dreamtail Heron" -1/-1 1
+  assert pt "Dreamtail Heron" 2 3
+  assert life A 22
+}
+
+scenario "R16 702.79a persist given until end of turn goes to the old object only" {
+  # Vizier of Remedies: it returns without a counter, but without persist too.
+  battlefield A: "Grizzly Bears", "Cauldron of Souls", "Vizier of Remedies", 6 "Swamp"
+  hand A: 2 "Murder"
+  turn 1 A: activate "Cauldron of Souls" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check counters "Grizzly Bears" -1/-1 0
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R16 702.79a the returned creature is a new object: its Aura is gone, it is untapped" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kitchen Finks" tapped, "Holy Strength" on "Kitchen Finks"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert untapped "Kitchen Finks"
+  assert graveyard B contains "Holy Strength"
+  assert pt "Kitchen Finks" 2 1
+}
+
+scenario "R16 702.79a under Humility it has no persist" {
+  battlefield A: "Humility", "Mountain"
+  battlefield B: "Kitchen Finks"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+  assert life B 20
+}
+
+# --- 702.80 Wither ---
+
+scenario "R16 702.80a wither kills an indestructible creature by its toughness" {
+  # CR 704.5f: toughness 0 isn't destruction.
+  battlefield A: "Sickle Ripper"
+  battlefield B: "Darksteel Myr"
+  turn 1 A: attack "Sickle Ripper"
+  turn 1 B: block "Sickle Ripper" with "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R16 702.80d two instances of wither are redundant" {
+  battlefield A: "Boggart Ram-Gang", "Blight Sickle" on "Boggart Ram-Gang"
+  battlefield B: "Colossal Dreadmaw"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 4
+  assert damage "Colossal Dreadmaw" 0
+}
+
+scenario "R16 702.80a wither and infect on one source: the counters once" {
+  # CR 120.3d.
+  battlefield A: "Scuzzback Scrapper", "Phyresis" on "Scuzzback Scrapper"
+  battlefield B: "Colossal Dreadmaw"
+  turn 1 A: attack "Scuzzback Scrapper"
+  turn 1 B: block "Scuzzback Scrapper" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+}
+
+scenario "R16 702.80a wither and infect unblocked: poison, no life lost" {
+  battlefield A: "Scuzzback Scrapper", "Phyresis" on "Scuzzback Scrapper"
+  turn 1 A: attack "Scuzzback Scrapper"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+}
+
+scenario "R16 702.80a wither with deathtouch and lifelink: still damage" {
+  battlefield A: "Scuzzback Scrapper", "Basilisk Collar" on "Scuzzback Scrapper"
+  battlefield B: "Colossal Dreadmaw"
+  turn 1 A: attack "Scuzzback Scrapper"
+  turn 1 B: block "Scuzzback Scrapper" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+  assert life A 21
+}
+
+scenario "R16 702.80a part of the damage prevented: the rest as counters" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Samite Healer", "Colossal Dreadmaw"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Colossal Dreadmaw"
+  turn 1 B: activate "Samite Healer" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  assert pt "Colossal Dreadmaw" 4 4
+}
+
+scenario "R16 702.80a regeneration doesn't help against toughness 0" {
+  battlefield A: "Sickle Ripper"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  turn 1 A: attack "Sickle Ripper"
+  turn 1 B: block "Sickle Ripper" with "Drudge Skeletons"
+  turn 1 declare_blockers B: activate "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "R16 702.80c wither works from the stack; doubled damage is doubled counters" {
+  battlefield A: 3 "Mountain", "Furnace of Rath"
+  battlefield B: "Mossbridge Troll"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Mossbridge Troll"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mossbridge Troll"
+}
+
+scenario "R16 702.80c a spell with wither at a player and at a planeswalker is plain damage" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Gideon Jura"
+  hand A: 2 "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Gideon Jura"
+  turn 1 A: cast "Puncture Blast" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Gideon Jura" loyalty 3
+  assert counters "Gideon Jura" -1/-1 0
+}
+
+scenario "R16 702.80c a source in the graveyard: Gempalm Incinerator's trigger under Everlasting Torment" {
+  battlefield A: 2 "Mountain", 2 "Raging Goblin", "Everlasting Torment"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Gempalm Incinerator"
+  turn 1 A: activate "Gempalm Incinerator"
+  turn 1 A: trigger "Gempalm Incinerator" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  assert damage "Colossal Dreadmaw" 0
+}
+
+scenario "R16 702.80b last known information: a sacrificed Mogg Fanatic had wither" {
+  battlefield A: "Mogg Fanatic", "Blight Sickle" on "Mogg Fanatic"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+  assert damage "Hill Giant" 0
+}
+
+scenario "R16 702.80a a creature that lost wither marks damage" {
+  battlefield A: "Boggart Ram-Gang"
+  battlefield B: "Colossal Dreadmaw", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Colossal Dreadmaw"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Boggart Ram-Gang"
+  run_to turn 1 postcombat_main
+  assert damage "Colossal Dreadmaw" 1
+  assert counters "Colossal Dreadmaw" -1/-1 0
+}
+
+scenario "R16 702.80a Soul-Scar Mage and wither: the same counters, once" {
+  battlefield A: 3 "Mountain", "Soul-Scar Mage"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 3
+}
+
+scenario "R16 702.80a wither damage was dealt: Fatal Blow may destroy the creature" {
+  battlefield A: 3 "Mountain", "Swamp"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Puncture Blast", "Fatal Blow"
+  turn 1 A: cast "Puncture Blast" targeting "Colossal Dreadmaw"
+  turn 1 A: wait
+  turn 1 A: cast "Fatal Blow" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+}
+
+scenario "R16 702.80a the counters stay after the turn, unlike damage" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Colossal Dreadmaw"
+  run_to turn 2 precombat_main
+  assert pt "Colossal Dreadmaw" 3 3
+}
+
+scenario "R16 702.80a, 702.19b wither with trample: lethal damage is the blocker's toughness" {
+  battlefield A: "Boggart Ram-Gang", "Behemoth Sledge" on "Boggart Ram-Gang"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Hill Giant"
+  turn 1 A: assign "Boggart Ram-Gang" to "Hill Giant" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 25
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R16 702.80a wither against a battle: defense counters come off" {
+  # CR 120.3h: damage to a battle removes defense counters.
+  battlefield A: 4 "Forest", "Boggart Ram-Gang", "Scuzzback Scrapper"
+  hand A: "Invasion of Zendikar"
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: attack "Scuzzback Scrapper" at "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Zendikar" defense 2
+  assert counters "Invasion of Zendikar" -1/-1 0
+}
+
+# --- 702.81 Retrace ---
+
+scenario "R16 702.81a with Rest in Peace out: retraced, then the spell and the land are exiled" {
+  battlefield A: "Swamp", "Rest in Peace"
+  graveyard A: "Raven's Crime"
+  hand A: "Forest"
+  hand B: "Shock"
+  turn 1 A: cast "Raven's Crime" from graveyard discarding "Forest" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert exile A contains "Raven's Crime"
+  assert exile A contains "Forest"
+}
+
+scenario "R16 702.81a Grafdigger's Cage: no casting from graveyards" {
+  battlefield A: "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  illegal turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R16 702.81a Drannith Magistrate: only from the hand" {
+  battlefield A: "Mountain"
+  battlefield B: "Drannith Magistrate"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  illegal turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R16 702.81a retraced and Remanded: to the hand, the land stays discarded" {
+  battlefield A: "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  hand B: "Remand"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  turn 1 B: cast "Remand" targeting "Flame Jab"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Flame Jab"
+  assert graveyard A contains "Forest"
+  assert life B 20
+}
+
+scenario "R16 702.81a retraced and Dissipated: exiled" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  hand B: "Dissipate"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  turn 1 B: cast "Dissipate" targeting "Flame Jab"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Flame Jab"
+}
+
+scenario "R16 702.81a, 712.8a a modal double-faced card with a land back is no land card in hand" {
+  battlefield A: "Mountain"
+  graveyard A: "Flame Jab"
+  hand A: "Kazandu Mammoth"
+  illegal turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R16 702.81a a cost reduction applies when retraced" {
+  battlefield A: 3 "Plains", "Goblin Electromancer"
+  graveyard A: "Cenn's Enlistment"
+  hand A: "Forest"
+  turn 1 A: cast "Cenn's Enlistment" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Kithkin Soldier"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R16 702.81a Omniscience frees spells from the hand only: a retraced card is paid for" {
+  battlefield A: "Omniscience"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  illegal turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R16 702.81a an instant with retrace on the opponent's turn" {
+  battlefield A: 3 "Island"
+  graveyard A: "Oona's Grace"
+  hand A: "Forest"
+  library B: 5 "Plains"
+  start turn 2 B
+  turn 2 end A: cast "Oona's Grace" from graveyard discarding "Forest" targeting player A
+  run_through turn 2 end
+  assert hand A count 1
+  assert graveyard A contains "Oona's Grace"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R16 702.81a a retraced spell is cast from a graveyard: River Kelpie draws" {
+  battlefield A: "Mountain", "River Kelpie"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+}
+
+scenario "R16 702.81a the discard is a discard: Glint-Horn Buccaneer" {
+  battlefield A: "Mountain", "Glint-Horn Buccaneer"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R16 702.81a, 702.73a Deeproot Historian: a changeling instant is a Merfolk card, retraced" {
+  battlefield A: 3 "Plains", "Deeproot Historian"
+  battlefield B: "Hill Giant"
+  graveyard A: "Crib Swap"
+  hand A: "Forest"
+  start turn 2 B
+  turn 2 A: cast "Crib Swap" from graveyard targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Crib Swap"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R16 702.81a a retraced spell copied: the copy needs no land" {
+  battlefield A: "Mountain", 2 "Island"
+  graveyard A: "Flame Jab"
+  hand A: "Forest", "Island", "Twincast"
+  turn 1 A: cast "Flame Jab" from graveyard discarding "Forest" targeting player B
+  turn 1 A: cast "Twincast" targeting "Flame Jab"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Island"
+}
+
+# --- second pass: changeling ---
+
+scenario "R16 702.73a a changeling is a Human: no creature spell can mutate onto it" {
+  # CR 702.140a: "target non-Human creature you own".
+  battlefield A: 4 "Island", "Woodland Changeling", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Woodland Changeling"
+}
+
+scenario "R16 702.73a, 700.8 one changeling fills one place in a party" {
+  battlefield A: 4 "Plains", "Woodland Changeling"
+  hand A: "Emeria Captain"
+  turn 1 A: cast "Emeria Captain"
+  run_to turn 1 postcombat_main
+  # The Captain is a Warrior; the changeling is one of the others.
+  assert counters "Emeria Captain" +1/+1 2
+}
+
+scenario "R16 702.73a, 700.8 changelings fill the whole party, four at most" {
+  battlefield A: 4 "Plains", 5 "Woodland Changeling"
+  hand A: "Emeria Captain"
+  turn 1 A: cast "Emeria Captain"
+  run_to turn 1 postcombat_main
+  assert counters "Emeria Captain" +1/+1 4
+}
+
+scenario "R16 702.73a a kindred changeling artifact put into the graveyard is a Goblin for Boggart Shenanigans" {
+  battlefield A: "Boggart Shenanigans", "Firdoch Core", "Hill Giant", 2 "Forest"
+  hand A: "Naturalize"
+  turn 1 A: cast "Naturalize" targeting "Firdoch Core"
+  turn 1 A: trigger "Boggart Shenanigans" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R16 702.73a a creature copying a changeling until end of turn is every type for the turn" {
+  battlefield A: "Goblin King", "Grizzly Bears", "Woodland Changeling", 2 "Island", 2 "Forest"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Woodland Changeling" goblin
+  turn 1 A: check pt all "Woodland Changeling" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert is not "Grizzly Bears" goblin
+}
+
+scenario "R16 702.73a changeling works in the library: Boggart Harbinger finds Crib Swap" {
+  # A Goblin card needn't be a creature card.
+  battlefield A: 3 "Swamp"
+  hand A: "Boggart Harbinger"
+  library A: "Hill Giant", "Plains", "Crib Swap", "Plains"
+  library B: 5 "Plains"
+  turn 1 A: cast "Boggart Harbinger"
+  turn 1 A: choose "Crib Swap"
+  run_to turn 3 precombat_main
+  assert hand A contains "Crib Swap"
+}
+
+# --- second pass: evoke ---
+
+scenario "R16 702.74a a land card that is white pays Solitude's evoke cost: Painter's Servant" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Painter's Servant", "Solitude", "Forest"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Solitude" alternative discarding "Forest"
+  turn 1 A: trigger "Solitude" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Solitude"
+}
+
+scenario "R16 702.74a hidden by hideaway and cast free, it isn't evoked" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  hand A: "Mosswort Bridge"
+  library A: "Mulldrifter", 20 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Mulldrifter"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 3
+}
+
+scenario "R16 702.74a evoked under Doorkeeper Thrull, which then leaves: nothing triggers late" {
+  # Only the state as it enters counts (CR 603.6d): Doorkeeper Thrull leaving later adds nothing.
+  battlefield A: 4 "Island"
+  battlefield B: "Doorkeeper Thrull"
+  hand A: "Mulldrifter", "Unsummon"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Doorkeeper Thrull"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 0
+}
+
+scenario "R16 702.74a Rule of Law: evoking is casting the one spell" {
+  battlefield A: 4 "Island", "Rule of Law"
+  hand A: "Mulldrifter", "Unsummon"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Unsummon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+}
+
+# --- second pass: hideaway ---
+
+scenario "R16 702.75a a hidden spell is cast from exile: Drannith Magistrate stops it" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Mosswort Bridge"
+  library A: "Serra Angel", 20 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Serra Angel"
+}
+
+scenario "R16 702.75a playing a hidden land isn't casting: Drannith Magistrate doesn't stop it" {
+  battlefield A: 2 "Forest", 2 "Craw Wurm"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Mosswort Bridge"
+  library A: "Mutavault", 20 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Mutavault"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mutavault"
+}
+
+scenario "R16 702.75a a hidden card cast free may still be kicked" {
+  # CR 118.9d: additional costs may be paid.
+  battlefield A: 7 "Mountain", 2 "Craw Wurm", "Forest"
+  hand A: "Mosswort Bridge"
+  library A: "Burst Lightning", 20 "Swamp"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Burst Lightning"
+  turn 3 A: activate "Mosswort Bridge"
+  answer A: yes
+  answer A: yes
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+# --- second pass: prowl ---
+
+scenario "R16 702.76a Maskwood Nexus: any creature is a Rogue, its damage enables a kindred Rogue spell" {
+  battlefield A: "Maskwood Nexus", "Grizzly Bears", 2 "Swamp"
+  hand A: "Morsel Theft"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Morsel Theft" prowled targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert hand A count 1
+}
+
+scenario "R16 702.76a a changeling attacker enables every prowl spell" {
+  battlefield A: "Woodland Changeling", 2 "Swamp"
+  hand A: "Stinkdrinker Bandit"
+  turn 1 A: attack "Woodland Changeling"
+  turn 1 postcombat_main A: cast "Stinkdrinker Bandit" prowled
+  run_to turn 1 end
+  assert battlefield A contains "Stinkdrinker Bandit"
+}
+
+scenario "R16 702.76a, 702.81a Six: a Rogue card in the graveyard is retraced for its prowl cost" {
+  battlefield A: 3 "Island", "Six", "Slither Blade"
+  graveyard A: "Latchkey Faerie"
+  hand A: "Forest"
+  library A: 10 "Swamp"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" from graveyard prowled
+  run_to turn 1 end
+  assert battlefield A contains "Latchkey Faerie"
+  assert graveyard A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a sorcery timing holds for prowl: not in the combat damage step" {
+  battlefield A: "Slither Blade", 2 "Swamp"
+  hand A: "Morsel Theft"
+  turn 1 A: attack "Slither Blade"
+  illegal turn 1 combat_damage A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert hand A contains "Morsel Theft"
+}
+
+# --- second pass: conspire ---
+
+scenario "R16 702.78a the copy keeps X: Wort and Blaze" {
+  battlefield A: 3 "Mountain", "Wort, the Raidmother", 2 "Raging Goblin"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" conspired x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped_count "Raging Goblin" 2
+}
+
+scenario "R16 702.78a the copy keeps the kicker" {
+  battlefield A: 5 "Mountain", "Wort, the Raidmother", 2 "Raging Goblin"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  answer A: yes
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R16 702.78a an Aura spell conspired by Raiding Schemes: the token enchants another creature" {
+  battlefield A: 2 "Mountain", "Raiding Schemes", 2 "Raging Goblin", "Hill Giant"
+  hand A: "Fists of the Demigod"
+  turn 1 A: cast "Fists of the Demigod" conspired targeting "Hill Giant"
+  answer A: "Raging Goblin"
+  answer A: "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Fists of the Demigod"
+  assert pt "Hill Giant" 5 5
+}
+
+# --- second pass: persist ---
+
+scenario "R16 702.79a Containment Priest: a creature returned by persist wasn't cast, so it is exiled" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kitchen Finks", "Containment Priest"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Kitchen Finks"
+  assert life B 20
+}
+
+scenario "R16 702.79a Grafdigger's Cage: a creature card can't enter from the graveyard" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kitchen Finks", "Grafdigger's Cage"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kitchen Finks"
+}
+
+scenario "R16 702.79a only -1/-1 counters matter: with a -0/-1 counter it returns" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kitchen Finks" with 1 -0/-1
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Kitchen Finks"
+  assert pt "Kitchen Finks" 2 1
+}
+
+scenario "R16 702.79a the counter taken off, it persists again" {
+  battlefield A: "Kitchen Finks" with 1 -1/-1, "Rhys, the Evermore", 3 "Swamp", "Plains"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rhys, the Evermore" targeting "Kitchen Finks"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 1
+  assert life A 22
+}
+
+scenario "R16 702.79a a controller other than the owner: the trigger is the controller's, the creature the owner's" {
+  # Murderous Redcap stolen: it returns under B's control, and B aims its enters trigger.
+  battlefield A: 6 "Mountain", "Goblin Bombardment"
+  battlefield B: "Murderous Redcap"
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Murderous Redcap"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Murderous Redcap" targeting player B
+  turn 1 B: trigger "Murderous Redcap" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Murderous Redcap"
+  assert life B 19
+  assert life A 19
+}
+
+# --- second pass: wither ---
+
+scenario "R16 702.80a an ability of a creature with wither, given by an Aura, withers" {
+  battlefield A: "Scuzzback Scrapper", "Hermetic Study" on "Scuzzback Scrapper"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Scuzzback Scrapper" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+}
+
+scenario "R16 702.80a an Equipment with wither for its bearer: the bearer's triggered damage withers too" {
+  battlefield A: "Boros Reckoner", "Blight Sickle" on "Boros Reckoner", "Mountain"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Boros Reckoner"
+  turn 1 A: trigger "Boros Reckoner" targeting "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  assert damage "Boros Reckoner" 2
+}
+
+scenario "R16 702.80a wither damage triggers what damage triggers: Spitemare" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Spitemare"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Spitemare"
+  turn 1 B: trigger "Spitemare" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Spitemare"
+}
+
+scenario "R16 702.80a a +1/+1 counter and a wither counter cancel" {
+  # CR 704.5q.
+  battlefield A: "Scuzzback Scrapper"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  turn 1 A: attack "Scuzzback Scrapper"
+  turn 1 B: block "Scuzzback Scrapper" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" -1/-1 0
+  assert pt "Hill Giant" 4 4
+}
+
+# --- second pass: retrace ---
+
+scenario "R16 702.81a, 709.3 the emblem's retrace on a split card: either half" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  graveyard A: "Fire // Ice"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: cast "Fire" from graveyard targeting player B dividing 2
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Fire // Ice"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R16 702.81a Rule of Law: one retrace a turn" {
+  battlefield A: 2 "Mountain", "Rule of Law"
+  graveyard A: "Flame Jab"
+  hand A: 2 "Forest"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Flame Jab"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+}
+
+# --- third pass ---
+
+scenario "R16 702.73a Maskwood Nexus, then Conspiracy: off the battlefield the later effect wins" {
+  battlefield A: "Maskwood Nexus", 5 "Swamp", "Goblin Lackey"
+  hand A: "Conspiracy", "Hill Giant"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Goblin Lackey"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A contains "Hill Giant"
+  assert is not "Goblin Lackey" goblin
+}
+
+scenario "R16 702.73a Conspiracy, then Maskwood Nexus: every type again" {
+  battlefield A: 9 "Swamp", "Goblin Lackey"
+  hand A: "Conspiracy", "Maskwood Nexus", "Hill Giant"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Maskwood Nexus"
+  turn 1 A: attack "Goblin Lackey"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert is "Goblin Lackey" goblin
+}
+
+scenario "R16 702.73a a changeling that lost its types is copied with all of them" {
+  # CR 707.2: Ego Erasure's effect isn't copiable.
+  battlefield A: 7 "Island", "Avian Changeling"
+  hand A: "Ego Erasure", "Clone"
+  turn 1 A: cast "Ego Erasure" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Avian Changeling"
+  run_to turn 1 postcombat_main
+  assert is newest "Avian Changeling" goblin
+  assert is not oldest "Avian Changeling" goblin
+  assert pt newest "Avian Changeling" 2 2
+}
+
+scenario "R16 702.73a turned face down by Ixidron a changeling has no types" {
+  battlefield A: 5 "Island"
+  battlefield B: "Woodland Changeling", "Goblin King"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert pt all "face-down creature" 2 2
+  assert pt "Ixidron" 2 2
+}
+
+scenario "R16 702.74a the turn ended with the evoke trigger on the stack: it stays" {
+  # Sundial of the Infinite exiles all abilities from the stack (CR 724.1a).
+  battlefield A: 4 "Island", "Sundial of the Infinite"
+  hand A: "Mulldrifter"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: wait one
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Mulldrifter"
+}
+
+scenario "R16 702.74a killed in response, there is nothing to sacrifice; no other Elemental goes" {
+  battlefield A: 6 "Island", "Mountain", "Air Elemental"
+  hand A: "Mulldrifter", "Shock"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Shock" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert battlefield A contains "Air Elemental"
+  assert hand A count 2
+}
+
+scenario "R16 702.76a prowled, then blinked in response to its trigger: one card, not two" {
+  # The first trigger's object was cast for prowl (last known information); the new object wasn't.
+  battlefield A: 3 "Island", "Plains", "Slither Blade"
+  hand A: "Latchkey Faerie", "Cloudshift"
+  turn 1 A: attack "Slither Blade"
+  turn 1 postcombat_main A: cast "Latchkey Faerie" prowled
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Latchkey Faerie" in response to trigger "Latchkey Faerie"
+  run_to turn 1 end
+  assert battlefield A contains "Latchkey Faerie"
+  assert hand A count 1
+}
+
+scenario "R16 702.76a Ego Erasure on the other player's creatures changes nothing for prowl" {
+  battlefield A: "Slither Blade", 3 "Island", 2 "Swamp"
+  hand A: "Ego Erasure", "Morsel Theft"
+  turn 1 A: attack "Slither Blade"
+  turn 1 declare_blockers A: cast "Ego Erasure" targeting player B
+  turn 1 postcombat_main A: cast "Morsel Theft" prowled targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "R16 702.76a a Rogue that had lost all creature types as it hit doesn't enable prowl" {
+  battlefield A: "Slither Blade", "Behemoth Sledge" on "Slither Blade", 3 "Island", 2 "Swamp"
+  hand A: "Ego Erasure", "Morsel Theft"
+  turn 1 A: attack "Slither Blade"
+  turn 1 declare_blockers A: cast "Ego Erasure" targeting player A
+  illegal turn 1 postcombat_main A: cast "Morsel Theft" prowled
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R16 702.79a killed by an Aura's -2/-2, it had no counter: it returns, the Aura gone" {
+  battlefield A: "Swamp"
+  battlefield B: "Kitchen Finks"
+  hand A: "Dead Weight"
+  turn 1 A: cast "Dead Weight" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert pt "Kitchen Finks" 2 1
+  assert graveyard A contains "Dead Weight"
+  assert life B 22
+}
+
+scenario "R16 702.79a the turn ended with persist on the stack: it stays dead" {
+  battlefield A: 4 "Swamp", "Sundial of the Infinite"
+  battlefield B: "Kitchen Finks"
+  hand A: "Murder"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  turn 1 A: wait one
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Kitchen Finks"
+}
+
+scenario "R16 702.80a, 120.3c-d a creature that is a planeswalker loses loyalty and gets the counters" {
+  # Everlasting Torment: Gideon Jura's prevention does nothing, and the damage withers.
+  battlefield A: "Gideon Jura" with 6 loyalty, "Everlasting Torment"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Jura" ability 3
+  turn 1 begin_combat B: cast "Shock" targeting "Gideon Jura"
+  run_to turn 1 postcombat_main
+  assert counters "Gideon Jura" loyalty 4
+  assert counters "Gideon Jura" -1/-1 2
+  assert pt "Gideon Jura" 4 4
+  assert damage "Gideon Jura" 0
+}
+
+scenario "R16 702.80a first strike wither, then ordinary damage back from the shrunken creature" {
+  battlefield A: "Rustrazor Butcher", "Blight Sickle" on "Rustrazor Butcher"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Rustrazor Butcher"
+  turn 1 B: block "Rustrazor Butcher" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Rustrazor Butcher" 0
+}
+
+scenario "R16 702.81a retrace, then cast from the hand after a bounce: no land needed there" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  graveyard A: "Flame Jab"
+  hand A: "Forest"
+  hand B: "Remand"
+  turn 1 A: cast "Flame Jab" from graveyard targeting player B
+  turn 1 B: cast "Remand" targeting "Flame Jab"
+  turn 1 A: wait
+  turn 1 A: cast "Flame Jab" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 0
+}

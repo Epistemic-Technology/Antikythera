@@ -1,0 +1,1806 @@
+# Audit R47: CR 302 (Creatures), 304 (Instants), 305 (Lands).
+
+# CR 302.1: main phase of your turn, empty stack.
+scenario "R47 302.1 a creature card can't be cast with a spell on the stack, in combat, or in the end step" {
+  battlefield A: 6 "Forest"
+  hand A: "Grizzly Bears", "Giant Growth", "Runeclaw Bear"
+  battlefield A: "Elvish Warrior"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Grizzly Bears"
+  turn 1 A: cast "Giant Growth" targeting "Elvish Warrior"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: check cannot_cast "Runeclaw Bear"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Runeclaw Bear"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R47 302.1 with only a triggered ability on the stack a creature card can't be cast either" {
+  battlefield A: 4 "Forest", "Soul Warden"
+  hand A: "Grizzly Bears", "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: check cannot_cast "Runeclaw Bear"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Runeclaw Bear"
+  run_to turn 1 end
+  assert life A 21
+}
+
+scenario "R47 302.1 not on another player's main phase, though the stack is empty" {
+  battlefield A: 2 "Forest", "Elvish Warrior"
+  hand A: "Grizzly Bears", "Giant Growth"
+  start turn 2 B precombat_main
+  turn 2 A: check cannot_cast "Grizzly Bears"
+  turn 2 A: check can_cast "Giant Growth"
+  run_to turn 2 end
+}
+
+scenario "R47 302.1 the additional main phase Aggravated Assault makes is a main phase" {
+  battlefield A: 7 "Mountain", "Aggravated Assault", "Elvish Warrior"
+  hand A: "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 1 A: attack "Elvish Warrior"
+  turn 1 end_combat combat 1 A: check cannot_cast "Goblin Piker"
+  turn 1 postcombat_main combat 1 A: cast "Goblin Piker"
+  turn 1 declare_attackers combat 2 A: check battlefield A contains "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Piker"
+}
+
+# CR 302.2, 110.2b.
+scenario "R47 302.2 a creature spell taken with Aethersnatch enters under the thief's control and dies to its owner's graveyard" {
+  battlefield A: 2 "Forest"
+  battlefield B: 6 "Island", "Swamp", 2 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Aethersnatch", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: check battlefield B contains "Grizzly Bears"
+  turn 1 B: check battlefield A lacks "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "R47 302.2 Double Major: the copy of a creature spell resolves first, a token of its controller" {
+  battlefield A: 3 "Forest", "Island"
+  battlefield B: "Swamp"
+  hand A: "Grizzly Bears", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Double Major" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 A: check stack count 1
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# CR 302.3 example.
+scenario "R47 302.3 a Goblin Wizard is a Goblin for one card and a Wizard for another" {
+  battlefield A: 3 "Mountain", 3 "Island", "Goblin King", "Dragon Egg"
+  library A: "Fugitive Wizard", "Goblin Wizard"
+  hand A: "Goblin Matron", "Vedalken Aethermage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: choose "Goblin Wizard"
+  run_to turn 1 end
+  assert hand A contains "Goblin Wizard"
+}
+
+# CR 302.4: only creatures have power and toughness.
+scenario "R47 302.4 an uncrewed Vehicle has no power for Colossal Majesty" {
+  battlefield A: "Colossal Majesty", "Consulate Dreadnought"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert hand A count 0
+}
+
+scenario "R47 302.4c printed 0/0, set to 5/5, counters and an anthem on top" {
+  battlefield A: "Darksteel Relic" with 1 +1/+1, "Ensoul Artifact" on "Darksteel Relic", "Glorious Anthem"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Darksteel Relic" 7 7
+}
+
+# CR 302.6: "since their most recent turn began".
+scenario "R47 302.6 cast on your own turn, it is still summoning sick on the opponent's next turn" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  illegal turn 2 A: activate "Prodigal Sorcerer" targeting player B
+  turn 3 upkeep A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+}
+
+scenario "R47 302.6 cast on the opponent's turn with flash, it can attack and tap on your turn" {
+  battlefield A: 4 "Forest", 4 "Island", "Vedalken Orrery"
+  hand A: "Prodigal Sorcerer", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Prodigal Sorcerer"
+  turn 2 end A: wait
+  turn 2 end A: cast "Grizzly Bears"
+  turn 2 end A: wait
+  turn 2 end A: check cannot_activate "Prodigal Sorcerer"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R47 302.6 an extra turn is a turn: a creature cast before Time Warp attacks in it" {
+  battlefield A: 5 "Island", 2 "Forest"
+  hand A: "Grizzly Bears", "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "R47 302.6 an additional combat phase isn't a new turn" {
+  battlefield A: 7 "Mountain", "Aggravated Assault", "Grizzly Bears"
+  hand A: "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  illegal turn 1 declare_attackers combat 2 A: attack "Goblin Piker"
+  run_to turn 1 end
+  assert life B 16
+}
+
+# Control interrupted in the middle of your turn.
+scenario "R47 302.6 Control Magic destroyed during your turn: your old creature can neither attack nor use {T}" {
+  battlefield A: 2 "Plains", "Prodigal Sorcerer", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Prodigal Sorcerer", "Control Magic" on "Grizzly Bears"
+  hand A: "Tranquility"
+  battlefield A: 3 "Forest"
+  start turn 1 A
+  turn 1 A: check battlefield B contains "Prodigal Sorcerer"
+  turn 1 A: cast "Tranquility"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Prodigal Sorcerer"
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  illegal turn 1 A: attack "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R47 302.6 stolen for the opponent's turn and back by its end, it attacks on your turn" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+scenario "R47 302.6 Control Magic on your own creature doesn't interrupt your control" {
+  battlefield A: 4 "Island", "Prodigal Sorcerer"
+  hand A: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R47 302.6 one Control Magic replaced by another: your control was continuous" {
+  battlefield B: "Prodigal Sorcerer"
+  battlefield A: 7 "Island", 2 "Plains"
+  hand A: "Control Magic", "Mind Control", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Prodigal Sorcerer"
+  turn 3 A: cast "Mind Control" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: cast "Disenchant" targeting "Control Magic"
+  turn 3 A: wait
+  turn 3 A: check graveyard A contains "Control Magic"
+  turn 3 A: check battlefield A contains "Prodigal Sorcerer"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+
+scenario "R47 302.6 a creature given to the opponent on your turn is ready on theirs" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer"
+  hand A: "Donate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Donate" targeting player B, "Prodigal Sorcerer"
+  turn 1 B: check cannot_activate "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 end
+  assert life A 19
+}
+
+# The permanent, not its characteristics, is what was controlled since the turn began.
+scenario "R47 302.6 an old Bear that becomes a copy of a new Prodigal Sorcerer can ping" {
+  battlefield A: 5 "Island", "Forest", "Grizzly Bears"
+  hand A: "Prodigal Sorcerer", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Island" 5
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R47 302.6 a new Bear that becomes a copy of an old Prodigal Sorcerer can't" {
+  battlefield A: 2 "Island", 3 "Forest", "Prodigal Sorcerer" tapped
+  hand A: "Grizzly Bears", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Prodigal Sorcerer"
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R47 302.6 a new artifact loses its {T} ability's use when Ensoul Artifact makes it a creature" {
+  battlefield A: 3 "Island"
+  hand A: "Sol Ring", "Ensoul Artifact", "Millstone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Sol Ring"
+  turn 1 A: cast "Ensoul Artifact" targeting "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Sol Ring"
+  turn 1 A: check cannot_cast "Millstone"
+  run_to turn 1 end
+}
+
+scenario "R47 302.6 an old Sol Ring made a creature this turn attacks at once" {
+  battlefield A: 2 "Island", "Sol Ring"
+  hand A: "Ensoul Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ensoul Artifact" targeting "Sol Ring"
+  turn 1 A: attack "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R47 302.6 a new creature that stops being one taps at once" {
+  battlefield A: 3 "Island", "Forest"
+  hand A: "Llanowar Elves", "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Llanowar Elves"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Llanowar Elves"
+  run_to turn 1 end
+}
+
+scenario "R47 302.6 crewed the turn it came, a Vehicle can't attack; a new creature may crew" {
+  battlefield A: 4 "Forest"
+  hand A: "Smuggler's Copter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" creature
+  illegal turn 1 A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R47 302.6 a creature that is summoning sick still blocks" {
+  battlefield A: "Craw Wurm"
+  battlefield B: 2 "Forest", "Vedalken Orrery"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Grizzly Bears"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R47 302.6 an ability without {T} that taps the creature itself is allowed" {
+  battlefield A: 3 "Island", "Opposition"
+  battlefield B: "Forest"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  turn 1 A: activate "Opposition" targeting "Forest"
+  run_to turn 1 end
+  assert tapped "Prodigal Sorcerer"
+  assert tapped "Forest"
+}
+
+scenario "R47 302.6 phased out the turn it was cast, it attacks the turn it phases in" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Grizzly Bears", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+# CR 702.26d: phasing doesn't interrupt control.
+scenario "R47 302.6 an old creature that phases in as Oubliette leaves in your turn uses {T} at once" {
+  battlefield A: "Prodigal Sorcerer", 5 "Plains", "Thousand-Year Elixir" tapped
+  battlefield A: "Aphetto Alchemist"
+  battlefield B: 3 "Swamp"
+  hand B: "Oubliette"
+  hand A: "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Oubliette"
+  turn 2 B: trigger "Oubliette" targeting "Prodigal Sorcerer"
+  turn 3 A: cast "Disenchant" targeting "Oubliette"
+  turn 3 A: wait
+  turn 3 A: check tapped "Prodigal Sorcerer"
+  turn 3 A: activate "Aphetto Alchemist" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+
+# CR 302.6 applies to {Q} as well.
+scenario "R47 302.6 a granted {T} ability from new Presence of Gond is judged by the creature, not the Aura" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  hand A: "Presence of Gond", "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Presence of Gond" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elf Warrior"
+}
+
+scenario "R47 302.6 Thousand-Year Elixir: the mana ability of a creature cast this turn pays for a spell, and still no attack" {
+  battlefield A: "Thousand-Year Elixir", "Forest"
+  hand A: "Llanowar Elves", "Elvish Mystic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Mystic"
+  illegal turn 1 A: attack "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Mystic"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "R47 302.6 Thousand-Year Elixir gone: the creature is sick again" {
+  battlefield A: "Thousand-Year Elixir", 3 "Island", 2 "Plains"
+  hand A: "Prodigal Sorcerer", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Prodigal Sorcerer"
+  turn 1 A: cast "Disenchant" targeting "Thousand-Year Elixir"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 1 end
+}
+
+# CR 302.7, 120.6.
+scenario "R47 302.7 damage stays marked while the permanent isn't a creature" {
+  battlefield A: 2 "Island", 2 "Plains", "Sol Ring", "Ensoul Artifact" on "Sol Ring"
+  battlefield B: 2 "Mountain"
+  hand A: "Ensoul Artifact", "Disenchant"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disenchant" targeting "Ensoul Artifact"
+  turn 1 B: cast "Lightning Bolt" targeting "Sol Ring" in response to "Disenchant"
+  turn 1 A: wait
+  turn 1 A: check is not "Sol Ring" creature
+  turn 1 A: cast "Ensoul Artifact" targeting "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: check damage "Sol Ring" 3
+  turn 1 postcombat_main B: cast "Shock" targeting "Sol Ring"
+  run_to turn 1 end
+  assert graveyard A contains "Sol Ring"
+}
+
+scenario "R47 302.7 damage and a later toughness loss add up" {
+  battlefield A: 3 "Mountain", 3 "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Lightning Bolt", "Last Gasp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check damage "Craw Wurm" 3
+  turn 1 A: cast "Last Gasp" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R47 302.7 a damaged creature that becomes a smaller one dies" {
+  battlefield A: 2 "Mountain", 3 "Island", 2 "Forest"
+  battlefield B: "Craw Wurm", "Grizzly Bears"
+  hand A: "Shock", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Craw Wurm"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "R47 302.7 regenerating from Doom Blade removes the damage already marked" {
+  battlefield A: 6 "Mountain", 4 "Swamp"
+  battlefield B: "Craw Wurm", "Plains"
+  hand A: "Lightning Bolt", "Doom Blade", "Lightning Strike"
+  hand B: "Death Ward"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Craw Wurm"
+  turn 1 B: cast "Death Ward" targeting "Craw Wurm" in response to "Doom Blade"
+  turn 1 A: wait
+  turn 1 A: check damage "Craw Wurm" 0
+  turn 1 A: check tapped "Craw Wurm"
+  turn 1 A: cast "Lightning Strike" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 3
+}
+
+scenario "R47 302.7 damage goes with a change of control and is gone after the cleanup step" {
+  battlefield A: 2 "Mountain", 5 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Shock", "Mind Control"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Control" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check damage "Craw Wurm" 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Craw Wurm"
+  assert damage "Craw Wurm" 0
+}
+
+scenario "R47 302.7 damage stays marked through phasing out and in on the same turn's cleanup" {
+  battlefield A: 2 "Mountain", 3 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Shock", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert damage "Craw Wurm" 0
+}
+
+# CR 304.1: priority is enough; the cleanup step gives it once something triggers (514.3a).
+scenario "R47 304.1 an instant is cast in the cleanup step once a madness trigger gives priority" {
+  battlefield A: "Mountain"
+  hand A: 7 "Forest", "Basking Rootwalla", "Shock"
+  start turn 1 A end
+  turn 1 cleanup A: discard "Basking Rootwalla"
+  turn 1 cleanup A: discard "Forest"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+  assert battlefield A contains "Basking Rootwalla"
+}
+
+scenario "R47 304.1 an instant in the opponent's upkeep, draw step, and end of combat" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: 3 "Shock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Shock" targeting player B
+  turn 2 draw A: cast "Shock" targeting player B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 end_combat A: cast "Shock" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 14
+}
+
+# CR 304.2: the instructions first, then the graveyard.
+scenario "R47 304.2 Brainstorm: a card just drawn may be put back" {
+  battlefield A: "Island"
+  hand A: "Brainstorm", "Forest"
+  library A: "Mountain", "Swamp", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brainstorm"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert hand A contains "Swamp"
+  assert library A contains "Shock"
+  assert library A contains "Mountain"
+  assert graveyard A contains "Brainstorm"
+}
+
+# The spell is still on the stack while its instructions are followed.
+scenario "R47 304.2 Memory's Journey can't shuffle itself, and goes to the graveyard after the shuffle" {
+  battlefield A: 2 "Island"
+  hand A: "Memory's Journey"
+  graveyard A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memory's Journey" targeting player A, "Shock", "Forest"
+  run_to turn 1 end
+  assert graveyard A count 1
+  assert graveyard A contains "Memory's Journey"
+}
+
+scenario "R47 304.2 Dryad Militant killed by the instant: the instant still goes to the graveyard" {
+  battlefield A: "Mountain"
+  battlefield B: "Dryad Militant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Dryad Militant"
+  run_to turn 1 end
+  assert graveyard B contains "Dryad Militant"
+  assert exile A contains "Shock"
+}
+
+scenario "R47 304.2 Doom Blade destroys Dryad Militant during its instructions, so it goes to the graveyard" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Dryad Militant"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Dryad Militant"
+  run_to turn 1 end
+  assert graveyard A contains "Doom Blade"
+  assert exile A count 0
+}
+
+# CR 304.3: spell types.
+scenario "R47 304.3 an Arcane instant and an Arcane sorcery both trigger Thief of Hope, Shock doesn't" {
+  battlefield A: "Thief of Hope", 4 "Mountain", 5 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Glacial Ray", "Kodama's Reach", "Shock"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: cast "Glacial Ray" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: cast "Kodama's Reach"
+  run_to turn 1 end
+  assert life A 22
+  assert life B 18
+}
+
+scenario "R47 304.3 Hana Kami returns an Arcane instant, not another instant" {
+  battlefield A: "Hana Kami", 2 "Forest"
+  graveyard A: "Shock", "Glacial Ray"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hana Kami" targeting "Shock"
+  turn 1 A: activate "Hana Kami" targeting "Glacial Ray"
+  run_to turn 1 end
+  assert hand A contains "Glacial Ray"
+}
+
+# CR 304.4: an instant that would enter the battlefield stays where it was.
+scenario "R47 304.4 a manifested instant blinked by Cloudshift stays in exile" {
+  battlefield A: 3 "Plains"
+  hand A: "Soul Summons", "Cloudshift"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+  assert face_up "Lightning Bolt"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Ghostly Flicker on a manifested instant and a Bear: only the Bear comes back" {
+  battlefield A: 2 "Plains", 3 "Island", "Grizzly Bears", "Soul Warden"
+  hand A: "Soul Summons", "Ghostly Flicker"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: cast "Ghostly Flicker" targeting "face-down creature", "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "R47 304.4 Flickerwisp: at the end step the instant card stays in exile" {
+  battlefield A: 5 "Plains"
+  hand A: "Soul Summons", "Flickerwisp"
+  library A: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Banisher Priest leaves: the instant card stays in exile" {
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Soul Summons", "Shock"
+  hand B: "Banisher Priest"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: trigger "Banisher Priest" targeting "face-down creature"
+  turn 2 B: wait
+  turn 2 postcombat_main A: cast "Shock" targeting "Banisher Priest"
+  run_to turn 2 end
+  assert graveyard B contains "Banisher Priest"
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Oblivion Ring leaves: the instant card stays in exile" {
+  battlefield A: 4 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Soul Summons", "Disenchant"
+  hand B: "Oblivion Ring"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Oblivion Ring"
+  turn 2 B: trigger "Oblivion Ring" targeting "face-down creature"
+  turn 2 B: wait
+  turn 2 postcombat_main A: cast "Disenchant" targeting "Oblivion Ring"
+  run_to turn 2 end
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Feign Death on a manifested instant: it stays in the graveyard" {
+  battlefield A: 2 "Plains", "Swamp", "Mountain"
+  hand A: "Soul Summons", "Feign Death", "Shock"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Feign Death" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A lacks "Lightning Bolt"
+}
+
+scenario "R47 304.4 undying on a manifested instant: it stays in the graveyard" {
+  battlefield A: 2 "Plains", "Swamp", "Mountain"
+  hand A: "Soul Summons", "Undying Evil", "Shock"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Undying Evil" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Kaya's Ghostform on a manifested instant exiled: it stays in exile" {
+  battlefield A: 3 "Plains", "Swamp"
+  hand A: "Soul Summons", "Kaya's Ghostform", "Swords to Plowshares"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Kaya's Ghostform" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "face-down creature"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Kaya's Ghostform"
+}
+
+# CR 712.8a, 304.4: off the battlefield the card is its instant front face only.
+scenario "R47 304.4 a manifested instant with a land on its back, blinked, stays in exile" {
+  battlefield A: 3 "Plains"
+  hand A: "Soul Summons", "Cloudshift"
+  library A: "Kabira Takedown", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  run_to turn 1 end
+  assert exile A contains "Kabira Takedown"
+  assert battlefield A lacks "Kabira Plateau"
+}
+
+scenario "R47 304.4 Gift of Immortality on a manifested instant: neither comes back" {
+  battlefield A: 5 "Plains", "Mountain"
+  hand A: "Soul Summons", "Gift of Immortality", "Shock"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Gift of Immortality" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Gift of Immortality"
+}
+
+# CR 304.5: only priority matters.
+scenario "R47 304.5 Leonin Shikari equips on the opponent's turn under Teferi, Time Raveler and Silence" {
+  battlefield A: "Leonin Shikari", "Bonesplitter", "Mountain"
+  battlefield B: "Teferi, Time Raveler", "Plains"
+  hand A: "Shock"
+  hand B: "Silence"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Silence"
+  turn 2 postcombat_main A: check cannot_cast "Shock"
+  turn 2 postcombat_main A: activate "Bonesplitter" targeting "Leonin Shikari"
+  run_to turn 2 end
+  assert attached "Bonesplitter" to "Leonin Shikari"
+}
+
+scenario "R47 304.5 Leonin Shikari doesn't get past split second" {
+  battlefield A: "Leonin Shikari", "Bonesplitter", "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Sudden Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sudden Shock" targeting player A
+  turn 2 A: check cannot_activate "Bonesplitter"
+  run_to turn 2 end
+  assert life A 18
+}
+
+# "Activate only as an instant" on a mana ability: priority is all it asks, split second or not (702.61b).
+scenario "R47 304.5 Lion's Eye Diamond can be cracked with a split second spell on the stack" {
+  battlefield A: "Lion's Eye Diamond"
+  battlefield B: 2 "Mountain"
+  hand A: "Forest"
+  hand B: "Sudden Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sudden Shock" targeting player A
+  turn 2 A: activate "Lion's Eye Diamond" in response to "Sudden Shock"
+  turn 2 A: choose red
+  run_to turn 2 end
+  assert graveyard A contains "Lion's Eye Diamond"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R47 304.5 Lion's Eye Diamond on the opponent's turn under Dosan, who lets nobody else cast" {
+  battlefield A: "Lion's Eye Diamond", "Mountain"
+  battlefield B: "Dosan the Falling Leaf", "Elvish Warrior"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Elvish Warrior"
+  turn 2 end_combat A: check cannot_cast "Shock"
+  turn 2 end_combat A: activate "Lion's Eye Diamond"
+  run_to turn 2 end
+  assert graveyard A contains "Shock"
+}
+
+scenario "R47 304.5 Teferi, Master of Time acts on the opponent's turn after Silence" {
+  battlefield A: "Teferi, Master of Time"
+  battlefield B: "Plains"
+  hand A: "Forest"
+  hand B: "Silence"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Silence"
+  turn 2 postcombat_main A: activate "Teferi, Master of Time"
+  turn 2 postcombat_main A: discard "Forest"
+  run_to turn 2 end
+  assert counters "Teferi, Master of Time" loyalty 4
+  assert graveyard A contains "Forest"
+}
+
+# "as though it had flash" is casting a spell, so a ban on casting stops it.
+scenario "R47 304.5 Vedalken Orrery gives no way around Silence" {
+  battlefield A: "Vedalken Orrery", 2 "Forest"
+  battlefield B: "Plains"
+  hand A: "Grizzly Bears"
+  hand B: "Silence"
+  start turn 2 B precombat_main
+  turn 2 A: check can_cast "Grizzly Bears"
+  turn 2 B: cast "Silence"
+  turn 2 end A: check cannot_cast "Grizzly Bears"
+  run_to turn 3 upkeep
+}
+
+# CR 305.1
+scenario "R47 305.1 a land can't be played with a spell or an ability on the stack, nor in combat; playing one leaves the stack empty" {
+  battlefield A: "Mountain", "Grizzly Bears", "Exploration", "Hedron Crab"
+  hand A: "Shock", "Forest", "Island"
+  start turn 1 A upkeep
+  turn 1 upkeep A: check cannot_play "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: check battlefield A contains "Forest"
+  turn 1 A: check cannot_play "Island"
+  turn 1 A: wait
+  turn 1 A: check can_play "Island"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat A: check cannot_play "Island"
+  turn 1 postcombat_main A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Island"
+}
+
+scenario "R47 305.1 Vedalken Orrery doesn't speed up lands: a land is never a spell" {
+  battlefield A: "Vedalken Orrery"
+  hand A: "Forest", "Dryad Arbor", "Ancient Den"
+  start turn 1 A upkeep
+  turn 1 upkeep A: check cannot_play "Forest"
+  turn 1 upkeep A: check cannot_cast "Dryad Arbor"
+  turn 1 upkeep A: check cannot_cast "Ancient Den"
+  run_to turn 1 end
+}
+
+# CR 305.2
+scenario "R47 305.2 two Explorations and Azusa: five lands" {
+  battlefield A: 2 "Exploration", "Azusa, Lost but Seeking"
+  hand A: 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 5 "Forest"
+}
+
+# CR 305.2a compares two numbers: what gave a play isn't remembered.
+scenario "R47 305.2a Exploration blinked after two lands gives no third" {
+  battlefield A: 2 "Plains", "Exploration"
+  hand A: "Flicker of Fate", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Flicker of Fate" targeting "Exploration"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Exploration"
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 end
+}
+
+scenario "R47 305.2a Exploration leaving after one land takes the second play away; Explore gives it back" {
+  battlefield A: 2 "Plains", 2 "Forest", "Exploration"
+  hand A: "Disenchant", "Explore", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: check can_play "Mountain"
+  turn 1 A: cast "Disenchant" targeting "Exploration"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Mountain"
+  turn 1 A: cast "Explore"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_play "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Mountain"
+}
+
+scenario "R47 305.2 Azusa stolen after your land lets you play two more, and her owner none" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Azusa, Lost but Seeking"
+  hand A: "Act of Treason", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: cast "Act of Treason" targeting "Azusa, Lost but Seeking"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Forest"
+}
+
+scenario "R47 305.2 Summer Bloom: three more this turn, one on the next" {
+  battlefield A: 2 "Forest"
+  hand A: "Summer Bloom", 6 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summer Bloom"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_play "Mountain"
+  turn 3 A: play "Mountain"
+  turn 3 A: check cannot_play "Mountain"
+  run_to turn 3 end
+  assert battlefield A contains 5 "Mountain"
+}
+
+scenario "R47 305.2 the extra turn of Time Warp has a land play of its own" {
+  battlefield A: 5 "Island"
+  hand A: "Time Warp", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Forest"
+  turn 2 A: play "Forest"
+  turn 2 A: check cannot_play "Forest"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "R47 305.2 lands from the hand, the graveyard and the top of the library share the plays" {
+  battlefield A: "Crucible of Worlds", "Oracle of Mul Daya"
+  hand A: "Forest"
+  graveyard A: "Mountain"
+  library A: "Swamp", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: play "Swamp"
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: check cannot_play "Island"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert battlefield A contains "Swamp"
+}
+
+scenario "R47 305.2 can't beats can: Exploration under Aggressive Mining, and lands again once it is gone" {
+  battlefield A: "Exploration", "Aggressive Mining", 2 "Plains"
+  hand A: "Disenchant", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: cast "Disenchant" targeting "Aggressive Mining"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 end
+}
+
+# CR 305.2a counts lands played during a resolution.
+scenario "R47 305.2a a land played as Djinn of Wishes resolves in the upkeep is the turn's land" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island", "Horn of Greed"
+  hand A: "Mountain"
+  library A: "Forest", "Swamp", "Plains", "Plains"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Djinn of Wishes"
+  turn 1 precombat_main A: check battlefield A contains "Forest"
+  turn 1 precombat_main A: check cannot_play "Mountain"
+  run_to turn 1 end
+  assert hand A contains "Swamp"
+}
+
+scenario "R47 305.2b with Exploration Djinn of Wishes plays the second land of the turn, and exiles the third" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 8 "Island", "Exploration"
+  hand A: "Mountain"
+  library A: "Forest", "Swamp", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: activate "Djinn of Wishes"
+  turn 1 A: wait
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert exile A contains "Swamp"
+}
+
+# CR 305.3
+scenario "R47 305.3 Mosswort Bridge on the opponent's turn: the land stays exiled and can be played on your own" {
+  battlefield A: "Craw Wurm", "Craw Wurm", "Forest"
+  hand A: "Mosswort Bridge", "Island"
+  library A: "Mountain", "Swamp", "Plains", "Plains", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Mountain"
+  turn 4 A: activate "Mosswort Bridge"
+  run_to turn 4 end
+  assert battlefield A lacks "Mountain"
+  assert exile A contains "Mountain"
+}
+
+scenario "R47 305.3 the same Bridge on your own turn plays the land, as the turn's land" {
+  battlefield A: "Craw Wurm", "Craw Wurm", "Forest"
+  hand A: "Mosswort Bridge", "Island"
+  library A: "Mountain", "Swamp", "Plains", "Plains", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Mountain"
+  turn 3 A: activate "Mosswort Bridge"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Mountain"
+  turn 3 A: check cannot_play "Island"
+  run_to turn 3 end
+}
+
+scenario "R47 305.3 Quicken and Explore on the opponent's turn give no land play" {
+  battlefield A: "Island", 2 "Forest"
+  hand A: "Quicken", "Explore", 2 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Quicken"
+  turn 2 A: wait
+  turn 2 A: cast "Explore"
+  turn 2 A: wait
+  turn 2 A: check cannot_play "Mountain"
+  turn 3 A: play "Mountain"
+  turn 3 A: check cannot_play "Mountain"
+  run_to turn 3 end
+}
+
+# CR 305.4
+scenario "R47 305.4 a fetched land, one from Sakura-Tribe Scout and a played one, all in one turn" {
+  battlefield A: "Windswept Heath", "Sakura-Tribe Scout"
+  hand A: "Mountain", "Island", "Swamp"
+  library A: "Forest", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Windswept Heath"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Sakura-Tribe Scout"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_play "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Mountain"
+}
+
+scenario "R47 305.4 on the opponent's turn a land is put onto the battlefield, not played" {
+  battlefield A: "Sakura-Tribe Scout"
+  battlefield B: "Horn of Greed", "Burgeoning"
+  hand A: "Island"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Sakura-Tribe Scout"
+  turn 2 A: choose "Island"
+  run_to turn 2 end
+  assert battlefield A contains "Island"
+  assert hand A count 0
+  assert battlefield B lacks "Forest"
+}
+
+# CR 305.5, 305.7 last sentence.
+scenario "R47 305.5 Prismatic Omen keeps Urza's land types: the three still make seven" {
+  battlefield A: "Urza's Tower", "Urza's Mine", "Urza's Power Plant", "Prismatic Omen"
+  hand A: "Meteor Golem"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Urza's Mine" "Urza's"
+  turn 1 A: check is "Urza's Mine" Mine
+  turn 1 A: check is "Urza's Mine" Island
+  turn 1 A: cast "Meteor Golem"
+  run_to turn 1 end
+  assert battlefield A contains "Meteor Golem"
+}
+
+# CR 305.6
+scenario "R47 305.6 Blood Sun leaves the mana of the land types, printed or added" {
+  battlefield A: "Tundra", "Mutavault", "Urborg, Tomb of Yawgmoth", "Blood Sun", "Prismatic Omen"
+  hand A: "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Lightning Helix"
+  turn 1 A: cast "Lightning Helix" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R47 305.6 Spreading Seas and then Urborg: an Island and a Swamp, with both mana abilities" {
+  battlefield A: "Spreading Seas" on "Forest", "Forest"
+  hand A: "Urborg, Tomb of Yawgmoth", "Mental Note", "Dark Ritual"
+  battlefield A: "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urborg, Tomb of Yawgmoth"
+  turn 1 A: check is "Forest" Island
+  turn 1 A: check is "Forest" Swamp
+  turn 1 A: check is not "Forest" forest
+  turn 1 A: cast "Mental Note"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 end
+  assert graveyard A contains "Mental Note"
+  assert graveyard A contains "Dark Ritual"
+}
+
+# CR 305.7: copiable effects.
+scenario "R47 305.7 a Vesuva copying Urza's Tower loses what it copied under Blood Moon, and has it back" {
+  battlefield A: "Urza's Mine", "Urza's Power Plant", "Urza's Tower", 3 "Mountain", 3 "Plains"
+  hand A: "Vesuva", "Blood Moon", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Urza's Tower"
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Urza's Tower" Mountain
+  turn 1 A: check is not newest A "Urza's Tower" "Tower"
+  turn 1 A: cast "Disenchant" targeting "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Urza's Tower" "Tower"
+  turn 1 A: check is not newest A "Urza's Tower" Mountain
+  run_to turn 1 end
+}
+
+# CR 305.8, 707.2: the copy has the supertype basic.
+scenario "R47 305.8 a Vesuva that copied a basic Island is basic: Blood Moon and Ruination pass it by" {
+  battlefield A: 5 "Mountain", 2 "Mountain", "Taiga"
+  battlefield B: "Island", "Wasteland"
+  hand A: "Vesuva", "Blood Moon", "Ruination"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Island"
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is A "Island" island
+  turn 1 A: check is not A "Island" mountain
+  turn 1 A: check is A "Island" basic
+  turn 3 A: cast "Ruination"
+  run_to turn 3 end
+  assert battlefield A contains "Island"
+  assert graveyard A contains "Taiga"
+}
+
+scenario "R47 305.8 a basic land made another type stays basic, a nonbasic one made an Island doesn't become it" {
+  battlefield A: "Wasteland", "Wasteland"
+  battlefield B: "Spreading Seas" on "Forest", "Forest", "Evil Presence" on "Taiga", "Taiga"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Wasteland" targeting "Forest"
+  turn 1 A: activate "Wasteland" targeting "Taiga"
+  run_to turn 1 end
+  assert graveyard B contains "Taiga"
+}
+
+# CR 613.8: Conversion depends on what makes lands Mountains or stops them being Mountains.
+scenario "R47 305.7 Conversion older than Blood Moon still turns the nonbasic lands into Plains" {
+  battlefield A: "Conversion", "Tundra", "Mutavault", "Mountain", "Island"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Mutavault" plains
+  turn 1 A: check is not "Mutavault" mountain
+  turn 1 A: check is "Tundra" plains
+  turn 1 A: check is not "Tundra" island
+  turn 1 A: check is "Mountain" plains
+  turn 1 A: check is "Island" island
+  run_to turn 1 end
+}
+
+scenario "R47 305.7 Conversion older than Evil Presence: a Mountain made a Swamp is no Plains" {
+  battlefield A: "Conversion", "Evil Presence" on "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Mountain" swamp
+  assert is not "Mountain" plains
+}
+
+scenario "R47 305.7 Convincing Mirage names Mountain, and Conversion makes the Forest a Plains" {
+  battlefield A: "Conversion", "Forest", 2 "Island"
+  hand A: "Convincing Mirage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Convincing Mirage" targeting "Forest"
+  turn 1 A: choose Mountain
+  turn 1 A: wait
+  turn 1 A: check is "Forest" plains
+  turn 1 A: check is not "Forest" mountain
+  turn 1 A: check is not "Forest" forest
+  run_to turn 1 end
+}
+
+# CR 613.1d, 613.1f: types in layer 4, abilities in layer 6, whatever the timestamps.
+scenario "R47 305.7 Alpine Moon naming Taiga, then Blood Moon: a Mountain that taps for any color" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Taiga"
+  hand A: "Alpine Moon", "Blood Moon"
+  hand B: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Taiga"
+  turn 1 A: wait
+  turn 1 A: check is not "Taiga" mountain
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is "Taiga" mountain
+  turn 1 A: check is not "Taiga" forest
+  turn 1 end B: cast "Healing Salve" targeting player B
+  run_to turn 2 upkeep
+  assert life B 23
+}
+
+scenario "R47 305.7 Blood Moon, then Alpine Moon naming Taiga: no land type, any color" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Taiga"
+  hand A: "Alpine Moon", "Blood Moon"
+  hand B: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Taiga"
+  turn 1 A: wait
+  turn 1 A: check is not "Taiga" mountain
+  turn 1 A: check is not "Taiga" forest
+  turn 1 end B: cast "Healing Salve" targeting player B
+  run_to turn 2 upkeep
+  assert life B 23
+}
+
+scenario "R47 305.7 Lithoform Blight then Blood Moon: a Mountain without the Mountain's mana ability" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Taiga", "Lithoform Blight" on "Taiga"
+  hand A: "Blood Moon"
+  hand B: "Shock"
+  battlefield B: "Platinum Emperion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is "Taiga" mountain
+  turn 1 end B: check cannot_cast "Shock"
+  run_to turn 2 upkeep
+}
+
+scenario "R47 305.7 Blood Moon then Lithoform Blight: no land type at all" {
+  battlefield A: "Blood Moon", 2 "Swamp"
+  battlefield B: "Taiga"
+  hand A: "Lithoform Blight"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Taiga" mountain
+  turn 1 A: cast "Lithoform Blight" targeting "Taiga"
+  turn 1 A: wait
+  turn 1 A: check is not "Taiga" mountain
+  turn 1 A: check is not "Taiga" forest
+  turn 1 A: check is "Taiga" land
+  run_to turn 1 end
+}
+
+# Supertypes stay.
+scenario "R47 305.7 a snow dual under Blood Moon stays snow: its {R} pays for Skred and it counts" {
+  battlefield A: "Alpine Meadow", "Blood Moon"
+  battlefield B: "Savannah Lions"
+  hand A: "Skred"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Alpine Meadow" snow
+  turn 1 A: check is not "Alpine Meadow" plains
+  turn 1 A: cast "Skred" targeting "Savannah Lions"
+  run_to turn 1 end
+  assert graveyard B contains "Savannah Lions"
+}
+
+# "all abilities generated from its rules text": an ability already activated isn't one of them.
+scenario "R47 305.7 a fetch land sacrificed in response to Blood Moon still fetches; one left behind can't" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Windswept Heath"
+  hand A: "Blood Moon"
+  library B: "Forest", "Plains", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 B: activate "Windswept Heath" in response to "Blood Moon"
+  turn 1 B: choose "Forest"
+  turn 1 A: wait
+  turn 1 end B: check cannot_activate "Windswept Heath"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Forest"
+  assert life B 19
+}
+
+scenario "R47 305.7 setting a land to a type it already has takes its other types and abilities" {
+  battlefield A: "Tundra", 2 "Island"
+  battlefield A: "Tropical Island"
+  hand A: "Spreading Seas", "Savannah Lions", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spreading Seas" targeting "Tundra"
+  turn 1 A: wait
+  turn 1 A: check is "Tundra" island
+  turn 1 A: check is not "Tundra" plains
+  turn 1 A: check cannot_cast "Savannah Lions"
+  run_to turn 1 end
+}
+
+# CR 305.9
+scenario "R47 305.9 Omniscience doesn't let an artifact land or Dryad Arbor be cast; one of them is played" {
+  battlefield A: "Omniscience"
+  hand A: "Ancient Den", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check stack count 0
+  turn 1 A: check cannot_cast "Ancient Den"
+  run_to turn 1 end
+  assert hand A contains "Ancient Den"
+}
+
+scenario "R47 305.9 Vizier of the Menagerie: Dryad Arbor on top is no creature spell" {
+  battlefield A: "Vizier of the Menagerie", 3 "Forest"
+  library A: "Dryad Arbor", "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dryad Arbor"
+  turn 1 A: check cannot_play "Dryad Arbor"
+  run_to turn 1 end
+}
+
+scenario "R47 305.9 Courser of Kruphix plays Dryad Arbor from the top as the turn's land; Future Sight casts nothing after" {
+  battlefield A: "Courser of Kruphix", "Future Sight"
+  library A: "Dryad Arbor", "Ancient Den", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check stack top "Courser of Kruphix"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: check cannot_play "Ancient Den"
+  turn 1 A: check cannot_cast "Ancient Den"
+  illegal turn 1 A: attack "Dryad Arbor"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R47 305.9 cascade passes over Dryad Arbor and an artifact land: they are land cards" {
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Dryad Arbor", "Ancient Den", "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Dryad Arbor"
+}
+
+scenario "R47 305.9 Muldrotha: Dryad Arbor from the graveyard is the land play, a creature may still be cast" {
+  battlefield A: "Muldrotha, the Gravetide", 2 "Forest"
+  graveyard A: "Dryad Arbor", "Grizzly Bears", "Ancient Den"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_play "Ancient Den"
+  turn 1 A: check cannot_cast "Ancient Den"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Dryad Arbor"
+}
+
+scenario "R47 305.9 Djinn of Wishes reveals Dryad Arbor with no land play left: exiled, not cast" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  hand A: "Mountain"
+  library A: "Dryad Arbor", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert exile A contains "Dryad Arbor"
+}
+
+scenario "R47 305.9 Elvish Piper puts Dryad Arbor in after the turn's land: no play" {
+  battlefield A: "Elvish Piper", "Forest", "Horn of Greed"
+  hand A: "Dryad Arbor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Elvish Piper"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert hand A count 1
+}
+
+scenario "R47 302.6 Mindslaver: the controlled player's creatures attack; those cast this turn don't" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Prodigal Sorcerer", 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: activate "Prodigal Sorcerer" targeting player B
+  turn 2 A: cast "Grizzly Bears"
+  illegal turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 19
+}
+
+scenario "R47 302.6 Pili-Pala: {Q} waits, and Thousand-Year Elixir lets it be paid once the creature is tapped" {
+  battlefield A: "Opposition", 4 "Island", "Thousand-Year Elixir"
+  battlefield B: "Forest"
+  hand A: "Pili-Pala"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pili-Pala"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Pili-Pala"
+  turn 1 A: activate "Opposition" targeting "Forest"
+  turn 1 A: wait
+  turn 1 A: check tapped "Pili-Pala"
+  turn 1 A: activate "Pili-Pala"
+  turn 1 A: choose red
+  turn 1 A: check untapped "Pili-Pala"
+  run_to turn 1 end
+}
+
+scenario "R47 302.6 Pili-Pala: without the Elixir {Q} can't be paid the turn it came" {
+  battlefield A: "Opposition", 4 "Island"
+  battlefield B: "Forest"
+  hand A: "Pili-Pala"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pili-Pala"
+  turn 1 A: wait
+  turn 1 A: activate "Opposition" targeting "Forest"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Pili-Pala"
+  run_to turn 1 end
+}
+
+# CR 302.6 is about control, not about when the ability was gained.
+scenario "R47 302.6 Chromatic Lantern and Nature's Revolt: a land played this turn taps for nothing, an old one for any color" {
+  battlefield A: "Nature's Revolt", "Chromatic Lantern" tapped, "Island"
+  hand A: "Mountain", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_activate "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 end
+  assert tapped "Island"
+  assert untapped "Mountain"
+}
+
+scenario "R47 302.7 a creature with damage equal to its toughness dies as it loses indestructible" {
+  battlefield A: "Mountain", 2 "Island"
+  battlefield B: "Darksteel Myr"
+  hand A: "Shock", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Darksteel Myr"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Darksteel Myr"
+  turn 1 A: cast "Turn to Frog" targeting "Darksteel Myr"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R47 302.7 a crewed Vehicle's damage is gone in cleanup with its being a creature" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Mountain", "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Smuggler's Copter"
+  turn 1 end A: check damage "Smuggler's Copter" 2
+  run_to turn 2 upkeep
+  assert damage "Smuggler's Copter" 0
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R47 304.4 persist on a manifested instant: it stays in the graveyard, the Bear returns" {
+  battlefield A: 2 "Plains", 4 "Mountain", "Cauldron of Souls", "Grizzly Bears"
+  hand A: "Soul Summons", "Pyroclasm"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Cauldron of Souls" targeting "face-down creature", "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" -1/-1 1
+}
+
+scenario "R47 304.4 Eerie Interlude: the instant card is not among those that return" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  hand A: "Soul Summons", "Eerie Interlude"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Eerie Interlude" targeting "face-down creature", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert exile A contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R47 304.4 Astral Slide: a manifested instant exiled at a cycling stays in exile" {
+  battlefield A: 2 "Plains", "Mountain", "Astral Slide"
+  hand A: "Soul Summons", "Forgotten Cave"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Forgotten Cave"
+  turn 1 A: trigger "Astral Slide" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "R47 305.2 the opponent's land played with Ornate Kanzashi is your land play and enters under your control" {
+  battlefield A: "Ornate Kanzashi", 2 "Island"
+  battlefield B: "Forest"
+  hand A: "Mountain"
+  library B: "Swamp", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ornate Kanzashi" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  turn 1 A: check cannot_play "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+}
+
+scenario "R47 305.2 Mindslaver: the land played is the controlled player's own land play" {
+  battlefield A: 4 "Island", "Mindslaver"
+  hand A: "Mountain"
+  hand B: 2 "Forest"
+  library B: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: play "Forest"
+  turn 2 A: check cannot_play "Forest"
+  turn 2 A: check cannot_play "Mountain"
+  run_to turn 2 end
+  assert battlefield B contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "R47 305.2 a land played off the top with Experimental Frenzy is the turn's land; none from the hand" {
+  battlefield A: "Experimental Frenzy", "Exploration"
+  hand A: "Mountain"
+  library A: "Forest", "Swamp", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_play "Mountain"
+  turn 1 A: play "Forest"
+  turn 1 A: play "Swamp"
+  turn 1 A: check cannot_play "Island"
+  run_to turn 1 end
+  assert hand A contains "Mountain"
+}
+
+scenario "R47 305.4 City of Traitors: a land played as Djinn of Wishes resolves is another land played" {
+  battlefield A: "City of Traitors", "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Forest", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "City of Traitors"
+}
+
+# CR 305.7 concerns lands on the battlefield under Blood Moon.
+scenario "R47 305.7 Blood Moon doesn't touch cards in other zones: Forgotten Cave cycles, and is no Mountain card" {
+  battlefield A: "Blood Moon", "Mountain", 2 "Forest"
+  hand A: "Forgotten Cave", "Farseek"
+  library A: "Swamp", "Forgotten Cave", "Mutavault", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Forgotten Cave"
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Swamp"
+  turn 1 A: cast "Farseek"
+  illegal turn 1 A: choose "Mutavault"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Mountain"
+}
+
+# CR 707.2, 305.8: the copy is basic, so a later or older Blood Moon doesn't apply to it.
+scenario "R47 305.8 Thespian's Stage becomes a copy of a basic Island in response to Blood Moon: still an Island with its ability" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Thespian's Stage", 2 "Island", "Mutavault"
+  hand A: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 B: activate "Thespian's Stage" targeting oldest B "Island" in response to "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains 3 "Island"
+  turn 1 A: check is "Mutavault" mountain
+  run_to turn 2 upkeep
+  assert tapped_count "Island" 0
+}
+
+scenario "R47 305.7 a Mutavault made an Island in response to its own ability is an Island and a 2/2" {
+  battlefield A: "Mutavault", "Tidal Warrior", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: activate "Tidal Warrior" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: check is "Mutavault" island
+  turn 1 A: check is "Mutavault" creature
+  turn 1 A: check is "Mutavault" goblin
+  turn 1 A: check pt "Mutavault" 2 2
+  turn 1 A: attack "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R47 305.7 the land loses its own abilities, not the granted one: Joiner Adept under a later Blood Moon" {
+  battlefield A: "Joiner Adept", 3 "Mountain", "Mutavault"
+  hand A: "Blood Moon", "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: wait
+  turn 1 A: check is "Mutavault" mountain
+  turn 1 A: cast "Healing Salve" targeting player A
+  run_to turn 1 end
+  assert life A 23
+}
+
+scenario "R47 305.7 Utopia Sprawl on a Taiga falls off when the land stops being a Forest" {
+  battlefield A: 3 "Mountain", "Utopia Sprawl" on "Taiga", "Taiga"
+  hand A: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Moon"
+  run_to turn 1 end
+  assert graveyard A contains "Utopia Sprawl"
+}
+
+scenario "R47 305.5 a Gate made a Swamp by Evil Presence is no Gate; with Urborg it is a Gate and a Swamp" {
+  battlefield A: "Simic Guildgate", "Urborg, Tomb of Yawgmoth", "Izzet Guildgate", "Evil Presence" on "Izzet Guildgate"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Simic Guildgate" gate
+  assert is "Simic Guildgate" swamp
+  assert is not "Izzet Guildgate" gate
+  assert is "Izzet Guildgate" swamp
+}
+
+scenario "R47 305.8 Path to Exile finds a basic land card only: not Dryad Arbor or Tundra" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Path to Exile"
+  library B: "Dryad Arbor", "Tundra", "Snow-Covered Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  illegal turn 1 B: choose "Dryad Arbor"
+  illegal turn 1 B: choose "Tundra"
+  turn 1 B: choose "Snow-Covered Forest"
+  run_to turn 1 end
+  assert battlefield B contains "Snow-Covered Forest"
+  assert tapped "Snow-Covered Forest"
+}
+
+scenario "R47 305.9 Dryad Arbor played can't be countered or responded to, and triggers no cast" {
+  battlefield A: "Beast Whisperer", "Soul Warden"
+  battlefield B: 2 "Island"
+  hand A: "Dryad Arbor"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 B: check cannot_cast "Counterspell"
+  run_to turn 1 end
+  assert hand A count 0
+  assert life A 21
+  assert battlefield A contains "Dryad Arbor"
+}
+
+scenario "R47 305.9 a creature spell cost reduction or Aether Vial aside, Dryad Arbor uses the land play" {
+  battlefield A: "Aether Vial"
+  hand A: "Dryad Arbor", "Forest", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_play "Forest"
+  turn 1 A: check cannot_play "Dryad Arbor"
+  turn 1 A: activate "Aether Vial"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dryad Arbor"
+}
+
+# CR 613.8a: Blood Moon depends on Ashaya (she makes the creatures nonbasic lands), so she applies first; then all of
+# them are Mountains without the abilities of their rules text (CR 305.7), Ashaya's own power and toughness among them.
+scenario "R47 305.7 Blood Moon with Ashaya: her creatures are nonbasic lands, so she loses her abilities and dies as a 0/0" {
+  battlefield A: "Ashaya, Soul of the Wild", "Grizzly Bears", 6 "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Blood Moon"
+  start turn 2 B precombat_main
+  turn 2 A: check pt "Ashaya, Soul of the Wild" 8 8
+  turn 2 B: cast "Blood Moon"
+  run_to turn 2 end
+  assert graveyard A contains "Ashaya, Soul of the Wild"
+  assert battlefield A contains "Grizzly Bears"
+  assert is not "Grizzly Bears" land
+}
+
+scenario "R47 305.7 Prismatic Omen older than Spreading Seas: the enchanted land is an Island only" {
+  battlefield A: "Prismatic Omen", "Forest", "Mountain", 2 "Island"
+  hand A: "Spreading Seas"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Forest" swamp
+  turn 1 A: cast "Spreading Seas" targeting "Forest"
+  run_to turn 1 end
+  assert is "Forest" island
+  assert is not "Forest" swamp
+  assert is not "Forest" forest
+  assert is "Mountain" swamp
+}
+
+scenario "R47 305.7 Spreading Seas older than Prismatic Omen: every basic land type" {
+  battlefield A: "Spreading Seas" on "Forest", "Forest", 2 "Snow-Covered Forest"
+  hand A: "Prismatic Omen"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Forest" forest
+  turn 1 A: cast "Prismatic Omen"
+  run_to turn 1 end
+  assert is "Forest" island
+  assert is "Forest" forest
+  assert is "Forest" plains
+}
+
+scenario "R47 305.7 two Moons: Magus of the Moon and Harbinger of the Seas, the later one counts, and the other as it leaves" {
+  battlefield A: 2 "Mountain", "Mutavault", "Magus of the Moon", "Harbinger of the Seas"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Mutavault" island
+  turn 1 A: check is not "Mutavault" mountain
+  turn 1 A: cast "Lightning Bolt" targeting "Harbinger of the Seas"
+  turn 1 A: wait
+  turn 1 A: check is "Mutavault" mountain
+  turn 1 A: check is not "Mutavault" island
+  run_to turn 1 end
+}
+
+scenario "R47 305.3 Leaf-Crowned Elder in your upkeep plays a changeling-typed card, the land play is kept for a land" {
+  battlefield A: "Leaf-Crowned Elder"
+  hand A: "Forest"
+  library A: "Woodland Changeling", "Plains"
+  start turn 1 A
+  turn 1 A: check battlefield A contains "Woodland Changeling"
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+}
+
+# CR 302.6 with a delayed return: the card is a new object.
+scenario "R47 302.6 Astral Slide's returned creature came at the end step: ready on your next turn, not on the opponent's" {
+  battlefield A: "Astral Slide", "Prodigal Sorcerer", "Mountain"
+  hand A: "Forgotten Cave"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Forgotten Cave"
+  turn 1 A: trigger "Astral Slide" targeting "Prodigal Sorcerer"
+  turn 2 A: check battlefield A contains "Prodigal Sorcerer"
+  turn 2 A: check cannot_activate "Prodigal Sorcerer"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+
+scenario "R47 302.6 Word of Seizing in your upkeep: the creature is back only at the end of turn, and ready next turn" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Word of Seizing" targeting "Grizzly Bears"
+  turn 1 end A: check battlefield B contains "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

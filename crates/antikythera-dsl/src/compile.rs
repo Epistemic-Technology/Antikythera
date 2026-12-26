@@ -53,6 +53,11 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     }
     // The dungeon cards (CR 309), after the tokens their rooms make.
     antikythera_core::dungeons::add_dungeons(&mut pool);
+    // CR 205.3e: a player may choose any creature type there is, on a card
+    // of the pool or not.
+    crate::subtypes::all().for_each(|s| {
+        pool.subtype(s);
+    });
     Ok(pool)
 }
 
@@ -278,7 +283,7 @@ pub fn add_card(
         faces.push(f);
     }
     // The token a keyword makes of the card (embalm, eternalize,
-    // offspring): its own definition, under a key, named like the card.
+    // encore): its own definition, under a key, named like the card.
     // A second `except` block (`except alt`, Ember Island Production): a
     // definition holding it, named `<card> (except alt)`, whose
     // exceptions `with exceptions alt` applies.
@@ -717,7 +722,7 @@ struct Compiler<'a> {
     rampage: Option<u8>,
     /// Battle cry's group ("each other attacking creature"), in `groups`.
     battle_cry: Option<u16>,
-    /// The token embalm, eternalize, or offspring creates, compiled
+    /// The token embalm or eternalize creates, compiled
     /// before the card (`derived_token`).
     token: Option<CardRef>,
     /// The condition a spell's `AsCast` condition judges as it is cast.
@@ -1456,15 +1461,8 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
-                    let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
-                    if types.is_empty() {
-                        return self.err("prowl on a card without creature types");
-                    }
-                    self.pool.note_prowl(&types);
-                    let cond = self
-                        .pool
-                        .intern_condition(StaticCondition::ProwlDamage(types));
+                    self.pool.note_prowl();
+                    let cond = self.pool.intern_condition(StaticCondition::ProwlDamage);
                     b = b.prowl(c.clone(), cond);
                 }
                 Ability::Mechanic(Mechanic::Miracle(c)) => {
@@ -1482,9 +1480,6 @@ impl Compiler<'_> {
                     b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
-                    if card.alt_cost.is_some() {
-                        return self.err("offering and an alternative cost of the card's own");
-                    }
                     b = b.offering(self.filter(f).who(Who::You));
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
@@ -2427,7 +2422,10 @@ impl Compiler<'_> {
                             .copied()
                             .filter(|t| *t != antikythera_core::card::CardType::Creature),
                     ))],
-                    condition: Some(attached),
+                    // CR 702.151b: "until it becomes unattached",
+                    // whatever the permanent it is attached to is, or is
+                    // only by a later effect of this layer (Mutavault).
+                    condition: Some(StaticCondition::AttachedIs(ObjFilter::default())),
                 }));
                 b = b.reconfigure();
                 continue;
@@ -7404,13 +7402,14 @@ impl Compiler<'_> {
                 };
                 let mut to = to.clone();
                 to.sort_by_key(|t| !attached_to_host(t));
-                for t in &to {
-                    out.push(if *no_regen {
+                let all = to.iter().map(|t| {
+                    if *no_regen {
                         CoreEffect::DestroyNoRegen { to: r(*t) }
                     } else {
                         CoreEffect::Destroy { to: r(*t) }
-                    });
-                }
+                    }
+                });
+                push_together(out, all.collect());
             }
             Effect::GainLife { amount, who } => {
                 self.they_control_for_target(*amount, *who)?;
@@ -7488,9 +7487,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::TriggerAgainWhileTapped { to: r(*to) });
             }
             Effect::ReturnToHand { what, .. } => {
-                for w in what {
-                    out.push(CoreEffect::ReturnToHand { what: r(*w) });
-                }
+                let all = what
+                    .iter()
+                    .map(|w| CoreEffect::ReturnToHand { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::ReturnToBattlefield {
                 what,
@@ -7621,9 +7621,8 @@ impl Compiler<'_> {
                 });
             }
             Effect::Exile { what } => {
-                for w in what {
-                    out.push(CoreEffect::Exile { what: r(*w) });
-                }
+                let all = what.iter().map(|w| CoreEffect::Exile { what: r(*w) });
+                push_together(out, all.collect());
             }
             Effect::GraveyardToBattlefield {
                 filter,
@@ -12924,6 +12923,14 @@ impl Compiler<'_> {
             // ("another nontoken historic permanent", Arbaaz Mir).
             TriggerObj::ThisOr(f) => {
                 let mut g = self.filter(f);
+                // "Whenever this creature or another creature with the same
+                // name deals combat damage" (Pirated Copy): as the source.
+                if std::mem::take(&mut g.status.same_name) {
+                    g.same = Some(Same {
+                        of: SameOf::Source,
+                        what: SameWhat::Name,
+                    });
+                }
                 let mut last = &mut g.or;
                 while let Some(alt) = last {
                     last = &mut alt.or;
@@ -16233,9 +16240,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // offspring cost was paid, create a token that's a copy of
                 // it, except it's 1/1."
                 Mechanic::Offspring(_) => {
-                    let Some(token) = self.token else {
-                        return self.err("the token is missing");
-                    };
+                    let except = self.pool.offspring_except();
                     let cond = self.pool.intern_condition(StaticCondition::OffspringPaid);
                     AbilityDef::Triggered(TriggeredAbility {
                         free_targets: 0,
@@ -16245,12 +16250,15 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                         condition: Some(antikythera_core::card::Condition::Static(cond)),
                         targets: Vec::new(),
-                        effects: vec![CoreEffect::CreateToken {
-                            token,
+                        // What it is as the ability resolves, or last was:
+                        // it may have become a copy of something else.
+                        effects: vec![CoreEffect::CreateTokenCopy {
+                            of: CoreRecipient::Source,
+                            except: false,
                             count: Num::N(1),
-                            who: CoreRecipient::You,
                             tapped: false,
-                            attached: None,
+                            who: None,
+                            except_from: Some(except),
                         }],
                     })
                 }
@@ -18802,21 +18810,39 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     for a in &mut def.abilities {
         if let AbilityDef::Triggered(t) = a {
             for e in &mut t.effects {
-                if let CoreEffect::Exile { what } = *e {
-                    *e = CoreEffect::ExileLinked { what, until: false };
-                }
+                link_exile(e);
                 // "you may exile target nonland permanent ... and all other
                 // permanents with the same name as that permanent"
                 // (Detention Sphere): an optional exile is linked too.
                 if let CoreEffect::YouMay(inner) = e {
-                    for e in inner {
-                        if let CoreEffect::Exile { what } = *e {
-                            *e = CoreEffect::ExileLinked { what, until: false };
-                        }
-                    }
+                    inner.iter_mut().for_each(link_exile);
                 }
             }
         }
+    }
+}
+
+/// An `Exile`, or several at once, linked to its source (CR 607.2a).
+fn link_exile(e: &mut CoreEffect) {
+    match e {
+        CoreEffect::Exile { what } => {
+            *e = CoreEffect::ExileLinked {
+                what: *what,
+                until: false,
+            };
+        }
+        CoreEffect::Together(all) => all.iter_mut().for_each(link_exile),
+        _ => {}
+    }
+}
+
+/// Onto `out`, the parts of one instruction to destroy, exile or return
+/// several things: carried out as one (CR 608.2c).
+fn push_together(out: &mut Vec<CoreEffect>, mut all: Vec<CoreEffect>) {
+    if all.len() > 1 {
+        out.push(CoreEffect::Together(all));
+    } else {
+        out.append(&mut all);
     }
 }
 
@@ -18827,7 +18853,6 @@ fn derived_token(card: &Card) -> Option<Card> {
         Ability::Mechanic(
             Mechanic::Eternalize(_) | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _),
         ) => Some((Some(Color::Black), Some((4, 4)))),
-        Ability::Mechanic(Mechanic::Offspring(_)) => Some((None, Some((1, 1)))),
         _ => None,
     })?;
     let mut t = card.clone();
@@ -18845,9 +18870,8 @@ fn derived_token(card: &Card) -> Option<Card> {
     if pt.is_some() {
         t.pt = pt;
     }
-    // A token in a graveyard ceases to exist (CR 704.5d), and a token copy
-    // was never cast with offspring: the keyword that made it does nothing
-    // on it.
+    // A token in a graveyard ceases to exist (CR 704.5d): the keyword that
+    // made it does nothing on it.
     t.abilities.retain(|a| {
         !matches!(
             a,
@@ -18855,7 +18879,6 @@ fn derived_token(card: &Card) -> Option<Card> {
                 Mechanic::Embalm(_)
                     | Mechanic::Eternalize(_)
                     | Mechanic::KeywordCost(crate::ast::CostKeyword::Eternalize, _)
-                    | Mechanic::Offspring(_)
                     | Mechanic::Encore(_)
             )
         )

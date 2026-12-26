@@ -2497,7 +2497,8 @@ impl GameState {
                         if spec != Some(TargetSpec::Player) {
                             host_player = None;
                         }
-                        obj
+                        obj.map(Target::Object)
+                            .or_else(|| host_player.map(Target::Player))
                     } else {
                         let Ok(host) = self.aura_host_for(id, p) else {
                             continue;
@@ -2527,27 +2528,7 @@ impl GameState {
                             ..crate::engine::replace::Enter::default()
                         },
                     );
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
-                    // An Aura with "Enchant player" (a Curse): its player.
-                    if let Some(q) = host_player
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        self.objects[new].targets.clear();
-                        self.objects[new].targets.push(Target::Player(q));
-                        self.cbump();
-                    }
+                    self.enchant_as_entered(new, host);
                     ctx.created = Some(new);
                 }
                 SearchTo::TopOfLibrary => top.push(id),

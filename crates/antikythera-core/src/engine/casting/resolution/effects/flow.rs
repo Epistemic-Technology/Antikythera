@@ -977,17 +977,18 @@ impl GameState {
         leaving: &[ObjId],
     ) {
         use crate::card::ChooseAct;
-        // CR 610.3a: the source has already left: nothing is exiled.
-        if matches!(act, ChooseAct::ExileUntil { .. })
-            && on_battlefield(self, Target::Object(ctx.source)).is_none()
-        {
+        // CR 610.3b: the source has already left: nothing is exiled.
+        if matches!(act, ChooseAct::ExileUntil { .. }) && !self.not_left(ctx.source) {
             return;
         }
         if act == ChooseAct::Destroy {
             self.destroy_together(leaving.iter().copied(), true);
             return;
         }
-        let together = self.begin_together(leaving.len());
+        // The source alone too: its link is made once it has left
+        // (`end_untils`).
+        let itself = matches!(act, ChooseAct::ExileUntil { .. }) && leaving.contains(&ctx.source);
+        let together = self.begin_together(if itself { 2 } else { leaving.len() });
         for &id in leaving {
             if on_battlefield(self, Target::Object(id)).is_none() {
                 continue;
@@ -1360,6 +1361,12 @@ impl GameState {
                 // 608.2b).
                 ChooseAct::AttachToTarget(n) => {
                     let n = usize::from(n);
+                    // "to target permanent or player" (Ardenn).
+                    if let Some(Target::Player(host)) = ctx.targets.get(n).copied()
+                        && ctx.legal.get(n).copied().unwrap_or(true)
+                    {
+                        self.attach_to_player(id, host);
+                    }
                     if let Some(Target::Object(host)) = ctx.targets.get(n).copied()
                         && ctx.legal.get(n).copied().unwrap_or(true)
                         && self
@@ -1444,7 +1451,7 @@ impl GameState {
         cards: &[ObjId],
         enter: crate::engine::replace::Enter,
     ) {
-        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::with_capacity(cards.len());
+        let mut puts: Vec<(ObjId, PlayerId, Option<Target>)> = Vec::with_capacity(cards.len());
         for &id in cards {
             let owner = self.objects[id].owner;
             if let Ok(host) = self.aura_host_among(id, owner, false) {
@@ -1454,16 +1461,7 @@ impl GameState {
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);
-            if let Some(h) = host
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
+            self.enchant_as_entered(new, host);
             ctx.created = Some(new);
         }
     }

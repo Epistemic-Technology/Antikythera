@@ -1,0 +1,1675 @@
+# Audit R20: CR 702.109 (dash) to 702.117 (surge), from the rules side.
+
+# CR 702.109 Dash
+
+scenario "R20 702.109a the copy of a dashed creature spell was dashed too: haste, and back at the end step" {
+  # CR 707.10: the copy keeps the choices made for the spell, an alternative cost among them.
+  battlefield A: 2 "Mountain", "Forest", "Island"
+  hand A: "Mardu Scout", "Double Major"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: cast "Double Major" targeting "Mardu Scout" in response to "Mardu Scout"
+  turn 1 A: attack "Mardu Scout", "Mardu Scout"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Mardu Scout"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Mardu Scout"
+  assert hand A contains 1 "Mardu Scout"
+}
+
+scenario "R20 702.109a a copy of the spell cast for its mana cost stays and has no haste" {
+  battlefield A: 2 "Mountain", "Forest", "Island"
+  hand A: "Mardu Scout", "Double Major"
+  turn 1 A: cast "Mardu Scout"
+  turn 1 A: cast "Double Major" targeting "Mardu Scout" in response to "Mardu Scout"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Mardu Scout"
+  assert has not newest A "Mardu Scout" haste
+}
+
+scenario "R20 702.109a a dashed creature that became a copy of another is still returned at the end step" {
+  battlefield A: 3 "Mountain", "Forest", "Island", "Serra Angel"
+  hand A: "Mardu Scout", "Cytoshape"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Mardu Scout"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+  assert battlefield A contains 1 "Serra Angel"
+}
+
+scenario "R20 702.109a Turn to Frog takes the haste, not the return" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  hand A: "Mardu Scout", "Turn to Frog"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Mardu Scout"
+  turn 1 begin_combat A: check has not "Mardu Scout" haste
+  illegal turn 1 A: attack "Mardu Scout"
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R20 702.109a turned face down, the dashed permanent is still returned" {
+  battlefield A: 2 "Mountain", 7 "Island", "Hill Giant"
+  hand A: "Mardu Scout", "Ixidron"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "R20 702.109a phased out at the end step, a dashed creature isn't returned; phased in it keeps haste" {
+  # CR 702.26b: treated as though it doesn't exist; CR 603.7b: the delayed
+  # trigger triggers only once, at the next end step.
+  battlefield A: 2 "Mountain", "Island"
+  hand A: "Mardu Scout", "Slip Out the Back"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 postcombat_main A: cast "Slip Out the Back" targeting "Mardu Scout"
+  run_to turn 2 upkeep
+  assert hand A lacks "Mardu Scout"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Mardu Scout"
+  assert has "Mardu Scout" haste
+  assert counters "Mardu Scout" +1/+1 1
+}
+
+scenario "R20 702.109a dashed during an end step, it goes back at the next one" {
+  # CR 513.2: the ability waits for the next turn's end step.
+  battlefield A: 2 "Mountain", "Leyline of Anticipation"
+  hand A: "Mardu Scout"
+  turn 1 end A: cast "Mardu Scout" dashed
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Mardu Scout"
+  run_to turn 3 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R20 702.109a the end step skipped by Sundial, it goes back at the opponent's" {
+  battlefield A: 3 "Mountain", "Sundial of the Infinite"
+  hand A: "Mardu Scout"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 postcombat_main A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Mardu Scout"
+  run_to turn 3 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R20 702.109a the dash trigger exiled by Sundial, it stays, and still has haste" {
+  battlefield A: 3 "Mountain", "Sundial of the Infinite"
+  hand A: "Mardu Scout"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Mardu Scout"
+  assert has "Mardu Scout" haste
+}
+
+scenario "R20 702.109a once stolen for good, the dashed creature has haste for its new controller" {
+  # The haste isn't tied to who dashed it: this permanent's dash cost was paid.
+  battlefield A: 3 "Mountain", "Sundial of the Infinite"
+  hand A: "Mardu Scout"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 end A: activate "Sundial of the Infinite"
+  turn 2 B: cast "Control Magic" targeting "Mardu Scout"
+  turn 2 B: attack "Mardu Scout"
+  run_to turn 3 upkeep
+  assert life A 17
+  assert battlefield B contains "Mardu Scout"
+}
+
+scenario "R20 702.109a a merged permanent goes back whole, the mutating card with it" {
+  # CR 730.3: each component goes to the zone.
+  battlefield A: 2 "Mountain", 4 "Plains"
+  hand A: "Mardu Scout", "Cubwarden"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Cubwarden" mutated targeting "Mardu Scout"
+  turn 1 A: attack "Cubwarden"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+  assert hand A contains "Cubwarden"
+  assert battlefield A contains 2 "Cat"
+}
+
+scenario "R20 702.109a a cost increase applies to the dash cost" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Mardu Scout"
+  illegal turn 1 A: cast "Mardu Scout" dashed
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.109a with a third land the increased dash cost is paid" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Mardu Scout"
+  turn 1 A: cast "Mardu Scout" dashed
+  run_to turn 1 begin_combat
+  assert has "Mardu Scout" haste
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R20 702.109a the mana value of a dashed spell is that of its mana cost" {
+  # CR 202.3b, 118.9c: Vaultbreaker, {3}{R}, dashed for {2}{R}.
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Vaultbreaker"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Vaultbreaker" dashed
+  turn 1 B: cast "Disdainful Stroke" targeting "Vaultbreaker" in response to "Vaultbreaker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vaultbreaker"
+}
+
+scenario "R20 702.109a cast without paying its mana cost, it can't be dashed too" {
+  # CR 118.9a: only one alternative cost.
+  battlefield A: "Omniscience"
+  hand A: "Mardu Scout"
+  illegal turn 1 A: cast "Mardu Scout" dashed
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.109a cast free, it stays without haste" {
+  battlefield A: "Omniscience", 2 "Mountain"
+  hand A: "Mardu Scout"
+  turn 1 A: cast "Mardu Scout" free
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mardu Scout"
+  assert has not "Mardu Scout" haste
+}
+
+scenario "R20 702.109a bounced and recast for its mana cost, the new permanent is not returned" {
+  battlefield A: 4 "Mountain", "Island"
+  hand A: "Mardu Scout", "Vapor Snag"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Vapor Snag" targeting "Mardu Scout"
+  turn 1 A: wait
+  turn 1 A: cast "Mardu Scout"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mardu Scout"
+  assert life A 19
+}
+
+scenario "R20 702.109a a dashed creature given to its opponent goes to its owner's hand all the same" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Mardu Scout"
+  hand B: "Dominate"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 begin_combat B: cast "Dominate" x 2 targeting "Mardu Scout"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mardu Scout"
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+  assert battlefield B lacks "Mardu Scout"
+}
+
+# CR 702.110 Exploit
+
+scenario "R20 702.110b the exploiter without abilities after it exploited: the trigger still resolves" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Qarsi Sadist"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Turn to Frog" targeting "Qarsi Sadist"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R20 702.110a stolen in response, the exploiter can't be sacrificed by the player whose ability it is" {
+  # CR 701.21a: a player can sacrifice only what they control.
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: 5 "Mountain", "Hill Giant"
+  hand A: "Qarsi Sadist"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 B: cast "Act of Aggression" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Qarsi Sadist"
+  assert battlefield B contains "Hill Giant"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R20 702.110b a Skull Skaab sees the exploit of a creature stolen in response only for its controller" {
+  # "Whenever a creature you control exploits a nontoken creature": the
+  # Sadist is B's as it exploits.
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears", "Skull Skaab"
+  battlefield B: 5 "Mountain", "Skull Skaab"
+  hand A: "Qarsi Sadist"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 B: cast "Act of Aggression" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert battlefield B contains 1 "Zombie"
+}
+
+scenario "R20 702.110a exploit isn't a cost: Angel of Jubilation doesn't stop it" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "R20 702.110a a copied exploit trigger exploits a second creature, and pays off twice" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant", "Strionic Resonator"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: activate "Strionic Resonator" targeting "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert life B 16
+  assert life A 24
+}
+
+scenario "R20 702.110b exploited itself to the first of two exploit abilities, the second has no payoff" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Strionic Resonator"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: activate "Strionic Resonator" targeting "Qarsi Sadist"
+  turn 1 A: choose "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Qarsi Sadist"
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "R20 702.110a the exploit trigger countered, nothing may be sacrificed" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Qarsi Sadist"
+  hand B: "Stifle"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 B: cast "Stifle" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Qarsi Sadist"
+  assert life B 20
+}
+
+scenario "R20 702.110a a creature that arrives with the trigger on the stack may be exploited" {
+  # The choice is made as the ability resolves.
+  battlefield A: 6 "Swamp", "Vedalken Orrery"
+  hand A: "Qarsi Sadist", "Walking Corpse"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: cast "Walking Corpse" in response to trigger "Qarsi Sadist"
+  turn 1 A: choose "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Walking Corpse"
+  assert life B 18
+}
+
+scenario "R20 702.110a a land that is a creature may be exploited" {
+  battlefield A: "Swamp", "Swamp", "Dryad Arbor"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert life B 18
+}
+
+scenario "R20 702.110a a token put onto the battlefield as a copy of a creature with exploit exploits too" {
+  battlefield A: 2 "Swamp", "Forest", "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Qarsi Sadist", "Double Major"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: cast "Double Major" targeting "Qarsi Sadist" in response to "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert life B 16
+}
+
+scenario "R20 702.110b the exploited creature's own dies trigger and the exploit trigger both happen" {
+  battlefield A: "Swamp", "Swamp", "Blood Artist"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Blood Artist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R20 702.110a exploit works from a reanimated creature, not only a cast one" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  graveyard A: "Qarsi Sadist"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # Reanimate costs 2 life, the Sadist gives 2.
+  assert life A 20
+  assert life B 18
+}
+
+scenario "R20 702.110b a creature that becomes a copy of an exploiter in response has its payoff" {
+  # The permanent whose exploit ability it was is the exploiter; as a copy of
+  # Rakshasa Gravecaller it has "When this creature exploits a creature,
+  # create two 2/2 black Zombie creature tokens."
+  battlefield A: 2 "Swamp", "Island", "Forest", "Mountain", "Grizzly Bears", "Rakshasa Gravecaller"
+  hand A: "Qarsi Sadist", "Cytoshape"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: cast "Cytoshape" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  turn 1 A: choose "Rakshasa Gravecaller"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Zombie"
+  assert life B 20
+}
+
+scenario "R20 702.110a no creature left to sacrifice, not even itself: nothing happens" {
+  battlefield A: "Swamp", "Swamp"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Qarsi Sadist"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 B: cast "Lightning Bolt" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Qarsi Sadist"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R20 702.110b phased out in response, the exploiter isn't there to exploit: no payoff" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Qarsi Sadist"
+  hand B: "Slip Out the Back"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 B: cast "Slip Out the Back" targeting "Qarsi Sadist" in response to trigger "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+# CR 702.112 Renown
+
+scenario "R20 702.112c two renown abilities on the stack: the first to resolve counts, the second does nothing" {
+  # No card in the pool gives a creature a second renown: the second ability
+  # is a copy of the trigger. It isn't controlled by the intervening "if" any
+  # differently (CR 603.4).
+  battlefield A: "Stalwart Aven", "Strionic Resonator", 2 "Plains"
+  turn 1 A: attack "Stalwart Aven"
+  turn 1 combat_damage A: activate "Strionic Resonator" targeting "Stalwart Aven"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Stalwart Aven" +1/+1 1
+}
+
+scenario "R20 702.112a all its combat damage prevented, it doesn't become renowned" {
+  battlefield A: "Stalwart Aven"
+  battlefield B: "Plains"
+  hand B: "Holy Day"
+  turn 1 A: attack "Stalwart Aven"
+  turn 1 declare_blockers B: cast "Holy Day"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Stalwart Aven" +1/+1 0
+}
+
+scenario "R20 702.112b phased out and in again, it is still renowned" {
+  # CR 702.26d: phasing isn't leaving the battlefield.
+  battlefield A: "Stalwart Aven", "Island"
+  hand A: "Slip Out the Back"
+  turn 1 A: attack "Stalwart Aven"
+  turn 1 postcombat_main A: cast "Slip Out the Back" targeting "Stalwart Aven"
+  turn 3 A: attack "Stalwart Aven"
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert counters "Stalwart Aven" +1/+1 2
+}
+
+scenario "R20 702.112b a renowned creature that becomes a copy of another with renown stays renowned" {
+  # Renowned is a designation of the permanent, not a copiable value.
+  battlefield A: "Stalwart Aven", "Rhox Maulers", 3 "Island", 3 "Forest"
+  hand A: "Cytoshape"
+  turn 1 A: attack "Stalwart Aven"
+  turn 3 A: cast "Cytoshape" targeting "Stalwart Aven"
+  turn 3 A: choose "Rhox Maulers"
+  turn 3 A: attack "Rhox Maulers", "Rhox Maulers"
+  run_to turn 3 postcombat_main
+  # 19, less 5 (4/4 with the counter) and 4; only the real Maulers gets two.
+  assert life B 10
+  run_to turn 4 upkeep
+  assert counters "Stalwart Aven" +1/+1 1
+}
+
+scenario "R20 702.112b face down, a renowned creature keeps its counter and nothing else" {
+  # Honored Hierarch renowned, then face down (no abilities): no vigilance or
+  # mana ability; the designation gives nothing by itself.
+  battlefield A: "Honored Hierarch", 5 "Island"
+  hand A: "Ixidron"
+  turn 1 A: attack "Honored Hierarch"
+  turn 1 postcombat_main A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert pt "face-down creature" 3 3
+  assert has not "face-down creature" vigilance
+}
+
+scenario "R20 702.112a an unrenowned face-down creature deals damage: it has no renown" {
+  battlefield A: "Stalwart Aven", 5 "Island"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  turn 1 A: attack "face-down creature"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R20 702.112a renown lost in response to its trigger: it becomes renowned all the same" {
+  # CR 113.7a: the ability on the stack is independent of its source.
+  battlefield A: "Honored Hierarch"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Honored Hierarch"
+  turn 1 combat_damage B: cast "Turn to Frog" targeting "Honored Hierarch"
+  run_to turn 2 upkeep
+  assert counters "Honored Hierarch" +1/+1 1
+  assert has "Honored Hierarch" vigilance
+}
+
+scenario "R20 702.112a without its abilities as it deals damage, no renown" {
+  battlefield A: "Honored Hierarch"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Honored Hierarch"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Honored Hierarch"
+  run_to turn 2 upkeep
+  assert life B 19
+  assert counters "Honored Hierarch" +1/+1 0
+  assert has not "Honored Hierarch" vigilance
+}
+
+scenario "R20 702.112a stolen in response, the creature becomes renowned under its new controller" {
+  # The ability is A's, "it" is the creature wherever it is; Valeron Wardens
+  # ("a creature you control becomes renowned") is B's to use.
+  battlefield A: "Topan Freeblade"
+  battlefield B: 5 "Mountain", "Valeron Wardens"
+  hand B: "Act of Aggression"
+  library B: "Lightning Bolt", "Shock", "Forest"
+  turn 1 A: attack "Topan Freeblade"
+  turn 1 combat_damage B: cast "Act of Aggression" targeting "Topan Freeblade"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Topan Freeblade"
+  assert counters "Topan Freeblade" +1/+1 1
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "R20 702.112a the trigger countered, it can become renowned at the next hit" {
+  battlefield A: "Topan Freeblade"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Topan Freeblade"
+  turn 1 combat_damage B: cast "Stifle" targeting "Topan Freeblade"
+  turn 3 A: attack "Topan Freeblade"
+  run_to turn 1 postcombat_main
+  assert counters "Topan Freeblade" +1/+1 0
+  run_to turn 3 postcombat_main
+  assert counters "Topan Freeblade" +1/+1 1
+}
+
+scenario "R20 702.112b renowned stays though the counters are removed" {
+  battlefield A: "Topan Freeblade", 2 "Swamp"
+  hand A: "Heartless Act"
+  turn 1 A: attack "Topan Freeblade"
+  turn 1 postcombat_main A: cast "Heartless Act" mode 2 targeting "Topan Freeblade"
+  turn 3 A: attack "Topan Freeblade"
+  run_to turn 2 upkeep
+  assert counters "Topan Freeblade" +1/+1 0
+  run_to turn 3 postcombat_main
+  assert life B 16
+  assert counters "Topan Freeblade" +1/+1 0
+}
+
+scenario "R20 702.112a a blocked trampler whose blocker is gone deals its damage to the player and is renowned" {
+  # Rhox Maulers (trample, renown 2) blocked, the blocker gone before damage:
+  # all of it goes to the player (CR 702.19e).
+  battlefield A: "Rhox Maulers", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Rhox Maulers"
+  turn 1 B: block "Rhox Maulers" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Rhox Maulers" +1/+1 2
+}
+
+scenario "R20 702.112a renown 6 puts six counters on" {
+  battlefield A: "Outland Colossus"
+  turn 1 A: attack "Outland Colossus"
+  run_to turn 1 postcombat_main
+  assert pt "Outland Colossus" 12 12
+  assert counters "Outland Colossus" +1/+1 6
+}
+
+scenario "R20 702.112b exiled and returned with the trigger waiting, the new object gets no counter" {
+  battlefield A: "Topan Freeblade", 2 "Plains"
+  hand A: "Flicker of Fate"
+  turn 1 A: attack "Topan Freeblade"
+  turn 1 combat_damage A: cast "Flicker of Fate" targeting "Topan Freeblade"
+  run_to turn 1 postcombat_main
+  assert counters "Topan Freeblade" +1/+1 0
+}
+
+scenario "R20 702.112a poison for infect: Phyresis on a renown creature still triggers it" {
+  # Combat damage dealt to a player as poison counters is damage (CR 120.3b).
+  battlefield A: "Topan Freeblade", "Phyresis" on "Topan Freeblade"
+  turn 1 A: attack "Topan Freeblade"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 2
+  assert counters "Topan Freeblade" +1/+1 1
+}
+
+scenario "R20 702.112b creatures that become copies of a renowned one are not renowned" {
+  battlefield A: "Honored Hierarch", "Grizzly Bears", 4 "Island"
+  hand A: "Mirrorweave"
+  turn 1 A: attack "Honored Hierarch"
+  turn 1 postcombat_main A: cast "Mirrorweave" targeting "Honored Hierarch"
+  turn 1 end A: check has oldest A "Honored Hierarch" vigilance
+  turn 1 end A: check has not newest A "Honored Hierarch" vigilance
+  run_to turn 2 upkeep
+}
+
+scenario "R20 702.112b a renowned permanent copying Goblin Glory Chaser has its bonus" {
+  # The designation is the permanent's: as a copy of the Chaser, "as long as
+  # this creature is renowned, it has menace" is true of it.
+  battlefield A: "Stalwart Aven", "Goblin Glory Chaser", 2 "Island", 2 "Forest"
+  hand A: "Cytoshape"
+  turn 1 A: attack "Stalwart Aven"
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Stalwart Aven"
+  turn 1 postcombat_main A: choose "Goblin Glory Chaser"
+  turn 1 end A: check has oldest A "Goblin Glory Chaser" menace
+  turn 1 end A: check has not newest A "Goblin Glory Chaser" menace
+  run_to turn 2 upkeep
+}
+
+# CR 702.113 Awaken
+
+scenario "R20 702.113a an awakened artifact land stays an artifact and indestructible" {
+  # CR 205.1b: "It's still a land" keeps every prior card type.
+  battlefield A: 5 "Island", "Darksteel Citadel"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert is "Darksteel Citadel" artifact
+  assert is "Darksteel Citadel" land
+  assert is "Darksteel Citadel" creature
+  assert is "Darksteel Citadel" Elemental
+  assert has "Darksteel Citadel" indestructible
+  assert pt "Darksteel Citadel" 3 3
+}
+
+scenario "R20 702.113a the awakened land is animated for good: on later turns too" {
+  battlefield A: 5 "Island", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 3 A: attack "Forest"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert has "Forest" haste
+}
+
+scenario "R20 702.113a without its counters the awakened land is 0/0 and dies" {
+  battlefield A: 5 "Island", "Forest"
+  battlefield B: "Hill Giant", 2 "Swamp"
+  hand A: "Clutch of Currents"
+  hand B: "Heartless Act"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 postcombat_main B: cast "Heartless Act" mode 2 targeting "Forest"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Forest"
+}
+
+scenario "R20 702.113a under Solemnity the awakened land gets no counters and dies" {
+  # CR 704.5f: a creature with toughness 0.
+  battlefield A: 5 "Island", "Forest"
+  battlefield B: "Hill Giant", "Solemnity"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R20 702.113a Doubling Season doubles the awaken counters" {
+  battlefield A: 5 "Island", "Forest", "Doubling Season"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  run_to turn 1 postcombat_main
+  assert pt "Forest" 6 6
+}
+
+scenario "R20 702.113a an exiled and returned awakened land is just a land" {
+  battlefield A: 5 "Island", "Forest", 2 "Plains", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents", "Ghostly Flicker"
+  battlefield A: "Island", "Wall of Omens"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Ghostly Flicker" targeting "Forest", "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert is not "Forest" creature
+  assert counters "Forest" +1/+1 0
+}
+
+scenario "R20 702.113a a cost increase applies to the awaken cost" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Thalia, Guardian of Thraben"
+  hand A: "Clutch of Currents"
+  illegal turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Island"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.113a a cost reduction applies to the awaken cost" {
+  battlefield A: 3 "Island", "Mountain", "Goblin Electromancer"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Mountain"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert pt "Mountain" 3 3
+}
+
+scenario "R20 702.113a cast without paying its mana cost, it can't be awakened" {
+  # CR 118.9a: only one alternative cost.
+  battlefield A: "Omniscience", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  illegal turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Island"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.113a cast with flashback, it can't be awakened" {
+  # Snapcaster Mage: the flashback cost is itself an alternative cost.
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Clutch of Currents"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Clutch of Currents"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Clutch of Currents" from graveyard awakened targeting "Hill Giant", "Island"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.113b cast with flashback for {U}, no land is asked for or awakened" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Clutch of Currents"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Clutch of Currents"
+  turn 1 A: wait
+  turn 1 A: cast "Clutch of Currents" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert exile A contains "Clutch of Currents"
+  assert tapped_count "Island" 3
+}
+
+scenario "R20 702.113a the mana value of an awakened spell is still that of its mana cost" {
+  # Clutch of Currents ({U}) awakened for {4}{U} has mana value 1, so
+  # Disdainful Stroke can't target it (CR 118.9c).
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Clutch of Currents"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", A "Island"
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Clutch of Currents" in response to "Clutch of Currents"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.113a the land becomes an Elemental only: Dryad Arbor stays a Forest" {
+  battlefield A: 5 "Island", "Dryad Arbor"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert pt "Dryad Arbor" 3 3
+  assert is "Dryad Arbor" Forest
+  assert is "Dryad Arbor" Elemental
+  assert is "Dryad Arbor" green
+}
+
+scenario "R20 702.113a Blood Moon on an awakened nonbasic land: a Mountain, still a hasty creature" {
+  # CR 305.7: it loses its own rules text, not what the awaken effect gave it.
+  battlefield A: 5 "Island", "Temple of Mystery", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents", "Blood Moon"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Temple of Mystery"
+  turn 1 A: wait
+  turn 1 A: cast "Blood Moon"
+  turn 1 A: attack "Temple of Mystery"
+  run_to turn 1 postcombat_main
+  assert is "Temple of Mystery" Mountain
+  assert has "Temple of Mystery" haste
+  assert life B 17
+}
+
+scenario "R20 702.113a awakened under an older Humility: 0/0 with its counters, and haste" {
+  # CR 613.7: the awaken effect is newer than Humility in layers 6 and 7b.
+  battlefield A: 5 "Island", "Forest"
+  battlefield B: "Hill Giant", "Humility"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  run_to turn 1 postcombat_main
+  assert pt "Forest" 3 3
+  assert has "Forest" haste
+}
+
+scenario "R20 702.113a a newer Humility makes the awakened land 1/1 with its counters, without haste" {
+  battlefield A: 5 "Island", "Forest", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents", "Humility"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  run_to turn 1 postcombat_main
+  assert pt "Forest" 4 4
+  assert has not "Forest" haste
+}
+
+scenario "R20 702.113a an awakened Encircling Fissure on the opponent's turn: the land may block" {
+  battlefield A: 5 "Island", "Plains", "Forest"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Encircling Fissure"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Encircling Fissure" awakened targeting player B, "Forest"
+  turn 2 A: block "Hill Giant" with "Forest"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "R20 702.113a the land gone to the opponent in response is no longer one you control" {
+  # CR 608.2b: an illegal target; the creature is still returned.
+  battlefield A: 5 "Island", "Dryad Arbor"
+  battlefield B: "Hill Giant", 5 "Mountain"
+  hand A: "Clutch of Currents"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Dryad Arbor"
+  turn 1 B: cast "Act of Aggression" targeting "Dryad Arbor" in response to "Clutch of Currents"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert counters "Dryad Arbor" +1/+1 0
+  assert pt "Dryad Arbor" 1 1
+}
+
+scenario "R20 702.113a a land tapped to pay for the spell may be the one awakened, and stays tapped" {
+  battlefield A: 4 "Island", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  run_to turn 1 postcombat_main
+  assert tapped "Forest"
+  assert pt "Forest" 3 3
+}
+
+scenario "R20 702.113a a copy of the awakened spell may take another land" {
+  battlefield A: 7 "Island", "Forest", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Clutch of Currents", "Twincast"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 A: cast "Twincast" targeting "Clutch of Currents" in response to "Clutch of Currents"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert pt "Forest" 3 3
+  assert pt "Mountain" 3 3
+}
+
+scenario "R20 702.113a a land with protection from the spell's color can't be the awakened one" {
+  # The land target is a target of the blue spell (CR 702.16b).
+  battlefield A: 5 "Island", "Dryad Arbor", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents", "Emerge Unscathed"
+  turn 1 A: cast "Emerge Unscathed" targeting "Dryad Arbor"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  illegal turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Dryad Arbor"
+  run_to turn 1 postcombat_main
+}
+
+# CR 702.114 Devoid
+
+scenario "R20 702.114a devoid takes the color, not the mana symbols: devotion counts them" {
+  # CR 700.5. Forerunner of Slaughter {B}{R}, Gray Merchant {3}{B}{B}.
+  battlefield A: 5 "Swamp", "Forerunner of Slaughter"
+  hand A: "Gray Merchant of Asphodel"
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R20 702.114a a devoid spell gets past protection from its mana's color" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Paladin en-Vec"
+  hand A: "Oblivion Strike"
+  turn 1 A: cast "Oblivion Strike" targeting "Paladin en-Vec"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Paladin en-Vec"
+}
+
+scenario "R20 702.114a a devoid creature may block a creature with protection from its mana's color" {
+  battlefield A: "Paladin en-Vec"
+  battlefield B: "Culling Drone"
+  turn 1 A: attack "Paladin en-Vec"
+  turn 1 B: block "Paladin en-Vec" with "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Culling Drone"
+}
+
+scenario "R20 702.114a a devoid creature isn't black for Bad Moon" {
+  battlefield A: "Culling Drone", "Bad Moon", "Walking Corpse"
+  run_to turn 1 precombat_main
+  assert pt "Culling Drone" 2 2
+  assert pt "Walking Corpse" 3 3
+}
+
+scenario "R20 702.114a Painter's Servant's color is added after devoid" {
+  # Devoid applies first in layer 5 as a characteristic-defining ability (CR 613.3).
+  battlefield A: 2 "Island", "Culling Drone"
+  hand A: "Painter's Servant"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  run_to turn 1 postcombat_main
+  assert is "Culling Drone" blue
+  assert is not "Culling Drone" black
+}
+
+scenario "R20 702.114a Painter's Servant colors a devoid spell on the stack" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Mountain", "Kor Firewalker"
+  hand A: "Painter's Servant", "Reality Hemorrhage"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Reality Hemorrhage" targeting player B
+  run_to turn 1 postcombat_main
+  # Kor Firewalker: "Whenever a player casts a red spell, you may gain 1 life."
+  assert life B 19
+}
+
+scenario "R20 702.114a a devoid spell with red mana in its cost isn't red for Kor Firewalker" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Kor Firewalker"
+  hand A: "Reality Hemorrhage"
+  turn 1 A: cast "Reality Hemorrhage" targeting "Kor Firewalker"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Kor Firewalker"
+}
+
+scenario "R20 702.114a a Clone of a devoid creature copies devoid: colorless" {
+  battlefield A: 4 "Island", "Culling Drone"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert is not newest A "Culling Drone" blue
+  assert is not newest A "Culling Drone" black
+}
+
+scenario "R20 702.114a a devoid creature that becomes a copy of a colored one has that color" {
+  battlefield A: 2 "Island", "Forest", "Culling Drone", "Hill Giant"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Culling Drone"
+  turn 1 A: choose "Hill Giant"
+  turn 1 begin_combat A: check is oldest A "Hill Giant" red
+  turn 1 begin_combat A: check is newest A "Hill Giant" red
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.114a Turn to Frog makes a devoid creature blue" {
+  battlefield A: 2 "Island", "Culling Drone"
+  hand A: "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert is "Culling Drone" blue
+  assert is not "Culling Drone" black
+}
+
+scenario "R20 702.114a a devoid card in the hand isn't blue: Force of Will can't exile it" {
+  # CR 604.3: it functions in all zones.
+  battlefield A: "Mountain"
+  battlefield B: "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Force of Will", "Tide Drifter"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 B: cast "Force of Will" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R20 702.114a the token copy of a devoid creature spell is colorless" {
+  battlefield A: 3 "Island", "Forest", "Swamp"
+  hand A: "Culling Drone", "Double Major"
+  turn 1 A: cast "Culling Drone"
+  turn 1 A: cast "Double Major" targeting "Culling Drone" in response to "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Culling Drone"
+  assert is not oldest A "Culling Drone" black
+  assert is not newest A "Culling Drone" black
+}
+
+scenario "R20 702.114a Forerunner of Slaughter's haste goes to a devoid creature" {
+  battlefield A: 3 "Swamp", "Forerunner of Slaughter"
+  hand A: "Culling Drone"
+  turn 1 A: cast "Culling Drone"
+  turn 1 A: wait
+  turn 1 A: activate "Forerunner of Slaughter" targeting "Culling Drone"
+  turn 1 A: attack "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# CR 702.115 Ingest
+
+scenario "R20 702.115b two sources of the trigger: a copied ingest trigger exiles a second card" {
+  battlefield A: "Culling Drone", "Strionic Resonator", 2 "Swamp"
+  library B: "Forest", "Island", "Mountain"
+  turn 1 A: attack "Culling Drone"
+  turn 1 combat_damage A: activate "Strionic Resonator" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert library B contains "Mountain"
+  assert face_up "Forest"
+}
+
+scenario "R20 702.115a double strike ingests twice" {
+  battlefield A: "Culling Drone", 2 "Mountain"
+  hand A: "Temur Battle Rage"
+  library B: "Forest", "Island", "Mountain"
+  turn 1 A: attack "Culling Drone"
+  turn 1 declare_attackers A: cast "Temur Battle Rage" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert library B contains "Mountain"
+}
+
+scenario "R20 702.115a killed with the trigger waiting, the card is exiled all the same" {
+  battlefield A: "Culling Drone"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library B: "Forest", "Island"
+  turn 1 A: attack "Culling Drone"
+  turn 1 combat_damage B: cast "Lightning Bolt" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Culling Drone"
+  assert exile B contains "Forest"
+}
+
+scenario "R20 702.115a damage to a planeswalker doesn't ingest" {
+  battlefield A: "Culling Drone"
+  battlefield B: "Jace Beleren"
+  library B: "Forest", "Island"
+  turn 1 A: attack "Culling Drone" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert exile B lacks "Forest"
+}
+
+scenario "R20 702.115a damage redirected to its controller ingests from that player's library" {
+  # "that player" is the one dealt the damage. Sivvi's Valor on the blocker's
+  # side: the damage dealt to the blocker is dealt to B; here A casts it on
+  # B's blocker, so A is dealt the damage.
+  battlefield A: "Culling Drone", 3 "Plains"
+  battlefield B: "Wall of Omens"
+  hand A: "Sivvi's Valor"
+  library A: "Forest", "Island"
+  library B: "Swamp", "Mountain"
+  turn 1 A: attack "Culling Drone"
+  turn 1 B: block "Culling Drone" with "Wall of Omens"
+  turn 1 declare_blockers A: cast "Sivvi's Valor" targeting "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert exile A contains "Forest"
+  assert exile B lacks "Swamp"
+}
+
+scenario "R20 702.115a two ingesters exile a card each" {
+  battlefield A: "Culling Drone", "Mist Intruder"
+  library B: "Forest", "Island", "Mountain"
+  turn 1 A: attack "Culling Drone", "Mist Intruder"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert exile B lacks "Mountain"
+}
+
+scenario "R20 702.115a its damage prevented, nothing is exiled" {
+  battlefield A: "Culling Drone"
+  battlefield B: "Plains"
+  hand B: "Holy Day"
+  library B: "Forest", "Island"
+  turn 1 A: attack "Culling Drone"
+  turn 1 declare_blockers B: cast "Holy Day"
+  run_to turn 1 postcombat_main
+  assert exile B lacks "Forest"
+}
+
+scenario "R20 702.115a noncombat damage from it exiles nothing" {
+  # Soul's Fire: "Target creature you control deals damage equal to its power to any target."
+  battlefield A: "Culling Drone", 3 "Mountain"
+  hand A: "Soul's Fire"
+  library B: "Forest", "Island"
+  turn 1 A: cast "Soul's Fire" targeting "Culling Drone", player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile B lacks "Forest"
+}
+
+# CR 702.116 Myriad
+
+scenario "R20 702.116a attacking a planeswalker, the defending player is its controller: no token" {
+  battlefield A: "Caller of the Pack"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Caller of the Pack" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 1 "Caller of the Pack"
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R20 702.116a stolen while attacking, still no opponent but the defending player" {
+  battlefield A: "Caller of the Pack"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: attack "Caller of the Pack"
+  turn 1 declare_attackers B: cast "Act of Aggression" targeting "Caller of the Pack"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A lacks "Caller of the Pack"
+  assert battlefield B contains 1 "Caller of the Pack"
+}
+
+# CR 702.117 Surge
+
+scenario "R20 702.117a a face-down creature spell is another spell" {
+  battlefield A: 5 "Island"
+  hand A: "Willbender", "Containment Membrane"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Containment Membrane" to "Hill Giant"
+  assert tapped_count "Island" 4
+}
+
+scenario "R20 702.117a a copy put on the stack wasn't cast: it doesn't allow surge" {
+  # CR 707.10. Ink-Treader Nephilim: "Whenever a player casts an instant or
+  # sorcery spell, if that spell targets only this creature, copy the spell
+  # for each other creature that spell could target." The copies are A's.
+  battlefield A: "Island", "Ink-Treader Nephilim", "Craw Wurm"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Containment Membrane"
+  hand B: "Lightning Bolt"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting "Ink-Treader Nephilim"
+  illegal turn 1 A: cast "Containment Membrane" alternative targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R20 702.117a a copy that is cast (Isochron Scepter) allows surge" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Isochron Scepter", "Lightning Bolt", "Containment Membrane"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert attached "Containment Membrane" to "Hill Giant"
+  assert tapped_count "Island" 3
+  assert tapped_count "Mountain" 0
+}
+
+scenario "R20 702.117a a spell cast from the graveyard is another spell" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Containment Membrane"
+  graveyard A: "Think Twice"
+  turn 1 A: cast "Think Twice" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Containment Membrane" to "Hill Giant"
+}
+
+scenario "R20 702.117a remanded with five lands: the surge cost still has to be paid" {
+  # Remanded, the card is a new object (CR 400.7): the first cast was another
+  # spell's.
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Freerunner"
+  hand B: "Remand"
+  turn 1 A: cast "Goblin Freerunner"
+  turn 1 B: cast "Remand" targeting "Goblin Freerunner" in response to "Goblin Freerunner"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Goblin Freerunner" alternative
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.117a the same card, returned by Remand, is cast again for its surge cost" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Freerunner"
+  hand B: "Remand"
+  turn 1 A: cast "Goblin Freerunner"
+  turn 1 B: cast "Remand" targeting "Goblin Freerunner" in response to "Goblin Freerunner"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Freerunner" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Freerunner"
+}
+
+scenario "R20 702.117a on the opponent's turn, a spell of your own that turn allows surge" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Opt", "Grip of the Roil"
+  start turn 2 B
+  turn 2 A: cast "Opt"
+  turn 2 A: wait
+  turn 2 A: cast "Grip of the Roil" alternative targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped_count "Island" 3
+}
+
+scenario "R20 702.117a a cost increase applies to the surge cost" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Thalia, Guardian of Thraben"
+  hand A: "Opt", "Containment Membrane"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.117a with a fourth land the increased surge cost is paid" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Thalia, Guardian of Thraben"
+  hand A: "Opt", "Containment Membrane"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Containment Membrane" to "Hill Giant"
+  assert tapped_count "Island" 4
+}
+
+scenario "R20 702.117a cast free, its surge cost wasn't paid" {
+  # CR 118.9a. Reckless Bushwhacker: "if its surge cost was paid".
+  battlefield A: "Omniscience", "Grizzly Bears", 3 "Mountain"
+  hand A: "Lightning Bolt", "Reckless Bushwhacker"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Bushwhacker" free
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R20 702.117a the token copy of a surged creature spell was surged too" {
+  # CR 707.10: the copy keeps the alternative cost; two enters triggers.
+  battlefield A: 4 "Mountain", "Forest", "Island", "Grizzly Bears"
+  hand A: "Lightning Bolt", "Reckless Bushwhacker", "Double Major"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Bushwhacker" alternative
+  turn 1 A: cast "Double Major" targeting "Reckless Bushwhacker" in response to "Reckless Bushwhacker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Reckless Bushwhacker"
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "R20 702.117a a Clone of a surged creature wasn't surged" {
+  battlefield A: 3 "Mountain", 4 "Island", "Grizzly Bears"
+  hand A: "Lightning Bolt", "Reckless Bushwhacker", "Clone"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Bushwhacker" alternative
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Reckless Bushwhacker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Reckless Bushwhacker"
+  assert pt "Grizzly Bears" 3 2
+}
+
+scenario "R20 702.117a surge from flashback isn't possible" {
+  # Snapcaster Mage gives flashback for the mana cost, an alternative cost of
+  # its own, so Grip of the Roil can't be cast for {1}{U}.
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Grip of the Roil"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Grip of the Roil"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grip of the Roil" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.117a a surged Aura bounced and cast again the same turn may be surged again" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Opt", "Containment Membrane", "Boomerang"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Containment Membrane"
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Containment Membrane" to "Hill Giant"
+  assert tapped_count "Island" 5
+}
+
+# CR 702.111 Menace
+
+scenario "R20 702.111c two instances of menace: two blockers are enough" {
+  battlefield A: "Boggart Brute", "Goblin War Drums"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  turn 1 B: block "Boggart Brute" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Boggart Brute"
+}
+
+scenario "R20 702.111b one creature blocking any number of attackers still can't block a menace creature alone" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Palace Guard"
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 B: block "Boggart Brute" with "Palace Guard"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R20 702.111b two creatures that block several attackers block two menace creatures together" {
+  battlefield A: "Boggart Brute", "Snarling Warg"
+  battlefield B: "Palace Guard", "Avatar of Hope"
+  turn 1 A: attack "Boggart Brute", "Snarling Warg"
+  turn 1 B: block "Boggart Brute" with "Palace Guard"
+  turn 1 B: block "Boggart Brute" with "Avatar of Hope"
+  turn 1 B: block "Snarling Warg" with "Palace Guard"
+  turn 1 B: block "Snarling Warg" with "Avatar of Hope"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R20 702.111b one of the two blockers removed, the menace creature stays blocked" {
+  # CR 509.1h.
+  battlefield A: "Boggart Brute", "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  turn 1 B: block "Boggart Brute" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Boggart Brute"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R20 702.111b both blockers removed, the menace creature stays blocked and deals no damage" {
+  battlefield A: "Boggart Brute", 2 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  turn 1 B: block "Boggart Brute" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Boggart Brute"
+}
+
+scenario "R20 702.111b an effect may make a single creature block a menace creature" {
+  # Flash Foliage's token is put onto the battlefield blocking (CR 509.4): the
+  # restriction is on the declaration of blockers.
+  battlefield A: "Boggart Brute"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Boggart Brute"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R20 702.111b an effect may make a menace creature blocked by nothing" {
+  battlefield A: "Boggart Brute"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Boggart Brute"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R20 702.111b CR 509.1c example: the creature that blocks if able needs the other to join" {
+  # Neither creature blocking obeys the restriction but not Watchdog's requirement.
+  battlefield A: "Boggart Brute"
+  battlefield B: "Watchdog", "Hill Giant"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Watchdog"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Boggart Brute"
+}
+
+scenario "R20 702.111b CR 509.1c example: not blocking at all isn't legal, unscripted" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Watchdog", "Hill Giant"
+  turn 1 A: attack "Boggart Brute"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R20 702.111b CR 509.1c example: Watchdog alone can't block, and needn't" {
+  # Watchdog untapped: attacking creatures get -1/-0.
+  battlefield A: "Boggart Brute"
+  battlefield B: "Watchdog"
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 B: block "Boggart Brute" with "Watchdog"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R20 702.111b CR 509.1c example: the second creature alone can't block" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Watchdog", "Hill Giant"
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 B: block "Boggart Brute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.111b menace lost before blocks: one creature blocks" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boggart Brute"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R20 702.111b menace with an evasion: a flier and a ground creature can't block a flying menace creature" {
+  # Each blocker has to be able to block it by itself.
+  battlefield A: "Storm Crow", "Goblin War Drums"
+  battlefield B: "Wind Drake", "Hill Giant"
+  turn 1 A: attack "Storm Crow"
+  illegal turn 1 B: block "Storm Crow" with "Wind Drake"
+  illegal turn 1 B: block "Storm Crow" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R20 702.111b Silent Arbiter: no more than one creature can block, so none can block a menace creature" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Silent Arbiter", "Hill Giant"
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 B: block "Boggart Brute" with "Silent Arbiter"
+  illegal turn 1 B: block "Boggart Brute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R20 702.111b two attackers, one requirement: Watchdog blocks the creature without menace" {
+  battlefield A: "Boggart Brute", "Grizzly Bears"
+  battlefield B: "Watchdog"
+  turn 1 A: attack "Boggart Brute", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # Watchdog untapped: 3-1 from the Brute, the Bears are blocked.
+  assert life B 18
+}
+
+scenario "R20 702.109a dashed at instant speed on the opponent's turn, it may block" {
+  battlefield A: 2 "Mountain", "Leyline of Anticipation"
+  hand A: "Mardu Scout"
+  start turn 2 B
+  turn 2 declare_attackers A: cast "Mardu Scout" dashed
+  turn 2 B: attack "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Mardu Scout"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Mardu Scout"
+}
+
+scenario "R20 702.109a dashed at the opponent's end of combat, in hand before your own turn" {
+  battlefield A: 2 "Mountain", "Leyline of Anticipation"
+  hand A: "Mardu Scout"
+  start turn 2 B
+  turn 2 postcombat_main A: cast "Mardu Scout" dashed
+  run_to turn 3 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R20 702.109a a merged permanent with the dashed creature underneath keeps its haste" {
+  # CR 702.140e: all the abilities of its components, dash among them.
+  battlefield A: 2 "Mountain", 4 "Plains"
+  hand A: "Mardu Scout", "Cubwarden"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Cubwarden" mutated targeting "Mardu Scout"
+  run_to turn 1 begin_combat
+  assert has "Cubwarden" haste
+}
+
+scenario "R20 702.110a your own Sigarda doesn't stop your exploit" {
+  # Only an opponent's spells and abilities can't make you sacrifice.
+  battlefield A: 2 "Swamp", "Sigarda, Host of Herons", "Grizzly Bears"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R20 702.110a exploit under Hushbringer doesn't trigger" {
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hushbringer"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Qarsi Sadist"
+  assert life B 20
+}
+
+scenario "R20 702.110b a token exploited is exploited, and gone" {
+  battlefield A: 2 "Swamp", "Soldier"
+  hand A: "Qarsi Sadist"
+  turn 1 A: cast "Qarsi Sadist"
+  turn 1 A: choose "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soldier"
+  assert life B 18
+}
+
+scenario "R20 702.112b mutated onto, a renowned creature is still renowned" {
+  # CR 730.2c: the merged permanent is the same object.
+  battlefield A: "Stalwart Aven", 4 "Plains"
+  hand A: "Cubwarden"
+  turn 1 A: attack "Stalwart Aven"
+  turn 3 A: cast "Cubwarden" mutated targeting "Stalwart Aven"
+  turn 3 A: attack "Cubwarden"
+  run_to turn 3 postcombat_main
+  assert pt "Cubwarden" 4 6
+  assert life B 15
+}
+
+scenario "R20 702.112a an unrenowned creature mutated onto keeps renown from underneath" {
+  battlefield A: "Stalwart Aven", 4 "Plains"
+  hand A: "Cubwarden"
+  turn 1 A: cast "Cubwarden" mutated targeting "Stalwart Aven"
+  turn 1 A: attack "Cubwarden"
+  run_to turn 1 postcombat_main
+  assert pt "Cubwarden" 4 6
+  assert life B 17
+}
+
+scenario "R20 702.115a a merged permanent ingests by the card underneath" {
+  battlefield A: "Culling Drone", 4 "Plains"
+  hand A: "Cubwarden"
+  library B: "Forest", "Island"
+  turn 1 A: cast "Cubwarden" mutated targeting "Culling Drone"
+  turn 1 A: attack "Cubwarden"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile B contains "Forest"
+  assert library B contains "Island"
+}
+
+scenario "R20 702.115a a creature that loses ingest before damage exiles nothing" {
+  battlefield A: "Culling Drone"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  library B: "Forest", "Mountain"
+  turn 1 A: attack "Culling Drone"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile B lacks "Forest"
+}
+
+scenario "R20 702.114a Ghostfire Blade is equipped for {1} to a devoid creature" {
+  battlefield A: "Swamp", "Ghostfire Blade", "Culling Drone"
+  turn 1 A: activate "Ghostfire Blade" targeting "Culling Drone"
+  run_to turn 1 postcombat_main
+  assert pt "Culling Drone" 4 4
+}
+
+scenario "R20 702.114a Ghostfire Blade costs {3} to equip to a black creature" {
+  battlefield A: 2 "Swamp", "Ghostfire Blade", "Walking Corpse"
+  illegal turn 1 A: activate "Ghostfire Blade" targeting "Walking Corpse"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.117a a spell cast for its surge cost allows the next surge" {
+  battlefield A: 2 "Island", 2 "Mountain", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Opt", "Containment Membrane", "Goblin Freerunner"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Containment Membrane" alternative targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Freerunner" alternative
+  run_to turn 1 postcombat_main
+  assert attached "Containment Membrane" to "Hill Giant"
+  assert battlefield A contains "Goblin Freerunner"
+}
+
+scenario "R20 702.117a surge changes no timing: a surged creature still waits for an empty stack" {
+  battlefield A: "Island", 2 "Mountain"
+  hand A: "Opt", "Goblin Freerunner"
+  turn 1 upkeep A: cast "Opt"
+  illegal turn 1 begin_combat A: cast "Goblin Freerunner" alternative
+  run_to turn 1 postcombat_main
+}
+
+scenario "R20 702.113a a land played this turn, awakened, attacks at once" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Forest", "Clutch of Currents"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 A: attack "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R20 702.113a an awakened land phased out and in keeps its counters and stays a creature" {
+  # CR 702.26d, 611.2b: the effect still applies to the same permanent.
+  battlefield A: 6 "Island", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Clutch of Currents", "Slip Out the Back"
+  turn 1 A: cast "Clutch of Currents" awakened targeting "Hill Giant", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Forest"
+  turn 3 A: attack "Forest"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+scenario "R20 702.111b a blocker phased out, the menace creature stays blocked" {
+  battlefield A: "Boggart Brute", "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Slip Out the Back"
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Hill Giant"
+  turn 1 B: block "Boggart Brute" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Slip Out the Back" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Boggart Brute"
+}
+
+scenario "R20 702.111b Goblin War Drums destroyed before blocks, one blocker is enough" {
+  battlefield A: "Hill Giant", "Goblin War Drums"
+  battlefield B: "Craw Wurm", "Forest"
+  hand B: "Natural State"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Natural State" targeting "Goblin War Drums"
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

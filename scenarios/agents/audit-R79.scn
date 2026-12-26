@@ -1,0 +1,790 @@
+# Batch R79: Comprehensive Rules 711 (Leveler Cards), with 107.8, 702.87 and
+# 716.4 where they meet it. The rules side; the cards' own rulings are in the
+# audit-M* files, and R17 and R31 hold the first pass.
+
+# ===== 711.2, 711.2a-b: a static ability, on for as long as the counters say
+
+scenario "R79 711.2b a level reached between the two combat damage steps gives double strike in time" {
+  # CR 510.4: in the second step the creatures that "currently have double
+  # strike" deal damage too. Level 6 (first strike, 3) becomes 7 (4/4).
+  battlefield A: "Student of Warfare" with 6 level, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Student of Warfare"
+  turn 1 first_strike_damage A: check life B 17
+  turn 1 first_strike_damage A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 7
+  assert life B 13
+}
+
+scenario "R79 711.2b double strike lost with the level between the two combat damage steps" {
+  battlefield A: "Student of Warfare" with 7 level
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Student of Warfare"
+  turn 1 first_strike_damage B: activate "Vampire Hexmage" targeting "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert pt "Student of Warfare" 1 1
+  assert life B 16
+}
+
+scenario "R79 711.2b first strike lost with the level after it dealt damage: no second damage" {
+  # CR 510.4: it had first strike as the first step began and has no double
+  # strike now, so it isn't among the second step's creatures.
+  battlefield A: "Caravan Escort" with 5 level
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Caravan Escort"
+  turn 1 first_strike_damage B: activate "Vampire Hexmage" targeting "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert pt "Caravan Escort" 1 1
+  assert life B 15
+}
+
+scenario "R79 711.2b trample from a level reached after blocks" {
+  battlefield A: "Beastbreaker of Bala Ged" with 3 level, 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Beastbreaker of Bala Ged"
+  turn 1 B: block "Beastbreaker of Bala Ged" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Steady Progress"
+  turn 1 A: assign "Beastbreaker of Bala Ged" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R79 711.5 damage survived at level 4 is lethal once the level is gone" {
+  # CR 704.5g: 3 damage on a 6/6 that is a 2/2 again.
+  battlefield A: "Beastbreaker of Bala Ged" with 4 level
+  battlefield B: 2 "Mountain", "Vampire Hexmage"
+  hand B: "Lightning Strike"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Strike" targeting "Beastbreaker of Bala Ged"
+  turn 1 B: wait
+  turn 1 B: check damage "Beastbreaker of Bala Ged" 3
+  turn 1 B: activate "Vampire Hexmage" targeting "Beastbreaker of Bala Ged"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Beastbreaker of Bala Ged"
+}
+
+scenario "R79 711.2b shroud from a level reached in response: the spell has an illegal target" {
+  # CR 608.2b.
+  battlefield A: "Hada Spy Patrol" with 2 level, 3 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Steady Progress"
+  hand B: "Murder"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Murder" targeting "Hada Spy Patrol"
+  turn 1 A: cast "Steady Progress" in response to "Murder"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Murder"
+  assert battlefield A contains "Hada Spy Patrol"
+  assert has "Hada Spy Patrol" shroud
+}
+
+scenario "R79 711.2b shroud from a level leaves an Aura attached" {
+  # CR 702.18a: shroud is about targets only.
+  battlefield A: "Hada Spy Patrol" with 2 level, "Holy Strength" on "Hada Spy Patrol", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hada Spy Patrol"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Hada Spy Patrol"
+  assert pt "Hada Spy Patrol" 4 5
+}
+
+scenario "R79 711.2a protection from instants, gained in response, stops your own instant too" {
+  # CR 702.16b, 608.2b.
+  battlefield A: "Hexdrinker" with 2 level, 3 "Island", "Forest"
+  hand A: "Giant Growth", "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Hexdrinker"
+  turn 1 A: cast "Steady Progress" in response to "Giant Growth"
+  run_to turn 1 postcombat_main
+  assert pt "Hexdrinker" 4 4
+  assert graveyard A contains "Giant Growth"
+}
+
+scenario "R79 711.2a the level symbol's keyword has the leveler's timestamp: flying lost earlier this turn stays lost" {
+  # CR 613.7a: the static ability's effect is as old as the creature, so the
+  # later "loses flying until end of turn" is applied after it.
+  battlefield A: "Knight of Cliffhaven", 3 "Plains"
+  battlefield B: "Forest"
+  hand B: "Canopy Claws"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Canopy Claws" targeting "Knight of Cliffhaven"
+  turn 1 postcombat_main A: activate "Knight of Cliffhaven"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check pt "Knight of Cliffhaven" 2 3
+  turn 1 postcombat_main A: check has not "Knight of Cliffhaven" flying
+  run_to turn 2 upkeep
+  assert has "Knight of Cliffhaven" flying
+}
+
+scenario "R79 711.2a a leveler newer than Gravity Sphere flies" {
+  # CR 613.7a: by timestamp in layer 6.
+  battlefield A: "Gravity Sphere", "Skywatcher Adept" with 1 level
+  run_to turn 1 precombat_main
+  assert has "Skywatcher Adept" flying
+}
+
+scenario "R79 711.2a a leveler older than Gravity Sphere doesn't fly" {
+  battlefield A: "Skywatcher Adept" with 1 level, "Gravity Sphere"
+  run_to turn 1 precombat_main
+  assert has not "Skywatcher Adept" flying
+  assert pt "Skywatcher Adept" 2 2
+}
+
+scenario "R79 711.2a Archetype of Imagination: the level can't give flying" {
+  # "can't have or gain flying": whatever the timestamps.
+  battlefield A: "Archetype of Imagination"
+  battlefield B: "Skywatcher Adept" with 3 level
+  run_to turn 1 precombat_main
+  assert has not "Skywatcher Adept" flying
+  assert pt "Skywatcher Adept" 4 2
+}
+
+scenario "R79 711.2b Turn to Frog on a level 5 Kabira Vindicator ends its anthem" {
+  # The anthem is part of the level symbol's ability, lost with it.
+  battlefield A: "Kabira Vindicator" with 5 level, "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 B precombat_main
+  turn 1 B: check pt "Grizzly Bears" 4 4
+  turn 1 B: cast "Turn to Frog" targeting "Kabira Vindicator"
+  run_to turn 1 postcombat_main
+  assert pt "Kabira Vindicator" 1 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R79 711.2b Turn to Frog on a level 5 Joraga Treespeaker: the other Elves lose {G}{G}" {
+  battlefield A: "Joraga Treespeaker" with 5 level, "Llanowar Elves"
+  battlefield B: 2 "Island"
+  hand A: "Runeclaw Bear"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Runeclaw Bear"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Joraga Treespeaker"
+  turn 1 postcombat_main A: check cannot_cast "Runeclaw Bear"
+  run_to turn 1 end
+}
+
+scenario "R79 711.2b a level 5 Joraga Treespeaker that is no Elf gives others the ability it lacks itself" {
+  # CR 613.1d, 613.1f: types in layer 4, abilities in layer 6. At level 5 its
+  # own LEVEL 1-4 mana ability is gone.
+  battlefield A: "Joraga Treespeaker" with 5 level, "Llanowar Elves", "Unnatural Selection", "Island"
+  hand A: "Runeclaw Bear", "Giant Spider"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Giant Spider"
+  turn 1 A: activate "Unnatural Selection" targeting "Joraga Treespeaker"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: check is not "Joraga Treespeaker" elf
+  turn 1 A: check can_cast "Runeclaw Bear"
+  turn 1 A: check cannot_cast "Giant Spider"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R79 711.2b firebreathing already resolved outlasts the level that gave it" {
+  # Hex Parasite takes one of eight counters: level 7, 4/4 with flying only.
+  battlefield A: "Kargan Dragonlord" with 8 level, "Hex Parasite", "Mountain", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kargan Dragonlord" ability 2
+  turn 1 A: wait
+  turn 1 A: check pt "Kargan Dragonlord" 9 8
+  turn 1 A: activate "Hex Parasite" x 1 targeting "Kargan Dragonlord"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Kargan Dragonlord" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Kargan Dragonlord" level 7
+  assert pt "Kargan Dragonlord" 5 4
+  assert has "Kargan Dragonlord" flying
+  assert has not "Kargan Dragonlord" trample
+}
+
+scenario "R79 711.2b a regeneration shield outlasts the level that gave the ability" {
+  # CR 701.19a: the shield is an effect of the resolved ability.
+  battlefield A: "Null Champion" with 4 level, "Swamp"
+  battlefield B: "Vampire Hexmage", 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Null Champion" ability 2
+  turn 1 begin_combat B: activate "Vampire Hexmage" targeting "Null Champion"
+  turn 1 end B: check pt "Null Champion" 1 1
+  turn 1 end B: cast "Murder" targeting "Null Champion"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Null Champion"
+  assert tapped "Null Champion"
+}
+
+scenario "R79 711.2b Lord of Shatterskull Pass reaching level 6 after attacking doesn't trigger" {
+  # CR 603.2, 508.2a: the trigger wasn't there as attackers were declared.
+  battlefield A: "Lord of Shatterskull Pass" with 5 level, 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lord of Shatterskull Pass"
+  turn 1 declare_attackers A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Lord of Shatterskull Pass" level 6
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R79 711.2b Lighthouse Chronologist reaching level 7 during the end step is too late" {
+  battlefield A: "Lighthouse Chronologist" with 6 level, 3 "Island"
+  hand A: "Steady Progress"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 end A: cast "Steady Progress"
+  run_to turn 3 upkeep
+  assert counters "Lighthouse Chronologist" level 7
+  turn 4 B: play "Forest"
+  run_to turn 4 postcombat_main
+}
+
+scenario "R79 711.2b Lighthouse Chronologist reaching level 7 before the end step takes the extra turn" {
+  battlefield A: "Lighthouse Chronologist" with 6 level, 3 "Island"
+  hand A: "Steady Progress", "Forest", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 postcombat_main A: cast "Steady Progress"
+  turn 3 A: play "Forest"
+  turn 4 A: play "Mountain"
+  run_to turn 4 postcombat_main
+}
+
+scenario "R79 711.2a a leveler's {T} ability needs the creature to have been there since the turn began" {
+  # CR 302.6. Level up has no {T}, so it can be used at once.
+  battlefield A: 7 "Mountain"
+  hand A: "Brimstone Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brimstone Mage"
+  turn 1 A: wait
+  turn 1 A: activate "Brimstone Mage"
+  turn 1 A: wait
+  turn 1 A: check pt "Brimstone Mage" 2 3
+  turn 1 A: check cannot_activate "Brimstone Mage" ability 2
+  turn 3 A: check can_activate "Brimstone Mage" ability 2
+  run_to turn 3 postcombat_main
+}
+
+scenario "R79 711.2 a leveler isn't a creature with no abilities" {
+  # Muraganda Petroglyphs: +2/+2 only for creatures without abilities.
+  battlefield A: "Muraganda Petroglyphs", "Zulaport Enforcer", "Ikiral Outrider" with 4 level, "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Zulaport Enforcer" 1 1
+  assert pt "Ikiral Outrider" 3 10
+  assert pt "Grizzly Bears" 4 4
+}
+
+# ===== 711.2 with copies: the P/T box is an ability, not a copiable size
+
+scenario "R79 711.2a Quicksilver Gargantuan as a leveler: 7/7 until it has a level" {
+  # CR 707.2, 613.4b: the copy's size is 7/7; the level symbol is copied too
+  # and sets the base size in layer 7b.
+  battlefield A: 7 "Island", 2 "Plains"
+  battlefield B: "Student of Warfare"
+  hand A: "Quicksilver Gargantuan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy B "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: check pt A "Student of Warfare" 7 7
+  turn 3 A: activate "Student of Warfare"
+  turn 3 A: wait
+  turn 3 A: activate "Student of Warfare"
+  turn 3 A: wait
+  run_to turn 3 postcombat_main
+  assert counters A "Student of Warfare" level 2
+  assert pt A "Student of Warfare" 3 3
+}
+
+scenario "R79 711.2a Croaking Counterpart: a 1/1 Frog that levels to the printed box" {
+  battlefield A: 6 "Island", "Forest"
+  battlefield B: "Coralhelm Commander" with 4 level
+  hand A: "Croaking Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Croaking Counterpart" targeting "Coralhelm Commander"
+  turn 1 A: wait
+  turn 1 A: check pt A "Coralhelm Commander" 1 1
+  turn 1 A: check is not A "Coralhelm Commander" merfolk
+  turn 1 A: activate "Coralhelm Commander"
+  turn 1 A: wait
+  turn 1 A: activate "Coralhelm Commander"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert pt A "Coralhelm Commander" 3 3
+  assert is A "Coralhelm Commander" frog
+  assert has A "Coralhelm Commander" flying
+}
+
+scenario "R79 711.2a God-Pharaoh's Gift: the 4/4 Zombie copy of a leveler card" {
+  battlefield A: "God-Pharaoh's Gift", 2 "Plains"
+  graveyard A: "Student of Warfare"
+  start turn 1 A precombat_main
+  turn 1 A: accept "God-Pharaoh's Gift"
+  turn 1 postcombat_main A: check pt "Student of Warfare" 4 4
+  turn 1 postcombat_main A: activate "Student of Warfare"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check pt "Student of Warfare" 4 4
+  turn 1 postcombat_main A: activate "Student of Warfare"
+  turn 1 postcombat_main A: wait
+  run_to turn 1 end
+  assert pt "Student of Warfare" 3 3
+  assert is "Student of Warfare" zombie
+}
+
+scenario "R79 711.2b a leveler that becomes a copy of something else keeps its counters and gets its level back" {
+  battlefield A: "Student of Warfare" with 7 level
+  battlefield B: "Grizzly Bears", "Forest", "Island", "Island"
+  hand B: "Cytoshape"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Cytoshape" targeting "Student of Warfare"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: check pt A "Grizzly Bears" 2 2
+  turn 1 B: check counters A "Grizzly Bears" level 7
+  run_to turn 2 upkeep
+  assert pt "Student of Warfare" 4 4
+  assert has "Student of Warfare" double_strike
+}
+
+scenario "R79 711.2a Mirage Mirror levels up as a leveler and finds its counters again next time" {
+  battlefield A: "Mirage Mirror", 5 "Island"
+  battlefield B: "Coralhelm Commander"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Coralhelm Commander"
+  turn 1 A: wait
+  turn 1 A: activate "Coralhelm Commander"
+  turn 1 A: wait
+  turn 1 A: activate "Coralhelm Commander"
+  turn 1 A: wait
+  turn 1 A: check pt A "Coralhelm Commander" 3 3
+  turn 3 upkeep A: check counters "Mirage Mirror" level 2
+  turn 3 A: activate "Mirage Mirror" targeting "Coralhelm Commander"
+  run_to turn 3 postcombat_main
+  assert counters A "Coralhelm Commander" level 2
+  assert pt A "Coralhelm Commander" 3 3
+}
+
+# ===== 711.4 level up is an ordinary activated ability
+
+scenario "R79 711.4 Rings of Brighthearth copies level up: two counters" {
+  battlefield A: "Rings of Brighthearth", "Student of Warfare", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Student of Warfare"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 2
+  assert pt "Student of Warfare" 3 3
+}
+
+scenario "R79 711.4 Illusionist's Bracers copy level up too" {
+  battlefield A: "Student of Warfare", "Illusionist's Bracers" on "Student of Warfare", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 2
+}
+
+scenario "R79 711.4 Stifle counters level up; it may be activated again" {
+  battlefield A: "Caravan Escort", 4 "Plains"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Caravan Escort"
+  turn 1 B: cast "Stifle" targeting "Caravan Escort" in response to trigger "Caravan Escort"
+  turn 1 A: wait
+  turn 1 A: check counters "Caravan Escort" level 0
+  turn 1 A: activate "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert counters "Caravan Escort" level 1
+}
+
+scenario "R79 711.4 Pithing Needle stops level up but not a level's mana ability" {
+  battlefield A: "Joraga Treespeaker" with 1 level, "Forest", "Forest", "Wastes"
+  hand A: "Pithing Needle", "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Joraga Treespeaker" ability 1
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Joraga Treespeaker"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Joraga Treespeaker" ability 1
+  turn 1 A: check can_activate "Joraga Treespeaker" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "R79 711.4 Cursed Totem: no level up and no level's activated ability, but the static part stays" {
+  battlefield A: "Joraga Treespeaker" with 1 level, "Kabira Vindicator" with 2 level, 3 "Forest", 3 "Plains"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Joraga Treespeaker" ability 1
+  turn 1 A: check cannot_activate "Joraga Treespeaker" ability 2
+  turn 1 A: check cannot_activate "Kabira Vindicator"
+  run_to turn 1 postcombat_main
+  assert pt "Joraga Treespeaker" 2 3
+  assert pt "Kabira Vindicator" 3 6
+}
+
+scenario "R79 711.4 Suppression Field taxes level up: {2} is not enough" {
+  battlefield A: "Suppression Field", "Caravan Escort", 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Caravan Escort"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R79 711.4 Suppression Field: {4} levels it once" {
+  battlefield A: "Suppression Field", "Caravan Escort", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert counters "Caravan Escort" level 1
+  assert tapped all "Plains"
+}
+
+scenario "R79 711.4 Vorinclex halves an opponent's level counter to none" {
+  # "half that many ..., rounded down". Level up stays activatable, paid for.
+  battlefield A: "Caravan Escort", 2 "Plains"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert counters "Caravan Escort" level 0
+  assert tapped all "Plains"
+  assert pt "Caravan Escort" 1 1
+}
+
+scenario "R79 711.4 Pir adds a level counter: one level up makes Student of Warfare level 2" {
+  battlefield A: "Pir, Imaginative Rascal", "Student of Warfare", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 2
+  assert has "Student of Warfare" first_strike
+}
+
+scenario "R79 711.4 a leveler taken with Act of Treason is levelled by its new controller and keeps the counters" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  battlefield B: "Student of Warfare"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: activate "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Student of Warfare"
+  assert counters "Student of Warfare" level 2
+  assert pt "Student of Warfare" 3 3
+}
+
+scenario "R79 711.2a a level's anthem follows the leveler's controller" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Kabira Vindicator" with 2 level, "Hill Giant"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Hill Giant" 4 4
+  turn 1 A: cast "Act of Treason" targeting "Kabira Vindicator"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 3 3
+}
+
+# ===== 711.2, 711.5: counters removed, kept, moved
+
+scenario "R79 711.2a Power Conduit spends a level counter: the level drops as the cost is paid" {
+  # CR 602.2h: the counter is gone before the ability resolves.
+  battlefield A: "Power Conduit", "Coralhelm Commander" with 4 level, "Merfolk of the Pearl Trident"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Merfolk of the Pearl Trident" 2 2
+  turn 1 A: activate "Power Conduit" mode 2 targeting "Coralhelm Commander"
+  run_to turn 1 postcombat_main
+  assert counters "Coralhelm Commander" level 3
+  assert pt "Coralhelm Commander" 4 4
+  assert pt "Merfolk of the Pearl Trident" 1 1
+}
+
+scenario "R79 711.2a Heartless Act takes three of twelve level counters: back to level 9" {
+  battlefield A: "Transcendent Master" with 12 level
+  battlefield B: 2 "Swamp"
+  hand B: "Heartless Act"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Heartless Act" mode 2 targeting "Transcendent Master"
+  run_to turn 1 postcombat_main
+  assert counters "Transcendent Master" level 9
+  assert pt "Transcendent Master" 6 6
+  assert has "Transcendent Master" lifelink
+  assert has not "Transcendent Master" indestructible
+}
+
+scenario "R79 711.5 Cloudshift: a new object with no level" {
+  # CR 400.7, 122.2.
+  battlefield A: "Student of Warfare" with 7 level, "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloudshift" targeting "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 0
+  assert pt "Student of Warfare" 1 1
+}
+
+scenario "R79 711.2b a phased-out leveler keeps its level" {
+  # CR 702.26d: counters stay on a permanent that phases out.
+  battlefield A: "Student of Warfare" with 7 level, 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Student of Warfare"
+  run_to turn 3 upkeep
+  assert counters "Student of Warfare" level 7
+  assert pt "Student of Warfare" 4 4
+}
+
+scenario "R79 711.5 undying brings a leveler back with a +1/+1 counter and no level" {
+  battlefield A: "Student of Warfare" with 7 level, "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Undying Evil"
+  hand B: "Murder"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Murder" targeting "Student of Warfare"
+  turn 1 A: cast "Undying Evil" targeting "Student of Warfare" in response to "Murder"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 0
+  assert counters "Student of Warfare" +1/+1 1
+  assert pt "Student of Warfare" 2 2
+}
+
+scenario "R79 711.2b The Ozolith carries level counters from one leveler to another" {
+  battlefield A: "The Ozolith", "Student of Warfare" with 7 level, "Caravan Escort"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Student of Warfare"
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Caravan Escort"
+  turn 1 begin_combat A: accept "The Ozolith"
+  run_to turn 1 postcombat_main
+  assert counters "Caravan Escort" level 7
+  assert counters "The Ozolith" level 0
+  assert pt "Caravan Escort" 5 5
+  assert has "Caravan Escort" first_strike
+}
+
+scenario "R79 711.2 level counters on a creature without level symbols do nothing" {
+  battlefield A: "The Ozolith", "Student of Warfare" with 7 level, "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Student of Warfare"
+  turn 1 begin_combat A: trigger "The Ozolith" targeting "Grizzly Bears"
+  turn 1 begin_combat A: accept "The Ozolith"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" level 7
+  assert pt "Grizzly Bears" 2 2
+  assert no_abilities "Grizzly Bears"
+}
+
+# ===== 711.2, 711.6: last known information on the battlefield, the uppermost
+# box everywhere else
+
+scenario "R79 711.2b Fling counts the power the leveler had at its level" {
+  # CR 608.2h, 113.7a: as it last existed on the battlefield.
+  battlefield A: "Beastbreaker of Bala Ged" with 4 level, 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Beastbreaker of Bala Ged" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R79 711.2b Swords to Plowshares gives life for the level's power" {
+  battlefield A: "Student of Warfare" with 7 level
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Swords to Plowshares" targeting "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+scenario "R79 711.2b Death's Presence sees the power of the level it died at" {
+  battlefield A: "Death's Presence", "Student of Warfare" with 7 level, "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Murder" targeting "Student of Warfare"
+  turn 1 A: trigger "Death's Presence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "R79 711.6 on the stack a leveler has its uppermost box: Stern Scolding counters Halimar Wavewatch" {
+  # 0/3 as a spell: power 2 or less.
+  battlefield A: 2 "Island"
+  battlefield B: "Island"
+  hand A: "Halimar Wavewatch"
+  hand B: "Stern Scolding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Halimar Wavewatch"
+  turn 1 B: cast "Stern Scolding" targeting "Halimar Wavewatch" in response to "Halimar Wavewatch"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Halimar Wavewatch"
+}
+
+scenario "R79 711.6 on the stack a leveler has its uppermost box: Transcendent Master is a 3/3 spell" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Island"
+  hand A: "Transcendent Master"
+  hand B: "Stern Scolding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Transcendent Master"
+  illegal turn 1 B: cast "Stern Scolding" targeting "Transcendent Master" in response to "Transcendent Master"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Transcendent Master"
+}
+
+scenario "R79 711.2a a leveler card in a graveyard has none of its levels' keywords (Cairn Wanderer)" {
+  # The keywords are the level symbols', on only with level counters.
+  battlefield A: "Cairn Wanderer"
+  graveyard A: "Skywatcher Adept", "Student of Warfare", "Transcendent Master", "Nirkana Cutthroat"
+  graveyard B: "Knight of Cliffhaven", "Beastbreaker of Bala Ged", "Hexdrinker", "Halimar Wavewatch", "Hada Spy Patrol"
+  run_to turn 1 precombat_main
+  assert has not "Cairn Wanderer" flying
+  assert has not "Cairn Wanderer" first_strike
+  assert has not "Cairn Wanderer" double_strike
+  assert has not "Cairn Wanderer" lifelink
+  assert has not "Cairn Wanderer" deathtouch
+  assert has not "Cairn Wanderer" vigilance
+  assert has not "Cairn Wanderer" trample
+  assert has not "Cairn Wanderer" shroud
+}
+
+scenario "R79 711.2a a leveler spell has no flying: Donal copies nothing" {
+  battlefield A: "Donal, Herald of Wings", "Island"
+  hand A: "Skywatcher Adept"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skywatcher Adept"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Skywatcher Adept"
+}
+
+# ===== 711.7, 716.4: class levels are not level counters
+
+scenario "R79 711.7 a level 3 Class that is a creature has no level counters for Champion's Drake" {
+  battlefield A: "Opalescence", "Wizard Class", "Champion's Drake", 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert is "Wizard Class" creature
+  assert counters "Wizard Class" level 0
+  assert tapped all "Island"
+  assert pt "Champion's Drake" 1 1
+}
+
+scenario "R79 711.7 Venerated Teacher passes over a Class that is a creature: its levels aren't level up" {
+  battlefield A: "Opalescence", "Wizard Class", "Student of Warfare", 3 "Island"
+  hand A: "Venerated Teacher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 postcombat_main
+  assert is "Wizard Class" creature
+  assert counters "Wizard Class" level 0
+  assert counters "Student of Warfare" level 2
+}
+
+# ===== more corners
+
+scenario "R79 711.2a an older Humility: a newer leveler is a 1/1 at every level" {
+  # CR 613.8, 613.6: in layer 6 the level symbol depends on Humility, which
+  # takes it away before any part of it has applied; in 7b nothing is left.
+  battlefield A: "Humility", "Student of Warfare" with 7 level, "Caravan Escort" with 1 level, "Kabira Vindicator" with 5 level
+  run_to turn 1 precombat_main
+  assert pt "Student of Warfare" 1 1
+  assert pt "Caravan Escort" 1 1
+  assert pt "Kabira Vindicator" 1 1
+  assert has not "Student of Warfare" double_strike
+  assert no_abilities "Kabira Vindicator"
+}
+
+scenario "R79 711.2a a newer Humility: the same" {
+  battlefield A: "Student of Warfare" with 7 level, "Caravan Escort" with 1 level, "Kabira Vindicator" with 5 level, "Humility"
+  run_to turn 1 precombat_main
+  assert pt "Student of Warfare" 1 1
+  assert pt "Caravan Escort" 1 1
+  assert pt "Kabira Vindicator" 1 1
+}
+
+scenario "R79 711.2a Superior Spider-Man as a leveler card: 4/4 at level 0, the level's size at level 2" {
+  battlefield A: 3 "Island", "Swamp", 2 "Plains"
+  graveyard A: "Student of Warfare"
+  hand A: "Superior Spider-Man"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: check pt "Superior Spider-Man" 4 4
+  turn 1 A: activate "Superior Spider-Man"
+  turn 1 A: wait
+  turn 1 A: activate "Superior Spider-Man"
+  run_to turn 1 postcombat_main
+  assert counters "Superior Spider-Man" level 2
+  assert pt "Superior Spider-Man" 3 3
+  assert has "Superior Spider-Man" first_strike
+}
+
+scenario "R79 711.2a Hexdrinker at level 3: an instant's damage is prevented, a sorcery's isn't" {
+  # CR 702.16e.
+  battlefield A: "Hexdrinker" with 3 level, 5 "Mountain"
+  hand A: "Volcanic Fallout", "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volcanic Fallout"
+  turn 1 A: wait
+  turn 1 A: check damage "Hexdrinker" 0
+  turn 1 A: check life B 18
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert damage "Hexdrinker" 2
+}
+
+scenario "R79 711.4 level up waits for an empty stack on your own turn too" {
+  # CR 702.87a, 307.5.
+  battlefield A: "Student of Warfare", "Plains", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Student of Warfare"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: check cannot_activate "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R79 711.2a Soulflayer: leveler cards exiled with delve give no keyword" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Skywatcher Adept", "Transcendent Master"
+  hand A: "Soulflayer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soulflayer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Skywatcher Adept"
+  assert exile A contains "Transcendent Master"
+  assert has not "Soulflayer" flying
+  assert has not "Soulflayer" lifelink
+  assert has not "Soulflayer" indestructible
+}
+
+scenario "R79 711.2b the level's trigger is lost with the level before attackers" {
+  battlefield A: "Lord of Shatterskull Pass" with 6 level
+  battlefield B: "Vampire Hexmage", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: activate "Vampire Hexmage" targeting "Lord of Shatterskull Pass"
+  turn 1 A: attack "Lord of Shatterskull Pass"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 17
+}

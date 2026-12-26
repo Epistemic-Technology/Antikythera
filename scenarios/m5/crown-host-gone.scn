@@ -1,0 +1,45 @@
+# The Crowns: "Enchanted creature and other creatures that share a creature type
+# with it ...": with the creature gone, its last known types (CR 608.2h).
+
+# The Changeling shared the type Bear.
+scenario "Crown of Ascension: the enchanted creature killed in response" {
+  battlefield A: "Crown of Ascension" on "Grizzly Bears", "Grizzly Bears", "Woodland Changeling", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Ascension"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert has "Woodland Changeling" flying
+  assert has not "Hill Giant" flying
+}
+
+# Crown of Vigor.
+scenario "Crown of Vigor: the enchanted creature killed in response, its kin still grow" {
+  # CR 608.2h: the enchanted creature's last known creature types are used.
+  battlefield A: "Grizzly Bears", "Runeclaw Bear", "Raging Goblin", "Crown of Vigor" on "Grizzly Bears"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Terror"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Vigor"
+  turn 1 B: cast "Terror" targeting "Grizzly Bears" in response to trigger "Crown of Vigor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Runeclaw Bear" 3 3
+  assert pt "Raging Goblin" 1 1
+}
+
+# Crown of Suspicion, the creature returned to a hand.
+scenario "Crown of Suspicion: the enchanted creature bounced in response, its kin still get +2/-1" {
+  # CR 608.2h: the same fault, the creature returned to its owner's hand.
+  battlefield A: "Runeclaw Bear", "Crown of Suspicion" on "Grizzly Bears"
+  battlefield B: "Island", "Grizzly Bears"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Suspicion"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to trigger "Crown of Suspicion"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert pt "Runeclaw Bear" 4 1
+}

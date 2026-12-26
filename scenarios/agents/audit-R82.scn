@@ -1,0 +1,1181 @@
+# CR 715 (adventurer cards) and 716 (Class cards): rules audit R82.
+# CR 717 (Attractions): no Attraction card is in the pool.
+
+scenario "R82 603.2h Defiled Crypt: once each turn, the other door unlocked in between" {
+  # The same root as the Class: a permanent whose definition changes (CR 709.5) is still the same object.
+  battlefield A: "Defiled Crypt", 4 "Swamp", 3 "Island"
+  graveyard A: "Grizzly Bears", "Think Twice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Think Twice" from graveyard
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Horror"
+  turn 1 A: unlock "Cadaver Lab"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Horror"
+}
+
+scenario "R82 715.2a a Clone of Mosswood Dreadknight that dies isn't cast as an Adventure" {
+  # The card in the graveyard is Clone, which has no Adventure.
+  battlefield A: "Mosswood Dreadknight", 4 "Island", 2 "Swamp", "Mountain"
+  hand A: "Clone", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Mosswood Dreadknight"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest "Mosswood Dreadknight"
+  turn 1 postcombat_main A: check cannot_cast "Dread Whispers"
+  turn 1 postcombat_main A: check graveyard A contains "Clone"
+  run_to turn 1 end
+}
+
+scenario "R82 715.2b a copy of an adventurer creature spell has an Adventure too" {
+  # Double Major's copy becomes a token with the card's copiable values, the Adventure among them (Mysterious Pathlighter).
+  battlefield A: "Mysterious Pathlighter", 5 "Forest", "Island"
+  hand A: "Curious Pair", "Double Major"
+  turn 1 A: cast "Curious Pair"
+  turn 1 A: cast "Double Major" targeting "Curious Pair" in response to "Curious Pair"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Curious Pair"
+  assert pt all "Curious Pair" 2 4
+}
+
+scenario "R82 715.2b an Adventure copied by Double Major: not a creature spell" {
+  battlefield A: 3 "Forest", "Island"
+  hand A: "Curious Pair", "Double Major"
+  illegal turn 1 A: cast "Double Major" targeting "Treats to Share"
+  turn 1 A: cast "Treats to Share"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "R82 715.2c an adventurer card discarded is one creature card" {
+  # Waste Not: a Zombie for the creature card, no card drawn for a noncreature one.
+  battlefield A: "Waste Not", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Curious Pair", "Bonecrusher Giant"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Zombie"
+  assert hand A count 0
+  assert graveyard B count 2
+}
+
+scenario "R82 715.3 the Adventure and then its creature are two spells" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Rule of Law"
+  hand A: "Curious Pair"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treats to Share"
+  turn 1 postcombat_main A: check cannot_cast "Curious Pair"
+  turn 3 A: cast "Curious Pair" from exile
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Curious Pair"
+}
+
+scenario "R82 715.3 back in hand from its adventure, the card may be cast as an Adventure again" {
+  battlefield A: 8 "Mountain", "Island"
+  hand A: "Bonecrusher Giant", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Bonecrusher Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  # The Giant's trigger for Unsummon deals 2 to A.
+  assert life A 18
+  assert life B 16
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3a a flash permission for green creature spells doesn't cover a green sorcery Adventure" {
+  battlefield A: "Yeva, Nature's Herald", 2 "Forest"
+  hand A: "Curious Pair"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Treats to Share"
+  turn 2 A: cast "Curious Pair"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Curious Pair"
+}
+
+scenario "R82 715.3a the creature card has flash, its sorcery Adventure doesn't" {
+  # Teferi gives the creature card flash; only the alternative characteristics say when the Adventure can be cast.
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Forest"
+  hand A: "Curious Pair"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Treats to Share"
+  turn 2 A: check can_cast "Curious Pair"
+  run_to turn 2 postcombat_main
+}
+
+scenario "R82 715.3a an Adventure's cost is reduced for its own color" {
+  # Rip the Seams is white: {1}{W} with Pearl Medallion.
+  battlefield A: "Pearl Medallion", 2 "Plains"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Threadbind Clique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rip the Seams" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R82 715.3a an Adventure's cost isn't reduced for the creature's color" {
+  battlefield A: "Sapphire Medallion", 2 "Plains", "Island"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Threadbind Clique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rip the Seams" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Plains" 2
+  assert tapped "Island"
+}
+
+scenario "R82 715.3a Iona naming white stops the white Adventure, not the blue creature" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: 4 "Island", 3 "Plains"
+  hand B: "Iona, Shield of Emeria"
+  hand A: "Threadbind Clique"
+  library B: 5 "Plains"
+  battlefield B: 9 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Iona, Shield of Emeria"
+  turn 2 B: choose white
+  turn 3 A: check cannot_cast "Rip the Seams"
+  turn 3 A: cast "Threadbind Clique"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Threadbind Clique"
+}
+
+scenario "R82 715.3a an Adventure for an alternative cost a permanent offers goes on its adventure" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Forest", "Mountain"
+  hand A: "Galvanic Giant"
+  library A: 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Storm Reading" alternative
+  run_to turn 1 postcombat_main
+  assert exile A contains "Galvanic Giant"
+  assert hand A count 2
+}
+
+scenario "R82 715.3a Trinisphere: an Adventure costs at least three, whatever its creature costs" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Trinisphere"
+  hand A: "Curious Pair"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Treats to Share"
+  turn 3 A: check cannot_cast "Curious Pair"
+  run_to turn 3 postcombat_main
+}
+
+scenario "R82 715.3a Grafdigger's Cage stops the Adventure Mosswood Dreadknight would be cast as" {
+  battlefield A: "Mosswood Dreadknight", 2 "Swamp", "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Mosswood Dreadknight"
+  turn 1 postcombat_main A: check cannot_cast "Dread Whispers"
+  run_to turn 1 end
+  assert graveyard A contains "Mosswood Dreadknight"
+}
+
+scenario "R82 715.3b Pyroblast counters a blue Adventure of a red card" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Scalding Viper"
+  hand B: "Pyroblast"
+  turn 1 A: cast "Steam Clean" targeting "Hill Giant"
+  turn 1 B: cast "Pyroblast" mode 1 targeting "Steam Clean"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Scalding Viper"
+}
+
+scenario "R82 715.3b Pyroblast doesn't counter the red creature spell with a blue Adventure" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Scalding Viper"
+  hand B: "Pyroblast"
+  turn 1 A: cast "Scalding Viper"
+  turn 1 B: cast "Pyroblast" mode 1 targeting "Scalding Viper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Scalding Viper"
+}
+
+scenario "R82 715.3b protection from the creature's color doesn't stop the Adventure, from the Adventure's does" {
+  # Rip the Seams is white, its card blue.
+  battlefield A: 3 "Plains"
+  battlefield B: "White Knight" tapped, "Black Knight" tapped
+  hand A: "Threadbind Clique"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rip the Seams" targeting "Black Knight"
+  turn 1 begin_combat A: cast "Rip the Seams" targeting "White Knight"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "White Knight"
+  assert battlefield B contains "Black Knight"
+}
+
+scenario "R82 715.3b a legendary creature's Adventure isn't a legendary spell" {
+  battlefield A: "Reki, the History of Kamigawa", 3 "Plains", "Grizzly Bears"
+  hand A: "Bofur, Reliable Guardian"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Concerted Care" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: cast "Bofur, Reliable Guardian" from exile
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Bofur, Reliable Guardian"
+}
+
+scenario "R82 715.3b Chalice of the Void looks at the Adventure's mana value, then the creature's" {
+  # Treats to Share is 1, Curious Pair 2.
+  battlefield A: 3 "Forest"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Curious Pair"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treats to Share"
+  turn 1 A: wait
+  turn 1 A: cast "Curious Pair" from exile
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Food"
+  assert graveyard A contains "Curious Pair"
+}
+
+scenario "R82 715.3b Tale's End can't counter a legendary creature's Adventure" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Bofur, Reliable Guardian"
+  hand B: "Tale's End"
+  turn 1 A: cast "Concerted Care" targeting "Grizzly Bears"
+  illegal turn 1 B: cast "Tale's End" targeting "Concerted Care"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" indestructible
+}
+
+scenario "R82 715.3b Lucky Clover and Chancellor of Tales: two copies, one card on its adventure" {
+  battlefield A: "Lucky Clover", "Chancellor of Tales", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: accept "Chancellor of Tales"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains 1 "Bonecrusher Giant"
+}
+
+scenario "R82 715.3b an Adventure with {X}: Spell Snare counts X" {
+  # Grove's Bounty {X}{G} with X 1 has mana value 2 (CR 202.3e).
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Elusive Otter"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Grove's Bounty" x 1 targeting "Grizzly Bears"
+  turn 1 B: cast "Spell Snare" targeting "Grove's Bounty"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Elusive Otter"
+}
+
+scenario "R82 715.3b an Adventure with {X} at 0: Spell Snare can't target it" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Elusive Otter"
+  hand B: "Spell Snare"
+  turn 1 A: cast "Grove's Bounty" x 0
+  illegal turn 1 B: cast "Spell Snare" targeting "Grove's Bounty"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Elusive Otter"
+}
+
+scenario "R82 715.3b Painter's Servant makes the Adventure spell blue as well" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Painter's Servant", "Pyroblast"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Painter's Servant"
+  turn 2 B: choose blue
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 B: cast "Pyroblast" mode 1 targeting "Stomp"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3c an opponent's copy of an Adventure leaves them nothing to cast" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Reverberate"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Reverberate" targeting "Stomp"
+  turn 1 B: choose "player A"
+  turn 1 postcombat_main B: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+  assert exile A contains 1 "Bonecrusher Giant"
+  assert exile B count 0
+}
+
+scenario "R82 715.3c Narset's Reversal: the copy is an Adventure, the card goes back to hand" {
+  battlefield A: 3 "Island", "Mountain", "Mountain"
+  hand A: "Bonecrusher Giant", "Narset's Reversal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: cast "Narset's Reversal" targeting "Stomp" in response to "Stomp"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Bonecrusher Giant"
+  assert exile A count 0
+}
+
+scenario "R82 715.3d a card exiled for a cost isn't on an adventure" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Shock"
+  hand B: "Force of Will", "Threadbind Clique"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Force of Will" alternative targeting "Shock"
+  turn 2 B: check cannot_cast "Threadbind Clique"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Threadbind Clique"
+}
+
+scenario "R82 715.3d the turn ended with an Adventure on the stack: exiled, but not on an adventure" {
+  # It didn't resolve (CR 724.1b exiles it).
+  battlefield A: "Sundial of the Infinite", 7 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: activate "Sundial of the Infinite" in response to "Stomp"
+  turn 3 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d an Adventure exiled by Mindbreak Trap can't be continued" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Mindbreak Trap"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Mindbreak Trap" targeting "Stomp"
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert exile A contains "Bonecrusher Giant"
+  assert life B 20
+}
+
+scenario "R82 715.3d under Rest in Peace a resolved Adventure is still on its adventure" {
+  # The rule exiles it "instead of putting [it] into its owner's graveyard"; Rest in Peace has nothing to replace.
+  battlefield A: 5 "Mountain"
+  battlefield B: "Rest in Peace"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d under Rest in Peace a countered Adventure is exiled and can't be cast" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Rest in Peace", 2 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Counterspell"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Stomp"
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d the creature cast from its adventure and exiled as it's countered can't be cast again" {
+  battlefield A: 8 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Dissipate"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  turn 1 B: cast "Dissipate" targeting "Bonecrusher Giant" in response to "Bonecrusher Giant"
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d the creature that came from its adventure exiled as it dies can't be cast again" {
+  battlefield A: 9 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Bonecrusher Giant", "Flame Slash"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Flame Slash" targeting "Bonecrusher Giant"
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+  assert exile A contains "Bonecrusher Giant"
+  assert life A 18
+}
+
+scenario "R82 715.3d a card that left exile and came back isn't on its adventure" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Bonecrusher Giant"
+  hand B: "Pull from Eternity", "Bojuka Bog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 postcombat_main B: cast "Pull from Eternity" targeting "Bonecrusher Giant"
+  turn 2 B: play "Bojuka Bog"
+  turn 2 B: trigger "Bojuka Bog" targeting player A
+  turn 3 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d the permission outlasts turns, and a flash creature is cast from its adventure at instant speed" {
+  battlefield A: 2 "Island", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Brazen Borrower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petty Theft" targeting "Hill Giant"
+  turn 4 A: cast "Brazen Borrower" from exile
+  run_to turn 4 postcombat_main
+  assert battlefield A contains "Brazen Borrower"
+}
+
+scenario "R82 715.3d two cards of one name on adventures, each cast once" {
+  battlefield A: 6 "Forest"
+  hand A: 2 "Curious Pair"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treats to Share"
+  turn 1 A: wait
+  turn 1 A: cast "Treats to Share"
+  turn 1 A: wait
+  turn 1 A: cast "Curious Pair" from exile
+  turn 1 A: wait
+  turn 1 A: cast "Curious Pair" from exile
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Curious Pair"
+  assert battlefield A contains 2 "Food"
+  assert exile A count 0
+}
+
+scenario "R82 715.3d a land on an adventure uses the turn's land play" {
+  battlefield A: 6 "Forest"
+  hand A: "Zanarkand, Ancient Metropolis", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lasting Fayth"
+  turn 1 A: wait
+  turn 1 A: play "Zanarkand, Ancient Metropolis"
+  turn 1 postcombat_main A: check cannot_play "Plains"
+  run_to turn 1 end
+  assert battlefield A contains "Zanarkand, Ancient Metropolis"
+}
+
+scenario "R82 715.3d a land on an adventure can't be played with the land play used, nor on the opponent's turn" {
+  battlefield A: 6 "Forest"
+  hand A: "Zanarkand, Ancient Metropolis", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Plains"
+  turn 1 A: cast "Lasting Fayth"
+  turn 1 postcombat_main A: check cannot_play "Zanarkand, Ancient Metropolis"
+  turn 2 A: check cannot_play "Zanarkand, Ancient Metropolis"
+  turn 3 A: check can_play "Zanarkand, Ancient Metropolis"
+  run_to turn 3 postcombat_main
+}
+
+scenario "R82 715.3d a land from its adventure is a land played from anywhere but the hand" {
+  # Burgeoning: "whenever an opponent plays a land".
+  battlefield A: 6 "Forest"
+  battlefield B: "Burgeoning"
+  hand A: "Zanarkand, Ancient Metropolis"
+  hand B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lasting Fayth"
+  turn 1 A: wait
+  turn 1 A: check battlefield B lacks "Swamp"
+  turn 1 A: play "Zanarkand, Ancient Metropolis"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Swamp"
+}
+
+scenario "R82 715.3d Wheel of Sun and Moon doesn't touch a resolved Adventure" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Forest", "Plains"
+  hand B: "Wheel of Sun and Moon"
+  hand A: "Bonecrusher Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wheel of Sun and Moon" targeting player A
+  turn 3 A: cast "Stomp" targeting player B
+  run_to turn 3 postcombat_main
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d the controller of a stolen Adventure plays its land from exile" {
+  # Lasting Fayth taken with Aethersnatch: "its controller exiles it ... that player may play it".
+  battlefield A: 6 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Zanarkand, Ancient Metropolis"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lasting Fayth"
+  turn 1 B: cast "Aethersnatch" targeting "Lasting Fayth"
+  turn 1 postcombat_main A: check cannot_play "Zanarkand, Ancient Metropolis"
+  turn 2 B: play "Zanarkand, Ancient Metropolis"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Zanarkand, Ancient Metropolis"
+  assert battlefield B contains "Hero"
+}
+
+scenario "R82 715.3d a stolen Adventure: on later turns still the thief's to cast, not its owner's" {
+  # The card stays the thief's to cast on later turns; its owner can't, even with the mana.
+  battlefield A: 8 "Mountain"
+  battlefield B: 6 "Island", 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Aethersnatch" targeting "Stomp"
+  turn 1 B: choose "player A"
+  turn 3 A: check cannot_cast "Bonecrusher Giant"
+  turn 4 B: cast "Bonecrusher Giant" from exile
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Bonecrusher Giant"
+}
+
+scenario "R82 715.3d Riftsweeper takes a card off its adventure; drawn again it is a new card" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Bonecrusher Giant"
+  hand B: "Riftsweeper"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 2 B: cast "Riftsweeper"
+  turn 2 B: trigger "Riftsweeper" targeting "Bonecrusher Giant"
+  turn 3 A: check hand A contains "Bonecrusher Giant"
+  turn 3 A: cast "Stomp" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+scenario "R82 715.3d Elite Spellbinder: the exiled card may be cast as either, for {2} more; after the Adventure for its own cost" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Bonecrusher Giant"
+  hand B: "Elite Spellbinder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Elite Spellbinder"
+  turn 3 A: cast "Stomp" targeting "Elite Spellbinder"
+  turn 3 A: wait
+  turn 3 A: cast "Bonecrusher Giant" from exile
+  run_to turn 3 postcombat_main
+  # {3}{R} and {2}{R}: the Adventure resolved as a new object, without the tax.
+  assert battlefield A contains "Bonecrusher Giant"
+  assert tapped_count "Mountain" 7
+  assert graveyard B contains "Elite Spellbinder"
+}
+
+scenario "R82 715.3d Aven Interrupter: the creature from its adventure costs {2} more, the Adventure from hand doesn't" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Aven Interrupter"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  turn 3 A: cast "Bonecrusher Giant" from exile
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Bonecrusher Giant"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R82 715.4 a card with a blue Adventure isn't a blue card" {
+  # Scalding Viper is red, Steam Clean blue: it can't be exiled for Force of Will.
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  hand B: "Force of Will", "Scalding Viper"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: check cannot_cast "Force of Will"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R82 715.4 a blue card with a white Adventure is a blue card" {
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  hand B: "Force of Will", "Threadbind Clique"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Force of Will" alternative targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile B contains "Threadbind Clique"
+  # Exiled for a cost, not on an adventure.
+  assert graveyard A contains "Shock"
+}
+
+scenario "R82 715.4 Counterbalance: an adventurer card on top has its creature's mana value" {
+  # Fang Dragon is 7, its Adventure 2: Grizzly Bears isn't countered.
+  battlefield A: 2 "Forest"
+  battlefield B: "Counterbalance"
+  hand A: "Grizzly Bears"
+  library B: "Fang Dragon", "Plains"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: accept "Counterbalance"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R82 715.4 Snapcaster Mage can't give flashback to an adventurer card" {
+  battlefield A: 6 "Mountain", 2 "Island"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Bonecrusher Giant", "Shock"
+  illegal turn 1 A: trigger "Snapcaster Mage" targeting "Bonecrusher Giant"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 postcombat_main A: check cannot_cast "Stomp"
+  run_to turn 1 end
+}
+
+scenario "R82 715.4 Isochron Scepter can't imprint an adventurer card for its instant Adventure" {
+  battlefield A: 4 "Mountain"
+  hand A: "Bonecrusher Giant", "Isochron Scepter"
+  turn 1 A: cast "Isochron Scepter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bonecrusher Giant"
+  assert exile A count 0
+}
+
+scenario "R82 715.4 Extirpate finds the other adventurer cards by the creature's name" {
+  battlefield A: "Swamp"
+  battlefield B: 2 "Mountain"
+  graveyard B: "Bonecrusher Giant"
+  hand B: "Bonecrusher Giant", "Shock"
+  hand A: "Extirpate"
+  turn 1 A: cast "Extirpate" targeting "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Bonecrusher Giant"
+  assert hand B count 1
+}
+
+scenario "R82 715.4 Granted finds no creature card with an instant Adventure outside the game" {
+  # Outside the game too it has only its normal characteristics.
+  sideboard A: "Bonecrusher Giant"
+  battlefield A: 4 "Island"
+  hand A: "Fae of Wishes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Granted"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile A contains "Fae of Wishes"
+}
+
+scenario "R82 715.4 Granted finds an enchantment card with an Adventure" {
+  sideboard A: "Bonecrusher Giant", "Virtue of Courage"
+  battlefield A: 4 "Island"
+  hand A: "Fae of Wishes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Granted"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Virtue of Courage"
+  assert hand A count 1
+}
+
+scenario "R82 715.5 the Adventure's name chosen for Unmoored Ego finds no card" {
+  # CR 715.5 lets the name be chosen, but in hand the card has only its normal name (715.4).
+  battlefield A: 2 "Swamp", "Island"
+  hand A: "Unmoored Ego"
+  hand B: "Bonecrusher Giant"
+  turn 1 A: cast "Unmoored Ego" targeting player B
+  turn 1 A: choose "Stomp"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Bonecrusher Giant"
+  assert exile B count 0
+}
+
+scenario "R82 715.5 Runed Halo naming the Adventure: the Adventure can't target you, the Giant can still hit you" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain", "Bonecrusher Giant"
+  hand A: "Runed Halo"
+  hand B: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Stomp"
+  illegal turn 2 B: cast "Stomp" targeting player A
+  turn 2 B: attack "Bonecrusher Giant"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "R82 715.5 Runed Halo naming the creature: its Adventure may target you, and lets the Giant's damage through" {
+  # "Damage can't be prevented this turn" (Stomp).
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain", "Bonecrusher Giant"
+  hand A: "Runed Halo"
+  hand B: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 2 B: cast "Stomp" targeting player A
+  turn 2 B: attack "Bonecrusher Giant"
+  run_to turn 2 postcombat_main
+  assert life A 14
+}
+
+scenario "R82 716.2 a Class put back from the graveyard is level 1" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 11 "Plains"
+  hand A: "Disenchant", "Replenish"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Paladin Class"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R82 716.2a Estrid's Invocation as a Class at level 2 keeps its upkeep ability, and comes back without the level" {
+  # The copy "has 'At the beginning of your upkeep, you may exile this enchantment ...'" whatever its level.
+  battlefield A: "Paladin Class", "Grizzly Bears", 3 "Island", 5 "Plains"
+  hand A: "Estrid's Invocation", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Estrid's Invocation"
+  turn 1 A: copy "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting oldest "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Paladin Class"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Paladin Class"
+  assert pt "Grizzly Bears" 3 3
+  turn 3 upkeep A: accept "Paladin Class"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Estrid's Invocation"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R82 716.2a a Copy Enchantment that is a Class gains levels of its own" {
+  battlefield A: 9 "Plains", 3 "Island", "Grizzly Bears"
+  battlefield B: "Paladin Class", "Hill Giant"
+  hand A: "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: check pt "Hill Giant" 3 3
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # Level 3 takes {4}{W}: eight Plains and the three Islands pay for all.
+  assert life B 14
+}
+
+scenario "R82 716.2a a Class made a creature stays one as it gains a level, with its counters and damage" {
+  # Zur's effect applies to the permanent (CR 611.2c); its level is only a designation.
+  battlefield A: "Zur, Eternal Schemer", "Paladin Class" with 2 +1/+1, 5 "Plains", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zur, Eternal Schemer" targeting "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check damage "Paladin Class" 2
+  turn 1 A: activate "Paladin Class"
+  run_to turn 1 begin_combat
+  assert is "Paladin Class" creature
+  assert counters "Paladin Class" +1/+1 2
+  assert damage "Paladin Class" 2
+  # 1/1, two counters and its own level 2 ability.
+  assert pt "Paladin Class" 4 4
+}
+
+scenario "R82 716.2a a level ability countered: still level 1, and the same level can be bought again" {
+  battlefield A: "Wizard Class", 6 "Island"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Wizard Class"
+  turn 1 B: cast "Stifle" targeting "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+}
+
+scenario "R82 716.2a the level ability copied: level 2, not level 3" {
+  # "This Class's level becomes N": the copy makes it level 2 again.
+  battlefield A: "Paladin Class", "Rings of Brighthearth", "Grizzly Bears", 10 "Plains"
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: check can_activate "Paladin Class"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Plains" 5
+  # At level 3 the attack would have given it double strike.
+  assert life B 17
+}
+
+scenario "R82 716.2a Pithing Needle stops the level abilities, not the abilities already gained" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 8 "Plains"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  turn 1 A: activate "Paladin Class"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Paladin Class"
+  turn 3 A: check cannot_activate "Paladin Class"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2a a Class blinked in response to its level ability is a new object at level 1" {
+  # CR 400.7: the ability's "this Class" is gone.
+  battlefield A: "Wizard Class", 7 "Island", 2 "Plains"
+  hand A: "Flicker of Fate"
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: cast "Flicker of Fate" targeting "Wizard Class" in response to trigger "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "R82 716.2a a level gained while the Class has no abilities: the level is gained, its trigger isn't there" {
+  # The ability on the stack is independent of its source (CR 113.7a); "When this Class becomes level 2" has gone.
+  battlefield A: "Opalescence", "Wizard Class", 8 "Island"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wizard Class"
+  turn 1 B: cast "Turn to Frog" targeting "Wizard Class" in response to trigger "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 3 A: activate "Wizard Class"
+  run_to turn 3 postcombat_main
+  # {4}{U} is the level 3 ability: it was level 2.
+  assert tapped_count "Island" 5
+  assert hand A count 1
+}
+
+scenario "R82 716.2a control of the Class changes with the level trigger still to come: its new controller draws" {
+  # The level ability resolves under the opponent's control of Wizard Class (Aura Thief): the trigger is theirs (CR 603.3a).
+  battlefield A: "Wizard Class", 3 "Island", "Mountain"
+  battlefield B: "Aura Thief"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: cast "Shock" targeting "Aura Thief" in response to trigger "Wizard Class"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wizard Class"
+  assert hand A count 0
+  assert hand B count 2
+}
+
+scenario "R82 716.2a an effect that ends the turn: the level isn't gained" {
+  battlefield A: "Paladin Class", "Sundial of the Infinite", "Grizzly Bears", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: activate "Sundial of the Infinite" in response to "Paladin Class"
+  run_to turn 3 precombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R82 716.2a two levels in one turn, each when the stack is empty" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 8 "Plains"
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: check cannot_activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Paladin Class"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R82 716.2b a level 2 Class blinked comes back at level 1" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 5 "Plains"
+  hand A: "Flicker of Fate"
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: cast "Flicker of Fate" targeting "Paladin Class"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R82 716.2b a Class keeps its level under a new controller, who can gain the next one" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 3 "Plains"
+  battlefield B: "Hill Giant", 6 "Island", 5 "Plains"
+  hand B: "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 2 B: cast "Confiscate" targeting "Paladin Class"
+  turn 2 B: wait
+  turn 2 B: check pt "Hill Giant" 4 4
+  turn 2 B: check pt "Grizzly Bears" 2 2
+  turn 2 B: activate "Paladin Class"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  # Level 3: double strike, no other attacker.
+  assert life A 12
+}
+
+scenario "R82 716.2b the level survives phasing out" {
+  # CR 702.26d: phasing isn't a zone change; the permanent keeps its designations.
+  battlefield A: "Paladin Class", "Grizzly Bears", 6 "Plains"
+  hand A: "Teferi's Protection"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Teferi's Protection"
+  run_to turn 3 precombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2b the level survives losing all abilities" {
+  # Opalescence makes the Class a 1/1 creature, Turn to Frog takes its level 2 ability this turn only
+  # (the Class taxes the Frog {1}).
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 8 "Plains"
+  battlefield B: 3 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Paladin Class"
+  turn 1 postcombat_main A: check pt "Grizzly Bears" 2 2
+  turn 1 postcombat_main A: check cannot_activate "Paladin Class"
+  turn 3 A: check pt "Grizzly Bears" 3 3
+  turn 3 A: activate "Paladin Class"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  # Level 3 bought from level 2: double strike for 3.
+  assert life B 14
+}
+
+scenario "R82 716.2b Humility over an animated Class: no level abilities; the level is there once Humility goes" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 8 "Plains"
+  hand A: "Humility", "Disenchant"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 1 1
+  turn 3 A: check cannot_activate "Paladin Class"
+  turn 3 A: cast "Disenchant" targeting "Humility"
+  turn 3 A: wait
+  turn 3 A: check pt "Grizzly Bears" 3 3
+  run_to turn 3 postcombat_main
+}
+
+scenario "R82 716.2b a level 2 Class that becomes a copy of a creature is level 2 again afterwards" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 3 "Plains", "Forest", 2 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 begin_combat A: choose "Grizzly Bears"
+  turn 1 begin_combat A: cast "Cytoshape" targeting "Paladin Class"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A lacks "Paladin Class"
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2b a level 2 Class that becomes a copy of another Class is level 2 of that one" {
+  # Levels are the permanent's own: as a copy of the level 1 Paladin Class it has the level 2 ability.
+  battlefield A: "Opalescence", "Paladin Class", "Wizard Class", "Grizzly Bears", 4 "Island", "Forest", 2 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 begin_combat A: choose "Paladin Class"
+  turn 1 begin_combat A: cast "Cytoshape" targeting "Wizard Class"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Paladin Class"
+  assert pt "Grizzly Bears" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R82 716.2b a level 1 Class made a copy of a level 2 one stays at level 1" {
+  # Levels are not copiable: only one level 2 ability, +1/+1 once.
+  battlefield A: "Opalescence", "Paladin Class", "Wizard Class", "Grizzly Bears", 3 "Plains", "Forest", 2 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 begin_combat A: choose "Paladin Class"
+  turn 1 begin_combat A: cast "Cytoshape" targeting "Wizard Class"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Paladin Class"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2b a Class with a creature mutated under it keeps its level" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 6 "Plains"
+  hand A: "Vulpikeet"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Vulpikeet" mutated targeting "Paladin Class"
+  turn 1 A: decline "Vulpikeet"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert has "Paladin Class" flying
+}
+
+scenario "R82 716.2b two Classes swap what they are: each keeps its own level" {
+  # Mirrorweave: every other creature becomes the level 1 Wizard Class; the Paladin Class is a level 2 one.
+  battlefield A: "Opalescence", "Paladin Class", "Wizard Class", 12 "Plains", 5 "Island"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Wizard Class"
+  # Nothing "becomes" level 2: no cards drawn.
+  turn 1 A: check hand A count 0
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Paladin Class"
+  assert pt "Wizard Class" 2 2
+}
+
+scenario "R82 716.2b a level gained while the Class is a copy of another Class is still there afterwards" {
+  # Paladin Class (level 1) is Wizard Class this turn and becomes level 2: next turn it is a level 2 Paladin Class.
+  battlefield B: "Opalescence", "Wizard Class"
+  battlefield A: "Paladin Class", "Grizzly Bears", "Forest", 7 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Wizard Class"
+  turn 1 A: cast "Cytoshape" targeting "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  # "When this Class becomes level 2, draw two cards."
+  turn 1 A: check hand A count 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Paladin Class"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2b a level 3 Class under Turn to Frog until end of turn has all its abilities back" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 10 "Plains"
+  battlefield B: 3 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Paladin Class"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Paladin Class"
+  turn 1 A: attack "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "R82 716.2b a Class that lost its abilities can't be levelled by the ability it had, and gains level 2 later once" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 6 "Plains"
+  battlefield B: 3 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A untap
+  turn 1 upkeep B: cast "Turn to Frog" targeting "Paladin Class"
+  turn 1 A: check cannot_activate "Paladin Class"
+  turn 3 A: activate "Paladin Class"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.2c Sorcerer Class's mana doesn't pay for level up" {
+  # Level up is not "an ability indicated by a class level bar".
+  battlefield A: "Sorcerer Class", "Grizzly Bears", "Coralhelm Commander", "Island", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorcerer Class"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Coralhelm Commander"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R82 716.3 the top abilities of an animated Class go with the rest" {
+  # Paladin Class's tax is an ability like any other.
+  battlefield A: "Opalescence", "Paladin Class", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Turn to Frog"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: check cannot_cast "Shock"
+  turn 1 A: cast "Turn to Frog" targeting "Paladin Class"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+}
+
+scenario "R82 716.3 two copies of one Class: each top ability works, each level is its own" {
+  battlefield A: 2 "Paladin Class", "Grizzly Bears", 3 "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 postcombat_main B: check cannot_cast "Shock"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.4 Vampire Hexmage takes no level from a Class" {
+  battlefield A: "Paladin Class", "Grizzly Bears", 3 "Plains", "Vampire Hexmage"
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Paladin Class"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vampire Hexmage"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R82 716.4 under Solemnity a Class gains levels; a leveler doesn't" {
+  battlefield A: "Solemnity", "Paladin Class", "Student of Warfare", 5 "Plains"
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: activate "Student of Warfare"
+  turn 1 A: wait
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert pt "Student of Warfare" 2 2
+  assert counters "Student of Warfare" level 0
+  assert tapped_count "Plains" 5
+}
+
+scenario "R82 716.4 Venerated Teacher: an animated Class hasn't level up" {
+  battlefield A: "Opalescence", "Paladin Class", "Student of Warfare", 3 "Island"
+  hand A: "Venerated Teacher"
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 2
+  assert counters "Paladin Class" level 0
+  # Still level 1: no +1/+1.
+  assert pt "Student of Warfare" 3 3
+}

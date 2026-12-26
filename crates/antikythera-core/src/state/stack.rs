@@ -131,6 +131,9 @@ pub enum AltCast {
     /// own (Underworld Breach): for its mana cost and the grant's number of
     /// other cards. The permanent it becomes keeps `Escape`.
     GrantedEscape,
+    /// Cast for a harmonize cost given to a card with one of its own
+    /// (Songcrafter Mage; CR 702.180a): its mana cost.
+    GrantedHarmonize,
     /// Cast from the graveyard for its mayhem cost, the turn it was
     /// discarded.
     Mayhem,
@@ -246,6 +249,7 @@ impl AltCast {
     pub const fn kept(self) -> Self {
         match self {
             AltCast::GrantedEscape => AltCast::Escape,
+            AltCast::GrantedHarmonize => AltCast::Harmonize,
             alt => alt,
         }
     }

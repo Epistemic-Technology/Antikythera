@@ -1,0 +1,78 @@
+# CR 702.160a, 718.3: casting a prototype card prototyped isn't casting it for an alternative cost, so a cost a
+# permanent gives (Fist of Suns, As Foretold, Darksteel Monolith) may pay for either spell, each judged by its own
+# mana value and color (CR 718.3a). `alternative granted` is the card cast normally for the given cost, `prototyped
+# granted` the prototyped spell.
+
+scenario "prototype: Fist of Suns pays for the card cast normally" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" alternative granted
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "prototype: Fist of Suns pays for an expensive prototyped spell" {
+  # Depth Charge Colossus {9} 9/9, prototype {4}{U}{U} 6/6: for {W}{U}{B}{R}{G}, five lands.
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Depth Charge Colossus"
+  turn 1 A: cast "Depth Charge Colossus" prototyped granted
+  run_to turn 1 postcombat_main
+  assert pt "Depth Charge Colossus" 6 6
+}
+
+scenario "prototype: As Foretold with three counters allows only the prototyped spell" {
+  # "you may pay {0} rather than pay the mana cost for a spell you cast with mana value X or less": 3 prototyped, 7 not.
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" any_cost
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "prototype: Darksteel Monolith pays for the colorless spell" {
+  battlefield A: "Darksteel Monolith"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" any_cost
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}
+
+scenario "Fist of Suns pays for Blitz Automaton prototyped" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Blitz Automaton"
+  turn 1 A: cast "Blitz Automaton" prototyped granted
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+  assert tapped_count "Plains" 1
+}
+
+scenario "As Foretold with three counters: not the card cast normally, mana value 7" {
+  battlefield A: "As Foretold" with 2 time
+  hand A: "Blitz Automaton"
+  illegal turn 1 A: cast "Blitz Automaton" alternative granted
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blitz Automaton"
+}
+
+scenario "Darksteel Monolith: not the prototyped spell, which is red" {
+  battlefield A: "Darksteel Monolith"
+  hand A: "Blitz Automaton"
+  illegal turn 1 A: cast "Blitz Automaton" prototyped granted
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blitz Automaton"
+}
+
+# CR 118.9a: a card with an alternative cost of its own may be cast for the given one instead.
+scenario "Force of Will for Fist of Suns's cost: no life paid, no card exiled" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Force of Will", "Counterspell"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Force of Will" alternative granted targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A contains "Counterspell"
+  assert graveyard A contains "Force of Will"
+}

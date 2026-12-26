@@ -10,10 +10,53 @@ use crate::state::{Duration, GameState, ReplacementEffect, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
-    /// `Effect::Destroy`.
-    pub(in crate::engine::casting) fn destroy_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
-        let ts = self.recipients(ctx, to);
-        self.destroy_together(ts.iter().filter_map(Target::object), true);
+    /// `Effect::Destroy` and, with `regenerate` false,
+    /// `Effect::DestroyNoRegen`: everything `to` names, at once.
+    pub(in crate::engine::casting) fn destroy_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        to: &[Recipient],
+        regenerate: bool,
+    ) {
+        let mut ids: SmallVec<[ObjId; 8]> = SmallVec::new();
+        for r in to {
+            for id in self.recipients(ctx, *r).iter().filter_map(Target::object) {
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+        }
+        self.destroy_together(ids, regenerate);
+    }
+
+    /// `Effect::Together`: one instruction, so what each part names is
+    /// determined first and then all of it moves at once (CR 608.2c).
+    pub(in crate::engine::casting) fn together_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        all: &[Effect],
+    ) {
+        let whats: SmallVec<[Recipient; 5]> = all
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Destroy { to } | Effect::DestroyNoRegen { to } => Some(*to),
+                Effect::Exile { what }
+                | Effect::ExileLinked { what, .. }
+                | Effect::ReturnToHand { what } => Some(*what),
+                _ => None,
+            })
+            .collect();
+        debug_assert_eq!(whats.len(), all.len(), "`Together` holds only moves");
+        match all.first() {
+            Some(Effect::Destroy { .. }) => self.destroy_effect(ctx, &whats, true),
+            Some(Effect::DestroyNoRegen { .. }) => self.destroy_effect(ctx, &whats, false),
+            Some(Effect::Exile { .. }) => self.exile_effect(ctx, &whats),
+            Some(Effect::ExileLinked { until, .. }) => {
+                self.exile_linked_effect(ctx, &whats, *until);
+            }
+            Some(Effect::ReturnToHand { .. }) => self.return_to_hand_effect(ctx, &whats),
+            _ => {}
+        }
     }
 
     /// `Effect::Regenerate`.
@@ -23,16 +66,6 @@ impl GameState {
                 self.regenerate(ctx, id);
             }
         }
-    }
-
-    /// `Effect::DestroyNoRegen`.
-    pub(in crate::engine::casting) fn destroy_no_regen_effect(
-        &mut self,
-        ctx: &EffectCtx,
-        to: Recipient,
-    ) {
-        let ts = self.recipients(ctx, to);
-        self.destroy_together(ts.iter().filter_map(Target::object), false);
     }
 
     /// `Effect::CantBeRegenerated`.
