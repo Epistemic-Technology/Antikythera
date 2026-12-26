@@ -277,6 +277,19 @@ impl GameState {
             if let Some(key) = once {
                 self.limited_this_turn.push(key);
             }
+            // "You may exile up to two target cards ... If you do" (Rysorian
+            // Badger): one instruction for each target, and one card exiled
+            // is enough (CR 608.2c).
+            let each_target = inner.len() > 1
+                && inner.iter().all(|e| {
+                    matches!(
+                        e,
+                        Effect::Exile {
+                            what: Recipient::Target(_)
+                        }
+                    )
+                });
+            let mut any = false;
             for e in inner {
                 match e {
                     Effect::Pay {
@@ -293,6 +306,12 @@ impl GameState {
                     }
                     _ => self.apply_effect(ctx, e),
                 }
+                if each_target {
+                    any |= std::mem::replace(&mut ctx.did, true);
+                }
+            }
+            if each_target && !any {
+                ctx.nothing_done();
             }
             // "You may put it onto the battlefield. If you don't, put it
             // into your hand.": a card that can't enter wasn't put, as if

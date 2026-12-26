@@ -15,7 +15,7 @@ impl GameState {
     /// `Effect::Attach`.
     pub(in crate::engine::casting) fn attach_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         what: Recipient,
         to: Recipient,
     ) {
@@ -24,8 +24,10 @@ impl GameState {
             .into_iter()
             .find_map(|t| on_battlefield(self, t))
         else {
+            ctx.nothing_done();
             return;
         };
+        let mut any = false;
         let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
             self.source_permanent(ctx).into_iter().collect()
         } else {
@@ -40,12 +42,17 @@ impl GameState {
             // "When one or more Equipment become attached to that
             // creature this way" (Thorin, Mountain-king): one
             // already attached to it doesn't become attached.
-            if before != Some(host)
-                && self.objects[obj].attached_to == Some(host)
-                && let Some(log) = self.this_way.as_mut()
-            {
-                log.attached.push((obj, host));
+            if before != Some(host) && self.objects[obj].attached_to == Some(host) {
+                any = true;
+                if let Some(log) = self.this_way.as_mut() {
+                    log.attached.push((obj, host));
+                }
             }
+        }
+        // "You may attach an Equipment you control to that creature. If you
+        // do, ...": it stayed where it was (CR 701.3b).
+        if !any {
+            ctx.nothing_done();
         }
     }
 

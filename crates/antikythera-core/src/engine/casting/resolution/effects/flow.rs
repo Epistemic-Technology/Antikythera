@@ -1040,7 +1040,7 @@ impl GameState {
         }
         // "put all Elf cards from among them into your hand": every
         // candidate, none chosen.
-        let n = if n == u32::MAX as usize && !up_to {
+        let mut n = if n == u32::MAX as usize && !up_to {
             cands.len()
         } else {
             n
@@ -1355,16 +1355,23 @@ impl GameState {
                 }
                 // An illegal target by now: nothing to attach to (CR
                 // 608.2b).
-                ChooseAct::AttachToTarget(n) => {
-                    let n = usize::from(n);
-                    if let Some(Target::Object(host)) = ctx.targets.get(n).copied()
-                        && ctx.legal.get(n).copied().unwrap_or(true)
+                ChooseAct::AttachToTarget(at) => {
+                    let at = usize::from(at);
+                    if let Some(Target::Object(host)) = ctx.targets.get(at).copied()
+                        && ctx.legal.get(at).copied().unwrap_or(true)
                         && self
                             .objects
                             .get(host)
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                     {
+                        let before = self.objects[id].attached_to;
                         self.attach(id, host);
+                        // CR 701.3b: one that can't be attached to it, or
+                        // already is, stays as it was: one fewer to attach.
+                        if before == Some(host) || self.objects[id].attached_to != Some(host) {
+                            n -= 1;
+                            continue;
+                        }
                         // "You may attach an Equipment you control to that
                         // creature. If you do, unattach it at the beginning
                         // of the next end step." (Unexpected Request).

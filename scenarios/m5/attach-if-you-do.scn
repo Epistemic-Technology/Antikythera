@@ -1,0 +1,38 @@
+# CR 701.3b: an Equipment that can't be attached doesn't move, so "if you
+# do" isn't met.
+
+scenario "Unexpected Request: an Equipment that can't be attached stays with its creature, and isn't unattached later" {
+  # Goblin Brawler can't be equipped (CR 701.3b, 301.5c): the Equipment doesn't move and "if you do" isn't met.
+  battlefield A: "Bonesplitter" on "Grizzly Bears", 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Goblin Brawler"
+  hand A: "Unexpected Request"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unexpected Request" targeting "Goblin Brawler"
+  run_to turn 1 cleanup
+  assert attached "Bonesplitter" to "Grizzly Bears"
+}
+
+scenario "Magitek Scythe: not attached to a creature that can't be equipped, it doesn't have to be blocked" {
+  # The same with "attach it to target creature you control. If you do, ... must be blocked this turn if able."
+  battlefield A: 4 "Plains", "Goblin Brawler"
+  battlefield B: "Hill Giant"
+  hand A: "Magitek Scythe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Magitek Scythe"
+  turn 1 A: trigger "Magitek Scythe" targeting "Goblin Brawler"
+  turn 1 A: attack "Goblin Brawler"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Magitek Scythe: attached, the creature must be blocked" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Magitek Scythe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Magitek Scythe"
+  turn 1 A: trigger "Magitek Scythe" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
