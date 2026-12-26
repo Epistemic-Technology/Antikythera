@@ -1380,6 +1380,7 @@ impl GameState {
             .flatten()
             .filter(|g| g.sacrifice.is_some());
         let emerge = granted.is_some() && self.granted_emerge(spell);
+        let sneak = o.alt == AltCast::Sneak;
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
@@ -1391,6 +1392,7 @@ impl GameState {
                     || !def.behold_optional()
                     || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell))
             })
+            .filter(|(_, c)| !sneak || !self.sneak_returns(o.controller, c, spell).is_empty())
             .filter(|(i, c)| {
                 let req = self.open_requirements_as(spell, *i == 1, o.cast.mode());
                 if let Some(g) = &granted {

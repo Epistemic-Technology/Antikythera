@@ -11692,6 +11692,10 @@ pub enum Effect {
     /// or a graveyard) is attacking what the source is attacking, or else
     /// an opponent.
     EnteredAttack,
+    /// "put ... onto the battlefield tapped and attacking that opponent"
+    /// (Kaalia of the Vast, Shark Shredder; CR 508.4): `EnteredAttack`
+    /// attacking the opponent, nothing chosen.
+    EnteredAttackOpponent,
     /// Saddle's effect (CR 702.171a): the source becomes saddled until end
     /// of turn.
     BecomeSaddled,

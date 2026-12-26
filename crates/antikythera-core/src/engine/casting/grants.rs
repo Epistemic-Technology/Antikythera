@@ -1999,6 +1999,13 @@ impl GameState {
         } else {
             self.sacrifice_candidates(p, f, id, granted.sacrifices_for(PaidFor::CastOrActivate))
         };
+        self.keep_spare(p, own, id, &mut picks);
+        picks
+    }
+
+    /// Of `picks`, one of which pays an alternative cost of the spell `id`,
+    /// those that leave enough permanents for its additional cost `own`.
+    fn keep_spare(&self, p: PlayerId, own: &Cost, id: ObjId, picks: &mut Vec<ObjId>) {
         if let Some(crate::card::SacCost::Filter(f)) = &own.sacrifice
             && own.sacrifice_any == 0
         {
@@ -2010,6 +2017,23 @@ impl GameState {
             );
             picks.retain(|c| theirs.iter().filter(|t| *t != c).count() >= own.chosen_count());
         }
+    }
+
+    /// The unblocked attackers `p` could return for the sneak cost of `id`
+    /// beside its additional cost `own` (CR 118.9d, 702.190a). None beside
+    /// one that taps permanents or takes X of them: the cast settles only
+    /// one choice of those.
+    pub(in crate::engine) fn sneak_returns(
+        &self,
+        p: PlayerId,
+        own: &Cost,
+        id: ObjId,
+    ) -> Vec<ObjId> {
+        if own.sacrifice.is_some() && (own.taps_chosen() || own.sacrifice_any > 0) {
+            return Vec::new();
+        }
+        let mut picks = self.unblocked_attackers(p).into_vec();
+        self.keep_spare(p, own, id, &mut picks);
         picks
     }
 

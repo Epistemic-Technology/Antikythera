@@ -2146,19 +2146,24 @@ impl GameState {
                         if sacrifice.is_none()
                             && self.objects[spell].alt == crate::state::AltCast::Sneak
                         {
+                            let own = self.additional_of(spell);
                             let options: Vec<Choice> = self
-                                .unblocked_attackers(caster)
+                                .sneak_returns(caster, own, spell)
                                 .into_iter()
                                 .map(Choice::Sacrifice)
                                 .collect();
-                            if !options.is_empty() {
-                                return StepResult::Decision(Decision {
-                                    player: caster,
-                                    kind: DecisionKind::ChooseSacrifice { spell },
-                                    options,
-                                    labels: Vec::new(),
-                                });
+                            if options.is_empty() {
+                                // CR 733.1, as for an additional cost's
+                                // permanent below.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
+                            return StepResult::Decision(Decision {
+                                player: caster,
+                                kind: DecisionKind::ChooseSacrifice { spell },
+                                options,
+                                labels: Vec::new(),
+                            });
                         }
                         // CR 702.188a: the tapped creature web-slinging
                         // returns.
@@ -5615,6 +5620,7 @@ impl GameState {
             }
             Step::BeginningOfCombat => {
                 self.combat = Some(CombatState::default());
+                self.ninjutsu.clear();
                 self.combat_started_at = self.next_timestamp;
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
                 // "You control target opponent during their next combat

@@ -250,6 +250,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -335,6 +336,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -385,6 +387,7 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                attacks_opponent: false,
                 other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
@@ -435,6 +438,7 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        attacks_opponent: false,
         other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
@@ -556,6 +560,7 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -730,6 +735,10 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling the effects of a `whenever ... attacks an opponent`
+    /// trigger: what enters "tapped and attacking that opponent" has that
+    /// player to attack (CR 508.4).
+    attacks_opponent: bool,
     /// Compiling what an Aura or Equipment says of "other" creatures: other
     /// than the one it is attached to (`ObjFilter::not_attached`).
     other_host: bool,
@@ -2262,9 +2271,7 @@ impl Compiler<'_> {
             if let Some((n, false)) = top {
                 let creature = self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
-                    mods: vec![Mod::AddTypes(vec![
-                        antikythera_core::card::CardType::Creature,
-                    ])],
+                    mods: self.station_creature(),
                     condition: Some(StaticCond::SourceCounters {
                         kind: antikythera_core::card::CounterKind::Charge,
                         n,
@@ -7502,7 +7509,7 @@ impl Compiler<'_> {
                 owners,
                 front_up,
                 first: _,
-                enters_attacking: _,
+                enters_attacking,
                 no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
@@ -7574,7 +7581,10 @@ impl Compiler<'_> {
                         if_creature: *if_creature,
                         transformed: *transformed,
                     });
-                    if *attacking {
+                    // "It enters tapped and attacking that player."
+                    if *enters_attacking {
+                        out.push(CoreEffect::EnteredAttackOpponent);
+                    } else if *attacking {
                         out.push(CoreEffect::EnteredAttack);
                     }
                 }
@@ -12704,7 +12714,13 @@ impl Compiler<'_> {
                         attach: attach.map(r),
                     });
                     if *attacking {
-                        out.push(CoreEffect::EnteredAttack);
+                        // "Whenever Kaalia attacks an opponent, ...
+                        // attacking that opponent".
+                        out.push(if self.attacks_opponent {
+                            CoreEffect::EnteredAttackOpponent
+                        } else {
+                            CoreEffect::EnteredAttack
+                        });
                     }
                     // "blocking that creature" (Aetherplasm).
                     if *blocking {
@@ -14275,6 +14291,23 @@ impl Compiler<'_> {
         }))
     }
 
+    /// What a Spacecraft's highest striation makes it (CR 721.2b): a
+    /// creature with the printed base power and toughness, which apply in
+    /// layer 7b with the station ability's timestamp (CR 613.6), after an
+    /// older Humility's. Nothing without a power and toughness box.
+    fn station_creature(&self) -> Vec<Mod> {
+        let Some((power, toughness)) = self.card.pt else {
+            return Vec::new();
+        };
+        vec![
+            Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]),
+            Mod::SetPt {
+                power: antikythera_core::card::PtValue::Fixed(power),
+                toughness: antikythera_core::card::PtValue::Fixed(toughness),
+            },
+        ]
+    }
+
     /// A keyword's activated ability, compiled directly (ninjutsu from the
     /// hand; scavenge, embalm, eternalize from the graveyard as a sorcery).
     fn keyword_ability(
@@ -14369,6 +14402,13 @@ impl Compiler<'_> {
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.attacks_opponent = matches!(
+            a,
+            Ability::Triggered {
+                trigger: Trigger::AttacksOpponent(_),
+                ..
+            }
+        );
         // "If you won" reads the clash a "Whenever you clash" ability
         // triggered on (CR 701.23); nothing else has one.
         let effects = match a {
@@ -17065,10 +17105,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             }
             Ability::Solved(inner) => return self.ability(inner),
             Ability::StationLevel { n, keywords } => {
-                let mut mods = Vec::new();
-                if self.card.pt.is_some() {
-                    mods.push(Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]));
-                }
+                let mut mods = self.station_creature();
                 mods.push(Mod::AddKeywords(keywords.clone()));
                 return self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),

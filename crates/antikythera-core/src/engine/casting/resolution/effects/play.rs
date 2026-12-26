@@ -663,7 +663,16 @@ impl GameState {
         if !self.offer_exile_cast(card, alt) && kind == crate::card::ExileCast::Madness {
             // Marks the move for `madness_uncast` (CR 400.7k).
             self.objects[card].alt = AltCast::Madness;
-            self.move_object(card, Zone::Graveyard, true);
+            let new = self.move_object(card, Zone::Graveyard, true);
+            // CR 400.7k, 702.35c: effects about the discarded card find it
+            // there ("if you discarded this card this turn").
+            if self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+            {
+                self.note_discarded(new);
+            }
         }
     }
 

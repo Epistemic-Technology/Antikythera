@@ -694,6 +694,7 @@ impl Effect {
             | Effect::CreatedBlock { .. }
             | Effect::EnteredBlock { .. }
             | Effect::CreatedAttackOpponent
+            | Effect::EnteredAttackOpponent
             | Effect::BecomeSaddled => F::NONE,
         }
     }

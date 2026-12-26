@@ -2378,15 +2378,29 @@ impl GameState {
         if def.sneak.is_none() && !(self.card_grants_live() && self.granted_sneak(id).is_some()) {
             return false;
         }
-        if self.step != crate::turn::Step::DeclareBlockers
-            || p != self.active_player
-            || def.additional.sacrifice.is_some()
-            || def.additional_or.is_some()
-            || self.unblocked_attackers(p).is_empty()
-        {
+        if self.step != crate::turn::Step::DeclareBlockers || p != self.active_player {
             return false;
         }
-        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &self.cost_changers()) {
+        let changers = self.cost_changers();
+        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &changers) {
+            return false;
+        }
+        // CR 118.9d: an additional cost is paid too, by another permanent
+        // than the attacker returned.
+        let basis = self.offer_basis(p, id, def, AltCast::Sneak);
+        let beside = |other: bool, own: &crate::card::Cost| {
+            !self.sneak_returns(p, own, id).is_empty()
+                && (def.additional_or.is_none() || {
+                    let req = self.cost_of(&CostBasis { other, ..basis }, &changers);
+                    self.cost_option_payable(p, own, id, sources, req, false)
+                })
+        };
+        if !beside(false, &def.additional)
+            && !def
+                .additional_or
+                .as_deref()
+                .is_some_and(|own| beside(true, own))
+        {
             return false;
         }
         self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Sneak))

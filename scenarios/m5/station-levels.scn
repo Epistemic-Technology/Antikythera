@@ -137,3 +137,13 @@ scenario "Uthros Research Craft at twelve: +1/+0 for each artifact" {
   run_to turn 1 begin_combat
   assert pt "Uthros Research Craft" 2 8
 }
+
+scenario "Humility before the Spacecraft: a 3/4 with flying" {
+  # CR 613.6: the effect that began in layer 4 continues though the ability
+  # is removed, and its timestamp is later than Humility's.
+  battlefield A: "Humility", "Wedgelight Rammer" with 9 charge
+  run_to turn 1 begin_combat
+  assert is "Wedgelight Rammer" creature
+  assert pt "Wedgelight Rammer" 3 4
+  assert has "Wedgelight Rammer" flying
+}
