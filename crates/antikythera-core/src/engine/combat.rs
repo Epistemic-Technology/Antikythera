@@ -1834,9 +1834,8 @@ impl GameState {
         let Some(c) = &self.combat else {
             return false;
         };
-        c.attackers
-            .iter()
-            .flat_map(|a| std::iter::once(a.id).chain(a.blockers.iter().copied()))
+        // A blocker of an attacker since gone counts (CR 510.4).
+        c.creatures()
             .filter_map(|id| self.characteristics(id))
             .any(|ch| ch.has(Keyword::FirstStrike) || ch.has(Keyword::DoubleStrike))
     }

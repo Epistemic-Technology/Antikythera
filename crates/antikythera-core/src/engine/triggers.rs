@@ -6285,10 +6285,7 @@ impl GameState {
     fn was_blocking(&self, id: ObjId) -> bool {
         match self.lki.get(&id) {
             Some(l) => l.blocking,
-            None => self
-                .combat
-                .as_ref()
-                .is_some_and(|c| c.attackers.iter().any(|a| a.blockers.contains(&id))),
+            None => self.combat.as_ref().is_some_and(|c| c.is_blocking(id)),
         }
     }
 

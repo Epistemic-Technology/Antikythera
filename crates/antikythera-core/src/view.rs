@@ -444,6 +444,9 @@ impl GameState {
                     }
                 } else if let Some(a) = cb.blocked_by(id) {
                     let _ = write!(s, " [blocking {}]", Self::label(a));
+                } else if cb.is_blocking(id) {
+                    // What it blocked has left combat.
+                    s.push_str(" [blocking]");
                 }
             }
             if let Some(t) = o.attached_to {

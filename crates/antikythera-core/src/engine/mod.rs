@@ -5442,11 +5442,7 @@ impl GameState {
                         .combat
                         .as_ref()
                         .map(|c| {
-                            c.attackers
-                                .iter()
-                                .flat_map(|a| {
-                                    std::iter::once(a.id).chain(a.blockers.iter().copied())
-                                })
+                            c.creatures()
                                 .filter(|id| self.deals_damage_this_step(*id, true))
                                 .collect()
                         })

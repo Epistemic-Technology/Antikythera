@@ -800,6 +800,10 @@ pub struct CombatState {
     /// Goblin Tactician) reads its blockers as it last existed (CR
     /// 608.2h).
     pub left_attackers: Vec<Attacker>,
+    /// Blocking creatures of which an attacker they blocked has left
+    /// combat: each goes on being a blocking creature until it leaves
+    /// combat itself (CR 506.4, 509.1g).
+    pub still_blocking: Vec<ObjId>,
     /// Creatures that left the battlefield while in combat.
     pub gone: Vec<GoneFromCombat>,
     /// The total power of the creatures declared as attackers this
@@ -831,10 +835,24 @@ impl CombatState {
             .map(|a| a.id)
     }
 
+    /// Whether `id` is a blocking creature (CR 509.1g), also once what it
+    /// blocked has left combat.
+    pub fn is_blocking(&self, id: ObjId) -> bool {
+        self.still_blocking.contains(&id) || self.blocked_by(id).is_some()
+    }
+
+    /// Whether `id` is an attacking or a blocking creature.
     pub fn is_in_combat(&self, id: ObjId) -> bool {
+        self.attacker(id).is_some() || self.is_blocking(id)
+    }
+
+    /// The attacking and the blocking creatures; a blocker may come up more
+    /// than once.
+    pub fn creatures(&self) -> impl Iterator<Item = ObjId> + '_ {
         self.attackers
             .iter()
-            .any(|a| a.id == id || a.blockers.contains(&id))
+            .flat_map(|a| std::iter::once(a.id).chain(a.blockers.iter().copied()))
+            .chain(self.still_blocking.iter().copied())
     }
 }
 
@@ -8219,12 +8237,7 @@ impl GameState {
         {
             return false;
         }
-        if f.blocking
-            && self
-                .combat
-                .as_ref()
-                .is_none_or(|cb| cb.blocked_by(id).is_none())
-        {
+        if f.blocking && self.combat.as_ref().is_none_or(|cb| !cb.is_blocking(id)) {
             return false;
         }
         // "that blocked or was blocked by a Zombie this turn" (Time to
@@ -10595,11 +10608,7 @@ impl GameState {
                     || (!self.objects.contains_key(source)
                         && self.lki.get(&source).is_some_and(|l| l.attacking))
             }
-            C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| {
-                c.attackers
-                    .iter()
-                    .any(|a| a.id == source || a.blockers.contains(&source))
-            }),
+            C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| c.is_in_combat(source)),
             // An intervening "if" about a source that has left asks about it
             // as it last existed (CR 603.4, 608.2h).
             C::SourceMonstrous => self
@@ -13495,11 +13504,7 @@ impl GameState {
                     }
                     TargetSpec::AttackingOrBlockingCreature => {
                         c.is_creature()
-                            && self.combat.as_ref().is_some_and(|cb| {
-                                cb.attackers
-                                    .iter()
-                                    .any(|a| a.id == id || a.blockers.contains(&id))
-                            })
+                            && self.combat.as_ref().is_some_and(|cb| cb.is_in_combat(id))
                     }
                     TargetSpec::AttackingCreature => {
                         c.is_creature()
@@ -13509,11 +13514,7 @@ impl GameState {
                                 .is_some_and(|cb| cb.attackers.iter().any(|a| a.id == id))
                     }
                     TargetSpec::BlockingCreature => {
-                        c.is_creature()
-                            && self
-                                .combat
-                                .as_ref()
-                                .is_some_and(|cb| cb.blocked_by(id).is_some())
+                        c.is_creature() && self.combat.as_ref().is_some_and(|cb| cb.is_blocking(id))
                     }
                     TargetSpec::Filtered(f) | TargetSpec::SpellOr(f) => {
                         let f = self.source_filter(self.pool.filter(f), source, x);
