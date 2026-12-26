@@ -2188,6 +2188,20 @@ impl Designations {
     }
 }
 
+/// A creature tapped to pay a crew or saddle cost (`GameState::crewed`).
+#[derive(Clone, Debug)]
+pub struct Crewing {
+    /// The Vehicle or Mount.
+    pub vehicle: ObjId,
+    /// The creature, as the object it was then.
+    pub crew: ObjId,
+    /// The player who controlled the creature then.
+    pub controller: PlayerId,
+    /// The creature's characteristics as it was tapped: "if an Assassin
+    /// crewed it this turn" (Adrestia) asks what it was, not what it is.
+    pub was: std::sync::Arc<Characteristics>,
+}
+
 #[derive(Clone)]
 // Independent dirty flags and switches, not a state machine.
 #[allow(clippy::struct_excessive_bools)]
@@ -2444,13 +2458,12 @@ pub struct GameState {
     /// Scavenger). A permanent that leaves is a new object, so entries
     /// are never wrong, only stale.
     pub exploited: Vec<(ObjId, ObjId)>,
-    /// (Vehicle or Mount, creature) for each creature tapped to pay a crew
-    /// or saddle cost this turn (CR 702.122, 702.171): "creature that
-    /// crewed it this turn", "creatures that saddled it this turn". The
-    /// pair names the creature as the object it was then; one that has
-    /// left the battlefield still counts ("for each creature that crewed
-    /// it this turn", Luxurious Locomotive).
-    pub crewed: Vec<(ObjId, ObjId)>,
+    /// Each creature tapped to pay a crew or saddle cost this turn (CR
+    /// 702.122, 702.171): "creature that crewed it this turn", "creatures
+    /// that saddled it this turn". One that has left the battlefield still
+    /// counts ("for each creature that crewed it this turn", Luxurious
+    /// Locomotive).
+    pub crewed: Vec<Crewing>,
     /// The first timestamp of this turn: a permanent whose timestamp is
     /// not older entered this turn (power-up, CR 702.193a), as a
     /// permanent's timestamp is the time it entered (CR 613.7e).
@@ -12384,6 +12397,14 @@ impl GameState {
             .map(|(cmp, _)| (cmp, i16::try_from(colors).unwrap_or(i16::MAX)));
     }
 
+    /// Whether `crew` was tapped for a crew or saddle cost of `vehicle`
+    /// this turn.
+    fn has_crewed(&self, vehicle: ObjId, crew: ObjId) -> bool {
+        self.crewed
+            .iter()
+            .any(|w| w.vehicle == vehicle && w.crew == crew)
+    }
+
     /// Whether `id` is in combat with `source` as `with` asks (CR
     /// 509.1g); a source no longer on the battlefield as it last was there
     /// (`CombatState::gone`, CR 113.7a). Nothing is outside combat.
@@ -12401,10 +12422,10 @@ impl GameState {
             return true;
         };
         if matches!(with, CombatWith::Crewed | CombatWith::Saddled) {
-            return self.crewed.contains(&(source, id));
+            return self.has_crewed(source, id);
         }
         if with == CombatWith::CrewedBy {
-            return self.crewed.contains(&(id, source));
+            return self.has_crewed(id, source);
         }
         let Some(cb) = self.combat.as_ref() else {
             return false;
