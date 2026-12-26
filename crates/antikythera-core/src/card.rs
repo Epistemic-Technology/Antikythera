@@ -13071,6 +13071,11 @@ impl GraveRider {
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct GraveRider {
+    /// "If you do, this creature enters with a +1/+1 counter on it."
+    /// (Undead Sprinter, cast by its own permission for another cost). Only
+    /// recorded on a spell, never written on a card.
+    #[serde(default)]
+    pub counter: bool,
     /// "by paying 3 life" in addition to the spell's other costs (CR
     /// 601.2f-h, 119.4).
     pub life: u32,
@@ -18090,6 +18095,11 @@ pub struct CardDef {
     /// card discarded, and the spell isn't exiled as it leaves the stack.
     #[serde(default)]
     pub retrace: bool,
+    /// Jump-start (CR 702.133): `flashback` is the card's mana cost and a
+    /// card discarded; the spell is exiled as with flashback, which it
+    /// isn't.
+    #[serde(default)]
+    pub jump_start: bool,
     /// Beam me up (Star Trek): `flashback` is the beam me up cost and
     /// "return a creature you control to its owner's hand" (a creature
     /// without "can't be beamed up", `Keyword::CantBeBeamedUp`); the spell
@@ -18742,13 +18752,16 @@ impl CardDef {
                 .is_some_and(|c| *c == Cost::default())
     }
 
-    /// Whether the card has flashback (CR 702.34a): not retrace, nor a
+    /// Whether the card has flashback (CR 702.34a): not retrace, jump-start
+    /// or beam me up, nor a
     /// plain "You may cast this card from your graveyard" permission
     /// (Gravecrawler), which `flashback` also holds the cost of; a
     /// permission printed as flashback (Viral Spawning) has it.
     pub fn has_flashback(&self) -> bool {
         self.flashback.is_some()
             && !self.retrace
+            && !self.jump_start
+            && !self.beam_me_up
             && self.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
     }
 
@@ -21070,6 +21083,7 @@ impl Builder {
             fading: 0,
             flashback: None,
             retrace: false,
+            jump_start: false,
             beam_me_up: false,
             exile_cast: false,
             exile_works: false,
@@ -22205,6 +22219,20 @@ impl Builder {
             ..beam_me_up_cost()
         }));
         self.0.beam_me_up = true;
+        self
+    }
+
+    /// Jump-start (CR 702.133a): cast from the graveyard for its mana cost
+    /// and a card discarded, then exiled as with flashback.
+    #[must_use]
+    pub fn jump_start(mut self) -> Self {
+        let mana = self.0.mana_cost.clone();
+        self.0.flashback = Some(Box::new(Cost {
+            mana,
+            discard: 1,
+            ..Cost::default()
+        }));
+        self.0.jump_start = true;
         self
     }
 

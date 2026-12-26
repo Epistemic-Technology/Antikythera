@@ -1,0 +1,155 @@
+# Retrace and jump-start let the card be cast from the graveyard with an
+# additional cost, a card discarded (CR 702.81a, 702.133a), so an alternative
+# cost may be paid for the mana cost beside it (CR 118.9d). The same for "You
+# may cast this card from your graveyard" (CR 601.3).
+
+# Ruling: "If an effect allows you to pay an alternative cost rather than a
+# spell's mana cost, you may pay that alternative cost when you jump-start a
+# spell. You'll still discard a card as an additional cost to cast it."
+scenario "Gravitic Punch: Fist of Suns pays for a jump-start" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Fist of Suns", "Hill Giant"
+  graveyard A: "Gravitic Punch"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravitic Punch" from graveyard alternative discarding "Shock" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Shock"
+  assert exile A contains "Gravitic Punch"
+  assert tapped "Forest"
+}
+
+scenario "Gravitic Punch: no card to discard, no jump-start for another cost" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Fist of Suns", "Hill Giant"
+  graveyard A: "Gravitic Punch"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Gravitic Punch" from graveyard alternative targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravitic Punch"
+}
+
+scenario "Gravitic Punch: As Foretold's {0} for a jump-start" {
+  battlefield A: "As Foretold" with 4 time, "Hill Giant"
+  graveyard A: "Gravitic Punch"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravitic Punch" from graveyard alternative discarding "Shock" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Gravitic Punch"
+}
+
+# "If this spell was cast using its jump-start ability, exile this card instead
+# of putting it anywhere else any time it would leave the stack."
+scenario "Gravitic Punch: countered, it is exiled whatever cost was paid" {
+  battlefield A: "As Foretold" with 4 time, "Hill Giant"
+  battlefield B: 3 "Island"
+  graveyard A: "Gravitic Punch"
+  hand A: "Shock"
+  hand B: "Cancel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravitic Punch" from graveyard alternative discarding "Shock" targeting "Hill Giant", player B
+  turn 1 B: cast "Cancel" targeting "Gravitic Punch"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Gravitic Punch"
+}
+
+scenario "Gravitic Punch: a cost reduction applies to a jump-start" {
+  battlefield A: 3 "Mountain", "Goblin Electromancer"
+  graveyard A: "Gravitic Punch"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravitic Punch" from graveyard discarding "Shock" targeting "Goblin Electromancer", player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Gravitic Punch"
+}
+
+scenario "Raven's Crime: Fist of Suns pays for a retrace" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Fist of Suns"
+  graveyard A: "Raven's Crime"
+  hand A: "Forest"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raven's Crime" from graveyard alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert tapped "Forest"
+  assert graveyard A contains "Raven's Crime"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Raven's Crime: retrace discards a land card, whatever cost is paid" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Fist of Suns"
+  graveyard A: "Raven's Crime"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Raven's Crime" from graveyard alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}
+
+# Given retrace, the same (Six: "nonland permanent cards in your graveyard have
+# retrace").
+scenario "Six: Fist of Suns pays for a retrace given to a card" {
+  battlefield A: "Six", "Plains", "Island", "Swamp", "Mountain", "Forest", "Fist of Suns"
+  graveyard A: "Craw Wurm"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Craw Wurm" from graveyard alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert graveyard A contains "Forest"
+}
+
+# "You may pay {0} rather than pay the mana cost for Zombie creature spells you
+# cast."
+scenario "Gravecrawler: cast from the graveyard for Rooftop Storm's {0}" {
+  battlefield A: "Rooftop Storm", "Walking Corpse"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravecrawler" from graveyard alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gravecrawler"
+}
+
+scenario "Gravecrawler: not without a Zombie" {
+  battlefield A: "Rooftop Storm"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Gravecrawler" from graveyard alternative
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravecrawler"
+}
+
+# "If you do, this creature enters with a +1/+1 counter on it."
+scenario "Undead Sprinter: for Rooftop Storm's {0} it still gets its counter" {
+  battlefield A: "Rooftop Storm", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Undead Sprinter"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Undead Sprinter" from graveyard alternative
+  run_to turn 1 begin_combat
+  assert pt "Undead Sprinter" 3 3
+}
+
+# "Spend this mana only to cast spells with flashback from a graveyard.":
+# jump-start isn't flashback. (push-5-s2a.scn has
+# the Altar paying for one.)
+scenario "Altar of the Lost: its mana doesn't pay for a jump-start" {
+  battlefield A: "Altar of the Lost", 2 "Mountain", "Hill Giant"
+  graveyard A: "Gravitic Punch"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose red
+  turn 1 A: choose red
+  illegal turn 1 A: cast "Gravitic Punch" from graveyard discarding "Shock" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravitic Punch"
+}

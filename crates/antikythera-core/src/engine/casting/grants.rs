@@ -639,12 +639,52 @@ impl GameState {
         }
     }
 
+    /// The retrace, jump-start or "You may cast this card from your
+    /// graveyard" printed on `card`, now that `p` may cast it so, as the
+    /// rider of a spell cast by it for another cost than its mana cost
+    /// (`grave_cast_spells`; CR 118.9d, 702.81a, 702.133a). None for a
+    /// permission that is itself a cost rather than the mana cost
+    /// ("by paying {2}{W} rather than ..."; CR 118.9a), or that adds one a
+    /// rider can't hold (only life and a card discarded).
+    fn printed_grave_rider(&self, p: PlayerId, card: ObjId) -> Option<GraveRider> {
+        let def = self.pool.get(self.objects.get(card)?.def);
+        let added = def.flashback.as_deref()?;
+        let Some(how) = &def.graveyard_cast else {
+            return (def.retrace || def.jump_start).then(|| GraveRider {
+                retrace: def.retrace,
+                jump_start: def.jump_start,
+                exile: def.jump_start,
+                ..GraveRider::default()
+            });
+        };
+        let holds = Cost {
+            mana: added.mana.clone(),
+            life: added.life,
+            discard: added.discard.min(1),
+            ..Cost::default()
+        };
+        (!how.alt_mana
+            && !how.flashback
+            && *added == holds
+            && how
+                .condition
+                .is_none_or(|c| self.condition_now(self.pool.condition(c), p, card)))
+        .then(|| GraveRider {
+            life: added.life,
+            jump_start: added.discard > 0,
+            exile: how.exile,
+            counter: how.counter,
+            ..GraveRider::default()
+        })
+    }
+
     /// What lets `p` cast the graveyard card `card` (as `face`) for an
-    /// alternative cost of its own (CR 118.9), with what that adds: "You
-    /// may cast this card from your graveyard" given until end of turn, a
-    /// permission, or a retrace or jump-start given it, whose discard is an
-    /// additional cost (CR 118.9d). Flashback and escape are alternative
-    /// costs themselves, so they give none.
+    /// alternative cost, its own or one a permanent gives it (CR 118.9),
+    /// with what that adds: "You may cast this card from your graveyard"
+    /// given until end of turn or printed on it, a permission, or retrace
+    /// or jump-start, whose discard is an additional cost (CR 118.9d).
+    /// Flashback and escape are alternative costs themselves, so they give
+    /// none.
     pub(in crate::engine) fn alternative_permission(
         &self,
         p: PlayerId,
@@ -658,17 +698,19 @@ impl GameState {
         if self.granted_graveyard_cast.contains(&card) {
             return Some(GraveRider::default());
         }
-        if !self.card_grants_live() {
-            return None;
+        let printed = self.printed_grave_rider(p, card);
+        if !self.card_grants_live() || printed.as_ref().is_some_and(|r| !r.costs()) {
+            return printed;
         }
         self.grave_permission_as(p, card, face)
             .cloned()
+            .or(printed)
             .or_else(|| self.discard_way_rider(card))
     }
 
     /// The options to cast the graveyard card `id` for its own alternative
-    /// costs, by what lets `p` cast it from there
-    /// (`alternative_permission`).
+    /// costs or one a permanent gives it (Fist of Suns), by what lets `p`
+    /// cast it from there (`alternative_permission`).
     #[allow(clippy::too_many_arguments)]
     pub(in crate::engine) fn graveyard_alt_options(
         &self,
@@ -680,11 +722,22 @@ impl GameState {
         changers: &[ObjId],
         options: &mut Vec<Choice>,
     ) {
-        if !def.other_casts || def.is_land() || def.layout == crate::card::Layout::Split {
+        if def.is_land() || def.layout == crate::card::Layout::Split {
             return;
         }
         let mut ways = Vec::new();
-        self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
+        if def.other_casts {
+            self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
+        }
+        if self.pool.alt_grants
+            && !changers.is_empty()
+            && self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
+        {
+            ways.push(Choice::CastAlt(id));
+        }
+        if ways.is_empty() {
+            return;
+        }
         ways.retain(|c| {
             let Some(way) = self.way_of(p, c) else {
                 return false;

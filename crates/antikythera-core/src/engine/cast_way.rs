@@ -547,14 +547,18 @@ impl GameState {
             }
             // CR 118.9: for an alternative cost of the card's own, by
             // the same permission or a retrace given it; not the ways
-            // the card says it may be cast from a graveyard.
+            // the card says it may be cast from a graveyard. The same for
+            // one a permanent gives it (Fist of Suns).
             Choice::CastEvoke(_)
             | Choice::CastDash(_)
             | Choice::CastImpending(_)
             | Choice::CastWebSlinging(_)
             | Choice::CastOverload(_)
             | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
-            Choice::CastAlt(_) if way.alt == AltCast::AltCost && !card_def.blitz_graveyard => {
+            Choice::CastAlt(_)
+                if way.alt == AltCast::Granted
+                    || (way.alt == AltCast::AltCost && !card_def.blitz_graveyard) =>
+            {
                 self.alternative_permission(player, way.card, way.face)
             }
             // Not by a grant that is about sneak itself (Ninja Teen).

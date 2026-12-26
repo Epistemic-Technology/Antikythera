@@ -5550,7 +5550,7 @@ impl GameState {
             self.x_values.retain(|(id, _)| *id != spell);
             self.remove_from_game(spell);
         } else {
-            let back = if o.cast.flashback() {
+            let back = if o.cast.flashback() || o.cast.cast_from() == Some(Zone::Graveyard) {
                 Zone::Graveyard
             } else {
                 Zone::Hand
@@ -5565,6 +5565,9 @@ impl GameState {
             self.phyrexian_life.retain(|(id, _)| *id != spell);
             self.uncounterable_answers.retain(|(id, _)| *id != spell);
             self.splices.retain(|s| s.spell != spell);
+            // It was never cast, so nothing exiles it (CR 733.1).
+            self.grave_cast_spells.retain(|(id, _)| *id != spell);
+            self.objects[spell].cast.set_flashback(false);
             let card = self.move_object(spell, back, false);
             self.give_priority(controller);
             self.undone_cast = Some((card, self.version));

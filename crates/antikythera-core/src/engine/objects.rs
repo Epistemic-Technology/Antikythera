@@ -424,7 +424,7 @@ impl GameState {
         // putting it anywhere else any time it would leave the stack": into
         // a library (Commit) or a hand as much as a graveyard.
         let off_stack = o.zone == Zone::Stack && to != Zone::Battlefield;
-        let to = if off_stack && self.flashback_exiles(o) {
+        let to = if off_stack && self.flashback_exiles(id, o) {
             Zone::Exile
         } else {
             to
@@ -3206,7 +3206,7 @@ impl GameState {
         // One cast with flashback is exiled instead (CR 702.34a), with no
         // place in the library to choose. The library is shuffled all the
         // same (CR 701.24d).
-        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(o)) {
+        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(id, o)) {
             if o.cast.copy() {
                 self.remove_from_game(id);
             } else {
