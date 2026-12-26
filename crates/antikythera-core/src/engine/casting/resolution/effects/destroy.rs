@@ -177,6 +177,14 @@ impl GameState {
                                 filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                             })
                             && self.status_ok(filter, *id)
+                            // "a creature of their choice that's blocking
+                            // it": the creature that became blocked
+                            // (Labyrinth Raptor).
+                            && self.combat_with_ok(
+                                filter.combat_with,
+                                ctx.trigger_obj.or(Some(ctx.source)),
+                                *id,
+                            )
                             // "a creature of their choice other
                             // than enchanted creature".
                             && !(filter.not_attached

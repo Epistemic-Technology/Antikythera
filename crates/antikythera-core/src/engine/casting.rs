@@ -3545,6 +3545,9 @@ impl GameState {
                         && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
+                        // "a creature of their choice that's blocking it"
+                        // (Labyrinth Raptor).
+                        && self.block_anchor_ok(filter, ctx, *id)
                         && (guests.is_empty()
                             || guests.iter().any(|g| self.could_put_on(*g, *id, p)))
                 })
