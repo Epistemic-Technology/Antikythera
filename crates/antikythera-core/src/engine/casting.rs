@@ -8842,9 +8842,12 @@ impl GameState {
             // A search of the library like any other (CR 701.23): "If an
             // opponent searched their library this turn" sees it, and Aven
             // Mindcensor's "searches the top four cards" limits it.
-            self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            let limit = self.search_limit_in(p, p);
+            if limit > 0 {
+                self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            }
             let lib = &self.player(p).library;
-            let skip = lib.len().saturating_sub(self.search_limit(p));
+            let skip = lib.len().saturating_sub(limit);
             for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
