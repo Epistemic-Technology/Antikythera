@@ -6,7 +6,7 @@ scenario "Nahiri: an exiled Equipment is cast free" {
   battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
   library A: "Short Sword", "Island"
   turn 1 A: attack "Grizzly Bears"
-  turn 1 postcombat_main A: cast "Short Sword"
+  turn 1 postcombat_main A: cast "Short Sword" free
   run_to turn 1 end
   assert battlefield A contains "Short Sword"
 }

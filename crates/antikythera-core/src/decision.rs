@@ -282,7 +282,9 @@ pub enum Choice {
     /// the player chooses any of its flashback costs (CR 702.34a).
     CastFlashback(ObjId),
     /// Cast a card from hand without paying its mana cost, by a static
-    /// permission (`AbilityDef::CastFree`: Omniscience).
+    /// permission (`AbilityDef::CastFree`: Omniscience); or an exiled card
+    /// that may be cast so or for its mana cost
+    /// (`PlayableExile::either_cost`).
     CastFree(ObjId),
     /// The same as a prototyped spell (CR 702.160a, 718.3): prototype isn't
     /// an alternative cost.

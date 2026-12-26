@@ -464,13 +464,25 @@ impl GameState {
                 // pay its mana cost" (CR 119.4: with that much life);
                 // "... by waterbending {X} rather than paying its mana
                 // cost" (CR 118.9: only that way).
+                // "You may cast Equipment spells this way without paying
+                // their mana costs." (Nahiri, Forged in Fury): or for the
+                // mana cost, with an X (its ruling), as below.
+                let either = pe.either_cost(def);
+                if either
+                    && pe.allows_face(None)
+                    && !options.contains(&Choice::CastFree(pe.card))
+                    && self.timing_ok(p, def, pe.card, sorcery_timing)
+                    && self.exile_castable(p, pe.card, AltCast::Free)
+                {
+                    options.push(Choice::CastFree(pe.card));
+                }
                 if pe.free || pe.rider.life || pe.rider.waterbend || pe.rider.free_equipment {
                     self.exile_cast_options(
                         p,
                         pe.card,
                         sorcery_timing,
                         |d| pe.alternative(d),
-                        |i| pe.allows_face(i),
+                        |i| pe.allows_face(i) && !(either && i.is_none()),
                         &mut options,
                     );
                 }
@@ -484,7 +496,7 @@ impl GameState {
                     }
                     continue;
                 }
-                if pe.alternative(def) != AltCast::None {
+                if !either && pe.alternative(def) != AltCast::None {
                     continue;
                 }
                 if !def.faces.is_empty()

@@ -356,6 +356,13 @@ impl PlayableExile {
         }
     }
 
+    /// Whether a card with the characteristics `def` may be cast by the
+    /// permission without paying its mana cost (`Choice::CastFree`) or for
+    /// it (`Choice::Cast`), as its player likes.
+    pub fn either_cost(&self, def: &crate::card::CardDef) -> bool {
+        self.rider.free_equipment && !self.free && def.is_equipment()
+    }
+
     /// Whether the permission lets the card be cast as its face `face`
     /// (`None`: the card itself).
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
