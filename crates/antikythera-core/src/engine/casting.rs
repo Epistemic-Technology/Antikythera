@@ -13421,6 +13421,15 @@ impl GameState {
         }
     }
 
+    /// Puts players in turn order from the active player (CR 101.4).
+    pub(super) fn sort_in_turn_order(&self, players: &mut [Target]) {
+        let (first, n) = (self.active_player.index(), self.num_players());
+        players.sort_by_key(|t| match t {
+            Target::Player(p) => (p.index() + n - first) % n,
+            Target::Object(_) => n,
+        });
+    }
+
     /// Who or what a `Recipient` denotes while `ctx`'s effects resolve.
     #[allow(clippy::too_many_lines)] // one arm per recipient kind
     pub(super) fn recipients(&mut self, ctx: &EffectCtx, r: Recipient) -> SmallVec<[Target; 2]> {
@@ -13618,6 +13627,10 @@ impl GameState {
                 if let Some(p) = ctx.trigger_player {
                     out.push(Target::Player(p));
                 }
+            }
+            Recipient::YouAndTarget(i) => {
+                out.push(Target::Player(ctx.controller));
+                out.extend(self.recipients(ctx, Recipient::Target(i)));
             }
             Recipient::PlayersSourceAttacked => {
                 let src = ctx.source;
@@ -15551,21 +15564,8 @@ impl GameState {
     /// one of them without paying its mana cost."
     fn draw_cast_one(&mut self, ctx: &mut EffectCtx, count: u32) {
         let p = ctx.controller;
-        let before = self.player(p).hand.clone();
-        self.apply_effect(
-            ctx,
-            &Effect::DrawCards {
-                count: crate::card::Num::N(count),
-                who: Recipient::You,
-            },
-        );
-        let drawn: Vec<ObjId> = self
-            .player(p)
-            .hand
-            .iter()
-            .copied()
-            .filter(|id| !before.contains(id))
-            .collect();
+        // Not a card a replacement of the draw put there (CR 121.6c).
+        let drawn = self.draw_in_hand(ctx, crate::card::Num::N(count));
         for &id in &drawn {
             self.reveal_in_hand(id);
         }

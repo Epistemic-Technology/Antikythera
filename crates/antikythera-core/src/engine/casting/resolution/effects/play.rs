@@ -766,7 +766,7 @@ impl GameState {
                 p = self.next_player(p);
             }
         }
-        self.draw(drawer);
+        self.draw_n(drawer, 1);
     }
 
     /// `Effect::PlotOnResolve`.

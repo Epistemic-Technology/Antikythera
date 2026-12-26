@@ -7136,6 +7136,9 @@ pub enum Recipient {
     /// Named twice, a player gains life once, both amounts together (the
     /// card's ruling; `Effect::GainLife`).
     YouAndTriggeringPlayer,
+    /// "you and target opponent each draw a card": the controller and the
+    /// `n`th target.
+    YouAndTarget(usize),
     /// "each player this creature attacked this turn" (Angel of Destiny):
     /// the players the source was declared attacking this turn (CR
     /// 508.1b; `GameState::player_attackers_this_turn`), not those whose

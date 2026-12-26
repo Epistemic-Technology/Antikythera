@@ -7444,15 +7444,19 @@ impl Compiler<'_> {
                 attached: *attached,
             }),
             Effect::LoseGame { who } => out.push(CoreEffect::LoseGame { who: r(*who) }),
-            // "You and target opponent each draw a card": you, then the
-            // target.
+            // "You and target opponent each draw a card": the active
+            // player first (CR 121.2c).
             Effect::DrawCards {
                 count,
                 who: Some(Recipient::YouAndTarget(a)),
             } => {
-                for who in [CoreRecipient::You, r(Recipient::Target(*a))] {
-                    out.push(CoreEffect::DrawCards { count: *count, who });
-                }
+                let CoreRecipient::Target(i) = r(Recipient::Target(*a)) else {
+                    return self.err("`you and target ... each draw` takes a single target");
+                };
+                out.push(CoreEffect::DrawCards {
+                    count: *count,
+                    who: CoreRecipient::YouAndTarget(i),
+                });
             }
             Effect::DrawCards { count, who } => out.push(CoreEffect::DrawCards {
                 count: *count,

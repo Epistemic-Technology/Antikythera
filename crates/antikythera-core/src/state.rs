@@ -2289,10 +2289,15 @@ pub struct GameState {
     /// Planeswalkers whose loyalty ability was activated this turn (CR
     /// 606.3: one per planeswalker per turn).
     pub loyalty_activated: Vec<ObjId>,
-    /// Static draw replacements whose effects are happening now ("If you
-    /// would draw a card, reveal the top card ... Otherwise, draw a
-    /// card.", Enduring Renewal): the draw they make isn't replaced by
-    /// the same ability again (CR 614.5). Empty but while one applies.
+    /// Planeswalkers another activated ability of which was activated this
+    /// turn ("target planeswalker that was activated this turn", CR
+    /// 700.10; with `loyalty_activated`).
+    pub walkers_activated: Vec<ObjId>,
+    /// Static abilities that applied to the draw being replaced, or to the
+    /// instruction being carried out ("If you would draw a card, reveal
+    /// the top card ... Otherwise, draw a card.", Enduring Renewal): the
+    /// draws made instead aren't replaced by the same ability again (CR
+    /// 614.5). Empty but while one applies.
     pub replacing_draw: Vec<(ObjId, crate::card::AbilityId)>,
     /// "Activate only once each turn" abilities used this turn.
     pub activated_once: Vec<(ObjId, crate::card::AbilityId)>,

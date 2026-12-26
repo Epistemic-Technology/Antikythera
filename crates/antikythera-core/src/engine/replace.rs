@@ -674,10 +674,27 @@ impl GameState {
                     ..
                 }
             );
-            redrawn |= matches!(ev, Proposed::Draw { .. });
-            match self.apply_replacement(chosen, ev) {
+            let draw = matches!(ev, Proposed::Draw { .. });
+            redrawn |= draw;
+            // What applied to a draw gets no second chance at those its
+            // replacement's effects make (CR 614.5): Thought Reflection,
+            // then Blood Scrivener's "instead you draw two cards".
+            let outer = self.replacing_draw.len();
+            if draw {
+                self.replacing_draw.extend(applied_abilities(applied));
+            }
+            let steals = draw && chosen.ability.replacement == Replacement::StealDraw;
+            let mut outcome = self.apply_replacement(chosen, ev);
+            self.replacing_draw.truncate(outer);
+            // "you draw a card": an instruction to that player, whose own
+            // "that many cards plus one" may apply (CR 616.1f).
+            if steals && let Outcome::Event(Proposed::Draw { player }) = outcome {
+                let n = self.draw_many(player, 1, applied);
+                outcome = Outcome::Events((0..n).map(|_| Proposed::Draw { player }).collect());
+            }
+            match outcome {
                 Outcome::Event(e) => {
-                    if self.dredge_instead(&e) {
+                    if self.draw_prevented(&e) {
                         return None;
                     }
                     ev = e;
@@ -688,7 +705,7 @@ impl GameState {
                     // this one (CR 614.5); others may now apply (CR 616.2).
                     let mut last = None;
                     for e in events {
-                        if self.dredge_instead(&e) {
+                        if self.draw_prevented(&e) {
                             continue;
                         }
                         let mut a = applied.clone();
@@ -768,10 +785,14 @@ impl GameState {
 
     /// Dredge (CR 702.52a), asked before a draw's other replacements
     /// (`draw`), may still replace a draw one of them left or made
-    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
-    fn dredge_instead(&mut self, ev: &Proposed) -> bool {
+    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did, or the
+    /// player can't draw it at all ("can't draw more than one card each
+    /// turn" is about each single draw, CR 121.2b).
+    fn draw_prevented(&mut self, ev: &Proposed) -> bool {
         match ev {
-            Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
+            Proposed::Draw { player } => {
+                self.cant_draw(*player) || self.dredge_cards > 0 && self.dredge(*player)
+            }
             _ => false,
         }
     }
@@ -4953,26 +4974,12 @@ impl GameState {
             } else if ev_target.is_some() {
                 self.after_damage(after);
             } else {
-                // A draw the effects make isn't replaced by this ability
-                // again (CR 614.5).
-                let draw_key = match (c.key, c.ability.replacement) {
-                    (Key::Ability { source, ability }, Replacement::DrawEffects { .. }) => {
-                        Some((source, ability))
-                    }
-                    _ => None,
-                };
-                if let Some(k) = draw_key {
-                    self.replacing_draw.push(k);
-                }
                 if let (Key::Stored(i), Replaces::Draw { next: true, .. }) =
                     (c.key, &c.ability.replaces)
                 {
                     self.replacements[i].remaining = 0;
                 }
                 self.after_damage_now(after);
-                if draw_key.is_some() {
-                    self.replacing_draw.pop();
-                }
             }
         }
         if let Some(k) = fixed_rider.or(counted_rider)
@@ -5496,24 +5503,56 @@ impl GameState {
     /// Draw `n` cards, one at a time (CR 121.2), after the replacements
     /// of the whole instruction: "if you would draw one or more cards, you
     /// draw that many cards plus one instead" (Quantum Riddler).
-    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) -> Option<ObjId> {
-        let mut n = n;
-        let mut replaced = false;
-        if self.replacement_sources > 0 && n > 0 {
-            let found = self.event_replacements(|_, r, _, ctl| {
-                matches!(r.replaces, Replaces::DrawMany { whose } if who_ok(whose, ctl, p))
-            });
-            for (_, _, by, r) in found {
-                n = many(r.replacement, n);
-                replaced = true;
-                self.emit(Event::Replaced { by });
-            }
-        }
-        let mut drawn = None;
+    /// The cards drawn, but none that a replacement drew instead: "draw
+    /// two cards, then discard one of them" isn't about those (CR 121.6c).
+    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 4]> {
+        let mut applied = Applied::new();
+        let n = self.draw_many(p, n, &mut applied);
+        let outer = self.replacing_draw.len();
+        self.replacing_draw.extend(applied_abilities(&applied));
+        let mut drawn = SmallVec::new();
         for _ in 0..n {
-            drawn = self.draw(p);
+            drawn.extend(self.draw(p));
         }
-        drawn.filter(|_| !replaced)
+        self.replacing_draw.truncate(outer);
+        if !applied.is_empty() {
+            drawn.clear();
+        }
+        drawn
+    }
+
+    /// How many cards `p` draws when an instruction would have them draw
+    /// `n` ("if you would draw one or more cards, you draw that many cards
+    /// plus one instead", Quantum Riddler). What applies is added to
+    /// `applied`; nothing there, or already replacing this draw, applies
+    /// again (CR 614.5).
+    fn draw_many(&mut self, p: PlayerId, n: u32, applied: &mut Applied) -> u32 {
+        if self.replacement_sources == 0 || n == 0 {
+            return n;
+        }
+        let found = self.event_replacements(
+            |_, r, _, ctl| matches!(r.replaces, Replaces::DrawMany { whose } if who_ok(whose, ctl, p)),
+        );
+        let mut count = n;
+        let mut now = Applied::new();
+        for (source, _, by, found) in found {
+            let Some(ability) = self.characteristics(source).and_then(|chars| {
+                chars.abilities.iter().copied().find(|id| {
+                    matches!(self.pool.ability(*id), AbilityDef::Replacement(own) if *own == found)
+                })
+            }) else {
+                continue;
+            };
+            let key = Key::Ability { source, ability };
+            if applied.contains(&key) || self.replacing_draw.contains(&(source, ability)) {
+                continue;
+            }
+            now.push(key);
+            count = many(found.replacement, count);
+            self.emit(Event::Replaced { by });
+        }
+        applied.extend(now);
+        count
     }
 
     /// How many cards `p` mills when an instruction would mill `n` (CR
@@ -5720,6 +5759,14 @@ fn who_ok(whose: crate::card::Who, ctl: PlayerId, p: PlayerId) -> bool {
 
 /// A count after a replacement of "one or more": twice, three times,
 /// plus one, plus N.
+/// The static abilities among what applied to an event.
+fn applied_abilities(applied: &Applied) -> impl Iterator<Item = (ObjId, AbilityId)> + '_ {
+    applied.iter().filter_map(|k| match *k {
+        Key::Ability { source, ability } => Some((source, ability)),
+        _ => None,
+    })
+}
+
 fn many(r: Replacement, n: u32) -> u32 {
     match r {
         Replacement::Double => n.saturating_mul(2),

@@ -1537,7 +1537,7 @@ impl GameState {
                             .is_none_or(|c| !c.is_creature() || c.power < power)
                 });
                 if greatest && self.asks_may(p, ctx) {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::OtherSpellsUncounterable => {
@@ -1661,7 +1661,7 @@ impl GameState {
                 }
                 self.enter_all(lands, false);
                 for p in without {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::BottomCardEnters => {
