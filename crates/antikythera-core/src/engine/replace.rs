@@ -157,6 +157,9 @@ pub(crate) struct Enter {
 /// the move (CR 616.1). In the order offered.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OwnWay {
+    /// Cast as an Adventure, to exile (CR 715.3d), or as an Omen, shuffled
+    /// into its owner's library (CR 720.3d).
+    Adventure,
     /// To its owner's hand (CR 702.27a).
     Buyback,
     /// "Exile that card with a dream counter on it"
@@ -174,7 +177,8 @@ pub(crate) enum OwnWay {
 }
 
 impl OwnWay {
-    pub(crate) const ALL: [OwnWay; 6] = [
+    pub(crate) const ALL: [OwnWay; 7] = [
+        OwnWay::Adventure,
         OwnWay::Buyback,
         OwnWay::Counter,
         OwnWay::Later,
@@ -189,6 +193,7 @@ impl OwnWay {
 
     const fn label(self) -> &'static str {
         match self {
+            OwnWay::Adventure => "adventure or omen",
             OwnWay::Buyback => "buyback",
             OwnWay::Counter => "exile with a counter",
             OwnWay::Later => "exile and return later",
@@ -1789,10 +1794,14 @@ impl GameState {
                     controller: o.controller,
                     ability: ReplacementAbility {
                         replaces: Replaces::ThisToGraveyard,
-                        replacement: Replacement::Instead(if w == OwnWay::Buyback {
-                            Zone::Hand
-                        } else {
-                            Zone::Exile
+                        replacement: Replacement::Instead(match w {
+                            OwnWay::Buyback => Zone::Hand,
+                            OwnWay::Adventure
+                                if self.pool.get(o.card).layout == crate::card::Layout::Omen =>
+                            {
+                                Zone::Library
+                            }
+                            _ => Zone::Exile,
                         }),
                         then: Vec::new(),
                         condition: None,
