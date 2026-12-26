@@ -2174,6 +2174,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                         None => {
                             enter.slots().flatten().any(|(_, n)| n > 0)
@@ -2181,6 +2182,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters(o.def))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                     } && Self::covers_putter(
                         &r.replaces,
@@ -2312,7 +2314,7 @@ impl GameState {
                         .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
                         || self.objects.get(*obj).is_some_and(|o| {
                             self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
-                        }))
+                        }) && !self.own_counters_lost(*obj, *ctl))
                         && Self::covers_putter(
                             &r.replaces,
                             controller,

@@ -689,6 +689,17 @@ impl GameState {
         def
     }
 
+    /// Whether `id`, entering under `controller`, would have lost the
+    /// abilities that have it enter with its own counters
+    /// (`entering_counters`): loyalty, defense and lore counters come from
+    /// intrinsic abilities (CR 306.5b, 310.4b, 714.3a-b), which go with the
+    /// others under Humility or Dress Down (CR 614.12).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn own_counters_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        crate::layers::entering_loses_printed(self, id, controller)
+    }
+
     /// Whether a permanent of `def` enters with counters by its own rules
     /// (`entering_counters`): loyalty, defense, a Saga's lore counter,
     /// modular, graft, vanishing, fading.
@@ -761,7 +772,12 @@ impl GameState {
                 None => counters.push((kind, n)),
             }
         }
-        // Its own rules' counters, apart from those the event gives.
+        // Its own rules' counters, apart from those the event gives. All of
+        // them come from abilities, which it may enter without (Xu-Ifit;
+        // Humility, `own_counters_lost`).
+        if no_abilities {
+            return counters;
+        }
         let mut own: SmallVec<[(CounterKind, u32); 2]> = SmallVec::new();
         let mut add = |kind: CounterKind, n: u32| {
             if n == 0 {
@@ -803,12 +819,9 @@ impl GameState {
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.
-        // All of them abilities, which a card may enter without (Xu-Ifit).
-        if !no_abilities {
-            add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
-            add(CounterKind::Time, d.vanishing);
-            add(CounterKind::Fade, d.fading);
-        }
+        add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
+        add(CounterKind::Time, d.vanishing);
+        add(CounterKind::Fade, d.fading);
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
@@ -1052,6 +1065,11 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
+        // So do the abilities that have it enter with counters.
+        let counters_lost = to == Zone::Battlefield
+            && self.objects[id].zone != Zone::Battlefield
+            && self.enters_with_own_counters(self.objects[id].def)
+            && self.own_counters_lost(id, controller);
         // CR 401.5: every player saw the revealed top card, and knows it in
         // the hand it goes to.
         let shown = to == Zone::Hand
@@ -1276,7 +1294,7 @@ impl GameState {
             to,
             enter,
             life_symbols,
-            follow.iter().any(removes_abilities),
+            counters_lost || follow.iter().any(removes_abilities),
             loyalty,
         );
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
@@ -5222,6 +5240,8 @@ impl GameState {
             && let Some(c) = self.characteristics(id)
             && c.is_battle()
             && c.has_subtype(crate::card::Subtype::SIEGE)
+            // (An ability it may have lost: Dress Down.)
+            && !self.printed_abilities_lost(id)
         {
             let ability = self.pool.builtin(crate::card::Builtin::SiegeDefeated);
             let controller = self.objects[id].controller;
