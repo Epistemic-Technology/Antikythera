@@ -1874,6 +1874,7 @@ pub struct Merged {
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct LinkedExile {
     /// The permanent whose ability exiled it, as the object it was on the
     /// battlefield (its leaves-the-battlefield trigger has the same id).
@@ -14174,7 +14175,11 @@ mod tests {
             std::mem::size_of::<Flow>(),
             std::mem::size_of::<Event>()
         );
-        assert!(o <= 136, "GameObject is {o} bytes");
+        // 144 since the chosen mode outgrew five bits (thirty-five sets of
+        // modes: Planewide Celebration) and `CastInfo` its four bytes;
+        // packing `CastInfo` to five bytes did not bring it back
+        // (2026-12-26).
+        assert!(o <= 144, "GameObject is {o} bytes");
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).
         assert!(c <= 80, "Characteristics is {c} bytes");

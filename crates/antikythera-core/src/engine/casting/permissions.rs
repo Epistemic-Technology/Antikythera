@@ -124,6 +124,17 @@ impl Prohibitions {
     }
 }
 
+/// A permission to play a card in exile with a counter on it
+/// (`GameState::counter_plays`): the source, its ability and that ability's
+/// terms, then whether it covers lands and whether it covers spells.
+pub(super) type CounterPlay = (
+    ObjId,
+    crate::card::AbilityId,
+    crate::card::PlayExiledMore,
+    bool,
+    bool,
+);
+
 impl GameState {
     /// The "can't" rules in force for `p` now (CR 101.2), found once for a
     /// priority listing; `prohibited` judges a choice by them.
@@ -1685,19 +1696,7 @@ impl GameState {
     /// and spells.
     #[cold]
     #[inline(never)]
-    pub(super) fn counter_plays(
-        &self,
-        p: PlayerId,
-        id: ObjId,
-    ) -> SmallVec<
-        [(
-            ObjId,
-            crate::card::AbilityId,
-            crate::card::PlayExiledMore,
-            bool,
-            bool,
-        ); 1],
-    > {
+    pub(super) fn counter_plays(&self, p: PlayerId, id: ObjId) -> SmallVec<[CounterPlay; 1]> {
         let mut out = SmallVec::new();
         if self.counter_play_sources == 0 {
             return out;
@@ -1724,7 +1723,7 @@ impl GameState {
                     && !(*your_turn && self.active_player != p)
                     && !(*owned && o.owner != p)
                     && !(more.not_owned && o.owner == p)
-                    && !(more.by_you && !self.exiled_by.contains(&(id, p)))
+                    && (!more.by_you || self.exiled_by.contains(&(id, p)))
                 {
                     out.push((s, *a, *more, *lands, spells.is_some()));
                 }
