@@ -337,7 +337,6 @@ scenario "M69 Predatory Focus: a blocked creature attacking a planeswalker damag
   turn 1 A: cast "Predatory Focus"
   turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
   turn 1 B: block "Grizzly Bears" with "Hill Giant"
-  turn 1 A: assign "Grizzly Bears" to "Jace Beleren" 2
   run_to turn 1 postcombat_main
   assert counters "Jace Beleren" loyalty 1
   assert life B 20

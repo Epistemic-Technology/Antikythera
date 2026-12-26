@@ -2604,7 +2604,6 @@ scenario "M74 Quest for the Holy Relic: O-Naginata goes to the creature big enou
   start turn 1 A precombat_main
   turn 1 A: activate "Quest for the Holy Relic"
   turn 1 A: choose "O-Naginata"
-  turn 1 A: choose "Hill Giant"
   run_to turn 1 begin_combat
   assert attached "O-Naginata" to "Hill Giant"
 }

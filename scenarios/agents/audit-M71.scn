@@ -262,7 +262,6 @@ scenario "M71 Plague Boiler: removed in response, nothing is destroyed" {
   hand B: "Shatter"
   start turn 1 A precombat_main
   turn 1 A: activate "Plague Boiler"
-  turn 1 A: choose "1"
   turn 1 B: cast "Shatter" targeting "Plague Boiler" in response to trigger "Plague Boiler"
   run_to turn 1 postcombat_main
   assert graveyard A contains "Plague Boiler"
