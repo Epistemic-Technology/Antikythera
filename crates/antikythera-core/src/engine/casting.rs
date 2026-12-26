@@ -7391,6 +7391,33 @@ impl GameState {
                 if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
                     continue;
                 }
+                // "You may pay {0} rather than pay the equip cost": as for
+                // cycling (`hand_ability_options`).
+                if let Some(free) = self.free_activation(id, ab, p) {
+                    let mut req = self.activation_mana(id, &free, p);
+                    if self.target_reduces(&free) {
+                        req = self.cheapest_target_mana(p, id, &free, req);
+                    }
+                    if self.payable(p, source_sources, &pool, &req, life, Some(id))
+                        && self.free_targets_available(
+                            p,
+                            &free.targets,
+                            free.free_targets,
+                            Some(id),
+                            None,
+                        )
+                    {
+                        options.push(Choice::Activate {
+                            source: id,
+                            ability: *a,
+                            sacrifice: None,
+                            discard: None,
+                        });
+                    }
+                    if ab.cost.sacrifice.is_none() && ab.cost.discard == 0 {
+                        continue;
+                    }
+                }
                 // CR 302.6: a creature's {T} needs it to have been controlled
                 // since the turn began.
                 if ab.cost.tap && (o.tapped || sick) {
@@ -9087,6 +9114,13 @@ impl GameState {
         let AbilityDef::Activated(ab) = pool.ability(sa.ability) else {
             unreachable!("checked by finish_ability_targets");
         };
+        // Activated for {0} rather than its cost.
+        let free = if sacrifice.is_none() && discard.is_none() {
+            self.free_activation(sa.source, ab, controller)
+        } else {
+            None
+        };
+        let ab = free.as_ref().unwrap_or(ab);
         // CR 602.2b, 601.2b: how its Phyrexian symbols are paid is
         // announced before the costs are paid; the player chooses when
         // more than one way can be paid.
@@ -10342,6 +10376,9 @@ impl GameState {
                 }
                 let mut one = alt.cost.clone();
                 one.mana = crate::mana::ManaCost::default();
+                if one.taps_chosen() {
+                    one.sacrifice = None;
+                }
                 if chosen.is_empty() {
                     // "You may pay 4 life rather than pay this spell's
                     // mana cost": nothing chosen.
@@ -10376,9 +10413,6 @@ impl GameState {
                 s != spell
                     && self.characteristics(s).is_some_and(|c| {
                         b.filter.matches(
-                if one.taps_chosen() {
-                    one.sacrifice = None;
-                }
                             s,
                             self.objects[s].controller,
                             &c,
@@ -10987,6 +11021,7 @@ impl GameState {
                 None,
                 None,
                 0,
+                &|i| self.target_part(spell, i),
             );
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
@@ -11021,7 +11056,6 @@ impl GameState {
                 }
             });
             if (unpreventable_if || effects.contains(&Effect::DamageUnpreventable))
-                &|i| self.target_part(spell, i),
                 && let Some(log) = &mut self.this_way
             {
                 log.unpreventable = true;

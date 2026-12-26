@@ -14,7 +14,6 @@ SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only m
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
-BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
@@ -66,6 +65,7 @@ MeddlingMageTest.testMeddlingMageIsochronScepterScenario	prompt	a copy that can'
 CantBeTargetTest.testVinesofVastwood	prompt	a cost that can't be paid isn't asked about
 CantCastTest.testAlhammarret	prompt	with one legal pick the engine takes it unasked
 AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard	prompt	the library and the graveyard are searched by one question
+BruenorBattlehammerTest.testHauberk	prompt	{0} instead of the cost is always taken
 BruenorBattlehammerTest.testModifyOnce	prompt	{0} instead of the cost is always taken
 HeartPiercerManticoreTest.test_SacrificeGermWithLivingWeapon	prompt	with one legal pick the engine takes it unasked
 NewPerspectivesTest.newPerspectives_7Cards_FreeCycling	prompt	{0} instead of the cost is always taken

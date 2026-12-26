@@ -1431,7 +1431,19 @@ impl GameState {
         x: u32,
         p: PlayerId,
     ) -> ManaRequirement {
-        let mut req = ab.cost.mana.requirements(x);
+        // CR 118.9d, 601.2f: an alternative cost of {0} takes the place of
+        // the printed mana before any increase or reduction. It has no {X},
+        // so a greater X is the printed cost's (Shark Typhoon); so are the
+        // permanents and cards given up for a cost (`free_activation`).
+        let mut req = if x == 0
+            && ab.cost.sacrifice.is_none()
+            && ab.cost.discard == 0
+            && self.activation_free(source, ab, p)
+        {
+            ManaRequirement::default()
+        } else {
+            ab.cost.mana.requirements(x)
+        };
         // "The embalm cost is equal to its mana cost." (CR 702.128a).
         if ab.cost.own_mana
             && let Some(o) = self.objects.get(source)
@@ -1482,6 +1494,83 @@ impl GameState {
         req
     }
 
+    /// CR 118.9: whether `p` may pay {0} rather than the cost of `ab`, an
+    /// ability of `source`: "rather than pay cycling costs" (New
+    /// Perspectives), "rather than pay the equip cost of the first equip
+    /// ability you activate each turn" (Bruenor Battlehammer).
+    #[inline]
+    pub(in crate::engine) fn activation_free(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+    ) -> bool {
+        self.player_static_sources > 0
+            && (ab.cycling || ab.is_equip())
+            && self.activation_free_now(source, ab, p)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn activation_free_now(&self, source: ObjId, ab: &ActivatedAbility, p: PlayerId) -> bool {
+        use crate::card::PlayerStaticKind;
+        self.objects.contains_key(source)
+            && self.battlefield.iter().any(|id| {
+                let holder = &self.objects[*id];
+                holder.controller == p
+                    && self.flags_of(holder).has_player_static()
+                    && self
+                        .printed_in_force(*id)
+                        .iter()
+                        .chain(
+                            self.excepts(holder.except)
+                                .flat_map(|x| &self.pool.get(x).except_ability_ids),
+                        )
+                        .any(|a| {
+                            let AbilityDef::PlayerStatic { kind, condition } =
+                                self.pool.ability(*a)
+                            else {
+                                return false;
+                            };
+                            (match kind {
+                                PlayerStaticKind::CyclingFree => ab.cycling,
+                                PlayerStaticKind::FirstEquipFree { your_turns } => {
+                                    ab.is_equip()
+                                        && self.tallied(crate::card::TurnEvent::Equipped, p) == 0
+                                        && (!*your_turns || self.active_player == p)
+                                }
+                                _ => false,
+                            }) && condition
+                                .is_none_or(|i| self.condition_now(self.pool.condition(i), p, *id))
+                        })
+            })
+    }
+
+    /// `ab` as activated for {0} (`activation_free`), where its printed
+    /// cost has more than mana to waive ("Cycling—Pay 2 life.",
+    /// "Equip—Sacrifice a creature."): the card is still discarded for
+    /// cycling (New Perspectives' ruling). An activation that names a
+    /// permanent or card to give up pays the printed cost instead.
+    pub(in crate::engine) fn free_activation(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+    ) -> Option<ActivatedAbility> {
+        if !self.activation_free(source, ab, p) {
+            return None;
+        }
+        let cost = Cost {
+            discard_self: ab.cost.discard_self,
+            ..Cost::default()
+        };
+        let more = Cost {
+            mana: crate::mana::ManaCost::default(),
+            ..ab.cost.clone()
+        } != cost;
+        more.then(|| ActivatedAbility { cost, ..ab.clone() })
+    }
+
     /// "Activated abilities of artifacts you control cost {1} less to
     /// activate", "Activated abilities cost {2} more to activate unless
     /// they're mana abilities" (`PlayerStaticKind::ActivationCost`; CR
@@ -1515,44 +1604,6 @@ impl GameState {
                 .excepts(holder.except)
                 .flat_map(|x| &self.pool.get(x).except_ability_ids);
             for a in self.printed_in_force(*id).iter().chain(except) {
-                // "You may pay {0} rather than pay the equip cost of the
-                // first equip ability you activate each turn."
-                if let AbilityDef::PlayerStatic {
-                    kind: PlayerStaticKind::FirstEquipFree { your_turns },
-                    condition,
-                } = self.pool.ability(*a)
-                {
-                    if !more_pass
-                        && holder.controller == obj.controller
-                        && ab.is_equip()
-                        && self.tallied(crate::card::TurnEvent::Equipped, obj.controller) == 0
-                        && (!*your_turns || self.active_player == obj.controller)
-                        && condition.is_none_or(|i| {
-                            self.condition_now(self.pool.condition(i), obj.controller, *id)
-                        })
-                    {
-                        *req = ManaRequirement::default();
-                    }
-                    continue;
-                }
-                // "As long as you have seven or more cards in hand, you may
-                // pay {0} rather than pay cycling costs."
-                if let AbilityDef::PlayerStatic {
-                    kind: PlayerStaticKind::CyclingFree,
-                    condition,
-                } = self.pool.ability(*a)
-                {
-                    if !more_pass
-                        && holder.controller == p
-                        && ab.cycling
-                        && condition.is_none_or(|i| {
-                            self.condition_now(self.pool.condition(i), holder.controller, *id)
-                        })
-                    {
-                        *req = ManaRequirement::default();
-                    }
-                    continue;
-                }
                 let AbilityDef::PlayerStatic {
                     kind:
                         PlayerStaticKind::ActivationCost {
