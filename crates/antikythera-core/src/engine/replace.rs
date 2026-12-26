@@ -522,6 +522,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one pass over the replacements
     fn propose_with(&mut self, mut ev: Proposed, applied: &mut Applied) -> Option<ObjId> {
         // CR 607.2a: a card a static "instead exile it" exiles is linked to
         // the permanent whose card refers to "cards exiled with" it (The
