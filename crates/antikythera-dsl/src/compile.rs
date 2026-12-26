@@ -7643,6 +7643,21 @@ impl Compiler<'_> {
                 who: r(*who),
                 what: r(*what),
             }),
+            // "Its controller sacrifices it at the beginning of the next
+            // end step." (Cauldron Dance): whoever controls it then.
+            Effect::SacrificeBy {
+                who: Recipient::ControllerOf(_) | Recipient::TriggeringController { .. },
+                what,
+            } if matches!(
+                r(*what),
+                CoreRecipient::SameObject | CoreRecipient::CreatedObject
+            ) =>
+            {
+                out.push(CoreEffect::SacrificeBy {
+                    who: CoreRecipient::EachPlayer,
+                    what: r(*what),
+                });
+            }
             Effect::Sacrifice { what }
             | Effect::SacrificeBy { what, .. }
             | Effect::SacrificedByController { what } => {
