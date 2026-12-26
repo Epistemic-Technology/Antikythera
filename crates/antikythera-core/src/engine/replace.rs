@@ -2700,10 +2700,15 @@ impl GameState {
                     }
                     // A static ability prevents N of each damage event, not
                     // a shield (absorb, CR 702.64a).
-                    (Key::Ability { .. }, Replacement::PreventNext(crate::card::Num::N(n)))
-                        if !unpreventable =>
-                    {
-                        amount.min(n)
+                    // Another instance prevents that much more (CR 702.64b).
+                    (
+                        Key::Ability { source, ability },
+                        Replacement::PreventNext(crate::card::Num::N(n)),
+                    ) if !unpreventable => {
+                        let instances = self.characteristics(source).map_or(1, |c| {
+                            c.abilities.iter().filter(|a| **a == ability).count().max(1)
+                        });
+                        amount.min(n.saturating_mul(u32::try_from(instances).unwrap_or(u32::MAX)))
                     }
                     // "prevent X of that damage, where X is the number of
                     // creatures you control" (Shield of the Avatar): the

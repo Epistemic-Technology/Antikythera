@@ -2183,6 +2183,15 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             } else {
                 work.state.effect_timestamp(*id)
             };
+            let mut parts =
+                exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
+            // CR 113.2c: another instance of the ability gives its bonus
+            // again (`granted_twice`).
+            for _ in 1..abilities.iter().filter(|a| **a == ability).count() {
+                let again: SmallVec<[Modification; 2]> =
+                    sa.parts.iter().filter(|p| adds_pt(p)).cloned().collect();
+                parts.extend(again);
+            }
             live.push(Live {
                 origin,
                 source: Some(*id),
@@ -2205,11 +2214,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 }),
                 // "the chosen color" is the source's (CR 607.2a); with none
                 // chosen, that part does nothing.
-                parts: exiled_keyword_parts(
-                    work,
-                    *id,
-                    live_parts(obj.chosen, &sa.parts, granted_cda),
-                ),
+                parts,
                 started: false,
                 dead: false,
             });
@@ -3475,15 +3480,32 @@ fn activated_of(
 /// instances, and each triggers (two Snake Umbras on one creature draw two
 /// cards). So has one given the same activated ability twice, which counts
 /// only if its uses are limited ("Activate only once each turn.": each
-/// instance may be, `GameState::uses_spent`). Other kinds gain nothing
-/// from a second copy, and an ability that names its granter is told apart
-/// by granter where it triggers.
+/// instance may be, `GameState::uses_spent`). Toxic adds up (CR 702.164b),
+/// absorb applies once for each (CR 702.64b), and so do "This creature gets
+/// +1/+1 as long as ..." and "Spells your opponents cast that target this
+/// creature cost {2} more to cast". Other kinds gain nothing from a second
+/// copy, and an ability that names its granter is told apart by granter
+/// where it triggers.
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
     (match state.pool.ability(a) {
         AbilityDef::Triggered(_) => true,
         AbilityDef::Activated(ab) => ab.uses_limited(),
+        AbilityDef::Toxic(_) => true,
+        AbilityDef::CostChange(cc) => cc.target.is_some(),
+        AbilityDef::Replacement(r) => {
+            matches!(r.replacement, crate::card::Replacement::PreventNext(_))
+        }
+        AbilityDef::Static(sa) => sa.parts.iter().any(adds_pt),
         _ => false,
     }) && !state.pool.ability_names_granter(a)
+}
+
+/// Whether each instance of an ability with this part adds to the last.
+fn adds_pt(part: &Modification) -> bool {
+    matches!(
+        part,
+        Modification::ModifyPt { .. } | Modification::ModifyPtPer { .. }
+    )
 }
 
 #[allow(clippy::too_many_lines)] // one arm per modification
