@@ -1,0 +1,25 @@
+# CR 710.4: off the battlefield a flip card has only its unflipped half's
+# characteristics, also when set up already flipped.
+
+scenario "Azamuki, Treachery Incarnate: blinked, it returns as Cunning Bandit" {
+  # CR 710.4: a flipped permanent that leaves the battlefield keeps no memory of it.
+  battlefield A: "Azamuki, Treachery Incarnate" with 2 ki, "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloudshift" targeting "Azamuki, Treachery Incarnate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cunning Bandit"
+  assert pt "Cunning Bandit" 2 2
+  assert counters "Cunning Bandit" ki 0
+}
+
+scenario "Kenzo the Hardhearted: returned to hand, it is Bushi Tenderfoot" {
+  battlefield A: "Kenzo the Hardhearted"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Kenzo the Hardhearted" 3 4
+  turn 1 B: cast "Unsummon" targeting "Kenzo the Hardhearted"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bushi Tenderfoot"
+}

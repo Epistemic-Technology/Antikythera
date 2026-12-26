@@ -295,13 +295,17 @@ impl Engine {
                     state.objects[id].card = root;
                 }
                 // A back face set up by its own name is that card, transformed:
-                // its front face again in any other zone (CR 712.8a). Back
+                // its front face again in any other zone (CR 712.8a), as is a
+                // flip card's flipped half (CR 710.4). Back
                 // faces are registered just before their card.
                 let d = state.pool.get(placed);
                 let front = match d.faces[..] {
                     [front]
                         if placed.0 < front.0
-                            && matches!(d.layout, Layout::Transform | Layout::ModalDfc) =>
+                            && matches!(
+                                d.layout,
+                                Layout::Transform | Layout::ModalDfc | Layout::Flip
+                            ) =>
                     {
                         Some(front)
                     }

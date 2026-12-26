@@ -342,12 +342,13 @@ struct Runner {
 
 /// The card a definition set up by one face's name belongs to: a double-
 /// faced card's front for its back (CR 712.8a), a Room for one of its doors
-/// (CR 709.5). Any other definition is its own card.
+/// (CR 709.5), a flip card for its flipped half (CR 710.4). Any other
+/// definition is its own card.
 fn whole_card(pool: &CardPool, def: CardRef) -> CardRef {
     use antikythera_core::card::Layout;
     let d = pool.get(def);
     match d.layout {
-        Layout::Transform | Layout::ModalDfc => d
+        Layout::Transform | Layout::ModalDfc | Layout::Flip => d
             .faces
             .first()
             .copied()

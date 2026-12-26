@@ -493,10 +493,13 @@ pub fn add_card(
         // CR 709.5: a Room's locked and unlocked states.
         pool.add_room_doors(r);
         // A double-faced card's back face turns back into the front (a
-        // modal one's too, CR 712.3).
+        // modal one's too, CR 712.3); a flipped half is that card in any
+        // other zone (CR 710.4).
         if matches!(
             card.layout,
-            antikythera_core::card::Layout::Transform | antikythera_core::card::Layout::ModalDfc
+            antikythera_core::card::Layout::Transform
+                | antikythera_core::card::Layout::ModalDfc
+                | antikythera_core::card::Layout::Flip
         ) {
             pool.set_faces(faces[0], card.layout, vec![r]);
         }
