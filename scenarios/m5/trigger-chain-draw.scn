@@ -1,0 +1,13 @@
+# Triggered abilities that set each other off as they are put on the stack:
+# nothing resolves and no player gets priority (CR 104.4b).
+
+scenario "Scalelord Reckoner: two Reckoners with nothing else to target loop, a draw" {
+  # Ruling: "any spell or ability that targets one of those Dragons will cause an infinite loop of triggered abilities and the game will immediately end in a draw."
+  battlefield A: "Scalelord Reckoner"
+  battlefield B: "Scalelord Reckoner", "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting A "Scalelord Reckoner"
+  run_to turn 2 begin_combat
+  assert draw
+}

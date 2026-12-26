@@ -5217,6 +5217,7 @@ impl GameState {
     /// done; the caller re-enters the loop (which may yield a decision).
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
         if self.pending_triggers.is_empty() {
+            self.trigger_rounds = (0, self.next_timestamp);
             return false;
         }
         let mut p = self.active_player;
@@ -5396,6 +5397,15 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one carry-over per kind of state
     pub(super) fn put_trigger(&mut self, i: usize) {
         let t = self.pending_triggers.remove(i);
+        // One that triggered since this round began is of the next. Two
+        // abilities that each trigger on the other going on the stack
+        // (two Scalelord Reckoners) never let a player have priority.
+        if t.timestamp >= self.trigger_rounds.1 {
+            self.trigger_rounds = (self.trigger_rounds.0 + 1, self.next_timestamp);
+            if self.trigger_rounds.0 >= crate::state::MAX_RESOLUTIONS_PER_TURN {
+                self.resolutions_this_turn = crate::state::MAX_RESOLUTIONS_PER_TURN;
+            }
+        }
         let def = t.ability.def;
         let attacking = self
             .attack_caused

@@ -2635,6 +2635,12 @@ pub struct GameState {
     /// Spells and abilities that have resolved this turn; at
     /// `MAX_RESOLUTIONS_PER_TURN` the game is a draw.
     pub resolutions_this_turn: u32,
+    /// Rounds of triggered abilities put on the stack one after another
+    /// without a player having priority, each round triggered by the one
+    /// before going there (CR 603.3b), and when the current one began.
+    /// Nothing resolves in such a chain, so it has a cap of its own:
+    /// `MAX_RESOLUTIONS_PER_TURN` rounds are a draw (CR 104.4b).
+    pub trigger_rounds: (u32, Timestamp),
     /// Generic mana the next spell each player casts this turn costs less
     /// ("the next spell you cast this turn costs {1} less to cast"), by
     /// player index like `spells_this_turn`; zero in most games.
