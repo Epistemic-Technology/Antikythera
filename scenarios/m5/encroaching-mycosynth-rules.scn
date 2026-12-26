@@ -1,0 +1,58 @@
+# Encroaching Mycosynth: only permanent spells and cards become artifacts (CR 110.4), and an Aura that becomes a
+# creature comes off (CR 303.4d).
+
+scenario "Encroaching Mycosynth: with March of the Machines an Aura falls off" {
+  # Ruling: "An Aura that's also a creature can't enchant anything. It's unattached ..., and then immediately put into its owner's graveyard"
+  battlefield A: "Encroaching Mycosynth", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 4 "Island"
+  hand A: "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of the Machines"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert pt "Grizzly Bears" 2 2
+  assert pt "March of the Machines" 4 4
+}
+
+scenario "Encroaching Mycosynth: a sorcery spell isn't an artifact spell" {
+  battlefield A: "Encroaching Mycosynth", 3 "Island"
+  battlefield B: "Island"
+  hand A: "Divination"
+  hand B: "Steel Sabotage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  illegal turn 1 B: cast "Steel Sabotage" mode 1 targeting "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Encroaching Mycosynth: an instant card in the graveyard isn't an artifact card" {
+  battlefield A: "Encroaching Mycosynth", 4 "Plains"
+  graveyard A: "Shock"
+  hand A: "Refurbish"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Refurbish" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Refurbish"
+}
+
+scenario "Encroaching Mycosynth: a creature spell is an artifact spell" {
+  battlefield A: "Encroaching Mycosynth", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Steel Sabotage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Steel Sabotage" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Encroaching Mycosynth: a creature card in the graveyard is an artifact card" {
+  battlefield A: "Encroaching Mycosynth", 4 "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Refurbish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Refurbish" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
