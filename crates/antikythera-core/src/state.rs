@@ -3794,30 +3794,6 @@ impl GameState {
     ) -> u32 {
         use crate::card::TurnEvent;
         let whose = |controller: PlayerId| p.is_none_or(|p| controller == p);
-        // "if a creature not named Ebondeath, Dracolich died this turn"
-        // (CR 201.4b): the source's name filled in.
-        let named;
-        let f = if let Some(crate::card::Same {
-            of: crate::card::SameOf::Source,
-            what: crate::card::SameWhat::Name | crate::card::SameWhat::NotName,
-        }) = f.same
-        {
-            let def = self
-                .objects
-                .get(source)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&source).map(|l| l.object.def));
-            named = f.with_same(
-                def.map(|d| self.pool.def_name(d)),
-                crate::mana::ColorSet::default(),
-                None,
-                crate::card::TypeSet::EMPTY,
-                &self.pool,
-            );
-            &named
-        } else {
-            f
-        };
         let n = match c.kind {
             TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn

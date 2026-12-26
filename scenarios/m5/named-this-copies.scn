@@ -1,0 +1,73 @@
+# CR 201.5: "a card named Growth-Chamber Guardian" on Growth-Chamber Guardian
+# is that name, not text that refers to the object it's on: a copy with
+# another name looks for the same name. Sakashima the Impostor keeps his own
+# name (CR 707.9b).
+
+scenario "Growth-Chamber Guardian: Sakashima looks for the printed name" {
+  battlefield A: 4 "Island", 3 "Forest"
+  battlefield B: "Growth-Chamber Guardian"
+  hand A: "Sakashima the Impostor"
+  library A: "Forest", "Growth-Chamber Guardian", "Sakashima the Impostor"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Growth-Chamber Guardian"
+  turn 1 A: wait
+  turn 1 A: activate "Sakashima the Impostor"
+  run_to turn 1 postcombat_main
+  assert counters "Sakashima the Impostor" +1/+1 2
+  assert hand A contains "Growth-Chamber Guardian"
+}
+
+scenario "Squadron Hawk: Sakashima finds Squadron Hawks" {
+  battlefield A: 4 "Island"
+  battlefield B: "Squadron Hawk"
+  hand A: "Sakashima the Impostor"
+  library A: "Forest", "Squadron Hawk", "Sakashima the Impostor", "Squadron Hawk"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Squadron Hawk"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand A contains "Squadron Hawk"
+  assert hand A lacks "Sakashima the Impostor"
+}
+
+scenario "Avarax: Sakashima finds an Avarax" {
+  battlefield A: 4 "Island"
+  battlefield B: "Avarax"
+  hand A: "Sakashima the Impostor"
+  library A: "Forest", "Sakashima the Impostor", "Avarax"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Avarax"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Avarax"
+  assert hand A lacks "Sakashima the Impostor"
+}
+
+scenario "Legion Conquistador: Sakashima finds Legion Conquistadors" {
+  battlefield A: 4 "Island"
+  battlefield B: "Legion Conquistador"
+  hand A: "Sakashima the Impostor"
+  library A: "Forest", "Sakashima the Impostor", "Legion Conquistador"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Legion Conquistador"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Legion Conquistador"
+  assert hand A lacks "Sakashima the Impostor"
+}
+
+scenario "Relentless Rats: Sakashima counts the Rats, and they don't count him" {
+  battlefield A: 4 "Island", 2 "Relentless Rats"
+  hand A: "Sakashima the Impostor"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Relentless Rats"
+  run_to turn 1 postcombat_main
+  assert pt "Sakashima the Impostor" 4 4
+  assert pt oldest "Relentless Rats" 3 3
+}
+
+scenario "Relentless Rats: Mirage Mirror, whose copy has the copied name, counts and is counted" {
+  battlefield A: 2 "Island", 2 "Relentless Rats", "Mirage Mirror"
+  turn 1 A: activate "Mirage Mirror" targeting oldest "Relentless Rats"
+  turn 1 A: wait
+  turn 1 precombat_main A: check pt oldest "Relentless Rats" 4 4
+  run_to turn 1 postcombat_main
+}

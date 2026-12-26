@@ -15026,22 +15026,6 @@ impl GameState {
             });
         }
         if let Some(same) = g.same {
-            // "named Food Fight" in an ability Food Fight grants names the
-            // granting card, not the permanent that has the ability.
-            if let (crate::card::SameOf::Source, Some(d)) = (same.of, ctx.counts)
-                && matches!(
-                    same.what,
-                    crate::card::SameWhat::Name | crate::card::SameWhat::NotName
-                )
-            {
-                return std::borrow::Cow::Owned(g.with_same(
-                    Some(self.pool.def_name(d)),
-                    crate::mana::ColorSet::default(),
-                    None,
-                    crate::card::TypeSet::default(),
-                    &self.pool,
-                ));
-            }
             // "that shares a color with a legendary creature you control"
             // (Ringsight): every such creature, as it is now.
             if let crate::card::SameOf::YouControl(legendary) = same.of {

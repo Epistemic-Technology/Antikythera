@@ -2717,6 +2717,10 @@ pub enum SameRef {
     NamedThis,
     /// `not named this`: "not named ~".
     NotNamedThis,
+    /// `with same name as this`: "with the same name as this creature"
+    /// (Evil Twin): the name the object has now, which `NamedThis` isn't
+    /// (CR 201.5).
+    SameNameAsThis,
     /// `with same name as target 1`: "with the same name as that creature".
     SameNameAs(usize),
     /// `that shares color with target 1`: "that shares a color with it".

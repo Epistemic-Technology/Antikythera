@@ -3305,8 +3305,6 @@ pub enum SameOf {
 pub enum SameWhat {
     /// Has the same name.
     Name,
-    /// Doesn't have the same name ("not named ~").
-    NotName,
     /// Shares a color ("that shares a color with it").
     Color,
     /// Has lesser power ("target attacking creature with lesser power",
@@ -3612,7 +3610,6 @@ impl ObjFilter {
         match same.what {
             // No name: a definition no object has.
             SameWhat::Name => f.set_named(Some((name.unwrap_or(NameId::NONE), true)), pool),
-            SameWhat::NotName => f.set_named(name.map(|n| (n, false)), pool),
             SameWhat::Color => f.colors = Some(colors),
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));

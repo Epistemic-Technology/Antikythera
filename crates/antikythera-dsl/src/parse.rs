@@ -36406,6 +36406,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     named_before_who = f.who.is_none();
                     self.pos += 3;
                 }
+                // "with the same name as this creature" (Evil Twin).
+                "with"
+                    if self.at_words(&["with", "same", "name", "as", "this"])
+                        && f.same.is_none() =>
+                {
+                    f.same = Some(SameRef::SameNameAsThis);
+                    self.pos += 5;
+                }
                 // "with the same name as the exiled card", "... as a card
                 // exiled with this enchantment", "that shares a card type
                 // (a color) with the exiled card" (CR 607.2a).
