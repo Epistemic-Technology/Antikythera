@@ -1101,7 +1101,8 @@ impl GameState {
         if found.is_empty() {
             return out;
         }
-        let copied = except.map(|x| self.printed_with_except(def, Some(x), 0));
+        let copied = except
+            .map(|x| self.printed_with_except(def, Some(x), crate::state::TokenSize::Printed));
         let covers = |state: &GameState,
                       d: CardRef,
                       creature: bool,

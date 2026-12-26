@@ -268,7 +268,7 @@ impl GameState {
             attached_to: None,
             ability: None,
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::Printed,
         })
     }
 
@@ -1409,7 +1409,7 @@ impl GameState {
             sized: if to == Zone::Battlefield {
                 old.sized
             } else {
-                0
+                crate::state::TokenSize::Printed
             },
         });
         if prepared {
@@ -2770,7 +2770,7 @@ impl GameState {
         &mut self,
         def: CardRef,
         x: Option<CardRef>,
-        sized: u8,
+        sized: crate::state::TokenSize,
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
@@ -3232,7 +3232,13 @@ impl GameState {
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
     /// an X/X token's X, `sized`).
-    pub(super) fn set_copy_def(&mut self, id: ObjId, def: CardRef, x: Option<CardRef>, sized: u8) {
+    pub(super) fn set_copy_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))

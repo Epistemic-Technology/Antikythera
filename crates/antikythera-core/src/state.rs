@@ -282,11 +282,41 @@ pub struct GameObject {
     /// object (CR 400.7), so the knowledge lasts until the card moves; `determinize` keeps a card the viewer has
     /// seen where it is.
     pub revealed: u8,
-    /// "Create an X/X ... token, where X is ...": the token's base power
-    /// and toughness X, fixed as it was created (CR 111.3); 0 for none
-    /// (the definition's 0/0). Part of its copiable values (CR 707.2): a
-    /// copy of it is X/X too.
-    pub sized: u8,
+    /// The base power and toughness the effect that created a token gave it
+    /// (CR 111.3). Part of its copiable values (CR 707.2): a copy of it has
+    /// them too.
+    pub sized: TokenSize,
+}
+
+/// The base power and toughness of a token that its definition doesn't
+/// have (`GameObject::sized`).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub enum TokenSize {
+    /// The definition's.
+    #[default]
+    Printed,
+    /// "Create an X/X ... token, where X is ...": X, at least 1 (the
+    /// definition is 0/0).
+    X(u8),
+    /// "Its power is equal to that card's power and its toughness is equal
+    /// to that card's toughness.": either may be negative (CR 107.1b).
+    Pt(i16, i16),
+}
+
+impl TokenSize {
+    /// The size of an X/X token.
+    pub(crate) fn x(x: i32) -> Self {
+        match u8::try_from(x.max(0)).unwrap_or(u8::MAX) {
+            0 => Self::Printed,
+            x => Self::X(x),
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    pub const fn is_printed(self) -> bool {
+        matches!(self, Self::Printed)
+    }
 }
 
 impl GameObject {
@@ -1786,7 +1816,7 @@ pub struct TempCopy {
     pub def: crate::card::CardRef,
     pub except: Option<crate::card::CardRef>,
     /// Its `GameObject::sized` before the copy.
-    pub sized: u8,
+    pub sized: TokenSize,
     /// What the copy made it: a later copy effect isn't undone.
     pub copied: crate::card::CardRef,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
@@ -2264,9 +2294,10 @@ pub struct GameState {
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,
-    /// "Create an X/X ... token, where X is ...": the X `Effect::TokenPtX`
-    /// fixed just before, for the next `Effect::CreateToken` (CR 111.3).
-    pub token_pt: Option<i32>,
+    /// "Create an X/X ... token, where X is ...": the size
+    /// `Effect::TokenPtX` or `Effect::TokenPt` fixed just before, for the
+    /// next `Effect::CreateToken` (CR 111.3).
+    pub token_pt: Option<TokenSize>,
     /// "Activate only once" abilities used (exhaust, CR 702.177a;
     /// power-up, CR 702.193a): never cleared, since the object a new
     /// zone makes is a new object with a new id (CR 400.7).
@@ -2432,7 +2463,7 @@ pub struct GameState {
     /// Objects about to enter as a copy until end of turn (Cursed Mirror,
     /// `EntersCopy::until_eot`), with the copiable values they go back
     /// to: a `TempCopy` once they are on the battlefield.
-    pub copy_eot_pending: Vec<(ObjId, CardRef, Option<CardRef>, u8)>,
+    pub copy_eot_pending: Vec<(ObjId, CardRef, Option<CardRef>, TokenSize)>,
     /// The permanents the last `Effect::PhaseOut` phased out directly, for
     /// an `Effect::NoPhaseIn` after it ("they can't phase in").
     pub last_phased: Vec<ObjId>,
@@ -7468,7 +7499,8 @@ impl GameState {
         // the copiable values here; skipping the check keeps this hot path
         // a plain copy.
         debug_assert!(
-            !matches!(derived, Derived::Printed) || (obj.except.is_none() && obj.sized == 0)
+            !matches!(derived, Derived::Printed)
+                || (obj.except.is_none() && obj.sized.is_printed())
         );
         let out = match derived {
             Derived::Printed => Some(self.printed(obj.def)),
@@ -7610,7 +7642,8 @@ impl GameState {
         }
         let (derived, board_only) = crate::layers::compute_battlefield_noting(self);
         debug_assert!(
-            !matches!(derived, Derived::Printed) || (obj.except.is_none() && obj.sized == 0)
+            !matches!(derived, Derived::Printed)
+                || (obj.except.is_none() && obj.sized.is_printed())
         );
         let out = match &derived {
             Derived::Printed => Some(self.printed(obj.def)),
@@ -7706,7 +7739,7 @@ impl GameState {
         // does not weigh on every rules query (measured at 13% of an
         // effect-free game when it was inline).
         match o.except {
-            None if o.sized == 0
+            None if o.sized.is_printed()
                 && o.marks & (OBJ_FACE_DOWN_EXILE | OBJ_MERGED) == 0
                 && self.zone_type_sources == 0
                 && self.off_battlefield_cards == 0 =>
@@ -7973,7 +8006,7 @@ impl GameState {
     /// 406.3b, judged on the spell it would be).
     pub fn card_characteristics(&self, o: &GameObject) -> Characteristics {
         let mut c = match o.except {
-            None if o.sized == 0 => self.printed(o.def),
+            None if o.sized.is_printed() => self.printed(o.def),
             x => self.printed_with_except(o.def, x, o.sized),
         };
         if self.zone_type_sources > 0 {
@@ -7988,18 +8021,25 @@ impl GameState {
         &self,
         def: CardRef,
         except: Option<CardRef>,
-        sized: u8,
+        sized: TokenSize,
     ) -> Characteristics {
         let mut c = self.printed(def);
         // CR 111.3, 707.2: an X/X token's X, then the exceptions over it
         // (CR 707.9b: "except it's 1/1").
-        // "an X/1 red Elemental creature token" (Purphoros's
-        // Intervention): a 0/1 definition keeps its toughness.
-        if sized > 0 {
-            if c.power != 0 || c.toughness == 0 {
-                c.toughness = i16::from(sized);
+        match sized {
+            TokenSize::Printed => {}
+            // "an X/1 red Elemental creature token" (Purphoros's
+            // Intervention): a 0/1 definition keeps its toughness.
+            TokenSize::X(x) => {
+                if c.power != 0 || c.toughness == 0 {
+                    c.toughness = i16::from(x);
+                }
+                c.power = i16::from(x);
             }
-            c.power = i16::from(sized);
+            TokenSize::Pt(power, toughness) => {
+                c.power = power;
+                c.toughness = toughness;
+            }
         }
         // The first copy effect's exceptions, then those of the copy of
         // that copy (CR 707.3).

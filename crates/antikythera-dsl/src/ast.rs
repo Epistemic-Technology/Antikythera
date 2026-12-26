@@ -9934,7 +9934,7 @@ pub enum Effect {
     /// toughness of that target 1`, after a `create`: "Its power is equal
     /// to that card's power and its toughness is equal to that card's
     /// toughness." (Ritual of the Returned): the created tokens' base
-    /// power and toughness, fixed as it resolves.
+    /// power and toughness, fixed as they are created.
     CreatedPt {
         power: Num,
         toughness: Num,
