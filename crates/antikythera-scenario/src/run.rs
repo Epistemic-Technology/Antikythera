@@ -2885,15 +2885,26 @@ impl Runner {
             // The state shown is the one before the action (the question is
             // asked mid-event), so judge by the card, and by the order the
             // engine lists them in (oldest first).
-            let found: Vec<usize> = d
+            let st = self.state();
+            let mut found: Vec<usize> = d
                 .options
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| {
-                    matches!(c, Choice::KeepLegend { def, .. } if self.state().pool.get(*def).name == *name)
+                    matches!(c, Choice::KeepLegend { def, .. } if st.pool.get(*def).name == *name)
                 })
                 .map(|(k, _)| k)
                 .collect();
+            // Those asked about all have one name: a copy's own where it
+            // keeps it (Sakashima the Impostor), which one of them that is
+            // in the state shown tells.
+            if found.is_empty()
+                && d.options.iter().any(
+                    |c| matches!(c, Choice::KeepLegend { obj, .. } if st.name_of(*obj) == *name),
+                )
+            {
+                found = (0..d.options.len()).collect();
+            }
             if found.is_empty() {
                 continue;
             }
@@ -3681,6 +3692,15 @@ impl Runner {
                         // "You may cast this card from your graveyard using
                         // its blitz ability." (`from graveyard blitzed`).
                         Choice::CastAlt(self.in_graveyard(a.line, whose, name)?)
+                    } else if *alternative
+                        && *from_exile
+                        && let Some(id) = self
+                            .on_adventure(whose, name)
+                            .or_else(|| self.playable_in_exile(whose, name, a.illegal))
+                    {
+                        // A foretold card, or any in exile for an `illegal`
+                        // line.
+                        Choice::CastAlt(id)
                     } else if *alternative {
                         // A card exiled with a permission to play it, cast
                         // for an alternative cost a permanent gives it
