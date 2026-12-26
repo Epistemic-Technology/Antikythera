@@ -1805,8 +1805,16 @@ impl GameState {
                     return false;
                 }
             }
-            // "by discarding a card": a card to discard (CR 118.3).
-            cost != AmongCost::Discard || !st.discard_candidates(p, None, id).is_empty()
+            // "by discarding a card": a card to discard (CR 118.3), beside
+            // any the spell's own additional cost takes (CR 118.9d).
+            cost != AmongCost::Discard
+                || !st.discard_candidates(p, None, id).is_empty()
+                    && st.own_cost_beside(
+                        p,
+                        id,
+                        st.pool.get(face),
+                        &crate::card::GraveRider::a_discard(),
+                    )
         };
         let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
             allowed(st, id, face) && st.exile_castable_as(p, id, alt, face)

@@ -93,6 +93,21 @@ impl GameState {
             ctx.did = false;
             return;
         }
+        // CR 121.3, 121.3a: the choice to have cards drawn can't be taken
+        // when who would draw them can't draw (Narset, Parter of Veils).
+        if inner.iter().any(|e| {
+            let Effect::DrawCards { who, .. } = e else {
+                return false;
+            };
+            let who = self.recipients(ctx, *who);
+            !who.is_empty()
+                && who
+                    .iter()
+                    .all(|t| matches!(t, Target::Player(p) if self.cant_draw(*p)))
+        }) {
+            ctx.did = false;
+            return;
+        }
         // "You may mill three cards" with two in the library (CR 701.17b),
         // "you may pay {1} and discard a card" without the {1} or with no
         // card: an option that can't be carried out in full isn't offered
@@ -234,6 +249,14 @@ impl GameState {
         );
         ctx.did = k == 0;
         ctx.idle = Idle::No;
+        if k != 0
+            && inner
+                .iter()
+                .any(|e| matches!(e, Effect::PutFromHand { .. }))
+        {
+            // "That creature" is the one put: none (`put_from_hand_effect`).
+            ctx.created = None;
+        }
         if k == 0 {
             if let Some(key) = once {
                 self.limited_this_turn.push(key);

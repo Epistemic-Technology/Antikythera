@@ -1,0 +1,7 @@
+card "Pure Intentions" {
+  oracle_id 77ef82e6-16e3-44fa-9542-252060fa6c96
+  cost {W}
+  type Instant — Arcane
+  spell: delayed this: whenever a spell or ability an opponent controls causes you to discard cards this turn, return the batch to hand
+  triggered when a spell or ability an opponent controls causes you to discard this: delayed this: return this to hand at beginning of the next end step
+}

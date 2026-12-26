@@ -1,0 +1,6 @@
+token "1/1 red, green, and white Sand Warrior creature" {
+  name "Sand Warrior"
+  type Creature — Sand Warrior
+  pt 1/1
+  color red green white
+}

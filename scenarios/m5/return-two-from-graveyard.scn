@@ -18,7 +18,8 @@ scenario "Pull from the Deep: the instant target must be an instant" {
   graveyard A: "Lava Axe", "Grizzly Bears"
   hand A: "Pull from the Deep"
   start turn 1 A precombat_main
-  turn 1 A: cast "Pull from the Deep" targeting "Grizzly Bears", "Lava Axe"
+  illegal turn 1 A: cast "Pull from the Deep" targeting "Grizzly Bears", "Lava Axe"
+  turn 1 A: cast "Pull from the Deep" targeting none, "Lava Axe"
   run_to turn 1 postcombat_main
   assert hand A contains "Lava Axe"
   assert graveyard A contains "Grizzly Bears"

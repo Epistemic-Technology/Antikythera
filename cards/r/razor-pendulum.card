@@ -1,0 +1,6 @@
+card "Razor Pendulum" {
+  oracle_id bf7c16db-01c9-41ed-bda6-c5326198ce77
+  cost {4}
+  type Artifact
+  triggered at beginning of each player's end step if that player life 5 or less: this deals 2 damage to that player
+}

@@ -89,3 +89,65 @@ scenario "A Jace token at 0 loyalty is put into the graveyard" {
   assert graveyard B contains "Grizzly Bears"
   assert battlefield A lacks "Jace"
 }
+
+# "Choose a Jace planeswalker token you control." (CR 701.71a): the player
+# chooses, with several.
+scenario "Overwrite the Multiverse: with two Jace tokens you choose one" {
+  # Ruling: "In the rare case that you control multiple Jace planeswalker tokens, you'll choose one of those tokens to put the loyalty counters on."
+  battlefield A: 9 "Swamp", 5 "Island", "Forest", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  hand A: "Solve for Disappointment", "Overwrite the Multiverse", "Doppelgang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solve for Disappointment" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Doppelgang" x 1 targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Overwrite the Multiverse"
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace" loyalty 1
+  assert counters A "Jace Beleren" loyalty 4
+}
+
+scenario "Mindseeker Oculus: of two Jace tokens you choose one" {
+  # "you'll choose one of those tokens to put the loyalty counters on."
+  battlefield A: 3 "Island", 5 "Forest", "Jace Beleren", 2 "Island", "Jace" with 2 loyalty
+  hand A: "Doppelgang", "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doppelgang" x 1 targeting "Jace Beleren"
+  turn 1 A: keep newest "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Mindseeker Oculus"
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 7
+  assert counters "Jace" loyalty 2
+}
+
+scenario "Mindseeker Oculus: the other Jace token chosen" {
+  battlefield A: 3 "Island", 5 "Forest", "Jace Beleren", 2 "Island", "Jace" with 2 loyalty
+  hand A: "Doppelgang", "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doppelgang" x 1 targeting "Jace Beleren"
+  turn 1 A: keep newest "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Mindseeker Oculus"
+  turn 1 A: choose "Jace"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Jace" loyalty 6
+}
+
+scenario "Inspired Tethermage: of two Jace tokens the player chooses which is empowered" {
+  battlefield A: 3 "Island", 8 "Forest", "Inspired Tethermage", "Jace" with 2 loyalty
+  battlefield B: "Jace Beleren"
+  hand A: "Doppelgang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doppelgang" x 1 targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Inspired Tethermage"
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters A "Jace Beleren" loyalty 5
+  assert counters "Jace" loyalty 2
+}

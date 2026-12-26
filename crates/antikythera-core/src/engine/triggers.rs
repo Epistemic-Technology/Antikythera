@@ -65,6 +65,7 @@ impl GameState {
             Event::Damage { amount, .. } => *amount,
             Event::CountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
+            | Event::Milled { n, .. }
             | Event::Acted { n, .. } => *n,
             // "you gain that much life" after a player loses or gains life.
             Event::LifeChange { delta, .. } => delta.unsigned_abs(),
@@ -91,6 +92,9 @@ impl GameState {
         let mut kept: SmallVec<[(usize, ObjId); 2]> = SmallVec::new();
         // Waiting triggers this damage has been added to (`join_damage`).
         let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
+        // The damage dealt at once to the damaged object, and by the
+        // source, with this event (`damage_at_once`).
+        let mut totals: [Option<(u32, u32)>; 2] = [None; 2];
         for w in &watchers {
             let mut abilities: SmallVec<[AbilityId; 8]> =
                 w.chars.abilities.iter().copied().collect();
@@ -219,6 +223,7 @@ impl GameState {
                         | TriggerSpec::LeavesBatch { .. }
                         | TriggerSpec::LeavesGraveyard(_)
                         | TriggerSpec::DiscardsBatch { .. }
+                        | TriggerSpec::CausedToDiscard
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
                         | TriggerSpec::OpponentsDealtCombatDamage { .. }
@@ -251,6 +256,19 @@ impl GameState {
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
                 let per_damage = once_per_damage(&t.trigger);
+                let at_least = match (&t.trigger, event) {
+                    (
+                        TriggerSpec::DealtDamageAtLeast(_, n),
+                        Event::Damage {
+                            target: Target::Object(obj),
+                            ..
+                        },
+                    ) => Some((*obj, true, *n)),
+                    (TriggerSpec::DealsDamageAtLeast(_, n), Event::Damage { source, .. }) => {
+                        Some((*source, false, *n))
+                    }
+                    _ => None,
+                };
                 let player_batch = matches!(
                     t.trigger,
                     TriggerSpec::CreaturesDealCombatDamage(_)
@@ -306,6 +324,20 @@ impl GameState {
                     }
                     continue;
                 }
+                // "Whenever this is dealt 3 or more damage", "deals 4 or
+                // more damage": all the damage dealt at once counts,
+                // whatever dealt it or whom it was dealt to (CR 510.2,
+                // 603.2c), and the ability triggers as it reaches N.
+                let amount = if let Some((obj, to, n)) = at_least {
+                    let (before, now) = *totals[usize::from(to)]
+                        .get_or_insert_with(|| self.damage_at_once(obj, to, event_amount));
+                    if before >= n || now < n {
+                        continue;
+                    }
+                    now
+                } else {
+                    amount
+                };
                 let about = StackAbility {
                     ability,
                     source: w.source,
@@ -452,7 +484,7 @@ impl GameState {
             self.delayed_untap_triggers(*obj, &mut fired);
         }
         if !self.delayed_triggers.is_empty() {
-            self.delayed_turn_triggers(event, event_amount, &mut fired);
+            self.delayed_turn_triggers(event, event_amount, &mut fired, &mut kept);
         }
         // CR 603.4: a delayed ability's intervening "if" as it would
         // trigger; one that fails doesn't trigger (and, triggering once,
@@ -464,11 +496,23 @@ impl GameState {
                     i += 1;
                 } else {
                     fired.remove(i);
+                    kept.retain(|(j, _)| *j != i);
+                    for (j, _) in &mut kept {
+                        *j -= usize::from(*j > i);
+                    }
                 }
             }
         }
+        let attacker = match event {
+            Event::Attack { attacker, .. } if self.attack_triggers_watched() => Some(*attacker),
+            _ => None,
+        };
         for (i, mut t) in fired.into_iter().enumerate() {
             t.timestamp = self.tick();
+            // Not a delayed one: no ability of the creature.
+            if i < delayed_from && attacker.is_some_and(|a| self.attack_caused_by_source(&t, a)) {
+                self.attack_caused.push(t.timestamp);
+            }
             if let Some((_, g)) = granted.iter().find(|(j, _)| *j == i) {
                 self.pending_granters.push((t.timestamp, *g));
             }
@@ -490,6 +534,44 @@ impl GameState {
                 });
             }
             self.pending_triggers.push(t);
+        }
+    }
+
+    /// Whether a permanent has "Whenever a creature you control attacking
+    /// causes a triggered ability of that creature to trigger" or watches
+    /// triggered abilities otherwise.
+    #[cold]
+    #[inline(never)]
+    fn attack_triggers_watched(&self) -> bool {
+        self.trigger_grants_exist()
+            || self.battlefield.iter().any(|id| {
+                let o = &self.objects[*id];
+                self.may_watch_bit(o.def, o.except, crate::card::WATCH_TRIGGERED)
+            })
+    }
+
+    /// Whether `t`, triggered by `attacker`'s attack event, was caused to
+    /// trigger by its own source attacking: whatever its wording ("enters
+    /// or attacks", "a creature you control attacks"), that event is the
+    /// source's, or for one that triggers once a declaration ("whenever
+    /// you attack with ..."), the source is among the attackers it is
+    /// about.
+    #[cold]
+    #[inline(never)]
+    fn attack_caused_by_source(&self, t: &PendingTrigger, attacker: ObjId) -> bool {
+        let source = t.ability.source;
+        let AbilityDef::Triggered(tr) = self.pool.ability(t.ability.ability) else {
+            return false;
+        };
+        match &tr.trigger {
+            spec @ (TriggerSpec::AttacksWithFilter { .. }
+            | TriggerSpec::AttacksWith { this: false, .. }
+            | TriggerSpec::AttacksWithExactly(_)
+            | TriggerSpec::AttacksWithPower(_)
+            | TriggerSpec::PlayerAttacksWith { .. }) => self
+                .own_attackers(t.controller, spec, t.ability.trigger_player)
+                .contains(&source),
+            _ => source == attacker,
         }
     }
 
@@ -696,11 +778,13 @@ impl GameState {
     /// only once and is removed as it does.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one check per kind of delayed trigger
     fn delayed_turn_triggers(
         &mut self,
         event: &Event,
         event_amount: u32,
         fired: &mut SmallVec<[PendingTrigger; 2]>,
+        kept: &mut SmallVec<[(usize, ObjId); 2]>,
     ) {
         let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
         let mut i = 0;
@@ -805,8 +889,20 @@ impl GameState {
                 trigger_amount: amount,
                 ..dt.ability
             };
+            let caused = *spec == TriggerSpec::CausedToDiscard;
             if !once && once_per_damage(spec) && self.join_damage(&mut joined, about) {
                 continue;
+            }
+            // "Whenever a spell or ability an opponent controls causes you
+            // to discard cards this turn" (Pure Intentions; CR 603.2c):
+            // once for the cards discarded together, which it keeps.
+            if caused && let Some(card) = trigger_obj {
+                let of = (about.ability, about.source, None, None);
+                if self.join_batch(fired, about.ability, about.source, 1) {
+                    self.keep_batch_obj(fired, kept, of, card);
+                    continue;
+                }
+                kept.push((fired.len(), card));
             }
             fired.push(PendingTrigger {
                 trigger_other: None,
@@ -1307,6 +1403,29 @@ impl GameState {
             })
             .count();
         u32::try_from(n).ok()
+    }
+
+    /// The damage dealt from now on is dealt at once (`damage_from`).
+    pub(in crate::engine) fn new_damage(&mut self) {
+        self.damage_from = self.next_timestamp;
+        self.damage_totals.clear();
+    }
+
+    /// `amount` more damage dealt to `obj` (`to`) or by it: how much of the
+    /// damage dealt at once (CR 510.2) it had before, and has now.
+    #[cold]
+    fn damage_at_once(&mut self, obj: ObjId, to: bool, amount: u32) -> (u32, u32) {
+        if let Some(e) = self
+            .damage_totals
+            .iter_mut()
+            .find(|e| e.0 == obj && e.1 == to)
+        {
+            let before = e.2;
+            e.2 = before.saturating_add(amount);
+            return (before, e.2);
+        }
+        self.damage_totals.push((obj, to, amount));
+        (0, amount)
     }
 
     /// Damage dealt at once is one event for "whenever this is dealt
@@ -2985,6 +3104,7 @@ impl GameState {
             | (TriggerSpec::FacesDilemma { whose }, Event::FacedDilemma { player })
             | (TriggerSpec::Searches { whose }, Event::Searched { player })
             | (TriggerSpec::Discovers { whose }, Event::Discovered { player, .. })
+            | (TriggerSpec::Mills { whose }, Event::Milled { player, .. })
             | (TriggerSpec::GivesGift { whose }, Event::GaveGift { player }) => {
                 whose_ok(*whose, *player).then_some((None, Some(*player)))
             }
@@ -3127,7 +3247,9 @@ impl GameState {
             // CR 708.8: judged as the permanent is face up.
             | (TriggerSpec::TurnedFaceUp(what), Event::TurnedFaceUp { obj })
             | (
-                TriggerSpec::DealtDamage(what),
+                // "At least" how much is judged by `detect_triggers`, over
+                // all the damage dealt at once.
+                TriggerSpec::DealtDamage(what) | TriggerSpec::DealtDamageAtLeast(what, _),
                 Event::Damage {
                     target: Target::Object(obj),
                     ..
@@ -3145,17 +3267,6 @@ impl GameState {
                 Some((Some(*obj), Some(p)))
             }
             (
-                TriggerSpec::DealtDamageAtLeast(what, n),
-                Event::Damage {
-                    target: Target::Object(obj),
-                    amount,
-                    ..
-                },
-            ) if amount >= n => {
-                let p = on_battlefield(what, *obj)?;
-                Some((Some(*obj), Some(p)))
-            }
-            (
                 TriggerSpec::OpponentDealtAtLeast { this, n },
                 Event::Damage {
                     source,
@@ -3168,15 +3279,11 @@ impl GameState {
                     .then_some((Some(*source), Some(*p)))
             }
             // The source as it last existed, if it has left (CR 603.10a).
+            // How much is judged by `detect_triggers`, as above.
             (
-                TriggerSpec::DealsDamageAtLeast(what, n),
-                Event::Damage {
-                    source,
-                    target,
-                    amount,
-                    ..
-                },
-            ) if amount >= n => {
+                TriggerSpec::DealsDamageAtLeast(what, _),
+                Event::Damage { source, target, .. },
+            ) => {
                 let ok = match what {
                     TriggerObj::This => *source == w.source,
                     TriggerObj::Filter(_) => on_battlefield(what, *source).is_some(),
@@ -4059,6 +4166,7 @@ impl GameState {
                     whose,
                     from,
                     not_battlefield,
+                    or_hand,
                 },
                 Event::ZoneChange {
                     new,
@@ -4067,7 +4175,7 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
+                if from.is_some_and(|f| f != *z && !(*or_hand && *z == Zone::Hand)) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
                 // CR 603.6c: "from anywhere" is no leaves-the-battlefield
@@ -4340,6 +4448,10 @@ impl GameState {
             // CR 603.2c: the cards discarded together are one batch.
             (TriggerSpec::DiscardsBatch { whose }, Event::Discard { player, .. }) => {
                 whose_ok(*whose, *player).then_some((None, Some(*player)))
+            }
+            (TriggerSpec::CausedToDiscard, Event::Discard { player, card }) => {
+                (*player == w.controller && self.discard_by_opponent(*player))
+                    .then_some((Some(*card), Some(*player)))
             }
             // CR 701.21a: only a permanent's controller sacrifices it; it
             // is still on the battlefield as the event is emitted.
@@ -4849,35 +4961,21 @@ impl GameState {
                 (*obj == w.source).then_some((Some(*obj), Some(w.controller)))
             }
             // "Whenever a creature you control attacking causes a triggered
-            // ability of that creature to trigger": an attack trigger of a
-            // creature of the controller's (its own "this creature
-            // attacks"), as it goes on the stack; the ability is the
-            // triggering object.
-            (TriggerSpec::AttackTriggersAbility, Event::TriggerOnStack { obj, source, .. }) => {
-                let a = self.objects.get(*obj)?.ability?;
-                let AbilityDef::Triggered(tr) = self.pool.ability(a.ability) else {
-                    return None;
-                };
-                let on_attack = matches!(
-                    tr.trigger,
-                    TriggerSpec::Attacks(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksFirstTime(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksPlayer {
-                            what: crate::card::TriggerObj::This,
-                            ..
-                        }
-                        | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksOpponent(crate::card::TriggerObj::This)
-                        | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
-                ) && self
-                    .combat
-                    .as_ref()
-                    .is_some_and(|c| c.attacker(*source).is_some());
+            // ability of that creature to trigger": any ability of a
+            // creature of the controller's that its own attack triggered
+            // (`attack_caused_by_source`), as it goes on the stack; the
+            // ability is the triggering object.
+            (
+                TriggerSpec::AttackTriggersAbility,
+                Event::TriggerOnStack {
+                    obj,
+                    source,
+                    attacking: true,
+                    ..
+                },
+            ) => {
                 let c = self.objects.get(*source)?;
-                (on_attack
-                    && c.controller == w.controller
+                (c.controller == w.controller
                     && self
                         .characteristics(*source)
                         .is_some_and(|ch| ch.is_creature()))
@@ -5052,6 +5150,12 @@ impl GameState {
     pub(super) fn put_trigger(&mut self, i: usize) {
         let t = self.pending_triggers.remove(i);
         let def = t.ability.def;
+        let attacking = self
+            .attack_caused
+            .iter()
+            .position(|ts| *ts == t.timestamp)
+            .map(|i| self.attack_caused.swap_remove(i))
+            .is_some();
         let specs = self.pool.ability(t.ability.ability).targets().to_vec();
         // CR 603.3c: a modal triggered ability with no mode whose targets
         // can be chosen is removed.
@@ -5218,6 +5322,7 @@ impl GameState {
             obj,
             source: t.ability.source,
             def,
+            attacking,
         });
         self.flow = if modal.is_some() {
             Flow::ChoosingMode {
@@ -5943,11 +6048,7 @@ impl GameState {
     /// CR 702.33c: whether the object (or, once it has moved, the object it
     /// was) was kicked.
     pub(super) fn was_kicked(&self, id: ObjId) -> bool {
-        self.objects
-            .get(id)
-            .map(|o| o.cast.kicked())
-            .or_else(|| self.lki.get(&id).map(|l| l.object.cast.kicked()))
-            .unwrap_or(false)
+        self.object_or_lki(id).is_some_and(|o| o.cast.kicked())
     }
 
     /// Persist and undying: the source, as it last existed on the

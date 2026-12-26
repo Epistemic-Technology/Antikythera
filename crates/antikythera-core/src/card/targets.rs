@@ -24,6 +24,16 @@ pub enum TargetChooser {
     /// (Confusion in the Ranks): the triggering object's controller, as
     /// it is or last existed.
     TriggeringController,
+    /// "its controller chooses target creature one of their opponents
+    /// controls" (Necrotic Plague): the same player, among what their
+    /// opponents control.
+    TriggeringControllersFoe,
+    /// "target creature of your choice, then ... of an opponent's choice"
+    /// (Diaochan, Artful Beauty): the controller, said.
+    You,
+    /// "target creature of defending player's choice" (Erithizon): the
+    /// player the source is attacking (CR 506.2).
+    DefendingPlayer,
 }
 
 /// What a spell must target ("that targets a creature", "that targets you

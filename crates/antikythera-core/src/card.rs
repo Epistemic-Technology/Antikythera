@@ -4856,6 +4856,10 @@ pub enum CountExpr {
     /// cards' mana costs" after "Reveal any number of cards in your
     /// hand", Phosphorescent Feast).
     RevealedSymbols(ColorSet),
+    /// The resolution's revealed cards with the same mana value as another
+    /// of them ("For each of those cards that has the same mana value as
+    /// another card revealed this way", Vault 21: House Gambit).
+    RevealedSameManaValue,
     /// Different mana costs among the cards in your graveyard matching the
     /// filter ("for each different mana cost among nonland cards in your
     /// graveyard", Embodiment of Agonies: {2}{B} and {1}{B}{B} differ).
@@ -5195,6 +5199,7 @@ impl CountExpr {
             | CountExpr::MovedStat { .. }
             | CountExpr::MovedSymbols { .. }
             | CountExpr::RevealedSymbols(_)
+            | CountExpr::RevealedSameManaValue
             | CountExpr::TargetHand(_)
             | CountExpr::TargetExile(_)
             | CountExpr::TargetPoison(_)
@@ -6143,11 +6148,17 @@ pub enum TurnEvent {
     /// were put into a graveyard from the battlefield (Churning
     /// Reservoir), as they last existed.
     OilToGraveyard,
+    /// Nonland cards the player discarded (CR 701.9): "whenever you
+    /// discard one or more nonland cards for the first time each turn"
+    /// (Veronica, Dissident Scribe).
+    NonlandDiscarded,
 }
 
 impl TurnEvent {
-    /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 71;
+    /// The number of kinds: the turn log's rows. Counted from the last
+    /// kind, so two branches that each add one cannot merge into a count
+    /// that is one short.
+    pub const COUNT: usize = Self::NonlandDiscarded as usize + 1;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -6217,6 +6228,7 @@ impl TurnEvent {
             | TurnEvent::ArtifactToGraveyard
             | TurnEvent::Drew
             | TurnEvent::Discarded
+            | TurnEvent::NonlandDiscarded
             | TurnEvent::Descended
             | TurnEvent::PlusCountersOn
             | TurnEvent::Equipped
@@ -6236,7 +6248,11 @@ impl TurnEvent {
     pub const fn with_hand(self) -> bool {
         matches!(
             self,
-            TurnEvent::Drew | TurnEvent::Discarded | TurnEvent::Cast | TurnEvent::CastFromHand
+            TurnEvent::Drew
+                | TurnEvent::Discarded
+                | TurnEvent::NonlandDiscarded
+                | TurnEvent::Cast
+                | TurnEvent::CastFromHand
         )
     }
 }
@@ -12957,6 +12973,16 @@ impl GraveRider {
         }
     }
 
+    /// A card discarded, and nothing else ("by discarding a card rather
+    /// than paying its mana cost", The Infamous Cruelclaw).
+    #[must_use]
+    pub fn a_discard() -> Self {
+        GraveRider {
+            jump_start: true,
+            ..GraveRider::default()
+        }
+    }
+
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
@@ -13030,7 +13056,8 @@ pub struct GraveRider {
     #[serde(default)]
     pub retrace: bool,
     /// Likewise a granted jump-start (CR 702.133a), its card discarded;
-    /// with `exile`.
+    /// with `exile`. Without it, a card discarded rather than paying the
+    /// mana cost (`GraveRider::a_discard`).
     #[serde(default)]
     pub jump_start: bool,
     /// "from among cards in your graveyard that were milled this turn":
@@ -13880,6 +13907,11 @@ pub enum Replacement {
         cond: u16,
         kind: CounterKind,
         n: u32,
+        /// "two +1/+1 counters and a lifelink counter": the second kind,
+        /// put on by the same effect (CR 614.1c), so what changes the
+        /// counters it enters with applies to both.
+        #[serde(default)]
+        more: Option<(CounterKind, u32)>,
     },
     /// Enters with counters.
     EnterWithCounters { kind: CounterKind, n: Num },
@@ -14495,16 +14527,16 @@ pub enum TriggerSpec {
     /// "Whenever this creature is dealt damage" (enrage); the damaged
     /// object is the triggering object.
     DealtDamage(TriggerObj),
-    /// "Whenever this creature is dealt 3 or more damage": one damage event
-    /// of at least that much (damage dealt at different times doesn't add
-    /// up).
+    /// "Whenever this creature is dealt 3 or more damage": at least that
+    /// much at once, whatever dealt it (CR 510.2; damage dealt at
+    /// different times doesn't add up).
     DealtDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature is dealt combat damage" (CR 510.2).
     DealtCombatDamage(TriggerObj),
-    /// "Whenever Spinneret and Spiderling deals 4 or more damage": one
-    /// damage event of at least that much from a matching source, to any
-    /// one recipient (damage to different recipients doesn't add up). The
-    /// recipient, a permanent or a player, is the triggering object or
+    /// "Whenever Spinneret and Spiderling deals 4 or more damage": at
+    /// least that much at once from a matching source, to however many
+    /// recipients (CR 510.2, 603.2c). The recipient whose damage makes it
+    /// that much, a permanent or a player, is the triggering object or
     /// player.
     DealsDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature deals 6 or more damage to an opponent"
@@ -14812,6 +14844,15 @@ pub enum TriggerSpec {
     /// cards `whose` player discards together, their number the trigger's
     /// amount ("that many").
     DiscardsBatch { whose: Who },
+    /// "Whenever an opponent mills one or more cards" (CR 701.17): once
+    /// each time a player matching `whose` mills, that many cards the
+    /// trigger's amount.
+    Mills { whose: Who },
+    /// "Whenever a spell or ability an opponent controls causes you to
+    /// discard cards" (CR 701.9b): the cards discarded together are one
+    /// batch, as for `DiscardsBatch`; the discard is made by the resolving
+    /// spell or ability of another player's, as for `DiscardedByOpponent`.
+    CausedToDiscard,
     /// "Whenever you sacrifice one or more Foods" (CR 603.2c, 701.21):
     /// once for the matching permanents sacrificed together, their number
     /// the trigger's amount.
@@ -15086,6 +15127,10 @@ pub enum TriggerSpec {
         /// Grim): from any zone but the battlefield (`from` is `None`).
         #[serde(default)]
         not_battlefield: bool,
+        /// "... from your hand or library" (Desert Warfare): `from`, or the
+        /// hand.
+        #[serde(default)]
+        or_hand: bool,
     },
     /// "Whenever one or more cards are put into exile during your turn"
     /// (Stonebinder's Familiar, as a `Batch`): a card (not a token, CR
@@ -15763,6 +15808,8 @@ impl TriggerSpec {
             | TriggerSpec::DiscardsThis
             | TriggerSpec::DiscardedByOpponent
             | TriggerSpec::DiscardsBatch { .. }
+            | TriggerSpec::CausedToDiscard
+            | TriggerSpec::Mills { .. }
             | TriggerSpec::Cycles {
                 or_discard: true, ..
             } => WATCH_DISCARD,
@@ -16253,6 +16300,16 @@ impl ActivatedKeyword {
 }
 
 impl ActivatedAbility {
+    /// Whether it may be activated only so many times, a turn or ever, so
+    /// that a second instance of it counts (CR 113.2c).
+    pub fn uses_limited(&self) -> bool {
+        self.per_turn > 0
+            || self.once_ever
+            || self
+                .keyword
+                .is_some_and(|k| k.once_ever() || k == ActivatedKeyword::Boast)
+    }
+
     /// Saddle's ability (CR 702.171a), whose cost is a crew-like tap.
     pub fn saddles(&self) -> bool {
         self.effects.contains(&Effect::BecomeSaddled)
@@ -16539,6 +16596,11 @@ pub struct Mode {
     /// put on the stack; every mode of the ability is marked.
     #[serde(default)]
     pub random: bool,
+    /// "Each mode must target a different player." (CR 115.3): the parts'
+    /// targets, all alike, can't name one player twice, as if they were
+    /// one part's.
+    #[serde(default)]
+    pub different_players: bool,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).
@@ -18681,6 +18743,17 @@ impl CardDef {
         self.flags
     }
 
+    /// Whether a spell with this definition may give up more than mana as
+    /// it is cast: an additional cost, or a kicker, entwine, or escalate
+    /// cost that isn't mana alone, chosen as an additional cost is
+    /// (`GameState::additional_of`).
+    pub fn may_give_up_more(&self) -> bool {
+        self.additional_or.is_some()
+            || self.kicker_cost.is_some()
+            || self.mode_cost.is_some()
+            || self.additional != Cost::default()
+    }
+
     /// The modes of a "choose one" spell, if it is one.
     pub fn modes(&self) -> Option<&[Mode]> {
         self.abilities.iter().find_map(|a| match a {
@@ -18993,6 +19066,8 @@ pub struct CardPool {
     /// with ward {2}, for disguise (CR 702.168b).
     face_down: CardRef,
     face_down_ward: CardRef,
+    /// "They're 5/5 artifact creatures" (Tezzeret, Cruel Machinist).
+    pub face_down_artifact: CardRef,
     /// Dungeon cards (CR 309), in the order added.
     dungeons: Vec<CardRef>,
     /// The designations' built-in abilities and definitions.
@@ -19127,6 +19202,7 @@ impl CardPool {
             builtins: [AbilityId(0); 17],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
+            face_down_artifact: CardRef(0),
             dungeons: Vec::new(),
             desig: DesigBuiltins::default(),
             assassin: None,
@@ -19498,6 +19574,12 @@ impl CardPool {
                 .ability(ward)
                 .build(),
         );
+        pool.face_down_artifact = pool.add(
+            Builder::new("face-down creature", "")
+                .types([CardType::Artifact, CardType::Creature])
+                .pt(5, 5)
+                .build(),
+        );
         pool.add_embalm_grant();
         for (kind, slot) in [
             (CounterKind::MinusOneMinusOne, 0),
@@ -19855,7 +19937,7 @@ impl CardPool {
 
     /// Whether a definition is a face-down one.
     pub fn is_face_down(&self, def: CardRef) -> bool {
-        def == self.face_down || def == self.face_down_ward
+        def == self.face_down || def == self.face_down_ward || def == self.face_down_artifact
     }
 
     /// The triggered ability a keyword stands for, for keywords that are
@@ -21125,11 +21207,20 @@ impl Builder {
     /// creature and paying the emerge cost reduced by that creature's mana
     /// value."
     #[must_use]
-    pub fn emerge(mut self, cost: ManaCost) -> Self {
+    pub fn emerge(self, cost: ManaCost) -> Self {
+        self.emerge_from(cost, CardType::Creature)
+    }
+
+    /// "Emerge from artifact {5}{B}{B}" (CR 702.119b): what is sacrificed.
+    #[must_use]
+    pub fn emerge_from(mut self, cost: ManaCost, from: CardType) -> Self {
         self.0.alt_cost = Some(Box::new(AltCost {
             cost: Cost {
                 mana: cost,
-                sacrifice: Some(SacCost::Filter(ObjFilter::creatures())),
+                sacrifice: Some(SacCost::Filter(ObjFilter {
+                    types: TypeSet::of([from]),
+                    ..ObjFilter::default()
+                })),
                 ..Cost::default()
             },
             count: 1,

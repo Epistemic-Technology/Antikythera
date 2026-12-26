@@ -1,0 +1,7 @@
+card "Vault 21: House Gambit" {
+  oracle_id 8d83d816-518c-4557-a3c4-0255f772c57a
+  cost {1}{R}
+  type Enchantment — Saga
+  triggered chapter 1, 2: discard 1 card, then draw 1 card
+  triggered chapter 3: reveal up to 5 nonland card from hand chosen; create count foreach revealed cards sharing mana value "Treasure"
+}

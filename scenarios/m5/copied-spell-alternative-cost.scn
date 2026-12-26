@@ -1,0 +1,88 @@
+# A copy of a spell has the alternative cost paid for the original (CR
+# 707.10: "all decisions made for it, including ... additional or alternative
+# costs").
+
+scenario "Sandman's Quicksand: a copy of the mayhem spell also spares your creatures" {
+  battlefield A: 6 "Swamp", 2 "Mountain", 2 "Island", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Tormenting Voice", "Sandman's Quicksand", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Sandman's Quicksand"
+  turn 1 A: wait
+  turn 1 A: cast "Sandman's Quicksand" from graveyard
+  turn 1 A: cast "Twincast" targeting "Sandman's Quicksand"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "The Last Ronin's Technique: a copy of the sneaked spell also makes attackers" {
+  battlefield A: 2 "Plains", 2 "Island", "Grizzly Bears"
+  hand A: "The Last Ronin's Technique", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "The Last Ronin's Technique" sneaked sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Twincast" targeting "The Last Ronin's Technique"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "From Under the Floorboards: a copy of the madness spell" {
+  # "the same alternative cost is considered to have been paid for the copy"
+  # (Geistblast's ruling).
+  battlefield A: 4 "Swamp", 2 "Mountain", 2 "Island"
+  hand A: "Tormenting Voice", "From Under the Floorboards", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "From Under the Floorboards"
+  turn 1 A: cast "From Under the Floorboards" x 2
+  turn 1 A: wait one
+  turn 1 A: cast "Twincast" targeting "From Under the Floorboards"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Zombie"
+  assert life A 24
+}
+
+scenario "Overlord of the Hauntwoods: a copy of the impending spell enters with time counters" {
+  # CR 702.176a: "If this spell's impending cost was paid".
+  battlefield A: 4 "Forest", "Island"
+  hand A: "Overlord of the Hauntwoods", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Hauntwoods" impending
+  turn 1 A: cast "Double Major" targeting "Overlord of the Hauntwoods"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  # Only the copy has entered.
+  turn 1 A: check battlefield A contains 1 "Overlord of the Hauntwoods"
+  turn 1 A: check counters "Overlord of the Hauntwoods" time 4
+  turn 1 A: check is not "Overlord of the Hauntwoods" creature
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Overlord of the Hauntwoods"
+}
+
+scenario "Starbreach Whale: a copy of the warped spell is exiled at the end step" {
+  # CR 702.185a: "If this spell's warp cost was paid, exile the permanent
+  # this spell becomes at the beginning of the next end step."
+  battlefield A: 3 "Island", "Forest"
+  hand A: "Starbreach Whale", "Double Major"
+  library A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starbreach Whale" warped
+  turn 1 A: cast "Double Major" targeting "Starbreach Whale"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Starbreach Whale"
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Starbreach Whale"
+}
+
+scenario "Turncoat Kunoichi: a copy of the sneaked spell enters attacking" {
+  # CR 702.190b.
+  battlefield A: 2 "Plains", "Swamp", 2 "Island", "Forest", "Grizzly Bears"
+  hand A: "Turncoat Kunoichi", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Turncoat Kunoichi" sneaked sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Double Major" targeting "Turncoat Kunoichi"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Turncoat Kunoichi"
+  assert life B 14
+}

@@ -64,12 +64,12 @@ what to build next.
 12. One-off cost parts, each needing a cost form of its own (10; casting and costs)
 13. Triggers on keyword actions and events that have no trigger (10; triggered abilities)
 14. Keywords granted to cards in a graveyard or hand (10; keyword mechanics)
-15. Random choices (10; choices and randomness)
-16. Two statics, effects or durations in one sentence, or the reverse (10; wording families and the rest)
-17. Cost changes by a count, a target or a property the cost modifier can't take (9; casting and costs)
-18. Casting or playing other players' cards (9; casting and costs)
-19. Damage triggers with a filter on the source, the recipient or the batch (9; triggered abilities)
-20. A chosen or secretly chosen player (9; choices and randomness)
+15. Two statics, effects or durations in one sentence, or the reverse (10; wording families and the rest)
+16. Cost changes by a count, a target or a property the cost modifier can't take (9; casting and costs)
+17. Casting or playing other players' cards (9; casting and costs)
+18. Damage triggers with a filter on the source, the recipient or the batch (9; triggered abilities)
+19. A chosen or secretly chosen player (9; choices and randomness)
+20. Zone-move triggers with zones or filters the trigger can't name (8; triggered abilities)
 
 ## Casting and costs
 
@@ -288,17 +288,9 @@ what to build next.
   Forgotten; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Path of
   Mettle // Metzali, Tower of Triumph ("doesn't have" each of several
   keywords).
-- **One-off targets, subjects and choices.** [2] Each card needs its own
-  target, subject or choice shape. Cards: Sengir Nosferatu; Deification.
-- **A target or card "of an opponent's choice".** [1] The opponent, not the
-  controller, picks the object. Targets an opponent or the triggering player
-  chooses are in (`of opponent choice`, `of their choice`); left: a target the
-  dying creature's controller chooses (Necrotic Plague, also "return this card
-  ... attached to that creature"). A card a player chooses as the effect
-  resolves, not targeted, is `pick ... by <player>`. Defect:
-  "`its controller chooses target creature one of their opponents controls`"
-  in [section 6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Necrotic
-  Plague.
+- **One-off targets, subjects and choices.** [3] Each card needs its own
+  target, subject or choice shape. Cards: Curse of the Pierced Heart; Sengir
+  Nosferatu; Deification.
 - **Variable target counts.** [5] The number of targets is a computed amount.
   "One more per multikick" (`choose count where plus 1 times kicked target`)
   and "for each counter on it, ... up to one target" (`up to count foreach
@@ -376,29 +368,23 @@ what to build next.
 - **"When you play a card exiled with this creature".** [1] A trigger on
   playing (a land or a spell) a card the source exiled, then "transform this
   creature". Cards: Voltaic Visionary // Volt-Charged Berserker.
-- **A delayed trigger on the chosen opponent's next end step, conditioned on
-  their attacks.** [1] "At the beginning of your end step, choose an
-  opponent. At the beginning of that player's next end step, you draw a card
-  if they didn't attack you that turn. Otherwise, create three ... tokens."
-  Cards: Faramir, Prince of Ithilien.
 - **Triggers on keyword actions and events that have no trigger.** [10] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Grudge Keeper (players finish voting); Marvo,
   Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of the
-  Legion (mentor); Lo and Li, Royal Advisors (milling); Kalamax, the Stormsire
-  (copying an instant); Shah of Naar Isle ("this creature's echo cost is
-  paid").
-- **Zone-move triggers with zones or filters the trigger can't name.** [7]
-  "Put into an opponent's graveyard from the battlefield" or "from anywhere";
-  "from anywhere other than the battlefield"; into any graveyard; "into a
-  graveyard from a library"; "exiled from the battlefield" or from a graveyard
-  or library, also batched; "put into a library from anywhere"; a filter on
-  the permanent's owner. Cards: Ultron's Auxiliary; Ultron the Annihilator;
-  Disa the Restless; Desert Warfare; Planar Void; The War Doctor; Lazav, Dimir
-  Mastermind ("into an opponent's graveyard from anywhere"; the trigger exists
-  now, `whenever creature card is put into an opponent's graveyard from
-  anywhere`, the copy with its exceptions does not).
+  Legion (mentor); Kalamax, the Stormsire (copying an instant); Shah of Naar
+  Isle ("this creature's echo cost is paid").
+- **Zone-move triggers with zones or filters the trigger can't name.** [6] "Put
+  into an opponent's graveyard from the battlefield" or "from anywhere"; "from
+  anywhere other than the battlefield"; into any graveyard; "into a graveyard
+  from a library"; "exiled from the battlefield" or from a graveyard or
+  library, also batched; "put into a library from anywhere"; a filter on the
+  permanent's owner. Cards: Ultron's Auxiliary; Ultron the Annihilator; Disa
+  the Restless; Planar Void; The War Doctor; Lazav, Dimir Mastermind ("into an
+  opponent's graveyard from anywhere"; the trigger exists now, `whenever
+  creature card is put into an opponent's graveyard from anywhere`, the copy
+  with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [6] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
@@ -430,15 +416,10 @@ what to build next.
   Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;
   Rocco, Street Chef (the trigger works; "Until your next end step, each
   player may play the card they exiled this way" has no form).
-- **Batched discard and life-loss triggers with a filter.** [5] "One or more"
+- **Batched discard and life-loss triggers with a filter.** [2] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
-  amount. Cards: Veronica, Dissident Scribe; Pure Intentions; Mangara's
-  Blessing; Emet-Selch of the Third Seat; Ob Nixilis, Captive Kingpin ("one or
-  more opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [1] A
-  trigger condition comparing the triggering object's power or mana value with
-  the source's or with a revealed card's, including "lesser mana value".
-  Cards: Saruman of Many Colors.
+  amount. Cards: Emet-Selch of the Third Seat; Ob Nixilis, Captive Kingpin
+  ("one or more opponents each lose exactly 1 life").
 - **State triggers.** [1] A trigger on a state being true rather than on an
   event. Cards: Floodgate.
 - **A trigger on activating an ability, with a filter on its source or cost.**
@@ -459,8 +440,8 @@ what to build next.
   nonbasic-land opponent form with a self-type condition.)
 - **Other delayed triggers tied to an object.** [5] Cards: Reckless Blaze;
   T'Pring, Never Parted; Coffin Queen; Havengul Lich; Infinite Authority.
-- **Delayed returns of several or other players' objects.** [2] Cards: Endless
-  Whispers; Rescue from the Underworld.
+- **Delayed returns of several or other players' objects.** [1] Cards: Rescue
+  from the Underworld.
 - **Becomes-the-target triggers with a filter on what is targeted or on the
   targeting source.** [2] An opponent's creature targeted by your spell or
   ability; the target of an ability of a named land. Cards: Shay Cormac
@@ -734,11 +715,6 @@ what to build next.
 
 ## Copying
 
-- **A copy of a linked exiled card chosen by X, and an emblem tied to a
-  permanent's exiles.** [1] Valki's "{X}: becomes a copy of a creature card
-  exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
-  letting you play cards exiled with that Tibalt after it leaves. Cards:
-  Valki, God of Lies // Tibalt, Cosmic Impostor.
 - **Copies and pronouns.** [3] *(wording)* Copy effects and pronoun references
   whose rendered text differs from Oracle. Cards: Ludevic, Necrogenius //
   Olag, Ludevic's Hubris; Arna Kennerüd, Skycaptain; Ajani's Chosen (`create 1
@@ -859,9 +835,6 @@ what to build next.
   *(wording)* Cards: Neera, Wild Mage; Knickknack Ouphe.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
-- **Mill, then choose from the milled cards.** [1] Putting a card from among
-  the milled cards onto the battlefield: "Up to one ... card milled this way".
-  Cards: Saruman of Many Colors.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -1052,9 +1025,6 @@ what to build next.
   trigger ("you may turn this creature face down"). A named choice made as it
   enters or turns face up (`as this enters or turned face up becomes choice`)
   is done. Cards: Vesuvan Shapeshifter.
-- **Cards put onto the battlefield face down as 5/5 artifact creatures.** [1]
-  Cards put from the hand face down with given characteristics other than the
-  2/2 default. Cards: Tezzeret, Cruel Machinist.
 - **A card returned to the battlefield as an Aura.** [1] A creature that dies
   and returns as an Aura with new abilities. Cards: Bronzehide Lion.
 - **Transform as a lose-the-game replacement.** [1] Losing the game replaced
@@ -1096,13 +1066,12 @@ what to build next.
   exiles and choices, and another player making the choice an effect needs.
   Cards: Vaevictis Asmadi, the Dire; Pandemonium (the creature's controller
   chooses the damage); Plague of Vermin (each player paying life in turn).
-- **Comparisons with every other player.** [8] The player with the most or
-  the least of something, opponents controlling none, and the active player's
-  life or permanents (`player with most cards in hand` and `player with
-  lowest life` exist as recipients, and `a player has more cards in hand
-  than each other player` as a condition). Cards: Wild Mammoth; Thoughtbound
-  Primoc; Monstrous Hound; Kavu Runner; Razor Pendulum; Urborg Stalker; Keeper
-  of the Light; Oath of Lieges.
+- **Comparisons with every other player.** [7] The player with the most or the
+  least of something, opponents controlling none, and the active player's life
+  or permanents (`player with most cards in hand` and `player with lowest life`
+  exist as recipients, and `a player has more cards in hand than each other
+  player` as a condition). Cards: Wild Mammoth; Thoughtbound Primoc; Monstrous
+  Hound; Kavu Runner; Urborg Stalker; Keeper of the Light; Oath of Lieges.
 - **The number of opponents you have.** [2] As a count, and as the condition
   "unless you have two or more opponents". Cards: Rasputin, the Oneiromancer;
   Arterial Alchemy.
@@ -1223,7 +1192,6 @@ what to build next.
   name have been cycled this game. Cards: Yidaro, Wandering Monster.
 - **Echo paid.** [1] A trigger or condition on the echo cost being paid.
   Cards: Shah of Naar Isle.
-- **Emerge from an artifact.** [1] Cards: Crabomination.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
 - **Backup targeting.** [1] Cards: Mirror-Shield Hoplite.
@@ -1238,25 +1206,22 @@ what to build next.
 
 ## Choices and randomness
 
-- **Random choices.** [10] A mode, an opponent, a target, a creature or a card
+- **Random choices.** [7] A mode, an opponent, a target, a creature or a card
   chosen at random, including a random card returned from a graveyard and a
-  random pick among cards an effect exiled or chose (a random mode
-  is `choose one at random { mode: ... }`, a random opponent
-  `choose opponent at random`). Cards: The
-  Ruinous Powers (random opponent); Explosion of Riches (random opponent);
-  Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
-  Capricious Hellraiser (a filtered pick among random exiles, then a copy);
-  Ore-Rich Stalactite; Grip of Chaos; Chef's Kiss (random target).
-- **Another player making the choice an effect needs.** [8] An opponent or the
+  random pick among cards an effect exiled or chose (a random mode is `choose
+  one at random { mode: ... }`, a random opponent `choose opponent at
+  random`). Cards: The Ruinous Powers (random opponent); Explosion of Riches
+  (random opponent); Tomb Tyrant; Storm of Memories; Mysterious Stranger;
+  Ore-Rich Stalactite; Grip of Chaos.
+- **Another player making the choice an effect needs.** [3] An opponent or the
   affected player chooses a target, a sacrifice, a mode, among revealed cards,
   a card in a graveyard, a number, or the permanent to tap, untap, return or
   put a counter on ("target opponent chooses a creature they control");
   choosing cards in a graveyard, among the targets, or among cards revealed or
-  exiled is `pick ... by <player>`. Defect: "'An opponent
-  chooses' is put to the next opponent in turn order" in [section
-  4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Diaochan, Artful Beauty;
-  Nova Pentacle; Erithizon; Demonic Hordes; Library of Lat-Nam; Fatal Lore;
-  Infernal Denizen; Devastating Mastery (a permanent). Shrouded Lore's
+  exiled is `pick ... by <player>`. Defect: "'An opponent chooses' is put to
+  the next opponent in turn order" in [section
+  4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Library of Lat-Nam; Fatal
+  Lore; Devastating Mastery (a permanent). Shrouded Lore's
   `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
@@ -1274,14 +1239,12 @@ what to build next.
 - **Choice and name one-offs.** [2] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification;
   Teferi, Who Slows the Sunset.
-- **Modal heads beyond "choose one" and "choose two".** [3] "Choose one
-  and", and heads over the current limit on modes. Cards: Glorfindel,
-  Dauntless Rescuer ("choose one and"); Planewide Celebration ("Choose four.
-  You may choose the same mode more than once." over four modes is 35 sets:
-  a spell's chosen set is kept in five bits of `CastInfo`, and every bit of
-  its `u32` is taken, so `choose 4 repeat` stops at thirty-two); Shadrix
-  Silverquill ("you may choose two", zero or two modes, with "each mode must
-  target a different player").
+- **Modal heads beyond "choose one" and "choose two".** [2] "Choose one and",
+  and heads over the current limit on modes. Cards: Glorfindel, Dauntless
+  Rescuer ("choose one and"); Planewide Celebration ("Choose four. You may
+  choose the same mode more than once." over four modes is 35 sets: a spell's
+  chosen set is kept in five bits of `CastInfo`, and every bit of its `u32` is
+  taken, so `choose 4 repeat` stops at thirty-two).
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
@@ -1295,12 +1258,6 @@ what to build next.
   Booby Trap.
 - **Noting a creature type.** [1] "Note a creature type that hasn't been
   noted" kept on the permanent for later. Cards: Long List of the Ents.
-- **"Flip that many coins".** [1] A counted number of coin flips. Needs
-  `Effect::FlipCoins` with a `Num` (it takes a literal), a count of flips
-  lost beside `CountExpr::CoinsHeads`, and a this-turn grant of "you may
-  cast spells from your hand without paying their mana costs" (only the
-  static `cast free from hand spells` exists). Cards: Yusri, Fortune's
-  Flame.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
   gate but carries the wrong meaning. Defect: "A creature type chosen for a
   spell is chosen on resolution rather than on cast" in [section
@@ -1447,21 +1404,20 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [1] *(wording)* Cards:
   Malignant Growth.
-- **Forms that gate with the wrong meaning.** [35] The form that prints the
+- **Forms that gate with the wrong meaning.** [34] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
-  another prints the same text. Cards: Chaos Mutation; Rhystic Lightning;
-  Wheel and Deal; Adaptive Training Post; Amphin Mutineer; Battle
-  Cry; Blightwing Bandit; Brass Infiniscope; Caldaia Guardian; Cauldron Dance;
-  Cryptek; Cryptic Pursuit; Electryte; Firecat Blitz;
-  Klauth, Unrivaled Ancient; Misfortune Teller; Mordor on the March; Myrkul's
-  Edict; Necropotence; Nexos; Panther Habit; Rinoa, Angel Wing; Rohgahh of
-  Kher Keep; Runadi, Behemoth Caller; Savage Order; Species
-  Specialist; Storm King's Thunder; Surge to Victory; Swashbuckler
-  Extraordinaire; The Indomitable; The Lord of Pain; Twice Upon a Time //
-  Unlikely Meeting; Unnatural Hunger; Vampiric Embrace; Vronos, Masked
-  Inquisitor.
+  another prints the same text. Cards: Chaos Mutation; Rhystic Lightning; Wheel
+  and Deal; Acidic Soil; Adaptive Training Post; Amphin Mutineer; Battle Cry;
+  Blightwing Bandit; Brass Infiniscope; Caldaia Guardian; Cryptek; Cryptic
+  Pursuit; Electryte; Firecat Blitz; Incite Rebellion; Klauth, Unrivaled
+  Ancient; Misfortune Teller; Mordor on the March; Myrkul's Edict;
+  Necropotence; Nexos; Panther Habit; Rinoa, Angel Wing; Rohgahh of Kher Keep;
+  Runadi, Behemoth Caller; Savage Order; Selfless Exorcist; Species Specialist;
+  Storm King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The
+  Indomitable; The Lord of Pain; Twice Upon a Time // Unlikely Meeting;
+  Unnatural Hunger; Vampiric Embrace; Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [2] Cards:
   Chandra's Regulator (its discard clause is not expressible); Apple of Eden,
   Isu Relic.

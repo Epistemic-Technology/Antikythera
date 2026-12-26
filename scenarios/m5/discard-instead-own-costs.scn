@@ -1,0 +1,129 @@
+# A spell cast for an alternative cost, or by a way that adds a cost, pays its
+# own additional costs besides (CR 118.9d, 601.2h).
+
+scenario "The Infamous Cruelclaw: Bone Splinters sacrifices too" {
+  battlefield A: "The Infamous Cruelclaw", "Grizzly Bears"
+  battlefield B: "Serra Angel" tapped
+  library A: "Bone Splinters", "Swamp"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "The Infamous Cruelclaw"
+  turn 1 combat_damage A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "The Infamous Cruelclaw: Tormenting Voice needs a second card" {
+  battlefield A: "The Infamous Cruelclaw"
+  library A: "Tormenting Voice", "Swamp", "Island", "Plains"
+  hand A: "Forest"
+  turn 1 A: attack "The Infamous Cruelclaw"
+  run_to turn 1 end
+  assert exile A contains "Tormenting Voice"
+  assert hand A contains "Forest"
+}
+
+scenario "The Infamous Cruelclaw: Tormenting Voice discards twice" {
+  battlefield A: "The Infamous Cruelclaw"
+  library A: "Tormenting Voice", "Swamp", "Island", "Plains"
+  hand A: "Forest", "Mountain", "Shock"
+  turn 1 A: attack "The Infamous Cruelclaw"
+  run_to turn 1 end
+  assert graveyard A count 3
+  assert hand A count 3
+}
+
+scenario "The Infamous Cruelclaw: a kicker that sacrifices is paid beside the discard" {
+  battlefield A: "The Infamous Cruelclaw", "Grizzly Bears"
+  battlefield B: "Serra Angel" tapped
+  library A: "Vicious Offering", "Swamp"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "The Infamous Cruelclaw"
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: cast "Vicious Offering" kicked sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Wrenn and Six's emblem: a retraced spell's kicker is paid beside the land" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Forest"
+  graveyard A: "Vicious Offering"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: cast "Vicious Offering" from graveyard kicked sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Wrenn and Six's emblem: one land can't pay both Bone Shards's cost and retrace" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Forest"
+  graveyard A: "Bone Shards"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Bone Shards"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Wrenn and Six's emblem: two cards pay Bone Shards's cost and retrace" {
+  battlefield A: "Wrenn and Six" with 7 loyalty, "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Forest", "Island"
+  graveyard A: "Bone Shards"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Wrenn and Six" ability 3
+  turn 3 A: wait
+  turn 3 A: cast "Bone Shards" from graveyard targeting "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert hand A count 0
+  # Bone Shards, both cards, and Wrenn and Six at 0 loyalty.
+  assert graveyard A count 4
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Scotty: a beamed-up spell's own sacrifice is paid beside the creature returned" {
+  battlefield A: "Scotty, Miracle Worker", "Grizzly Bears", "Hill Giant", "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" from graveyard sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Scotty: the creature sacrificed beside the one returned is the player's choice" {
+  battlefield A: "Scotty, Miracle Worker", "Grizzly Bears", "Hill Giant", "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" from graveyard sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: choose "Scotty, Miracle Worker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Scotty, Miracle Worker"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Scotty alone can't be both returned and sacrificed" {
+  battlefield A: "Scotty, Miracle Worker", "Swamp"
+  battlefield B: "Serra Angel"
+  graveyard A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Bone Splinters"
+  run_to turn 1 postcombat_main
+}

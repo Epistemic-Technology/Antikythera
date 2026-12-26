@@ -734,6 +734,7 @@ impl GameState {
             reflexive_x: Vec::new(),
             reflexive_moved: Vec::new(),
             batch_kept: Vec::new(),
+            attack_caused: Vec::new(),
             stack_batches: Vec::new(),
             reflexive_revealed: Vec::new(),
             stack_revealed: Vec::new(),
@@ -877,6 +878,7 @@ impl GameState {
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
+            attack_bans_until: Vec::new(),
             attack_you_taxes: Vec::new(),
             turn_combat_taxes: Vec::new(),
             turn_mana_shifts: Vec::new(),
@@ -962,6 +964,7 @@ impl GameState {
             craft_exiled: Vec::new(),
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
+            play_emblems: Vec::new(),
             delve_exiled: Vec::new(),
             melded: Vec::new(),
             merged: Vec::new(),
@@ -975,6 +978,7 @@ impl GameState {
             distributing: Vec::new(),
             moved_source_known: Vec::new(),
             counter_stamps: Vec::new(),
+            suspect_stamps: Vec::new(),
             spending: None,
             helped: None,
             convoking: None,
@@ -984,6 +988,7 @@ impl GameState {
             counter_deniers: 0,
             entering_chosen: None,
             unattached_from: Vec::new(),
+            secret_choosers: Vec::new(),
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
@@ -999,6 +1004,7 @@ impl GameState {
             next_timestamp: 1,
             batch_from: 0,
             damage_from: 0,
+            damage_totals: Vec::new(),
             damage_run: false,
             damage_excess: 0,
             batch_kind: 0,
@@ -1347,7 +1353,19 @@ impl GameState {
                                     self.pool.get(self.objects[card].def).layout,
                                     crate::card::Layout::Adventure | crate::card::Layout::Omen
                                 );
-                            self.begin_way(
+                            // "by discarding a card rather than paying its
+                            // mana cost" for a spell that may give up more:
+                            // its own costs are chosen as for a spell cast
+                            // without paying its mana cost, the discard
+                            // paid beside them (CR 118.9d).
+                            let beside = alt == crate::state::AltCast::DiscardCost
+                                && self.pool.get(def).may_give_up_more();
+                            let alt = if beside {
+                                crate::state::AltCast::Free
+                            } else {
+                                alt
+                            };
+                            let spell = self.begin_way(
                                 p,
                                 cast_way::CastWay {
                                     face,
@@ -1355,6 +1373,9 @@ impl GameState {
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
+                            if beside {
+                                self.cast_beside(spell, crate::card::GraveRider::a_discard());
+                            }
                         } else {
                             uncast(self);
                         }
@@ -1908,6 +1929,12 @@ impl GameState {
                     if !is_ability && self.pool.get(obj.def).x_nonzero {
                         options.retain(|o| *o != Choice::X(0));
                     }
+                    // "cast spells with mana value 4 or greater from the top
+                    // of your library" (Glarb, Calamity's Augur).
+                    if !is_ability {
+                        let least = self.top_cast_least_x(spell);
+                        options.retain(|o| !matches!(o, Choice::X(x) if *x < least));
+                    }
                     if options.is_empty() {
                         // No affordable X has a target its mana value fits
                         // ("with mana value X"): the cast or activation is
@@ -2027,8 +2054,13 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
-                            let spare = granted_rest.as_ref().map(|c| {
-                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            // Beam me up's creature likewise.
+                            let beside = granted_rest.as_ref().or_else(|| {
+                                (self.objects[spell].alt == crate::state::AltCast::BeamMeUp)
+                                    .then_some(add)
+                            });
+                            let spare = beside.map(|c| {
+                                self.picks_beside(caster, c, self.own_additional_of(spell), spell)
                             });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)
@@ -2588,7 +2620,14 @@ impl GameState {
                                 .ability
                                 .and_then(|a| a.trigger_player)
                                 .unwrap_or(caster),
-                            crate::card::TargetChooser::TriggeringController => self.objects[spell]
+                            crate::card::TargetChooser::You => caster,
+                            crate::card::TargetChooser::DefendingPlayer => {
+                                let source = self.objects[spell].ability.map(|a| a.source);
+                                self.defending_player(None, source)
+                            }
+                            crate::card::TargetChooser::TriggeringController
+                            | crate::card::TargetChooser::TriggeringControllersFoe => self.objects
+                                [spell]
                                 .ability
                                 .and_then(|a| a.trigger_obj)
                                 .and_then(|t| {
@@ -2599,6 +2638,20 @@ impl GameState {
                                 })
                                 .unwrap_or(caster),
                         };
+                        // "... one of their opponents controls".
+                        if by == crate::card::TargetChooser::TriggeringControllersFoe {
+                            options.retain(|c| match c {
+                                Choice::Target(Target::Object(id)) => self
+                                    .objects
+                                    .get(*id)
+                                    .is_some_and(|o| o.controller != chooser),
+                                _ => true,
+                            });
+                            if options.is_empty() {
+                                self.undo_cast(spell, is_ability);
+                                continue;
+                            }
+                        }
                         // "... they control": that opponent's (CR 601.2c).
                         if by == crate::card::TargetChooser::Opponent
                             && self.pool.filter(f).who == Some(crate::card::Who::Opponents)
@@ -2823,7 +2876,8 @@ impl GameState {
                     // "Creatures with flying can't attack you" (CR 508.1c).
                     // (A goaded creature left nothing to attack keeps
                     // the player, the requirement it can't escape.)
-                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty())
+                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty()
+                        || !self.attack_bans_until.is_empty())
                         && options.iter().any(|c| {
                             matches!(c, Choice::AttackTarget(t) if !self.attack_banned(attacker, *t))
                         })
@@ -4451,6 +4505,14 @@ impl GameState {
     /// Where the part of a combined mode ("choose two") holding target
     /// `index` begins: each mode's "target" words are its own (CR 115.3).
     fn mode_segment(&self, spell: ObjId, index: usize) -> usize {
+        // "Each mode must target a different player."
+        if self
+            .modes_of(spell)
+            .and_then(|ms| ms.get(usize::from(self.objects[spell].cast.mode())))
+            .is_some_and(|m| m.different_players)
+        {
+            return 0;
+        }
         self.mode_splits_of(spell)
             .into_iter()
             .map(|(_, t)| t)
@@ -5359,6 +5421,7 @@ impl GameState {
                 self.reflexive_moved.clear();
                 self.reflexive_revealed.clear();
                 self.batch_kept.clear();
+                self.attack_caused.clear();
                 self.pending_granters.clear();
                 self.flow = Flow::Discarding;
             }
@@ -6541,6 +6604,7 @@ impl GameState {
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
+                e.one_of_plays.clear();
                 if !e.playable.is_empty() {
                     // Impulse permissions end with the turn ("this turn") or
                     // with the player's next turn.
@@ -6710,6 +6774,10 @@ impl GameState {
             if !self.attack_you_bans.is_empty() {
                 let p = self.active_player;
                 self.attack_you_bans.retain(|q| *q != p);
+            }
+            if !self.attack_bans_until.is_empty() {
+                let p = self.active_player;
+                self.attack_bans_until.retain(|(_, q)| *q != p);
             }
             if !self.attack_you_taxes.is_empty() {
                 let p = self.active_player;

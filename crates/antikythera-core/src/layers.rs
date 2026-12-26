@@ -583,6 +583,24 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
     ENTERING_LOST.with(std::cell::Cell::get)
 }
 
+thread_local! {
+    /// The permanent a pass is asked about by `loses_printed_abilities`,
+    /// and its answer.
+    static LOSS_OF: std::cell::Cell<Option<(ObjId, bool)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Whether an effect takes from the permanent `id` the abilities of its
+/// rules text: "loses all abilities" (layer 6), or a basic land type set
+/// (CR 305.7). For abilities kept off `Characteristics::abilities`, such
+/// as morph.
+pub(crate) fn loses_printed_abilities(state: &GameState, id: ObjId) -> bool {
+    LOSS_OF.with(|f| f.set(Some((id, false))));
+    let _ = compute(state, None);
+    LOSS_OF
+        .with(|f| f.replace(None))
+        .is_some_and(|(_, lost)| lost)
+}
+
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects
@@ -878,6 +896,22 @@ fn pass(
         restore_rules(&mut work, &live);
     }
 
+    if let Some((id, _)) = LOSS_OF.with(std::cell::Cell::get) {
+        let lost = work.index.get(&id).is_some_and(|wi| work.lost_printed[*wi])
+            || live.iter().any(|l| {
+                l.started
+                    && l.affected.as_ref().is_some_and(|a| a.contains(&id))
+                    && l.parts.iter().any(|p| {
+                        matches!(
+                            p,
+                            Modification::RemoveAllAbilities
+                                | Modification::RemoveAllButManaAbilities
+                        )
+                    })
+            });
+        LOSS_OF.with(|f| f.set(Some((id, lost))));
+    }
+
     let again = work.needs_settled.get() && work.settled.is_none();
     if let Some((e, _)) = entering
         && let Some(i) = work.ids.iter().position(|id| *id == e)
@@ -1064,7 +1098,14 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                 if let Modification::AddActivatedOf(from)
                 | Modification::AddNonmanaActivatedOf(from) = part
                 {
-                    let mut granted = activated_of(work, l.source, l.controller, from);
+                    // "You may activate each of those abilities only once
+                    // each turn." (Locus of Enlightenment): every instance
+                    // counts, two of the same card's too (its ruling).
+                    let each = l.source.is_some_and(|s| {
+                        let o = work.state.objects.get(s);
+                        o.is_some_and(|o| work.state.pool.get(o.def).granted_once)
+                    });
+                    let mut granted = activated_of(work, l.source, l.controller, from, each);
                     if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
                         let pool = &work.state.pool;
                         granted.retain(|a| {
@@ -1074,7 +1115,12 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     for t in &targets {
                         if let Some(&wi) = work.index.get(t) {
                             for a in &granted {
+                                let had = work.chars[wi].abilities.contains(a);
+                                let n = work.chars[wi].abilities.len();
                                 apply(work, wi, &Modification::AddAbility(*a));
+                                if each && had && work.chars[wi].abilities.len() == n {
+                                    work.chars[wi].abilities.push(*a);
+                                }
                             }
                         }
                     }
@@ -2452,7 +2498,10 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
                     | Modification::SetLandType(_)
             )
         });
-        if removes && work.on_battlefield(source) {
+        // One that began applying in an earlier layer goes on whatever
+        // becomes of its ability (CR 613.6): no dependency, so timestamps
+        // decide (Goddric, Cloaked Reveler under Mystic Subdual).
+        if removes && !a.started && work.on_battlefield(source) {
             return true;
         }
     }
@@ -3217,6 +3266,7 @@ fn per_count(
         | CountExpr::MovedStat { .. }
         | CountExpr::MovedSymbols { .. }
         | CountExpr::RevealedSymbols(_)
+        | CountExpr::RevealedSameManaValue
         | CountExpr::TargetHand(_)
         | CountExpr::TargetExile(_)
         | CountExpr::TargetPoison(_)
@@ -3323,12 +3373,15 @@ fn same_filled<'f>(
 /// `source`: a permanent's as worked out so far in this pass (they may be
 /// granted ones), a card's in another zone as printed. Basic land types'
 /// mana abilities (CR 305.6) are among them though not listed; abilities
-/// that work only from a hand or a graveyard are not.
+/// that work only from a hand or a graveyard are not. The same ability of
+/// two objects is listed twice where instances count: with `each`, or if
+/// its uses are limited (`granted_twice`).
 fn activated_of(
     work: &Work<'_>,
     source: Option<ObjId>,
     controller: Option<PlayerId>,
     from: &crate::card::CountExpr,
+    each: bool,
 ) -> SmallVec<[AbilityId; 8]> {
     use crate::card::CountExpr;
     read_off_board();
@@ -3344,6 +3397,15 @@ fn activated_of(
                 out.push(a);
             }
         }
+        // Triggered abilities kept as keywords ("Some keyword abilities,
+        // such as prowess, are triggered abilities", Koh's ruling).
+        if triggered && c.keywords.intersects(KeywordSet::TRIGGERED) {
+            out.extend(
+                c.keywords
+                    .iter()
+                    .filter_map(|k| state.pool.keyword_trigger(k)),
+            );
+        }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
                 AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
@@ -3353,7 +3415,9 @@ fn activated_of(
                 AbilityDef::Triggered(_) => triggered,
                 _ => false,
             };
-            if activated && !out.contains(&a) {
+            // A second instance of a triggered ability triggers too (CR
+            // 113.2c, `granted_twice`).
+            if activated && (each || granted_twice(state, a) || !out.contains(&a)) {
                 out.push(a);
             }
         }
@@ -3431,11 +3495,17 @@ fn activated_of(
 
 /// CR 113.2c: an object given the same triggered ability twice has two
 /// instances, and each triggers (two Snake Umbras on one creature draw two
-/// cards). Other kinds gain nothing from a second copy, and an ability
-/// that names its granter is told apart by granter where it triggers.
+/// cards). So has one given the same activated ability twice, which counts
+/// only if its uses are limited ("Activate only once each turn.": each
+/// instance may be, `GameState::uses_spent`). Other kinds gain nothing
+/// from a second copy, and an ability that names its granter is told apart
+/// by granter where it triggers.
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
-    matches!(state.pool.ability(a), crate::card::AbilityDef::Triggered(_))
-        && !state.pool.ability_names_granter(a)
+    (match state.pool.ability(a) {
+        AbilityDef::Triggered(_) => true,
+        AbilityDef::Activated(ab) => ab.uses_limited(),
+        _ => false,
+    }) && !state.pool.ability_names_granter(a)
 }
 
 #[allow(clippy::too_many_lines)] // one arm per modification
@@ -3719,6 +3789,18 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
                 push(stamp, kw, if each { *n } else { 1 });
             }
         }
+        // CR 701.60c: a suspected creature has menace and "This creature
+        // can't block", from when it became suspected (CR 613.7): one that
+        // loses all abilities later loses them.
+        if o.suspected() {
+            let stamp = state
+                .suspect_stamps
+                .iter()
+                .find(|(x, _)| x == id)
+                .map_or(o.timestamp, |s| s.1);
+            push(stamp, crate::card::Keyword::Menace, 1);
+            push(stamp, crate::card::Keyword::CantBlock, 1);
+        }
         // CR 702.62a: a creature cast by suspend gains haste; CR 702.136a:
         // so does one by riot.
         if o.riot_haste() || o.alt == AltCast::Suspend {
@@ -3733,26 +3815,8 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
     }
 }
 
-/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c; a suspected
-/// creature's abilities in layer 6.
+/// CR 613.4c: +1/+1 and -1/-1 counters apply in layer 7c.
 fn apply_counters(work: &mut Work<'_>, layer: Layer) {
-    if layer == Layer::L6Ability {
-        for (i, id) in work.ids.iter().enumerate() {
-            let o = &work.state.objects[*id];
-            if o.zone != Zone::Battlefield {
-                continue;
-            }
-            // CR 701.60c: a suspected creature has menace and "This
-            // creature can't block."
-            if o.suspected() {
-                work.chars[i].keywords = work.chars[i]
-                    .keywords
-                    .with(crate::card::Keyword::Menace)
-                    .with(crate::card::Keyword::CantBlock);
-            }
-        }
-        return;
-    }
     if layer != Layer::L7cModifyPt {
         return;
     }

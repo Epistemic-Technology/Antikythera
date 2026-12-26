@@ -1,0 +1,18 @@
+card "Valki, God of Lies // Tibalt, Cosmic Impostor" {
+  oracle_id 907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57
+  cost {1}{B}
+  layout modal_dfc
+  type Legendary Creature — God
+  pt 2/1
+  triggered when this enters: procedure opponents reveal hands and lose creature cards
+  activated {X}: procedure become exiled creature card with mana value X
+  face "Tibalt, Cosmic Impostor" {
+    cost {5}{B}{R}
+    type Legendary Planeswalker — Tibalt
+    loyalty 5
+    as this enters: emblem "Tibalt, Cosmic Impostor emblem"
+    loyalty +2: exile top 1 card of each player
+    loyalty -3: exile target artifact or creature
+    loyalty -8: exile all graveyards; add {R}{R}{R}
+  }
+}

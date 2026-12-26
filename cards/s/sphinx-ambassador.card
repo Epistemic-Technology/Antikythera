@@ -1,0 +1,8 @@
+card "Sphinx Ambassador" {
+  oracle_id 69e1a166-02f7-43f8-b099-dbb01034370c
+  cost {5}{U}{U}
+  type Creature — Sphinx
+  pt 5/5
+  keyword flying
+  triggered whenever this deals combat damage to a player: that player procedure search library then they name
+}

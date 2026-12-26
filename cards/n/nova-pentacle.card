@@ -1,0 +1,6 @@
+card "Nova Pentacle" {
+  oracle_id db121503-8a34-498a-829c-72c33798369b
+  cost {4}
+  type Artifact
+  activated {3}, {T}: this turn, replace damage to you from chosen source: redirect next time to target creature of opponent choice
+}

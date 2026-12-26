@@ -1,0 +1,7 @@
+card "Diaochan, Artful Beauty" {
+  oracle_id bf20bc37-3205-45af-a3be-05d6835c0d87
+  cost {3}{R}
+  type Legendary Creature — Human Advisor
+  pt 1/1
+  activated {T}, during your turn before attackers: destroy target creature of your choice, then destroy target creature of opponent choice
+}

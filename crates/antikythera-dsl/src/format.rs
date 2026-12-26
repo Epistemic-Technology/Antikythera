@@ -3474,12 +3474,17 @@ impl Fmt {
                 blocking,
                 graveyard,
                 attach,
+                command,
             } => format!(
                 "put {}{} from hand{} onto battlefield{}{}",
                 put_from_hand_words(f),
                 also.as_ref()
                     .map_or_else(String::new, |g| format!(" and {} card", filter(g))),
-                if *graveyard { " or graveyard" } else { "" },
+                match (*graveyard, *command) {
+                    (true, _) => " or graveyard",
+                    (_, true) => " or command zone",
+                    _ => "",
+                },
                 match (*tapped, *attacking, *blocking) {
                     (true, true, _) => " tapped and attacking",
                     (true, false, _) => " tapped",
@@ -4520,6 +4525,7 @@ impl Fmt {
                     }
                     crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
                     crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
+                    crate::ast::CopyCastWording::TheExiledCard => "the exiled card".to_string(),
                     _ => self.recipient(*what, t),
                 },
                 if *times == Num::N(1) {
@@ -6143,8 +6149,9 @@ impl Fmt {
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))
             }
-            Effect::ChooseExiledThisWay(f) => {
-                format!("choose {} card exiled this way", filter(f))
+            Effect::ChooseExiledThisWay(f, among) => {
+                let from = if *among { "from among " } else { "" };
+                format!("choose {} card {from}exiled this way", filter(f))
             }
             Effect::ChooseExiledCard(k) => {
                 format!(
@@ -8433,6 +8440,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
                 .map_or_else(String::new, |f| format!("{} ", filter(f)))
         ),
         ThisWayWording::BecomeAttached => format!("{what} attached this way"),
+        ThisWayWording::ManyAre => format!("{what} {verb} this way"),
         _ if c.verb == antikythera_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }
@@ -8589,6 +8597,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             crate::render::color_name(*color),
             crate::ast::this_way_word(*verb)
         ),
+        CountExpr::RevealedSameManaValue => "revealed cards sharing mana value".to_string(),
         CountExpr::RevealedSymbols { color, long } => format!(
             "{} symbols revealed this way{}",
             crate::render::color_name(*color),
@@ -9203,9 +9212,13 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::LifeYouGained => "life you gained".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared {
-            opponent, exile, ..
+            opponent,
+            exile,
+            their,
+            ..
         } => format!(
-            "{} of target {}",
+            "{}{} of target {}",
+            if *their { "their " } else { "" },
             if *exile { "exile" } else { "hand" },
             if *opponent { "opponent" } else { "player" }
         ),
@@ -9643,6 +9656,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::OtherPlayerSharesType
                 // `target creature with lesser power card from ...`.
                 | crate::ast::SameRef::LesserPower
+                | crate::ast::SameRef::ManaValueAtMostTriggering
         )
     );
     let named = match f.same {
@@ -9823,6 +9837,9 @@ pub fn filter(f: &Filter) -> String {
             antikythera_core::card::TargetChooser::Opponent => "opponent",
             antikythera_core::card::TargetChooser::ThatPlayer => "their",
             antikythera_core::card::TargetChooser::TriggeringController => "its controller",
+            antikythera_core::card::TargetChooser::TriggeringControllersFoe => "its controller foe",
+            antikythera_core::card::TargetChooser::You => "your",
+            antikythera_core::card::TargetChooser::DefendingPlayer => "defending player",
         };
         return format!("{} of {by} choice", filter(&g));
     }
@@ -10825,6 +10842,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::WithSameController => "with same controller".to_string(),
         SameRef::LesserPower => "with lesser power".to_string(),
         SameRef::PowerAtMostTarget(n) => format!("with power at most power of target {}", n + 1),
+        SameRef::ManaValueAtMostTriggering => {
+            "with equal or lesser mana value than that spell".to_string()
+        }
         SameRef::ManaValueAtMostTarget(n) => {
             format!("with equal or lesser mana value than target {}", n + 1)
         }
@@ -11529,14 +11549,13 @@ fn card_filter_words(f: &Filter) -> String {
 /// [creature] card[s] is/are put into ... graveyard from ...". `words` is
 /// the filter's phrase (empty for any card).
 pub fn graveyard_from_words(
-    f: &Filter,
+    or_hand: bool,
     whose: Who,
     from: Option<antikythera_core::state::Zone>,
     not_battlefield: bool,
     batch: bool,
     words: &str,
 ) -> String {
-    let _ = f;
     let noun = if words.is_empty() {
         if batch { "cards" } else { "card" }.to_string()
     } else if batch {
@@ -11564,6 +11583,7 @@ pub fn graveyard_from_words(
         match (from, whose) {
             (Some(_), Who::Any) => "a library",
             (Some(_), Who::Opponents) => "their library",
+            (Some(_), _) if or_hand => "your hand or library",
             (Some(_), _) => "your library",
             (None, _) if not_battlefield => "anywhere other than the battlefield",
             (None, _) => "anywhere",
@@ -11842,6 +11862,14 @@ pub fn discards_words(whose: Who) -> &'static str {
     }
 }
 
+pub fn mills_words(whose: Who) -> &'static str {
+    match whose {
+        Who::You => "you mill",
+        Who::Any => "a player mills",
+        Who::Opponents => "an opponent mills",
+    }
+}
+
 pub fn trigger_text(t: &Trigger, next: bool) -> String {
     if let Trigger::When(inner) = t
         && matches!(&**inner, Trigger::Next(n) if matches!(**n, Trigger::BeginningOfStep { .. }))
@@ -11964,7 +11992,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 whose,
                 from,
                 not_battlefield,
-            } => graveyard_from_words(f, *whose, *from, *not_battlefield, true, &card_words(f)),
+                or_hand,
+            } => graveyard_from_words(*or_hand, *whose, *from, *not_battlefield, true, &card_words(f)),
             Trigger::LeavesWithoutDying(TriggerObj::Filter(f)) => format!(
                 "whenever one or more {} leave the battlefield without dying",
                 filter(f)
@@ -12884,6 +12913,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DiscardsBatch { whose } => {
             format!("whenever {} one or more cards", discards_words(*whose))
         }
+        Trigger::Mills { whose } => format!(
+            "whenever {} one or more cards",
+            mills_words(*whose)
+        ),
+        Trigger::CausedToDiscard => {
+            "whenever a spell or ability an opponent controls causes you to discard cards"
+                .to_string()
+        }
         Trigger::SacrificesBatch(f) => format!("whenever you sacrifice one or more {}", filter(f)),
         Trigger::AttacksWithOthers {
             filter: f,
@@ -13008,7 +13045,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             whose,
             from,
             not_battlefield,
-        } => graveyard_from_words(f, *whose, *from, *not_battlefield, false, &card_words(f)),
+            or_hand,
+        } => graveyard_from_words(*or_hand, *whose, *from, *not_battlefield, false, &card_words(f)),
         Trigger::ThisAttachment { attached: true } => {
             "whenever this becomes attached to creature".to_string()
         }
@@ -14392,6 +14430,14 @@ fn static_cond(c: &StaticCond) -> String {
         } => "creature died under opponent's control this turn".to_string(),
         StaticCond::CreaturesDied { n, .. } => format!("{n} creatures died this turn"),
         StaticCond::OpponentMoreLands => "opponent controls more lands".to_string(),
+        StaticCond::ThatPlayerLife { life, cmp } => format!(
+            "that player life {life} or {}",
+            if *cmp == antikythera_core::card::Cmp::AtLeast {
+                "more"
+            } else {
+                "less"
+            }
+        ),
         StaticCond::PlayerHand { who, n, at_most } => format!(
             "{} hand {n} or {}",
             hand_player(*who),
@@ -16527,6 +16573,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 crate::ast::Mechanic::Prowl(c) => format!("prowl {c}"),
                 crate::ast::Mechanic::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Mechanic::Emerge(c) => format!("emerge {c}"),
+                crate::ast::Mechanic::EmergeFromArtifact(c) => {
+                    format!("emerge from artifact {c}")
+                }
                 crate::ast::Mechanic::Blitz(c) => format!("blitz {}", cost_text(c)),
                 crate::ast::Mechanic::Prototype(c, p, t) => format!("prototype {c} {p}/{t}"),
                 crate::ast::Mechanic::Annihilator(n) => format!("annihilator {n}"),
@@ -18379,6 +18428,14 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         ),
         crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),
         crate::ast::ModeHead::ReturnTargets(n) => format!("choose up to {n} return targets"),
+        crate::ast::ModeHead::DifferentPlayers(n) => format!(
+            "choose {} different players",
+            match n {
+                crate::ast::DifferentPlayers::OneOrBoth => "one or both",
+                crate::ast::DifferentPlayers::OneOrMore => "one or more",
+                crate::ast::DifferentPlayers::NoneOrTwo => "none or 2",
+            }
+        ),
         crate::ast::ModeHead::Repeat { n, up_to } => {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }

@@ -1,0 +1,25 @@
+# "Exile up to two target cards from a single graveyard." (CR 601.2c)
+
+scenario "Cease: two cards from two graveyards can't both be targets" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Cease // Desist"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Cease" targeting "Grizzly Bears", "Hill Giant", player A
+  run_to turn 1 postcombat_main
+}
+
+scenario "Cease: one card from one of two graveyards" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  library A: "Island"
+  hand A: "Cease // Desist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cease" targeting "Hill Giant", none, player A
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 22
+}

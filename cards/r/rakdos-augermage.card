@@ -1,0 +1,8 @@
+card "Rakdos Augermage" {
+  oracle_id 1e267dbd-b009-4e98-bfef-19f8558cde29
+  cost {B}{B}{R}
+  type Creature — Human Wizard
+  pt 3/2
+  keyword first strike
+  activated {T}, sorcery: target opponent procedure discards of each other's choice
+}

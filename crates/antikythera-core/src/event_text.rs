@@ -416,6 +416,11 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 obj(state, *card)
             )
         }
+        Event::Milled { player, n } => format!(
+            "{} {n} card{}.",
+            verb(*player, viewer, "mill", "mills"),
+            if *n == 1 { "" } else { "s" }
+        ),
         Event::Discard { player, card } => {
             format!(
                 "{} {}.",

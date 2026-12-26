@@ -1,0 +1,68 @@
+# "Is dealt 3 or more damage" counts all the damage dealt at once, whatever
+# deals it (CR 510.2); "deals 4 or more damage" all a source deals at once, to
+# however many recipients (as Vessel of the All-Consuming's ruling: one event).
+
+scenario "Innocent Bystander: two blockers' 2 damage each is 4 at once" {
+  # Ruling: "triggers only if it's dealt 3 or more damage all at once." CR 510.2: combat damage is dealt simultaneously.
+  battlefield A: "Innocent Bystander"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Innocent Bystander"
+  turn 1 B: block "Innocent Bystander" with "Grizzly Bears"
+  turn 1 B: block "Innocent Bystander" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Innocent Bystander"
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Innocent Bystander: three blockers' damage is one trigger" {
+  battlefield A: "Innocent Bystander"
+  battlefield B: 3 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Innocent Bystander"
+  turn 1 B: block "Innocent Bystander" with "Grizzly Bears"
+  turn 1 B: block "Innocent Bystander" with "Grizzly Bears"
+  turn 1 B: block "Innocent Bystander" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Innocent Bystander: first-strike damage and regular damage don't add up" {
+  # Ruling: "It doesn't trigger if damage that adds up to 3 or more is dealt to it at different times."
+  battlefield A: "Innocent Bystander" with 4 +1/+1
+  battlefield B: "White Knight", "Hill Giant" with 1 -1/-1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Innocent Bystander"
+  turn 1 B: block "Innocent Bystander" with "White Knight"
+  turn 1 B: block "Innocent Bystander" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Innocent Bystander" 4
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Innocent Bystander: two Shocks don't add up" {
+  battlefield A: "Innocent Bystander" with 4 +1/+1
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Innocent Bystander"
+  turn 1 B: cast "Shock" targeting "Innocent Bystander"
+  run_to turn 1 postcombat_main
+  assert damage "Innocent Bystander" 4
+  assert battlefield A lacks "Clue"
+}
+
+scenario "Spinneret and Spiderling: 2 damage to each of two blockers is 4 at once" {
+  battlefield A: "Spinneret and Spiderling" with 3 +1/+1
+  battlefield B: 2 "Grizzly Bears"
+  library A: "Shock", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret and Spiderling"
+  turn 1 B: block "Spinneret and Spiderling" with "Grizzly Bears"
+  turn 1 B: block "Spinneret and Spiderling" with "Grizzly Bears"
+  turn 1 A: assign "Spinneret and Spiderling" to "Grizzly Bears" 2, "Grizzly Bears" 2
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert exile A contains "Shock"
+  assert exile A count 1
+}

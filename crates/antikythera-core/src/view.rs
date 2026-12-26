@@ -703,7 +703,8 @@ impl GameState {
             .copied()
             .filter(|id| {
                 let o = &self.objects[*id];
-                o.marks & crate::state::OBJ_SECRET_CHOICE != 0 && o.controller != viewer
+                o.marks & crate::state::OBJ_SECRET_CHOICE != 0
+                    && !self.secret_choosers.contains(&(*id, viewer))
             })
             .collect();
         for id in secret {

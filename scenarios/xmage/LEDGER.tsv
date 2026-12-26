@@ -200,7 +200,7 @@ pass	cards/abilities/curses/CursesTest.java	CursesTest.cruelRealityOnlyHasPwNoCh
 internals	cards/abilities/curses/CursesTest.java	CursesTest.cruelRealityOnlyHasCreatureTryToChooseNotToSac	internals: raw Java; unsupported: catch
 pass	cards/abilities/curses/CursesTest.java	CursesTest.cruelRealityNoCreatureOrPwForcesLifeLoss	
 uncovered	cards/abilities/curses/CursesTest.java	CursesTest.witchbaneOrbDestroysCursesOnETB	uncovered card: Curse of Shallow Graves
-uncovered	cards/abilities/curses/MaddeningHexTest.java	MaddeningHexTest.lastOpponentTest	uncovered card: Maddening Hex; unsupported: checkStackObject; unsupported: setDieRollResult
+untranslated	cards/abilities/curses/MaddeningHexTest.java	MaddeningHexTest.lastOpponentTest	unsupported: checkStackObject; unsupported: setDieRollResult
 pass	cards/abilities/enters/AetherFigmentTest.java	AetherFigmentTest.testEnteringWithCounters	
 pass	cards/abilities/enters/AugurOfBolasTest.java	AugurOfBolasTest.testAbility	
 pass	cards/abilities/enters/BanisherPriestTest.java	BanisherPriestTest.testDoNotExileIfBanisherPriestLeavesBattlefieldBeforeResolve	
@@ -963,7 +963,7 @@ pass	cards/abilities/keywords/MorphTest.java	MorphTest.testReflectorMageBouncesM
 internals	cards/abilities/keywords/MorphTest.java	MorphTest.testVesuvanShapeshifter	uncovered card: Vesuvan Shapeshifter; activateAbility source: 0 match(es) for "{1}{U}: Turn this face-down permanent"; internals: raw Java
 pass	cards/abilities/keywords/MorphTest.java	MorphTest.testCMCofFaceDownCreature	
 uncovered	cards/abilities/keywords/MorphTest.java	MorphTest.testNoCostReductionOfFaceDownCastCreature	uncovered card: Quicksilver Dragon; uncovered card: The Ur-Dragon
-uncovered	cards/abilities/keywords/MorphTest.java	MorphTest.testMorphEndlessWhispers	uncovered card: Quicksilver Dragon; uncovered card: Endless Whispers
+uncovered	cards/abilities/keywords/MorphTest.java	MorphTest.testMorphEndlessWhispers	uncovered card: Quicksilver Dragon
 internals	cards/abilities/keywords/MorphTest.java	MorphTest.testSubTypesAfterTurningFaceUp	activateAbility source: 0 match(es) for "{3}{R}{R}{R}: Turn this face-down permanent face up."; internals: raw Java
 pass	cards/abilities/keywords/MorphTest.java	MorphTest.test_LandWithMorph_PlayLand	
 untranslated	cards/abilities/keywords/MorphTest.java	MorphTest.test_LandWithMorph_Morph	activateAbility source: 0 match(es) for "Morph"
@@ -2155,7 +2155,7 @@ pass	cards/continuous/WonderTest.java	WonderTest.testDestroyIsland
 uncovered	cards/continuous/playereffects/PlayCardsFromGraveyardTest.java	PlayCardsFromGraveyardTest.testYawgmothsWill	uncovered card: Yawgmoth's Will
 uncovered	cards/continuous/playereffects/PlayCardsFromGraveyardTest.java	PlayCardsFromGraveyardTest.testYawgmothsWillNoCastingCost	uncovered card: Yawgmoth's Will; activateAbility source: 0 match(es) for "Suspend"; unknown name: Ancestral
 internals	cards/control/BattlefieldTriggeredAbilitiesTest.java	BattlefieldTriggeredAbilitiesTest.testBeguilerofWillsAndPrimevalTitan	internals: raw Java
-uncovered	cards/control/BronzeBombshellTest.java	BronzeBombshellTest.testEndlessWhispers	uncovered card: Endless Whispers
+pass	cards/control/BronzeBombshellTest.java	BronzeBombshellTest.testEndlessWhispers	
 untranslated	cards/control/CastOtherPlayersCardFromExileTest.java	CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitor	activateAbility source: 0 match(es) for "Sacrifice"
 pass	cards/control/CastOtherPlayersCardFromExileTest.java	CastOtherPlayersCardFromExileTest.testCastWithThadaAdelAcquisitorReturnedFromBattlefield	
 internals	cards/control/DackFaydenTest.java	DackFaydenTest.testDackFaydenEmblem	uncovered card: Dack Fayden; internals: raw Java; activateAbility source: 0 match(es) for "-6: You get an emblem with "Whenever you cast a spell that targets one or more permanents, gain control of those permanents.""
@@ -2848,7 +2848,7 @@ uncovered	cards/enchantments/AnimateDeadTest.java	AnimateDeadTest.testAnimateAnd
 uncovered	cards/enchantments/AnimateDeadTest.java	AnimateDeadTest.testAnimateMDFC	uncovered card: Animate Dead
 uncovered	cards/enchantments/AnimateDeadTest.java	AnimateDeadTest.testFlickerAnimateDeadEnterTriggerFirst	uncovered card: Animate Dead
 uncovered	cards/enchantments/AnimateDeadTest.java	AnimateDeadTest.testFlickerAnimateDeadLeaveTriggerFirst	uncovered card: Animate Dead
-uncovered	cards/enchantments/AuraAttachTest.java	AuraAttachTest.testInfectiousRage	uncovered card: Infectious Rage
+pass	cards/enchantments/AuraAttachTest.java	AuraAttachTest.testInfectiousRage	
 pass	cards/enchantments/AuraMovingTest.java	AuraMovingTest.testOneAttackerDamage	without prompts the engine doesn't show
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_GlasswingGrace	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_JourneyToEternity	
@@ -3515,7 +3515,7 @@ internals	cards/restriction/CantAttackTest.java	CantAttackTest.testAttack	uncove
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.testAttackHarborSerpent	internals: raw Java; unsupported: catch
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.testBlazingArchon	internals: raw Java; unsupported: catch
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.testCowedByWisdom	
-internals	cards/restriction/CantAttackTest.java	CantAttackTest.testOrzhovAdvokist	uncovered card: Orzhov Advokist; internals: raw Java; unsupported: catch
+internals	cards/restriction/CantAttackTest.java	CantAttackTest.testOrzhovAdvokist	internals: raw Java; unsupported: catch
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.testMedomaiShouldNotAttackOnExtraTurns	uncovered card: Cauldron Dance; internals: raw Java; unsupported: catch
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.basicMedomaiTestForExtraTurn	internals: raw Java; unsupported: catch
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.sphereOfSafetyPaidCostAllowsAttack	without prompts the engine doesn't show
@@ -5094,8 +5094,8 @@ pass	cards/single/m11/AutumnsVeilTest.java	AutumnsVeilTest.test_WhiteCounter	wit
 internals	cards/single/m11/InfernoTitanTest.java	InfernoTitanTest.test_MustAbleToTargetPlaneswalkers	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/m11/InfernoTitanTest.java	InfernoTitanTest.test_AI_MustPlayWithoutFreeze	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/m11/InfernoTitanTest.java	InfernoTitanTest.test_AI_MustAttackPlaneswalkerInsteadPlayer	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
-uncovered	cards/single/m11/NecroticPlagueTest.java	NecroticPlagueTest.testCard1	uncovered card: Necrotic Plague
-uncovered	cards/single/m11/NecroticPlagueTest.java	NecroticPlagueTest.testCard2	uncovered card: Necrotic Plague
+pass	cards/single/m11/NecroticPlagueTest.java	NecroticPlagueTest.testCard1	
+pass	cards/single/m11/NecroticPlagueTest.java	NecroticPlagueTest.testCard2	
 pass	cards/single/m11/OverwhelmingStampedeTest.java	OverwhelmingStampedeTest.test_simple	
 pass	cards/single/m12/AegisAngelTest.java	AegisAngelTest.testGainsAbility	
 pass	cards/single/m12/AegisAngelTest.java	AegisAngelTest.testKeepsAbility	
@@ -7594,7 +7594,7 @@ internals	game/ends/GameIsADrawTest.java	GameIsADrawTest.GameDrawByDamage	unsupp
 internals	game/ends/GameIsADrawTest.java	GameIsADrawTest.GameDrawByDivineIntervention	uncovered card: Divine Intervention; unsupported: assertHasNotWonTheGame; internals: raw Java
 internals	game/ends/GameIsADrawTest.java	GameIsADrawTest.GameDrawByInfiniteLoop	internals: raw Java; unsupported: assertHasNotWonTheGame
 internals	game/ends/GameIsADrawTest.java	GameIsADrawTest.GameDrawByInfiniteLoopNot	internals: raw Java
-internals	game/ends/PhageTheUntouchableTest.java	PhageTheUntouchableTest.TestWithEndlessWhispers	uncovered card: Endless Whispers; internals: raw Java; unsupported: assertWonTheGame
+internals	game/ends/PhageTheUntouchableTest.java	PhageTheUntouchableTest.TestWithEndlessWhispers	internals: raw Java; unsupported: assertWonTheGame
 untranslated	lki/LastKnownInformationTest.java	LastKnownInformationTest.testPersistTriggersInTime	unknown name: When enchanted creature dies; unsupported: assertActionsCount
 untranslated	lki/LastKnownInformationTest.java	LastKnownInformationTest.testTrostaniSelesnyasVoice1	castSpell form
 untranslated	lki/LastKnownInformationTest.java	LastKnownInformationTest.testTrostaniSelesnyasVoice2	castSpell form

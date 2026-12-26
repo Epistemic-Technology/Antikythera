@@ -1,0 +1,6 @@
+card "Burning of Xinye" {
+  oracle_id 3a3cec13-4766-40d2-88e0-41bcdd5249e9
+  cost {4}{R}{R}
+  type Sorcery
+  spell: target opponent procedure each destroys four lands; then deal 4 damage to each creature
+}

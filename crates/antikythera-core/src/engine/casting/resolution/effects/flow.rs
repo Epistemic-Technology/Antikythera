@@ -1172,13 +1172,18 @@ impl GameState {
                     }
                 }
                 // "attach one of them to a Samurai you control": the host
-                // chosen now, among the group (nothing with none).
+                // chosen now, among the group (nothing with none), of
+                // those it can legally be attached to (CR 608.2d, 701.3a;
+                // Gilgamesh's ruling).
                 ChooseAct::AttachThisWayTo(g) => {
                     let mut hosts = SmallVec::<[Target; 2]>::new();
                     self.group_into(ctx, g, &mut hosts);
                     let options: Vec<Choice> = hosts
                         .into_iter()
-                        .filter(|t| *t != Target::Object(id))
+                        .filter(|t| {
+                            matches!(t, Target::Object(host)
+                                if *host != id && self.could_attach(id, *host))
+                        })
                         .map(Choice::Target)
                         .collect();
                     if !options.is_empty() {

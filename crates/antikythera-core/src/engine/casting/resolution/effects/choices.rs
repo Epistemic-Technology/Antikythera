@@ -322,6 +322,10 @@ impl GameState {
             // players.
             if secret {
                 o.marks |= crate::state::OBJ_SECRET_CHOICE;
+                let objects = &self.objects;
+                self.secret_choosers
+                    .retain(|(id, _)| *id != ctx.source && objects.contains_key(*id));
+                self.secret_choosers.push((ctx.source, ctx.controller));
             }
             // Its statics read the choice (CR 607.2a).
             self.cbump();

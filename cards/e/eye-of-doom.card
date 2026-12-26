@@ -1,0 +1,7 @@
+card "Eye of Doom" {
+  oracle_id e808a11e-29bd-4e99-a24e-67fa8f6fe502
+  cost {4}
+  type Artifact
+  triggered when this enters: procedure each puts doom counter
+  activated {2}, {T}, sacrifice this: destroy each single permanent with doom counter
+}

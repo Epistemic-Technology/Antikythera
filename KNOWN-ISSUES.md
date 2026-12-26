@@ -1045,11 +1045,6 @@ the feature they also need.
   (`that much` after a sacrifice count seems to be 0). Unchecked report; card
   not written. Backlog: "'Up to X targets' in a reflexive trigger" in [Targets
   and filters](docs/coverage-backlog.md#targets-and-filters).
-- **`its controller chooses target creature one of their opponents controls`
-  gates as a target the Aura's controller chooses.** The dying creature's
-  controller should choose. Necrotic Plague, not written. Backlog: "A target
-  or card 'of an opponent's choice'" in [Targets and
-  filters](docs/coverage-backlog.md#targets-and-filters).
 - **`enchanted by aura you control` matches nothing outside a static ability's
   affected set and an attack ban.** `StatusQuals::aura_yours` (Archon of the
   Wild Rose and Eriette of the Charmed Apple use it where it works). A target
@@ -1377,12 +1372,8 @@ the feature they also need.
   card to its owner's hand", not Oracle's "Put that card into your hand".
   Unchecked report.
 - **`that creature` after putting a creature card from hand onto the
-  battlefield resolves to an earlier target.** Cauldron Dance: `put creature
-  card from hand onto battlefield; that creature gains haste indefinitely;
-  delayed that creature: sacrifice` gates Match, but `that creature` is the
-  earlier reanimated target, so the hand creature gets no haste and, with an
-  empty hand, the reanimated creature is sacrificed. `that card` binds right
-  but prints "It gains haste". Unchecked report.
+  battlefield is an earlier target, if there is one.** Write `that created
+  creature` for the one put (Cauldron Dance).
 - **`return that card to your hand` has no referent in a trigger that works
   from the graveyard.** `if you do, return that card to your hand` gates
   Match, but the mana is paid and the card stays in the graveyard. Write `if

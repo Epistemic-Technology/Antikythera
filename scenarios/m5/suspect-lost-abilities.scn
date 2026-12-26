@@ -1,0 +1,44 @@
+# CR 701.60c, 613.1f, 613.7: a suspected creature has menace and "This creature
+# can't block" from when it became suspected. Ruling: "If a suspected creature
+# loses all abilities, it will lose menace and "This creature can't block", but
+# it won't stop being suspected."
+
+scenario "Barbed Servitor: suspected and without abilities, no menace; menace again later" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Barbed Servitor"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Barbed Servitor"
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "Barbed Servitor"
+  run_to turn 1 end
+  assert has not "Barbed Servitor" menace
+  run_to turn 2 upkeep
+  assert has "Barbed Servitor" menace
+}
+
+scenario "Barbed Servitor: suspected and without abilities, it can block" {
+  battlefield A: 4 "Swamp", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Barbed Servitor", "Turn to Frog"
+  start turn 1 A
+  turn 1 A: cast "Barbed Servitor"
+  turn 2 upkeep A: cast "Turn to Frog" targeting "Barbed Servitor"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Barbed Servitor"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Barbed Servitor"
+}
+
+scenario "Repeat Offender: suspected after losing its abilities, it has menace" {
+  # The later effect in layer 6 stays (CR 613.7).
+  battlefield A: 3 "Swamp", "Repeat Offender"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Repeat Offender"
+  turn 1 B: cast "Turn to Frog" targeting "Repeat Offender" in response to "Repeat Offender"
+  run_to turn 1 postcombat_main
+  assert pt "Repeat Offender" 1 1
+  assert has "Repeat Offender" menace
+}

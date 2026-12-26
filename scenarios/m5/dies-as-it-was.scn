@@ -1,0 +1,61 @@
+# A dies trigger looks back at the creature as it last existed on the
+# battlefield (CR 603.10a): face down (CR 708.2), equipped.
+
+scenario "Yarus: a face-up creature that dies stays dead" {
+  battlefield A: "Yarus, Roar of the Old Gods", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Yarus: he isn't face down, so dying he doesn't return" {
+  battlefield A: "Yarus, Roar of the Old Gods", 4 "Plains"
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Yarus, Roar of the Old Gods"
+}
+
+scenario "Yarus: a face-down creature that dies comes back and is turned face up" {
+  battlefield A: "Yarus, Roar of the Old Gods", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Willbender"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Willbender"
+  assert graveyard A count 0
+}
+
+scenario "Stone Haven Outfitter: a creature without Equipment dying draws nothing" {
+  battlefield A: "Stone Haven Outfitter", "Grizzly Bears"
+  battlefield B: "Mountain"
+  library A: 2 "Island"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Stone Haven Outfitter: an equipped creature dying draws a card" {
+  battlefield A: "Stone Haven Outfitter", "Grizzly Bears", "Sylvok Lifestaff", "Plains"
+  battlefield B: "Mountain"
+  library A: 2 "Island"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sylvok Lifestaff" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}

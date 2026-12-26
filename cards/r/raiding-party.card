@@ -1,0 +1,7 @@
+card "Raiding Party" {
+  oracle_id 1d9b8859-14e3-4bbe-ad92-916b25a37b31
+  cost {2}{R}
+  type Enchantment
+  untargetable by white spells or abilities from white sources
+  activated sacrifice Orc: procedure Plains spared by tapping
+}
