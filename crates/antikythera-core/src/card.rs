@@ -7142,6 +7142,9 @@ pub enum Recipient {
     /// didn't", "Each opponent who can't discards a card";
     /// `ThisWayLog::declined`).
     Declined,
+    /// Of those, the controller's opponents: "Each player discards a card.
+    /// Each opponent who can't loses 3 life." (Liliana, Waker of the Dead).
+    DeclinedOpponents,
     /// Each player who controls the most permanents matching the pool's
     /// `n`th interned filter, ties included ("Each player who controls the
     /// most creatures investigates.", No Witnesses), judged as the effect

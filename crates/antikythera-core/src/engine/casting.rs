@@ -13207,9 +13207,15 @@ impl GameState {
                 self.note_group(&out);
             }
             Recipient::EachPlayer => out.extend(self.players_in_turn_order().map(Target::Player)),
-            Recipient::Declined => {
+            Recipient::Declined | Recipient::DeclinedOpponents => {
+                let all = r == Recipient::Declined;
                 if let Some(l) = &self.this_way {
-                    out.extend(l.declined.iter().map(|p| Target::Player(*p)));
+                    out.extend(
+                        l.declined
+                            .iter()
+                            .filter(|p| all || **p != ctx.controller)
+                            .map(|p| Target::Player(*p)),
+                    );
                 }
             }
             Recipient::MostControl(f) => {
@@ -15611,6 +15617,7 @@ impl GameState {
             self.new_damage();
         }
         self.shield_batch.clear();
+        self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is

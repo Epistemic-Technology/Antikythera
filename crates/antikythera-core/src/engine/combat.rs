@@ -2177,6 +2177,7 @@ impl GameState {
     /// CR 510.2: all combat damage is dealt simultaneously.
     pub(super) fn deal_combat_damage(&mut self, assigned: Vec<DamageAssignment>) {
         self.shield_batch.clear();
+        self.shield_counter_batch.clear();
         // One event for what joins by event (CR 603.2c).
         self.batch_from = self.next_timestamp;
         self.batch_kind = 0;

@@ -1955,6 +1955,30 @@ pub struct LastKnown {
     pub division: Option<Vec<u32>>,
 }
 
+/// The effects that follow a replaced or prevented event, with what they
+/// know of it ("If damage is prevented this way, ~ deals that much damage
+/// to any target", CR 615.5).
+#[derive(Clone, Debug)]
+pub struct AfterDamage {
+    /// The source of the replacement or prevention effect.
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub targets: Vec<Target>,
+    /// Per target: still legal.
+    pub legal: Vec<bool>,
+    /// The damaged permanent, or the source of damage to a player.
+    pub damaged: Option<ObjId>,
+    /// The damaged player, or the player who would draw.
+    pub player: Option<PlayerId>,
+    /// The damage's source.
+    pub by: Option<ObjId>,
+    /// "That much".
+    pub amount: u32,
+    pub effects: Vec<crate::card::Effect>,
+    /// They happen instead of the damage (`Replacement::DamageInstead`).
+    pub instead: bool,
+}
+
 /// A turn in which this many spells and abilities resolve is a loop, and
 /// the game is a draw. CR 104.4b makes a loop of mandatory actions a
 /// draw; a loop a player could leave must be given a finite count instead
@@ -2458,6 +2482,15 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The permanents a shield counter has protected from the damage being
+    /// dealt at once: the rest of it is prevented as well, for the one
+    /// counter (CR 122.1c, 615.13).
+    pub shield_counter_batch: Vec<ObjId>,
+    /// How many effects that follow prevented or replaced damage are being
+    /// carried out, one inside another (`GameState::after_damage`).
+    pub after_damage_depth: u8,
+    /// Those that wait for the outermost to finish. Empty between events.
+    pub after_damage_waiting: std::collections::VecDeque<AfterDamage>,
     /// Cards Wheel of Sun and Moon has put on the bottom of a library, not
     /// yet ordered (`GameState::order_bottomed`).
     pub bottomed: Vec<ObjId>,
