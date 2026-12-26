@@ -154,7 +154,13 @@ impl GameState {
         if let Some((_, t)) = def.fused {
             let specs = def.cast_targets();
             return self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
-                && self.related_targets_available(p, specs, Some(id), None);
+                && self.related_targets_available(
+                    p,
+                    specs,
+                    (&[usize::from(t)], 0),
+                    Some(id),
+                    None,
+                );
         }
         // Separate "target" words that may name one object (CR 115.3):
         // each needs one legal target, the others as usual.
@@ -226,7 +232,8 @@ impl GameState {
         if free == 0 {
             return self.targets_available_for(p, specs, source, trigger_player);
         }
-        let free = |i: usize| i < 16 && free & (1 << i) != 0;
+        let free_bits = free;
+        let free = |i: usize| i < 16 && free_bits & (1 << i) != 0;
         let rest: SmallVec<[TargetSpec; 4]> = specs
             .iter()
             .enumerate()
@@ -239,7 +246,7 @@ impl GameState {
             } else {
                 self.plain_target_available(p, &rest, *s, source)
             }
-        }) && self.related_targets_available(p, specs, source, trigger_player)
+        }) && self.related_targets_available(p, specs, (&[], free_bits), source, trigger_player)
     }
 
     /// `targets_available` for a mode of a modal spell or ability. A
@@ -257,7 +264,7 @@ impl GameState {
         }
         let starts = mode_target_starts(m);
         self.plain_targets_in_parts(p, &m.targets, &starts, source)
-            && self.related_targets_available(p, &m.targets, source, None)
+            && self.related_targets_available(p, &m.targets, (&starts, 0), source, None)
     }
 
     /// `targets_available` for a triggered ability whose triggering player
@@ -270,14 +277,18 @@ impl GameState {
         trigger_player: Option<PlayerId>,
     ) -> bool {
         self.plain_targets_in_parts(p, specs, &[], source)
-            && self.related_targets_available(p, specs, source, trigger_player)
+            && self.related_targets_available(p, specs, (&[], 0), source, trigger_player)
     }
 
-    /// The "that player" part of `targets_available_for`.
+    /// The part of `targets_available_for` about how targets relate to one
+    /// another: "that player", and "controlled by the same player" and its
+    /// like (`relates_to_targets`). `starts` and `free`: which targets may
+    /// be one object (`plain_targets_in_parts`, `CardDef::free_targets`).
     fn related_targets_available(
         &self,
         p: PlayerId,
         specs: &[TargetSpec],
+        (starts, free): (&[usize], u16),
         source: Option<ObjId>,
         trigger_player: Option<PlayerId>,
     ) -> bool {
@@ -312,6 +323,116 @@ impl GameState {
                         .into_iter()
                         .any(|t0| self.related_target_exists(p, specs, i, t0, n, source))
                 }
+            })
+            && (!specs.iter().any(|s| self.relates_to_targets(*s)) || {
+                let seg = |j| {
+                    starts
+                        .iter()
+                        .copied()
+                        .filter(|&b| b <= j)
+                        .max()
+                        .unwrap_or(0)
+                };
+                let options: Vec<_> = specs
+                    .iter()
+                    .map(|s| self.legal_targets(p, *s, source))
+                    .collect();
+                self.rest_choosable(
+                    specs,
+                    &options,
+                    (&seg, free),
+                    trigger_player,
+                    &mut SmallVec::new(),
+                )
+            })
+    }
+
+    /// Whether `spec` is held to the other targets by its filter: "two
+    /// target creatures controlled by the same player", "that share a card
+    /// type", "attached to that creature" (`GameState::that_player_ok`).
+    fn relates_to_targets(&self, spec: TargetSpec) -> bool {
+        use crate::card::{AttachedTo, Same, SameOf, SameWhat};
+        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
+            self.pool.base_spec(spec)
+        else {
+            return false;
+        };
+        let f = self.pool.filter(f);
+        matches!(
+            f.same,
+            Some(Same {
+                of: SameOf::Target(_),
+                what: SameWhat::SharesType
+                    | SameWhat::SharesPermanentType
+                    | SameWhat::SharesCreatureType
+                    | SameWhat::SharesNoCreatureType
+                    | SameWhat::DifferentController
+                    | SameWhat::SameController
+                    | SameWhat::PowerAtMost
+                    | SameWhat::ManaValueAtMost,
+            })
+        ) || matches!(f.attached_to, Some(AttachedTo::Target(_)))
+    }
+
+    /// Whether `spec` is "another target ...": unlike every target chosen
+    /// before it.
+    pub(in crate::engine) fn names_another(&self, spec: TargetSpec) -> bool {
+        match self.pool.base_spec(spec) {
+            TargetSpec::OtherCreature
+            | TargetSpec::OtherPermanent
+            | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherTarget
+            | TargetSpec::AnyOtherHost
+            | TargetSpec::OtherPlayer => true,
+            TargetSpec::Filtered(f) => matches!(
+                self.pool.filter(f).relation,
+                crate::card::Relation::Other | crate::card::Relation::OtherTarget
+            ),
+            _ => false,
+        }
+    }
+
+    /// Whether, after the targets `chosen`, one can be chosen for each of
+    /// the remaining `specs` out of its `options` so that all relate as
+    /// they must (`that_player_ok`; CR 601.2c). `seg` gives where the part
+    /// of a target begins within which targets must differ, `free` the
+    /// `CardDef::free_targets`. A variable group comes last and holds
+    /// nothing up.
+    fn rest_choosable(
+        &self,
+        specs: &[TargetSpec],
+        options: &[Vec<Target>],
+        (seg, free): (&dyn Fn(usize) -> usize, u16),
+        trigger_player: Option<PlayerId>,
+        chosen: &mut SmallVec<[Target; 4]>,
+    ) -> bool {
+        let n = chosen.len();
+        let Some(&spec) = specs.get(n) else {
+            return true;
+        };
+        if matches!(spec, TargetSpec::Many(_)) {
+            return true;
+        }
+        let free_target = |i: usize| i < 16 && free & (1 << i) != 0;
+        let another = self.names_another(spec);
+        let declined = matches!(spec, TargetSpec::UpTo(_)).then(Target::none);
+        declined
+            .into_iter()
+            .chain(options[n].iter().copied())
+            .any(|t| {
+                let fits = t.is_none()
+                    || (!(seg(n)..n).any(|i| {
+                        chosen[i] == t
+                            && (another
+                                || (specs[i] == spec && !(free_target(i) && free_target(n))))
+                    }) && self.that_player_ok(spec, t, trigger_player, chosen));
+                if !fits {
+                    return false;
+                }
+                chosen.push(t);
+                let ok = self.rest_choosable(specs, options, (seg, free), trigger_player, chosen);
+                chosen.pop();
+                ok
             })
     }
 
@@ -389,33 +510,13 @@ impl GameState {
         spell: ObjId,
         specs: &[TargetSpec],
         spec: TargetSpec,
+        seg: &dyn Fn(usize) -> usize,
         options: &mut Vec<Choice>,
     ) {
         let o = &self.objects[spell];
         let index = o.targets.len();
-        // "that share a card type" (`SameWhat::SharesType`) relates to an
-        // earlier target too.
-        // "attached to that creature" (Fiery Annihilation) too.
-        let shares = matches!(
-            self.pool.base_spec(spec),
-            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } if matches!(
-                self.pool.filter(f).same,
-                Some(crate::card::Same {
-                    what: crate::card::SameWhat::SharesType
-                        | crate::card::SameWhat::SharesPermanentType
-                        | crate::card::SameWhat::SharesCreatureType
-                        | crate::card::SameWhat::SharesNoCreatureType
-                        | crate::card::SameWhat::DifferentController
-                        | crate::card::SameWhat::SameController,
-                    ..
-                })
-            ) || matches!(
-                self.pool.filter(f).attached_to,
-                Some(crate::card::AttachedTo::Target(_))
-            )
-        );
-        if shares || self.that_player_of(spec).is_some() {
-            let trigger_player = o.ability.and_then(|a| a.trigger_player);
+        let trigger_player = o.ability.and_then(|a| a.trigger_player);
+        if self.relates_to_targets(spec) || self.that_player_of(spec).is_some() {
             options.retain(|c| match c {
                 Choice::Target(t) => self.that_player_ok(spec, *t, trigger_player, &o.targets),
                 _ => true,
@@ -433,6 +534,39 @@ impl GameState {
                 _ => true,
             });
         }
+        let source = Some(o.ability.map_or(spell, |a| a.source));
+        // "two target creatures controlled by the same player": the first
+        // is one that leaves a legal second.
+        if !matches!(spec, TargetSpec::Many(_))
+            && specs
+                .iter()
+                .skip(index + 1)
+                .any(|s| self.relates_to_targets(*s))
+        {
+            let rest: Vec<_> = specs
+                .iter()
+                .enumerate()
+                .map(|(i, s)| {
+                    if i > index {
+                        self.legal_targets(o.controller, *s, source)
+                    } else {
+                        Vec::new()
+                    }
+                })
+                .collect();
+            let free = self.free_targets_of(spell);
+            let mut chosen: SmallVec<[Target; 4]> = o.targets.iter().copied().collect();
+            options.retain(|c| match c {
+                Choice::Target(t) => {
+                    chosen.push(*t);
+                    let ok =
+                        self.rest_choosable(specs, &rest, (seg, free), trigger_player, &mut chosen);
+                    chosen.pop();
+                    ok
+                }
+                _ => true,
+            });
+        }
         let related: SmallVec<[usize; 2]> = (index + 1..specs.len())
             .filter(|i| {
                 matches!(
@@ -444,7 +578,6 @@ impl GameState {
         if related.is_empty() {
             return;
         }
-        let source = Some(o.ability.map_or(spell, |a| a.source));
         let n = u8::try_from(index).unwrap_or(u8::MAX);
         options.retain(|c| match c {
             Choice::Target(t) => related.iter().all(|i| {
