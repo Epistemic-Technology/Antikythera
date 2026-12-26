@@ -1,0 +1,30 @@
+scenario "Historian's Wisdom: the creature leaves in response, no card" {
+  # Ruling: "the last time it was on the battlefield, it wasn't enchanting a permanent, and its controller will not draw a card."
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: "Island"
+  hand A: "Historian's Wisdom"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Historian's Wisdom" targeting "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant" in response to trigger "Historian's Wisdom"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Historian's Wisdom"
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Historian's Wisdom: it and the creature leave at the same time, a card" {
+  # The Aura last existed on the battlefield attached to the creature (CR 608.2h).
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: 7 "Island"
+  hand A: "Historian's Wisdom"
+  hand B: "Cyclonic Rift"
+  library A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Historian's Wisdom" targeting "Hill Giant"
+  turn 1 B: cast "Cyclonic Rift" overloaded in response to trigger "Historian's Wisdom"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Historian's Wisdom"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}

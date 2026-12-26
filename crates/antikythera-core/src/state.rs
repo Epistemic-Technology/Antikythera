@@ -2010,6 +2010,12 @@ pub struct LastKnown {
     /// What was attached to it as it left the battlefield ("destroy all
     /// Equipment attached to that creature", CR 608.2h).
     pub attached: SmallVec<[ObjId; 2]>,
+    /// What it was attached to (`object.attached_to`) had left the
+    /// battlefield before it did, so it last existed there attached to
+    /// nothing (an Aura put into the graveyard for it, CR 704.5m).
+    pub host_left: bool,
+    /// The number of times it had mutated (`GameState::times_mutated`).
+    pub mutations: u8,
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
@@ -7824,12 +7830,15 @@ impl GameState {
         }
     }
 
-    /// "the number of times this creature has mutated" (CR 702.140d).
+    /// "the number of times this creature has mutated" (CR 702.140d), as
+    /// it is or as it last existed on the battlefield (CR 608.2h).
     pub fn times_mutated(&self, id: ObjId) -> u32 {
         self.merged
             .iter()
             .find(|m| m.perm == id)
-            .map_or(0, |m| u32::from(m.mutations))
+            .map(|m| m.mutations)
+            .or_else(|| self.lki.get(&id).map(|l| l.mutations))
+            .map_or(0, u32::from)
     }
 
     /// "Creatures you control are the chosen type in addition to their
@@ -11094,9 +11103,15 @@ impl GameState {
                         })
                 })
             }
+            // An Aura whose host left before it did was attached to nothing
+            // as it last existed (Historian's Wisdom's ruling).
             C::AttachedIs(filter) => self
                 .object_or_lki(source)
                 .and_then(|o| o.attached_to)
+                .filter(|_| {
+                    self.objects.contains_key(source)
+                        || !self.lki.get(&source).is_some_and(|l| l.host_left)
+                })
                 .is_some_and(|host| {
                     self.object_or_lki(host).is_some_and(|h| {
                         self.characteristics_or_lki(host).is_some_and(|c| {
