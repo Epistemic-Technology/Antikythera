@@ -380,6 +380,7 @@ struct Lock {
 }
 
 /// A replacement effect that applies to the event under consideration.
+#[derive(Clone)]
 struct Candidate {
     key: Key,
     def: CardRef,
@@ -528,6 +529,9 @@ impl GameState {
         let mut link: Option<ObjId> = None;
         // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
         let mut bottomed = false;
+        // What else applied to a permanent entering when one replacement
+        // was chosen: that one may take its source off the battlefield.
+        let mut others: Vec<Candidate> = Vec::new();
         loop {
             if ev.is_nothing() {
                 return None;
@@ -541,7 +545,20 @@ impl GameState {
             {
                 self.choose_entering_early(obj, controller);
             }
-            let candidates = self.candidates(&ev, applied);
+            let mut candidates = self.candidates(&ev, applied);
+            // Rhythm of the Wild returned to hand by Rescuer Sphinx as it
+            // enters, or a creature devoured: it leaves at the same time as
+            // the other enters, which still gets what it gives (Rhythm's
+            // ruling).
+            if !others.is_empty() {
+                candidates.extend(others.drain(..).filter(|c| {
+                    !applied.contains(&c.key)
+                        && self
+                            .objects
+                            .get(c.source)
+                            .is_none_or(|o| o.zone != Zone::Battlefield)
+                }));
+            }
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -564,6 +581,29 @@ impl GameState {
                 let player = ev.affected_player(self);
                 self.choose_replacement(player, &candidates)
             };
+            if candidates.len() > 1
+                && let Proposed::ZoneChange {
+                    obj,
+                    to: Zone::Battlefield,
+                    ..
+                } = ev
+            {
+                others.extend(
+                    candidates
+                        .iter()
+                        .enumerate()
+                        .filter(|(k, c)| {
+                            *k != i
+                                && c.source != obj
+                                && matches!(c.key, Key::Ability { .. })
+                                && self
+                                    .objects
+                                    .get(c.source)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                        })
+                        .map(|(_, c)| c.clone()),
+                );
+            }
             let chosen = &candidates[i];
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
