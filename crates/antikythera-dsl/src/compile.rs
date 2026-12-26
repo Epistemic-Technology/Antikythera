@@ -802,6 +802,15 @@ impl Compiler<'_> {
             return Ok(());
         }
         let all = count_uses(&self.card.abilities);
+        // After "return that card to the battlefield", "that creature's
+        // toughness" is the returned permanent's (Vanish into Memory: the
+        // current information about the object, CR 608.2h).
+        let flat: Vec<&Effect> = effects.iter().flat_map(|s| &s.effects).collect();
+        let returned = flat
+            .iter()
+            .position(|e| matches!(e, Effect::ReturnToBattlefield { .. }))
+            .map_or(flat.len(), |k| k + 1);
+        let early = count_uses(&flat[..returned]);
         for &i in &inside {
             let Some(c) = self.card.counts.get(i) else {
                 continue;
@@ -829,7 +838,12 @@ impl Compiler<'_> {
                     "a count of a target's power, toughness, or mana value is read either inside a delayed ability or outside it, not both",
                 );
             }
-            self.delayed_counts.push((i, C::TriggerStat(stat)));
+            let read = if early.contains(&i) || returned == flat.len() {
+                C::TriggerStat(stat)
+            } else {
+                C::CreatedStat(stat)
+            };
+            self.delayed_counts.push((i, read));
         }
         Ok(())
     }

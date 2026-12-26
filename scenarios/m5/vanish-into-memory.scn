@@ -1,0 +1,46 @@
+# Vanish into Memory: "At the beginning of your next upkeep, return that card to
+# the battlefield under its owner's control. If you do, discard cards equal to
+# that creature's toughness."
+
+# Ruling (2017-03-14): "Vanish into Memory cares about the creature's power just
+# before it left the battlefield and its toughness just after it returns to the
+# battlefield."
+scenario "Vanish into Memory: toughness just after it returns, with an Anthem's bonus" {
+  battlefield A: "Grizzly Bears" with 2 +1/+1, "Glorious Anthem", 2 "Plains", 2 "Island"
+  hand A: "Vanish into Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vanish into Memory" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 5
+  run_to turn 3 draw
+  # Three discarded (it returns 3/3), and the draw step's card.
+  assert hand A count 3
+}
+
+# A Vehicle returns as no creature and has no toughness to count (CR 208.3).
+scenario "Vanish into Memory: a crewed Vehicle returns as no creature, nothing is discarded" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 2 "Plains", 2 "Island"
+  hand A: "Vanish into Memory"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Vanish into Memory" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert hand A count 3
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Smuggler's Copter"
+  assert hand A count 4
+}
+
+# Containment Priest exiles it instead: it wasn't returned, so "if you do" is
+# false (CR 608.2c).
+scenario "Vanish into Memory: kept out by Containment Priest, nothing is discarded" {
+  battlefield A: "Hill Giant", 2 "Plains", 2 "Island"
+  battlefield B: "Containment Priest"
+  hand A: "Vanish into Memory"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vanish into Memory" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A count 4
+}

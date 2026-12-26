@@ -1207,8 +1207,13 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
-            // One that can't enter stays where it is (CR 303.4g, 614.17).
-            any |= new != id;
+            // One that can't enter stays where it is (CR 303.4g, 614.17),
+            // and one another effect sends elsewhere isn't returned
+            // (Containment Priest).
+            any |= self
+                .objects
+                .get(new)
+                .is_some_and(|o| new != id && o.zone == Zone::Battlefield);
             if group {
                 entered.push(new);
             }
