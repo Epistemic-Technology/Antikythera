@@ -542,6 +542,8 @@ impl Effect {
             | Effect::GrantShared { .. }
             | Effect::GainControl { .. }
             | Effect::CreateToken { .. }
+            | Effect::AtOnce(..)
+            | Effect::OneByOne { .. }
             | Effect::Attach { .. }
             | Effect::Unattach { .. }
             | Effect::Animate { .. }

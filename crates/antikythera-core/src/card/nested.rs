@@ -60,6 +60,8 @@ impl Effect {
             | Effect::SpendOnly { effects: inner, .. }
             | Effect::SpendRider { effects: inner, .. }
             | Effect::Repeat { effects: inner, .. }
+            | Effect::OneByOne { effects: inner, .. }
+            | Effect::AtOnce(inner)
             | Effect::CumulativeUpkeepDo(inner)
             | Effect::WithX { then: inner, .. }
             | Effect::RepeatProcessWhile(inner)

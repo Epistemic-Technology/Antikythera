@@ -151,6 +151,7 @@ impl GreedyAgent {
                 e,
                 Effect::Pump { .. }
                     | Effect::AddCounters { .. }
+                    | Effect::AtOnce(..)
                     | Effect::Attach { .. }
                     | Effect::Regenerate { .. }
                     | Effect::DistributeCounters {

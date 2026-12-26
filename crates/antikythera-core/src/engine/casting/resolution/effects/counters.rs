@@ -775,6 +775,8 @@ impl GameState {
             .eval_num(times, ctx)
             .saturating_mul(self.proliferate_factor(ctx.controller));
         for _ in 0..times {
+            // Each proliferation puts its counters in an event of its own.
+            self.own_event();
             self.proliferate(ctx.controller);
             // "Whenever you proliferate" (CR 701.34).
             self.emit(Event::Acted {

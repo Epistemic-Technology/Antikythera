@@ -7558,6 +7558,16 @@ pub enum Effect {
         count: Num,
         who: Recipient,
     },
+    /// "Put a +1/+1 counter and a lifelink counter on target creature",
+    /// support: effects that are one instruction, so one event for what
+    /// triggers on them (CR 603.2c). Holds only `AddCounters`.
+    AtOnce(Vec<Effect>),
+    /// "Investigate twice": the effects `times` times, each time an event
+    /// of its own (the investigate ruling: "those actions are sequential").
+    OneByOne {
+        times: Num,
+        effects: Vec<Effect>,
+    },
     /// Put counters on a permanent (CR 122.6).
     AddCounters {
         kind: CounterKind,
@@ -7952,8 +7962,7 @@ pub enum Effect {
     /// Structural Collapse and To the Slaughter).
     SacrificeBoth {
         who: Recipient,
-        first: (Num, ObjFilter),
-        second: (Num, ObjFilter),
+        parts: Vec<(Num, ObjFilter)>,
     },
     /// "Choose an order for artifacts, creatures, and lands. Each player
     /// sacrifices one permanent of their choice of the first type,

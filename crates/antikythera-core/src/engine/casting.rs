@@ -16242,6 +16242,19 @@ impl GameState {
             Effect::RemoveCounters { kind, count, to } => {
                 self.remove_counters_effect(ctx, *kind, *count, *to);
             }
+            Effect::AtOnce(effects) => {
+                for e in effects {
+                    self.apply_effect_now(ctx, e);
+                }
+            }
+            Effect::OneByOne { times, effects } => {
+                for _ in 0..self.eval_num(*times, ctx) {
+                    self.batch_kind = 0;
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
             Effect::RemoveCountersAmong {
                 kind,
                 count,
