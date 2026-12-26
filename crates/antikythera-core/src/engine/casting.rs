@@ -2401,15 +2401,18 @@ impl GameState {
                 .count(),
             CountExpr::DifferentlyNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+                let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if !name.is_empty() && !names.contains(&name) {
+                        // A face-down permanent has no name (CR 708.2a).
+                        if let Some(name) = self.name_key(&c)
+                            && !self.pool.name_text(name).is_empty()
+                            && !names.contains(&name)
+                        {
                             names.push(name);
                         }
                     }
@@ -2420,17 +2423,21 @@ impl GameState {
             // one another" (Mechanized Production).
             CountExpr::MostSameNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+                let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if name.is_empty() {
+                        // Those with no name, a face-down permanent among
+                        // them, share none (CR 201.2a, 708.2a).
+                        let Some(name) = self
+                            .name_key(&c)
+                            .filter(|n| !self.pool.name_text(*n).is_empty())
+                        else {
                             continue;
-                        }
+                        };
                         match names.iter_mut().find(|(n, _)| *n == name) {
                             Some((_, k)) => *k += 1,
                             None => names.push((name, 1)),
@@ -15110,6 +15117,10 @@ impl GameState {
         f: &'f crate::card::ObjFilter,
         ctx: &EffectCtx,
     ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
+        let names_others = f
+            .name_like
+            .as_ref()
+            .is_some_and(|l| l.relation == crate::card::Relation::Other);
         if !f.chosen
             && f.same.is_none()
             && !f.status.mana_value_x
@@ -15118,8 +15129,15 @@ impl GameState {
             && !f.status.except_your_tokens
             && !f.status.controller_combat_damaged
             && !f.asks_defending()
+            && !names_others
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "with the same name as another creature you control" (Pattern
+        // Matcher): other than the source, which `status_ok` doesn't know.
+        if names_others {
+            let g = self.with_names_of_others(f, ctx.source, ctx.controller);
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each land defending player controls" (CR 508.5).
         if f.asks_defending() {

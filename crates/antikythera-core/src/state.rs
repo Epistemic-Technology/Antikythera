@@ -4487,6 +4487,44 @@ impl GameState {
         }
     }
 
+    /// `f` with "with the same name as another creature you control"
+    /// (`ObjFilter::name_like` relative to the source) filled in with the
+    /// names those permanents have now (CR 201.2a). None, nothing matches.
+    pub(crate) fn with_names_of_others(
+        &self,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        you: PlayerId,
+    ) -> crate::card::ObjFilter {
+        let mut g = f.clone();
+        if let Some(alt) = &f.or {
+            g.or = Some(Box::new(self.with_names_of_others(alt, source, you)));
+        }
+        let Some(like) = g
+            .name_like
+            .take_if(|l| l.relation == crate::card::Relation::Other)
+        else {
+            return g;
+        };
+        let mut names = self.battlefield.iter().filter_map(|x| {
+            let c = self.characteristics(*x)?;
+            (like.matches(*x, self.objects[*x].controller, &c, Some(source), Some(you))
+                && self.status_ok(&like, *x))
+            .then(|| self.name_key(&c))
+            .flatten()
+            .filter(|n| !self.pool.name_text(*n).is_empty())
+        });
+        g.set_named(
+            Some((names.next().unwrap_or(crate::card::NameId::NONE), true)),
+            &self.pool,
+        );
+        for n in names {
+            g.named_kin.push(n);
+            g.named_kin.extend_from_slice(self.pool.name_kin(n));
+        }
+        g
+    }
+
     /// Name of an object, including one that has left the game.
     pub fn name_of_or_lki(&self, id: ObjId) -> &str {
         let def = self
