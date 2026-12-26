@@ -350,7 +350,7 @@ impl GameState {
                     moved_to: None,
                     attacking: false,
                     blocking: false,
-                    attached: SmallVec::new(),
+                    attached: Vec::new(),
                     host_left: false,
                     mutations: 0,
                     x,
