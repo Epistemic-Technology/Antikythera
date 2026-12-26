@@ -571,7 +571,7 @@ impl GameState {
             .get(ctx.source)
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map(|o| o.def);
-        ctx.did = self.forage(ctx.controller, ctx.source, def);
+        ctx.did = self.forage(ctx.controller, ctx.source, def, crate::card::PaidFor::Other);
     }
 
     /// `Effect::Behold`.

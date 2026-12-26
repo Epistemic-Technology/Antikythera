@@ -1519,7 +1519,7 @@ impl GameState {
                 !no_cost(self, a)
                     && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
-                    && self.additional_payable(p, &a.cost, src)
+                    && self.costs_payable(p, &a.cost, src, crate::card::PaidFor::Other)
                     // "... unless you sacrifice a creature" of an
                     // opponent's: not with Sigarda, Host of Herons.
                     && !(a.cost.sacrifice.is_some()
@@ -1599,7 +1599,7 @@ impl GameState {
             let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
             for _ in 0..c.chosen_count() {
                 let options: Vec<Choice> = self
-                    .sacrifice_candidates(p, f, src)
+                    .sacrifice_candidates(p, f, src, c.sacrifices_for(crate::card::PaidFor::Other))
                     .into_iter()
                     .filter(|id| !picks.contains(id))
                     .map(Choice::Sacrifice)

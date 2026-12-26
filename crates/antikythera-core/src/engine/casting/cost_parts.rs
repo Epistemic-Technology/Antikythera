@@ -3,7 +3,7 @@
 //! (CR 601.2h, 602.2b), the payer choosing.
 
 use super::payment::cost_pick_choice;
-use crate::card::{CardType, CostPart, CounterKind, Supertype};
+use crate::card::{CardType, CostPart, CounterKind, PaidFor, Supertype};
 use crate::decision::{Choice, DecisionKind};
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{Characteristics, GameState, ObjKind, Zone};
@@ -65,16 +65,21 @@ impl GameState {
                     >= 30
             }
             C::ExileMechtitan => self.mechtitan_parts(p, this).len() >= 4,
-            C::SacrificeNonEldrazi => self.can_be_sacrificed(this),
-            C::SacrificeUpToThree | C::SacrificeHalfLands => true,
+            C::SacrificeNonEldrazi => self.may_sacrifice_for(this, PaidFor::CastOrActivate),
+            C::SacrificeUpToThree => true,
+            // Their own land creatures under Angel of Jubilation: enough of
+            // the others.
+            C::SacrificeHalfLands => {
+                self.sacrificable(p, Characteristics::is_land).len() >= self.half_lands(p)
+            }
             C::SacrificeCreature => self.sacrificable(p, Characteristics::is_creature).len() >= n,
             C::SacrificeTwoLands => {
                 let mut lands = self.sacrificable(p, Characteristics::is_land);
                 lands.retain(|c| *c != this);
-                self.can_be_sacrificed(this) && lands.len() >= 2
+                self.may_sacrifice_for(this, PaidFor::CastOrActivate) && lands.len() >= 2
             }
             C::SacrificeNightstalkers => {
-                self.can_be_sacrificed(this)
+                self.may_sacrifice_for(this, PaidFor::CastOrActivate)
                     && NIGHTSTALKERS
                         .iter()
                         .all(|n| !self.creatures_named(p, n, this).is_empty())
@@ -283,13 +288,8 @@ impl GameState {
                 }
             }
             C::SacrificeHalfLands => {
-                // CR 107.1a. Counted among all their lands.
-                let lands = self
-                    .permanents_of(p)
-                    .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_land()))
-                    .count();
                 let cands = self.sacrificable(p, Characteristics::is_land);
-                let picks = self.choose_cost_picks(p, cands, lands.div_ceil(2), None, true);
+                let picks = self.choose_cost_picks(p, cands, self.half_lands(p), None, true);
                 self.sacrifice_for_cost_together(picks.into_vec());
             }
         }
@@ -523,10 +523,22 @@ impl GameState {
             .collect()
     }
 
+    /// Half the lands `p` controls, rounded up (CR 107.1a), counted among
+    /// all of them.
+    fn half_lands(&self, p: PlayerId) -> usize {
+        self.permanents_of(p)
+            .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_land()))
+            .count()
+            .div_ceil(2)
+    }
+
+    /// The permanents `p` could sacrifice for a part of a spell's or
+    /// ability's cost.
     fn sacrificable(&self, p: PlayerId, ok: impl Fn(&Characteristics) -> bool) -> Vec<ObjId> {
         self.permanents_of(p)
             .filter(|id| {
-                self.can_be_sacrificed(*id) && self.characteristics(*id).is_some_and(|c| ok(&c))
+                self.may_sacrifice_for(*id, PaidFor::CastOrActivate)
+                    && self.characteristics(*id).is_some_and(|c| ok(&c))
             })
             .collect()
     }

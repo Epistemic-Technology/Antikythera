@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 106 |
+| 2. Wrong in a specific interaction | 105 |
 | 3. The engine chooses for the player | 20 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 5 |
@@ -127,11 +127,6 @@ touch the most played cards come first.
 - **An effect's graveyard-cast rider is combined with any other permission's
   for that card.** Bilbo, Thief in the Night; Flotsam // Jetsam: the most
   generous rider wins rather than the rider of the permission actually used.
-- **A creature that "can't be sacrificed" can't be returned for a return
-  cost.** Beam me up picks its creature with the sacrifice machinery; the same
-  holds for every `ChosenCost::Return` cost (web-slinging, sneak).
-  `sacrifice_candidates` has no `ChosenCost` argument to skip the "can't be
-  sacrificed" check for a return; about 30 callers.
 - **Web-slinging isn't offered with an untapped creature whose mana ability
   makes several mana.** Birds of Paradise can be tapped for the cost and then
   returned; Bloom Tender has to be tapped for mana before the spell is cast.
@@ -903,6 +898,11 @@ an entry that can't be reproduced should be deleted.
 - **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
   Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
   Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
+  is filled in by hand) is lost each time. The commit the converted tests came
+  from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
+  unknown" at the top of each file, as every file in `scenarios/xmage/` now
+  says. The entry should be carried over from the file being replaced. The
+  last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
 - **Needs a decision: Ghost Council of Orzhova sacrificed to its own ability.**
   Its ruling of 2006-02-01 says "it will wind up in the graveyard, not
   exiled". The engine exiles it from the graveyard and returns it, as CR
@@ -915,11 +915,6 @@ an entry that can't be reproduced should be deleted.
   attacking once is enough, but one on Relentless Assault says so of a
   creature that "attacks each turn if able" (2025-09-19), a different
   wording. Nothing was changed.
-  is filled in by hand) is lost each time. The commit the converted tests came
-  from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
-  unknown" at the top of each file, as every file in `scenarios/xmage/` now
-  says. The entry should be carried over from the file being replaced. The
-  last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
 
 ## 6. Card-language traps
 

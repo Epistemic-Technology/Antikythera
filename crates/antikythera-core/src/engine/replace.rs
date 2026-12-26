@@ -2631,7 +2631,7 @@ impl GameState {
     }
 
     /// Whether battlefield object `id` matches `f`, judged for `source`.
-    pub(super) fn filter_matches(
+    pub(crate) fn filter_matches(
         &self,
         f: &ObjFilter,
         id: ObjId,

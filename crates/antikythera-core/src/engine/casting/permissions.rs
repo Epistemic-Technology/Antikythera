@@ -2034,7 +2034,16 @@ impl GameState {
             return false;
         }
         if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
-            && self.sacrifice_candidates(p, f, id).len() < alt.count.max(1) as usize
+            && self
+                .sacrifice_candidates(
+                    p,
+                    f,
+                    id,
+                    alt.cost
+                        .sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                )
+                .len()
+                < alt.count.max(1) as usize
         {
             return false;
         }

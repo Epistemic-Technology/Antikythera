@@ -1,0 +1,324 @@
+# "Players can't pay life or sacrifice creatures to cast spells or activate
+# abilities." (Angel of Jubilation; Yasharn, Implacable Earth: "nonland
+# permanents"), over each way a cost sacrifices or pays life (CR 101.2,
+# 118.3, 602.2b). Costs paid as an ability resolves, special actions, taxes
+# on attacking and permanents returned or tapped are none of those.
+
+# Several filters ("Sacrifice a black creature, a red creature, and ...").
+
+scenario "Dragon's Herald: Angel of Jubilation forbids the sacrifice" {
+  battlefield A: "Dragon's Herald", 3 "Mountain", "Typhoid Rats", "Llanowar Elves"
+  battlefield B: "Angel of Jubilation"
+  library A: "Hellkite Overlord"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Dragon's Herald"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Dragon's Herald: without the Angel it fetches the Overlord" {
+  battlefield A: "Dragon's Herald", 3 "Mountain", "Typhoid Rats", "Llanowar Elves"
+  library A: "Hellkite Overlord"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Dragon's Herald"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hellkite Overlord"
+}
+
+scenario "Demon's Herald: Angel of Jubilation forbids the sacrifice" {
+  battlefield A: "Demon's Herald", 3 "Swamp", "Merfolk of the Pearl Trident", "Mogg Fanatic"
+  battlefield B: "Angel of Jubilation"
+  library A: "Prince of Thralls"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Demon's Herald"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Great Hall of Starnheim: Angel of Jubilation forbids sacrificing the creature" {
+  battlefield A: "Great Hall of Starnheim", 2 "Plains", "Swamp", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Great Hall of Starnheim" ability 2
+  run_to turn 3 postcombat_main
+}
+
+scenario "Mount Doom: Yasharn forbids sacrificing the legendary artifact" {
+  # Yasharn, Implacable Earth: "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities."
+  battlefield A: "Mount Doom", 5 "Swamp", 2 "Mountain", "Mox Amber"
+  battlefield B: "Yasharn, Implacable Earth"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Mount Doom" ability 3
+  run_to turn 3 postcombat_main
+}
+
+scenario "Jarad: Yasharn lets a Swamp and a Forest be sacrificed" {
+  # "nonland permanents".
+  battlefield A: "Swamp", "Forest"
+  battlefield B: "Yasharn, Implacable Earth"
+  graveyard A: "Jarad, Golgari Lich Lord"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Jarad, Golgari Lich Lord"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Jarad, Golgari Lich Lord"
+  assert graveyard A count 2
+}
+
+# An Equipment's granted ability that sacrifices the Equipment.
+
+scenario "Yasharn: a granted ability's sacrifice of the Equipment" {
+  battlefield A: "Blazing Torch" on "Hill Giant", "Hill Giant"
+  battlefield B: "Yasharn, Implacable Earth"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: Blazing Torch is no creature" {
+  battlefield A: "Blazing Torch" on "Hill Giant", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Blazing Torch"
+}
+
+scenario "Yasharn: Sunfire Torch is sacrificed as an ability resolves" {
+  battlefield A: "Sunfire Torch" on "Hill Giant", "Hill Giant"
+  battlefield B: "Yasharn, Implacable Earth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: accept "Hill Giant"
+  turn 1 declare_attackers A: trigger "Hill Giant" targeting player B
+  run_to turn 1 declare_blockers
+  assert graveyard A contains "Sunfire Torch"
+  assert life B 18
+}
+
+# "Sacrifice all creatures you control".
+
+scenario "Angel of Jubilation: a cost of sacrificing all creatures you control can't be paid with one" {
+  battlefield A: "Hill Giant", 6 "Mountain"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Soulblast"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Soulblast" targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: with no creature, sacrificing them all is nothing" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Soulblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soulblast" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Soulblast"
+  assert life B 20
+}
+
+# Forage (CR 701.61a).
+
+scenario "Yasharn: a Food can't be sacrificed to forage" {
+  battlefield A: "Camellia, the Seedmiser", "Food", 2 "Forest", "Squirrel Mob"
+  battlefield B: "Yasharn, Implacable Earth"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Camellia, the Seedmiser"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Yasharn: three cards are exiled to forage" {
+  battlefield A: "Camellia, the Seedmiser", "Food", 2 "Forest", "Squirrel Mob"
+  battlefield B: "Yasharn, Implacable Earth"
+  graveyard A: "Shock", "Opt", "Duress"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Camellia, the Seedmiser"
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  assert battlefield A contains "Food"
+  assert counters "Squirrel Mob" +1/+1 1
+}
+
+scenario "Yasharn: a mana ability that forages has only the graveyard" {
+  battlefield A: "Thornvault Forager", "Food"
+  battlefield B: "Yasharn, Implacable Earth"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Thornvault Forager" ability 2
+  illegal turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+}
+
+# A kicker of life (CR 702.33a).
+
+scenario "Angel of Jubilation: Phyrexian Scuta can't be kicked" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Phyrexian Scuta"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Phyrexian Scuta" kicked
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: Phyrexian Scuta is cast unkicked" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Phyrexian Scuta"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Scuta"
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Scuta" 3 3
+  assert life A 20
+}
+
+# Costs of several parts.
+
+scenario "Angel of Jubilation: Emrakul's Evangel can't sacrifice itself" {
+  battlefield A: "Emrakul's Evangel", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Emrakul's Evangel"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: Dusk Mangler has no creature or 4 life to give" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Dusk Mangler"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dusk Mangler"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: Dusk Mangler still takes a card" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Dusk Mangler", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusk Mangler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dusk Mangler"
+  assert graveyard A contains "Forest"
+  assert life A 20
+}
+
+scenario "Yasharn: Sandstone Deadfall itself is no land" {
+  battlefield A: "Sandstone Deadfall", 2 "Swamp"
+  battlefield B: "Hill Giant", "Yasharn, Implacable Earth"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: activate "Sandstone Deadfall" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+}
+
+scenario "Angel of Jubilation: Sandstone Deadfall is no creature" {
+  battlefield A: "Sandstone Deadfall", 2 "Swamp"
+  battlefield B: "Hill Giant", "Angel of Jubilation"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: activate "Sandstone Deadfall" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A count 3
+}
+
+scenario "Angel of Jubilation: half the lands, one of them a creature" {
+  battlefield A: "Dryad Arbor", 6 "Mox Emerald"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Tectonic Split"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Tectonic Split"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Angel of Jubilation: half the lands leaves the creature out" {
+  battlefield A: "Dryad Arbor", "Forest", 6 "Mox Emerald"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Tectonic Split"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tectonic Split"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tectonic Split"
+  assert battlefield A contains "Dryad Arbor"
+  assert graveyard A contains "Forest"
+}
+
+# What the ban doesn't reach: permanents tapped or returned.
+
+scenario "Angel of Jubilation: a creature is tapped for a cost" {
+  battlefield A: "Selesnya Evangel", "Hill Giant", "Forest"
+  battlefield B: "Angel of Jubilation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Selesnya Evangel"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert battlefield A count 4
+}
+
+scenario "Zurgo, Thunder's Decree: a Warrior that can't be sacrificed is tapped for a cost" {
+  # CR 701.21a: tapping it is no sacrifice.
+  battlefield A: "Zurgo, Thunder's Decree" tapped, "Selesnya Evangel", "Warrior", "Forest"
+  start turn 1 A precombat_main
+  turn 1 end A: activate "Selesnya Evangel"
+  run_to turn 2 upkeep
+  assert tapped "Warrior"
+  assert battlefield A contains "Saproling"
+}
+
+# Costs paid as an ability resolves (CR 118.12).
+
+scenario "Angel of Jubilation: cumulative upkeep takes a creature" {
+  battlefield A: "Phyrexian Soulgorger", "Memnite"
+  battlefield B: "Angel of Jubilation"
+  start turn 2 B end
+  turn 3 upkeep A: choose "Memnite"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Phyrexian Soulgorger"
+  assert graveyard A contains "Memnite"
+}
+
+scenario "Angel of Jubilation: cumulative upkeep takes life" {
+  battlefield A: "Infernal Darkness", "Swamp"
+  battlefield B: "Angel of Jubilation"
+  start turn 2 B end
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Infernal Darkness"
+  assert life A 19
+}
+
+scenario "Angel of Jubilation: Sylvan Library still takes 4 life" {
+  battlefield A: "Sylvan Library"
+  battlefield B: "Angel of Jubilation"
+  library A: "Island", "Forest", "Swamp", "Plains"
+  start turn 2 B end
+  turn 3 draw A: choose "Island"
+  turn 3 draw A: choose "Forest"
+  turn 3 draw A: choose "pay 4 life"
+  turn 3 draw A: choose "pay 4 life"
+  run_to turn 3 precombat_main
+  assert life A 12
+  assert hand A count 3
+}
+
+# A special action (CR 116.2b) and a cost of attacking (CR 508.1h).
+
+scenario "Angel of Jubilation: 5 life turns Zombie Cutthroat face up" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Zombie Cutthroat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombie Cutthroat" face_down
+  turn 1 postcombat_main A: unmorph "Zombie Cutthroat"
+  run_to turn 1 end
+  assert life A 15
+  assert power "Zombie Cutthroat" 3
+}
+
+scenario "Angel of Jubilation: 2 life pays for an attack through Norn's Annex" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Norn's Annex", "Angel of Jubilation"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 18
+}

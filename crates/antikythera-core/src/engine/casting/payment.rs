@@ -10,7 +10,7 @@
 
 use super::{CostBasis, EffectCtx, ways};
 use crate::card::{
-    AbilityDef, ActivatedAbility, Cost, CounterKind, Effect, Keyword, KeywordSet, SacCost,
+    AbilityDef, ActivatedAbility, Cost, CounterKind, Effect, Keyword, KeywordSet, PaidFor, SacCost,
     TargetSpec,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -471,7 +471,7 @@ impl GameState {
             sources,
             &self.special_cost(p, cost.mana.requirements(0)),
             Spend::Special(self.face_up_ways(id, cost)),
-        ) && self.additional_payable(p, cost, id)
+        ) && self.costs_payable(p, cost, id, PaidFor::Other)
     }
 
     /// What paying `cost` to turn `id` face up is, for restricted mana:
@@ -937,7 +937,8 @@ impl GameState {
         if add.sacrifice_any > 0 || !add.gives_up_chosen() {
             return true;
         }
-        let cands = self.sacrifice_candidates(p, f, spell);
+        let cands =
+            self.sacrifice_candidates(p, f, spell, add.sacrifices_for(PaidFor::CastOrActivate));
         let ps = self.player(p);
         self.cost_reserve(&cands, add.chosen_count(), first, |keep| {
             self.payable_barred(
@@ -965,7 +966,24 @@ impl GameState {
         add: &Cost,
         spell: ObjId,
     ) -> bool {
-        if add.life > 0 && self.payable_cost_life(p) < i32::try_from(add.life).unwrap_or(i32::MAX) {
+        self.costs_payable(p, add, spell, PaidFor::CastOrActivate)
+    }
+
+    /// `additional_payable` for a cost of `paid_for`: "Players can't pay
+    /// life or sacrifice creatures to cast spells or activate abilities."
+    /// leaves one paid for anything else alone.
+    pub(in crate::engine) fn costs_payable(
+        &self,
+        p: PlayerId,
+        add: &Cost,
+        spell: ObjId,
+        paid_for: PaidFor,
+    ) -> bool {
+        let life = match paid_for {
+            PaidFor::CastOrActivate => self.payable_cost_life(p),
+            PaidFor::Other => self.payable_life(p),
+        };
+        if add.life > 0 && life < i32::try_from(add.life).unwrap_or(i32::MAX) {
             return false;
         }
         if add.discard > 0
@@ -978,7 +996,10 @@ impl GameState {
         }
         if let Some(SacCost::Filter(f)) = &add.sacrifice
             && add.sacrifice_any == 0
-            && self.sacrifice_candidates(p, f, spell).len() < add.chosen_count()
+            && self
+                .sacrifice_candidates(p, f, spell, add.sacrifices_for(paid_for))
+                .len()
+                < add.chosen_count()
         {
             return false;
         }
@@ -1051,7 +1072,7 @@ impl GameState {
         first: Option<ObjId>,
         sources: &Sources,
     ) -> Option<SmallVec<[ObjId; 4]>> {
-        let mut cands = self.sacrifice_candidates(p, f, source);
+        let mut cands = self.sacrifice_candidates(p, f, source, None);
         if skip_source {
             cands.retain(|c| *c != source);
         }
@@ -1132,7 +1153,7 @@ impl GameState {
         else {
             return SmallVec::new();
         };
-        let mut cands = self.sacrifice_candidates(p, f, source);
+        let mut cands = self.sacrifice_candidates(p, f, source, None);
         cands.retain(|c| !(skip_source && *c == source));
         if cands.len() <= n || !ok(self, &default) {
             return default;
@@ -1214,7 +1235,7 @@ impl GameState {
         if ok(&picks) {
             return Some(picks);
         }
-        let mut cands = self.sacrifice_candidates(p, f, source);
+        let mut cands = self.sacrifice_candidates(p, f, source, None);
         cands.retain(|c| !(skip_source && *c == source) && Some(*c) != first);
         let need = n.saturating_sub(usize::from(first.is_some()));
         if cands.len() > 12 {
@@ -1408,7 +1429,7 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.spell_requirements(spell, self.x_of(spell));
-        self.sacrifice_candidates(p, f, spell)
+        self.sacrifice_candidates(p, f, spell, None)
             .into_iter()
             .filter(|c| {
                 let pays = |picks: &SmallVec<[ObjId; 4]>| {
@@ -1473,7 +1494,10 @@ impl GameState {
     pub(super) fn mode_cost_payable(&self, spell: ObjId, c: &Cost) -> bool {
         let p = self.objects[spell].controller;
         if let Some(SacCost::Filter(f)) = &c.sacrifice
-            && self.sacrifice_candidates(p, f, spell).len() < c.chosen_count()
+            && self
+                .sacrifice_candidates(p, f, spell, c.sacrifices_for(PaidFor::CastOrActivate))
+                .len()
+                < c.chosen_count()
         {
             return false;
         }
@@ -1505,8 +1529,9 @@ impl GameState {
         if let Some(SacCost::Filter(f)) = &own.sacrifice
             && (own.sacrifice_any == 0 || self.x_of(spell) > 0)
         {
-            let cands = self.sacrifice_candidates_own(caster, f, spell);
-            let given_up = own.chosen == crate::card::ChosenCost::Sacrifice;
+            let paid_for = own.sacrifices_for(PaidFor::CastOrActivate);
+            let cands = self.sacrifice_candidates_own(caster, f, spell, paid_for);
+            let given_up = paid_for.is_some();
             *sacrifice = self
                 .choose_cost_picks(caster, cands, 1, None, given_up)
                 .first()
@@ -1541,11 +1566,14 @@ impl GameState {
         // and the life to pay (CR 119.4).
         if let Some(c) = def.kicker_cost.as_deref() {
             if let Some(SacCost::Filter(f)) = &c.sacrifice
-                && self.sacrifice_candidates(p, f, spell).len() < c.chosen_count()
+                && self
+                    .sacrifice_candidates(p, f, spell, c.sacrifices_for(PaidFor::CastOrActivate))
+                    .len()
+                    < c.chosen_count()
             {
                 return false;
             }
-            if i64::from(c.life) > i64::from(self.player(p).life)
+            if c.life > 0 && i64::from(c.life) > i64::from(self.payable_cost_life(p))
                 || !self.other_costs_payable(p, c, spell)
             {
                 return false;
@@ -1635,7 +1663,9 @@ impl GameState {
             return false;
         }
         if let Some(f) = def.buyback_sacrifice.as_deref()
-            && self.sacrifice_candidates(o.controller, f, spell).len()
+            && self
+                .sacrifice_candidates(o.controller, f, spell, Some(PaidFor::CastOrActivate))
+                .len()
                 < usize::from(def.buyback_sacrifices.max(1))
         {
             return false;
@@ -1784,7 +1814,7 @@ impl GameState {
         };
         let n = ab.cost.chosen_count();
         let req = self.activation_mana(source, ab, p);
-        let mut cands = self.sacrifice_candidates(p, f, source);
+        let mut cands = self.sacrifice_candidates(p, f, source, None);
         if ab.cost.tap {
             cands.retain(|c| *c != source);
         }
@@ -1930,7 +1960,7 @@ impl GameState {
         spend: Spend,
     ) -> Vec<ObjId> {
         let spend = spend.paying(req);
-        self.sacrifice_candidates(p, f, spell)
+        self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate))
             .into_iter()
             .filter(|c| {
                 if self.characteristics(*c).is_none() {
@@ -1963,7 +1993,7 @@ impl GameState {
         source: ObjId,
     ) -> u64 {
         let mut sums: u64 = 0;
-        for c in self.sacrifice_candidates(p, f, source) {
+        for c in self.sacrifice_candidates(p, f, source, None) {
             let mv = self.mana_value(&self.objects[c]);
             if mv < 64 {
                 sums |= (sums << mv) | (1u64 << mv);
@@ -2000,7 +2030,7 @@ impl GameState {
         };
         let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
         let mut left = total;
-        let mut cands = self.sacrifice_candidates(p, f, source);
+        let mut cands = self.sacrifice_candidates(p, f, source, None);
         loop {
             // Each candidate that keeps the rest makeable.
             let ok: Vec<ObjId> = cands
@@ -2040,13 +2070,18 @@ impl GameState {
         picks
     }
 
+    /// The permanents `p` could choose for a cost of `source` that takes
+    /// ones matching `f`: to sacrifice for `sacrificed`
+    /// (`Cost::sacrifices_for`), or with `None` to return, tap, exile and
+    /// so on.
     pub(in crate::engine) fn sacrifice_candidates(
         &self,
         p: PlayerId,
         f: &crate::card::ObjFilter,
         source: ObjId,
+        sacrificed: Option<PaidFor>,
     ) -> Vec<ObjId> {
-        let mut picks = self.sacrifice_candidates_own(p, f, source);
+        let mut picks = self.sacrifice_candidates_own(p, f, source, sacrificed);
         // Beam me up's creature (`CardDef::beam_me_up`).
         if let Some(granted) = self.beams_up(source) {
             picks.retain(|s| !self.cant_be_beamed_up(*s, granted));
@@ -2062,6 +2097,7 @@ impl GameState {
         p: PlayerId,
         f: &crate::card::ObjFilter,
         source: ObjId,
+        sacrificed: Option<PaidFor>,
     ) -> Vec<ObjId> {
         // "Sacrifice six creatures named Shadowborn Apostle": named like
         // the source.
@@ -2081,8 +2117,7 @@ impl GameState {
                 self.characteristics(*s)
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
-                    && self.can_be_sacrificed(*s)
-                    && !self.cost_sac_banned(*s)
+                    && sacrificed.is_none_or(|why| self.may_sacrifice_for(*s, why))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
                     && !(f.not_attached
@@ -2365,6 +2400,17 @@ impl GameState {
         self.payable(p, &sources, &ps.mana_pool, req, ps.life, None)
     }
 
+    /// `can_pay` for a cost of attacking (Norn's Annex), which "Players
+    /// can't pay life to cast spells or to activate abilities" doesn't stop
+    /// from being paid with life.
+    #[cold]
+    pub(in crate::engine) fn can_pay_to_attack(&self, p: PlayerId, req: &ManaRequirement) -> bool {
+        let ps = self.player(p);
+        let life = if self.life_cant_change(p) { 0 } else { ps.life };
+        let sources = self.sources_keeping(p, req, &[]);
+        self.payable_life_judged(p, &sources, &ps.mana_pool, req, life, Barred::default())
+    }
+
     /// The sources `p` may pay `req` from as an effect resolves, without
     /// what the permanents of `keep` would make by leaving the battlefield.
     fn sources_keeping(&self, p: PlayerId, req: &ManaRequirement, keep: &[ObjId]) -> Sources {
@@ -2457,6 +2503,21 @@ impl GameState {
         } else {
             life
         };
+        self.payable_life_judged(p, sources, pool, req, life, barred)
+    }
+
+    /// `payable_barred` with `life` what `p` may pay for Phyrexian symbols.
+    #[allow(clippy::inline_always)] // as `payable`
+    #[inline(always)]
+    fn payable_life_judged(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        barred: Barred<'_>,
+    ) -> bool {
         if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
             return true;
         }
@@ -3463,7 +3524,7 @@ impl GameState {
         }
         if cost.forage {
             let def = self.objects.get(this).map(|o| o.def);
-            self.forage(p, this, def);
+            self.forage(p, this, def, PaidFor::CastOrActivate);
         }
         // CR 702.167a: craft's materials, graveyard cards first.
         if let Some(f) = cost.craft.as_deref() {
@@ -3580,7 +3641,7 @@ impl GameState {
                     && cost.sacrifice_any > 0
                     && cost.chosen == crate::card::ChosenCost::Sacrifice =>
             {
-                let cands = self.sacrifice_candidates(p, f, this);
+                let cands = self.sacrifice_candidates(p, f, this, Some(PaidFor::CastOrActivate));
                 let picks = self.choose_cost_picks(p, cands, cost.count as usize, None, true);
                 let together = self.begin_together(picks.len());
                 for s in picks {
@@ -3597,7 +3658,12 @@ impl GameState {
                         // rest named unlike those chosen before it.
                         let mut picks: SmallVec<[ObjId; 4]> = smallvec::smallvec![first];
                         while picks.len() < cost.chosen_count() {
-                            let mut cands = self.sacrifice_candidates(p, f, this);
+                            let mut cands = self.sacrifice_candidates(
+                                p,
+                                f,
+                                this,
+                                cost.sacrifices_for(PaidFor::CastOrActivate),
+                            );
                             cands.retain(|c| {
                                 picks
                                     .iter()
@@ -3617,7 +3683,12 @@ impl GameState {
                         }
                         picks
                     } else if cost.count > 1 {
-                        let mut cands = self.sacrifice_candidates(p, f, this);
+                        let mut cands = self.sacrifice_candidates(
+                            p,
+                            f,
+                            this,
+                            cost.sacrifices_for(PaidFor::CastOrActivate),
+                        );
                         if cost.chosen == crate::card::ChosenCost::Untap {
                             self.retain_untappable(&mut cands);
                         }

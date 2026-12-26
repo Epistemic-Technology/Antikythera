@@ -12,7 +12,7 @@ use smallvec::SmallVec;
 pub use crate::card::Layer;
 use crate::card::{
     AbilityId, AbilitySet, CardDef, CardPool, CardRef, CardType, CounterKind, Keyword, KeywordSet,
-    Modification, ObjFilter, PlayerRuleKind, ReplacementAbility, RuleKind, SubtypeSet,
+    Modification, ObjFilter, PaidFor, PlayerRuleKind, ReplacementAbility, RuleKind, SubtypeSet,
     SupertypeSet, TargetSpec, TypeSet,
 };
 use crate::event::Event;
@@ -9550,11 +9550,12 @@ impl GameState {
         (total >= n).then_some(out)
     }
 
-    /// Whether permanent `id` may be sacrificed as a cost: it can be
-    /// sacrificed, and nothing bars doing so for a cost (CR 101.2; Yasharn,
-    /// Implacable Earth).
-    fn may_pay_with(&self, id: ObjId) -> bool {
-        self.can_be_sacrificed(id) && !self.cost_sac_banned(id)
+    /// Whether permanent `id` may be sacrificed as a cost of `paid_for`: it
+    /// can be sacrificed, and nothing bars doing so for such a cost (CR
+    /// 101.2; Yasharn, Implacable Earth). Every cost that sacrifices asks
+    /// this of each permanent it takes.
+    pub fn may_sacrifice_for(&self, id: ObjId, paid_for: PaidFor) -> bool {
+        self.can_be_sacrificed(id) && (paid_for == PaidFor::Other || !self.cost_sac_banned(id))
     }
 
     /// CR 702.153a: the creatures with power `n` or greater `p` could
@@ -9570,7 +9571,7 @@ impl GameState {
                             && (n == crate::card::CASUALTY_X && c.power >= 0
                                 || c.power >= i16::from(n))
                     })
-                    && self.may_pay_with(*id)
+                    && self.may_sacrifice_for(*id, PaidFor::CastOrActivate)
             })
             .collect()
     }
@@ -9589,7 +9590,7 @@ impl GameState {
                             c.types.contains(crate::card::CardType::Artifact)
                                 || c.types.contains(crate::card::CardType::Enchantment)
                         }))
-                    && self.may_pay_with(*id)
+                    && self.may_sacrifice_for(*id, PaidFor::CastOrActivate)
             })
             .collect()
     }
@@ -9617,8 +9618,9 @@ impl GameState {
             .collect()
     }
 
-    /// The Foods `p` controls a forage could sacrifice (CR 701.61a).
-    pub fn forage_foods(&self, p: PlayerId) -> Vec<ObjId> {
+    /// The Foods `p` controls a forage, a cost of `paid_for`, could
+    /// sacrifice (CR 701.61a).
+    pub fn forage_foods(&self, p: PlayerId, paid_for: PaidFor) -> Vec<ObjId> {
         let Some(food) = self.pool.subtype_lookup("Food") else {
             return Vec::new();
         };
@@ -9626,14 +9628,16 @@ impl GameState {
             .filter(|id| {
                 self.characteristics(*id)
                     .is_some_and(|c| c.has_subtype(food))
+                    && self.may_sacrifice_for(*id, paid_for)
             })
             .collect()
     }
 
-    /// Whether `p` can forage (CR 701.61a): three other cards in their
-    /// graveyard, or a Food.
+    /// Whether `p` can forage (CR 701.61a) as a cost of a spell or ability:
+    /// three other cards in their graveyard, or a Food.
     pub fn forage_payable(&self, p: PlayerId, except: ObjId) -> bool {
-        self.forage_cards(p, except).len() >= 3 || !self.forage_foods(p).is_empty()
+        self.forage_cards(p, except).len() >= 3
+            || !self.forage_foods(p, PaidFor::CastOrActivate).is_empty()
     }
 
     /// An object's mana value (CR 202.3), X counted as 0 (the callers that
@@ -9763,7 +9767,23 @@ impl GameState {
     pub fn other_costs_payable(&self, p: PlayerId, c: &crate::card::Cost, except: ObjId) -> bool {
         // "Players can't ... sacrifice nonland permanents to ... activate
         // abilities." (Yasharn): not this one.
-        if matches!(c.sacrifice, Some(crate::card::SacCost::This)) && self.cost_sac_banned(except) {
+        if matches!(c.sacrifice, Some(crate::card::SacCost::This))
+            && !self.may_sacrifice_for(except, PaidFor::CastOrActivate)
+        {
+            return false;
+        }
+        // "Sacrifice all creatures you control": payable with none, not
+        // with one that can't be sacrificed for it (CR 118.3).
+        if let Some(f) = &c.sacrifice_all
+            && self.permanents_of(p).any(|id| {
+                self.filter_matches(f, id, except, p)
+                    && !self.may_sacrifice_for(id, PaidFor::CastOrActivate)
+            })
+        {
+            return false;
+        }
+        // "Pay half your life, rounded up": 0 may always be paid.
+        if c.half_life && self.cost_life_banned() && self.player(p).life > 0 {
             return false;
         }
         // CR 701.68b: with no creature to put counters on, a player can't
@@ -9939,7 +9959,7 @@ impl GameState {
                         .characteristics(*id)
                         .is_some_and(|ch| f.matches(*id, p, &ch, Some(source), Some(p)))
                     && self.status_ok(f, *id)
-                    && self.can_be_sacrificed(*id)
+                    && self.may_sacrifice_for(*id, PaidFor::CastOrActivate)
             })
             .collect()
     }

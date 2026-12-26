@@ -442,7 +442,13 @@ impl GameState {
                 Some(SacCost::Filter(f)) if def.additional.sacrifice_any > 0 && !b.stack => {
                     let sources = self.mana_sources(b.p);
                     let n = self
-                        .sacrifice_candidates(b.p, f, b.id)
+                        .sacrifice_candidates(
+                            b.p,
+                            f,
+                            b.id,
+                            def.additional
+                                .sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                        )
                         .iter()
                         .filter(|c| !sources.iter().any(|(s, _)| s == *c))
                         .count();

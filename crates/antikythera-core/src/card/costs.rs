@@ -92,6 +92,18 @@ pub enum ChosenCost {
     Untap,
 }
 
+/// What a permanent is sacrificed for or life paid for, as far as "Players
+/// can't pay life or sacrifice creatures to cast spells or activate
+/// abilities." (Angel of Jubilation, Yasharn) asks.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum PaidFor {
+    /// A cost of casting a spell or activating an ability.
+    CastOrActivate,
+    /// Anything else: a cost paid as a spell or ability resolves
+    /// (cumulative upkeep), a special action (morph, CR 116.2b).
+    Other,
+}
+
 /// What an activated ability's cost sacrifices (CR 602.2b, 701.21).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::large_enum_variant)] // as `TriggerObj`
@@ -649,6 +661,13 @@ impl Cost {
     /// ability with it is a mana ability (CR 605.1a).
     pub fn moves_library_card(&self) -> bool {
         self.mill > 0 || self.exile_top > 0 || self.hand_to_top || self.bottom_this
+    }
+
+    /// `paid_for` if the permanents chosen for it are sacrificed, or
+    /// `None` if they are returned, tapped, exiled and so on, which
+    /// nothing about sacrificing forbids.
+    pub fn sacrifices_for(&self, paid_for: PaidFor) -> Option<PaidFor> {
+        (self.chosen == ChosenCost::Sacrifice).then_some(paid_for)
     }
 
     pub fn parse(mana: &str) -> Cost {

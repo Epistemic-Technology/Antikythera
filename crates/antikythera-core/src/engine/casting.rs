@@ -5695,9 +5695,10 @@ impl GameState {
         p: PlayerId,
         except: ObjId,
         ask: Option<crate::card::CardRef>,
+        paid_for: crate::card::PaidFor,
     ) -> bool {
         let cards = self.forage_cards(p, except);
-        let foods = self.forage_foods(p);
+        let foods = self.forage_foods(p, paid_for);
         let can_exile = cards.len() >= 3;
         if !can_exile && foods.is_empty() {
             return false;
@@ -6050,7 +6051,7 @@ impl GameState {
         let mut untapped = f.clone();
         untapped.tapped = Some(false);
         let sources = self.mana_sources(p);
-        let mut out = self.sacrifice_candidates(p, &untapped, source);
+        let mut out = self.sacrifice_candidates(p, &untapped, source, None);
         out.retain(|c| sources.iter().any(|(id, _)| id == c) && !self.sacrifices_for_mana(*c));
         out
     }
@@ -7648,6 +7649,13 @@ impl GameState {
                             && ab.cost.chosen == crate::card::ChosenCost::Sacrifice)
                             .then_some(p);
                         let mut g = self.granters_of(id, *a, mine);
+                        // Nor may one be that no cost may sacrifice
+                        // (Yasharn).
+                        if mine.is_some() {
+                            g.retain(|g| {
+                                self.may_sacrifice_for(*g, crate::card::PaidFor::CastOrActivate)
+                            });
+                        }
                         if granter_cost && ab.cost.chosen == crate::card::ChosenCost::Tap {
                             g.retain(|g| !self.objects[*g].tapped);
                         }
@@ -7675,7 +7683,12 @@ impl GameState {
                         SmallVec::from_vec(self.tap_cost_options(p, ab, id, sources))
                     }
                     Some(SacCost::Filter(f)) => {
-                        let mut c = self.sacrifice_candidates(p, f, id);
+                        let mut c = self.sacrifice_candidates(
+                            p,
+                            f,
+                            id,
+                            ab.cost.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                        );
                         if req.total() > 0 && ab.cost.returns_tapped() {
                             c.extend(self.returns_tapped_for_mana(p, f, id));
                         }
@@ -8320,7 +8333,14 @@ impl GameState {
         // "sacrifice any number of creatures": no more than there are.
         let max_x = match &add.sacrifice {
             Some(SacCost::Filter(f)) if add.sacrifice_any > 0 && ability.is_none() => {
-                let n = self.sacrifice_candidates(caster, f, spell).len();
+                let n = self
+                    .sacrifice_candidates(
+                        caster,
+                        f,
+                        spell,
+                        add.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                    )
+                    .len();
                 max_x.min(u32::try_from(n).unwrap_or(MAX_X))
             }
             _ => max_x,
@@ -8343,11 +8363,16 @@ impl GameState {
         // mana value of a permanent that may be sacrificed (CR 601.2b).
         let sac_mvs = match &add.sacrifice {
             Some(SacCost::Filter(f)) if ability.is_none() && add.sacrifice_sets_x() => Some(
-                self.sacrifice_candidates(caster, f, spell)
-                    .iter()
-                    .map(|c| self.mana_value(&self.objects[*c]))
-                    .filter(|mv| *mv < 64)
-                    .fold(0u64, |m, mv| m | (1u64 << mv)),
+                self.sacrifice_candidates(
+                    caster,
+                    f,
+                    spell,
+                    add.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                )
+                .iter()
+                .map(|c| self.mana_value(&self.objects[*c]))
+                .filter(|mv| *mv < 64)
+                .fold(0u64, |m, mv| m | (1u64 << mv)),
             ),
             _ => None,
         };
@@ -8355,7 +8380,12 @@ impl GameState {
             Some(_) if totals.is_some() => max_x.min(63),
             Some((source, a)) if a.cost.sacrifice_any > 0 => match &a.cost.sacrifice {
                 Some(SacCost::Filter(f)) => {
-                    let mut c = self.sacrifice_candidates(caster, f, source);
+                    let mut c = self.sacrifice_candidates(
+                        caster,
+                        f,
+                        source,
+                        a.cost.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                    );
                     if a.cost.tap && a.cost.taps_chosen() {
                         c.retain(|c| *c != source);
                     }
@@ -9271,7 +9301,12 @@ impl GameState {
                     leaving.push(sa.source);
                 }
                 Some(SacCost::Filter(f)) if sacrifice.is_some() && ab.cost.gives_up_chosen() => {
-                    let cands = self.sacrifice_candidates(controller, f, sa.source);
+                    let cands = self.sacrifice_candidates(
+                        controller,
+                        f,
+                        sa.source,
+                        ab.cost.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                    );
                     leaving = self
                         .cost_reserve(&cands, ab.cost.chosen_count(), sacrifice, |_| true)
                         .unwrap_or_default();
@@ -9801,7 +9836,12 @@ impl GameState {
                 let add = self.chosen_cost_of(spell);
                 let (n, cands) = match &add.sacrifice {
                     Some(SacCost::Filter(f)) if add.chosen_count() > 1 && add.gives_up_chosen() => {
-                        let cands = self.sacrifice_candidates(caster, f, spell);
+                        let cands = self.sacrifice_candidates(
+                            caster,
+                            f,
+                            spell,
+                            add.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                        );
                         (add.chosen_count(), cands)
                     }
                     _ => (1, Vec::new()),
@@ -9819,7 +9859,12 @@ impl GameState {
                             .granted_alt_rest(spell)
                             .is_some_and(|c| c.sacrifice.is_some())
                     {
-                        let mut others = self.sacrifice_candidates(caster, f, spell);
+                        let mut others = self.sacrifice_candidates(
+                            caster,
+                            f,
+                            spell,
+                            own.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                        );
                         others.retain(|c| *c != first && !kept.contains(c));
                         kept.extend(
                             self.cost_reserve(&others, own.chosen_count(), None, |_| true)
@@ -10412,7 +10457,13 @@ impl GameState {
                 if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
                     && !alt.cost.taps_chosen()
                 {
-                    let cands = s.sacrifice_candidates(caster, f, spell);
+                    let cands = s.sacrifice_candidates(
+                        caster,
+                        f,
+                        spell,
+                        alt.cost
+                            .sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                    );
                     chosen = s
                         .choose_cost_picks(
                             caster,
@@ -11024,6 +11075,15 @@ impl GameState {
                 spell,
                 def: obj.def,
             });
+            // CR 303.4i: a legal target it can't be attached to ("This land
+            // can't be enchanted by other Auras.", Consecrate Land): the
+            // Aura is put into the graveyard instead of entering.
+            if let Some(Target::Object(t)) = target
+                && self.protected_attachment(spell, t)
+            {
+                self.leave_stack(spell);
+                return;
+            }
             let new = self.put_onto_battlefield(spell, obj.controller);
             if !self.spell_grants.is_empty() {
                 self.apply_spell_grants(spell, new);
@@ -11075,15 +11135,6 @@ impl GameState {
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
                 self.emit(Event::Fizzle {
-            // CR 303.4i: a legal target it can't be attached to ("This land
-            // can't be enchanted by other Auras.", Consecrate Land): the
-            // Aura is put into the graveyard instead of entering.
-            if let Some(Target::Object(t)) = target
-                && self.protected_attachment(spell, t)
-            {
-                self.leave_stack(spell);
-                return;
-            }
                     spell,
                     def: obj.def,
                 });
@@ -12323,7 +12374,12 @@ impl GameState {
         for cost in costs {
             let pick = match &cost.sacrifice {
                 Some(SacCost::Filter(f)) => {
-                    let mut cands = self.sacrifice_candidates(caster, f, spell);
+                    let mut cands = self.sacrifice_candidates(
+                        caster,
+                        f,
+                        spell,
+                        cost.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                    );
                     let targets = &self.objects[spell].targets;
                     cands.sort_by_key(|c| targets.contains(&Target::Object(*c)));
                     cands.first().copied()
@@ -17592,6 +17648,17 @@ impl GameState {
                     })
                     .collect()
             }),
+            CardSet::LinkedCreatures => self
+                .linked_exiles
+                .iter()
+                .filter(|l| l.source == ctx.source)
+                .map(|l| l.card)
+                .filter(|id| {
+                    self.objects.get(*id).is_some_and(|o| {
+                        o.zone == Zone::Exile && self.pool.get(o.card).is_creature()
+                    })
+                })
+                .collect(),
         };
         let mut cards = cards;
         if random {
@@ -17661,17 +17728,6 @@ impl GameState {
                         // "If it isn't a land card, discard it" (CR 701.9).
                         self.discard_card(owner, id);
                         self.current_object(id).unwrap_or(id)
-            CardSet::LinkedCreatures => self
-                .linked_exiles
-                .iter()
-                .filter(|l| l.source == ctx.source)
-                .map(|l| l.card)
-                .filter(|id| {
-                    self.objects.get(*id).is_some_and(|o| {
-                        o.zone == Zone::Exile && self.pool.get(o.card).is_creature()
-                    })
-                })
-                .collect(),
                     } else {
                         self.move_object(id, Zone::Graveyard, false)
                     }

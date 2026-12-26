@@ -370,7 +370,7 @@ impl GameState {
         if lands > 0 && self.sacrificable_lands(p).len() < lands as usize {
             return false;
         }
-        self.can_pay(p, &Self::annex_requirement(tax, phyrexian, None))
+        self.can_pay_to_attack(p, &Self::annex_requirement(tax, phyrexian, None))
     }
 
     /// `tax` generic mana and `n` times {W/P}, `life` of them with 2 life.
@@ -401,7 +401,9 @@ impl GameState {
         if phyrexian > 0 {
             // The player says how many are paid with life, mana first.
             let ways: Vec<u32> = (0..=phyrexian)
-                .filter(|n| self.can_pay(p, &Self::annex_requirement(tax, phyrexian, Some(*n))))
+                .filter(|n| {
+                    self.can_pay_to_attack(p, &Self::annex_requirement(tax, phyrexian, Some(*n)))
+                })
                 .collect();
             let k = if ways.len() > 1 {
                 self.choose_mid(

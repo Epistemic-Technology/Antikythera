@@ -23,8 +23,8 @@ mod costs;
 pub use cost_parts::CostPart;
 pub use costs::{
     ActivationReduction, AltCost, Behold, ChosenCost, CombatTax, Cost, CostChange, Craft,
-    EVIDENCE_TARGETS, GraveExile, GraveyardCast, ModeCost, PerSpell, PerTarget, SacCost, SelfCost,
-    TaxScope, UnlessCost, beam_me_up_cost,
+    EVIDENCE_TARGETS, GraveExile, GraveyardCast, ModeCost, PaidFor, PerSpell, PerTarget, SacCost,
+    SelfCost, TaxScope, UnlessCost, beam_me_up_cost,
 };
 
 mod combat_forms;

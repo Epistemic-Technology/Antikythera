@@ -219,7 +219,7 @@ impl GameState {
                     .collect();
                 for c in self.pick_exactly(me, drawn, 2) {
                     let def = self.source_def(ctx);
-                    let pays = self.payable_cost_life(me) >= 4
+                    let pays = self.payable_life(me) >= 4
                         && self.choose_mid_labeled(
                             me,
                             DecisionKind::ChooseOption { def },

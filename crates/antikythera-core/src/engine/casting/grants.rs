@@ -7,7 +7,7 @@
 use super::{CostBasis, Sources, Spend};
 use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, CardGrant, CardType, Cost,
-    GrantedWay, GraveRider, ObjFilter, SacCost, TypeSet,
+    GrantedWay, GraveRider, ObjFilter, PaidFor, SacCost, TypeSet,
 };
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
@@ -1640,7 +1640,12 @@ impl GameState {
         // "Cycling—Sacrifice a land." (Edge of Autumn): one option per
         // permanent that could be sacrificed, none without one.
         if let Some(SacCost::Filter(f)) = &ab.cost.sacrifice {
-            let mut c = self.sacrifice_candidates(p, f, id);
+            let mut c = self.sacrifice_candidates(
+                p,
+                f,
+                id,
+                ab.cost.sacrifices_for(PaidFor::CastOrActivate),
+            );
             if ab.cost.returns_tapped() && self.activation_mana(id, ab, p).total() > 0 {
                 c.extend(self.returns_tapped_for_mana(p, f, id));
             }
@@ -1721,7 +1726,12 @@ impl GameState {
         // your graveyard ...": one option per permanent that could be
         // sacrificed, none without enough of them.
         if let Some(SacCost::Filter(f)) = &ab.cost.sacrifice {
-            let c = self.sacrifice_candidates(p, f, id);
+            let c = self.sacrifice_candidates(
+                p,
+                f,
+                id,
+                ab.cost.sacrifices_for(PaidFor::CastOrActivate),
+            );
             if c.len() < ab.cost.chosen_count() {
                 return;
             }
@@ -1815,12 +1825,17 @@ impl GameState {
         let mut picks = if granted.web_slinging() {
             self.web_slinging_returns(p, true)
         } else {
-            self.sacrifice_candidates(p, f, id)
+            self.sacrifice_candidates(p, f, id, granted.sacrifices_for(PaidFor::CastOrActivate))
         };
         if let Some(crate::card::SacCost::Filter(f)) = &own.sacrifice
             && own.sacrifice_any == 0
         {
-            let theirs = self.sacrifice_candidates_own(p, f, id);
+            let theirs = self.sacrifice_candidates_own(
+                p,
+                f,
+                id,
+                own.sacrifices_for(PaidFor::CastOrActivate),
+            );
             picks.retain(|c| theirs.iter().filter(|t| *t != c).count() >= own.chosen_count());
         }
         picks

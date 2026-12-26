@@ -1559,10 +1559,15 @@ impl GameState {
                         };
                         (
                             DecisionKind::ChooseSacrifice { spell: obj },
-                            self.sacrifice_candidates(player, f, obj)
-                                .into_iter()
-                                .map(Choice::Sacrifice)
-                                .collect(),
+                            self.sacrifice_candidates(
+                                player,
+                                f,
+                                obj,
+                                cost.sacrifices_for(crate::card::PaidFor::Other),
+                            )
+                            .into_iter()
+                            .map(Choice::Sacrifice)
+                            .collect(),
                         )
                     };
                     if options.is_empty() {
@@ -1626,12 +1631,17 @@ impl GameState {
                                 .filter(|(s, _)| *s == spell)
                                 .map(|(_, p)| *p)
                                 .collect();
-                            self.sacrifice_candidates(player, f, spell)
-                                .into_iter()
-                                .filter(|c| !chosen.contains(c))
-                                .map(Choice::Sacrifice)
-                                .chain(chosen.is_empty().then_some(Choice::Decline))
-                                .collect()
+                            self.sacrifice_candidates(
+                                player,
+                                f,
+                                spell,
+                                Some(crate::card::PaidFor::CastOrActivate),
+                            )
+                            .into_iter()
+                            .filter(|c| !chosen.contains(c))
+                            .map(Choice::Sacrifice)
+                            .chain(chosen.is_empty().then_some(Choice::Decline))
+                            .collect()
                         }
                         None => vec![Choice::Accept, Choice::Decline],
                     };
@@ -2123,7 +2133,12 @@ impl GameState {
                                 // Only those that leave the rest payable.
                                 self.emerge_sacrifices(spell, f)
                             } else {
-                                let mut c = self.sacrifice_candidates(caster, f, spell);
+                                let mut c = self.sacrifice_candidates(
+                                    caster,
+                                    f,
+                                    spell,
+                                    add.sacrifices_for(crate::card::PaidFor::CastOrActivate),
+                                );
                                 // "with mana value X": the X chosen.
                                 if add.sacrifice_sets_x() {
                                     let x = self.x_of(spell);
@@ -6989,6 +7004,7 @@ impl GameState {
                 self.cbump();
             } else {
                 self.off_board_bump();
+                self.sba_touch();
             }
             // After the bump: it asks which permanents are lands now.
             self.count_untapped_lands();
@@ -7004,7 +7020,6 @@ impl GameState {
 
 #[cfg(test)]
 mod tests {
-                self.sba_touch();
     use super::*;
     use crate::card::test_pool;
     use crate::state::LossReason;
