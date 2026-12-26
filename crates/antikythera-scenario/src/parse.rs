@@ -688,13 +688,17 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "play" => (Action::Play(line.string()?), Some(Step::PrecombatMain)),
         "cast" => {
             let name = line.string()?;
-            let from_graveyard = if line.peek_ident("from") {
+            let (mut from_graveyard, mut from_exile) = (false, false);
+            if line.peek_ident("from") {
                 line.pos += 1;
-                line.keyword("graveyard")?;
-                true
-            } else {
-                false
-            };
+                if line.peek_ident("exile") {
+                    line.pos += 1;
+                    from_exile = true;
+                } else {
+                    line.keyword("graveyard")?;
+                    from_graveyard = true;
+                }
+            }
             let any_cost = if line.peek_ident("any_cost") {
                 line.pos += 1;
                 true
@@ -913,6 +917,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                 Action::Cast {
                     name,
                     from_graveyard,
+                    from_exile,
                     any_cost,
                     evoked,
                     dashed,

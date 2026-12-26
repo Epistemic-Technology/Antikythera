@@ -5837,6 +5837,14 @@ impl Compiler<'_> {
                 }
             }
         }
+        if self.many.is_none()
+            && let Some((from, to)) = effects
+                .iter()
+                .flat_map(|s| &s.effects)
+                .find_map(moves_between_targets)
+        {
+            specs[to] = self.second_target(specs[from], specs[to]);
+        }
         if let Some((m, _)) = self.tmap.group {
             let u = self.tmap.ups;
             let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
@@ -5844,6 +5852,32 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// "Move a counter from target permanent you control onto a second target
+    /// permanent." (Nesting Grounds): `later`, named as the `first` target
+    /// is but for whose it is, as other than that target. (The same words
+    /// twice name two targets as it is, CR 115.3.)
+    fn second_target(&mut self, first: TargetSpec, later: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::ObjFilter;
+        let whose_only = |s: TargetSpec| match s {
+            TargetSpec::Filtered(f) => {
+                let f = self.pool.filter(f);
+                f.who.is_some()
+                    && *f
+                        == ObjFilter {
+                            who: f.who,
+                            ..ObjFilter::default()
+                        }
+            }
+            _ => false,
+        };
+        let other = match (first, later) {
+            (first, TargetSpec::Permanent) if whose_only(first) => TargetSpec::OtherPermanent,
+            (TargetSpec::CreatureYouControl, TargetSpec::Creature) => TargetSpec::OtherCreature,
+            _ => return later,
+        };
+        self.other_than_first(other)
     }
 
     /// "Destroy target artifact or land. Distribute three +1/+1 counters
@@ -5875,6 +5909,17 @@ impl Compiler<'_> {
             _ => false,
         };
         creature && apart && self.card.types.contains(&CardType::Creature)
+    }
+
+    /// Whether an amount of mana standing for the {X} of a cost is written
+    /// without one: "{1} for each ...", "mana equal to ...", not "{X},
+    /// where X is ...".
+    fn written_without_x(&self, x: Num) -> bool {
+        matches!(x, Num::Count(i) if self
+            .card
+            .counts
+            .get(usize::from(i))
+            .is_some_and(|c| c.style != crate::ast::CountStyle::Where))
     }
 
     /// Whether a target spec is a permanent "another target ..." after it
@@ -8334,6 +8379,7 @@ impl Compiler<'_> {
                     to: r(*to),
                     mana: mana.clone(),
                     x: *x,
+                    counted: self.written_without_x(*x),
                     dest: *dest,
                     discard: *discard,
                 });
@@ -10554,6 +10600,7 @@ impl Compiler<'_> {
                 let e = CoreEffect::UnlessPays {
                     payer,
                     each,
+                    counted: self.written_without_x(*x),
                     mana: mana.clone(),
                     life: *life,
                     discard: *discard,
@@ -18971,6 +19018,20 @@ struct TargetMap {
     /// Bit `i`: the `i`th target as written isn't said to be a land
     /// (`Compiler::still_a_land`).
     nonland: u32,
+}
+
+/// The targets counters are moved from and onto, in the order they are
+/// named: "move a counter from target ... onto a second target ...".
+fn moves_between_targets(e: &Effect) -> Option<(usize, usize)> {
+    match e {
+        Effect::Counters(CounterEffect::MoveCounters {
+            from: Recipient::Target(from),
+            to: Recipient::Target(to),
+            count: Some(_),
+            ..
+        }) if from < to => Some((*from, *to)),
+        _ => None,
+    }
 }
 
 /// Whether a target's own words make it a land: "target land you control",

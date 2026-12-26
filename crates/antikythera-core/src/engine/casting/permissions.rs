@@ -1042,18 +1042,15 @@ impl GameState {
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
-        let ps = self.player(p);
         let def = self.pool.get(self.objects[id].def);
         if let Some((n, cost)) = def.suspend.as_deref()
             && self.timing_ok(p, def, id, sorcery_timing)
-            && self.payable(
+            && self.payable_for(
                 p,
                 sources,
-                &ps.mana_pool,
                 // "Suspend X—{X}{G}{G}. X can't be 0." (`n` 0): X of 1.
                 &self.special_cost(p, cost.requirements(u32::from(*n == 0))),
-                ps.life,
-                None,
+                Spend::Special(crate::card::SpendWays::default()),
             )
         {
             options.push(Choice::Suspend(id));
@@ -1072,13 +1069,11 @@ impl GameState {
         // CR 702.170a: plot, any time its owner could cast a sorcery.
         if let Some(cost) = def.plot.as_deref()
             && sorcery_timing
-            && self.payable(
+            && self.payable_for(
                 p,
                 sources,
-                &ps.mana_pool,
                 &self.plot_requirements(p, cost),
-                ps.life,
-                None,
+                Spend::Special(crate::card::SpendWays::default()),
             )
         {
             options.push(Choice::Plot(id));

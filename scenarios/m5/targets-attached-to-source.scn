@@ -1,0 +1,46 @@
+# Shackles of Treachery: "... gains 'Whenever this creature deals damage,
+# destroy target Equipment attached to it.'" The Equipment must be attached as
+# the target is chosen and as the ability resolves (CR 603.3d, 608.2b; the
+# card's rulings).
+
+scenario "Shackles of Treachery: the attached Equipment is destroyed, no other" {
+  battlefield A: 3 "Mountain", "Leonin Scimitar"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Shackles of Treachery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shackles of Treachery" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Bonesplitter"
+  assert battlefield A contains "Leonin Scimitar"
+}
+
+scenario "Shackles of Treachery on an untapped creature with nothing attached" {
+  battlefield A: 3 "Mountain", "Bonesplitter"
+  battlefield B: "Grizzly Bears", "Relic Vial"
+  hand A: "Shackles of Treachery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shackles of Treachery" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield B contains "Relic Vial"
+  run_to turn 2 untap
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Shackles of Treachery: the Equipment moved away in response isn't destroyed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Leonin Shikari", "Plains"
+  hand A: "Shackles of Treachery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shackles of Treachery" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage B: activate "Bonesplitter" targeting "Leonin Shikari"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Bonesplitter"
+  assert attached "Bonesplitter" to "Leonin Shikari"
+}

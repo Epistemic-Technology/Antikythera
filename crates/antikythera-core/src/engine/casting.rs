@@ -240,7 +240,7 @@ impl GameState {
         // "You may pay {W} to end this effect." (the Licids, CR 116.2c).
         if !self.licids.is_empty() {
             for (id, cost) in self.licids_payable(p) {
-                let ways = crate::card::SpendWays::of_cost(&cost);
+                let ways = crate::card::SpendWays::default();
                 let req = self.special_cost(p, cost.requirements(0));
                 if self.payable_for(p, &sources, &req, Spend::Special(ways)) {
                     options.push(Choice::IgnoreSearchBan(id));
@@ -720,13 +720,11 @@ impl GameState {
             && sorcery_timing
             && let Some(&top) = ps.library.last()
             && let Some(cost) = self.top_plot_cost(p, top)
-            && self.payable(
+            && self.payable_for(
                 p,
                 &sources,
-                &ps.mana_pool,
                 &self.special_cost(p, cost.requirements(0)),
-                ps.life,
-                None,
+                Spend::Special(crate::card::SpendWays::default()),
             )
         {
             options.push(Choice::Plot(top));
@@ -5512,8 +5510,7 @@ impl GameState {
                     continue;
                 }
                 let cost = &self.pool.get(doors.half(door)).mana_cost;
-                let ways =
-                    crate::card::SpendWays::of_cost(cost).with(crate::card::SpendWays::UNLOCK);
+                let ways = crate::card::SpendWays(crate::card::SpendWays::UNLOCK);
                 if self.payable_for(p, sources, &self.unlock_cost(p, cost), Spend::Special(ways)) {
                     options.push(Choice::Unlock { obj: id, door });
                 }
@@ -5526,7 +5523,7 @@ impl GameState {
     fn search_ban_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for (src, pay) in self.search_bans_payable(p) {
             let cost = crate::mana::ManaCost::generic(pay);
-            let ways = crate::card::SpendWays::of_cost(&cost);
+            let ways = crate::card::SpendWays::default();
             if self.payable_for(p, sources, &cost.requirements(0), Spend::Special(ways)) {
                 options.push(Choice::IgnoreSearchBan(src));
             }
@@ -5560,19 +5557,8 @@ impl GameState {
         cost: &crate::mana::ManaCost,
     ) -> Vec<Choice> {
         const MAX_X: u32 = MAX_X_TRIED;
-        let ps = self.player(p);
-        let sources = self.mana_sources(p);
         (1..=MAX_X)
-            .take_while(|&x| {
-                self.payable(
-                    p,
-                    &sources,
-                    &ps.mana_pool,
-                    &self.special_cost(p, cost.requirements(x)),
-                    ps.life,
-                    None,
-                )
-            })
+            .take_while(|&x| self.can_pay(p, &self.special_cost(p, cost.requirements(x))))
             .map(Choice::X)
             .collect()
     }
@@ -5715,12 +5701,10 @@ impl GameState {
     /// The values of X `p` can pay in the morph or disguise cost of a
     /// face-down permanent ("Disguise {X}{3}{W}", Aurelia's Vindicator;
     /// CR 107.3, 702.168): 0 up to the most the mana pays.
-    pub(super) fn face_up_x_options(&self, p: PlayerId, cost: &Cost) -> Vec<Choice> {
+    pub(super) fn face_up_x_options(&self, p: PlayerId, id: ObjId, cost: &Cost) -> Vec<Choice> {
         const MAX_X: u32 = MAX_X_TRIED;
-        let sources = self.special_sources(p, &cost.mana, false);
-        let spend = Spend::Special(
-            crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
-        );
+        let sources = self.mana_sources(p);
+        let spend = Spend::Special(self.face_up_ways(id, cost));
         (0..=MAX_X)
             .take_while(|&x| {
                 let req = self.special_cost(p, cost.mana.requirements(x));
@@ -7417,7 +7401,8 @@ impl GameState {
                 // equip, a Class level, a cost with {X}): its own sources.
                 let kind_sources: Option<Sources>;
                 let sources = if self.restricted_mana_possible() {
-                    let ways = crate::card::SpendWays::of_ability(ab);
+                    let ways = crate::card::SpendWays::of_ability(ab)
+                        .with(crate::card::SpendWays::of_requirement(&req).0);
                     kind_sources = if ways.0 == 0 {
                         None
                     } else {
@@ -8361,7 +8346,7 @@ impl GameState {
                         spell,
                         &req,
                         sources,
-                        Spend::Spell(printed, spell),
+                        Spend::Spell(printed, spell, crate::card::SpendWays::default()),
                     )
                     .is_empty();
             }
@@ -9392,7 +9377,7 @@ impl GameState {
                     made.add(r.mana);
                 }
                 self.tapped_produced = made;
-                self.fire_mana_triggers(sa.source, restricted);
+                self.fire_mana_triggers(sa.source, restricted, None);
                 self.emit(Event::TappedForMana { obj: sa.source });
             }
         }
@@ -16006,9 +15991,10 @@ impl GameState {
                 to,
                 mana,
                 x,
+                counted,
                 dest,
                 discard,
-            } => self.counter_unless_pays_effect(ctx, *to, mana, *x, *dest, *discard),
+            } => self.counter_unless_pays_effect(ctx, *to, mana, (*x, *counted), *dest, *discard),
             Effect::BecomeDayNight { night } => {
                 let night = night.unwrap_or(self.desig.day_night != crate::state::DayNight::Night);
                 self.set_day_night(!night);

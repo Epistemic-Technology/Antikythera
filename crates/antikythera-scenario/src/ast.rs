@@ -187,6 +187,9 @@ pub enum Action {
         name: String,
         /// `from graveyard`: cast with flashback (CR 702.34).
         from_graveyard: bool,
+        /// `from exile`: the card in exile (foretold, plotted, on an
+        /// adventure), where one in the hand could be cast too.
+        from_exile: bool,
         /// `any_cost`: if the card cannot be cast the plain way, cast it
         /// whichever other way is offered (dash, an alternative cost,
         /// without paying). `XMage`'s tests cast this way.

@@ -3434,6 +3434,10 @@ pub struct GameState {
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
     pub effect_controller: Option<PlayerId>,
+    /// While what is being done pays a cost, though instructions of an
+    /// effect say how (`Effect::CumulativeUpkeepDo`): counters put so
+    /// aren't put by an effect (Doubling Season's ruling).
+    pub paying_cost: bool,
     /// While a source with lifelink causes its controller to gain life
     /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
     /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).
@@ -12948,6 +12952,25 @@ impl GameState {
         self.spec_matches(caster, spec, target, source, x, true)
     }
 
+    /// "Destroy target Equipment attached to it" (Shackles of Treachery):
+    /// attached to `source`, or to what `source` is attached to, as the
+    /// target is chosen and as the ability resolves (CR 608.2b). Another
+    /// host is judged elsewhere (`that_player_ok`).
+    fn attached_to_source_ok(
+        &self,
+        to: Option<crate::card::AttachedTo>,
+        o: &GameObject,
+        source: Option<ObjId>,
+    ) -> bool {
+        use crate::card::AttachedTo;
+        let host = match (to, source) {
+            (Some(AttachedTo::Source), Some(s)) => Some(s),
+            (Some(AttachedTo::SourceHost), Some(s)) => self.attached_or_was(s),
+            _ => return true,
+        };
+        host.is_some() && o.attached_to == host
+    }
+
     /// "Target Aura attached to a creature you control" (Miracle Worker):
     /// `f` with the host's controller judged. "You" is `you`, whoever
     /// controls the Aura `id`; `status_ok` knows no player and takes the
@@ -13506,6 +13529,7 @@ impl GameState {
                             // "other than enchanted creature".
                             && !(f.not_attached
                                 && source.and_then(|s| self.attached_or_was(s)) == Some(id))
+                            && self.attached_to_source_ok(f.attached_to, obj, source)
                     }
                     TargetSpec::SpellFiltered(_)
                     | TargetSpec::GraveyardCard { .. }

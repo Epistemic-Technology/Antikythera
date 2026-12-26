@@ -1,0 +1,62 @@
+# {2/W} and its like are paid with one mana of the color or two generic mana
+# (CR 107.4e). Ruling (Reaper King): "If an effect reduces the cost to cast a
+# spell by an amount of generic mana, it applies to a monocolored hybrid spell
+# only if you've chosen a method of paying for it that includes generic mana."
+# So it comes off whichever symbols are paid so (CR 601.2b, 601.2f, 118.7a).
+
+scenario "Reaper King: a generic reduction applies to a symbol paid with generic mana, green being the one" {
+  battlefield A: "Etherium Sculptor", "Plains", "Island", "Swamp", "Mountain", "Wastes"
+  hand A: "Reaper King"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reaper King"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Reaper King"
+}
+
+scenario "Reaper King: two reductions make the green symbol free" {
+  battlefield A: 2 "Etherium Sculptor", "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Reaper King"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reaper King"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Reaper King"
+}
+
+# With every symbol paid by its color there is nothing to reduce.
+scenario "Reaper King: one of each basic land, and the reduction does nothing more" {
+  battlefield A: "Etherium Sculptor", "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Reaper King"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Reaper King"
+  run_to turn 1 postcombat_main
+}
+
+# {2/R}{2/W}{2/B} less {1}: {R}{W} and one more.
+scenario "Defibrillating Current: Goblin Electromancer reduces the black symbol" {
+  battlefield A: "Goblin Electromancer", "Mountain", "Plains", "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Defibrillating Current"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defibrillating Current" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# {2/G}{2/U}{2/R} less {1}, all generic: five.
+scenario "Dragonclaw Strike: five colorless mana, not four" {
+  battlefield A: "Goblin Electromancer", 4 "Wastes"
+  hand A: "Dragonclaw Strike"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dragonclaw Strike"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Dragonclaw Strike: five colorless mana are enough" {
+  battlefield A: "Goblin Electromancer", 5 "Wastes"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dragonclaw Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonclaw Strike" targeting "Goblin Electromancer", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

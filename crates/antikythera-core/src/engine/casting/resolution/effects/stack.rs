@@ -125,7 +125,7 @@ impl GameState {
         ctx: &mut EffectCtx,
         to: Recipient,
         mana: &ManaCost,
-        x: Num,
+        (x, counted): (Num, bool),
         dest: CounteredTo,
         discard: u8,
     ) {
@@ -142,7 +142,8 @@ impl GameState {
                 continue;
             }
             let (ctl, def) = (o.controller, o.def);
-            let req = mana.requirements(x);
+            let mut req = mana.requirements(x);
+            req.has_x &= !counted;
             // "unless its controller discards a card": that many
             // cards in hand (their hand: any, CR 701.9).
             let can_pay = match discard {

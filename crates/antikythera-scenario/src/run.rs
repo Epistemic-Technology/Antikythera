@@ -3492,6 +3492,7 @@ impl Runner {
                 Action::Cast {
                     name,
                     from_graveyard,
+                    from_exile,
                     kicked,
                     targets,
                     mode,
@@ -3712,6 +3713,12 @@ impl Runner {
                         }
                     } else if let Some(c) = self.face_in_hand(whose, name) {
                         c
+                    } else if !*from_exile
+                        && let Ok(id) = self.in_hand(a.line, whose, name)
+                        && d.options.contains(&Choice::Cast(id))
+                    {
+                        // Before a copy in exile (`from exile`).
+                        Choice::Cast(id)
                     } else if let Some(id) = self.on_adventure(whose, name) {
                         Choice::Cast(id)
                     } else {

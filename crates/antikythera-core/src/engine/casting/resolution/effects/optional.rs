@@ -842,13 +842,16 @@ impl GameState {
             discard_random,
             both,
             each,
+            counted,
             effects,
         } = effect
         else {
             unreachable!("not `Effect::UnlessPays`")
         };
         if *each {
-            self.each_unless_pays(ctx, *payer, mana, *life, *discard, effects);
+            let mut req = mana.requirements(ctx.x);
+            req.has_x &= !*counted;
+            self.each_unless_pays(ctx, *payer, &req, *life, *discard, effects);
             return;
         }
         let def = self
@@ -874,7 +877,8 @@ impl GameState {
                 .collect()
         };
         // "unless any player pays {X}": X of the spell (CR 107.3).
-        let req = mana.requirements(ctx.x);
+        let mut req = mana.requirements(ctx.x);
+        req.has_x &= !*counted;
         let life_n = i32::try_from(*life).unwrap_or(i32::MAX);
         // "pays {1} or 1 life": either, the payer's choice.
         let either = !*both && *life > 0 && *mana != crate::mana::ManaCost::default();
@@ -1002,13 +1006,12 @@ impl GameState {
         &mut self,
         ctx: &mut EffectCtx,
         payer: Recipient,
-        mana: &ManaCost,
+        req: &ManaRequirement,
         life: u32,
         discard: u32,
         effects: &[Effect],
     ) {
         let def = self.source_def(ctx);
-        let req = mana.requirements(ctx.x);
         let life_n = i32::try_from(life).unwrap_or(i32::MAX);
         let players = self.players_among(ctx, payer);
         self.begin_asking();
@@ -1016,7 +1019,7 @@ impl GameState {
         let mut declined = false;
         for p in players {
             let able = (life == 0 || self.payable_life(p) >= life_n)
-                && self.can_pay(p, &req)
+                && self.can_pay(p, req)
                 && self.can_discard(p, discard as usize);
             let paid = able
                 && self.choose_mid(
@@ -1025,7 +1028,7 @@ impl GameState {
                     vec![Choice::Accept, Choice::Decline],
                 ) == 0;
             if paid {
-                self.pay(p, &req);
+                self.pay(p, req);
                 if life > 0 {
                     self.pay_life(p, life_n);
                 }
@@ -1420,6 +1423,9 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             ) == 0;
         if paid {
+            // The cost, not an effect: "Put a +1/+1 counter on a creature
+            // an opponent controls" isn't doubled by Doubling Season.
+            let was = std::mem::replace(&mut self.paying_cost, true);
             for _ in 0..n {
                 for e in effects {
                     if on_chosen.is_some()
@@ -1444,6 +1450,7 @@ impl GameState {
                     }
                 }
             }
+            self.paying_cost = was;
         } else {
             self.sacrifice(id);
         }
