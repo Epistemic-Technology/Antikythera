@@ -1,0 +1,33 @@
+# "It gains haste." (unearth, CR 702.84a) and "The tokens gain haste."
+# (encore, CR 702.141a) have no duration, so the haste lasts as long as the
+# permanent does (CR 611.2a).
+
+scenario "Scrapwork Rager: stays if the exile trigger is countered" {
+  # Ruling: "If the ability is countered, the permanent will stay on the
+  # battlefield and the delayed triggered ability won't trigger again."
+  battlefield A: 4 "Swamp"
+  battlefield B: "Island"
+  graveyard A: "Scrapwork Rager"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scrapwork Rager"
+  turn 1 end B: cast "Stifle" targeting "Scrapwork Rager"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Scrapwork Rager"
+  assert has "Scrapwork Rager" haste
+}
+
+scenario "encore: a token that stays keeps haste, and needn't attack again" {
+  # "... that attacks that opponent this turn if able" is for that turn only.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Island"
+  graveyard A: "Fathom Fleet Swordjack"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fathom Fleet Swordjack"
+  turn 1 end B: cast "Stifle" targeting "Fathom Fleet Swordjack"
+  run_to turn 3 end
+  assert battlefield A contains "Fathom Fleet Swordjack"
+  assert has "Fathom Fleet Swordjack" haste
+  assert life B 16
+}
