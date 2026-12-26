@@ -3030,7 +3030,47 @@ impl GameState {
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
+        self.renew_abilities(id);
         self.emit(Event::BecameCopy { obj: id, of: def });
+    }
+
+    /// `id` just became a copy (CR 707.2): the abilities it copied are new
+    /// ones, though it copied the same object before, so "activate only
+    /// once each turn", "activate only once" (exhaust), "triggers only once
+    /// each turn" and the like start over for them (the rulings of Lazav,
+    /// the Multifarious). Not for those the copy's exceptions give or
+    /// other effects grant, nor what belongs to the permanent: a loyalty
+    /// ability activated (CR 606.3), having attacked, its counters.
+    pub(super) fn renew_abilities(&mut self, id: ObjId) {
+        let used = self.activated_once.iter().any(|x| x.0 == id)
+            || self.activated_ever.iter().any(|x| x.0 == id)
+            || self.limited_this_turn.iter().any(|x| x.0 == id)
+            || self.resolved_this_turn.iter().any(|x| x.0 == id)
+            || self.grave_types_used.iter().any(|x| x.0 == id)
+            || self.modes_chosen.iter().any(|x| x.0 == id);
+        if !used {
+            return;
+        }
+        let o = &self.objects[id];
+        let kept: SmallVec<[AbilityId; 4]> = self
+            .excepts(o.except)
+            .flat_map(|x| self.pool.get(x).except_ability_ids.iter().copied())
+            .collect();
+        let copied: SmallVec<[AbilityId; 8]> = self
+            .base_characteristics(o)
+            .abilities
+            .iter()
+            .copied()
+            .filter(|a| !kept.contains(a))
+            .collect();
+        let old = |o: ObjId, a: AbilityId| o != id || !copied.contains(&a);
+        self.activated_once.retain(|x| old(x.0, x.1));
+        self.activated_ever.retain(|x| old(x.0, x.1));
+        self.limited_this_turn.retain(|x| old(x.0, x.1));
+        self.resolved_this_turn.retain(|x| old(x.0, x.1));
+        self.grave_types_used.retain(|x| old(x.0, x.1));
+        self.modes_chosen.retain(|x| old(x.0, x.1));
+        self.cbump();
     }
 
     /// What an object copying `def` becomes, without the designations that

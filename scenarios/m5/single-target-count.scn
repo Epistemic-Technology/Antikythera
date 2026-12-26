@@ -1,0 +1,36 @@
+# "A single target" counts targets chosen; "targets only" counts objects.
+
+# CR 115.9a. Ruling: "If a spell has multiple targets, it doesn't have a single
+# target even if the same object is chosen for each of those targets."
+scenario "Captured by the Consulate: the same object as each of several targets isn't a single target" {
+  battlefield A: "Captured by the Consulate" on "Hill Giant"
+  battlefield B: "Hill Giant", "Raging Goblin", "Plains", "Forest"
+  hand B: "Seeds of Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Raging Goblin", "Raging Goblin", "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert pt "Raging Goblin" 4 4
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Spinerock Tyrant: a spell with the same creature as each of three targets has no single target" {
+  battlefield A: "Spinerock Tyrant", "Raging Goblin", "Plains", "Forest"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Raging Goblin", "Raging Goblin", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Raging Goblin" 4 4
+}
+
+# CR 115.9c: "targets only" counts different objects. Ivy's ruling: "If a spell
+# has multiple targets but all of them are the same creature, Ivy, Gleeful
+# Spellthief's second ability will trigger."
+scenario "Ivy: a spell with the same creature as each of three targets targets only that creature" {
+  battlefield A: "Ivy, Gleeful Spellthief", "Raging Goblin", "Plains", "Forest"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Raging Goblin", "Raging Goblin", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Raging Goblin" 4 4
+  assert pt "Ivy, Gleeful Spellthief" 5 4
+}
