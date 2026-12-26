@@ -2146,6 +2146,9 @@ impl GameState {
                             Some(alt) => alt,
                             None => self.additional_of(spell),
                         };
+                        // CR 702.138a: escape may need that card exiled.
+                        let escaping =
+                            self.objects[spell].alt.kept() == crate::state::AltCast::Escape;
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
@@ -2205,6 +2208,9 @@ impl GameState {
                                         c = ok;
                                     }
                                 }
+                                if escaping && add.chosen_count() == 1 {
+                                    self.escape_picks(spell, &mut c);
+                                }
                                 c
                             }
                             .into_iter()
@@ -2233,6 +2239,9 @@ impl GameState {
                         {
                             let mut cands =
                                 self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            if escaping && add.discard == 1 {
+                                self.escape_picks(spell, &mut cands);
+                            }
                             self.keep_retrace_discard(caster, spell, &mut cands);
                             let options: Vec<Choice> = cands
                                 .into_iter()

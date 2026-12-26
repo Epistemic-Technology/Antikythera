@@ -1354,6 +1354,30 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether `obj`, sacrificed or discarded by its owner `p`, would be a
+    /// card in `p`'s graveyard: no token, another player's card, or one a
+    /// replacement effect may send elsewhere (madness, Rest in Peace).
+    pub(super) fn reaches_graveyard(&self, p: PlayerId, obj: ObjId) -> bool {
+        let Some(o) = self.objects.get(obj) else {
+            return false;
+        };
+        let ev = Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller: p,
+            enter: Enter::default(),
+        };
+        o.kind == crate::state::ObjKind::Card
+            && o.owner == p
+            && !self.pool.get(o.def).graveyard_exile
+            && !(o.zone == Zone::Battlefield
+                && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
+            && !(o.zone == Zone::Hand
+                && (self.pool.get(o.def).madness.is_some() || self.granted_madness(obj)))
+            && self.candidates(&ev, &Applied::default()).is_empty()
+    }
+
     /// Whether another permanent's replacement effect (umbra armor) would
     /// apply to an effect, or a state-based action (`by_rule`), destroying
     /// `id`.

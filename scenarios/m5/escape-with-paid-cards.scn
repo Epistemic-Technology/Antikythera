@@ -1,0 +1,53 @@
+# Underworld Breach's ruling: "If a spell you're casting with escape has an
+# additional cost of discarding cards or sacrificing permanents, you may exile
+# cards discarded or sacrificed this way to pay that part of its escape cost."
+
+scenario "702.138a escape: a creature sacrificed for the spell may be exiled for its escape cost" {
+  # Underworld Breach's ruling: cards discarded or sacrificed for an additional cost may be exiled to pay the escape cost.
+  battlefield A: "Underworld Breach", "Swamp", "Grizzly Bears"
+  graveyard A: "Village Rites", 2 "Forest"
+  turn 1 A: cast "Village Rites" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Grizzly Bears"
+  assert exile A count 3
+}
+
+scenario "Tormenting Voice: the card discarded is exiled for its escape" {
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  graveyard A: "Tormenting Voice", 2 "Forest"
+  hand A: "Swamp"
+  turn 1 A: cast "Tormenting Voice" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Swamp"
+  assert exile A count 3
+}
+
+scenario "Village Rites: a token sacrificed isn't a card to exile" {
+  battlefield A: "Underworld Breach", "Swamp", "2/2 green Wolf creature"
+  graveyard A: "Village Rites", 2 "Forest"
+  illegal turn 1 A: cast "Village Rites" from graveyard sacrificing "Wolf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert graveyard A count 3
+}
+
+scenario "Village Rites: with one card short, the creature card must be sacrificed" {
+  battlefield A: "Underworld Breach", "Swamp", "2/2 green Wolf creature", "Grizzly Bears"
+  graveyard A: "Village Rites", 2 "Forest"
+  turn 1 A: cast "Village Rites" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wolf"
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "Village Rites: with three others the creature sacrificed may be kept in the graveyard" {
+  battlefield A: "Underworld Breach", "Swamp", "Grizzly Bears"
+  graveyard A: "Village Rites", 3 "Forest"
+  turn 1 A: cast "Village Rites" from graveyard sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A count 3
+  assert graveyard A count 2
+}

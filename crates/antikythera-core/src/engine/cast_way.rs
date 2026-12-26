@@ -78,7 +78,17 @@ impl GameState {
                 }
             }
             // CR 702.138a: for its mana cost and other cards exiled.
-            Choice::CastEscaped(card) => CastWay::new(card, Self::given_escape(def_of(card))),
+            // Of a split card it is the aftermath half, exiled however it
+            // was cast from there (CR 702.127a).
+            Choice::CastEscaped(card) => {
+                let half = self.aftermath_index(card);
+                let faces = &def_of(card).faces;
+                CastWay {
+                    flashback: half.is_some(),
+                    ..CastWay::new(card, Self::given_escape(def_of(card)))
+                }
+                .face(half.and_then(|i| faces.get(usize::from(i)).copied()))
+            }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             Choice::CastFreePrototyped(card) => {
                 CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
@@ -203,6 +213,24 @@ impl GameState {
                             flashback: true,
                             adventure: true,
                             ..CastWay::new(card, AltCast::None)
+                        }
+                        .face(Some(f)),
+                    );
+                }
+                // The same, or a modal card's back, with escape given to the
+                // card (Underworld Breach).
+                if let Some(f) = f
+                    && self.objects[card].zone == Zone::Graveyard
+                    && matches!(
+                        main.layout,
+                        Layout::Adventure | Layout::Omen | Layout::ModalDfc
+                    )
+                    && self.face_escape(player, card, f)
+                {
+                    return Some(
+                        CastWay {
+                            adventure: main.layout != Layout::ModalDfc,
+                            ..CastWay::new(card, AltCast::Escape)
                         }
                         .face(Some(f)),
                     );

@@ -5514,7 +5514,7 @@ impl GameState {
     }
 
     /// The definition of that half.
-    fn aftermath_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+    pub(super) fn aftermath_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
         let i = self.aftermath_index(card)?;
         self.pool
             .get(self.objects[card].def)
@@ -10339,8 +10339,8 @@ impl GameState {
         if !self.splices.is_empty() {
             self.pay_splice_costs(spell, caster);
         }
-        // CR 702.138a: exile the other cards escape asks for, each the
-        // caster's choice (unanswered, the oldest).
+        // CR 702.138a, 601.2f: the other cards escape asks for, settled while
+        // what gives it is still there (it may be sacrificed for the spell).
         // Escape a grant gives (Underworld Breach): its other cards.
         let alt = self.objects[spell].alt;
         let given =
@@ -10352,17 +10352,6 @@ impl GameState {
         } else {
             None
         };
-        if let Some((n, types)) = escape {
-            if types > 0 {
-                self.pay_escape_types(caster, spell, types);
-            } else {
-                let cands = self.player(caster).graveyard.clone();
-                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
-                for id in gone {
-                    self.move_object(id, Zone::Exile, true);
-                }
-            }
-        }
         // CR 118.9: the alternative cost's permanents, the chosen one and
         // (for "sacrifice two Mountains") the engine's pick of the rest.
         let alt = def
@@ -10542,6 +10531,21 @@ impl GameState {
                 }
             }
         });
+        // CR 702.138a: exile the other cards escape asks for, each the
+        // caster's choice (unanswered, the oldest).
+        // After what an additional cost sacrifices or discards, which may
+        // be among them (Underworld Breach's ruling).
+        if let Some((n, types)) = escape {
+            if types > 0 {
+                self.pay_escape_types(caster, spell, types);
+            } else {
+                let cands = self.player(caster).graveyard.clone();
+                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
+                for id in gone {
+                    self.move_object(id, Zone::Exile, true);
+                }
+            }
+        }
         // "If you revealed a Dragon card or controlled a Dragon as you
         // cast this spell": a reveal-from-hand cost counts as paid when the
         // caster controls a matching permanent. A copy of the spell has only

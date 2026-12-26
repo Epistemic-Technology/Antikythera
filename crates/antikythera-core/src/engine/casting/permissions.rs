@@ -201,12 +201,13 @@ impl GameState {
             | Choice::CastFree(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
-            | Choice::CastEscaped(id)
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)
             | Choice::CastHarmonize { card: id, .. } => (id, None),
+            // Of a split card, its aftermath half.
+            Choice::CastEscaped(id) => (id, self.aftermath_face(id)),
             Choice::CastBestow(id)
             | Choice::CastMutate(id)
             | Choice::CastOverload(id)
