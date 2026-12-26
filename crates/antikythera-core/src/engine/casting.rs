@@ -7377,8 +7377,11 @@ impl GameState {
     /// CR 702.34a: a spell cast with flashback is exiled instead of going
     /// anywhere else as it leaves the stack.
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
-        // CR 704.5e: a copy of a spell ceases to exist off the stack.
+        // CR 704.5e: a copy of a spell ceases to exist off the stack. What it
+        // did may have triggered an ability that asks who controlled it
+        // ("that source's controller", CR 608.2h).
         if self.objects[spell].cast.copy() {
+            self.remember_countered(spell);
             self.remove_from_game(spell);
             return;
         }

@@ -332,8 +332,9 @@ impl GameState {
     /// Brighthearth, CR 707.10): a trigger that copies a countered ability
     /// reads it as it last existed on the stack (`copy_spell_object_with`).
     /// Likewise a countered copy of a spell, for its name (Test of Talents,
-    /// CR 608.2h).
-    fn remember_countered(&mut self, id: ObjId) {
+    /// CR 608.2h), and one that has resolved, for its controller (Crag
+    /// Saurian).
+    pub(in crate::engine::casting) fn remember_countered(&mut self, id: ObjId) {
         if let Some(mut characteristics) = self.characteristics(id) {
             characteristics.keywords = characteristics
                 .keywords
