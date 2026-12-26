@@ -51,17 +51,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Herigast's granted emerge isn't offered for a card with an alternative
-  cost of its own.** "Each creature spell you cast has emerge. The emerge
-  cost is equal to its mana cost." gives the spell a second emerge cost
-  (ruling: either may be paid), but a granted alternative cost is offered
-  only to a card without one (`granted_alt_castable`): Elder Deep-Fiend
-  under Herigast can't be cast for {8} less a sacrificed creature's mana
-  value, only for its own {5}{U}{U} emerge cost. Shares its cause with Force
-  of Will under Leyline of Mutation: an own and a granted alternative cost
-  both offer `Choice::CastAlt(ability)`, so the two can't be told apart; a
-  fix needs a distinct choice (or a follow-up "which alternative cost"
-  question, first option the card's own).
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -85,10 +74,12 @@ touch the most played cards come first.
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
-- **A card with its own alternative cost is not offered a permanent's granted
-  one.** Force of Will under Leyline of Mutation is offered only its own
-  alternative cost. Same cause as Herigast's granted emerge above
-  (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
+- **Assist never asks the other player to pay.** "Another player can pay up to
+  {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
+  the opponent, who may then pay any of the generic mana. Nobody is asked, so
+  Huddle Up isn't castable with one Island while the opponent has two. By
+  design (`Mechanic::Assist`): an opponent would seldom agree. The 15 card
+  files with assist.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **Two permissions for the top card of the library: only one is used.** With
@@ -218,9 +209,6 @@ touch the most played cards come first.
   Security Rhox refuse pool mana even when it came from a matching source, and
   can't use mana abilities that payment can't plan: Myr Superion can't be cast
   with Palladium Myr's {C}{C} (CR 106.6). `SpendOnlyManaProducedByTest`.
-- **Kruphix's "becomes colorless instead" mishandles some mana.** Kruphix, God
-  of Horizons ignores firebending's combat mana and drops other players'
-  restricted mana, as Ozai's red form does.
 - **An equipped creature that is not an artifact can pay Lotus Ring's granted
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
@@ -549,6 +537,11 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
+- **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
+  Knight of Grace should give it a "hexproof from black" counter beside first
+  strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
+  `Procedure::DiscardForKeywords` looks for plain hexproof only.
+  `scenarios/m5/indominus-hexproof-from.scn`.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -633,6 +626,11 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Offering isn't offered beside every other way to cast.** A card with
+  offering (CR 702.48a) can be cast with it for its mana cost, for free by a
+  static permission or for a granted alternative cost, but not for a granted
+  cost that takes a permanent itself (web-slinging, emerge), nor by paying
+  life from the top of the library (Bolas's Citadel) (`offering_options`).
 - **Teamwork's creatures are chosen for the player.** A spell cast using
   teamwork taps the least powerful untapped creature that is enough alone,
   else the most powerful first, creatures that make mana last
@@ -684,6 +682,9 @@ hand first.
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
   Phyrexian symbol is asked about (`PhyrexianLife`), and so is K'rrik's.
+  With both in the cost of a compleated card (Vraska, Betrayal's Sting) the
+  one question is how many are paid with life, and K'rrik's {B} is taken to
+  be paid with it before the {B/P}, which leaves the most loyalty.
 - **Waterbend's payment is chosen for the player.** Flexible Waterbender's
   {3} taps three lands though artifacts and creatures could be tapped
   instead (CR 701.67); the player isn't asked which.

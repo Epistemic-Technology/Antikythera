@@ -1,0 +1,28 @@
+# CR 514.3a, 603.8: a state trigger whose state is true once the turn's
+# effects have ended goes on the stack in the cleanup step.
+
+scenario "Emperor Crocodile: without its ability when the state begins, it doesn't trigger until the ability is back" {
+  battlefield A: "Emperor Crocodile", "Mogg Fanatic"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Emperor Crocodile"
+  turn 1 begin_combat A: activate "Mogg Fanatic" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Emperor Crocodile"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Emperor Crocodile"
+}
+
+scenario "Dandân with Time Stop: a state trigger exiled from the stack triggers again in the cleanup step" {
+  # CR 603.8: a state trigger triggers again once its ability has left the stack and the state still holds;
+  # 724.1f puts it onto the stack during the cleanup step.
+  battlefield A: 6 "Island"
+  battlefield B: "Dandân"
+  hand A: "Time Stop"
+  start turn 1 B upkeep
+  turn 1 upkeep A: cast "Time Stop" in response to trigger "Dandân"
+  turn 1 cleanup B: check battlefield B contains "Dandân"
+  turn 1 cleanup B: check stack count 1
+  run_to turn 2 upkeep
+  assert graveyard B contains "Dandân"
+}

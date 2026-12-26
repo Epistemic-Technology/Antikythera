@@ -1,0 +1,1811 @@
+scenario "R12 702.37a Zoetic Cavern: cast face down it is a creature spell, not the land play of the turn" {
+  # "You may cast this card as a 2/2 face-down creature ... by paying {3}".
+  battlefield A: 3 "Forest"
+  hand A: "Zoetic Cavern", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 begin_combat
+  assert pt "face-down creature" 2 2
+  assert battlefield A contains 4 "Forest"
+}
+
+scenario "R12 702.37e Zoetic Cavern turned face up is only a land: an Aura that enchants creatures falls off" {
+  battlefield A: 6 "Plains"
+  hand A: "Zoetic Cavern", "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Holy Strength" targeting "face-down creature"
+  turn 1 begin_combat A: unmorph "Zoetic Cavern"
+  run_to turn 1 postcombat_main
+  assert is "Zoetic Cavern" land
+  assert is not "Zoetic Cavern" creature
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "R12 702.37c morph is an alternative cost: not combined with casting for no mana" {
+  # "This follows the rules for paying alternative costs" (CR 118.9a: only one alternative cost).
+  battlefield A: "Omniscience"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Canyon Lurkers" face_down
+  run_to turn 1 begin_combat
+  assert hand A contains "Canyon Lurkers"
+}
+
+scenario "R12 702.37c under Omniscience with three lands the card may still be cast face down for {3}" {
+  battlefield A: "Omniscience", 3 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  run_to turn 1 begin_combat
+  assert pt "face-down creature" 2 2
+  assert tapped all "Mountain"
+}
+
+scenario "R12 702.37c a cost increase applies to the {3}: Sphere of Resistance, three lands are not enough" {
+  battlefield A: "Sphere of Resistance", 3 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Canyon Lurkers" face_down
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.37e turning face up is no spell: Sphere of Resistance adds nothing to the morph cost" {
+  # Morph {3}{R}; three lands tapped for... eight lands: 4 to cast, 4 to turn up.
+  battlefield A: "Sphere of Resistance", 8 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Lurkers" 5 2
+}
+
+scenario "R12 702.37e turning face up is a special action: Suppression Field adds nothing" {
+  battlefield A: "Suppression Field", 7 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Lurkers" 5 2
+}
+
+scenario "R12 702.37e a player who can neither cast nor activate may still turn a creature face up" {
+  # Grand Abolisher: during its controller's turn opponents can't cast spells or activate abilities.
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grand Abolisher"
+  hand A: "Canyon Lurkers", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 2 upkeep A: check cannot_cast "Shock"
+  turn 2 upkeep A: unmorph "Canyon Lurkers"
+  run_to turn 2 precombat_main
+  assert pt "Canyon Lurkers" 5 2
+}
+
+scenario "R12 702.37c Vedalken Orrery: the face-down spell too may be cast as though it had flash" {
+  battlefield A: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 2 upkeep A: cast "Canyon Lurkers" face_down
+  run_to turn 2 draw
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R12 702.37f Warbreak Trumpeter: X is the X paid for the morph cost" {
+  # Morph {X}{X}{R}; "create X 1/1 red Goblin creature tokens."
+  battlefield A: 8 "Mountain"
+  hand A: "Warbreak Trumpeter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warbreak Trumpeter" face_down
+  turn 1 begin_combat A: unmorph "Warbreak Trumpeter" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Goblin"
+  assert tapped all "Mountain"
+}
+
+scenario "R12 702.37f X is remembered when the creature is killed in response to the trigger" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Warbreak Trumpeter"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warbreak Trumpeter" face_down
+  turn 1 begin_combat A: unmorph "Warbreak Trumpeter" x 2
+  turn 1 begin_combat B: cast "Shock" targeting "Warbreak Trumpeter" in response to trigger "Warbreak Trumpeter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warbreak Trumpeter"
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "R12 702.37f a copy of the trigger has the same X" {
+  battlefield A: 10 "Mountain", "Strionic Resonator"
+  hand A: "Warbreak Trumpeter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warbreak Trumpeter" face_down
+  turn 1 begin_combat A: unmorph "Warbreak Trumpeter" x 2
+  turn 1 begin_combat A: activate "Strionic Resonator" targeting "Warbreak Trumpeter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Goblin"
+}
+
+scenario "R12 702.37f turned face up by an effect, no X was chosen: no Goblins" {
+  # Ixidor: "{2}{U}: Turn target face-down creature face up."
+  battlefield A: 6 "Island", "Ixidor, Reality Sculptor"
+  hand A: "Warbreak Trumpeter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warbreak Trumpeter" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Warbreak Trumpeter"
+  assert battlefield A lacks "Goblin"
+}
+
+scenario "R12 702.37b megamorph turned up by an effect: no counter" {
+  # "put a +1/+1 counter on it if its megamorph cost was paid to turn it face up."
+  battlefield A: 6 "Island", "Ixidor, Reality Sculptor"
+  hand A: "Aven Sunstriker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Sunstriker" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert pt "Aven Sunstriker" 1 1
+}
+
+scenario "R12 702.37b a manifested megamorph card turned up for its mana cost: no counter" {
+  battlefield A: 5 "Plains"
+  hand A: "Soul Summons"
+  library A: "Aven Sunstriker", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Aven Sunstriker"
+  run_to turn 1 postcombat_main
+  assert pt "Aven Sunstriker" 1 1
+  assert tapped all "Plains"
+}
+
+scenario "R12 702.37b a manifested megamorph card turned up for its megamorph cost gets the counter" {
+  battlefield A: 7 "Plains"
+  hand A: "Soul Summons"
+  library A: "Aven Sunstriker", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Aven Sunstriker"
+  run_to turn 1 postcombat_main
+  assert pt "Aven Sunstriker" 2 2
+}
+
+scenario "R12 702.37b Hardened Scales adds one to the megamorph counter" {
+  battlefield A: 5 "Plains", 3 "Forest", "Hardened Scales"
+  hand A: "Aven Sunstriker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Sunstriker" face_down
+  turn 1 begin_combat A: unmorph "Aven Sunstriker"
+  run_to turn 1 postcombat_main
+  assert counters "Aven Sunstriker" +1/+1 2
+}
+
+scenario "R12 702.37b under Solemnity megamorph puts no counter, and the creature still turns up" {
+  battlefield A: 8 "Plains", "Solemnity"
+  hand A: "Aven Sunstriker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Sunstriker" face_down
+  turn 1 begin_combat A: unmorph "Aven Sunstriker"
+  run_to turn 1 postcombat_main
+  assert pt "Aven Sunstriker" 1 1
+}
+
+scenario "R12 702.37b a megamorph cost is a morph cost: Backslide turns the creature down, and up it goes again with a second counter" {
+  # Backslide: "Turn target creature with a morph ability face down."
+  battlefield A: 15 "Plains", 2 "Island"
+  hand A: "Aven Sunstriker", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Sunstriker" face_down
+  turn 1 begin_combat A: unmorph "Aven Sunstriker"
+  turn 1 postcombat_main A: cast "Backslide" targeting "Aven Sunstriker"
+  turn 1 end A: check pt "face-down creature" 3 3
+  turn 1 end A: unmorph "Aven Sunstriker"
+  run_to turn 2 upkeep
+  assert counters "Aven Sunstriker" +1/+1 2
+}
+
+scenario "R12 708.8 an effect on the face-down permanent still applies once it is face up" {
+  battlefield A: 7 "Mountain", "Forest"
+  hand A: "Canyon Lurkers", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "face-down creature"
+  turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Lurkers" 8 5
+}
+
+scenario "R12 708.8 Turn to Frog on a face-down creature: turned up by an effect it is still a 1/1 Frog" {
+  battlefield A: 8 "Island", "Ixidor, Reality Sculptor"
+  hand A: "Canyon Lurkers", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert pt "Canyon Lurkers" 1 1
+  assert is "Canyon Lurkers" Frog
+  assert no_abilities "Canyon Lurkers"
+}
+
+scenario "R12 702.37e the controller, not the owner, turns it face up: a borrowed face-down creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 7 "Mountain"
+  hand A: "Canyon Lurkers"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 2 B: cast "Act of Treason" targeting "face-down creature"
+  turn 2 begin_combat B: unmorph "Canyon Lurkers"
+  turn 2 B: attack "Canyon Lurkers"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Canyon Lurkers"
+}
+
+scenario "R12 702.37e a creature that came this turn is still summoning sick when turned face up" {
+  battlefield A: 5 "Island"
+  hand A: "Fledgling Mawcor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fledgling Mawcor" face_down
+  turn 1 begin_combat A: unmorph "Fledgling Mawcor"
+  illegal turn 1 postcombat_main A: activate "Fledgling Mawcor" targeting player B
+  run_to turn 1 end
+  assert has "Fledgling Mawcor" flying
+  assert life B 20
+}
+
+scenario "R12 702.37e damage stays: Skirk Marauder turned up with one damage dies, its trigger still deals 2" {
+  battlefield A: 6 "Mountain", "Prodigal Sorcerer"
+  hand A: "Skirk Marauder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skirk Marauder" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting "face-down creature"
+  turn 1 begin_combat A: unmorph "Skirk Marauder"
+  turn 1 begin_combat A: trigger "Skirk Marauder" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Skirk Marauder"
+  assert life B 18
+}
+
+scenario "R12 702.37e first strike gained by turning up after the first-strike damage: it still deals its damage once" {
+  # CR 510.4: in the second step the remaining attackers that had neither first strike nor
+  # double strike as the first step began deal damage. Battering Craghorn 3/1 first strike, Morph {1}{R}{R}.
+  battlefield A: 6 "Mountain", "White Knight"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 3 A: attack "face-down creature", "White Knight"
+  turn 3 first_strike_damage A: unmorph "Battering Craghorn"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "R12 702.37e turned up before damage, first strike counts: the blocker deals nothing back" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 3 A: attack "face-down creature"
+  turn 3 B: block "face-down creature" with "Hill Giant"
+  turn 3 declare_blockers A: unmorph "Battering Craghorn"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Battering Craghorn"
+}
+
+scenario "R12 702.37e double strike gained after the first-strike damage: one hit only" {
+  # Aven Sunstriker 1/1 flying double strike, Megamorph {4}{W}: 2/2 with the counter.
+  battlefield A: 5 "Plains", 3 "Mountain", "White Knight"
+  hand A: "Aven Sunstriker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Sunstriker" face_down
+  turn 3 A: attack "face-down creature", "White Knight"
+  turn 3 first_strike_damage A: unmorph "Aven Sunstriker"
+  run_to turn 3 postcombat_main
+  assert life B 16
+}
+
+scenario "R12 702.37e Akroma turned face up: her protection from white makes a white Aura fall off" {
+  battlefield A: 9 "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Akroma, Angel of Fury"
+  hand B: "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akroma, Angel of Fury" face_down
+  turn 2 B: cast "Pacifism" targeting "face-down creature"
+  turn 3 A: unmorph "Akroma, Angel of Fury"
+  turn 3 A: attack "Akroma, Angel of Fury"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Pacifism"
+  assert life B 14
+}
+
+scenario "R12 702.37e the legend rule applies as the second Akroma is turned face up" {
+  battlefield A: 9 "Mountain", "Akroma, Angel of Fury"
+  hand A: "Akroma, Angel of Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akroma, Angel of Fury" face_down
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "face-down creature"
+  turn 1 begin_combat A: unmorph "Akroma, Angel of Fury"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Akroma, Angel of Fury"
+  assert graveyard A contains 1 "Akroma, Angel of Fury"
+}
+
+scenario "R12 708.9 a face-down spell returned to its owner's hand is revealed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Canyon Lurkers"
+  hand B: "Remand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 B: cast "Remand" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert hand A contains "Canyon Lurkers"
+  assert known B "Canyon Lurkers"
+}
+
+scenario "R12 708.9 a face-down permanent put on top of the library is revealed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Canyon Lurkers"
+  hand B: "Time Ebb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 2 B: cast "Time Ebb" targeting "face-down creature"
+  run_to turn 2 begin_combat
+  assert library A contains "Canyon Lurkers"
+  assert known B "Canyon Lurkers"
+}
+
+scenario "R12 708.5 the controller may look at a face-down permanent, the opponent may not" {
+  battlefield A: 3 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  run_to turn 1 begin_combat
+  assert known A "Canyon Lurkers"
+  assert unknown B "Canyon Lurkers"
+}
+
+scenario "R12 708.5 a player who takes a face-down creature may look at it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 4 "Island"
+  hand A: "Canyon Lurkers"
+  hand B: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 2 B: cast "Control Magic" targeting "face-down creature"
+  run_to turn 2 begin_combat
+  assert known B "Canyon Lurkers"
+}
+
+scenario "R12 702.37e a morph cost of life can't be paid by a player whose life total can't change" {
+  # Zombie Cutthroat, Morph—Pay 5 life; Platinum Emperion (CR 119.8).
+  battlefield A: 3 "Swamp", "Platinum Emperion"
+  hand A: "Zombie Cutthroat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombie Cutthroat" face_down
+  illegal turn 1 begin_combat A: unmorph "Zombie Cutthroat"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R12 702.37e Watcher of the Roost: with no white card in hand the morph cost can't be paid" {
+  battlefield A: 3 "Plains"
+  hand A: "Watcher of the Roost", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Watcher of the Roost" face_down
+  illegal turn 1 begin_combat A: unmorph "Watcher of the Roost"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R12 702.37e Watcher of the Roost: the white card is revealed and stays in hand" {
+  battlefield A: 3 "Plains"
+  hand A: "Watcher of the Roost", "Pacifism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Watcher of the Roost" face_down
+  turn 1 begin_combat A: unmorph "Watcher of the Roost"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Pacifism"
+  assert known B "Pacifism"
+}
+
+scenario "R12 702.37e Putrid Raptor: only a Zombie card pays its morph cost" {
+  battlefield A: 3 "Swamp"
+  hand A: "Putrid Raptor", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Putrid Raptor" face_down
+  illegal turn 1 begin_combat A: unmorph "Putrid Raptor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R12 702.37e an enters trigger does nothing when the permanent is turned face up" {
+  # "Any abilities relating to the permanent entering the battlefield don't trigger when it's turned face up."
+  battlefield A: 2 "Plains", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Soul Summons"
+  library A: "Flametongue Kavu", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Flametongue Kavu"
+  run_to turn 1 postcombat_main
+  assert pt "Flametongue Kavu" 4 2
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R12 702.37e an 'enters with counters' ability does nothing when turned face up" {
+  # Arcbound Ravager 0/0, modular 1: turned face up for {2} without its counter, it dies;
+  # Hardened Scales has nothing to add to.
+  battlefield A: 2 "Plains", 2 "Mountain", "Hardened Scales"
+  hand A: "Soul Summons"
+  library A: "Arcbound Ravager", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Arcbound Ravager"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Arcbound Ravager"
+}
+
+scenario "R12 708.2a a face-up creature turned face down keeps its Aura and loses its name, types and colors" {
+  battlefield A: 6 "Island", "Wall of Deceit", "Flight" on "Wall of Deceit"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wall of Deceit"
+  run_to turn 1 begin_combat
+  assert pt "face-down creature" 2 2
+  assert is not "face-down creature" blue
+  assert is not "face-down creature" Wall
+  assert has not "face-down creature" defender
+  assert has "face-down creature" flying
+  assert attached "Flight" to "face-down creature"
+}
+
+scenario "R12 702.37e Wall of Deceit goes down and up again the same turn, and never leaves the battlefield" {
+  battlefield A: 5 "Island", "Wall of Deceit" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 begin_combat A: unmorph "Wall of Deceit"
+  run_to turn 1 postcombat_main
+  assert pt "Wall of Deceit" 1 6
+}
+
+scenario "R12 708.2 a face-down creature's morph is not an ability it has: Backslide can't target it" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  hand A: "Canyon Lurkers", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  illegal turn 1 A: cast "Backslide" targeting "face-down creature"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.37c a face-down spell under Aethersnatch enters face down under its new controller, who looks at it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Canyon Lurkers"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 B: cast "Aethersnatch" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "face-down creature"
+  assert known B "Canyon Lurkers"
+}
+
+scenario "R12 702.37c Double Major on a face-down spell makes a 2/2 token with no name" {
+  battlefield A: 3 "Mountain", "Forest", "Island"
+  hand A: "Canyon Lurkers", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: cast "Double Major" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all "face-down creature" 2 2
+}
+
+scenario "R12 702.37c Ancient Ziggurat pays for a face-down creature spell, not for turning it up" {
+  # "Spend this mana only to cast a creature spell."
+  battlefield A: 3 "Ancient Ziggurat", 3 "Mountain"
+  hand A: "Canyon Lurkers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  illegal turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+}
+
+scenario "R12 702.38a a card sharing two creature types is revealed once" {
+  # Aven Warhawk is a Bird Soldier, amplify 1; another Aven Warhawk, a Bird and a Soldier in hand: three cards.
+  battlefield A: 5 "Plains"
+  hand A: "Aven Warhawk", "Aven Warhawk", "Storm Crow", "Daru Stinger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Warhawk"
+  turn 1 A: choose "Aven Warhawk"
+  turn 1 A: choose "Storm Crow"
+  turn 1 A: choose "Daru Stinger"
+  run_to turn 1 begin_combat
+  assert counters "Aven Warhawk" +1/+1 3
+}
+
+scenario "R12 702.38a the revealed cards are known to the opponent" {
+  battlefield A: 5 "Plains"
+  hand A: "Aven Warhawk", "Storm Crow", "Daru Stinger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aven Warhawk"
+  turn 1 A: choose "Storm Crow"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert known B "Storm Crow"
+  assert unknown B "Daru Stinger"
+  assert counters "Aven Warhawk" +1/+1 1
+}
+
+scenario "R12 702.38a Kilnmouth Dragon: amplify 3 with Hardened Scales is one event, seven counters for two Dragons" {
+  # "enters with N +1/+1 counters on it for each card revealed this way": 6, plus one.
+  battlefield A: 7 "Mountain", "Hardened Scales"
+  hand A: "Kilnmouth Dragon", "Shivan Dragon", "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kilnmouth Dragon"
+  turn 1 A: choose "Shivan Dragon"
+  turn 1 A: choose "Shivan Dragon"
+  run_to turn 1 begin_combat
+  assert counters "Kilnmouth Dragon" +1/+1 7
+}
+
+scenario "R12 702.38a a token copy entering has amplify too" {
+  # Cackling Counterpart: "Create a token that's a copy of target creature you control."
+  battlefield A: 3 "Island", "Daru Stinger"
+  hand A: "Cackling Counterpart", "Daru Lancer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Daru Stinger"
+  turn 1 A: choose "Daru Lancer"
+  run_to turn 1 begin_combat
+  assert counters newest A "Daru Stinger" +1/+1 1
+}
+
+scenario "R12 702.38a Arcane Adaptation: every creature card in hand shares the chosen type" {
+  # "The same is true for ... creature cards you own that aren't on the battlefield."
+  battlefield A: 6 "Island", "Forest"
+  hand A: "Arcane Adaptation", "Canopy Crawler", "Grizzly Bears", "Shock"
+  battlefield A: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Beast
+  turn 1 A: wait
+  turn 1 A: cast "Canopy Crawler"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Canopy Crawler" +1/+1 1
+}
+
+scenario "R12 702.38a a changeling instant card shares a creature type" {
+  # Nameless Inversion is a Kindred Instant — Shapeshifter with changeling: "a card ... that shares a creature type".
+  battlefield A: 4 "Forest"
+  hand A: "Canopy Crawler", "Nameless Inversion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canopy Crawler"
+  turn 1 A: choose "Nameless Inversion"
+  run_to turn 1 begin_combat
+  assert counters "Canopy Crawler" +1/+1 1
+}
+
+scenario "R12 702.38a under Humility a creature enters without amplify" {
+  # CR 614.12: Humility's effect would apply to it, so it would have no amplify ability.
+  battlefield A: 4 "Forest", "Humility"
+  hand A: "Canopy Crawler", "Glowering Rogon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canopy Crawler"
+  run_to turn 1 begin_combat
+  assert pt "Canopy Crawler" 1 1
+  assert unknown B "Glowering Rogon"
+}
+
+scenario "R12 702.38a Canopy Crawler put in by Reanimate reveals too: amplify isn't about casting" {
+  battlefield A: "Swamp"
+  graveyard A: "Canopy Crawler"
+  hand A: "Reanimate", "Glowering Rogon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Canopy Crawler"
+  turn 1 A: choose "Glowering Rogon"
+  run_to turn 1 begin_combat
+  assert counters "Canopy Crawler" +1/+1 1
+  assert life A 16
+}
+
+scenario "R12 702.38a the controller reveals from their own hand: Canopy Crawler reanimated from the opponent's graveyard" {
+  battlefield A: "Swamp"
+  graveyard B: "Canopy Crawler"
+  hand A: "Reanimate", "Glowering Rogon"
+  hand B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Canopy Crawler"
+  turn 1 A: choose "Glowering Rogon"
+  run_to turn 1 begin_combat
+  assert counters A "Canopy Crawler" +1/+1 1
+}
+
+scenario "R12 702.39a the provoking creature killed in response: the target is still untapped" {
+  battlefield A: "Goblin Grappler"
+  battlefield B: "Grizzly Bears" tapped, "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Goblin Grappler"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Goblin Grappler" in response to trigger "Goblin Grappler"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R12 702.39a the target gains hexproof in response: it stays tapped and needn't block" {
+  # CR 608.2b: an illegal target, the ability does nothing.
+  battlefield A: "Goblin Grappler"
+  battlefield B: "Grizzly Bears" tapped, "Forest"
+  hand B: "Ranger's Guile"
+  turn 1 A: attack "Goblin Grappler"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to trigger "Goblin Grappler"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "R12 702.39a provoke works when the creature attacks a planeswalker" {
+  battlefield A: "Goblin Grappler"
+  battlefield B: "Grizzly Bears" tapped, "Jace Beleren"
+  turn 1 A: attack "Goblin Grappler" at "Jace Beleren"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert graveyard A contains "Goblin Grappler"
+}
+
+scenario "R12 702.39a a provoked creature needn't pay a cost to block" {
+  # CR 509.1c: "If a creature can't block unless a player pays a cost, that player is not required to pay
+  # that cost, even if blocking with that creature would increase the number of requirements being obeyed."
+  battlefield A: "Goblin Grappler", "Archangel of Tithes"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  turn 1 A: attack "Goblin Grappler", "Archangel of Tithes"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert untapped all "Forest"
+}
+
+scenario "R12 702.39a a provoked creature whose controller pays may block" {
+  battlefield A: "Goblin Grappler", "Archangel of Tithes"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  turn 1 A: attack "Goblin Grappler", "Archangel of Tithes"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  turn 1 B: block "Goblin Grappler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Forest" 1
+}
+
+scenario "R12 702.39a a provoker with menace: the provoked creature must block together with another one" {
+  # CR 509.1c: a declaration must obey as many requirements as possible without breaking a restriction;
+  # a double block obeys the provoke requirement, so blocking with nothing is illegal.
+  battlefield A: "Goblin Grappler", "Madcap Skills" on "Goblin Grappler"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Goblin Grappler"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Goblin Grappler"
+}
+
+scenario "R12 702.39a a provoker with menace and no second creature: it can't be blocked, the target is still untapped" {
+  battlefield A: "Goblin Grappler", "Madcap Skills" on "Goblin Grappler"
+  battlefield B: "Grizzly Bears" tapped
+  turn 1 A: attack "Goblin Grappler"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R12 702.39a one creature provoked by two attackers blocks either of them" {
+  battlefield A: "Goblin Grappler", "Krosan Vorine"
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: attack "Goblin Grappler", "Krosan Vorine"
+  turn 1 A: trigger "Goblin Grappler" targeting "Hill Giant"
+  turn 1 A: trigger "Krosan Vorine" targeting "Hill Giant"
+  turn 1 B: block "Krosan Vorine" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Krosan Vorine"
+}
+
+scenario "R12 702.39a one creature provoked by two attackers can't stay out of combat" {
+  battlefield A: "Goblin Grappler", "Krosan Vorine"
+  battlefield B: "Wall of Stone"
+  turn 1 A: attack "Goblin Grappler", "Krosan Vorine"
+  turn 1 A: trigger "Goblin Grappler" targeting "Wall of Stone"
+  turn 1 A: trigger "Krosan Vorine" targeting "Wall of Stone"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert damage "Wall of Stone" 1
+}
+
+scenario "R12 702.39a a provoked creature must block the provoker, not another attacker" {
+  battlefield A: "Goblin Grappler", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Goblin Grappler", "Grizzly Bears"
+  turn 1 A: trigger "Goblin Grappler" targeting "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R12 702.39a a provoked creature that is tapped again before blocks can't block" {
+  battlefield A: "Goblin Grappler", "Island"
+  battlefield B: "Grizzly Bears" tapped
+  hand A: "Twiddle"
+  turn 1 A: attack "Goblin Grappler"
+  turn 1 A: trigger "Goblin Grappler" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Twiddle" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R12 702.40a spells cast after the storm spell don't count, though cast before the trigger resolves" {
+  # "copy it for each other spell that was cast before it this turn."
+  battlefield A: 5 "Mountain"
+  hand A: "Grapeshot", "Shock", "Lightning Bolt", "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: cast "Shock" targeting player B in response to trigger "Grapeshot"
+  turn 1 A: cast "Lightning Bolt" targeting player B in response to trigger "Grapeshot"
+  run_to turn 1 begin_combat
+  # 2 + 1 + one copy + 2 + 3
+  assert life B 11
+}
+
+scenario "R12 702.40a a land played and an ability activated aren't spells" {
+  battlefield A: 3 "Mountain", "Prodigal Sorcerer"
+  hand A: "Grapeshot", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R12 702.40a spells of an earlier turn don't count" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Grapeshot"
+  hand B: "Shock", "Shock"
+  start turn 2 B precombat_main
+  turn 2 end B: cast "Shock" targeting player A
+  turn 2 end B: cast "Shock" targeting player A
+  turn 3 A: cast "Grapeshot" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 19
+}
+
+scenario "R12 702.40a a copy of a storm spell isn't cast, so it has no storm trigger" {
+  # Reverberate copies Grapeshot; Reverberate was cast after Grapeshot, so storm counts only the Shock.
+  battlefield A: 5 "Mountain"
+  hand A: "Grapeshot", "Shock", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Grapeshot"
+  run_to turn 1 begin_combat
+  # 2 (Shock) + 1 (Grapeshot) + 1 (storm) + 1 (Reverberate)
+  assert life B 15
+}
+
+scenario "R12 702.40a a copied storm trigger copies the spell as many times again" {
+  battlefield A: 6 "Mountain", "Strionic Resonator"
+  hand A: "Grapeshot", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Grapeshot"
+  run_to turn 1 begin_combat
+  # 4 from the Shocks, 1 + 2 + 2
+  assert life B 11
+}
+
+scenario "R12 702.40a the copies resolve before the spell itself" {
+  # The copies go on the stack above the original: with one copy resolved, the original is still there.
+  battlefield A: 3 "Mountain"
+  hand A: "Grapeshot", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check stack count 2
+  turn 1 A: wait one
+  turn 1 A: check graveyard A lacks "Grapeshot"
+  turn 1 A: check life B 17
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert graveyard A contains "Grapeshot"
+}
+
+scenario "R12 702.40a Haze of Rage: buyback returns the card once, and its copies were bought back too, harmlessly" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Haze of Rage", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Haze of Rage" kicked
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 2
+  assert hand A contains 1 "Haze of Rage"
+  assert hand A count 1
+}
+
+scenario "R12 702.40a Haze of Rage bought back and cast again: storm two the second time" {
+  battlefield A: 7 "Mountain", "Grizzly Bears"
+  hand A: "Haze of Rage", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Haze of Rage" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Haze of Rage"
+  run_to turn 1 begin_combat
+  # 2 + (1 and one copy) + (1 and two copies)
+  assert pt "Grizzly Bears" 7 2
+}
+
+scenario "R12 702.40a Commandeer takes the spell; the storm copies belong to the player whose ability made them" {
+  # The storm trigger is controlled by the player who cast Tendrils of Agony; so are the copies.
+  battlefield A: 5 "Swamp", "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Tendrils of Agony", "Shock"
+  hand B: "Commandeer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Tendrils of Agony" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Tendrils of Agony" in response to trigger "Tendrils of Agony"
+  target B: player A
+  run_to turn 1 begin_combat
+  # The copy copies the spell as it is now, aimed at A: A loses 2 and, controlling it, gains 2.
+  # The stolen original then drains A for B: 18, and B 18 + 2.
+  assert life A 18
+  assert life B 20
+}
+
+scenario "R12 702.40a Stormscale Scion: the copies of a permanent spell become tokens" {
+  battlefield A: 7 "Mountain"
+  hand A: "Stormscale Scion", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormscale Scion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Stormscale Scion"
+  assert pt all "Stormscale Scion" 5 5
+}
+
+scenario "R12 702.40a Stormscale Scion with Humility on the battlefield still has storm as a spell" {
+  # Storm functions on the stack; Humility affects only creatures on the battlefield.
+  battlefield A: 7 "Mountain", "Humility"
+  hand A: "Stormscale Scion", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormscale Scion"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Stormscale Scion"
+}
+
+scenario "R12 702.40a Tempest Technique: the copy is an Aura token on another creature" {
+  battlefield A: 4 "Plains", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Tempest Technique", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Tempest Technique" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Tempest Technique"
+  # +1/+1 for each of two enchantments
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "R12 702.40a Wing Shards: each copy makes the player sacrifice an attacker" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  battlefield B: 3 "Plains", "Mountain"
+  hand B: "Shock", "Wing Shards"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  turn 1 declare_attackers B: cast "Shock" targeting player A
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: cast "Wing Shards" targeting player A
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A count 2
+}
+
+scenario "R12 702.40a a storm spell cast for nothing through cascade counts the cascade spell" {
+  # Bloodbraid Elf cast first; cascade casts Grapeshot: storm 1.
+  battlefield A: 3 "Mountain", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Grapeshot", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R12 702.40a a face-down spell counts for storm" {
+  battlefield A: 5 "Mountain"
+  hand A: "Canyon Lurkers", "Grapeshot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R12 702.40a each copy may be given its own new target, or keep the old one" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Llanowar Elves", "Birds of Paradise"
+  hand A: "Grapeshot", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Birds of Paradise"
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Birds of Paradise"
+}
+
+scenario "R12 702.40a the original leaves the stack in response to the trigger: the copies use its last known information" {
+  battlefield A: 5 "Swamp", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Tendrils of Agony", "Shock"
+  hand B: "Remand"
+  library B: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Tendrils of Agony" targeting player B
+  turn 1 B: cast "Remand" targeting "Tendrils of Agony" in response to trigger "Tendrils of Agony"
+  run_to turn 1 begin_combat
+  assert hand A contains "Tendrils of Agony"
+  assert life A 22
+  assert life B 16
+}
+
+scenario "R12 702.41a the cost is fixed before mana is made: a Treasure counts and is then sacrificed to pay" {
+  # CR 601.2f-g: the total cost is locked in, then mana abilities are activated.
+  # Thoughtcast {4}{U}, four artifacts: {U}, paid by one of them, a Treasure.
+  battlefield A: "Treasure", "Ornithopter", "Memnite", "Bone Saw"
+  hand A: "Thoughtcast"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thoughtcast"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R12 702.41a two Treasures and two artifacts pay for Frogmite with nothing, and stay" {
+  battlefield A: 2 "Treasure", "Ornithopter", "Bone Saw"
+  hand A: "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Frogmite"
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "R12 702.41a an artifact sacrificed for mana before casting no longer counts" {
+  # Five artifacts would leave {2}; with one sacrificed first {3} is left: its mana and both Mountains.
+  battlefield A: 4 "Ornithopter", "Phyrexian Altar", 2 "Mountain"
+  hand A: "Myr Enforcer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Ornithopter"
+  turn 1 A: choose red
+  turn 1 A: cast "Myr Enforcer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Myr Enforcer"
+  assert tapped all "Mountain"
+}
+
+scenario "R12 702.41a the mana value isn't reduced: Disdainful Stroke counters a free Myr Enforcer" {
+  # "Counter target spell with mana value 4 or greater."
+  battlefield A: 7 "Ornithopter"
+  battlefield B: 2 "Island"
+  hand A: "Myr Enforcer"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Myr Enforcer"
+  turn 1 B: cast "Disdainful Stroke" targeting "Myr Enforcer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Myr Enforcer"
+}
+
+scenario "R12 702.41a affinity reduces a flashback cost too: Snapcaster Mage on Thoughtcast" {
+  # "This spell costs {1} less to cast": any way of casting it.
+  battlefield A: 3 "Island", 4 "Ornithopter"
+  graveyard A: "Thoughtcast"
+  hand A: "Snapcaster Mage"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Thoughtcast"
+  turn 1 A: wait
+  turn 1 A: cast "Thoughtcast" from graveyard
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert exile A contains "Thoughtcast"
+}
+
+scenario "R12 702.41a affinity reduces an alternative cost's generic mana only: Fist of Suns gains nothing" {
+  # Fist of Suns: {W}{U}{B}{R}{G} has no generic mana; Qumulox has affinity for artifacts.
+  battlefield A: "Fist of Suns", "Ornithopter", "Plains", "Island", "Swamp", "Mountain"
+  hand A: "Qumulox"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Qumulox" alternative
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.41a March of the Machines: animated artifacts are still artifacts, and count for creatures too" {
+  # Salt Road Packbeast {5}{W}, affinity for creatures. Mind Stone and Sol Ring are creatures.
+  battlefield A: "March of the Machines", "Mind Stone", "Sol Ring", 2 "Grizzly Bears", 2 "Plains"
+  hand A: "Salt Road Packbeast"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Salt Road Packbeast"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Salt Road Packbeast"
+}
+
+scenario "R12 702.41a convoke pays what affinity leaves: Chief Engineer and Myr Enforcer" {
+  # Cost {7}, four artifacts: {3}; three untapped creatures tap for it.
+  battlefield A: "Chief Engineer", 4 "Ornithopter"
+  hand A: "Myr Enforcer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Myr Enforcer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Myr Enforcer"
+}
+
+scenario "R12 702.41a the spell on the stack isn't counted by its own affinity" {
+  # Six other artifacts: {1} is left.
+  battlefield A: 6 "Ornithopter"
+  hand A: "Myr Enforcer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Myr Enforcer"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.41a Tomik: affinity for planeswalkers" {
+  # {1}{W}{B}: one planeswalker takes the {1}; a second has nothing left to reduce.
+  battlefield A: "Plains", "Swamp", "Jace Beleren"
+  hand A: "Tomik, Wielder of Law"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tomik, Wielder of Law"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Tomik, Wielder of Law"
+}
+
+scenario "R12 702.41a Tomik: two planeswalkers don't pay the colored mana" {
+  battlefield A: "Plains", "Jace Beleren", "Liliana of the Veil"
+  hand A: "Tomik, Wielder of Law"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Tomik, Wielder of Law"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.41a Icebreaker Kraken: affinity for snow lands counts them tapped or not, not other snow permanents" {
+  # {10}{U}{U}: six snow lands take {6}, and those six pay the other {4}{U}{U}.
+  battlefield A: 6 "Snow-Covered Island", "Boreal Druid"
+  hand A: "Icebreaker Kraken"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icebreaker Kraken"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Icebreaker Kraken"
+  assert untapped "Boreal Druid"
+}
+
+scenario "R12 702.41a Icebreaker Kraken: ordinary Islands pay but don't count" {
+  battlefield A: 5 "Snow-Covered Island", "Island"
+  hand A: "Icebreaker Kraken"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Icebreaker Kraken"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.41a Junk Winder: affinity for tokens, whatever their type, yours only" {
+  # {5}{U}{U}: Treasure, Soldier and Food are three; four Islands pay the rest.
+  battlefield A: 4 "Island", "Treasure", "Soldier", "Food"
+  battlefield B: 2 "Soldier"
+  hand A: "Junk Winder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Junk Winder"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Junk Winder"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "R12 702.41a Witherbloom gives instants affinity for creatures, itself included" {
+  # Harmonize {2}{G}{G}: Witherbloom and a Bear take {2}.
+  battlefield A: "Witherbloom, the Balancer", "Grizzly Bears", 2 "Forest"
+  hand A: "Harmonize"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harmonize"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "R12 702.41b Witherbloom gives a second affinity to a spell that has one: Claws Out" {
+  # Claws Out {3}{W}{W}, affinity for Cats; Witherbloom: affinity for creatures.
+  # One Cat counts for both, Witherbloom for the second: three less.
+  battlefield A: "Witherbloom, the Balancer", "Savannah Lions", 2 "Plains"
+  hand A: "Claws Out"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Claws Out"
+  run_to turn 1 begin_combat
+  assert pt "Savannah Lions" 4 3
+}
+
+scenario "R12 702.41a Blinkmoth Infusion: twelve artifacts leave {U}{U}" {
+  battlefield A: 12 "Ornithopter", 2 "Island"
+  hand A: "Blinkmoth Infusion"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter", "Ornithopter"
+  turn 1 end_combat A: cast "Blinkmoth Infusion"
+  run_to turn 1 postcombat_main
+  assert untapped all "Ornithopter"
+  assert tapped all "Island"
+}
+
+scenario "R12 702.41a Hellspur Brute: a creature with two outlaw types is one outlaw" {
+  # Affinity for outlaws: "each Assassin, Mercenary, Pirate, Rogue, and/or Warlock you control".
+  # {4}{R}; Woodland Changeling is all of them, once: {3}{R}, three lands don't pay.
+  battlefield A: 3 "Mountain", "Woodland Changeling"
+  hand A: "Hellspur Brute"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hellspur Brute"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.41a a permanent you control but don't own counts" {
+  battlefield A: 2 "Plains", "Confiscate" on "Mind Stone"
+  battlefield B: "Mind Stone"
+  hand A: "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Frogmite"
+  assert tapped "Mind Stone"
+}
+
+scenario "R12 702.41a Urza's affinity on a creature: a cost increase is applied before the reduction" {
+  # Frogmite {4}, Thorn of Amethyst doesn't tax a creature; Sphere of Resistance does: {5}, six artifacts: {0}.
+  battlefield A: 5 "Ornithopter", "Sphere of Resistance"
+  hand A: "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Frogmite"
+}
+
+scenario "R12 702.41a affinity on a permanent does nothing: with Humility on the battlefield the spell still has it" {
+  battlefield A: 4 "Ornithopter", "Humility"
+  hand A: "Frogmite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frogmite"
+  run_to turn 1 begin_combat
+  assert pt "Frogmite" 1 1
+}
+
+scenario "R12 702.42b Solar Tide: the modes happen in order, so an Elf shrunk by the first survives the second" {
+  # "Destroy all creatures with power 2 or less." then "Destroy all creatures with power 3 or greater."
+  # Elvish Archdruid is 2/2 and makes Elvish Warrior 3/4 (2/3 printed). The Archdruid dies first; the Warrior is then 2/3.
+  battlefield A: 8 "Plains"
+  battlefield B: "Elvish Archdruid", "Elvish Warrior", "Hill Giant"
+  hand A: "Solar Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solar Tide" mode 3
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Elvish Archdruid"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Elvish Warrior"
+  assert battlefield A contains 6 "Plains"
+}
+
+scenario "R12 702.42b Twisted Reflection: -6/-0 first, then the switch" {
+  # Grizzly Bears: -4/2, switched 2/-4: it dies. A 6/4 would be 4/0.
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Twisted Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Reflection" mode 3 targeting "Craw Wurm", "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R12 702.42b Twisted Reflection: the switched creature is another one" {
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Twisted Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Reflection" mode 3 targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" -3 3
+  assert pt "Craw Wurm" 4 6
+}
+
+scenario "R12 702.42b Wail of the Nim: the regeneration shields are there before the damage" {
+  battlefield A: 4 "Swamp", "Llanowar Elves"
+  battlefield B: "Birds of Paradise"
+  hand A: "Wail of the Nim"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wail of the Nim" mode 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped "Llanowar Elves"
+  assert graveyard B contains "Birds of Paradise"
+  assert life A 19
+  assert life B 19
+}
+
+scenario "R12 702.42a Shriveling Rot: both modes, a scratched creature dies and its controller loses its toughness" {
+  battlefield A: 7 "Swamp", "Prodigal Sorcerer"
+  battlefield B: "Craw Wurm"
+  hand A: "Shriveling Rot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shriveling Rot" mode 3
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+  assert life B 16
+}
+
+scenario "R12 702.42a entwine needs targets for every mode: Betrayal of Flesh with an empty graveyard" {
+  # "Return target creature card from your graveyard": no legal target, so that mode can't be chosen (CR 700.2a).
+  battlefield A: 9 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Betrayal of Flesh"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.42a Betrayal of Flesh: the creature it destroys isn't in the graveyard when targets are chosen" {
+  battlefield A: 9 "Swamp", "Hill Giant"
+  hand A: "Betrayal of Flesh"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.42b one target gone, the other mode still happens" {
+  # CR 608.2b: the spell resolves if any target is legal.
+  battlefield A: 9 "Swamp"
+  battlefield B: "Hill Giant", "Phyrexian Altar"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: activate "Phyrexian Altar" sacrificing "Hill Giant" in response to "Betrayal of Flesh"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R12 702.42a the entwine cost is paid as the spell is cast: countered, the lands stay sacrificed" {
+  battlefield A: 8 "Plains"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Solar Tide"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Solar Tide" mode 3
+  turn 1 B: cast "Counterspell" targeting "Solar Tide"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 6 "Plains"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R12 702.42a a cost reduction takes from the entwine cost: Dream's Grip with Goblin Electromancer" {
+  # {U} plus {1}, one less: {U}.
+  battlefield A: "Island", "Goblin Electromancer", "Hill Giant" tapped
+  battlefield B: "Grizzly Bears"
+  hand A: "Dream's Grip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dream's Grip" mode 3 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "R12 702.42a without the reduction one Island can't pay it" {
+  battlefield A: "Island", "Hill Giant" tapped
+  battlefield B: "Grizzly Bears"
+  hand A: "Dream's Grip"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dream's Grip" mode 3 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+scenario "R12 702.42a entwine with flashback: Snapcaster Mage and Goblin War Party" {
+  # Flashback {3}{R}, entwine {2}{R}: an additional cost on an alternative cost.
+  battlefield A: 2 "Island", 7 "Mountain"
+  graveyard A: "Goblin War Party"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Goblin War Party"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin War Party" from graveyard mode 3
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Goblin"
+  assert pt all "Goblin" 2 2
+  assert exile A contains "Goblin War Party"
+}
+
+scenario "R12 702.42b Roar of the Kha: all modes on a creature that comes with neither" {
+  battlefield A: 4 "Plains", "Grizzly Bears" tapped
+  hand A: "Roar of the Kha"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Roar of the Kha" mode 3
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 3
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R12 702.42a the same creature may be the target of both modes: Unbounded Potential proliferates the counters it put" {
+  # In the order written: the counter first, then proliferate.
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  hand A: "Unbounded Potential"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unbounded Potential" mode 3 targeting "Grizzly Bears", none
+  answer A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R12 702.42a Isochron Scepter: the copy cast free may still be entwined" {
+  # An additional cost may be paid on a spell cast without paying its mana cost (CR 118.9d).
+  # Scepter {2}, activation {2}, entwine {1}.
+  battlefield A: 5 "Island", "Hill Giant" tapped
+  battlefield B: "Grizzly Bears"
+  hand A: "Dream's Grip", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  answer A: "3"
+  target A: "Grizzly Bears"
+  target A: "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Dream's Grip"
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert tapped all "Island"
+}
+
+scenario "R12 702.43a Ensoul Artifact on Power Depot: a modular land that is a creature takes counters from another modular" {
+  # Power Depot is an artifact land; enchanted it is an artifact creature 5/5.
+  battlefield A: "Power Depot", "Ensoul Artifact" on "Power Depot", "Arcbound Bruiser" with 3 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Arcbound Bruiser"
+  turn 1 A: trigger "Arcbound Bruiser" targeting "Power Depot"
+  run_to turn 1 begin_combat
+  assert pt "Power Depot" 8 8
+}
+
+scenario "R12 702.43a an artifact creature dying in the same event can't be the target" {
+  battlefield A: 4 "Plains", "Arcbound Bruiser" with 3 +1/+1, "Ornithopter"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Bruiser"
+  assert graveyard A contains "Ornithopter"
+  assert stack count 0
+}
+
+scenario "R12 702.43a the last controller puts the counters: an Arcbound Bruiser under Control Magic" {
+  battlefield A: 4 "Island", "Ornithopter"
+  battlefield B: "Arcbound Bruiser" with 3 +1/+1, "Memnite", 2 "Plains", "Mountain", "Mountain"
+  hand A: "Control Magic"
+  hand B: "Terminate", "Murder", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Arcbound Bruiser"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Arcbound Bruiser"
+  turn 1 begin_combat A: trigger "Arcbound Bruiser" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard B contains "Arcbound Bruiser"
+  assert counters "Ornithopter" +1/+1 3
+}
+
+scenario "R12 702.43a returned to hand it isn't put into a graveyard: no counters move" {
+  battlefield A: "Island", "Arcbound Bruiser" with 3 +1/+1, "Ornithopter"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Arcbound Bruiser"
+  run_to turn 1 begin_combat
+  assert pt "Ornithopter" 0 2
+}
+
+scenario "R12 702.43a under Solemnity a modular creature enters with nothing, dies, and moves nothing" {
+  battlefield A: 5 "Plains", "Solemnity", "Ornithopter"
+  hand A: "Arcbound Bruiser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Bruiser"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Bruiser"
+  assert pt "Ornithopter" 0 2
+}
+
+scenario "R12 702.43a a Clone of a modular creature enters with its own counters and has the trigger" {
+  battlefield A: 4 "Island", "Mountain", "Arcbound Bruiser" with 1 +1/+1, "Ornithopter"
+  hand A: "Clone", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Arcbound Bruiser"
+  turn 1 begin_combat A: check counters newest A "Arcbound Bruiser" +1/+1 3
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting newest A "Arcbound Bruiser"
+  turn 1 begin_combat A: trigger "Arcbound Bruiser" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Clone"
+  assert counters "Ornithopter" +1/+1 3
+}
+
+scenario "R12 702.43a a copied modular trigger puts the counters twice" {
+  battlefield A: 2 "Mountain", "Swamp", "Strionic Resonator", "Arcbound Bruiser" with 3 +1/+1, "Ornithopter", "Memnite"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Arcbound Bruiser"
+  turn 1 A: trigger "Arcbound Bruiser" targeting "Ornithopter"
+  turn 1 A: activate "Strionic Resonator" targeting "Arcbound Bruiser"
+  run_to turn 1 begin_combat
+  assert counters "Ornithopter" +1/+1 6
+}
+
+scenario "R12 702.43a the target stops being a creature in response: no counters" {
+  # Power Depot is a creature through Ensoul Artifact; the Aura destroyed in response, it is only an
+  # artifact land, not "target artifact creature" (CR 608.2b).
+  battlefield A: "Mountain", "Arcbound Bruiser" with 3 +1/+1, "Power Depot", "Ensoul Artifact" on "Power Depot"
+  battlefield B: 2 "Plains"
+  hand A: "Lightning Bolt"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Arcbound Bruiser"
+  turn 1 A: trigger "Arcbound Bruiser" targeting "Power Depot"
+  turn 1 B: cast "Disenchant" targeting "Ensoul Artifact" in response to trigger "Arcbound Bruiser"
+  run_to turn 1 begin_combat
+  assert counters "Power Depot" +1/+1 0
+}
+
+scenario "R12 702.43a a token copy of a modular creature enters with N counters, not those of the original" {
+  battlefield A: 3 "Island", "Arcbound Bruiser" with 5 +1/+1
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Arcbound Bruiser"
+  run_to turn 1 begin_combat
+  assert counters newest A "Arcbound Bruiser" +1/+1 3
+}
+
+scenario "R12 702.44a March of the Machines doesn't make a sunburst artifact enter with +1/+1 counters" {
+  # "If this object is entering as a creature, ignoring any type-changing effects that would affect it":
+  # Pentad Prism is no creature by itself, so it gets charge counters.
+  battlefield A: "March of the Machines", "Island", "Mountain"
+  hand A: "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Pentad Prism" charge 2
+  assert counters "Pentad Prism" +1/+1 0
+  assert pt "Pentad Prism" 2 2
+}
+
+scenario "R12 702.44b colored mana paid for a cost increase counts" {
+  # Pentad Prism {2} plus {1} for Sphere of Resistance: three colors.
+  battlefield A: "Sphere of Resistance", "Island", "Mountain", "Forest"
+  hand A: "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Pentad Prism" charge 3
+}
+
+scenario "R12 702.44b cast for nothing, a cost increase paid with colored mana still counts" {
+  # Omniscience: no mana cost; Sphere of Resistance: {1}, paid with blue.
+  battlefield A: "Omniscience", "Sphere of Resistance", "Island"
+  hand A: "Suntouched Myr"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suntouched Myr" free
+  run_to turn 1 begin_combat
+  assert pt "Suntouched Myr" 1 1
+}
+
+scenario "R12 702.44b an alternative cost: Skyreach Manta for Fist of Suns" {
+  # "including additional or alternative costs": {W}{U}{B}{R}{G} is five colors.
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Skyreach Manta"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skyreach Manta" alternative
+  run_to turn 1 begin_combat
+  assert pt "Skyreach Manta" 5 5
+}
+
+scenario "R12 702.44b a cost reduction means less mana and fewer counters" {
+  # Etherium Sculptor: Pentad Prism costs {1}.
+  battlefield A: "Etherium Sculptor", "Island", "Mountain"
+  hand A: "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Pentad Prism" charge 1
+}
+
+scenario "R12 702.44b the same color twice is one counter, colorless mana none" {
+  battlefield A: 2 "Island", "Mountain", "Wastes", "Sol Ring"
+  hand A: "Clearwater Goblet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clearwater Goblet"
+  run_to turn 1 begin_combat
+  assert counters "Clearwater Goblet" charge 2
+}
+
+scenario "R12 702.44b put onto the battlefield without being cast, no counters: Skyreach Manta reanimated dies" {
+  battlefield A: "Swamp"
+  graveyard A: "Skyreach Manta"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Skyreach Manta"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Skyreach Manta"
+  assert life A 15
+}
+
+scenario "R12 702.44b blinked, a sunburst artifact loses its counters and gets none" {
+  battlefield A: "Island", "Mountain", 3 "Island", "Memnite"
+  hand A: "Pentad Prism", "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  turn 1 begin_combat A: cast "Ghostly Flicker" targeting "Pentad Prism", "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pentad Prism"
+  assert counters "Pentad Prism" charge 0
+}
+
+scenario "R12 702.44b a copy of the spell had no mana spent on it: Double Major on Skyreach Manta" {
+  # CR 707.10: mana spent isn't copied. The token is a 0/0 without counters and dies.
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Breeding Pool", "Breeding Pool"
+  hand A: "Skyreach Manta", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skyreach Manta"
+  turn 1 A: cast "Double Major" targeting "Skyreach Manta"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Skyreach Manta"
+}
+
+scenario "R12 702.44a Hardened Scales adds one to sunburst's +1/+1 counters, not to charge counters" {
+  battlefield A: "Hardened Scales", "Island", "Mountain", "Forest", "Plains", "Swamp"
+  hand A: "Suntouched Myr", "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suntouched Myr"
+  turn 1 A: wait
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Suntouched Myr" +1/+1 4
+  assert counters "Pentad Prism" charge 2
+}
+
+scenario "R12 702.44a Engineered Explosives: X counts colors only as far as they are spent" {
+  # X = 3 paid with two Islands and a Mountain: two counters.
+  battlefield A: 2 "Island", "Mountain", 2 "Wastes"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Engineered Explosives" x 3
+  run_to turn 1 begin_combat
+  assert counters "Engineered Explosives" charge 2
+}
+
+scenario "R12 702.44a under Solemnity the artifact enters with no counters" {
+  battlefield A: "Solemnity", "Island", "Mountain"
+  hand A: "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Pentad Prism" charge 0
+}
+
+scenario "R12 702.44c Arcbound Wanderer put onto the battlefield: no counters, it dies and modular moves none" {
+  battlefield A: "Swamp", "Ornithopter"
+  graveyard A: "Arcbound Wanderer"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Arcbound Wanderer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Arcbound Wanderer"
+  assert pt "Ornithopter" 0 2
+}
+
+scenario "R12 702.44b a Treasure's mana is colored mana spent" {
+  battlefield A: 2 "Treasure"
+  hand A: "Pentad Prism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pentad Prism"
+  run_to turn 1 begin_combat
+  assert counters "Pentad Prism" charge 2
+}
+
+scenario "R12 702.45a an effect that makes an unblocked Samurai blocked triggers bushido" {
+  # Dazzling Beauty: "Target unblocked attacking creature becomes blocked." (CR 509.3c)
+  battlefield A: "Battle-Mad Ronin", 3 "Plains"
+  hand A: "Dazzling Beauty"
+  turn 1 A: attack "Battle-Mad Ronin"
+  turn 1 declare_blockers A: cast "Dazzling Beauty" targeting "Battle-Mad Ronin"
+  turn 1 combat_damage A: check pt "Battle-Mad Ronin" 3 3
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R12 702.45a a creature put onto the battlefield blocking makes it blocked: bushido triggers" {
+  battlefield A: "Battle-Mad Ronin"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Battle-Mad Ronin"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Battle-Mad Ronin"
+  turn 1 combat_damage A: check pt "Battle-Mad Ronin" 3 3
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R12 702.45a already blocked, a second creature put in blocking doesn't trigger bushido again" {
+  # CR 509.3c: "... if that creature wasn't blocked" before.
+  battlefield A: "Battle-Mad Ronin"
+  battlefield B: 3 "Forest", "Wall of Wood"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Battle-Mad Ronin"
+  turn 1 B: block "Battle-Mad Ronin" with "Wall of Wood"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Battle-Mad Ronin"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert pt "Battle-Mad Ronin" 3 3
+}
+
+scenario "R12 702.45a the ability is lost in response to its trigger: the bonus still comes" {
+  # CR 113.7a: the triggered ability on the stack is independent of its source.
+  # Turn to Frog makes the Ronin 1/1 without abilities; bushido 2 then makes it 3/3.
+  battlefield A: "Battle-Mad Ronin"
+  battlefield B: 2 "Island", "Wall of Stone"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Battle-Mad Ronin"
+  turn 1 B: block "Battle-Mad Ronin" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Battle-Mad Ronin" in response to trigger "Battle-Mad Ronin"
+  run_to turn 1 postcombat_main
+  assert pt "Battle-Mad Ronin" 3 3
+  assert no_abilities "Battle-Mad Ronin"
+}
+
+scenario "R12 702.45a a Samurai blocked by a Samurai: each has its own bushido" {
+  battlefield A: "Nezumi Ronin"
+  battlefield B: "Inner-Chamber Guard"
+  turn 1 A: attack "Nezumi Ronin"
+  turn 1 B: block "Nezumi Ronin" with "Inner-Chamber Guard"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  # Ronin 4/2 bushido 1; Guard 2/4 bushido 2: they kill each other.
+  assert graveyard A contains "Nezumi Ronin"
+  assert graveyard B contains "Inner-Chamber Guard"
+}
+
+scenario "R12 702.45a a Samurai that blocks two attackers triggers once" {
+  # "Whenever this creature blocks" is one event however many attackers it blocks (CR 509.3a).
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Inner-Chamber Guard", "High Ground"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Inner-Chamber Guard"
+  turn 1 B: block "Hill Giant" with "Inner-Chamber Guard"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Inner-Chamber Guard" 2 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Inner-Chamber Guard"
+}
+
+scenario "R12 702.45a the bonus lasts until end of turn, not only for the combat" {
+  battlefield A: "Konda, Lord of Eiganjo"
+  battlefield B: "Wall of Stone"
+  turn 1 A: attack "Konda, Lord of Eiganjo"
+  turn 1 B: block "Konda, Lord of Eiganjo" with "Wall of Stone"
+  run_to turn 1 end
+  assert pt "Konda, Lord of Eiganjo" 8 8
+  run_to turn 2 upkeep
+  assert pt "Konda, Lord of Eiganjo" 3 3
+}
+
+scenario "R12 702.45a Bushi Tenderfoot flipped by first-strike damage has had no bushido trigger" {
+  # It becomes Kenzo (3/4, double strike, bushido 2) after blockers: nothing blocks or becomes blocked then.
+  battlefield A: "Bushi Tenderfoot", "Madcap Skills" on "Bushi Tenderfoot", "Knighthood"
+  battlefield B: "Grizzly Bears", "Memnite"
+  turn 1 A: attack "Bushi Tenderfoot"
+  turn 1 B: block "Bushi Tenderfoot" with "Grizzly Bears"
+  turn 1 B: block "Bushi Tenderfoot" with "Memnite"
+  turn 1 A: assign "Bushi Tenderfoot" to "Grizzly Bears" 3, "Memnite" 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Kenzo the Hardhearted" 6 4
+}
+
+scenario "R12 702.45a under Humility there is no bushido" {
+  battlefield A: "Konda, Lord of Eiganjo", "Humility"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Konda, Lord of Eiganjo"
+  turn 1 B: block "Konda, Lord of Eiganjo" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Konda, Lord of Eiganjo"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R12 702.45b two bushido abilities, one Stifled: the other still gives its bonus" {
+  # Sensei Golden-Tail: "That creature gains bushido 1 and becomes a Samurai"; Nezumi Ronin 3/1 has one of its own.
+  battlefield A: "Sensei Golden-Tail", "Nezumi Ronin", 2 "Plains"
+  battlefield B: "Island", "Wall of Stone"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sensei Golden-Tail" targeting "Nezumi Ronin"
+  turn 1 A: attack "Nezumi Ronin"
+  turn 1 B: block "Nezumi Ronin" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Stifle" targeting "Nezumi Ronin"
+  run_to turn 1 postcombat_main
+  assert pt "Nezumi Ronin" 4 2
+}
+
+scenario "R12 702.45a a Samurai turned from attacker to blocker the next turn triggers again" {
+  battlefield A: "Inner-Chamber Guard"
+  battlefield B: "Grizzly Bears", "Wall of Stone"
+  turn 1 A: attack "Inner-Chamber Guard"
+  turn 1 B: block "Inner-Chamber Guard" with "Wall of Stone"
+  turn 1 postcombat_main A: check pt "Inner-Chamber Guard" 2 4
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert life A 18
+}

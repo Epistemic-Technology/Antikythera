@@ -1,0 +1,1146 @@
+# Audit R74: Comprehensive Rules 615, 700 and 703.
+
+# CR 615.1: "all damage that would be dealt to and dealt by" covers both
+# halves of a fight.
+scenario "R74 615.1 Dovin's prevention stops both sides of a fight" {
+  battlefield A: "Dovin, Hand of Control" with 5 loyalty, "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Prey Upon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dovin, Hand of Control" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Prey Upon" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 0
+  assert damage "Hill Giant" 0
+}
+
+# CR 615.4: "Once the spell resolves, though, it's too late".
+scenario "R74 615.4 a shield made after the damage was dealt changes nothing" {
+  battlefield A: "Samite Healer", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 begin_combat A: activate "Samite Healer" targeting "Hill Giant"
+  turn 2 end_combat B: check damage "Hill Giant" 2
+  turn 2 postcombat_main B: cast "Shock" targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+}
+
+# CR 615.4: only what hasn't happened yet: the first-strike damage stays.
+scenario "R74 615.4 Fog between the two combat damage steps of double strike" {
+  battlefield A: "Forest"
+  hand A: "Fog"
+  battlefield B: "Mirran Crusader"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Mirran Crusader"
+  turn 2 first_strike_damage A: cast "Fog"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+# CR 615.5: the rest of the effect "takes place immediately afterward",
+# before state-based actions see the damage that got through.
+scenario "R74 615.5 Test of Faith: the counters come before the rest of the damage can kill" {
+  battlefield A: 2 "Plains", "Elvish Mystic"
+  hand A: "Test of Faith"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe", "Lightning Blast"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Blast" targeting "Elvish Mystic"
+  turn 2 A: cast "Test of Faith" targeting "Elvish Mystic" in response to "Lightning Blast"
+  run_to turn 2 postcombat_main
+  assert pt "Elvish Mystic" 4 4
+  assert damage "Elvish Mystic" 1
+}
+
+# CR 510.2, 615.5: Vigor is still there as all the damage is dealt at once.
+scenario "R74 615.5 Vigor dying in the same combat still protects the others" {
+  battlefield A: "Vigor", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm", "Hill Giant"
+  turn 2 A: block "Craw Wurm" with "Vigor"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Vigor"
+  assert library A contains "Vigor"
+  assert counters "Grizzly Bears" +1/+1 3
+  assert damage "Grizzly Bears" 0
+}
+
+# CR 615.6: damage prevented never happened; what is left of a deathtouch
+# source's damage is still lethal (CR 702.2b).
+scenario "R74 615.6 all of a deathtouch creature's 1 damage prevented" {
+  battlefield A: "Samite Healer", "Craw Wurm"
+  battlefield B: "Typhoid Rats"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Typhoid Rats"
+  turn 2 A: block "Typhoid Rats" with "Craw Wurm"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+}
+
+# CR 615.7: "the number of events or sources dealing it doesn't matter".
+scenario "R74 615.7 Test of Faith: 3 of the 4 damage of two blockers at once" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  hand A: "Test of Faith"
+  battlefield B: 2 "Gray Ogre"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Gray Ogre"
+  turn 1 B: block "Grizzly Bears" with "Gray Ogre"
+  turn 1 declare_blockers A: cast "Test of Faith" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert damage "Grizzly Bears" 1
+}
+
+# CR 400.7, 615.7: the shield is on the permanent that was the target, not on
+# the new object the card becomes.
+scenario "R74 615.7 a shield doesn't follow a blinked creature" {
+  battlefield A: "Samite Healer", "Hill Giant", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 upkeep A: activate "Samite Healer" targeting "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  start turn 2 B upkeep
+  turn 2 draw A: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+}
+
+# CR 615.7: "Each 1 damage that would be dealt ... is prevented": infect's
+# counters come for what is left.
+scenario "R74 615.7 a shield takes 1 off infect damage to a player" {
+  battlefield A: "Samite Healer"
+  battlefield B: "Phyrexian Crusader"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Phyrexian Crusader"
+  turn 2 declare_attackers A: activate "Samite Healer" targeting player A
+  run_to turn 2 postcombat_main
+  assert poison A 1
+  assert life A 20
+}
+
+scenario "R74 615.7 a shield takes 1 off wither damage to a creature" {
+  battlefield A: "Samite Healer", "Craw Wurm"
+  battlefield B: "Boggart Ram-Gang"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Boggart Ram-Gang"
+  turn 2 A: block "Boggart Ram-Gang" with "Craw Wurm"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+}
+
+scenario "R74 615.7 a shield takes 1 off damage to a planeswalker" {
+  battlefield A: "Samite Healer", "Jace Beleren" with 5 loyalty
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Jace Beleren"
+  turn 2 A: activate "Samite Healer" targeting "Jace Beleren" in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R74 615.7 1 of 3 deathtouch damage prevented: the rest is lethal" {
+  battlefield A: "Samite Healer", "Craw Wurm"
+  battlefield B: "Typhoid Rats", "Unholy Strength" on "Typhoid Rats"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Typhoid Rats"
+  turn 2 A: block "Typhoid Rats" with "Craw Wurm"
+  turn 2 declare_blockers A: activate "Samite Healer" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+}
+
+# CR 616.1, 615.8: damage redirected before the shield applied isn't damage to
+# you any more, so the shield is still there for the next.
+scenario "R74 615.8 Pariah applied first leaves the Circle's shield unused" {
+  battlefield A: "Circle of Protection: Red", "Plains", "Hill Giant", "Pariah" on "Hill Giant"
+  battlefield B: "Vulshok Sorcerer", "Freed from the Real" on "Vulshok Sorcerer", "Island"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Circle of Protection: Red"
+  turn 2 upkeep A: choose "Vulshok Sorcerer"
+  turn 2 B: activate "Vulshok Sorcerer" targeting player A
+  turn 2 A: apply "Pariah"
+  turn 2 B: wait
+  turn 2 B: check damage "Hill Giant" 1
+  turn 2 B: activate "Freed from the Real" ability 2
+  turn 2 B: wait
+  turn 2 B: activate "Vulshok Sorcerer" targeting player A
+  turn 2 A: apply "Circle of Protection: Red"
+  run_to turn 2 postcombat_main
+  assert damage "Hill Giant" 1
+  assert life A 20
+}
+
+# CR 615.8: Thought Hemorrhage's ruling: with several cards of the name "the
+# damage dealt ... is all considered to be the same instance of damage. A
+# single effect that prevents 'the next time a source would deal damage' ...
+# will prevent all of it."
+scenario "R74 615.8 Thought Hemorrhage's damage for three cards is one instance" {
+  battlefield A: 4 "Swamp", 4 "Mountain"
+  hand A: "Thought Hemorrhage"
+  battlefield B: "Circle of Protection: Red", "Plains"
+  hand B: 3 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Hemorrhage" targeting player B
+  turn 1 B: activate "Circle of Protection: Red" in response to "Thought Hemorrhage"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains 3 "Hill Giant"
+  assert life B 20
+}
+
+# CR 615.9: "If the properties no longer match, the damage isn't prevented or
+# replaced and the shield isn't used up."
+scenario "R74 615.9 a source no longer red deals its damage and leaves the shield for when it is red again" {
+  battlefield A: "Circle of Protection: Red", "Plains"
+  battlefield B: "Vulshok Sorcerer", 2 "Island", "Mountain"
+  hand B: "Cerulean Wisps", "Cerulean Wisps", "Crimson Wisps"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Circle of Protection: Red"
+  turn 2 B: cast "Cerulean Wisps" targeting "Vulshok Sorcerer"
+  turn 2 B: wait
+  turn 2 B: activate "Vulshok Sorcerer" targeting player A
+  turn 2 B: wait
+  turn 2 B: check life A 19
+  turn 2 B: cast "Cerulean Wisps" targeting "Vulshok Sorcerer"
+  turn 2 B: wait
+  turn 2 B: cast "Crimson Wisps" targeting "Vulshok Sorcerer"
+  turn 2 B: wait
+  turn 2 B: activate "Vulshok Sorcerer" targeting player A
+  run_to turn 2 end
+  # Red again: this damage is prevented.
+  assert life A 19
+}
+
+# CR 615.10, 113.7a: the source is judged by its last known information.
+scenario "R74 615.10 Orbs of Warding: a creature that died is still a creature source" {
+  battlefield A: "Orbs of Warding", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Plague Spitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Plague Spitter"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+}
+
+# CR 616.1, 615.10: two static preventions of one damage event, in the order
+# the player chooses: 5 to 1 to 0, or 5 to 4 to 1.
+scenario "R74 615.10 'all but 1' first, then 1 less: nothing is dealt" {
+  battlefield A: "Hyperion, Supreme Hero", "Urza's Armor"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: apply "Hyperion, Supreme Hero"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R74 615.10 1 less first, then 'all but 1': 1 is dealt" {
+  battlefield A: "Hyperion, Supreme Hero", "Urza's Armor"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: apply "Urza's Armor"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "R74 615.12 Dark Sphere's half isn't used up by damage that can't be prevented" {
+  battlefield A: "Dark Sphere"
+  battlefield B: "Frenzied Baloth", "Serra Angel", 4 "Mountain"
+  hand B: "Fatal Frenzy"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: activate "Dark Sphere"
+  turn 2 declare_attackers A: choose "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+# CR 615.12: unpreventable damage takes nothing off the shield, which is
+# there for the damage dealt at the same time.
+scenario "R74 615.12 a shield passes over Excruciator and takes from the Giant beside it" {
+  battlefield A: "Samite Healer"
+  battlefield B: "Excruciator", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Excruciator", "Hill Giant"
+  turn 2 declare_attackers A: activate "Samite Healer" targeting player A
+  run_to turn 2 postcombat_main
+  # 7 and 3, less 1 of the Giant's.
+  assert life A 11
+}
+
+# CR 700.2b: "If one of the modes would be illegal ..., that mode can't be
+# chosen. If no mode is chosen, the ability is removed from the stack."
+scenario "R74 700.2b a modal trigger with no legal mode never stays on the stack" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Forest"
+  hand A: "Downwind Ambusher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Downwind Ambusher"
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains "Downwind Ambusher"
+  turn 1 A: check stack count 0
+  run_to turn 1 postcombat_main
+}
+
+# CR 700.2b: the second mode needs a creature that was dealt damage.
+scenario "R74 700.2b a modal trigger takes the one legal mode" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Downwind Ambusher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Downwind Ambusher"
+  # The second mode's "dealt damage this turn" has nothing to target.
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert pt "Hill Giant" 2 2
+}
+
+# CR 700.2c: "Otherwise, the spell or ability is treated as though it did not
+# have those targets."
+scenario "R74 700.2c a modal spell whose chosen mode has no target has no target to change" {
+  battlefield A: "Plains", "Mountain", "Hill Giant"
+  hand A: "Boros Charm"
+  battlefield B: "Craw Wurm", "Mountain"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boros Charm" mode 2
+  illegal turn 1 B: cast "Bolt Bend" targeting "Boros Charm"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" indestructible
+}
+
+scenario "R74 700.2c, 700.2f the same spell in its targeting mode can be turned on its caster" {
+  battlefield A: "Plains", "Mountain", "Hill Giant"
+  hand A: "Boros Charm"
+  battlefield B: "Craw Wurm", "Mountain"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boros Charm" mode 1 targeting player B
+  turn 1 B: cast "Bolt Bend" targeting "Boros Charm"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert life B 20
+}
+
+# CR 700.2d: "treated as if that mode appeared that many times in sequence":
+# three times 2 damage, 1 of each prevented, not 6 damage at once.
+scenario "R74 700.2d a mode chosen three times is three separate instructions" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Urza's Armor"
+  hand A: "Fiery Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiery Confluence" mode 7
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 700.3c: the cards of a pile "don't leave the library until they're put
+# into their owner's hand or graveyard": put there from the library.
+scenario "R74 700.3c a card in the graveyard pile comes from the library" {
+  battlefield A: 4 "Island"
+  hand A: "Fact or Fiction"
+  library A: "Narcomoeba", "Shock", "Shock", "Shock", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fact or Fiction"
+  turn 1 B: choose "Narcomoeba"
+  turn 1 B: choose done
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A contains 4 "Shock"
+  assert battlefield A contains "Narcomoeba"
+}
+
+# CR 700.3c, 121.5: putting a pile into the hand draws no card.
+scenario "R74 700.3c a pile put into the hand isn't drawn" {
+  battlefield A: 4 "Island", "Spirit of the Labyrinth", "Teferi's Tutelage"
+  hand A: "Fact or Fiction"
+  library A: "Shock", "Shock", "Shock", "Shock", "Divination", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fact or Fiction"
+  turn 1 B: choose "Divination"
+  turn 1 B: choose done
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A contains 4 "Shock"
+  assert library B count 40
+}
+
+# CR 700.3b: each permanent in a pile is an object of its own: an Aura and
+# the creature it enchants can be in different piles.
+scenario "R74 700.3b an Aura and its creature in different piles" {
+  battlefield A: "Liliana of the Veil" with 6 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant", "Unholy Strength" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 3 targeting player B
+  turn 1 A: choose "Unholy Strength"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  # The first pile is sacrificed.
+  assert graveyard B contains "Unholy Strength"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+# CR 700.3: Riddles in the Dark: only its caster looks at the cards; the
+# opponent sees the face-up pile and chooses.
+scenario "R74 700.3 the face-down pile put into the hand stays unknown to the opponent" {
+  battlefield A: 3 "Island"
+  hand A: "Riddles in the Dark"
+  library A: "Shock", "Murder", "Divination", "Opt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riddles in the Dark"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Murder"
+  turn 1 A: choose done
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand A contains "Murder"
+  assert graveyard A contains "Divination"
+  assert unknown B "Shock"
+  assert unknown B "Murder"
+}
+
+scenario "R74 700.3 the face-up pile put into the hand is known to the opponent" {
+  battlefield A: 3 "Island"
+  hand A: "Riddles in the Dark"
+  library A: "Shock", "Murder", "Divination", "Opt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riddles in the Dark"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Murder"
+  turn 1 A: choose done
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert graveyard A contains "Shock"
+  assert known B "Divination"
+}
+
+# Fortune's Favor: the opponent looked at every card, face down or not.
+scenario "R74 700.3 the opponent who made the piles knows the face-down one too" {
+  battlefield A: 4 "Island"
+  hand A: "Fortune's Favor"
+  library A: "Shock", "Murder", "Divination", "Opt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fortune's Favor" targeting player B
+  turn 1 B: choose "Shock"
+  turn 1 B: choose "Murder"
+  turn 1 B: choose done
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert known B "Shock"
+  assert known B "Murder"
+}
+
+# CR 700.4: "dies" is a creature put into a graveyard from the battlefield; a
+# creature that has become a land doesn't die as a creature.
+scenario "R74 700.4 a creature turned into a land is no creature that dies" {
+  battlefield A: "Blood Artist", 3 "Forest"
+  battlefield B: "Hill Giant", "Imprisoned in the Moon" on "Hill Giant"
+  hand A: "Beast Within"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beast Within" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+}
+
+# CR 700.5: hybrid, monocolored hybrid and Phyrexian symbols are symbols of
+# their color: {B/P} 1, {2/B} 1, {3}{B}{B} 2.
+scenario "R74 700.5 Phyrexian and monocolored hybrid symbols count for devotion" {
+  battlefield A: 5 "Swamp", "Vault Skirge", "Reaper King"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+}
+
+# CR 700.5: devotion to two colors counts each symbol that is either or both
+# once: Athreos 2, Nightsky Mimic 1, Deathbringer Liege 3, Lions 1.
+scenario "R74 700.5 devotion to two colors counts a hybrid symbol of both once" {
+  battlefield A: "Athreos, God of Passage", "Nightsky Mimic", "Deathbringer Liege", "Plains"
+  hand A: "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Athreos, God of Passage" creature
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert is "Athreos, God of Passage" creature
+}
+
+# CR 700.5, 707.2: a token that is a copy has the mana cost of the original.
+scenario "R74 700.5 a token copy's mana cost counts for devotion" {
+  battlefield A: 3 "Island", "Gray Merchant of Asphodel"
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 700.5, 702.140: a merged permanent has its top card's mana cost only.
+scenario "R74 700.5 a merged permanent counts the symbols of its top card" {
+  battlefield A: "Elvish Mystic", 5 "Forest", "Hill Giant"
+  hand A: "Gemrazer", "Aspect of Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Elvish Mystic"
+  turn 1 A: wait
+  turn 1 A: cast "Aspect of Hydra" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 4
+}
+
+# CR 700.5, 708.2: a face-down permanent has no mana cost.
+scenario "R74 700.5 a face-down permanent adds no devotion" {
+  battlefield A: 4 "Forest", "Hill Giant", "Llanowar Elves"
+  hand A: "Woolly Loxodon", "Aspect of Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Woolly Loxodon" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Aspect of Hydra" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 4
+}
+
+# CR 700.5: a bestowed Aura still has the printed mana cost, {1}{G}{G}.
+scenario "R74 700.5 a bestowed Aura counts its mana cost, not the bestow cost" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  hand A: "Boon Satyr", "Aspect of Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boon Satyr" bestowed targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Aspect of Hydra" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 9 7
+}
+
+# CR 700.5a: devotion is worked out "after considering any copy, control, or
+# text-changing effects": the stolen Altar adds to the thief's devotion.
+scenario "R74 700.5a a stolen Altar of the Pantheon takes its devotion along" {
+  battlefield A: "Purphoros, God of the Forge", "Vulshok Sorcerer", "Goblin Piker", "Altar of the Pantheon"
+  battlefield B: "Heliod, God of the Sun", "White Knight", "Savannah Lions", 4 "Island"
+  hand B: "Steal Artifact"
+  start turn 2 B precombat_main
+  turn 2 B: check is "Purphoros, God of the Forge" creature
+  turn 2 B: check is not "Heliod, God of the Sun" creature
+  turn 2 B: cast "Steal Artifact" targeting "Altar of the Pantheon"
+  run_to turn 2 postcombat_main
+  assert is not "Purphoros, God of the Forge" creature
+  assert is "Heliod, God of the Sun" creature
+}
+
+# CR 700.5a: copy effects come first: a Goblin Piker that is a Ball Lightning
+# has {R}{R}{R}.
+scenario "R74 700.5a a copy effect's mana cost makes the God a creature" {
+  battlefield A: "Purphoros, God of the Forge", "Goblin Piker", "Forest", "Mountain", "Island", "Raging Goblin"
+  battlefield B: "Ball Lightning"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Purphoros, God of the Forge" creature
+  turn 1 A: cast "Cytoshape" targeting "Goblin Piker"
+  turn 1 A: choose "Ball Lightning"
+  run_to turn 1 postcombat_main
+  assert is "Purphoros, God of the Forge" creature
+}
+
+# CR 700.5, 712.8e: a back face without a mana cost has no mana symbols: its
+# mana value is the front's, its devotion isn't.
+scenario "R74 700.5 a transformed permanent adds no devotion" {
+  battlefield A: "Ravager of the Fells", 4 "Mountain"
+  hand A: "Fanatic of Mogis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fanatic of Mogis"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 702.128a: the embalmed token "has no mana cost".
+scenario "R74 700.5 an embalmed token adds no devotion" {
+  battlefield A: 10 "Plains"
+  graveyard A: "Anointer Priest"
+  hand A: "Evangel of Heliod"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Anointer Priest"
+  turn 1 A: wait
+  turn 1 A: cast "Evangel of Heliod"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Anointer Priest"
+  assert battlefield A contains 2 "Soldier"
+}
+
+# CR 709.5: a Room permanent has the characteristics of its unlocked halves
+# only: {2}{B} for the one, {2}{B} and {3}{B}{B} for both.
+scenario "R74 700.5 a Room counts the mana cost of its unlocked half" {
+  battlefield A: 8 "Swamp"
+  hand A: "Unholy Annex // Ritual Chamber", "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Annex"
+  turn 1 A: wait
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R74 700.5 a Room with both doors unlocked counts both mana costs" {
+  battlefield A: 13 "Swamp"
+  hand A: "Unholy Annex // Ritual Chamber", "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Annex"
+  turn 1 A: wait
+  turn 1 A: unlock "Ritual Chamber"
+  turn 1 A: wait
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# CR 700.6: historic is judged by the characteristics the object has, on the
+# stack too.
+scenario "R74 700.6 a creature spell made an artifact is historic" {
+  battlefield A: "Encroaching Mycosynth", "D'Avenant Trapper", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "R74 700.6, 608.2h a creature that was an artifact as it left was historic" {
+  battlefield A: "Hill Giant", "Curator's Ward" on "Hill Giant", "Liquimetal Torque"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Liquimetal Torque" targeting "Hill Giant"
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "R74 700.6 a creature no longer an artifact isn't historic" {
+  battlefield A: "Hill Giant", "Curator's Ward" on "Hill Giant", "Liquimetal Torque"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Torque" targeting "Hill Giant"
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+
+# CR 700.7: "that creature" is that object "even if it isn't the appropriate
+# quality at the time".
+scenario "R74 700.7 'destroy that creature' destroys what has become a land" {
+  battlefield A: "Stone Giant", "Elvish Mystic", 3 "Island"
+  hand A: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stone Giant" targeting "Elvish Mystic"
+  turn 1 postcombat_main A: cast "Imprisoned in the Moon" targeting "Elvish Mystic"
+  run_to turn 1 end
+  assert battlefield A contains "Elvish Mystic"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Elvish Mystic"
+}
+
+# CR 700.7, 400.7: a blinked creature is another object.
+scenario "R74 700.7 'destroy that creature' leaves the object a blink made" {
+  battlefield A: "Stone Giant", "Elvish Mystic", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stone Giant" targeting "Elvish Mystic"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Elvish Mystic"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Elvish Mystic"
+}
+
+# CR 700.8d: "for each of the creature types ..., each player chooses up to
+# one creature they control of that type".
+scenario "R74 700.8d Stick Together: a Cleric and a Cleric Wizard are both kept" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Samite Healer", "Wandering Mage", "Hill Giant"
+  hand A: "Stick Together"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stick Together"
+  turn 1 B: choose "Samite Healer"
+  turn 1 B: choose "Wandering Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Samite Healer"
+  assert battlefield B contains "Wandering Mage"
+  assert battlefield B count 2
+}
+
+# CR 700.8b: counted "to get the highest result": with every creature a
+# Cleric too, one is the Cleric and the others keep their own places.
+scenario "R74 700.8b creatures that are all Clerics as well fill the most places" {
+  battlefield A: 6 "Plains", 3 "Island", "Goblin Piker", "Merfolk Looter", "Prodigal Sorcerer", "Hill Giant"
+  hand A: "Arcane Adaptation", "Allied Assault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Cleric
+  turn 1 A: wait
+  turn 1 A: cast "Allied Assault" targeting "Hill Giant", none
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 7 7
+}
+
+# CR 700.8: "creature that player controls": a stolen Wizard is in the
+# party of its new controller, not of its owner.
+scenario "R74 700.8 a stolen creature joins its controller's party" {
+  battlefield A: 3 "Plains", "Goblin Piker", "Hill Giant"
+  battlefield B: "Prodigal Sorcerer"
+  battlefield A: "Control Magic" on "Prodigal Sorcerer"
+  hand A: "Allied Assault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Allied Assault" targeting "Hill Giant", none
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 5 5
+}
+
+# CR 700.9: modified by "an Aura that is controlled by that permanent's
+# controller": an Aura another player has taken doesn't count.
+scenario "R74 700.9 an Aura stolen while it stays attached no longer modifies" {
+  battlefield A: "Envoy of the Ancestors", "Hill Giant", "Unholy Strength" on "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Steal Enchantment"
+  start turn 2 B precombat_main
+  turn 2 B: check has "Hill Giant" lifelink
+  turn 2 B: cast "Steal Enchantment" targeting "Unholy Strength"
+  run_to turn 2 postcombat_main
+  assert attached "Unholy Strength" to "Hill Giant"
+  assert has not "Hill Giant" lifelink
+}
+
+scenario "R74 700.9 any kind of counter modifies" {
+  battlefield A: "Envoy of the Ancestors", "Hill Giant" with 1 -1/-1, "Craw Wurm" with 1 stun, "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" lifelink
+  assert has "Craw Wurm" lifelink
+  assert has not "Grizzly Bears" lifelink
+}
+
+# CR 700.9, 603.10a: the creature and its Aura leave together; as it last
+# existed the creature was modified.
+scenario "R74 700.9 a creature destroyed together with its Aura was modified" {
+  battlefield A: "Akki Ember-Keeper", "Hill Giant", "Unholy Strength" on "Hill Giant", "Grizzly Bears"
+  battlefield B: 6 "Plains"
+  hand B: "Planar Cleansing"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Planar Cleansing"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  # The Giant alone: neither the Bears nor the Ember-Keeper is modified.
+  assert battlefield A contains 1 "Spirit"
+}
+
+# CR 700.9: once the Aura has gone the creature isn't modified as it dies.
+scenario "R74 700.9 a creature that dies after losing its Aura isn't modified" {
+  battlefield A: "Akki Ember-Keeper", "Hill Giant", "Unholy Strength" on "Hill Giant"
+  battlefield B: 2 "Forest", "Mountain"
+  hand B: "Naturalize", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Hill Giant"
+  turn 2 B: cast "Naturalize" targeting "Unholy Strength"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Spirit"
+}
+
+# CR 700.11: "the number of permanent cards put into [that player's]
+# graveyard": both cards of a merged permanent.
+scenario "R74 700.11 a merged permanent's death is two descents" {
+  battlefield A: "The Mycotyrant", "Elvish Mystic", 3 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Gemrazer"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Elvish Mystic"
+  turn 1 begin_combat B: cast "Murder" targeting "Gemrazer"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Gemrazer"
+  assert graveyard A contains "Elvish Mystic"
+  assert battlefield A contains 2 "Fungus"
+}
+
+# CR 700.11, 712.8a: in the graveyard a modal double-faced card has only its
+# front face's characteristics, here an instant's.
+scenario "R74 700.11 a land whose card is an instant in front is no permanent card in the graveyard" {
+  battlefield A: "The Mycotyrant"
+  battlefield B: 3 "Forest"
+  hand A: "Kabira Takedown"
+  hand B: "Beast Within"
+  start turn 1 A precombat_main
+  turn 1 A: play "Kabira Plateau"
+  turn 1 begin_combat B: cast "Beast Within" targeting "Kabira Plateau"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Kabira Takedown"
+  assert battlefield A lacks "Fungus"
+}
+
+# CR 700.11: "from anywhere": a creature card countered as its Adventure.
+scenario "R74 700.11 a countered Adventure spell is a permanent card in the graveyard" {
+  battlefield A: "The Mycotyrant", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Memory Lapse", "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Mana Leak" targeting "Stomp"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Bonecrusher Giant"
+  assert battlefield A contains 1 "Fungus"
+}
+
+# CR 700.11: "that player's graveyard": the owner's, whoever controlled it.
+scenario "R74 700.11 a card dying under an opponent's control is its owner's descent" {
+  battlefield A: "The Mycotyrant", 3 "Swamp", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 1 "Fungus"
+}
+
+# CR 700.11, 614.6: a card exiled instead was never put into the graveyard.
+scenario "R74 700.11 a card exiled by Rest in Peace instead is no descent" {
+  battlefield A: "The Mycotyrant", "Hill Giant"
+  battlefield B: "Rest in Peace", "Swamp", 2 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Fungus"
+}
+
+# CR 700.11: a token isn't a card: only Gemrazer descends.
+scenario "R74 700.11 a card merged with a token is one descent" {
+  battlefield A: "The Mycotyrant", 4 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Sprout", "Gemrazer"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sprout"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Saproling"
+  turn 1 begin_combat B: cast "Murder" targeting "Gemrazer"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Gemrazer"
+  assert battlefield A contains 1 "Fungus"
+}
+
+# CR 700.11, 712.21: a melded permanent is two cards.
+scenario "R74 700.11 a melded permanent's death is two descents" {
+  battlefield A: "The Mycotyrant", "Graf Rats", "Midnight Scavengers"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main B: cast "Murder" targeting "Chittering Host"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Graf Rats"
+  assert graveyard A contains "Midnight Scavengers"
+  assert battlefield A contains 2 "Fungus"
+}
+
+# CR 700.12: an outlaw has one of the creature types, also by an effect.
+scenario "R74 700.12 creatures made Pirates are outlaws" {
+  battlefield A: 5 "Mountain", 3 "Island", "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  hand A: "Arcane Adaptation", "Caught in the Crossfire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Pirate
+  turn 1 A: wait
+  turn 1 A: cast "Caught in the Crossfire" mode 1
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 2
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 700.13: a crime is committed as a player "casts a spell, activates an
+# ability, or puts a triggered ability on the stack"; a copy is none of these.
+scenario "R74 700.13 a copy with an opponent's creature as its new target is no crime" {
+  battlefield A: "Slickshot Vault-Buster", "Grizzly Bears", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Unsummon", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: cast "Twincast" targeting "Unsummon"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert pt "Slickshot Vault-Buster" 1 4
+}
+
+# CR 700.13: "at least one permanent, spell, or ability an opponent controls".
+scenario "R74 700.13 targeting an opponent's triggered ability is a crime" {
+  battlefield A: "Slickshot Vault-Buster", "Island"
+  battlefield B: 4 "Swamp"
+  hand A: "Stifle"
+  hand B: "Ravenous Chupacabra"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ravenous Chupacabra"
+  turn 2 A: cast "Stifle" targeting "Ravenous Chupacabra" in response to trigger "Ravenous Chupacabra"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Slickshot Vault-Buster"
+  assert pt "Slickshot Vault-Buster" 3 4
+}
+
+# CR 700.13: only cards in the opponent's graveyard count.
+scenario "R74 700.13 a card an opponent owns in exile is no crime" {
+  battlefield A: "Slickshot Vault-Buster", "Plains"
+  exile B: "Hill Giant"
+  hand A: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pull from Eternity" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Slickshot Vault-Buster" 1 4
+}
+
+# CR 700.13: a permanent the opponent controls, not one they own.
+scenario "R74 700.13 your own creature under an opponent's control is a crime" {
+  battlefield A: "Slickshot Vault-Buster", "Grizzly Bears", "Island"
+  battlefield B: "Control Magic" on "Grizzly Bears"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert pt "Slickshot Vault-Buster" 3 4
+}
+
+scenario "R74 700.13 an opponent's creature under your control is no crime" {
+  battlefield A: "Slickshot Vault-Buster", "Island"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Control Magic" on "Grizzly Bears"
+  hand A: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert pt "Slickshot Vault-Buster" 1 4
+}
+
+# CR 700.13, 603.12: a reflexive trigger is a triggered ability too.
+scenario "R74 700.13 a reflexive trigger's target is a crime" {
+  battlefield A: "Slickshot Vault-Buster", "Glorybringer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glorybringer"
+  turn 1 A: accept "Glorybringer"
+  turn 1 A: trigger "Glorybringer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Slickshot Vault-Buster" 3 4
+}
+
+# CR 700.13, 707.10: a copied triggered ability wasn't put on the stack by
+# its trigger event being handled; it is a copy, and copying targets nothing
+# anew: the crime is the original's alone.
+scenario "R74 700.13 a copied triggered ability turned on an opponent's creature is no crime" {
+  battlefield A: "Slickshot Vault-Buster", "Strionic Resonator", 6 "Mountain", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Flametongue Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Craw Wurm"
+  turn 1 A: activate "Strionic Resonator" targeting "Flametongue Kavu"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Slickshot Vault-Buster" 1 4
+}
+
+# CR 707.12, 700.13: a copy that is cast is a spell cast.
+scenario "R74 700.13 a cast copy targeting an opponent's creature is a crime" {
+  battlefield A: "Slickshot Vault-Buster", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Isochron Scepter", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check pt "Slickshot Vault-Buster" 1 4
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert pt "Slickshot Vault-Buster" 3 4
+}
+
+# CR 700.14: "the amount of mana that player spent": 2 life isn't mana.
+scenario "R74 700.14 life paid for a Phyrexian symbol is no mana spent" {
+  battlefield A: "Bark-Knuckle Boxer", 4 "Forest"
+  hand A: "Porcelain Legionnaire", "Elvish Mystic", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Porcelain Legionnaire" paying_life 1
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Mystic"
+  turn 1 A: wait
+  turn 1 A: check life A 18
+  turn 1 A: check has not "Bark-Knuckle Boxer" indestructible
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert has "Bark-Knuckle Boxer" indestructible
+}
+
+# CR 700.14, 601.2f: the total cost, kicker included.
+scenario "R74 700.14 mana spent on a kicker counts" {
+  battlefield A: "Bark-Knuckle Boxer", 5 "Mountain"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert has "Bark-Knuckle Boxer" indestructible
+}
+
+scenario "R74 700.14 mana spent on X counts, and the ability resolves first" {
+  battlefield A: "Teapot Slinger", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Blaze"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 B: cast "Mana Leak" targeting "Blaze"
+  run_to turn 1 postcombat_main
+  # Countered, still expended.
+  assert life B 18
+}
+
+# CR 700.14: "spent this turn to cast spells": each turn anew, whoever's.
+scenario "R74 700.14 mana spent on the last turn doesn't count" {
+  battlefield A: "Teapot Slinger", 4 "Mountain"
+  hand A: "Hill Giant", "Shock", "Shock", "Shock", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 upkeep A: cast "Shock" targeting player B
+  turn 3 A: cast "Hill Giant"
+  run_to turn 2 precombat_main
+  assert life B 12
+  run_to turn 3 postcombat_main
+  assert life B 10
+}
+
+# CR 700.14: one payment can take the total past two thresholds.
+scenario "R74 700.14 one spell expends both four and eight" {
+  battlefield A: "Bark-Knuckle Boxer", "Trailtracker Scout", 9 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 7 targeting player B
+  turn 1 A: trigger "Trailtracker Scout" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Bark-Knuckle Boxer" indestructible
+  assert hand A contains "Hill Giant"
+}
+
+# CR 700.14: mana paid for ward isn't spent to cast a spell.
+scenario "R74 700.14 mana paid for ward doesn't count" {
+  battlefield A: "Bark-Knuckle Boxer", 4 "Swamp"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Waterfall Aerialist"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Waterfall Aerialist"
+  assert tapped_count "Swamp" 4
+  assert has not "Bark-Knuckle Boxer" indestructible
+}
+
+# CR 700.14: a flashback cost is a cost to cast a spell.
+scenario "R74 700.14 mana spent on flashback counts" {
+  battlefield A: "Bark-Knuckle Boxer", 5 "Mountain"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert has "Bark-Knuckle Boxer" indestructible
+}
+
+# CR 700.14: a spell cast without paying its mana cost spends nothing.
+scenario "R74 700.14 a free spell expends nothing" {
+  battlefield A: "Bark-Knuckle Boxer", "Omniscience", "Forest"
+  hand A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Craw Wurm" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert has not "Bark-Knuckle Boxer" indestructible
+}
+
+# CR 703.3: the turn-based draw is dealt with before state-based actions are
+# checked and before the step's triggers go on the stack: the last card is
+# drawn and only the trigger's draw fails.
+scenario "R74 703.3 the last card is drawn, then the draw step's trigger" {
+  battlefield B: "Dictate of Kruphix", "Forest"
+  library B: "Giant Growth"
+  battlefield A: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 draw B: check hand B contains "Giant Growth"
+  turn 2 draw B: check stack count 1
+  run_to end
+  assert winner A
+  assert turn 2
+}
+
+# CR 703.4p: "all damage is removed from permanents and all 'until end of
+# turn' and 'this turn' effects end. These actions happen simultaneously."
+scenario "R74 703.4p damage and the bonus that survived it go together" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+  assert damage "Grizzly Bears" 0
+}
+
+# CR 703.4n-p: the discard comes first: a shield for "this turn" is still up
+# as the cards are discarded, but the trigger that waits for priority comes
+# after the turn's effects have ended.
+scenario "R74 703.4n, 703.4p a discard trigger in cleanup deals its damage after 'this turn' has ended" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: "Megrim"
+  hand A: 7 "Island", "Safe Passage", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Safe Passage"
+  turn 1 A: discard "Swamp"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert life A 18
+}

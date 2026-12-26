@@ -1,0 +1,1661 @@
+# Rules audit R35: CR 118 Costs.
+
+# ---- 118.7b-g Reductions by a mana cost (offering, CR 702.48c), Maskwood Nexus making every creature the type offered.
+
+# {5}{B}{B} less {3}{C}: "reduced by colorless mana, but the cost doesn't require mana of that type": {C} takes generic. {1}{B}{B}.
+scenario "R35 118.7b offering Thought-Knot Seer: its {C} takes one generic mana off Patron of the Nezumi" {
+  battlefield A: "Maskwood Nexus", "Thought-Knot Seer", 3 "Swamp"
+  hand A: "Patron of the Nezumi"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Nezumi" alternative sacrificing "Thought-Knot Seer"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Nezumi"
+  assert tapped_count "Swamp" 3
+}
+
+scenario "R35 118.7b offering Thought-Knot Seer: two Swamps aren't enough" {
+  battlefield A: "Maskwood Nexus", "Thought-Knot Seer", 2 "Swamp"
+  hand A: "Patron of the Nezumi"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Patron of the Nezumi" alternative sacrificing "Thought-Knot Seer"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Patron of the Nezumi"
+}
+
+# {5}{U}{U} less {G}{W}{U}: {U} off {U}{U}, {G} and {W} off the generic: {3}{U}.
+scenario "R35 118.7b offering Rhox War Monk: the colors Patron of the Moon lacks take generic mana" {
+  battlefield A: "Maskwood Nexus", "Rhox War Monk", "Island", 3 "Plains"
+  hand A: "Patron of the Moon"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Moon" alternative sacrificing "Rhox War Monk"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Moon"
+  assert tapped_count "Plains" 3
+  assert tapped "Island"
+}
+
+# 118.7c: {4}{W}{W} less {W}{W}{W}: both {W} go, and the excess {W} takes one generic: {3}.
+scenario "R35 118.7c offering Benalish Marshal: the third {W} takes generic mana" {
+  battlefield A: "Maskwood Nexus", "Benalish Marshal", 3 "Island"
+  hand A: "Patron of the Kitsune"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Kitsune" alternative sacrificing "Benalish Marshal"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Kitsune"
+  assert tapped_count "Island" 3
+}
+
+scenario "R35 118.7c offering Benalish Marshal: two lands aren't enough" {
+  battlefield A: "Maskwood Nexus", "Benalish Marshal", 2 "Plains"
+  hand A: "Patron of the Kitsune"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Patron of the Kitsune" alternative sacrificing "Benalish Marshal"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Patron of the Kitsune"
+}
+
+# 118.7e: "the player paying that cost chooses one half of that symbol". {4}{R}{R} less {R/W}{R/W}{R/W}, all red: {3}.
+scenario "R35 118.7e offering Boros Reckoner: every hybrid symbol taken as red leaves {3}" {
+  battlefield A: "Maskwood Nexus", "Boros Reckoner", 3 "Island"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Boros Reckoner"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Akki"
+  assert tapped_count "Island" 3
+}
+
+scenario "R35 118.7e offering Boros Reckoner: two lands aren't enough" {
+  battlefield A: "Maskwood Nexus", "Boros Reckoner", 2 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Patron of the Akki" alternative sacrificing "Boros Reckoner"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Patron of the Akki"
+}
+
+# "If a generic half is chosen, the cost is reduced by an amount of generic mana equal to that half's number":
+# {6}{G}{G} less four symbols taken as {2} and {2/G} as {G}: {G}.
+scenario "R35 118.7e offering Reaper King: the generic halves take two each, one Forest is left to pay" {
+  battlefield A: "Maskwood Nexus", "Reaper King", "Forest"
+  hand A: "Patron of the Orochi"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Reaper King"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Orochi"
+}
+
+# 118.7f: "reduced by one mana of that symbol's color". {5}{B}{B} less {1}{B/P}: {4}{B}.
+scenario "R35 118.7f offering Vault Skirge: {B/P} takes {B} off Patron of the Nezumi" {
+  battlefield A: "Maskwood Nexus", "Vault Skirge", 4 "Plains", "Swamp"
+  hand A: "Patron of the Nezumi"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Nezumi" alternative sacrificing "Vault Skirge"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Nezumi"
+  assert life A 20
+}
+
+# {4}{R}{R} less {4}{R/P}{R/P} is {0} (118.7: "it's considered to be {0}").
+scenario "R35 118.7f offering Moltensteel Dragon: Patron of the Akki costs {0}" {
+  battlefield A: "Maskwood Nexus", "Moltensteel Dragon"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Moltensteel Dragon"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Akki"
+  assert life A 20
+}
+
+# 118.7g: snow symbols reduce "by that much generic mana": {6}{G}{G} less {S} is {5}{G}{G}.
+scenario "R35 118.7g offering Icehide Golem: {S} takes one generic mana" {
+  battlefield A: "Maskwood Nexus", "Icehide Golem", 2 "Forest", 5 "Plains"
+  hand A: "Patron of the Orochi"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Icehide Golem"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Orochi"
+}
+
+scenario "R35 118.7g offering Icehide Golem: {S} doesn't take {G}" {
+  battlefield A: "Maskwood Nexus", "Icehide Golem", "Forest", 6 "Snow-Covered Plains"
+  hand A: "Patron of the Orochi"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Icehide Golem"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Patron of the Orochi"
+}
+
+# No mana cost, nothing to take off: {6}{G}{G} with Dryad Arbor and seven lands. Dryad Arbor may first make {G}, then be sacrificed.
+scenario "R35 118.6 offering Dryad Arbor: no mana cost, no reduction, but it may be tapped for mana first" {
+  battlefield A: "Maskwood Nexus", "Dryad Arbor", 7 "Forest"
+  hand A: "Patron of the Orochi"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Dryad Arbor"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Orochi"
+  assert graveyard A contains "Dryad Arbor"
+  assert tapped_count "Forest" 7
+}
+
+scenario "R35 118.6 offering Dryad Arbor: six more lands aren't enough" {
+  battlefield A: "Maskwood Nexus", "Dryad Arbor", 6 "Forest"
+  hand A: "Patron of the Orochi"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Dryad Arbor"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Patron of the Orochi"
+}
+
+# 118.9d: increases apply too: {4}{R}{R} plus {1}, less {4}{R/P}{R/P}: {1}.
+scenario "R35 118.7 offering Moltensteel Dragon under Sphere of Resistance: {1} is left" {
+  battlefield A: "Maskwood Nexus", "Moltensteel Dragon", "Sphere of Resistance", 2 "Plains"
+  hand A: "Patron of the Akki"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Moltensteel Dragon"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Patron of the Akki"
+  assert tapped_count "Plains" 1
+}
+
+# ---- 118.7c with Khalni Hydra: "{G} less for each green creature you control"
+
+scenario "R35 118.7c Khalni Hydra: the ninth green creature pays Sphere of Resistance's {1}" {
+  battlefield A: 9 "Grizzly Bears", "Sphere of Resistance"
+  hand A: "Khalni Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Khalni Hydra"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Khalni Hydra"
+}
+
+scenario "R35 118.7c Khalni Hydra: with eight, Sphere of Resistance's {1} is left to pay" {
+  battlefield A: 8 "Grizzly Bears", "Sphere of Resistance"
+  hand A: "Khalni Hydra"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Khalni Hydra"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Khalni Hydra"
+}
+
+scenario "R35 118.7c Khalni Hydra: with eight, a Plains pays Sphere of Resistance's {1}" {
+  battlefield A: 8 "Grizzly Bears", "Sphere of Resistance", "Plains"
+  hand A: "Khalni Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Khalni Hydra"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Khalni Hydra"
+  assert tapped "Plains"
+}
+
+# {3}{U}{U}{U} plus {1}, less {2}{U}{U}: {2}{U}. It ends the turn.
+scenario "R35 118.7 Discontinuity under Sphere of Resistance: {2}{U} on your own turn" {
+  battlefield A: "Sphere of Resistance", "Island", 2 "Plains"
+  hand A: "Discontinuity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discontinuity"
+  run_to turn 2 upkeep
+  assert exile A contains "Discontinuity"
+}
+
+# "Paying a cost changed or reduced by an effect counts as paying the original cost."
+scenario "R35 118.7 a reduced kicker cost paid: Into the Roil is kicked" {
+  battlefield A: "Goblin Electromancer", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Into the Roil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Roil" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A count 1
+}
+
+# {2}{U} evoke less {2}: the reduced evoke cost paid is the evoke cost paid.
+scenario "R35 118.7 a reduced evoke cost paid: Mulldrifter is sacrificed" {
+  battlefield A: "Heartless Summoning", "Island"
+  hand A: "Mulldrifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# ---- 118.6 No mana cost
+
+# 118.6a: "If an unpayable cost is increased by an effect ... the cost is still unpayable."
+scenario "R35 118.6a a cost increase doesn't make Ancestral Vision castable" {
+  battlefield A: "Sphere of Resistance", 6 "Island"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+# Trinisphere: "each spell that would cost less than three mana to cast costs three": no cost to raise.
+scenario "R35 118.6a Trinisphere doesn't make Ancestral Vision castable" {
+  battlefield A: "Trinisphere", 6 "Island"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+scenario "R35 118.6a a cost reduction doesn't make Ancestral Vision castable" {
+  battlefield A: "Goblin Electromancer", 6 "Island"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+scenario "R35 118.6a Omniscience casts Ancestral Vision, and Sphere of Resistance's {1} is paid" {
+  battlefield A: "Omniscience", "Sphere of Resistance", "Island"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancestral Vision" free targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert tapped "Island"
+}
+
+scenario "R35 118.6a Omniscience and Sphere of Resistance: without {1} Ancestral Vision can't be cast" {
+  battlefield A: "Omniscience", "Sphere of Resistance"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" free targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+scenario "R35 118.6a Jodah's {W}{U}{B}{R}{G} casts Living End" {
+  battlefield A: "Jodah, Archmage Eternal", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Living End"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living End" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Jodah, Archmage Eternal"
+}
+
+scenario "R35 118.6a As Foretold: {0} rather than the mana cost Ancestral Vision doesn't have" {
+  battlefield A: "As Foretold"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancestral Vision" alternative targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+# "An ability can also have an unpayable cost if its cost is based on the mana cost of an object with no mana cost."
+# Underworld Breach's escape cost is "equal to the card's mana cost plus exile three other cards": the addition doesn't help (118.6a).
+scenario "R35 118.6a Underworld Breach: a card with no mana cost can't escape" {
+  battlefield A: "Underworld Breach", 6 "Island"
+  graveyard A: "Ancestral Vision", 4 "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" from graveyard targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ancestral Vision"
+}
+
+scenario "R35 118.6 Past in Flames: a flashback cost equal to no mana cost, even reduced" {
+  battlefield A: "Goblin Electromancer", 3 "Mountain", 4 "Island"
+  graveyard A: "Ancestral Vision"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  illegal turn 1 postcombat_main A: cast "Ancestral Vision" from graveyard targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Ancestral Vision"
+}
+
+scenario "R35 118.6a Dream Devourer: a foretold Ornithopter costs {0}" {
+  battlefield A: "Dream Devourer", 2 "Island"
+  hand A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Ornithopter"
+  turn 3 A: cast "Ornithopter" from exile
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert tapped_count "Island" 0
+}
+
+# Isochron Scepter: the copy is cast "without paying its mana cost", which 118.6a allows.
+scenario "R35 118.6a Isochron Scepter casts a copy of Evermind" {
+  battlefield A: 4 "Island"
+  hand A: "Isochron Scepter", "Evermind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 postcombat_main A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert exile A contains "Evermind"
+  assert hand A count 1
+}
+
+# 708.2a: a face-down permanent has no mana cost, so Pendrell Flux's cost can't be paid.
+scenario "R35 118.6 Pendrell Flux: a face-down creature has no mana cost to pay" {
+  battlefield A: 12 "Island"
+  hand A: "Atarka Efreet", "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Atarka Efreet" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Pendrell Flux" targeting "face-down creature"
+  run_to turn 3 draw
+  assert graveyard A contains "Atarka Efreet"
+}
+
+# A token copy has the copied creature's mana cost (CR 707.2).
+scenario "R35 118.6 Pendrell Flux: a token copy of Grizzly Bears has a mana cost to pay" {
+  battlefield A: 6 "Island", 2 "Forest", "Grizzly Bears"
+  hand A: "Rite of Replication", "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Replication" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Pendrell Flux" targeting newest "Grizzly Bears"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped_count "Forest" 1
+}
+
+# ---- 118.2, 118.3 Paying
+
+# 118.2: "the player paying the cost has a chance to activate mana abilities", one that sacrifices its source included.
+scenario "R35 118.2 Lotus Petal pays for Mana Tithe as it resolves" {
+  battlefield A: "Plains"
+  battlefield B: "Lotus Petal", 2 "Forest"
+  hand A: "Mana Tithe"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mana Tithe" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Lotus Petal"
+}
+
+# CR 302.6: a creature that just came can't be tapped for the mana.
+scenario "R35 118.2 a mana creature that came this turn can't pay for Mana Tithe" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Forest"
+  hand A: "Mana Tithe"
+  hand B: "Elvish Mystic", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Elvish Mystic"
+  turn 2 B: wait
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mana Tithe" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R35 118.2 with Fervor the mana creature that came this turn pays for Mana Tithe" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Forest", "Fervor"
+  hand A: "Mana Tithe"
+  hand B: "Elvish Mystic", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Elvish Mystic"
+  turn 2 B: wait
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mana Tithe" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped "Elvish Mystic"
+}
+
+# 118.3a: the mana left after a payment stays in the pool.
+scenario "R35 118.3a the mana left from Dark Ritual pays for the next two spells" {
+  battlefield A: "Swamp"
+  hand A: "Dark Ritual", "Carrion Feeder", "Viscera Seer", "Gatekeeper of Malakir"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Carrion Feeder"
+  turn 1 A: wait
+  turn 1 A: cast "Viscera Seer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Gatekeeper of Malakir"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carrion Feeder"
+  assert battlefield A contains "Viscera Seer"
+}
+
+# 118.3c: "Activating mana abilities is not mandatory, even if paying a cost is."
+scenario "R35 118.3c Pact of Negation: five untapped Islands needn't be tapped, and the game is lost" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears"
+  turn 3 upkeep A: decline "Pact of Negation"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+
+# A creature may make its mana (601.2g) and then be sacrificed for the additional cost (601.2h).
+scenario "R35 118.3 Birds of Paradise pays Bone Splinters' {B} and is then sacrificed to it" {
+  battlefield A: "Birds of Paradise"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" sacrificing "Birds of Paradise" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Birds of Paradise"
+}
+
+# 118.10: an artifact sacrificed for its mana isn't there to be sacrificed for the additional cost.
+scenario "R35 118.10 Lotus Petal pays Voltage Surge's {R} and can't be sacrificed for it as well" {
+  battlefield A: "Lotus Petal"
+  battlefield B: "Hill Giant"
+  hand A: "Voltage Surge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voltage Surge" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert graveyard A contains "Lotus Petal"
+}
+
+# {5}{B}: five sacrificed permanents leave {B}; a Petal gone for its mana isn't one of the five.
+scenario "R35 118.10 Rottenmouth Viper: Lotus Petal can't make the {B} and be one of the five sacrificed" {
+  battlefield A: "Lotus Petal", 4 "Ornithopter"
+  hand A: "Rottenmouth Viper"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rottenmouth Viper" x 5
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rottenmouth Viper"
+  assert battlefield A contains 4 "Ornithopter"
+}
+
+scenario "R35 118.10 Rottenmouth Viper: with a fifth Ornithopter Lotus Petal makes the {B}" {
+  battlefield A: 5 "Ornithopter", "Lotus Petal"
+  hand A: "Rottenmouth Viper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rottenmouth Viper" x 5
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rottenmouth Viper"
+  assert graveyard A contains 5 "Ornithopter"
+}
+
+# {8}{R}{R}: a creature tapped for mana isn't untapped any more to be tapped for the reduction.
+scenario "R35 118.10 Explosive Singularity: a Birds tapped for mana doesn't also reduce the cost" {
+  battlefield A: 7 "Ornithopter", 2 "Birds of Paradise"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Explosive Singularity"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R35 118.10 Explosive Singularity: eight creatures reduce it and two Birds pay {R}{R}" {
+  battlefield A: 8 "Ornithopter", 2 "Birds of Paradise"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explosive Singularity" x 8 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
+
+# ---- 118.8 Additional costs
+
+scenario "R35 118.8c Spelltwine: Disaster Radius's copy cast, a creature card revealed" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Disaster Radius"
+  graveyard B: "Divination"
+  hand A: "Spelltwine", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelltwine" targeting "Disaster Radius", "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 3
+}
+
+# 118.8a, 118.9d: any number of additional costs: Thalia's {1}, the kicker and the sacrifice, on Jodah's cost.
+scenario "R35 118.8a an alternative cost, a tax and a sacrifice for one spell" {
+  battlefield A: "Jodah, Archmage Eternal", "Thalia, Guardian of Thraben", "Elvish Mystic", "Plains", "Island", "Swamp", "Mountain", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" alternative sacrificing "Elvish Mystic" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Forest" 2
+}
+
+# ---- 118.9 Alternative costs
+
+# 118.9a: flashback and Jodah's {W}{U}{B}{R}{G} are both alternative costs. Flashback {5}{W} needs six lands.
+scenario "R35 118.9a Jodah's cost can't replace a flashback cost" {
+  battlefield A: "Jodah, Archmage Eternal", 3 "Savannah Lions", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  graveyard A: "Gaze of Justice"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Gaze of Justice" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R35 118.9a Omniscience can't pay for an overload cost" {
+  battlefield A: "Omniscience", 6 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Cyclonic Rift"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Cyclonic Rift" overloaded
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R35 118.9a cast free with Omniscience, Mulldrifter isn't evoked" {
+  battlefield A: "Omniscience"
+  hand A: "Mulldrifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# 118.9c: the mana value is still that of the mana cost.
+scenario "R35 118.9c Grizzly Bears cast for five mana still has mana value 2 for Spell Snare" {
+  battlefield A: "Jodah, Archmage Eternal", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" alternative
+  turn 1 B: cast "Spell Snare" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Mountain"
+}
+
+scenario "R35 118.9c Mulldrifter evoked for three has mana value 5: Spell Snare can't take it" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island"
+  hand A: "Mulldrifter"
+  hand B: "Spell Snare"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  illegal turn 1 B: cast "Spell Snare" targeting "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert hand B contains "Spell Snare"
+}
+
+scenario "R35 118.9d Force of Will under Thalia: 1 life, a blue card and {1}" {
+  battlefield A: "Swamp"
+  battlefield B: "Thalia, Guardian of Thraben", 2 "Forest"
+  hand A: "Force of Will", "Mulldrifter"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Force of Will" alternative targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert exile A contains "Mulldrifter"
+  assert life A 19
+  assert tapped "Swamp"
+}
+
+scenario "R35 118.9d Force of Will under Thalia: without {1} it can't be cast" {
+  battlefield B: "Thalia, Guardian of Thraben", 2 "Forest"
+  hand A: "Force of Will", "Mulldrifter"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 2 A: cast "Force of Will" alternative targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- 118.10 One payment, one cost
+
+scenario "R35 118.10 two Mana Leaks, three lands: only one is paid for" {
+  battlefield A: 4 "Island"
+  battlefield B: 5 "Forest"
+  hand A: 2 "Mana Leak"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mana Leak" targeting "Grizzly Bears"
+  turn 2 A: cast "Mana Leak" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Forest" 5
+}
+
+scenario "R35 118.10 two Mana Leaks, six lands: both are paid for" {
+  battlefield A: 4 "Island"
+  battlefield B: 8 "Forest"
+  hand A: 2 "Mana Leak"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mana Leak" targeting "Grizzly Bears"
+  turn 2 A: cast "Mana Leak" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 8
+}
+
+scenario "R35 118.10 Rhystic Study and Esper Sentinel each want their own {1}" {
+  battlefield A: "Rhystic Study", "Esper Sentinel"
+  battlefield B: 2 "Mountain"
+  hand B: "Lava Spike"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R35 118.10 Ghostly Prison and Propaganda: one attacker costs {4}" {
+  battlefield A: "Hill Giant", 3 "Mountain"
+  battlefield B: "Ghostly Prison", "Propaganda"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped_count "Mountain" 3
+}
+
+scenario "R35 118.10 Ghostly Prison and Propaganda: four lands pay for one attacker" {
+  battlefield A: "Hill Giant", 4 "Mountain"
+  battlefield B: "Ghostly Prison", "Propaganda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 4
+}
+
+# "a player can't sacrifice just one creature to activate the activated abilities of two permanents".
+scenario "R35 118.10 one creature sacrificed to Carrion Feeder isn't sacrificed to Fling too" {
+  battlefield A: "Carrion Feeder", "Hill Giant", 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Carrion Feeder" sacrificing "Hill Giant"
+  illegal turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Carrion Feeder" +1/+1 1
+  assert life B 20
+}
+
+# Each of the two pacts asks for its own payment.
+scenario "R35 118.10 two Slaughter Pacts, five lands: the second isn't paid and the game is lost" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Slaughter Pact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slaughter Pact" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Slaughter Pact" targeting "Grizzly Bears"
+  run_to end
+  assert winner B
+  assert turn 3
+}
+
+scenario "R35 118.10 Woebringer Demon and Eldrazi Monument: one creature doesn't serve both" {
+  battlefield A: "Eldrazi Monument", "Woebringer Demon", "Hill Giant"
+  start turn 3 A
+  run_to turn 3 draw
+  # Two abilities, two sacrifices: the Giant for one and the Demon for the other.
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Woebringer Demon"
+  assert battlefield A contains "Eldrazi Monument"
+}
+
+# ---- 118.11 Payments modified by effects
+
+scenario "R35 118.11 Village Rites under Rest in Peace: the creature is exiled, two cards drawn" {
+  battlefield A: "Rest in Peace", "Hill Giant", "Swamp"
+  hand A: "Village Rites"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Village Rites" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "R35 118.11 Tormenting Voice under Rest in Peace: the card is exiled, two cards drawn" {
+  battlefield A: "Rest in Peace", 2 "Mountain"
+  hand A: "Tormenting Voice", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "R35 118.11 Fling: Darksteel Colossus is shuffled away and still deals 11" {
+  battlefield A: "Darksteel Colossus", 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Darksteel Colossus" targeting player B
+  run_to turn 1 postcombat_main
+  assert library A contains "Darksteel Colossus"
+  assert life B 9
+}
+
+scenario "R35 118.11 Fling against Kalitas: the creature is exiled, makes a Zombie, and still counts" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  battlefield B: "Kalitas, Traitor of Ghet"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield B contains "Zombie"
+  assert life B 17
+}
+
+# Ward's ability is the opponent's and makes its target's controller discard: Loxodon Smiter enters instead, and ward is paid.
+scenario "R35 118.11 Loxodon Smiter discarded to pay ward enters the battlefield, and the ward is paid" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  battlefield B: "Graveyard Trespasser"
+  hand A: "Loxodon Smiter", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Graveyard Trespasser"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Loxodon Smiter"
+  assert graveyard B contains "Graveyard Trespasser"
+}
+
+# Vizier of Remedies: "that many -1/-1 counters minus one": the cost is paid with no counter.
+scenario "R35 118.11 Devoted Druid with Vizier of Remedies untaps again and again" {
+  battlefield A: "Devoted Druid" tapped, "Vizier of Remedies"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid"
+  turn 1 A: wait
+  turn 1 A: check untapped "Devoted Druid"
+  turn 1 A: cast "Khalni Hydra"
+  hand A: "Khalni Hydra"
+  battlefield A: 7 "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Devoted Druid"
+  run_to turn 1 end
+  assert untapped "Devoted Druid"
+  assert counters "Devoted Druid" -1/-1 0
+}
+
+# Bruvac: "they mill twice that many cards instead": the cost is paid once, for one {C}.
+scenario "R35 118.11 Deranged Assistant against Bruvac mills two for one {C}" {
+  battlefield A: "Bruvac the Grandiloquent"
+  battlefield B: "Deranged Assistant", "Forest"
+  hand B: "Grizzly Bears"
+  library B: 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Deranged Assistant"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains 2 "Island"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# A token returned as a cost ceases to exist; the cost is paid.
+scenario "R35 118.11 Fear of Isolation returns a token" {
+  battlefield A: "Soldier", 2 "Island"
+  hand A: "Fear of Isolation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fear of Isolation" sacrificing "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fear of Isolation"
+  assert battlefield A lacks "Soldier"
+  assert battlefield A contains 2 "Island"
+  assert hand A count 0
+}
+
+# ---- 118.12 Costs paid on resolution
+
+# "checks whether the player chose to pay an optional cost or started to pay a mandatory cost, regardless of what events actually occurred."
+scenario "R35 118.12 Victimize: the sacrificed creature exiled by Leyline of the Void, the two still return" {
+  battlefield A: 3 "Swamp", "Elvish Mystic"
+  battlefield B: "Leyline of the Void"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  hand A: "Victimize"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Victimize" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Elvish Mystic"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R35 118.12 Awaken the Sky Tyrant exiled by Leyline of the Void still makes the Dragon" {
+  battlefield A: "Awaken the Sky Tyrant"
+  battlefield B: "Leyline of the Void", "Mountain"
+  hand B: "Lava Spike"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 postcombat_main
+  assert exile A contains "Awaken the Sky Tyrant"
+  assert battlefield A contains "Dragon"
+}
+
+scenario "R35 118.12 Chain of Vapor: the land sacrificed into exile still makes a copy" {
+  battlefield A: "Island", "Leyline of the Void"
+  battlefield B: "Hill Giant", "Forest"
+  battlefield A: "Grizzly Bears"
+  hand A: "Chain of Vapor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chain of Vapor" targeting "Hill Giant"
+  turn 1 B: accept "Chain of Vapor"
+  answer B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert exile B contains "Forest"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R35 118.12 Rust Elemental: an artifact sacrificed into exile was sacrificed" {
+  battlefield A: "Rust Elemental", "Ornithopter"
+  battlefield B: "Leyline of the Void"
+  start turn 3 A
+  run_to turn 3 draw
+  assert exile A contains "Ornithopter"
+  assert untapped "Rust Elemental"
+  assert life A 20
+}
+
+# Each has its own ability; the first sacrifices the other Elemental, whose ability, on the stack without its source,
+# still tells its controller to sacrifice "another artifact" (CR 113.7a): the first Elemental.
+scenario "R35 118.12 two Rust Elementals sacrifice each other" {
+  battlefield A: 2 "Rust Elemental"
+  start turn 3 A
+  run_to turn 3 draw
+  assert graveyard A contains 2 "Rust Elemental"
+  assert life A 20
+}
+
+scenario "R35 118.12 Promise of Bunrei: two creatures die at once, one sacrifice, four Spirits" {
+  battlefield A: "Promise of Bunrei", "Grizzly Bears", "Elvish Mystic"
+  battlefield B: 3 "Mountain"
+  hand B: "Volcanic Fallout"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Volcanic Fallout"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Spirit"
+}
+
+scenario "R35 118.12 Standstill: a spell in response finds nothing more to sacrifice, three cards only" {
+  battlefield A: "Standstill"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A count 3
+  assert life A 14
+}
+
+# Only the first of the two abilities can sacrifice it ("If you do").
+scenario "R35 118.12 Flame-Kin War Scout: two creatures enter together, one takes 4 damage" {
+  battlefield A: "Flame-Kin War Scout"
+  battlefield B: 4 "Plains", "Glorious Anthem"
+  hand B: "Raise the Alarm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Flame-Kin War Scout"
+  assert battlefield B contains 1 "Soldier"
+}
+
+scenario "R35 118.12 Clockwork Hydra without counters to remove deals no damage" {
+  battlefield A: "Clockwork Hydra", "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Clockwork Hydra"
+  run_to turn 1 postcombat_main
+  # A 1/1 by the Anthem, set up without its counters; only its combat damage.
+  assert life B 19
+}
+
+# 118.12a: "[A player may do something else]. If [that player doesn't], [do something]": the payment is offered though the spell can't be countered.
+scenario "R35 118.12a Mana Leak on Loxodon Smiter: its controller may pay all the same" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Forest", 3 "Plains"
+  hand A: "Mana Leak"
+  hand B: "Loxodon Smiter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Loxodon Smiter"
+  turn 2 A: cast "Mana Leak" targeting "Loxodon Smiter"
+  turn 2 B: accept "Mana Leak"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Loxodon Smiter"
+  assert tapped_count "Forest" 3
+  assert tapped_count "Plains" 3
+}
+
+scenario "R35 118.12a Mana Leak on Loxodon Smiter: declined, it resolves anyway" {
+  battlefield A: 2 "Island"
+  battlefield B: 3 "Forest", 3 "Plains"
+  hand A: "Mana Leak"
+  hand B: "Loxodon Smiter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Loxodon Smiter"
+  turn 2 A: cast "Mana Leak" targeting "Loxodon Smiter"
+  turn 2 B: decline "Mana Leak"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Loxodon Smiter"
+}
+
+# The {3} is no part of the spell's cost: a spell's cost reduction doesn't apply to it.
+scenario "R35 118.12a Goblin Electromancer doesn't reduce what Mana Leak asks" {
+  battlefield A: 2 "Island"
+  battlefield B: "Goblin Electromancer", 3 "Mountain"
+  hand A: "Mana Leak"
+  hand B: "Tormenting Voice", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Tormenting Voice" discarding "Hill Giant"
+  turn 2 A: cast "Mana Leak" targeting "Tormenting Voice"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Tormenting Voice"
+  assert hand B count 0
+}
+
+scenario "R35 118.12a Thalia doesn't raise what Mana Leak asks" {
+  battlefield A: 2 "Island"
+  battlefield B: "Thalia, Guardian of Thraben", 5 "Mountain"
+  hand A: "Mana Tithe"
+  battlefield A: "Plains"
+  hand B: "Lava Spike"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Spike" targeting player A
+  turn 2 A: cast "Mana Tithe" targeting "Lava Spike"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Mountain" 3
+}
+
+# ---- 118.13 Symbols that can be paid in several ways
+
+# 118.13b: "the player paying that cost chooses how to pay for that symbol immediately before they pay that cost."
+scenario "R35 118.13b Pendrell Flux on Boros Reckoner: each {R/W} its own way" {
+  battlefield A: 2 "Mountain", "Plains", 2 "Island", "Boros Reckoner"
+  hand A: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pendrell Flux" targeting "Boros Reckoner"
+  run_to turn 3 draw
+  assert battlefield A contains "Boros Reckoner"
+  assert tapped_count "Mountain" 2
+  assert tapped "Plains"
+}
+
+scenario "R35 118.13b Pendrell Flux on Boros Reckoner: Islands don't pay {R/W}" {
+  battlefield A: "Mountain", "Plains", 3 "Island", "Boros Reckoner"
+  hand A: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pendrell Flux" targeting "Boros Reckoner"
+  run_to turn 3 draw
+  assert graveyard A contains "Boros Reckoner"
+}
+
+scenario "R35 118.13b Pendrell Flux on Moltensteel Dragon: four lands and 4 life" {
+  battlefield A: 4 "Island", "Moltensteel Dragon"
+  hand A: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pendrell Flux" targeting "Moltensteel Dragon"
+  run_to turn 3 draw
+  assert battlefield A contains "Moltensteel Dragon"
+  assert life A 16
+}
+
+scenario "R35 118.13b Pendrell Flux on Moltensteel Dragon: 3 life don't pay for two {R/P}" {
+  battlefield A: 6 "Island", "Moltensteel Dragon"
+  hand A: "Pendrell Flux"
+  life A 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pendrell Flux" targeting "Moltensteel Dragon"
+  run_to turn 3 draw
+  assert graveyard A contains "Moltensteel Dragon"
+  assert life A 3
+}
+
+scenario "R35 118.13b Pendrell Flux on Reaper King: one Plains for {W} and eight for the rest" {
+  battlefield A: 9 "Plains", "Reaper King"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Reaper King"
+  run_to turn 3 draw
+  assert battlefield A contains "Reaper King"
+  assert tapped_count "Plains" 9
+}
+
+scenario "R35 118.13b Pendrell Flux on Reaper King: eight Plains aren't enough" {
+  battlefield A: 8 "Plains", "Reaper King"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Reaper King"
+  run_to turn 3 draw
+  assert graveyard A contains "Reaper King"
+}
+
+scenario "R35 118.13b Pendrell Flux on Icehide Golem: only snow mana pays {S}" {
+  battlefield A: 3 "Forest", "Icehide Golem"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Icehide Golem"
+  run_to turn 3 draw
+  assert graveyard A contains "Icehide Golem"
+}
+
+scenario "R35 118.13b Pendrell Flux on Icehide Golem: a snow Forest pays {S}" {
+  battlefield A: 3 "Forest", "Snow-Covered Forest", "Icehide Golem"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Icehide Golem"
+  run_to turn 3 draw
+  assert battlefield A contains "Icehide Golem"
+  assert tapped "Snow-Covered Forest"
+}
+
+# 118.4, 107.3g: X in a permanent's mana cost is 0.
+scenario "R35 118.4 Pendrell Flux on Hydroid Krasis: {X}{G}{U} is {G}{U}" {
+  battlefield A: "Forest", "Island", "Hydroid Krasis" with 2 +1/+1
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Hydroid Krasis"
+  run_to turn 3 draw
+  assert battlefield A contains "Hydroid Krasis"
+  assert tapped "Forest"
+}
+
+# "pay its mana cost" isn't casting it: a cost reduction for spells takes nothing off.
+scenario "R35 118.7 Pendrell Flux: Heartless Summoning doesn't reduce what is paid for a creature on the battlefield" {
+  battlefield A: 3 "Mountain", "Heartless Summoning", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Hill Giant"
+  run_to turn 3 draw
+  assert graveyard A contains "Hill Giant"
+}
+
+# 118.13c, a special action (turning a permanent face up).
+scenario "R35 118.13c Dog Walker's disguise cost {R/W}{R/W}: a Mountain and a Plains" {
+  battlefield A: 4 "Mountain", "Plains"
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 3 A: unmorph "Dog Walker"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dog Walker"
+  assert battlefield A contains 2 "Dog"
+}
+
+scenario "R35 118.13c Dog Walker's disguise cost: Islands don't pay it" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  illegal turn 3 A: unmorph "Dog Walker"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Dog Walker"
+}
+
+# 118.13a with 119.4: each {B/P} paid with life needs 2 life.
+scenario "R35 118.13a Dismember at 3 life: two symbols can't be paid with life" {
+  life A 3
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dismember" paying_life 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+# The choice is made before the total cost is determined (601.2b, 601.2f): 2 life for {B/P}, the reduction takes {1}.
+scenario "R35 118.13a Vault Skirge with Foundry Inspector: 2 life and no mana" {
+  battlefield A: "Foundry Inspector"
+  hand A: "Vault Skirge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vault Skirge" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vault Skirge"
+  assert life A 18
+}
+
+# A hybrid symbol chosen as {2} can be reduced; Spectral Procession is a sorcery: {2/W} as {2} less {1}.
+scenario "R35 118.13a Spectral Procession with Goblin Electromancer: five Islands" {
+  battlefield A: "Goblin Electromancer", 5 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R35 118.13a Spectral Procession with Goblin Electromancer: four Islands aren't enough" {
+  battlefield A: "Goblin Electromancer", 4 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Spectral Procession"
+}
+
+# ---- 118.14 Mana of any type
+
+# "as though it were mana of any color" doesn't make it colorless: {C} needs colorless mana (CR 107.4c).
+scenario "R35 118.14 Covetous Urge, mana of any color: Islands don't pay Thought-Knot Seer's {C}" {
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Wastes"
+  hand A: "Covetous Urge"
+  hand B: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Covetous Urge" targeting player B
+  illegal turn 3 A: cast "Thought-Knot Seer" from exile
+  run_to turn 3 postcombat_main
+  assert exile B contains "Thought-Knot Seer"
+}
+
+scenario "R35 118.14 Covetous Urge, mana of any color: a Wastes pays the {C}" {
+  battlefield A: 4 "Island", "Wastes"
+  hand A: "Covetous Urge"
+  hand B: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Covetous Urge" targeting player B
+  turn 3 A: cast "Thought-Knot Seer" from exile
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+# 609.4b: only how the cost is paid changes, not what was spent: no {W} was spent.
+scenario "R35 118.14 Hostage Taker: Court Hussar cast with Swamps had no {W} spent and is sacrificed" {
+  battlefield A: 3 "Swamp", 3 "Island", "Island"
+  battlefield B: "Court Hussar"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Court Hussar"
+  turn 1 A: wait
+  turn 1 A: cast "Court Hussar" from exile
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Court Hussar"
+}
+
+scenario "R35 118.14 Hostage Taker: Court Hussar cast with a Plains stays" {
+  battlefield A: 2 "Swamp", 2 "Island", 3 "Plains"
+  battlefield B: "Court Hussar"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Court Hussar"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Court Hussar" from exile
+  answer A: "Plains"
+  answer A: "Plains"
+  answer A: "Plains"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Court Hussar"
+}
+
+# The kicker is part of what is paid to cast the spell.
+scenario "R35 118.14 Hostage Taker: a kicker is paid with any type too" {
+  battlefield A: 6 "Swamp", 2 "Island"
+  battlefield B: "Goblin Bushwhacker"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Goblin Bushwhacker"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Bushwhacker" from exile kicked
+  run_to turn 1 begin_combat
+  assert power "Hostage Taker" 3
+  assert has "Goblin Bushwhacker" haste
+}
+
+# "this applies only to mana that player spends to cast spells that way", not to the permanent's abilities.
+scenario "R35 118.14 Hostage Taker: Shivan Dragon cast with Swamps, its {R} ability still needs {R}" {
+  battlefield A: 9 "Swamp", 2 "Island"
+  battlefield B: "Shivan Dragon"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Shivan Dragon" from exile
+  illegal turn 1 postcombat_main A: activate "Shivan Dragon"
+  run_to turn 1 end
+  assert battlefield A contains "Shivan Dragon"
+}
+
+# Nor to paying the mana cost of the permanent it became.
+scenario "R35 118.14 Hostage Taker: Pendrell Flux on the Dragon cast that way asks for {R}{R}" {
+  battlefield A: 8 "Swamp", 2 "Island"
+  battlefield B: "Shivan Dragon", 2 "Island"
+  hand A: "Hostage Taker"
+  hand B: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: cast "Shivan Dragon" from exile
+  turn 2 B: cast "Pendrell Flux" targeting "Shivan Dragon"
+  run_to turn 3 draw
+  assert graveyard B contains "Shivan Dragon"
+}
+
+# ---- 118.3, 118.10 The same resource wanted twice
+
+scenario "R35 118.10 a creature sacrificed to Phyrexian Tower for {B}{B} isn't there for Village Rites" {
+  battlefield A: "Phyrexian Tower", "Hill Giant"
+  hand A: "Village Rites"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Hill Giant"
+  illegal turn 1 A: cast "Village Rites"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Village Rites"
+}
+
+scenario "R35 118.10 Phyrexian Tower and Village Rites take a creature each" {
+  battlefield A: "Phyrexian Tower", "Hill Giant", "Grizzly Bears"
+  hand A: "Village Rites"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Tower" sacrificing "Grizzly Bears"
+  turn 1 A: cast "Village Rites" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "R35 118.10 Simian Spirit Guide pays the {1}, another card is discarded" {
+  battlefield A: "Mountain"
+  hand A: "Tormenting Voice", "Simian Spirit Guide", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simian Spirit Guide"
+  turn 1 A: cast "Tormenting Voice" discarding "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Simian Spirit Guide"
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 2
+}
+
+# A creature tapped for Springleaf Drum isn't an untapped creature to tap for Swallow Whole.
+scenario "R35 118.3 Springleaf Drum's creature can't also be tapped for Swallow Whole" {
+  battlefield A: "Springleaf Drum", "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Swallow Whole"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Springleaf Drum" sacrificing "Grizzly Bears"
+  turn 1 A: choose white
+  illegal turn 1 A: cast "Swallow Whole" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R35 118.3 Springleaf Drum taps one creature and Swallow Whole another" {
+  battlefield A: "Springleaf Drum", "Grizzly Bears", "Elite Vanguard"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Swallow Whole"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Springleaf Drum" sacrificing "Grizzly Bears"
+  turn 1 A: choose white
+  turn 1 A: cast "Swallow Whole" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert tapped "Elite Vanguard"
+}
+
+# A creature tapped for the Drum's mana may be the one sacrificed.
+scenario "R35 118.3 Springleaf Drum taps the creature Bone Splinters then sacrifices" {
+  battlefield A: "Springleaf Drum", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Springleaf Drum" sacrificing "Grizzly Bears"
+  turn 1 A: choose black
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# A land tapped for its mana may be returned as the additional cost.
+scenario "R35 118.3 Deprive with two Islands: both make {U}, one is returned" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Deprive"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Deprive" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A contains "Island"
+  assert battlefield A contains 1 "Island"
+}
+
+scenario "R35 118.3 Flooded Shoreline: the two Islands that pay {U}{U} are returned" {
+  battlefield A: "Flooded Shoreline", 2 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flooded Shoreline" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains 2 "Island"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "R35 118.3 Soratami Mirror-Mage: the three lands that pay {3} are returned" {
+  battlefield A: "Soratami Mirror-Mage", 3 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soratami Mirror-Mage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains 3 "Island"
+  assert hand B contains "Hill Giant"
+}
+
+scenario "R35 118.10 Underworld Breach: with a fourth card Corpse Lunge escapes" {
+  battlefield A: "Underworld Breach", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Corpse Lunge", 3 "Island", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corpse Lunge" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains 3 "Island"
+  assert exile A contains "Craw Wurm"
+}
+
+# Two ward abilities, 3 life each: at 5 life only one can be paid.
+scenario "R35 118.10 two Sedgemoor Witches targeted: 5 life pay for one ward" {
+  life A 5
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Sedgemoor Witch"
+  hand A: "Hour of Need"
+  start turn 1 A precombat_main
+  battlefield A: 2 "Island"
+  turn 1 A: cast "Hour of Need" targeting oldest "Sedgemoor Witch", newest "Sedgemoor Witch"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Sedgemoor Witch"
+  assert life A 2
+}
+
+# A card milled as a cost needs a card in the library (CR 701.17b).
+scenario "R35 118.3 Deranged Assistant with an empty library makes no mana" {
+  battlefield A: "Deranged Assistant", "Forest"
+  library A:
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# 118.11: only one card is there to mill; the cost asked for one, so it could be paid.
+scenario "R35 118.11 Deranged Assistant against Bruvac with one card in the library" {
+  battlefield A: "Bruvac the Grandiloquent"
+  battlefield B: "Deranged Assistant", "Forest"
+  library B: "Island"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Deranged Assistant"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Island"
+}
+
+# ---- 118.5 Costs of {0}
+
+scenario "R35 118.5 Pendrell Flux on Ornithopter: {0} isn't paid automatically" {
+  battlefield A: "Ornithopter"
+  battlefield B: 2 "Island"
+  hand B: "Pendrell Flux"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pendrell Flux" targeting "Ornithopter"
+  turn 3 upkeep A: decline "Ornithopter"
+  run_to turn 3 draw
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "R35 118.5 Power Sink with X 0: paying {0} saves the spell" {
+  battlefield A: "Island"
+  battlefield B: 3 "Forest"
+  hand A: "Power Sink"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Power Sink" x 0 targeting "Grizzly Bears"
+  turn 2 B: accept "Power Sink"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped_count "Forest" 1
+}
+
+scenario "R35 118.5 Power Sink with X 0: declined, the spell is countered and the lands tapped" {
+  battlefield A: "Island"
+  battlefield B: 3 "Forest"
+  hand A: "Power Sink"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Power Sink" x 0 targeting "Grizzly Bears"
+  turn 2 B: decline "Power Sink"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Forest" 3
+}
+
+# 118.5a: a spell that costs {0} is still cast: it can be countered, and a tax applies.
+scenario "R35 118.5a Ornithopter is a spell with mana value 0 that can be countered" {
+  battlefield A: 2 "Island"
+  hand A: "Essence Scatter"
+  hand B: "Ornithopter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ornithopter"
+  turn 2 A: cast "Essence Scatter" targeting "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Ornithopter"
+}
+
+# ---- 118.7 Colored reductions on symbols paid several ways (118.13a: the choice comes first)
+
+# Porcelain Legionnaire a Cleric spell by Maskwood Nexus: {2}{W/P}, {W} chosen and taken off, the {B} takes nothing.
+scenario "R35 118.7 Edgewalker takes the {W/P} off Porcelain Legionnaire" {
+  battlefield A: "Edgewalker", "Maskwood Nexus", 2 "Island"
+  hand A: "Porcelain Legionnaire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Porcelain Legionnaire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 20
+}
+
+scenario "R35 118.7 Edgewalker takes only colored mana off Porcelain Legionnaire" {
+  battlefield A: "Edgewalker", "Maskwood Nexus", "Island"
+  hand A: "Porcelain Legionnaire"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Porcelain Legionnaire"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Porcelain Legionnaire"
+}
+
+# {2/W} and {2/B} chosen as {W} and {B} come off; the other three are paid with their colors.
+scenario "R35 118.7 Edgewalker takes {W} and {B} off Reaper King" {
+  battlefield A: "Edgewalker", "Maskwood Nexus", "Island", "Mountain", "Forest"
+  hand A: "Reaper King"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reaper King"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Reaper King"
+}
+
+# 118.7a: a generic reduction takes nothing from {C}.
+scenario "R35 118.7a Heartless Summoning takes {2} off Thought-Knot Seer, never the {C}" {
+  battlefield A: "Heartless Summoning", 4 "Island"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "R35 118.7a Heartless Summoning: Thought-Knot Seer for an Island and a Wastes" {
+  battlefield A: "Heartless Summoning", "Island", "Wastes"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+}
+
+# Nor from {S}, which isn't generic mana (CR 107.4h).
+scenario "R35 118.7a Heartless Summoning takes nothing off Icehide Golem's {S}" {
+  battlefield A: "Heartless Summoning", 2 "Island"
+  hand A: "Icehide Golem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Icehide Golem"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Icehide Golem"
+}
+
+# ---- 118.8d, 118.9c and what reads a mana cost
+
+# Devotion counts mana symbols in the mana cost, whatever was paid (CR 700.5).
+scenario "R35 118.9c Jodah's cost paid for Benalish Marshal leaves its mana cost {W}{W}{W}" {
+  battlefield A: "Jodah, Archmage Eternal", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Benalish Marshal"
+  hand B: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Benalish Marshal" alternative
+  turn 2 B: cast "Pendrell Flux" targeting "Benalish Marshal"
+  run_to turn 3 draw
+  # Pendrell Flux asks for {W}{W}{W}: one Plains can't.
+  assert graveyard A contains "Benalish Marshal"
+}
+
+scenario "R35 118.8d a kicked creature's mana cost is without the kicker" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Bushwhacker"
+  hand B: "Pendrell Flux"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Bushwhacker" kicked
+  turn 2 B: cast "Pendrell Flux" targeting "Goblin Bushwhacker"
+  run_to turn 3 draw
+  assert battlefield A contains "Goblin Bushwhacker"
+  assert tapped_count "Mountain" 1
+}
+
+scenario "R35 118.10 Costly Plunder with a Swamp and Lotus Petal: the Petal can't pay {1} and be sacrificed" {
+  battlefield A: "Swamp", "Lotus Petal"
+  hand A: "Costly Plunder"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Costly Plunder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lotus Petal"
+}
+
+scenario "R35 118.10 Costly Plunder with a Swamp, Lotus Petal and Ornithopter" {
+  battlefield A: "Swamp", "Ornithopter", "Lotus Petal"
+  hand A: "Costly Plunder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Costly Plunder" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard A contains "Lotus Petal"
+  assert hand A count 2
+}
+
+scenario "R35 118.10 Quillspike: Channeler Initiate with two counters pays both" {
+  battlefield A: "Quillspike", "Channeler Initiate" with 2 -1/-1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Channeler Initiate"
+  turn 1 A: choose green
+  turn 1 A: activate "Quillspike"
+  run_to turn 1 begin_combat
+  assert counters "Channeler Initiate" -1/-1 0
+  assert pt "Quillspike" 4 4
+}
+
+# Evidence and escape each exile their own cards.
+scenario "R35 118.10 Underworld Breach: the three cards exiled for escape don't also collect evidence" {
+  battlefield A: "Underworld Breach", 2 "Forest"
+  graveyard A: "Vitu-Ghazi Inspector", 3 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vitu-Ghazi Inspector" from graveyard kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vitu-Ghazi Inspector"
+  assert life A 20
+  assert counters "Vitu-Ghazi Inspector" +1/+1 0
+}
+
+scenario "R35 118.10 Underworld Breach: with a fourth card evidence is collected too" {
+  battlefield A: "Underworld Breach", 2 "Forest"
+  graveyard A: "Vitu-Ghazi Inspector", 4 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vitu-Ghazi Inspector" from graveyard kicked
+  run_to turn 1 postcombat_main
+  assert exile A contains 4 "Craw Wurm"
+  assert life A 22
+}
+
+scenario "R35 118.3b Withering Boon from two Mana Confluences: 6 life leave 1" {
+  life A 6
+  battlefield A: 2 "Mana Confluence"
+  battlefield B: 2 "Forest"
+  hand A: "Withering Boon"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Withering Boon" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 1
+}
+
+# The cost is paid when the ability is activated: countering or outrunning the ability gives nothing back, and
+# what a resolving spell sacrifices pays no other cost (118.10).
+scenario "R35 118.10 a creature sacrificed to Diabolic Edict doesn't pay Eldrazi Monument's upkeep" {
+  battlefield A: "Eldrazi Monument", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 3 A
+  turn 3 upkeep B: cast "Diabolic Edict" targeting player A in response to trigger "Eldrazi Monument"
+  run_to turn 3 draw
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Eldrazi Monument"
+}
+
+# 118.9d with the pitch evoke cost: the tax on it is paid with mana.
+scenario "R35 118.9d Fury evoked under Sphere of Resistance: a red card and {1}" {
+  battlefield A: "Sphere of Resistance", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Fury", "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" evoked
+  turn 1 A: trigger "Fury" targeting "Hill Giant" dividing 4
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fury"
+  assert exile A contains "Shivan Dragon"
+  assert tapped "Plains"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R35 118.9d Fury evoked under Sphere of Resistance: not without {1}" {
+  battlefield A: "Sphere of Resistance"
+  hand A: "Fury", "Shivan Dragon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fury" evoked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

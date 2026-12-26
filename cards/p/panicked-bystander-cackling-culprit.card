@@ -9,6 +9,7 @@ card "Panicked Bystander // Cackling Culprit" {
   face "Cackling Culprit" {
     type Creature — Human Rogue
     pt 3/5
+    color black
     triggered whenever this or creature you control dies: you gain 1 life
     activated {1}{B}: this gains deathtouch
   }

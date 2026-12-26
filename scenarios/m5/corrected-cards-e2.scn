@@ -1,0 +1,47 @@
+# Card files corrected after the Legacy audits L02 and L11.
+
+# "Each creature you control that's a Food or a Golem": not an opponent's.
+scenario "Brenard: a Golem card gets the bonus, the opponent's doesn't" {
+  battlefield A: "Brenard, Ginger Sculptor", "Stone Golem"
+  battlefield B: "Precursor Golem"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Stone Golem" 6 6
+  assert has "Stone Golem" trample
+  assert pt "Precursor Golem" 3 3
+  assert pt "Brenard, Ginger Sculptor" 3 3
+}
+
+# Ruling: a copy of the token is 1/1, a Food Golem artifact creature, with the
+# ability.
+scenario "Brenard: a Clone of the token has the exceptions too" {
+  battlefield A: "Brenard, Ginger Sculptor", "Viscera Seer", "Serra Angel"
+  battlefield B: 6 "Island"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Serra Angel"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert pt B "Serra Angel" 1 1
+  assert is B "Serra Angel" Food
+  assert is B "Serra Angel" Angel
+  assert is B "Serra Angel" artifact
+  turn 4 B: activate B "Serra Angel"
+  run_to turn 4 postcombat_main
+  assert life B 23
+  assert graveyard B contains "Clone"
+}
+
+# "It gains trample until end of turn"; X is counted once.
+scenario "Will of the Sultai: X is counted once, trample for a turn" {
+  battlefield A: 5 "Forest", "Hill Giant"
+  hand A: "Will of the Sultai", "Forest"
+  turn 1 A: cast "Will of the Sultai" mode 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: check has "Hill Giant" trample
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" +1/+1 5
+  assert has not "Hill Giant" trample
+}

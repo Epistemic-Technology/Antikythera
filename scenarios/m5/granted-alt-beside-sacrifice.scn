@@ -34,3 +34,15 @@ scenario "Herigast: Bayou Groff with emerge and its {3}" {
   assert battlefield A contains "Herigast, Erupting Nullkite"
   assert graveyard A contains "Raging Goblin"
 }
+
+# Herigast's ruling: a creature spell with emerge of its own may be cast for either emerge cost. Elder Deep-Fiend's
+# is {5}{U}{U}, the one given {8}; a sacrificed Craw Wurm takes 6 off, which leaves {2} with no blue mana.
+scenario "Herigast: Elder Deep-Fiend for the emerge cost given to it" {
+  battlefield A: "Herigast, Erupting Nullkite", 2 "Forest", "Craw Wurm"
+  hand A: "Elder Deep-Fiend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elder Deep-Fiend" alternative granted sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elder Deep-Fiend"
+  assert graveyard A contains "Craw Wurm"
+}

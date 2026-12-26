@@ -1,0 +1,20 @@
+# An Aura spell cast from a creature card is no creature, so protection from
+# creatures doesn't stop it (CR 702.16b).
+
+# Bestowed, it is an Aura as it is cast (CR 702.103b).
+scenario "Bestow onto the only creature, which has protection from creatures" {
+  battlefield A: "Grizzly Bears", "Unquestioned Authority" on "Grizzly Bears", 5 "Island"
+  hand A: "Nimbus Naiad"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Nimbus Naiad" to "Grizzly Bears"
+}
+
+# Disturbed, it is its back face (CR 702.146a, 712.8c).
+scenario "A disturb Aura onto the only creature, which has protection from creatures" {
+  battlefield A: "Grizzly Bears", "Unquestioned Authority" on "Grizzly Bears", 4 "Island"
+  graveyard A: "Mischievous Catgeist"
+  turn 1 A: cast "Mischievous Catgeist" disturbed targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Catlike Curiosity" to "Grizzly Bears"
+}

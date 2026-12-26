@@ -1,0 +1,1334 @@
+# Audit R75: CR 704, State-Based Actions.
+
+# CR 704.5k, 702.26d: phasing isn't a zone change; Teferi's Realm phases in having been a world permanent for longer than Field of Dreams.
+scenario "R75 704.5k a world permanent that phased out meets a newer one as it phases in" {
+  battlefield A: "Teferi's Realm", "Island"
+  hand A: "Field of Dreams"
+  start turn 1 A upkeep
+  turn 1 upkeep A: choose "non-Aura enchantment"
+  turn 1 A: cast "Field of Dreams"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Field of Dreams"
+  assert graveyard A count 0
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Field of Dreams"
+  assert graveyard A contains "Teferi's Realm"
+}
+
+# CR 704.8: both leave in one event, so the Charger last existed as a 2/2 under Maja.
+scenario "R75 704.8 a lord dies with the creature it pumps: the lord first in timestamp order" {
+  battlefield A: "Maja, Bretagard Protector", "Fireblade Charger", 3 "Mountain"
+  hand A: "Slagstorm"
+  turn 1 A: cast "Slagstorm" mode 1
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Maja, Bretagard Protector"
+  assert life B 18
+}
+
+scenario "R75 704.8 a lord dies with the creature it pumps: the creature first in timestamp order" {
+  battlefield A: "Fireblade Charger", "Maja, Bretagard Protector", 3 "Mountain"
+  hand A: "Slagstorm"
+  turn 1 A: cast "Slagstorm" mode 1
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Maja, Bretagard Protector"
+  assert life B 18
+}
+
+# CR 704.8 with two different actions: Maja has toughness 0 (704.5f), the Charger lethal damage (704.5g). Before the check it was 1/1 with Maja's bonus.
+scenario "R75 704.8 a lord with toughness 0 leaves with a creature destroyed by damage" {
+  battlefield A: "Maja, Bretagard Protector" with 2 -1/-1, "Fireblade Charger", "Prodigal Sorcerer", 2 "Swamp"
+  hand A: "Shrivel"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Fireblade Charger"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Maja, Bretagard Protector"
+  assert graveyard A contains "Fireblade Charger"
+  assert life B 19
+}
+
+# CR 704.3, 614.12a: Anafenza goes by 704.5f, the Bears by 704.5g, in one event: she is still there to replace their death.
+scenario "R75 704.3 a replacement effect of a creature that leaves by another action of the same check" {
+  battlefield A: "Grizzly Bears", "Prodigal Sorcerer", 2 "Swamp"
+  battlefield B: "Anafenza, the Foremost" with 3 -1/-1
+  hand A: "Shrivel"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Anafenza, the Foremost"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Prodigal Sorcerer"
+}
+
+# CR 704.8, 702.95: the pair's bonus is there as both die.
+scenario "R75 704.8 a soulbond pair dies together with its bonus" {
+  battlefield A: "Fireblade Charger", 5 "Forest", 9 "Mountain"
+  hand A: "Wolfir Silverheart", "Blasphemous Act"
+  turn 1 A: cast "Wolfir Silverheart"
+  turn 1 A: wait
+  turn 1 A: check pt "Fireblade Charger" 5 5
+  turn 1 A: cast "Blasphemous Act"
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wolfir Silverheart"
+  assert life B 15
+}
+
+# The example of CR 704.7: 1 life, one card in the library, draw two and lose 2 life: Lich's Mirror replaces one loss.
+scenario "R75 704.7 Lich's Mirror replaces losing for life and for the empty library at once" {
+  life A 1
+  battlefield A: "Lich's Mirror", 12 "Swamp"
+  library A: "Swamp"
+  hand A: "Night's Whisper"
+  turn 1 A: cast "Night's Whisper"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert hand A count 7
+  assert library A count 8
+  assert battlefield A lacks "Lich's Mirror"
+}
+
+# Ruling: fewer than seven cards in all: "you'll lose the game the next time state-based actions are checked".
+scenario "R75 704.7 Lich's Mirror with fewer than seven cards to draw loses at the next check" {
+  life A 1
+  battlefield A: "Lich's Mirror", 2 "Swamp"
+  library A: "Swamp"
+  hand A: "Night's Whisper"
+  turn 1 A: cast "Night's Whisper"
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+scenario "R75 704.7 Exquisite Archangel replaces two reasons to lose at once" {
+  life A 1
+  battlefield A: "Exquisite Archangel", 2 "Swamp"
+  library A: "Swamp"
+  hand A: "Night's Whisper"
+  turn 1 A: cast "Night's Whisper"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert exile A contains "Exquisite Archangel"
+}
+
+# CR 704.5c is checked again: the tenth poison counter is still there; the second Archangel replaces that, and then nothing does.
+scenario "R75 704.3 ten poison counters use up two Archangels in successive checks" {
+  poison A: 9
+  battlefield A: 2 "Exquisite Archangel"
+  battlefield B: 2 "Island"
+  hand B: "Prologue to Phyresis"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Prologue to Phyresis"
+  run_to turn 2 postcombat_main
+  assert winner B
+  assert exile A contains 2 "Exquisite Archangel"
+}
+
+# CR 704.3: both would lose in one event; only A's loss is replaced, so A wins.
+scenario "R75 704.3 both players at 0 life, one loss replaced" {
+  life A 3
+  life B 3
+  battlefield A: "Exquisite Archangel", 3 "Mountain"
+  hand A: "Slagstorm"
+  turn 1 A: cast "Slagstorm" mode 2
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+# CR 704.3 (last sentence), 514.3a: an action in the cleanup step: the trigger is put on the stack, players get priority, and another cleanup step follows, in which the eighth card is discarded.
+scenario "R75 704.3 a creature dying in the cleanup step: priority, and another cleanup step" {
+  battlefield A: "Grizzly Bears", "Grim Haruspex", 3 "Mountain", "Forest", "Mountain"
+  hand A: "Giant Growth", "Puncture Blast", "Shock", 7 "Plains"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Puncture Blast" targeting "Grizzly Bears"
+  turn 1 end A: check pt "Grizzly Bears" 2 2
+  turn 1 cleanup A: discard "Shock"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 7
+  assert graveyard A count 5
+}
+
+# CR 514.3a: state-based actions alone give players priority in the cleanup step.
+scenario "R75 704.3 priority in the cleanup step after a state-based action without a trigger" {
+  battlefield A: "Grizzly Bears", 4 "Mountain", "Forest"
+  hand A: "Giant Growth", "Puncture Blast", "Shock"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Puncture Blast" targeting "Grizzly Bears"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+# CR 704.4: during Reforge the Soul Maro is a 0/0 for a moment; it is 7/7 when state-based actions are checked (the rule's example).
+scenario "R75 704.4 Maro survives discarding the hand and drawing seven" {
+  battlefield A: "Maro", 5 "Mountain"
+  hand A: "Reforge the Soul", "Forest"
+  turn 1 A: cast "Reforge the Soul"
+  run_to turn 1 postcombat_main
+  assert pt "Maro" 7 7
+}
+
+# CR 704.4: Maja leaves and comes back within one resolution; the Bears, 3/3 with 2 damage, are never checked as 2/2.
+scenario "R75 704.4 a bonus gone for a moment during a resolution" {
+  battlefield A: "Maja, Bretagard Protector", "Grizzly Bears", "Mountain", "Plains"
+  hand A: "Shock", "Cloudshift"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Maja, Bretagard Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 704.3: state-based actions come before waiting triggers are put on the stack and choose targets: the older Kavu is gone by the legend rule, so the new one is the only target.
+scenario "R75 704.3 the legend rule applies before an enters trigger chooses its target" {
+  battlefield A: "Leyline of Singularity", "Flametongue Kavu", 4 "Mountain"
+  hand A: "Flametongue Kavu"
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: keep newest "Flametongue Kavu"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Flametongue Kavu"
+}
+
+# CR 704.5i asks for a planeswalker: Sarkhan without loyalty counters is only a Dragon until the turn ends, and then goes, in the cleanup step.
+scenario "R75 704.5i a planeswalker that isn't one now keeps 0 loyalty until it is one again" {
+  battlefield A: "Sarkhan, the Dragonspeaker" with 4 loyalty, "Vampire Hexmage"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Sarkhan, the Dragonspeaker"
+  run_to turn 1 end
+  assert battlefield A contains "Sarkhan, the Dragonspeaker"
+  assert counters "Sarkhan, the Dragonspeaker" loyalty 0
+  run_to turn 2 upkeep
+  assert graveyard A contains "Sarkhan, the Dragonspeaker"
+}
+
+# CR 704.5n: a Fortification attached to an illegal permanent (the Woodland is a Grizzly Bears) becomes unattached and stays, also once the Woodland is a land again.
+scenario "R75 704.5n a Fortification on a land that stops being a land" {
+  battlefield A: "Shifting Woodland", "Darksteel Garrison" on "Shifting Woodland", 4 "Forest"
+  graveyard A: "Grizzly Bears", "Shock", "Island", "Sol Ring"
+  turn 1 A: activate "Shifting Woodland" targeting "Grizzly Bears"
+  turn 1 end A: check battlefield A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Darksteel Garrison"
+  assert battlefield A contains "Shifting Woodland"
+  assert has not "Shifting Woodland" indestructible
+}
+
+# CR 704.5q says "a permanent", not a creature.
+scenario "R75 704.5q counters on a noncreature permanent cancel too" {
+  battlefield A: "Sol Ring" with 3 +1/+1 and 2 -1/-1
+  run_to turn 1 precombat_main
+  assert counters "Sol Ring" +1/+1 1
+  assert counters "Sol Ring" -1/-1 0
+}
+
+# The example of CR 704.8.
+scenario "R75 704.8 Young Wolf with a +1/+1 counter and three -1/-1 counters doesn't return" {
+  battlefield A: "Young Wolf" with 1 +1/+1, 3 "Mountain"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Young Wolf"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Young Wolf"
+  assert battlefield A lacks "Young Wolf"
+}
+
+# CR 704.8 the other way round: Kitchen Finks had a -1/-1 counter as it died, though the pair would have been removed.
+scenario "R75 704.8 Kitchen Finks dies with the counters that would have cancelled" {
+  battlefield A: "Kitchen Finks" with 1 +1/+1, 3 "Mountain"
+  hand A: "Puncture Blast"
+  turn 1 A: cast "Puncture Blast" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitchen Finks"
+}
+
+# CR 704.5s: once the final chapter ability is countered it has left the stack, and the Saga is sacrificed.
+scenario "R75 704.5s countering the final chapter ability: the Saga is sacrificed all the same" {
+  battlefield A: "The First Eruption" with 2 lore, "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand B: "Stifle"
+  turn 1 B: cast "Stifle" targeting "The First Eruption"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "The First Eruption"
+  assert battlefield A contains "Mountain"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 704.5s: while its chapter ability is on the stack it stays; without lore counters afterwards it isn't sacrificed.
+scenario "R75 704.5s the lore counters removed in response to the final chapter: the Saga stays" {
+  battlefield A: "The First Eruption" with 2 lore, "Vampire Hexmage"
+  turn 1 A: activate "Vampire Hexmage" targeting "The First Eruption"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The First Eruption"
+  assert counters "The First Eruption" lore 0
+}
+
+# CR 704.5s: it is a sacrifice.
+scenario "R75 704.5s a finished Saga is sacrificed: Mayhem Devil sees it" {
+  battlefield A: "The First Eruption" with 2 lore
+  battlefield B: "Mayhem Devil" with 1 +1/+1
+  turn 1 B: trigger "Mayhem Devil" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "The First Eruption"
+  assert life A 19
+}
+
+# CR 704.5k: "In the event of a tie for the shortest amount of time, all are put into their owners' graveyards": the older one too.
+scenario "R75 704.5k an old world permanent and two that enter at once: all three go" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Gravity Sphere"
+  graveyard A: "Field of Dreams", "Serra Aviary"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Field of Dreams"
+  assert graveyard A contains "Serra Aviary"
+  assert graveyard B contains "Gravity Sphere"
+}
+
+# CR 704.5k isn't destruction and looks at every player's permanents: the opponent's newer one stays, both with the same name.
+scenario "R75 704.5k two world permanents of one name under different players" {
+  battlefield A: "Field of Dreams"
+  battlefield B: "Island"
+  hand B: "Field of Dreams"
+  start turn 2 B
+  turn 2 B: cast "Field of Dreams"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Field of Dreams"
+  assert battlefield B contains "Field of Dreams"
+}
+
+# CR 704.5z: "controlled by the same player": the two Roles coexist until A controls both; the change of control gives no new timestamp, so B's, the older, goes.
+scenario "R75 704.5z Roles of two players come under one player's control" {
+  battlefield A: "Grizzly Bears", 6 "Island", "Mountain"
+  battlefield B: 4 "Island"
+  hand B: "Asinine Antics"
+  hand A: "Monstrous Rage", "Confiscate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Asinine Antics"
+  turn 3 A: cast "Monstrous Rage" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: check battlefield B contains "Cursed"
+  turn 3 A: check battlefield A contains "Monster"
+  turn 3 A: cast "Confiscate" targeting "Cursed"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Monster"
+  assert battlefield A lacks "Cursed"
+  assert battlefield B lacks "Cursed"
+  assert graveyard A contains "Confiscate"
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 704.3: the check is repeated: Pacifism goes only in the second check, once the Bears are gone, when the Enchantress has died in the first.
+scenario "R75 704.3 an Aura goes one check after its creature: a watcher that died with the creature misses it" {
+  battlefield A: "Femeref Enchantress", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Pacifism"
+  assert graveyard A contains "Femeref Enchantress"
+  assert hand A count 0
+}
+
+# CR 704.3: three checks: the Bears, then Pacifism attached to nothing, then the Confiscate that enchanted Pacifism.
+scenario "R75 704.3 a chain of Auras goes check by check" {
+  battlefield A: "Femeref Enchantress" with 2 +1/+1, "Grizzly Bears", "Pacifism" on "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Confiscate" on "Pacifism"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+  assert graveyard B contains "Confiscate"
+  assert hand A count 2
+}
+
+# CR 704.5f: "it's put into its owner's graveyard", not destroyed: umbra armor doesn't apply.
+scenario "R75 704.5f umbra armor doesn't replace dying of toughness 0" {
+  battlefield A: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears", 4 "Swamp"
+  hand A: "Strangling Spores"
+  turn 1 A: cast "Strangling Spores" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+# CR 704.5g asks for toughness greater than 0; with 0, 704.5f applies and regeneration can't replace it, damage or not.
+scenario "R75 704.5f damage and toughness 0: the regeneration shield doesn't help" {
+  battlefield A: "Grizzly Bears", "Plains", "Mountain", 2 "Swamp"
+  hand A: "Death Ward", "Shock", "Shrivel"
+  battlefield B: "Night of Souls' Betrayal"
+  turn 1 A: cast "Death Ward" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 704.3, 704.5a: the Angel is there as the check begins, so A can't lose in it; the next check finds no Angel.
+scenario "R75 704.3 Platinum Angel destroyed by what brings the player to 0: the loss comes with the next check" {
+  life A 6
+  battlefield A: "Platinum Angel", "Exquisite Archangel" with 3 +1/+1, 7 "Mountain"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert graveyard A contains "Platinum Angel"
+  assert exile A contains "Exquisite Archangel"
+  assert life A 20
+  assert life B 14
+}
+
+scenario "R75 704.3 Platinum Angel destroyed by what brings the player to 0, with nothing else" {
+  life A 6
+  battlefield A: "Platinum Angel", 7 "Mountain"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+# CR 704.5a, 704.3: only A can lose while A controls Abyssal Persecutor; A does, and B, the only player left, wins (CR 104.2a).
+scenario "R75 704.3 both at 0 life, the opponent of Abyssal Persecutor's controller can't lose" {
+  life A 3
+  life B 3
+  battlefield A: "Abyssal Persecutor", 3 "Mountain"
+  hand A: "Slagstorm"
+  turn 1 A: cast "Slagstorm" mode 2
+  run_to turn 1 postcombat_main
+  assert winner B
+}
+
+scenario "R75 704.3 both at 0 life, the second player controls Abyssal Persecutor" {
+  life A 3
+  life B 3
+  battlefield A: 3 "Mountain"
+  battlefield B: "Abyssal Persecutor"
+  hand A: "Slagstorm"
+  turn 1 A: cast "Slagstorm" mode 2
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+# CR 704.3, 514.3a: Angel's Grace ends in the cleanup step, and state-based actions are checked there.
+scenario "R75 704.3 at 0 life under Angel's Grace the player loses in the cleanup step" {
+  life A 2
+  battlefield A: "Plains", 2 "Swamp"
+  hand A: "Angel's Grace", "Night's Whisper"
+  turn 1 A: cast "Angel's Grace"
+  turn 1 A: wait
+  turn 1 A: cast "Night's Whisper"
+  turn 1 end A: check life A 0
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+# Ruling: a player who controls but doesn't own Lich's Mirror keeps it: with ten poison counters it replaces the loss again and again, a mandatory loop: a draw (CR 104.4b).
+scenario "R75 704.7 a Lich's Mirror owned by another player and ten poison counters: a draw" {
+  poison A: 9
+  battlefield A: 2 "Island"
+  battlefield B: "Lich's Mirror", 3 "Island", 2 "Island"
+  hand B: "Donate", "Prologue to Phyresis"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Donate" targeting player A, "Lich's Mirror"
+  turn 2 B: wait
+  turn 2 B: cast "Prologue to Phyresis"
+  run_to turn 2 postcombat_main
+  assert draw
+}
+
+# Ruling: "Your life total is 0 or less and an effect says that you can't gain life": the Mirror does its work, and the next check loses the game.
+scenario "R75 704.7 Lich's Mirror with a player who can't gain life" {
+  life A 3
+  battlefield A: "Lich's Mirror"
+  battlefield B: "Everlasting Torment", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert winner B
+}
+
+# Ruling of Exquisite Archangel: "You choose whether Exquisite Archangel is moved to exile or to your graveyard."
+scenario "R75 704.3 Exquisite Archangel dealt lethal damage as its player reaches 0: exiled" {
+  life A 6
+  battlefield A: "Exquisite Archangel", 7 "Mountain"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile A contains "Exquisite Archangel"
+}
+
+# CR 704.5s: "that Saga's controller sacrifices it"; it goes to its owner's graveyard. III is the thief's too: B's Mountain stays.
+scenario "R75 704.5s a stolen Saga's last chapter is its new controller's, who sacrifices it" {
+  battlefield B: "The First Eruption" with 1 lore, "Mountain", "Mayhem Devil" with 1 +1/+1
+  battlefield A: "Steal Enchantment" on "The First Eruption", "Mountain"
+  start turn 1 A
+  turn 3 B: trigger "Mayhem Devil" targeting player A
+  run_to turn 3 begin_combat
+  assert graveyard B contains "The First Eruption"
+  assert graveyard A contains "Steal Enchantment"
+  assert graveyard A contains "Mountain"
+  assert battlefield B contains "Mountain"
+}
+
+# CR 704.5t, 309.6: the last room's ability countered has left the stack: the dungeon is removed, which completes it.
+scenario "R75 704.5t the last room ability countered: the dungeon is completed" {
+  battlefield A: 16 "Island", "Secret Door", 5 "Island"
+  hand A: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait one
+  turn 1 A: check completed A 0
+  turn 1 A: check dungeon A "Lost Mine of Phandelver" "Temple of Dumathoin"
+  turn 1 A: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert dungeon A none
+  assert hand A count 0
+}
+
+# CR 704.5v: with its defeat ability on the stack the Siege stays; countered, the Siege is put into the graveyard, not exiled and cast.
+scenario "R75 704.5v the defeat trigger countered: the Siege is put into the graveyard" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain"
+  battlefield B: "Island"
+  hand A: "Shock"
+  hand B: "Stifle"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 B: cast "Stifle" targeting "Invasion of Dominaria" in response to trigger "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+# CR 704.5y, 310.12a: B gains control of A's Siege, which B protected: only an opponent of its controller can protect it, so A does now and B may attack it.
+scenario "R75 704.5y a Siege taken by its protector gets the other player as protector" {
+  battlefield A: "Invasion of Dominaria" with 5 defense
+  battlefield B: 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  start turn 2 B
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Invasion of Dominaria"
+  turn 2 B: attack "Zealous Conscripts" at "Invasion of Dominaria"
+  run_to turn 2 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+# CR 704.5aa: whoever controls the permanent: the new controller has no speed, so it becomes 1; the old one keeps theirs.
+scenario "R75 704.5aa gaining control of a permanent with start your engines!" {
+  battlefield A: "Point the Way", 3 "Mountain"
+  hand A: "Harmless Offering"
+  turn 1 upkeep A: check speed A 1
+  turn 1 upkeep A: check speed B 0
+  turn 1 A: cast "Harmless Offering" targeting player B, "Point the Way"
+  run_to turn 1 postcombat_main
+  assert speed B 1
+  assert speed A 1
+}
+
+# CR 704.5n, 704.3: the Copter stops being a creature in the cleanup step; the Equipment becomes unattached then, and that gives players priority (CR 514.3a).
+scenario "R75 704.5n an Equipment falls off a Vehicle in the cleanup step" {
+  battlefield A: "Smuggler's Copter", "Bonesplitter", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Smuggler's Copter"
+  turn 1 end A: check attached "Bonesplitter" to "Smuggler's Copter"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A contains "Bonesplitter"
+  assert life B 18
+}
+
+# CR 704.5n, 301.5: the Bears made a land: the Wargear becomes unattached, which triggers, and "that permanent" is sacrificed.
+scenario "R75 704.5n becoming unattached by a state-based action triggers Grafted Wargear" {
+  battlefield A: "Grizzly Bears", "Grafted Wargear" on "Grizzly Bears"
+  battlefield B: 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 2 B
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grafted Wargear"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Imprisoned in the Moon"
+}
+
+# CR 704.5d: a bounced token is in the hand until the next check, long enough for the ability to trigger; the discard then finds only the real card.
+scenario "R75 704.5d a token returned to the hand is gone before the trigger resolves" {
+  battlefield A: "Warped Devotion", "Island", "Soldier"
+  hand A: "Unsummon", "Forest"
+  turn 1 A: cast "Unsummon" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Forest"
+  assert graveyard A lacks "Soldier"
+}
+
+# CR 704.5e: a copy of a card not cast stays in exile only until the next check; the imprinted card is the only one there.
+scenario "R75 704.5e the copy of a card that isn't cast ceases to exist" {
+  battlefield A: 4 "Island"
+  hand A: "Shock"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  hand A: "Isochron Scepter"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: decline "Shock"
+  run_to turn 2 upkeep
+  assert life B 20
+}
+
+# CR 704.1a, 603.8: "When you control no Swamps" is a triggered ability: it uses the stack and can be responded to.
+scenario "R75 704.1a a state trigger uses the stack, unlike a state-based action" {
+  battlefield A: "Barbarian Outcast", "Swamp"
+  battlefield B: 5 "Mountain", "Grizzly Bears"
+  hand B: "Pillage", "Reckless Charge"
+  hand A: "Shock"
+  start turn 2 B
+  battlefield A: "Mountain"
+  turn 2 B: cast "Pillage" targeting "Swamp"
+  turn 2 A: cast "Shock" targeting player B in response to trigger "Barbarian Outcast"
+  turn 2 A: check battlefield A contains "Barbarian Outcast"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Barbarian Outcast"
+}
+
+# Ruling: "the legend rule applies to the enchanted permanents and to In Bolas's Clutches at once": keep the newer of each pair.
+scenario "R75 704.5j two In Bolas's Clutches on two permanents with one name: both groups at once" {
+  battlefield A: "In Bolas's Clutches" on "Hill Giant", 6 "Island"
+  battlefield B: 2 "Hill Giant"
+  hand A: "In Bolas's Clutches"
+  turn 1 A: cast "In Bolas's Clutches" targeting B "Hill Giant"
+  turn 1 A: keep newest "In Bolas's Clutches"
+  turn 1 A: keep newest "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "In Bolas's Clutches"
+  assert graveyard B contains 1 "Hill Giant"
+  assert graveyard A contains 1 "In Bolas's Clutches"
+}
+
+# CR 704.3: "simultaneously as a single event": two creatures with toughness 0: "one or more creatures die" once.
+scenario "R75 704.3 two creatures with toughness 0 in one check are one event" {
+  battlefield A: "Chainsaw", "Llanowar Elves", "Grizzly Bears", 2 "Swamp"
+  hand A: "Shrivel"
+  battlefield A: "Fireblade Charger"
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard A lacks "Grizzly Bears"
+  assert counters "Chainsaw" rev 1
+}
+
+scenario "R75 704.3 toughness 0 and lethal damage in one check: one trigger" {
+  battlefield A: "Chainsaw", "Llanowar Elves", "Yoked Ox", "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant" with 1 -1/-1
+  hand A: "Shock", "Shrivel"
+  battlefield A: "Prodigal Sorcerer" with 1 +1/+1
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  # Llanowar Elves 0/0 (704.5f); Hill Giant 1/1 with 1 damage (704.5g).
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard B contains "Hill Giant"
+  assert counters "Chainsaw" rev 1
+}
+
+# CR 704.3: the check is repeated: with the King gone the Charger is 0/0, and that is another event.
+scenario "R75 704.3 deaths in successive checks are separate events" {
+  battlefield A: "Chainsaw", "Goblin King", "Fireblade Charger", "Prodigal Sorcerer" with 1 +1/+1, 2 "Swamp"
+  hand A: "Shrivel"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Goblin King"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Goblin King"
+  assert graveyard A contains "Fireblade Charger"
+  assert counters "Chainsaw" rev 2
+}
+
+# CR 704.8: a King put into the graveyard by the legend rule in the check in which the Charger has toughness 0. Before it: 1 + 2 Kings - 2 counters + 2 Bonesplitter - 1 = 2 power.
+scenario "R75 704.8 a lord taken by the legend rule as the creature it pumps dies" {
+  battlefield A: 2 "Goblin King", "Fireblade Charger" with 2 -1/-1, "Bonesplitter" on "Fireblade Charger", 4 "Plains"
+  graveyard A: "Leyline of Singularity", "Night of Souls' Betrayal"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Goblin King"
+  assert graveyard A contains "Fireblade Charger"
+  assert life B 18
+}
+
+# CR 704.3: first the Aura goes (704.5m); only the next check sees a 2/2 with 3 damage.
+scenario "R75 704.3 an Aura made illegal, then the creature it kept alive" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Plains", "Mountain", "Femeref Enchantress"
+  hand A: "Lightning Bolt", "Gods Willing"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose white
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+# CR 704.5p, then 704.5g a check later: the Bears weren't equipped any more as they died, so the Scythe gets no counter.
+scenario "R75 704.3 an Equipment that became a creature leaves, and the creature dies unequipped in the next check" {
+  battlefield A: "Grizzly Bears", "Malefic Scythe" on "Grizzly Bears" with 1 soul, "Karn, Silver Golem", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 A: activate "Karn, Silver Golem" targeting "Malefic Scythe"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Malefic Scythe"
+  assert counters "Malefic Scythe" soul 1
+}
+
+# CR 704.5p: unattached "and remains on the battlefield"; it doesn't go back once it is no creature.
+scenario "R75 704.5p an animated Equipment stays unattached when the animation ends" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Karn, Silver Golem", "Mountain"
+  turn 1 A: activate "Karn, Silver Golem" targeting "Bonesplitter"
+  turn 1 end A: check pt "Grizzly Bears" 2 2
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert is not "Bonesplitter" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 704.5f looks only at creatures: the Vehicle with toughness 0 stays until it is crewed.
+scenario "R75 704.5f a Vehicle with toughness 0 dies only once it is a creature" {
+  battlefield A: "Smuggler's Copter" with 3 -1/-1, "Grizzly Bears"
+  turn 1 upkeep A: check battlefield A contains "Smuggler's Copter"
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Smuggler's Copter"
+}
+
+# CR 704.3: checked as a player would get priority, with the Rites still on the stack: Maja was the cost, so the Bears die before the cards are drawn.
+scenario "R75 704.3 a lord sacrificed as a cost: the damaged creature dies before the spell resolves" {
+  battlefield A: "Maja, Bretagard Protector", "Grizzly Bears", "Mountain", "Swamp", "Grim Haruspex"
+  hand A: "Shock", "Village Rites"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Village Rites" sacrificing "Maja, Bretagard Protector"
+  turn 1 A: check graveyard A contains "Grizzly Bears"
+  turn 1 A: check graveyard A lacks "Village Rites"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}
+
+# CR 704.5v: its enters ability is still on the stack as the Siege is defeated in response; it is exiled and cast, and the first ability resolves all the same.
+scenario "R75 704.5v a Siege defeated with its enters ability on the stack" {
+  battlefield A: 4 "Forest", "Mountain"
+  library A: "Island", "Swamp", "Plains"
+  hand A: "Invasion of Zendikar", "Lightning Bolt"
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Zendikar" in response to trigger "Invasion of Zendikar"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Awakened Skyclave"
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Swamp"
+  assert graveyard A lacks "Invasion of Zendikar"
+}
+
+# CR 704.5j, 707.2: the Stage is a legendary Dark Depths too; the one kept has no ice counters.
+scenario "R75 704.5j Thespian's Stage as a copy of Dark Depths" {
+  battlefield A: "Thespian's Stage", "Dark Depths" with 10 ice, 2 "Forest"
+  turn 1 A: activate "Thespian's Stage" ability 2 targeting "Dark Depths"
+  turn 1 A: keep oldest "Dark Depths"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Marit Lage"
+  assert graveyard A contains "Dark Depths"
+  assert graveyard A contains "Thespian's Stage"
+}
+
+# CR 704.5j is checked again once nothing turns it off.
+scenario "R75 704.5j the legend rule applies as soon as Mirror Gallery is gone" {
+  battlefield A: "Mirror Gallery", 2 "Isamaru, Hound of Konda", 2 "Forest"
+  hand A: "Naturalize"
+  turn 1 A: check battlefield A contains 2 "Isamaru, Hound of Konda"
+  turn 1 A: cast "Naturalize" targeting "Mirror Gallery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+}
+
+# CR 704.5j: the rule goes by name: two different Wolf tokens are both named Wolf.
+scenario "R75 704.5j legendary tokens of one name but different kinds" {
+  battlefield A: "Leyline of Singularity", "Spirit"
+  battlefield A: "Swamp"
+  graveyard A: "Forest"
+  hand A: "Beckon Apparition"
+  turn 1 A: cast "Beckon Apparition" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Spirit"
+}
+
+# CR 704.5a, 704.5b: two different reasons, one event: both lose.
+scenario "R75 704.3 one player at 0 life, the other drew from an empty library: a draw" {
+  life A 1
+  battlefield A: "Stormfist Crusader"
+  library B:
+  run_to turn 1 precombat_main
+  assert draw
+}
+
+# CR 704.8, 603.10a: Vela (704.5f) sees the Bears (704.5g) leave with her, and herself.
+scenario "R75 704.3 a watcher leaving by one action sees a creature leave by another" {
+  battlefield A: "Vela the Night-Clad" with 3 -1/-1, "Grizzly Bears", "Prodigal Sorcerer" with 1 +1/+1, 2 "Swamp"
+  hand A: "Shrivel"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vela the Night-Clad"
+  assert life B 18
+}
+
+# CR 704.5e: a copy of a spell returned to a hand ceases to exist.
+scenario "R75 704.5e a copy of a spell returned to its owner's hand" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Shock", "Twincast", "Unsubstantiate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock"
+  turn 1 A: wait one
+  turn 1 A: cast "Unsubstantiate" targeting newest "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+# CR 704.5k, 111.1: a token copy of a world permanent has the supertype too.
+scenario "R75 704.5k a token that is a world permanent" {
+  battlefield A: 5 "Island", "Plains"
+  battlefield B: "Field of Dreams", "Island"
+  hand A: "Fractured Identity"
+  hand B: "Field of Dreams"
+  turn 1 A: cast "Fractured Identity" targeting "Field of Dreams"
+  turn 1 end A: check battlefield A contains "Field of Dreams"
+  turn 2 B: cast "Field of Dreams"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Field of Dreams"
+  assert battlefield B contains "Field of Dreams"
+  assert graveyard A lacks "Field of Dreams"
+}
+
+# CR 709.5, 201.2a: a Room has only its unlocked halves' names: these two share none.
+scenario "R75 704.5j two legendary Rooms with different doors unlocked have different names" {
+  battlefield A: "Leyline of Singularity", "Unholy Annex", 5 "Swamp"
+  hand A: "Unholy Annex // Ritual Chamber"
+  turn 1 A: cast "Ritual Chamber"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+}
+
+scenario "R75 704.5j two legendary Rooms with the same door unlocked" {
+  battlefield A: "Leyline of Singularity", "Unholy Annex", 5 "Swamp"
+  hand A: "Unholy Annex // Ritual Chamber"
+  turn 1 A: cast "Unholy Annex"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+}
+
+# CR 704.5n, 301.5: "can't be equipped": the copy of Goblin Brawler is an illegal host.
+scenario "R75 704.5n an equipped creature becomes one that can't be equipped" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Forest", 2 "Island"
+  battlefield B: "Goblin Brawler"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Goblin Brawler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 704.5n: attached only to a creature with toughness 4 or greater: 0/4 minus 1 is too little.
+scenario "R75 704.5n Gate Smasher falls off a creature whose toughness drops below 4" {
+  battlefield A: "Yoked Ox", "Gate Smasher" on "Yoked Ox", 2 "Swamp"
+  hand A: "Shrivel"
+  turn 1 upkeep A: check pt "Yoked Ox" 3 4
+  turn 1 A: cast "Shrivel"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Gate Smasher"
+  assert pt "Yoked Ox" 0 4
+}
+
+# CR 704.5n judges the creature with the Equipment's own bonus: 3 - 2 + 3 = 4 power is enough for O-Naginata.
+scenario "R75 704.5n O-Naginata's own bonus keeps it attached" {
+  battlefield A: "Hill Giant" with 2 -1/-1, "O-Naginata" on "Hill Giant"
+  run_to turn 1 precombat_main
+  assert attached "O-Naginata" to "Hill Giant"
+  assert pt "Hill Giant" 4 1
+}
+
+# CR 704.5m: "Enchant creature with power 3 or less": 5/5 is illegal; it doesn't matter that the growth wears off.
+scenario "R75 704.5m Runner's Bane goes when the creature has grown" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Runner's Bane" on "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Runner's Bane"
+}
+
+# CR 704.5m, 704.3: "Enchant artifact creature": the Copter stops being a creature in the cleanup step; Domineer goes, and with it the control.
+scenario "R75 704.5m Domineer on a Vehicle goes in the cleanup step" {
+  battlefield B: "Smuggler's Copter", "Grizzly Bears"
+  battlefield A: 3 "Island"
+  hand A: "Domineer"
+  start turn 2 B
+  turn 2 B: activate "Smuggler's Copter"
+  turn 3 upkeep B: check battlefield B contains "Smuggler's Copter"
+  turn 3 A: check cannot_cast "Domineer"
+  run_to turn 3 end
+  assert battlefield B contains "Smuggler's Copter"
+}
+
+# CR 704.5m: "Enchant planeswalker": Sarkhan is a Dragon creature and no planeswalker this turn.
+scenario "R75 704.5m an Aura on a planeswalker that stops being one" {
+  battlefield A: "Sarkhan, the Dragonspeaker" with 4 loyalty, "Liliana's Talent" on "Sarkhan, the Dragonspeaker"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Liliana's Talent"
+  assert is not "Sarkhan, the Dragonspeaker" planeswalker
+}
+
+# CR 704.5m: each Coronet is "another Aura" for the other: with Holy Strength gone both are still legal.
+scenario "R75 704.5m two Daybreak Coronets keep each other legal" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Daybreak Coronet" on "Grizzly Bears", "Daybreak Coronet" on "Grizzly Bears", "Plains"
+  hand A: "Demystify"
+  turn 1 A: cast "Demystify" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Daybreak Coronet"
+  assert pt "Grizzly Bears" 8 8
+}
+
+# CR 704.3: Holy Strength and the only Coronet are checked one after the other.
+scenario "R75 704.5m a single Daybreak Coronet follows the other Aura" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Daybreak Coronet" on "Grizzly Bears", "Plains"
+  hand A: "Demystify"
+  turn 1 A: cast "Demystify" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Daybreak Coronet"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 704.5m: a second Aura is illegal once Anti-Magic Aura says "can't be enchanted by other Auras".
+scenario "R75 704.5m Anti-Magic Aura makes the other Auras illegal" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 3 "Island"
+  hand A: "Anti-Magic Aura"
+  turn 1 A: cast "Anti-Magic Aura" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert attached "Anti-Magic Aura" to "Grizzly Bears"
+}
+
+# CR 303.4, 701.3b: an Aura can't be moved onto a creature it can't enchant, so no state-based action follows.
+scenario "R75 704.5m an Aura that can't be moved to an illegal creature stays where it is" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Anti-Magic Aura" on "Grizzly Bears", "Anti-Magic Aura" on "Hill Giant", "Island"
+  hand A: "Enchantment Alteration"
+  turn 1 A: cast "Enchantment Alteration" targeting newest "Anti-Magic Aura"
+  run_to turn 1 postcombat_main
+  # Neither creature can be enchanted by the other's Aura.
+  assert battlefield A contains 2 "Anti-Magic Aura"
+}
+
+# CR 704.5j, 707.2: made legendary by the Clutches, one Bears is legendary and one isn't: no legend rule (the card's ruling).
+scenario "R75 704.5j only one of two permanents with the same name is legendary" {
+  battlefield A: "Grizzly Bears", "Grizzly Bears", "In Bolas's Clutches" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+# CR 704.5d: a token exiled "until" doesn't come back: it ceased to exist.
+scenario "R75 704.5d a flickered token doesn't return" {
+  battlefield A: "Soldier", "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Soldier", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soldier"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A count 0
+}
+
+# CR 704.5d, 700.4: a token does go to the graveyard before it ceases to exist: it dies.
+scenario "R75 704.5d a dying token triggers, and is no card in the graveyard" {
+  battlefield A: "Soldier", "Moonlit Wake", "Tarmogoyf", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert graveyard A count 1
+  # Only an instant card in any graveyard.
+  assert pt "Tarmogoyf" 1 2
+}
+
+# CR 704.5c, 704.4: poison is judged after the whole resolution; ten or more, not exactly ten.
+scenario "R75 704.5c more than ten poison counters at once" {
+  poison B: 8
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  hand A: "Triumph of the Hordes"
+  turn 1 A: cast "Triumph of the Hordes"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert winner A
+  assert life B 20
+  assert poison B 11
+}
+
+# CR 704.5g: the counter comes before the fight, and both creatures are judged in one check.
+scenario "R75 704.5g two creatures of equal size fight: both are destroyed" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Invasion of Muraganda"
+  turn 1 A: cast "Invasion of Muraganda"
+  turn 1 A: trigger "Invasion of Muraganda" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  # 3/3 against 3/3: both have lethal damage in one check.
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 704.5h, 701.19a: 1 damage from a deathtouch source; regeneration replaces the destruction, removes the damage and taps the creature.
+scenario "R75 704.5h deathtouch with a shield: regenerated, the creature isn't destroyed again by the same damage" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Yoked Ox", "Plains"
+  hand B: "Death Ward"
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Yoked Ox"
+  turn 1 declare_blockers B: cast "Death Ward" targeting "Yoked Ox"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Yoked Ox"
+  assert tapped "Yoked Ox"
+  assert damage "Yoked Ox" 0
+}
+
+# CR 704.5i: a planeswalker's own ability paid with its last loyalty resolves without it.
+scenario "R75 704.5i the last loyalty paid: the planeswalker is gone before its ability resolves" {
+  battlefield A: "Sarkhan, the Dragonspeaker" with 3 loyalty, "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 2 targeting "Hill Giant"
+  turn 1 A: check graveyard A contains "Sarkhan, the Dragonspeaker"
+  turn 1 A: check battlefield B contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 704.5q: N is the smaller number; the rest stays; the counters of other kinds don't take part.
+scenario "R75 704.5q five and three counters, and a -0/-1 counter" {
+  battlefield A: "Craw Wurm" with 3 +1/+1 and 5 -1/-1 and 1 -0/-1
+  run_to turn 1 precombat_main
+  assert counters "Craw Wurm" +1/+1 0
+  assert counters "Craw Wurm" -1/-1 2
+  assert counters "Craw Wurm" -0/-1 1
+  assert pt "Craw Wurm" 4 1
+}
+
+# CR 704.5s, 714.4: a lore counter beyond the last chapter doesn't matter: the third and fourth at once give one chapter III.
+scenario "R75 704.5s a Saga with more lore counters than chapters is sacrificed" {
+  battlefield A: "The First Eruption" with 5 lore, "Femeref Enchantress"
+  start turn 1 A upkeep
+  run_to turn 1 upkeep
+  assert graveyard A contains "The First Eruption"
+}
+
+# CR 701.54c, 704.5j: the Ring-bearer is legendary; so is the Bears enchanted by On Serra's Wings.
+scenario "R75 704.5j a Ring-bearer and another legendary permanent of its name" {
+  battlefield A: "Grizzly Bears", "Grizzly Bears", 5 "Plains"
+  hand A: "On Serra's Wings", "Birthday Escape"
+  battlefield A: "Island"
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Grizzly Bears"
+  turn 1 A: check ring_bearer A "Grizzly Bears"
+  turn 1 A: cast "On Serra's Wings" targeting newest "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 704.5h needs damage dealt: 0 power deals none (CR 120.8).
+scenario "R75 704.5h a deathtouch creature with 0 power deals no damage" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Deadly Recluse" with 1 -1/-1
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Deadly Recluse"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Deadly Recluse"
+}
+
+# CR 704.5j: each player chooses among their own.
+scenario "R75 704.5j both players have two legendary permanents of one name" {
+  battlefield A: 2 "Grizzly Bears", 4 "Island"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Leyline of Singularity"
+  turn 1 A: cast "Leyline of Singularity"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+# CR 704.3: the enters trigger of the new Companion and the dies trigger from the legend rule are put on the stack together.
+scenario "R75 704.3 triggers from before and during the check go on the stack together" {
+  battlefield A: "Leyline of Singularity", "Spirited Companion", "Moonlit Wake", 2 "Plains"
+  hand A: "Spirited Companion"
+  turn 1 A: cast "Spirited Companion"
+  turn 1 A: wait one
+  turn 1 A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A count 1
+}
+
+# CR 704.3: between the first-strike and the regular damage players get priority, so the first striker's victim is gone.
+scenario "R75 704.3 state-based actions between the two combat damage steps" {
+  life B 2
+  battlefield A: "Goblin Brawler", "Hill Giant"
+  battlefield B: "Exquisite Archangel"
+  turn 1 A: attack "Goblin Brawler", "Hill Giant"
+  run_to turn 1 postcombat_main
+  # The Brawler's 2 bring B to 0: the Archangel replaces the loss at once, and the Giant's 3 come after.
+  assert life B 17
+  assert exile B contains "Exquisite Archangel"
+}
+
+# CR 704.5b: "since the last time state-based actions were checked": the loss prevented once doesn't come back (the Archangel's ruling).
+scenario "R75 704.5b after Exquisite Archangel replaced the loss, only a new draw loses" {
+  battlefield A: "Exquisite Archangel", "Island"
+  library A:
+  start turn 3 A upkeep
+  run_to turn 3 end
+  assert not game_over
+  assert exile A contains "Exquisite Archangel"
+  run_to end
+  assert winner B
+  assert turn 5
+}
+
+# CR 704.5a: a negative life total loses just as well, and 1 life doesn't.
+scenario "R75 704.5a a player at 1 life stays in the game" {
+  life B 3
+  battlefield A: 2 "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 1
+  turn 1 A: check not game_over
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B -1
+  assert winner A
+}
+
+# CR 704.5g: the damage stays marked; losing the bonus later in the turn makes it lethal.
+scenario "R75 704.5g damage marked earlier becomes lethal when an anthem leaves" {
+  battlefield A: "Hill Giant", "Glorious Anthem", 2 "Mountain", 2 "Forest"
+  hand A: "Lightning Bolt", "Naturalize"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: cast "Naturalize" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+# CR 704.5g: base toughness 1 with 1 damage marked.
+scenario "R75 704.5g Turn to Frog makes the marked damage lethal" {
+  battlefield B: "Craw Wurm"
+  battlefield A: "Mountain", 2 "Island"
+  hand A: "Shock", "Turn to Frog"
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+# CR 704.5f, 702.12b: indestructible doesn't stop toughness 0, but lethal damage does nothing until it is lost; Turn to Frog takes it away.
+scenario "R75 704.5g indestructible lost with lethal damage marked" {
+  battlefield B: "Darksteel Myr"
+  battlefield A: "Mountain", 2 "Island"
+  hand A: "Shock", "Turn to Frog"
+  turn 1 A: cast "Shock" targeting "Darksteel Myr"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Darksteel Myr"
+  turn 1 A: cast "Turn to Frog" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Myr"
+}
+
+# CR 702.89a: umbra armor removes all the damage and destroys the Aura; the check is repeated with a 2/2 without damage.
+scenario "R75 704.3 umbra armor used in one check, the creature is safe in the next" {
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Hyena Umbra"
+  assert damage "Grizzly Bears" 0
+}
+
+# CR 704.5f isn't destruction: umbra armor doesn't help; then the Aura is attached to nothing (704.5m).
+scenario "R75 704.5f umbra armor doesn't save a creature with toughness 0" {
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  battlefield A: 2 "Swamp"
+  hand A: "Last Gasp"
+  turn 1 A: cast "Last Gasp" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+# CR 704.5m: control of the creature doesn't matter to "Enchant creature"; the Aura follows its host's change of controller.
+scenario "R75 704.5m an Aura stays when its creature changes controller" {
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Hyena Umbra" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 704.5m: "creature or planeswalker you control": stolen, the Ghostform's host is illegal.
+scenario "R75 704.5m Kaya's Ghostform goes when its creature is stolen" {
+  battlefield B: "Grizzly Bears", "Kaya's Ghostform" on "Grizzly Bears"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kaya's Ghostform"
+}
+
+# CR 704.5n: an Equipment may stay on a creature another player controls (CR 301.5d).
+scenario "R75 704.5n an Equipment stays on a creature that changes controller" {
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 2
+}
+
+# CR 702.26d: the phased-out Isamaru is treated as though it doesn't exist.
+scenario "R75 704.5j a phased-out legendary permanent doesn't count" {
+  battlefield A: "Isamaru, Hound of Konda", 2 "Island", "Plains"
+  hand A: "Reality Ripple", "Isamaru, Hound of Konda"
+  turn 1 A: cast "Reality Ripple" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Isamaru, Hound of Konda"
+}
+
+# CR 704.5j: "controls": a stolen legend and one's own.
+scenario "R75 704.5j a legendary creature stolen while its thief has one of the same name" {
+  battlefield A: "Isamaru, Hound of Konda", 3 "Mountain"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting newest "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert battlefield B lacks "Isamaru, Hound of Konda"
+}
+
+# CR 704.5d: on top of the library, the token ceases to exist before anything is drawn.
+scenario "R75 704.5d a token put on top of a library" {
+  battlefield A: 3 "Island"
+  battlefield B: "Soldier"
+  hand A: "Time Ebb"
+  library B: "Swamp", "Forest"
+  turn 1 A: cast "Time Ebb" targeting "Soldier"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Soldier"
+  assert hand B contains "Swamp"
+  assert hand B count 1
+}
+
+# CR 704.5d, 111.7: the token leaving still counts for "Zulaport Cutthroat", and so does the Cutthroat itself dying in the same check.
+scenario "R75 704.3 a token, a creature and the watcher die in one check" {
+  battlefield A: "Zulaport Cutthroat", "Soldier", "Llanowar Elves", 2 "Swamp"
+  hand A: "Shrivel"
+  turn 1 A: cast "Shrivel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+# CR 704.5q in one check, judged with the pt as it was: 2/2 with one of each is a 2/2 either way.
+scenario "R75 704.5q a -1/-1 counter removes the +1/+1 counter, so undying works again" {
+  battlefield A: "Butcher Ghoul" with 1 +1/+1, "Contagion Clasp" 
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Contagion Clasp", "Shock"
+  turn 1 A: cast "Contagion Clasp"
+  turn 1 A: trigger "Contagion Clasp" targeting "Butcher Ghoul"
+  turn 1 A: wait
+  turn 1 A: check counters "Butcher Ghoul" +1/+1 0
+  turn 1 A: check counters "Butcher Ghoul" -1/-1 0
+  turn 1 A: cast "Shock" targeting "Butcher Ghoul"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Butcher Ghoul"
+  assert counters "Butcher Ghoul" +1/+1 1
+}
+
+# CR 704.3: both Archangels can replace the loss; one is enough, the other stays.
+scenario "R75 704.5a two Exquisite Archangels: one loss, one exiled" {
+  life A 2
+  battlefield A: 2 "Exquisite Archangel"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A contains 1 "Exquisite Archangel"
+  assert exile A contains 1 "Exquisite Archangel"
+}
+
+# CR 704.5g/704.5f with damage first: 13 to everything, indestructible aside; one event.
+scenario "R75 704.3 everything destroyed at once is seen by a dying watcher" {
+  battlefield A: "Zulaport Cutthroat", "Grizzly Bears", "Darksteel Myr", 9 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Blasphemous Act"
+  turn 1 A: cast "Blasphemous Act"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Darksteel Myr"
+  assert graveyard B contains "Hill Giant"
+}

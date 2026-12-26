@@ -1,0 +1,163 @@
+# CR 702.140e, 604.2: a merged permanent has the abilities of every card in it,
+# those that change the rules for players and costs too.
+
+scenario "604.2 Thought Eater under Gemrazer: the maximum hand size is still reduced by three" {
+  battlefield A: "Forest", "Forest", "Forest", "Thought Eater"
+  hand A: "Gemrazer", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Thought Eater"
+  turn 1 A: accept "Gemrazer"
+  run_to turn 2 upkeep
+  assert pt "Gemrazer" 4 4
+  assert hand A count 4
+}
+
+scenario "604.2 Archon of Emeria under Gemrazer: one spell a turn, and the opponent's nonbasic land enters tapped" {
+  battlefield A: "Forest", "Forest", "Forest", "Archon of Emeria"
+  hand A: "Gemrazer"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Shock", "Mutavault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Archon of Emeria"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: play "Mutavault"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert tapped "Mutavault"
+  assert life A 18
+}
+
+scenario "604.2 Rampaging Ferocidon under Gemrazer: nobody gains life" {
+  battlefield A: "Forest", "Forest", "Forest", "Rampaging Ferocidon"
+  hand A: "Gemrazer"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Rampaging Ferocidon"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Healing Salve"
+  assert life B 20
+}
+
+scenario "604.2 Vryn Wingmare under Gemrazer: noncreature spells cost {1} more" {
+  battlefield A: "Forest", "Forest", "Forest", "Vryn Wingmare"
+  hand A: "Gemrazer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Vryn Wingmare"
+  turn 1 A: accept "Gemrazer"
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand B contains "Shock"
+}
+
+scenario "604.2 Dragonlord Dromoka under Gemrazer: opponents can't cast spells during your turn" {
+  battlefield A: "Forest", "Forest", "Forest", "Dragonlord Dromoka"
+  hand A: "Gemrazer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Dragonlord Dromoka"
+  turn 1 A: accept "Gemrazer"
+  illegal turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert life A 20
+}
+
+scenario "604.2 Platinum Angel under Gemrazer: its controller can't lose at 0 life" {
+  battlefield A: "Forest", "Forest", "Forest", "Platinum Angel"
+  hand A: "Gemrazer"
+  life A 2
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Platinum Angel"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 0
+  assert not game_over
+}
+
+scenario "604.2 Sigarda, Host of Herons under Gemrazer: an opponent's Edict does nothing" {
+  battlefield A: "Forest", "Forest", "Forest", "Sigarda, Host of Herons"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Sigarda, Host of Herons"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Gemrazer"
+}
+
+scenario "604.2 Courser of Kruphix under Gemrazer: lands are played from the top of the library" {
+  battlefield A: "Forest", "Forest", "Forest", "Courser of Kruphix"
+  hand A: "Gemrazer"
+  library A: "Mountain", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Courser of Kruphix"
+  turn 1 A: accept "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert life A 21
+  assert known B "Island"
+}
+
+scenario "604.2 Goblin Electromancer under Gemrazer: instants cost {1} less" {
+  battlefield A: 2 "Forest", 2 "Mountain", "Goblin Electromancer"
+  hand A: "Gemrazer", "Lightning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Goblin Electromancer"
+  turn 1 A: accept "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "604.2 Oracle of Mul Daya under Gemrazer: two lands a turn" {
+  battlefield A: "Forest", "Forest", "Forest", "Oracle of Mul Daya"
+  hand A: "Gemrazer", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Oracle of Mul Daya"
+  turn 1 A: accept "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Island"
+}
+
+scenario "514.2 a creature mutated onto Ancient Adamantoise: damage still isn't removed" {
+  # The Bolt's damage is dealt to the creature instead.
+  battlefield A: 3 "Forest", "Ancient Adamantoise"
+  battlefield B: "Mountain"
+  hand A: "Gemrazer"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Ancient Adamantoise"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert damage "Gemrazer" 3
+  run_to turn 2 upkeep
+  assert damage "Gemrazer" 3
+}
+
+scenario "604.2 Thought Eater under Gemrazer loses its ability to Humility" {
+  battlefield A: 3 "Forest", "Thought Eater", 4 "Plains"
+  hand A: "Gemrazer", "Humility", 8 "Hill Giant"
+  turn 1 A: cast "Gemrazer" mutated targeting "Thought Eater"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}

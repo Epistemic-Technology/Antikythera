@@ -200,3 +200,92 @@ scenario "flip: Faithful Squire gets a ki counter only for Spirit or Arcane spel
   run_to turn 1 end
   assert counters "Faithful Squire" ki 1
 }
+
+# CR 707.2: whether a permanent is flipped isn't copied; a copy has both halves
+# (CR 710.1). Ruling (Vesuvan Doppelganger): "If a Doppelganger is flipped, and
+# it copies a flip card in any state, it will copy both "sides" of that card but
+# use the flipped side. If a Doppelganger is unflipped, [...] use the unflipped
+# side. In the second case, if it ever meets the flip conditions of its new
+# ability, it will flip".
+
+scenario "flip: a Clone of Dokai is an unflipped Budoka Gardener" {
+  battlefield A: "Dokai, Weaver of Life", 4 "Island"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  assert battlefield A contains "Budoka Gardener"
+  assert pt "Budoka Gardener" 2 1
+}
+
+scenario "flip: a token copy of Dokai is an unflipped Budoka Gardener" {
+  battlefield A: "Dokai, Weaver of Life", 3 "Island"
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Dokai, Weaver of Life"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  assert battlefield A contains "Budoka Gardener"
+}
+
+scenario "flip: the Clone of a flipped creature has the Gardener's ability and can flip" {
+  battlefield A: 10 "Island"
+  battlefield B: "Dokai, Weaver of Life"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Dokai, Weaver of Life"
+  turn 3 A: activate "Budoka Gardener"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+}
+
+scenario "flip: a flipped creature that becomes a copy of a flip card stays flipped" {
+  # Mirrorweave: "Each other creature becomes a copy of target nonlegendary creature until end of turn."
+  battlefield A: "Dokai, Weaver of Life", "Budoka Gardener", 4 "Island"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorweave" targeting "Budoka Gardener"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  assert battlefield A contains "Budoka Gardener"
+}
+
+scenario "flip: it stays flipped through copying a card that doesn't flip" {
+  # The first Mirrorweave makes Dokai a Grizzly Bears, the second a copy of the
+  # flip card: its flipped half, while the Bears become the unflipped one (CR
+  # 710.4).
+  battlefield A: "Dokai, Weaver of Life", "Grizzly Bears", 8 "Island", 2 "Forest"
+  hand A: 2 "Mirrorweave", "Budoka Gardener"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorweave" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Budoka Gardener"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Budoka Gardener"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  assert battlefield A contains 2 "Budoka Gardener"
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "flip: one that flips while a copy of another flip card stays flipped after" {
+  # Bushi Tenderfoot, a copy of Budoka Gardener, flips to Dokai; the copy over,
+  # it is flipped still, so it is Kenzo (CR 710.4).
+  battlefield A: "Bushi Tenderfoot", "Budoka Gardener", 14 "Island"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorweave" targeting "Budoka Gardener"
+  turn 1 A: wait
+  turn 1 A: activate "Budoka Gardener"
+  turn 1 A: wait
+  turn 1 A: activate "Budoka Gardener"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dokai, Weaver of Life"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Kenzo the Hardhearted"
+}

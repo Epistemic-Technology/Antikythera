@@ -407,12 +407,11 @@ impl GameState {
         let Some(flipped) = d.faces.first().copied().filter(|f| f.0 < o.def.0) else {
             return;
         };
-        let legendary = d.is_legendary();
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, legendary, false);
+        let o = &self.objects[id];
+        self.count_sources(self.flags_of(o), self.legend_of(o), false);
         self.objects[id].def = flipped;
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, self.pool.get(flipped).is_legendary(), true);
+        let o = &self.objects[id];
+        self.count_sources(self.flags_of(o), self.legend_of(o), true);
         self.cbump();
     }
 

@@ -1,0 +1,1562 @@
+# Audit R23: Comprehensive Rules 702.136 to 702.144 (riot, spectacle, escape,
+# companion, mutate with 730 merging, encore, boast, foretell, demonstrate).
+
+# --- 702.136 Riot
+scenario "R23 702.136a riot: Doubling Season doubles the counter" {
+  # 702.136a: riot is "you may have this permanent enter with an additional +1/+1 counter": a counter put by an effect (CR 614.16).
+  battlefield A: "Doubling Season", 7 "Forest"
+  hand A: "Rampaging Rendhorn"
+  turn 1 A: cast "Rampaging Rendhorn"
+  turn 1 A: accept "Rampaging Rendhorn"
+  run_to turn 1 postcombat_main
+  assert counters "Rampaging Rendhorn" +1/+1 2
+  assert has not "Rampaging Rendhorn" haste
+}
+
+scenario "R23 702.136b riot: three instances work separately, two counters and haste" {
+  # 702.136b: each instance works separately.
+  battlefield A: 2 "Rhythm of the Wild", 5 "Forest"
+  hand A: "Rampaging Rendhorn"
+  turn 1 A: cast "Rampaging Rendhorn"
+  answer A: yes
+  answer A: no
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert counters "Rampaging Rendhorn" +1/+1 2
+  assert has "Rampaging Rendhorn" haste
+}
+
+scenario "R23 702.136b riot: both instances taken as counters, no haste" {
+  battlefield A: "Rhythm of the Wild", 5 "Forest"
+  hand A: "Rampaging Rendhorn"
+  turn 1 A: cast "Rampaging Rendhorn"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert pt "Rampaging Rendhorn" 6 6
+  assert has not "Rampaging Rendhorn" haste
+}
+
+scenario "R23 702.136a riot: a token copy has its own riot and and may take the counter" {
+  battlefield A: "Zhur-Taa Goblin", 3 "Island"
+  hand A: "Quasiduplicate"
+  turn 1 A: cast "Quasiduplicate" targeting "Zhur-Taa Goblin"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Zhur-Taa Goblin"
+  assert counters newest A "Zhur-Taa Goblin" +1/+1 1
+}
+
+scenario "R23 702.136a riot: reanimated from an opponent's graveyard, its new controller chooses haste and attacks" {
+  # "You" in riot is the permanent's controller as it enters.
+  battlefield A: "Swamp"
+  hand A: "Reanimate"
+  graveyard B: "Zhur-Taa Goblin"
+  turn 1 A: cast "Reanimate" targeting "Zhur-Taa Goblin"
+  turn 1 A: decline "Zhur-Taa Goblin"
+  turn 1 A: attack "Zhur-Taa Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zhur-Taa Goblin"
+  assert life B 18
+  assert life A 18
+}
+
+scenario "R23 702.136a riot: a Clone entering as a vanilla creature under Rhythm of the Wild has riot" {
+  # CR 614.12: judged as it would exist on the battlefield, a nontoken creature you control.
+  battlefield A: "Rhythm of the Wild", 4 "Island", "Grizzly Bears"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt newest A "Grizzly Bears" 3 3
+}
+
+scenario "R23 702.136a riot: Dryad Arbor played as a land under Rhythm of the Wild gains haste and taps for mana" {
+  # CR 302.6: a creature with haste may pay a tap cost at once.
+  battlefield A: "Rhythm of the Wild"
+  hand A: "Dryad Arbor", "Elvish Mystic"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: decline "Dryad Arbor"
+  turn 1 A: cast "Elvish Mystic"
+  turn 1 A: accept "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert has "Dryad Arbor" haste
+  assert tapped "Dryad Arbor"
+  assert pt "Elvish Mystic" 2 2
+}
+
+scenario "R23 702.136a riot: a manifested riot creature has no riot, and turning it face up is not entering" {
+  # CR 708.3, 708.8: face down it has no abilities, and turned face up it doesn't enter again.
+  battlefield A: 2 "Plains", "Mountain", "Forest"
+  hand A: "Soul Summons"
+  library A: "Zhur-Taa Goblin", "Plains", "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Zhur-Taa Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Zhur-Taa Goblin" 2 2
+  assert counters "Zhur-Taa Goblin" +1/+1 0
+  assert has not "Zhur-Taa Goblin" haste
+}
+
+scenario "R23 702.136a riot: a face-down creature under Rhythm of the Wild has riot" {
+  battlefield A: "Rhythm of the Wild", 2 "Plains"
+  hand A: "Soul Summons"
+  library A: "Forest", "Plains", "Plains"
+  turn 1 A: cast "Soul Summons"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 3 3
+}
+
+scenario "R23 702.136a riot: persist's -1/-1 counter and riot's +1/+1 counter cancel, so it persists again" {
+  # CR 704.5q removes one of each; 702.79a persist looks for a -1/-1 counter as it dies.
+  battlefield A: "Rhythm of the Wild", "Kitchen Finks", 2 "Mountain"
+  battlefield B: 40 "Plains"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Kitchen Finks"
+  answer A: yes
+  turn 1 A: wait
+  turn 1 A: check pt "Kitchen Finks" 3 2
+  turn 1 A: check counters "Kitchen Finks" -1/-1 0
+  turn 1 A: cast "Lightning Bolt" targeting "Kitchen Finks"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kitchen Finks"
+  assert counters "Kitchen Finks" +1/+1 0
+  assert life A 24
+}
+
+scenario "R23 702.136a riot: Rhythm of the Wild out later than Dress Down gives riot, and the haste gained is later still" {
+  # CR 613.7: riot is granted after the loss; "it gains haste" starts as the creature enters.
+  battlefield A: "Dress Down", "Rhythm of the Wild", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" haste
+  assert life B 18
+}
+
+scenario "R23 702.136a riot: haste gained from riot is lost with all abilities by a later effect" {
+  # CR 613.7: Turn to Frog's effect is later than riot's.
+  battlefield A: 2 "Mountain", 2 "Forest", 2 "Island"
+  hand A: "Zhur-Taa Goblin", "Turn to Frog"
+  turn 1 A: cast "Zhur-Taa Goblin"
+  turn 1 A: decline "Zhur-Taa Goblin"
+  turn 1 A: wait
+  turn 1 A: check has "Zhur-Taa Goblin" haste
+  turn 1 A: cast "Turn to Frog" targeting "Zhur-Taa Goblin"
+  illegal turn 1 A: attack "Zhur-Taa Goblin"
+  run_to turn 2 upkeep
+  assert has "Zhur-Taa Goblin" haste
+}
+
+# --- 702.137 Spectacle
+scenario "R23 702.137a spectacle: poison from infect is no loss of life" {
+  # CR 120.3b: infect damage to a player doesn't cause loss of life.
+  battlefield A: "Glistener Elf", "Mountain"
+  hand A: "Skewer the Critics"
+  turn 1 A: attack "Glistener Elf"
+  turn 1 postcombat_main A: check cannot_cast "Skewer the Critics"
+  run_to turn 1 end
+  assert poison B 1
+  assert life B 20
+}
+
+scenario "R23 702.137a spectacle: a life total set to a lower number is a loss of life" {
+  # CR 119.5: setting a life total makes the player lose the difference.
+  battlefield A: 6 "Underground Sea", "Plains", "Mountain"
+  hand A: "Magister Sphinx", "Skewer the Critics"
+  turn 1 A: cast "Magister Sphinx"
+  turn 1 A: trigger "Magister Sphinx" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 10
+  turn 1 A: cast "Skewer the Critics" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 7
+}
+
+scenario "R23 702.137a spectacle: life an opponent paid for a land counts" {
+  # CR 119.4: paying life is losing that much life. Body Count is an instant cast on the opponent's turn.
+  battlefield A: "Swamp"
+  hand A: "Body Count"
+  hand B: "Watery Grave"
+  start turn 2 B
+  turn 2 B: play "Watery Grave"
+  turn 2 B: accept "Watery Grave"
+  turn 2 end A: cast "Body Count" alternative
+  run_to turn 3 untap
+  assert life B 18
+  assert graveyard A contains "Body Count"
+}
+
+scenario "R23 702.137a spectacle: life lost in the turn before doesn't count" {
+  battlefield A: 2 "Mountain"
+  hand A: "Lightning Bolt", "Skewer the Critics"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: cast "Lightning Bolt" targeting player B
+  turn 3 precombat_main A: check cannot_cast "Skewer the Critics"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R23 702.137a spectacle: a life total that can't change loses nothing to damage" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Platinum Emperion"
+  hand A: "Lightning Bolt", "Skewer the Critics"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Skewer the Critics"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R23 702.137a spectacle: damage redirected to a creature is no loss of life" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rampaging Rendhorn", "Pariah" on "Rampaging Rendhorn"
+  hand A: "Lightning Bolt", "Skewer the Critics"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Skewer the Critics"
+  run_to turn 1 postcombat_main
+  assert damage "Rampaging Rendhorn" 3
+  assert life B 20
+}
+
+scenario "R23 702.137a spectacle: a cost reduction takes the generic mana of the spectacle cost" {
+  # CR 601.2f: Dead Revels {1}{B} less {1}.
+  battlefield A: "Goblin Electromancer", "Mountain", "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock", "Dead Revels"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Dead Revels" alternative targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R23 702.137a spectacle: a copy of the creature spell was also paid for with spectacle" {
+  # CR 707.10: a copy of a spell copies the choices made for it, alternative costs included; 707.10f the copy becomes a token.
+  battlefield A: 3 "Swamp", 3 "Mountain", "Forest", "Island", "Mountain"
+  hand A: "Shock", "Rafter Demon", "Double Major"
+  hand B: 3 "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Rafter Demon" alternative
+  turn 1 A: cast "Double Major" targeting "Rafter Demon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rafter Demon"
+  assert hand B count 1
+}
+
+scenario "R23 702.137a spectacle: a Clone of a creature whose spectacle cost was paid didn't pay it" {
+  battlefield A: 3 "Swamp", 3 "Mountain", 4 "Island"
+  hand A: "Shock", "Rafter Demon", "Clone"
+  hand B: 3 "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Rafter Demon" alternative
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Rafter Demon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rafter Demon"
+  assert hand B count 2
+}
+
+scenario "R23 702.137a spectacle: Rafter Demon killed with its trigger on the stack, the discard still happens" {
+  # CR 113.7a, 608.2h: whether the cost was paid is last known information.
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Rafter Demon"
+  hand B: "Lightning Bolt", 2 "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Rafter Demon" alternative
+  turn 1 B: cast "Lightning Bolt" targeting "Rafter Demon" in response to trigger "Rafter Demon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rafter Demon"
+  assert hand B count 1
+}
+
+scenario "R23 702.137a spectacle: cast from the top of the library for its spectacle cost" {
+  # 702.137a names no zone: a permission to cast from the library allows the alternative cost.
+  battlefield A: "Future Sight", 2 "Mountain"
+  hand A: "Shock"
+  library A: "Skewer the Critics", "Plains", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Skewer the Critics" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Skewer the Critics"
+}
+
+scenario "R23 702.137a spectacle: a card exiled by Light Up the Stage is cast for its spectacle cost" {
+  battlefield A: 3 "Mountain"
+  hand A: "Shock", "Light Up the Stage"
+  library A: "Skewer the Critics", "Plains", "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Light Up the Stage" alternative
+  turn 1 A: wait
+  turn 1 A: cast "Skewer the Critics" from exile alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R23 702.137a spectacle: cast free it isn't cast for spectacle too" {
+  # CR 118.9a: only one alternative cost.
+  battlefield A: "Omniscience"
+  hand A: "Shock", "Rafter Demon"
+  hand B: 2 "Forest"
+  turn 1 A: cast "Shock" free targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Rafter Demon" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rafter Demon"
+  assert hand B count 2
+}
+
+scenario "R23 702.138a escape: Syr Konrad sees the escaping card and each creature card exiled for it" {
+  battlefield A: "Syr Konrad, the Grim", 5 "Swamp"
+  graveyard A: "Underworld Charger", 2 "Grizzly Bears", "Forest"
+  turn 1 A: cast "Underworld Charger" from graveyard
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R23 702.138a escape: the cards exiled for the cost are exiled at once, one counter on Laelia" {
+  battlefield A: "Laelia, the Blade Reforged", 5 "Swamp"
+  graveyard A: "Underworld Charger", 3 "Grizzly Bears"
+  turn 1 A: cast "Underworld Charger" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Laelia, the Blade Reforged" +1/+1 1
+}
+
+scenario "R23 702.138a escape: Grafdigger's Cage stops casting from the graveyard" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Fruit of Tizerus", 3 "Forest"
+  illegal turn 1 A: cast "Fruit of Tizerus" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R23 702.138a escape: the front half of an aftermath card may escape, and returns to the graveyard" {
+  # CR 702.127a: aftermath's exile belongs to the half that has it.
+  battlefield A: "Underworld Breach", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Cut // Ribbons", 3 "Forest"
+  turn 1 A: cast "Cut" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A count 1
+  assert exile A count 3
+}
+
+scenario "R23 702.138a escape: a kicker may be paid on top of the escape cost" {
+  # CR 118.9d: additional costs apply to an alternative cost.
+  battlefield A: "Underworld Breach", 5 "Mountain"
+  graveyard A: "Burst Lightning", 3 "Forest"
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A count 3
+}
+
+scenario "R23 702.138a escape: Underworld Breach destroyed in response, the spell still resolves" {
+  # The permission is used as the spell is cast (CR 601.2a).
+  battlefield A: "Underworld Breach", "Mountain"
+  battlefield B: 3 "Forest"
+  graveyard A: "Lightning Bolt", 3 "Forest"
+  hand B: "Krosan Grip"
+  turn 1 A: cast "Lightning Bolt" from graveyard targeting player B
+  turn 1 B: cast "Krosan Grip" targeting "Underworld Breach" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Underworld Breach"
+}
+
+scenario "R23 702.138c escapes with counters: Doubling Season doubles them" {
+  battlefield A: "Doubling Season", 7 "Forest"
+  graveyard A: "Voracious Typhon", 4 "Plains"
+  turn 1 A: cast "Voracious Typhon" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Typhon" +1/+1 6
+}
+
+scenario "R23 702.138c escapes with counters: under Humility it enters without them" {
+  # CR 614.12: as it would exist on the battlefield it has no such ability.
+  battlefield A: 7 "Forest"
+  battlefield B: "Humility"
+  graveyard A: "Voracious Typhon", 4 "Plains"
+  turn 1 A: cast "Voracious Typhon" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Typhon" +1/+1 0
+  assert pt "Voracious Typhon" 1 1
+}
+
+scenario "R23 702.138c escapes with counters: under Solemnity it still escapes, without them" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Solemnity"
+  graveyard A: "Voracious Typhon", 4 "Plains"
+  turn 1 A: cast "Voracious Typhon" from graveyard
+  run_to turn 1 postcombat_main
+  assert pt "Voracious Typhon" 4 4
+}
+
+scenario "R23 702.138c escapes with a choice of counter: Hardened Scales adds one" {
+  battlefield A: 5 "Swamp", "Hardened Scales"
+  graveyard A: "Tizerus Charger", 5 "Plains"
+  turn 1 A: cast "Tizerus Charger" from graveyard
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Tizerus Charger" +1/+1 2
+}
+
+# --- 702.141 Encore
+scenario "R23 702.141a encore: a copy of the ability makes a second token, both sacrificed" {
+  # CR 707.10: the copy has the same source card, already exiled.
+  battlefield A: "Lithoform Engine", 6 "Mountain"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  turn 1 A: activate "Lithoform Engine" targeting "Impulsive Pilferer"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert battlefield A lacks "Impulsive Pilferer"
+  assert battlefield A contains 2 "Treasure"
+  assert exile A contains "Impulsive Pilferer"
+}
+
+scenario "R23 702.141a encore: countered, the card stays exiled" {
+  # Exiling the card is part of the cost.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  graveyard A: "Impulsive Pilferer"
+  hand B: "Stifle"
+  turn 1 A: activate "Impulsive Pilferer"
+  turn 1 precombat_main B: cast "Stifle" targeting "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Impulsive Pilferer"
+  assert battlefield A lacks "Impulsive Pilferer"
+  assert life B 20
+}
+
+scenario "R23 702.141a encore: Pithing Needle stops the ability of a card in the graveyard" {
+  # CR 602: a source with the chosen name, in any zone.
+  battlefield A: 6 "Mountain"
+  graveyard A: "Impulsive Pilferer"
+  hand A: "Pithing Needle"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Impulsive Pilferer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Impulsive Pilferer"
+}
+
+scenario "R23 702.141a encore: Cursed Totem stops creatures' abilities on the battlefield only" {
+  # CR 109.2: "creatures" means permanents.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Cursed Totem"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R23 702.141a encore: Zirda makes it cheaper" {
+  # Zirda: "abilities you activate".
+  battlefield A: 2 "Mountain", "Zirda, the Dawnwaker"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Impulsive Pilferer"
+}
+
+scenario "R23 702.141a encore: Training Grounds doesn't reduce it" {
+  battlefield A: 2 "Mountain", "Training Grounds"
+  graveyard A: "Impulsive Pilferer"
+  illegal turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Impulsive Pilferer"
+}
+
+scenario "R23 702.141a encore: a token another player controls at the end step isn't sacrificed" {
+  # Ruling: "It remains on the battlefield indefinitely, even if you regain control of it later."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Vedalken Orrery", 3 "Mountain"
+  graveyard A: "Impulsive Pilferer"
+  hand B: "Act of Treason"
+  turn 1 A: activate "Impulsive Pilferer"
+  turn 1 end_combat B: cast "Act of Treason" targeting "Impulsive Pilferer"
+  run_to turn 3 end
+  assert battlefield A contains "Impulsive Pilferer"
+  assert life B 19
+}
+
+scenario "R23 702.141a encore: a token that enters tapped doesn't attack and is sacrificed all the same" {
+  # Ruling: "If one of the tokens can't attack for any reason (such as being tapped), then it doesn't attack."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Kismet"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert battlefield A lacks "Impulsive Pilferer"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "R23 702.141a encore: in the second main phase the token only waits for the end step" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 postcombat_main A: activate "Impulsive Pilferer"
+  run_to turn 3 precombat_main
+  assert life B 20
+  assert battlefield A lacks "Impulsive Pilferer"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "R23 702.141a encore: Grafdigger's Cage doesn't stop the token" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R23 702.141a encore: the token dead in combat, nothing is left to sacrifice" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  turn 1 B: block "Impulsive Pilferer" with "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Treasure"
+  assert graveyard A lacks "Impulsive Pilferer"
+}
+
+# --- 702.142 Boast
+scenario "R23 702.142a boast: countered, it has still been activated this turn" {
+  # CR 602.5b: the restriction is on activating.
+  battlefield A: "Duskwielder", "Frenzied Raider", 2 "Swamp"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  turn 1 postcombat_main B: cast "Stifle" targeting "Duskwielder"
+  turn 1 end A: check cannot_activate "Duskwielder"
+  run_to turn 2 upkeep
+  assert life B 19
+  assert life A 20
+  assert counters "Frenzied Raider" +1/+1 1
+}
+
+scenario "R23 702.142b boast: a copy of a boast ability isn't boasting" {
+  # CR 707.10: a copied ability isn't activated.
+  battlefield A: "Duskwielder", "Frenzied Raider", "Lithoform Engine", 3 "Swamp"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  turn 1 postcombat_main A: activate "Lithoform Engine" targeting "Duskwielder"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert life A 22
+  assert counters "Frenzied Raider" +1/+1 1
+}
+
+scenario "R23 702.142a boast: blinked after attacking, it is a new object that hasn't attacked" {
+  # CR 400.7.
+  battlefield A: "Duskwielder", "Swamp", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: check can_activate "Duskwielder"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Duskwielder"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_activate "Duskwielder"
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R23 702.142a boast: an attacker that becomes a copy of a boaster afterwards may boast" {
+  # It is the same creature, and it attacked this turn.
+  battlefield A: "Grizzly Bears", "Duskwielder", "Forest", 2 "Island", "Swamp"
+  hand A: "Cytoshape"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: choose "Duskwielder"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert life A 21
+}
+
+scenario "R23 702.142a boast: two boast abilities on one creature are each once a turn" {
+  # Necrotic Ooze has the activated abilities of the creature cards in graveyards; "only once each turn" is each ability's own.
+  battlefield A: "Necrotic Ooze", 3 "Swamp", 3 "Mountain"
+  graveyard A: "Duskwielder", "Fearless Pup"
+  turn 1 A: attack "Necrotic Ooze"
+  turn 1 postcombat_main A: activate "Necrotic Ooze" ability 1 targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Necrotic Ooze" ability 2
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert life B 15
+  assert power "Necrotic Ooze" 6
+}
+
+scenario "R23 702.142a boast: attacking a planeswalker is attacking" {
+  battlefield A: "Duskwielder", "Swamp"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Duskwielder" at "Jace Beleren"
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R23 702.142a boast: Birgi arriving after the first boast allows a second" {
+  battlefield A: "Duskwielder", 3 "Swamp", 2 "Mountain"
+  hand A: "Birgi, God of Storytelling"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_activate "Duskwielder"
+  turn 1 postcombat_main A: cast "Birgi, God of Storytelling"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+}
+
+scenario "R23 702.142a boast: an attacker that lost its abilities has none to activate" {
+  battlefield A: "Duskwielder", "Swamp", 2 "Island"
+  hand A: "Turn to Frog"
+  turn 1 A: attack "Duskwielder"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Duskwielder"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: check cannot_activate "Duskwielder"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# --- 702.140 Mutate, 730 Merging with Permanents
+scenario "R23 702.140a mutate: a changeling is a Human" {
+  battlefield A: 4 "Island", "Woodland Changeling"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "R23 702.140a mutate: a Human that is only a Frog this turn may be mutated onto, and no ability comes through" {
+  # Turn to Frog goes on applying to the merged permanent (CR 730.2c): no abilities, so nothing triggers as it mutates.
+  battlefield A: 6 "Island", "Elite Vanguard"
+  hand A: "Dreamtail Heron", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Elite Vanguard"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 1 1
+  assert has not "Dreamtail Heron" flying
+  assert is "Dreamtail Heron" frog
+  assert hand A count 0
+  run_to turn 2 upkeep
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "R23 702.140b mutate: the target made a Human in response, the spell resolves as a creature spell" {
+  battlefield A: 5 "Island", "Grizzly Bears", "Unnatural Selection", "Soul Warden"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: activate "Unnatural Selection" targeting "Grizzly Bears"
+  turn 1 A: choose "Human"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Dreamtail Heron"
+  assert hand A count 0
+  assert life A 21
+}
+
+scenario "R23 702.140b mutate: the target given protection from the spell's color, it enters as a creature" {
+  battlefield A: 4 "Island", "Plains", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Gods Willing"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose blue
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Dreamtail Heron"
+  assert hand A count 0
+}
+
+scenario "R23 702.140b mutate: a target that is sacrificed when targeted" {
+  battlefield A: 4 "Island", "Skulking Fugitive"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Skulking Fugitive"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Skulking Fugitive"
+  assert battlefield A contains "Dreamtail Heron"
+  assert hand A count 0
+}
+
+scenario "R23 702.140a mutate: shroud stops the spell" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Whispersilk Cloak" on "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "R23 702.140c mutate: a merging spell doesn't enter, so Rhythm of the Wild gives no riot" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Rhythm of the Wild", "Soul Warden"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+  assert has not "Dreamtail Heron" haste
+  assert life A 20
+}
+
+scenario "R23 702.140a mutate: a mutating creature spell countered goes to the graveyard, the target is untouched" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Dreamtail Heron"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Essence Scatter" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dreamtail Heron"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R23 730.2c merge: counters, an Aura and an effect stay on the permanent" {
+  battlefield A: 4 "Island", "Forest", "Grizzly Bears" with 1 +1/+1, "Holy Strength" on "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 8 10
+}
+
+scenario "R23 730.2c merge: base power and toughness set for the turn still applies over the new top card" {
+  battlefield A: 5 "Island", "Hill Giant"
+  hand A: "Dreamtail Heron", "Diminish"
+  turn 1 A: cast "Diminish" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 1 1
+  assert hand A count 1
+  run_to turn 2 upkeep
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R23 730.2c merge: damage stays marked, and a smaller top card dies of it; the mutate ability still triggers" {
+  # CR 704.5g; the trigger's others-get-+2/+1 resolves by last known information.
+  battlefield A: 4 "Mountain", "Hill Giant", "Grizzly Bears"
+  hand A: "Regal Leosaur", "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Regal Leosaur" mutated targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Regal Leosaur"
+  assert pt "Grizzly Bears" 4 3
+}
+
+scenario "R23 702.140e mutate: Tarmogoyf's ability still sets power and toughness from under another card" {
+  # The merged permanent has every ability of its cards; a characteristic-defining ability applies in layer 7a (CR 613.4a).
+  battlefield A: 4 "Island", "Tarmogoyf"
+  graveyard A: "Forest", "Shock"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 2 3
+  assert is "Dreamtail Heron" blue
+}
+
+scenario "R23 702.140e mutate: a static ability under the top card works, Goblin King's" {
+  battlefield A: 4 "Island", "Goblin King", "Raging Goblin"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Goblin King"
+  run_to turn 1 postcombat_main
+  assert pt "Raging Goblin" 2 2
+  assert pt "Dreamtail Heron" 3 4
+  assert is not "Dreamtail Heron" goblin
+}
+
+scenario "R23 702.140e mutate: a God under a card of another color stops being a creature" {
+  # Heliod's own {W} no longer counts: the permanent's mana cost is the top card's. "As long as your devotion to white is less than five" is an ability it keeps.
+  battlefield A: 4 "Island", "Heliod, Sun-Crowned", 2 "Crusade"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Heliod, Sun-Crowned"
+  run_to turn 1 postcombat_main
+  assert is not "Dreamtail Heron" creature
+  assert hand A count 1
+}
+
+scenario "R23 702.140e mutate: under the God it stays a creature and flies" {
+  battlefield A: 4 "Island", "Heliod, Sun-Crowned", 2 "Crusade"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Heliod, Sun-Crowned"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert is "Heliod, Sun-Crowned" creature
+  assert has "Heliod, Sun-Crowned" flying
+}
+
+scenario "R23 730.2c merge: over an animated Mishra's Factory, an artifact 2/2 until end of turn, then the top card" {
+  # The animation goes on applying; "It's still a land" adds nothing to a permanent whose top card is no land.
+  battlefield A: 5 "Island", "Mishra's Factory"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Mishra's Factory"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 2 2
+  assert is "Dreamtail Heron" artifact
+  assert is not "Dreamtail Heron" land
+  assert has "Dreamtail Heron" flying
+  run_to turn 2 upkeep
+  assert pt "Dreamtail Heron" 3 4
+  assert is not "Dreamtail Heron" artifact
+}
+
+scenario "R23 730.2c merge: under an animated Mishra's Factory, a land again next turn, and it flies when animated" {
+  battlefield A: 5 "Island", "Mishra's Factory"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Mishra's Factory"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 3 A: activate "Mishra's Factory"
+  turn 3 A: attack "Mishra's Factory"
+  run_to turn 2 upkeep
+  assert is not "Mishra's Factory" creature
+  assert is "Mishra's Factory" land
+  run_to turn 3 postcombat_main
+  assert has "Mishra's Factory" flying
+  assert life B 18
+}
+
+scenario "R23 702.140e mutate: over Dryad Arbor there is no Forest left to tap for mana" {
+  # CR 305.6: the mana ability belongs to the land type Forest, a characteristic of the top card only.
+  battlefield A: 4 "Island", "Dryad Arbor"
+  hand A: "Dreamtail Heron", "Elvish Mystic"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert is not "Dreamtail Heron" land
+  assert is not "Dreamtail Heron" forest
+}
+
+scenario "R23 702.140e mutate: the mana value is the top card's, the creature under" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 end B: cast "Fatal Push" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert battlefield A contains "Dreamtail Heron"
+  assert graveyard B contains "Fatal Push"
+}
+
+scenario "R23 702.140e mutate: the mana value is the top card's, the spell under" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 end B: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 2 untap
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R23 702.140e mutate: a legendary card on top makes the permanent legendary" {
+  # CR 704.5j, two permanents named Snapdax.
+  battlefield A: 6 "Plateau", "Snapdax, Apex of the Hunt", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Snapdax, Apex of the Hunt"
+  turn 1 A: cast "Snapdax, Apex of the Hunt" mutated targeting "Grizzly Bears"
+  turn 1 A: keep newest "Snapdax, Apex of the Hunt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Snapdax, Apex of the Hunt"
+  # The merged permanent is kept.
+  assert graveyard A count 1
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "R23 702.140e mutate: a legendary card underneath doesn't" {
+  battlefield A: 6 "Plateau", "Snapdax, Apex of the Hunt", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Snapdax, Apex of the Hunt"
+  turn 1 A: cast "Snapdax, Apex of the Hunt" mutated targeting "Grizzly Bears"
+  turn 1 A: decline "Snapdax, Apex of the Hunt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snapdax, Apex of the Hunt"
+  assert is not "Grizzly Bears" legendary
+  assert has "Grizzly Bears" double_strike
+  assert life A 24
+}
+
+scenario "R23 613.2 merge: a merged permanent that becomes a copy has only the copied abilities" {
+  # Cytoshape's copy effect is later than the merger, and both are layer 1.
+  battlefield A: 6 "Island", "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Dreamtail Heron", "Cytoshape"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Dreamtail Heron"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert has not newest A "Hill Giant" flying
+  assert has not oldest A "Hill Giant" flying
+  run_to turn 2 upkeep
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "R23 730.3d merge: Rest in Peace exiles every card, and nothing dies" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Zulaport Cutthroat"
+  battlefield B: 3 "Swamp", "Rest in Peace"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 end B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert exile A contains "Dreamtail Heron"
+  assert exile A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R23 730.3d merge: Kalitas exiles every card and makes one Zombie" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 3 "Swamp", "Kalitas, Traitor of Ghet"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 end B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert exile A contains "Dreamtail Heron"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains 1 "Zombie"
+}
+
+scenario "R23 730.3e merge: Leyline of the Void with a token under a card: all of it is exiled" {
+  # "If a replacement effect applies to a 'card' ... that effect applies to all components of the merged permanent if it's not a token."
+  battlefield A: 4 "Island", "2/2 green Wolf creature", "Zulaport Cutthroat"
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Wolf"
+  turn 1 end B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert exile A contains "Dreamtail Heron"
+  assert graveyard A count 0
+  assert life B 20
+}
+
+scenario "R23 730.3 merge: Luminous Broodmoth returns each card, each with a flying counter" {
+  # Ruling: "If a merged creature dies and that creature didn't have flying, each card that was part of that merged creature is returned to the battlefield. Each one has a flying counter on it."
+  battlefield A: 3 "Mountain", 3 "Swamp", "Hill Giant", "Luminous Broodmoth"
+  hand A: "Regal Leosaur", "Murder"
+  turn 1 A: cast "Regal Leosaur" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Regal Leosaur"
+  run_to turn 1 postcombat_main
+  assert counters "Regal Leosaur" flying 1
+  assert counters "Hill Giant" flying 1
+}
+
+scenario "R23 730.2c merge: phased out and in, still one permanent with both cards" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Slip Out the Back"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert pt "Dreamtail Heron" 4 5
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R23 730.2c merge: a blocked attacker mutated onto stays blocked" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Dirge Bat"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Dirge Bat" mutated targeting "Grizzly Bears"
+  turn 1 declare_blockers A: trigger "Dirge Bat" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Dirge Bat"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R23 702.140a mutate: Brokkos can't be cast from the graveyard for its mana cost" {
+  # Ruling: "you must pay its mutate cost to cast it."
+  battlefield A: 5 "Forest", 5 "Swamp", 5 "Island"
+  graveyard A: "Brokkos, Apex of Forever"
+  illegal turn 1 A: cast "Brokkos, Apex of Forever" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Brokkos, Apex of Forever"
+}
+
+scenario "R23 702.140b mutate: Brokkos cast from the graveyard, its target gone, enters as a creature" {
+  battlefield A: 3 "Forest", 3 "Swamp", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Brokkos, Apex of Forever"
+  hand B: "Murder"
+  turn 1 A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brokkos, Apex of Forever"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R23 702.140a mutate: Lurrus lets a card be cast from the graveyard for its mutate cost" {
+  # Lurrus's ruling: "If it has an alternative cost, such as a mutate cost, you may cast it for that cost instead."
+  battlefield A: 3 "Plains", "Lurrus of the Dream-Den", "Grizzly Bears"
+  graveyard A: "Regal Leosaur"
+  turn 1 A: cast "Regal Leosaur" from graveyard mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Regal Leosaur"
+  assert battlefield A lacks "Grizzly Bears"
+  assert pt "Lurrus of the Dream-Den" 5 3
+}
+
+scenario "R23 702.140a mutate: cast from the top of the library for its mutate cost" {
+  battlefield A: 4 "Island", "Future Sight", "Grizzly Bears"
+  library A: "Dreamtail Heron", "Plains", "Plains"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand A count 1
+}
+
+# --- 702.143 Foretell
+scenario "R23 702.143b foretell: a special action, allowed while a split second spell is on the stack" {
+  # CR 702.61b: split second stops spells and activated abilities, not special actions.
+  battlefield A: 4 "Mountain"
+  hand A: "Sudden Shock", "Demon Bolt"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  turn 1 A: foretell "Demon Bolt"
+  turn 1 A: check stack count 1
+  turn 1 A: check exile A contains "Demon Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert face_down "Demon Bolt"
+}
+
+scenario "R23 702.143b foretell: a player who can't cast spells may still foretell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Demon Bolt"
+  hand B: "Silence"
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: foretell "Demon Bolt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143b foretell: with Teferi, Time Raveler across the table, still in response to a spell" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Shock", "Demon Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: foretell "Demon Bolt"
+  turn 1 A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143b foretell: not a spell, so Rule of Law doesn't count it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Rule of Law"
+  hand A: "Shock", "Demon Bolt"
+  turn 1 A: foretell "Demon Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143b foretell: not an activated ability" {
+  # Rings of Brighthearth triggers on activating an ability.
+  battlefield A: 4 "Mountain", "Rings of Brighthearth"
+  hand A: "Demon Bolt"
+  turn 1 A: foretell "Demon Bolt"
+  turn 1 A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R23 702.143a foretell: Drannith Magistrate allows foretelling, not casting from exile" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Demon Bolt"
+  turn 1 A: foretell "Demon Bolt"
+  turn 3 A: check cannot_cast "Demon Bolt"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143a foretell: a foretold card isn't a face-up exiled card" {
+  # Pull from Eternity: "target face-up exiled card".
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  exile A: "Hill Giant"
+  hand A: "Demon Bolt"
+  hand B: "Pull from Eternity"
+  turn 1 A: foretell "Demon Bolt"
+  illegal turn 1 end B: cast "Pull from Eternity" targeting "Demon Bolt"
+  run_to turn 2 untap
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143a foretell: a foretold card may be processed into its owner's graveyard" {
+  # Wasteland Strangler: "a card an opponent owns from exile", face down or not.
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand A: "Demon Bolt"
+  hand B: "Wasteland Strangler"
+  turn 1 A: foretell "Demon Bolt"
+  turn 2 B: cast "Wasteland Strangler"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Demon Bolt"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R23 702.143a foretell: a foretold spell countered goes to the graveyard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Demon Bolt"
+  hand B: "Counterspell"
+  battlefield B: "Hill Giant"
+  turn 1 A: foretell "Demon Bolt"
+  turn 3 A: cast "Demon Bolt" targeting "Hill Giant"
+  turn 3 precombat_main B: cast "Counterspell" targeting "Demon Bolt"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Demon Bolt"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R23 702.143a foretell: returned to hand it is foretold anew, and waits for a later turn again" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Demon Bolt"
+  hand B: "Remand"
+  turn 1 A: foretell "Demon Bolt"
+  turn 3 A: cast "Demon Bolt" targeting "Hill Giant"
+  turn 3 precombat_main B: cast "Remand" targeting "Demon Bolt"
+  turn 3 postcombat_main A: foretell "Demon Bolt"
+  turn 3 end A: check cannot_cast "Demon Bolt"
+  turn 5 A: cast "Demon Bolt" targeting "Hill Giant"
+  run_to turn 5 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R23 702.143a foretell: a cost reduction takes generic mana from the foretell cost, not from the {2}" {
+  # Foretelling costs {2} whatever spells cost.
+  battlefield A: "Goblin Electromancer", 2 "Island"
+  hand A: "Behold the Multiverse"
+  turn 1 A: foretell "Behold the Multiverse"
+  turn 1 A: check tapped_count "Island" 2
+  turn 3 A: cast "Behold the Multiverse"
+  run_to turn 3 postcombat_main
+  assert tapped_count "Island" 1
+  assert graveyard A contains "Behold the Multiverse"
+}
+
+scenario "R23 702.143a foretell: the mana value of a foretold spell is its card's" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 3 charge, "Hill Giant"
+  hand A: "Demon Bolt"
+  turn 1 A: foretell "Demon Bolt"
+  turn 3 A: cast "Demon Bolt" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Demon Bolt"
+}
+
+scenario "R23 702.143a foretell: an opponent can't cast a card you foretold" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Demon Bolt"
+  turn 1 A: foretell "Demon Bolt"
+  turn 2 B: check cannot_cast "Demon Bolt"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Demon Bolt"
+}
+
+scenario "R23 702.143a foretell: an extra turn is a later turn" {
+  battlefield A: 7 "Volcanic Island"
+  battlefield B: "Hill Giant"
+  hand A: "Demon Bolt", "Time Warp"
+  turn 1 A: foretell "Demon Bolt"
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: cast "Demon Bolt" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R23 702.143c foretold: the spell keeps its creature timing when cast from exile" {
+  battlefield A: 4 "Plains"
+  hand A: "Gods' Hall Guardian"
+  turn 1 A: foretell "Gods' Hall Guardian"
+  turn 2 end A: check cannot_cast "Gods' Hall Guardian"
+  turn 3 upkeep A: check cannot_cast "Gods' Hall Guardian"
+  turn 3 A: cast "Gods' Hall Guardian"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Gods' Hall Guardian"
+}
+
+# --- 702.139 Companion
+scenario "R23 702.139a companion: in the deck the ability does nothing" {
+  # Ruling: "The companion ability has no effect if the card is in your starting deck and creates no restriction".
+  battlefield A: 3 "Plains", "Serra Angel"
+  hand A: "Lurrus of the Dream-Den"
+  graveyard A: "Isamaru, Hound of Konda"
+  battlefield A: "Plains"
+  turn 1 A: cast "Lurrus of the Dream-Den"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lurrus of the Dream-Den"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "R23 702.140e mutate: protection under the top card" {
+  battlefield A: 4 "Island", "Kor Firewalker"
+  battlefield B: "Mountain", "Swamp", "Raging Goblin"
+  hand A: "Dreamtail Heron"
+  hand B: "Shock"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kor Firewalker"
+  illegal turn 1 end B: cast "Shock" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert battlefield A contains "Dreamtail Heron"
+  assert hand B contains "Shock"
+}
+
+scenario "R23 702.140e mutate: ward under the top card" {
+  battlefield A: 4 "Island", "Waterfall Aerialist"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Waterfall Aerialist"
+  turn 1 end B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert battlefield A contains "Dreamtail Heron"
+  assert graveyard B contains "Murder"
+}
+
+scenario "R23 702.140e mutate: a restriction under the top card, Topiary Stomper's" {
+  battlefield A: 4 "Island", "Topiary Stomper"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Topiary Stomper"
+  illegal turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert life B 20
+}
+
+scenario "R23 730.2c, 730.3c merge: a dashed creature mutated onto is returned at the end step, both cards" {
+  battlefield A: 4 "Volcanic Island", 3 "Volcanic Island"
+  hand A: "Goblin Heelcutter", "Dreamtail Heron"
+  turn 1 A: cast "Goblin Heelcutter" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Goblin Heelcutter"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 2 untap
+  assert life B 17
+  assert hand A contains "Goblin Heelcutter"
+  assert hand A contains "Dreamtail Heron"
+  assert hand A count 3
+}
+
+scenario "R23 702.140e mutate: toxic under the top card" {
+  battlefield A: 4 "Island", "Bilious Skulldweller"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Bilious Skulldweller"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert poison B 1
+}
+
+scenario "R23 702.140e mutate: islandwalk under the top card" {
+  battlefield A: 4 "Island", "River Boa"
+  battlefield B: "Island", "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "River Boa"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R23 702.140e mutate: a type chosen as the creature under entered is still chosen" {
+  # Adaptive Automaton: "is the chosen type in addition"; "other creatures you control of the chosen type get +1/+1". CR 730.2c: the same object.
+  battlefield A: 4 "Island", "Air Elemental", 3 "Island"
+  hand A: "Adaptive Automaton", "Dreamtail Heron"
+  turn 1 A: cast "Adaptive Automaton"
+  turn 1 A: choose "Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Adaptive Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Air Elemental" 5 5
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R23 702.140e mutate: a conditional bonus under the top card" {
+  battlefield A: 4 "Island", "Guul Draz Specter"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Guul Draz Specter"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 6 7
+}
+
+scenario "R23 730.3 merge: returned to hand by an ability under the top card, both cards" {
+  battlefield A: 4 "Island", "Cavern Harpy"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Cavern Harpy"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert hand A contains "Cavern Harpy"
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "R23 702.140e mutate: modular under the top card moves its counter" {
+  battlefield A: 4 "Island", 3 "Swamp", "Arcbound Worker" with 1 +1/+1, "Ornithopter"
+  hand A: "Dreamtail Heron", "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Arcbound Worker"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+}
+
+scenario "R23 702.140e mutate: three cards, the abilities of all, the characteristics of the topmost" {
+  battlefield A: 8 "Tundra", 4 "Plains", "Serra Angel"
+  hand A: "Dreamtail Heron", "Cubwarden"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Cubwarden" mutated targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Cubwarden" 3 5
+  assert has "Cubwarden" lifelink
+  assert has "Cubwarden" flying
+  assert has "Cubwarden" vigilance
+  assert battlefield A contains 2 "Cat"
+  assert hand A count 2
+}
+
+scenario "R23 702.140e mutate: many cards deep, every ability is kept" {
+  # Five Glowstone Recluses (one ability each) over a creature that has abilities of its own: the last mutation triggers all five.
+  battlefield A: 20 "Forest", "Grizzly Bears"
+  hand A: 5 "Glowstone Recluse"
+  turn 1 A: cast "Glowstone Recluse" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Glowstone Recluse" mutated targeting oldest "Glowstone Recluse"
+  turn 1 A: wait
+  turn 1 A: cast "Glowstone Recluse" mutated targeting oldest "Glowstone Recluse"
+  turn 1 A: wait
+  turn 1 A: cast "Glowstone Recluse" mutated targeting oldest "Glowstone Recluse"
+  turn 1 A: wait
+  turn 1 A: cast "Glowstone Recluse" mutated targeting oldest "Glowstone Recluse"
+  run_to turn 1 postcombat_main
+  assert counters "Glowstone Recluse" +1/+1 30
+  assert pt "Glowstone Recluse" 32 33
+}
+
+scenario "R23 702.143a foretell: with only one mana it can't be done" {
+  battlefield A: "Mountain"
+  hand A: "Demon Bolt"
+  illegal turn 1 A: foretell "Demon Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Demon Bolt"
+}
+
+scenario "R23 702.142a boast: attacking last turn doesn't count, not even in an extra turn" {
+  battlefield A: 6 "Underground Sea", "Duskwielder"
+  hand A: "Time Warp"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: cast "Time Warp" targeting player A
+  turn 2 precombat_main A: check cannot_activate "Duskwielder"
+  turn 2 A: attack "Duskwielder"
+  turn 2 postcombat_main A: activate "Duskwielder" targeting player B
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "R23 702.142a boast: a stolen creature boasts for its new controller, whose turn it is" {
+  battlefield A: 3 "Mountain", "Swamp"
+  battlefield B: "Duskwielder"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Duskwielder"
+  turn 1 A: attack "Duskwielder"
+  turn 1 postcombat_main A: activate "Duskwielder" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+  assert life A 21
+  assert battlefield B contains "Duskwielder"
+}
+
+scenario "R23 702.141a encore: it is an activated ability, Rings of Brighthearth copies it" {
+  battlefield A: 6 "Mountain", "Rings of Brighthearth"
+  graveyard A: "Impulsive Pilferer"
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Impulsive Pilferer"
+  assert life B 18
+}
+
+scenario "R23 702.141a encore: the token copies the card alone, not the counters or Aura it died with" {
+  # Ruling: "The tokens copy only what's on the original card."
+  battlefield A: 6 "Mountain", "Impulsive Pilferer" with 2 +1/+1
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Impulsive Pilferer"
+  turn 1 A: wait
+  turn 1 A: activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert pt "Impulsive Pilferer" 1 1
+  assert life B 19
+}
+
+scenario "R23 702.141a encore: Leyline of the Void leaves no card in the graveyard to encore" {
+  battlefield A: 6 "Mountain", "Impulsive Pilferer"
+  battlefield B: "Leyline of the Void"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Impulsive Pilferer"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Impulsive Pilferer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Impulsive Pilferer"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R23 702.137a spectacle: life you paid for a fetch land doesn't count" {
+  battlefield A: "Mountain"
+  hand A: "Flooded Strand", "Skewer the Critics"
+  turn 1 A: play "Flooded Strand"
+  turn 1 A: activate "Flooded Strand"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Skewer the Critics"
+  run_to turn 1 postcombat_main
+  assert life A 19
+}
+
+scenario "R23 702.138a escape: an opponent emptying the graveyard in response is too late" {
+  # Ruling: once you begin casting the spell it moves to the stack; the cost is paid before anyone may act.
+  battlefield A: 4 "Swamp"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Fruit of Tizerus", 4 "Forest"
+  turn 1 A: cast "Fruit of Tizerus" from graveyard targeting player B
+  turn 1 B: activate "Tormod's Crypt" targeting player A in response to "Fruit of Tizerus"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Fruit of Tizerus"
+  assert exile A count 4
+}
+
+scenario "R23 702.143a foretell: Dream Devourer's foretold split card, a half for its own cost less {2}" {
+  # Its foretell cost is the mana cost of what is cast, less {2} (Dream Devourer's ruling on modal double-faced cards).
+  battlefield A: "Dream Devourer", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fire // Ice"
+  turn 1 A: foretell "Fire // Ice"
+  turn 3 A: cast "Fire" from exile targeting "Hill Giant" dividing 2
+  run_to turn 3 postcombat_main
+  assert damage "Hill Giant" 2
+  assert tapped_count "Mountain" 1
+}
+
+scenario "R23 702.143a foretell: Dream Devourer's foretold adventurer card cast as its Adventure" {
+  battlefield A: "Dream Devourer", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  turn 1 A: foretell "Bonecrusher Giant"
+  turn 3 A: cast "Stomp" from exile targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 1
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R23 702.143a foretell: a spell foretold with Dream Devourer costs its colored mana" {
+  battlefield A: "Dream Devourer", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: foretell "Murder"
+  turn 3 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Swamp" 2
+}
+
+scenario "R23 702.143c foretell: a foretold card is out of the hand, safe from a discard" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Demon Bolt"
+  hand B: "Mind Rot"
+  battlefield B: "Hill Giant"
+  turn 1 A: foretell "Demon Bolt"
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 3 A: cast "Demon Bolt" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R23 702.140a mutate: an increase is added to the mutate cost" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Sphere of Resistance"
+  hand A: "Dreamtail Heron"
+  illegal turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "R23 702.140a mutate: Lukka's permission to cast from exile allows the mutate cost" {
+  # Lukka's ruling: "You may pay alternative costs, such as mutate costs."
+  battlefield A: 4 "Island", "Lukka, Coppercoat Outcast", "Grizzly Bears"
+  library A: "Dreamtail Heron", "Plains", "Plains", "Plains"
+  turn 1 A: activate "Lukka, Coppercoat Outcast"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R23 730.3c merge: Mistmeadow Witch returns every card, each a new object" {
+  battlefield A: 4 "Tundra", 4 "Tundra", "Mistmeadow Witch", "Grizzly Bears"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Mistmeadow Witch" targeting "Dreamtail Heron"
+  run_to turn 2 untap
+  assert pt "Dreamtail Heron" 3 4
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" flying
+}

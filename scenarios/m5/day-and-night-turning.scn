@@ -1,0 +1,121 @@
+# Day and night (CR 702.145, 731): what transforms, when, and by which abilities.
+
+scenario "702.145d a daybound creature without abilities (Humility) doesn't make it day" {
+  # 702.145d: "Any time a player controls a permanent with daybound, if it's neither day
+  # nor night, it becomes day." Under Humility nothing has daybound.
+  battlefield A: "Humility", "Bird Admirer // Wing Shredder"
+  run_to turn 3 precombat_main
+  assert daynight neither
+  assert battlefield A contains "Bird Admirer"
+  assert pt "Bird Admirer" 1 1
+}
+
+scenario "702.145c a creature that lost daybound (Lignify) doesn't transform as it becomes night" {
+  # 702.145c: "a permanent that is front face up with daybound".
+  battlefield A: "Bird Admirer // Wing Shredder", "Fearful Villager // Fearsome Werewolf", 2 "Forest"
+  hand A: "Lignify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lignify" targeting "Bird Admirer"
+  run_to turn 3 precombat_main
+  assert daynight night
+  assert battlefield A contains "Fearsome Werewolf"
+  assert battlefield A contains "Bird Admirer"
+  assert pt "Bird Admirer" 0 4
+}
+
+scenario "702.145b a Human that lost daybound can be transformed by Moonmist" {
+  # "This permanent can't transform except due to its daybound ability" is part of daybound,
+  # which Dress Down took away.
+  battlefield A: "Bird Admirer // Wing Shredder", 2 "Island", 2 "Forest"
+  hand A: "Dress Down", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wing Shredder"
+}
+
+scenario "702.145f a nightbound permanent that gets its ability back by day transforms at once" {
+  # 702.145f: "Any time a player controls a permanent that is back face up with nightbound
+  # and it's day, that player transforms that permanent." Dress Down leaves at the end step.
+  battlefield A: "Bird Admirer // Wing Shredder", 2 "Island", 2 "Forest"
+  hand A: "Dress Down", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wing Shredder"
+  run_to turn 2 upkeep
+  assert daynight day
+  assert battlefield A contains "Bird Admirer"
+}
+
+scenario "702.145g with a daybound permanent there too, it becomes day and the nightbound one transforms" {
+  # Ruling: "If it's neither day nor night, and a creature with daybound and a creature with
+  # nightbound somehow appear on the battlefield at the same time, it becomes day. The
+  # creature with nightbound will transform."
+  battlefield A: "Wing Shredder"
+  battlefield B: "Fearful Villager // Fearsome Werewolf"
+  run_to turn 1 precombat_main
+  assert daynight day
+  assert battlefield A contains "Bird Admirer"
+  assert battlefield B contains "Fearful Villager"
+}
+
+scenario "502.2 night comes in the untap step: Tovolar has turned before the upkeep begins, so his upkeep ability doesn't trigger" {
+  # 702.145c: "This happens immediately and isn't a state-based action." Tovolar, the
+  # Midnight Scourge, has no upkeep ability.
+  battlefield B: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", 2 "Young Wolf"
+  run_to turn 2 upkeep
+  assert daynight night
+  assert battlefield B contains "Tovolar, the Midnight Scourge"
+  assert stack count 0
+}
+
+scenario "502.2 day comes in the untap step: Tovolar is back before the upkeep begins, and his upkeep ability triggers" {
+  battlefield A: 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  battlefield B: "Tovolar, the Midnight Scourge", 2 "Young Wolf"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield B contains "Tovolar, Dire Overlord"
+  assert stack count 1
+}
+
+scenario "702.145d Humility leaves: daybound is back and it becomes day" {
+  battlefield A: "Humility", "Bird Admirer // Wing Shredder", 2 "Forest"
+  hand A: "Naturalize"
+  turn 1 A: check daynight neither
+  turn 1 A: cast "Naturalize" targeting "Humility"
+  run_to turn 1 postcombat_main
+  assert daynight day
+}
+
+scenario "702.145b under Humility a daybound creature enters front face up at night" {
+  # CR 614.12: "it enters transformed" is judged by the permanent as it would exist on
+  # the battlefield, where it has no abilities.
+  # The Werewolf made it night before Humility came.
+  battlefield A: 4 "Plains", 3 "Forest"
+  battlefield B: "Fearsome Werewolf"
+  hand A: "Humility", "Bird Admirer // Wing Shredder"
+  turn 1 A: check daynight night
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: cast "Bird Admirer"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert battlefield A contains "Bird Admirer"
+}
+
+scenario "731.1 Brimstone Vandal entering without abilities doesn't make it day" {
+  battlefield A: "Humility", 3 "Mountain"
+  hand A: "Brimstone Vandal"
+  turn 1 A: cast "Brimstone Vandal"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brimstone Vandal"
+  assert daynight neither
+}

@@ -1,0 +1,234 @@
+# CR 201.2: names are compared as they are now, not as the card prints them.
+
+# CR 707.9b, 201.2a: the creature exiled is named Sakashima the Impostor.
+scenario "201.2a Eradicate on Sakashima copying Hill Giant finds cards named Sakashima, not Hill Giants" {
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: 2 "Sakashima the Impostor", "Hill Giant"
+  battlefield B: 4 "Swamp"
+  hand B: "Eradicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Hill Giant"
+  turn 2 B: cast "Eradicate" targeting "Sakashima the Impostor"
+  run_to turn 2 postcombat_main
+  assert exile A contains 2 "Sakashima the Impostor"
+  assert hand A contains "Hill Giant"
+  assert exile A lacks "Hill Giant"
+}
+
+scenario "201.2a The End on Impossible Man as Hill Giant: his own name is looked for" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  hand A: "Impossible Man", "Hill Giant"
+  battlefield B: 4 "Swamp"
+  hand B: "The End"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 end B: cast "The End" targeting "Impossible Man"
+  turn 1 end B: choose "Impossible Man"
+  run_to turn 1 cleanup
+  assert exile A contains 2 "Impossible Man"
+  assert hand A contains "Hill Giant"
+}
+
+# CR 201.2, 707.9b: the source's name is Impossible Man, not Prodigal Sorcerer.
+scenario "201.2 Pithing Needle on Prodigal Sorcerer: Impossible Man copying one may ping" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Prodigal Sorcerer"
+  turn 3 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: activate "Impossible Man" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "201.2 Pithing Needle on Impossible Man: the copied ability can't be activated either" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: "Plains"
+  hand A: "Pithing Needle", "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  battlefield A: "Swamp"
+  turn 1 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Impossible Man"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Impossible Man"
+  turn 1 A: check can_activate "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "201.2 Kai Winn naming Prodigal Sorcerer: Impossible Man's copied ability loses no life" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: 2 "Swamp"
+  hand B: "Kai Winn, Faithless Leader"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kai Winn, Faithless Leader"
+  turn 2 B: choose "Prodigal Sorcerer"
+  turn 3 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: activate "Impossible Man" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+
+scenario "201.2 Kai Winn naming Impossible Man: 3 life for each of his abilities, the copied one too" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: 2 "Swamp"
+  hand B: "Kai Winn, Faithless Leader"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kai Winn, Faithless Leader"
+  turn 2 B: choose "Impossible Man"
+  turn 3 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: activate "Impossible Man" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert life A 14
+}
+
+scenario "201.2 Skyseer's Chariot naming Prodigal Sorcerer doesn't tax Impossible Man copying one" {
+  battlefield A: 3 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: 2 "Plains"
+  hand B: "Skyseer's Chariot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Skyseer's Chariot"
+  turn 2 B: choose "Prodigal Sorcerer"
+  turn 3 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Prodigal Sorcerer"
+  turn 3 A: activate "Impossible Man" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "201.2 Skyseer's Chariot naming Impossible Man taxes the ability he copied" {
+  battlefield A: 5 "Island", "Prodigal Sorcerer", "Impossible Man"
+  battlefield B: 2 "Plains"
+  hand B: "Skyseer's Chariot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Skyseer's Chariot"
+  turn 2 B: choose "Impossible Man"
+  turn 3 A: activate "Impossible Man" targeting "Prodigal Sorcerer"
+  turn 3 A: wait
+  turn 3 A: check cannot_activate "Impossible Man"
+  turn 3 A: check can_activate "Prodigal Sorcerer"
+  run_to turn 3 postcombat_main
+}
+
+# CR 201.2: Witness Protection names the creature Legitimate Businessperson; its printed name is gone.
+scenario "201.2 Eradicate on a Hill Giant named Legitimate Businessperson finds no Hill Giants" {
+  battlefield A: "Island", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Witness Protection", "Eradicate"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Eradicate" targeting "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert exile B count 1
+  assert hand B contains "Hill Giant"
+}
+
+# CR 201.2: the Humble Merchant's mana ability isn't one of a source named Grizzly Bears.
+scenario "201.2 Phyrexian Revoker naming Grizzly Bears: the Bears named Humble Merchant tap for mana" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Honest Work", "Phyrexian Revoker"
+  hand B: "Memnite", "Spellbook", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Revoker"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Honest Work" targeting "Grizzly Bears"
+  turn 2 B: cast "Bonesplitter"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "201.2 Urborg Panther: a Feral Shadow named Legitimate Businessperson won't do" {
+  battlefield A: "Island", "Urborg Panther", "Breathstealer", "Feral Shadow"
+  hand A: "Witness Protection"
+  library A: "Spirit of the Night", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Feral Shadow"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Urborg Panther" ability 2
+  run_to turn 1 postcombat_main
+}
+
+# CR 201.2b: objects have different names only if each has at least one name; a face-down creature has none (708.2a).
+scenario "201.2b Example: Liliana's Contract with three Demons and a face-down creature made a Demon: no win" {
+  battlefield A: 3 "Forest", "Liliana's Contract", "Maskwood Nexus", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Sagu Mauler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sagu Mauler" face_down
+  run_to turn 3 precombat_main
+  assert not game_over
+}
+
+# CR 201.2a, 704.5j: face-down creatures have no name, so the legend rule never finds two "with the same name".
+scenario "201.2a Leyline of Singularity: two face-down creatures are legendary but share no name" {
+  battlefield A: 6 "Forest", "Leyline of Singularity"
+  hand A: "Sagu Mauler", "Hidden Dragonslayer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sagu Mauler" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Hidden Dragonslayer" face_down
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+}
+
+# 709.5: a locked half has no name. Two Rooms with every door locked have no
+# name in common (201.2a), so only the target goes.
+# the same name as any other object, including another object with no name."
+scenario "709.5 Echoing Truth on a Room with no door unlocked returns it alone" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Bottomless Pool // Locker Room"
+  hand A: "Echoing Truth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Truth" targeting auto
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert battlefield B count 1
+}
+
+scenario "709.5 Detention Sphere on a Room with no door unlocked exiles it alone" {
+  battlefield A: "Island", 2 "Plains"
+  battlefield B: 2 "Bottomless Pool // Locker Room"
+  hand A: "Detention Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Detention Sphere"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 1
+}
+
+# The sibling form, "destroy all other permanents with the same name".
+scenario "709.5 Maelstrom Pulse on a Room with no door unlocked destroys it alone" {
+  battlefield A: "Swamp", 2 "Forest"
+  battlefield B: 2 "Bottomless Pool // Locker Room"
+  hand A: "Maelstrom Pulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maelstrom Pulse" targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+  assert battlefield B count 1
+}
+
+# Two copies of one card do share their name.
+scenario "201.2a Maelstrom Pulse on one of two Grizzly Bears destroys both" {
+  battlefield A: "Swamp", 2 "Forest"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  hand A: "Maelstrom Pulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maelstrom Pulse" targeting oldest "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert battlefield B contains "Hill Giant"
+}
