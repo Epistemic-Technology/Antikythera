@@ -1,0 +1,46 @@
+# "If you cast it any time a sorcery couldn't have been cast, the controller
+# of the permanent it becomes sacrifices it at the beginning of the next
+# cleanup step."
+
+scenario "Relic Ward: the controller of the permanent sacrifices it" {
+  # "the controller of the permanent it becomes sacrifices it": B has taken it with Steal Enchantment.
+  battlefield A: "Ornithopter", 2 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "Relic Ward"
+  hand B: "Steal Enchantment"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Relic Ward" targeting "Ornithopter"
+  turn 2 B: cast "Steal Enchantment" targeting "Relic Ward"
+  run_to turn 2 end
+  assert battlefield B contains "Relic Ward"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Relic Ward"
+}
+
+scenario "Relic Ward: cast by another permission to cast it as though it had flash, it stays" {
+  # Ruling: "If you cast it using some other effect (for example, if another effect allowed you to cast it as though it had flash), then it won't be sacrificed."
+  battlefield A: "Ornithopter", 2 "Plains", "Vedalken Orrery"
+  hand A: "Relic Ward"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Relic Ward" targeting "Ornithopter"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Relic Ward"
+}
+
+scenario "Spider Climb: with Vedalken Orrery, it stays" {
+  battlefield A: "Grizzly Bears", "Forest", "Vedalken Orrery"
+  hand A: "Spider Climb"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Spider Climb" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Spider Climb"
+}
+
+scenario "Spider Climb: by its own permission, it is sacrificed" {
+  battlefield A: "Grizzly Bears", "Forest"
+  hand A: "Spider Climb"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Spider Climb" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Spider Climb"
+}

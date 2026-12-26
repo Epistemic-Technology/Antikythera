@@ -19827,7 +19827,10 @@ impl CardPool {
                 },
                 condition: None,
                 targets: Vec::new(),
-                effects: vec![Effect::Sacrifice {
+                // "The controller of the permanent it becomes sacrifices
+                // it": whoever that is by then.
+                effects: vec![Effect::SacrificeBy {
+                    who: Recipient::SourceController,
                     what: Recipient::SameObject,
                 }],
             }));

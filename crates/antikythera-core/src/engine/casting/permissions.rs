@@ -1825,12 +1825,14 @@ impl GameState {
     }
 
     /// Whether `p` may cast the spell `id` as though it had flash by
-    /// something other than its own "flash if" (`CardDef::flash_if`).
+    /// something other than its own "flash if" (`CardDef::flash_if`) or
+    /// "if you cast it any time a sorcery couldn't" (`flash_cleanup`).
     #[cold]
     #[inline(never)]
-    pub(super) fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
+    pub(in crate::engine) fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
         let mut def = self.pool.get(self.objects[id].def).clone();
         def.flash_if = None;
+        def.flash_cleanup = false;
         self.has_flash(p, &def, id)
     }
 
