@@ -167,7 +167,7 @@ impl Work<'_> {
     /// Notes a read off the board if `matching` makes one for `filter`:
     /// only a filter judged by working characteristics, controllers and
     /// attachments alone reads nothing else.
-    fn note_filter(&self, filter: &ObjFilter) {
+    fn note_filter(filter: &ObjFilter) {
         if filter.paired
             || filter.chosen_linked
             || filter.same.is_some()
@@ -247,7 +247,7 @@ impl Work<'_> {
         source: Option<ObjId>,
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 4]> {
-        self.note_filter(filter);
+        Self::note_filter(filter);
         // Soulbond (CR 702.95b): the source and its partner, if paired.
         if filter.paired {
             return source
