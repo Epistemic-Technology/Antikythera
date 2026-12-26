@@ -3287,7 +3287,12 @@ impl GameState {
                     o.deathtouch_damage = false;
                 }
                 self.tap(obj);
-                self.remove_from_combat(obj);
+                // CR 506.4: an attacking or blocking creature; one that is
+                // a planeswalker being attacked too then isn't any more.
+                if self.combat.as_ref().is_some_and(|c| c.is_in_combat(obj)) {
+                    self.remove_from_combat(obj);
+                    self.stop_being_attacked(obj);
+                }
                 self.sba_touch();
                 self.emit(Event::Regenerated { obj, by: c.def });
                 Outcome::Nothing

@@ -1,0 +1,165 @@
+# Creatures that are never attacking (CR 506.3a-f), and permanents removed from
+# combat when an effect, phasing or a change of card type does it (CR 506.4). A
+# removed planeswalker or battle stops being attacked.
+
+# "attacks or enters attacking" (Arni Metalbrow): the God never enters attacking.
+scenario "506.3a a noncreature permanent doesn't trigger 'enters attacking'" {
+  battlefield A: "Yore-Tiller Nephilim", "Arni Metalbrow", 2 "Mountain"
+  graveyard A: "Nylea, God of the Hunt"
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Yore-Tiller Nephilim"
+  turn 1 declare_attackers A: decline "Arni Metalbrow"
+  run_to turn 1 end_combat
+  assert life B 18
+  assert untapped_count "Mountain" 2
+  assert hand A contains "Raging Goblin"
+}
+
+scenario "506.3b a Ninja put in by ninjutsu under Gather Specimens isn't attacking" {
+  battlefield A: "Hill Giant", 2 "Island"
+  hand A: "Ninja of the Deep Hours"
+  battlefield B: 6 "Island"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  turn 1 declare_blockers B: cast "Gather Specimens"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Ninja of the Deep Hours"
+  assert tapped "Ninja of the Deep Hours"
+  assert life B 20
+  assert life A 20
+  assert hand B count 0
+}
+
+# 506.3f: a creature that's also a battle, put onto the battlefield attacking, never is.
+scenario "506.3f Delina's copy of a battle that's a creature enters, not attacking" {
+  battlefield A: "Delina, Wild Mage", "Encroaching Mycosynth", "March of the Machines", "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 declare_attackers A: trigger "Delina, Wild Mage" targeting "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert is newest "Invasion of Zendikar" creature
+  assert is newest "Invasion of Zendikar" battle
+  assert life B 17
+}
+
+# 506.4: an attacking creature that "becomes a battle" is removed from combat, though it's still a creature.
+scenario "506.4 an attacker that becomes a battle (and is still a creature) leaves combat" {
+  battlefield A: "Encroaching Mycosynth", "March of the Machines", "Invasion of Zendikar", "Hill Giant" with 3 defense, 6 "Island"
+  hand A: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "True Polymorph" targeting "Hill Giant", "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert battlefield A contains 2 "Invasion of Zendikar"
+  assert is newest "Invasion of Zendikar" creature
+  assert life B 20
+}
+
+scenario "506.4 a blocker that becomes a battle leaves combat; the attacker stays blocked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Invasion of Zendikar", "Hill Giant" with 3 defense, 6 "Island"
+  hand B: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: cast "True Polymorph" targeting "Hill Giant", "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert battlefield B contains 2 "Invasion of Zendikar"
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# 506.4: "if it's a battle that's being attacked and stops being a battle".
+scenario "506.4 an attacked Siege that becomes a planeswalker leaves combat" {
+  battlefield A: "Encroaching Mycosynth", "Grizzly Bears", "Invasion of Zendikar" with 5 loyalty, "Liquimetal Coating", 6 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_attackers A: activate "Liquimetal Coating" targeting "Jace Beleren"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "True Polymorph" targeting "Invasion of Zendikar", "Jace Beleren"
+  run_to turn 1 end_combat
+  assert life B 20
+  assert counters A "Jace Beleren" loyalty 5
+}
+
+# 506.4: "if it's a planeswalker that's being attacked and stops being a planeswalker".
+scenario "506.4 an attacked planeswalker that becomes a battle leaves combat" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Encroaching Mycosynth", "Jace Beleren" with 3 defense, "Invasion of Zendikar", 6 "Island"
+  hand B: "True Polymorph"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "True Polymorph" targeting "Jace Beleren", "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert battlefield B contains 2 "Invasion of Zendikar"
+  assert counters oldest "Invasion of Zendikar" defense 3
+  assert counters newest "Invasion of Zendikar" defense 3
+  assert life B 20
+}
+
+# 506.4: "if it phases out": back in the same combat, it isn't attacked any more.
+scenario "506.4 an attacked planeswalker phased out and in again isn't attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren", 3 "Swamp", "Leyline of Anticipation", "Seal of Cleansing"
+  hand B: "Oubliette"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Oubliette"
+  turn 1 declare_attackers B: trigger "Oubliette" targeting "Jace Beleren"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: check battlefield B lacks "Jace Beleren"
+  turn 1 declare_attackers B: activate "Seal of Cleansing" targeting "Oubliette"
+  run_to turn 1 end_combat
+  assert graveyard B contains "Oubliette"
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+}
+
+# 506.4: "if an effect specifically removes it from combat ... A planeswalker or battle that's removed from combat stops being attacked."
+scenario "506.4 Stunning Strike on an attacked planeswalker that's a creature: it stops being attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren", 3 "Island"
+  hand B: "Stunning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Stunning Strike" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert tapped "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+}
+
+# 506.4: a blocking creature that regenerates is removed from combat; removed, the planeswalker it also is stops being attacked.
+scenario "506.4 a blocking planeswalker that regenerates stops being attacked too" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Swamp"
+  battlefield B: "Encroaching Mycosynth", "March of the Machines", "Jace Beleren", 2 "Forest"
+  hand A: "Murder"
+  hand B: "Regenerate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Jace Beleren"
+  turn 1 declare_blockers A: cast "Murder" targeting "Jace Beleren"
+  turn 1 declare_blockers B: cast "Regenerate" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert tapped "Jace Beleren"
+  assert damage "Hill Giant" 0
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+}
+
+scenario "506.3f Kira Nerys: a battle that's a creature enters tapped, never attacking" {
+  battlefield A: "Kira Nerys, Firebrand", "Leyline of Anticipation", "Encroaching Mycosynth", "March of the Machines", 4 "Forest"
+  hand A: "Invasion of Zendikar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kira Nerys, Firebrand"
+  turn 1 declare_attackers A: cast "Invasion of Zendikar"
+  run_to turn 1 end_combat
+  assert is "Invasion of Zendikar" creature
+  assert life B 16
+}

@@ -9401,11 +9401,8 @@ impl GameState {
         if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
             && let Some(s) = sacrifice
         {
-            // An earlier activation that never resolved (countered) left
-            // its entry behind.
-            self.ninjutsu.retain(|(c, _)| *c != sa.source);
             if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(s)) {
-                self.ninjutsu.push((sa.source, at.attacking));
+                self.ninjutsu.push((obj, at.attacking));
             }
             if self.objects.contains_key(s) {
                 self.move_object(s, Zone::Hand, false);
@@ -11694,31 +11691,15 @@ impl GameState {
             .iter()
             .position(|(s, _)| *s == spell)
             .map(|i| self.ninjutsu.remove(i).1);
-        let new = self.put_onto_battlefield_with(
+        self.put_onto_battlefield_with(
             spell,
             controller,
             super::replace::Enter {
                 tapped: true,
-                counters: None,
-                haste: false,
-                prepared: false,
+                attacking_at: at,
                 ..Default::default()
             },
         );
-        if self
-            .objects
-            .get(new)
-            .is_some_and(|o| o.zone == Zone::Battlefield)
-        {
-            let defender = at.unwrap_or_else(|| {
-                Target::Player(
-                    self.players_in_game()
-                        .find(|q| *q != controller)
-                        .unwrap_or(controller),
-                )
-            });
-            self.enter_attacking(new, defender);
-        }
     }
 
     /// CR 702.96a: an overloaded spell's effects, once for each object
@@ -12149,6 +12130,14 @@ impl GameState {
         self.copy_ability_from(orig, of, controller, new_targets, retarget)
     }
 
+    /// What the creature returned for the ninjutsu ability or sneaked spell
+    /// `of` was attacking, for its copy (CR 707.10).
+    fn copy_ninjutsu(&mut self, of: ObjId, copy: ObjId) {
+        if let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of) {
+            self.ninjutsu.push((copy, at));
+        }
+    }
+
     /// `copy_ability_object` of `orig`, the ability `of` as it is or as it
     /// last existed on the stack.
     fn copy_ability_from(
@@ -12181,6 +12170,7 @@ impl GameState {
         if self.moved_source_known.contains(&of) {
             self.moved_source_known.push(copy);
         }
+        self.copy_ninjutsu(of, copy);
         self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
@@ -12385,10 +12375,8 @@ impl GameState {
         self.retarget_copy(copy, retarget);
         // CR 702.190b: what the creature returned for the sneak cost was
         // attacking, for the copy too.
-        if orig.alt == AltCast::Sneak
-            && let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of)
-        {
-            self.ninjutsu.push((copy, at));
+        if orig.alt == AltCast::Sneak {
+            self.copy_ninjutsu(of, copy);
         }
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
@@ -17279,7 +17267,10 @@ impl GameState {
             Effect::CreatedBlock { what } | Effect::EnteredBlock { what } => {
                 self.created_block_effect(ctx, *what, effect);
             }
-            Effect::CreatedAttack | Effect::EnteredAttack | Effect::CreatedAttackOpponent => {
+            Effect::CreatedAttack
+            | Effect::EnteredAttack
+            | Effect::CreatedAttackOpponent
+            | Effect::EnteredAttackOpponent => {
                 self.created_attack_effect(ctx, effect);
             }
             Effect::EnterAttacking => self.enter_attacking_effect(ctx),
@@ -18185,7 +18176,16 @@ impl GameState {
             self.players_in_game().filter(|q| *q != p).collect();
         for q in opponents {
             let mut more: SmallVec<[Target; 4]> = smallvec::smallvec![Target::Player(q)];
-            more.extend(self.planeswalkers_of(q).map(Target::Object));
+            // One that "can't be attacked" too: that is about declaring
+            // attackers (CR 508.4c).
+            more.extend(
+                self.permanents_of(q)
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
+                    .map(Target::Object),
+            );
             more.extend(self.attackable_battles(q).map(Target::Object));
             for t in more {
                 if t != default {

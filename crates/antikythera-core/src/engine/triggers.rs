@@ -6370,6 +6370,9 @@ impl GameState {
         if !self.trigger_others.is_empty() {
             self.trigger_others.retain(|(s, _)| *s != id);
         }
+        if !self.ninjutsu.is_empty() {
+            self.ninjutsu.retain(|(s, _)| *s != id);
+        }
         if !self.divisions.is_empty() {
             self.divisions.retain(|(s, _)| *s != id);
         }

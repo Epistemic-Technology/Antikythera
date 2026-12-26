@@ -5498,6 +5498,7 @@ impl GameState {
             }
             Step::BeginningOfCombat => {
                 self.combat = Some(CombatState::default());
+                self.ninjutsu.clear();
                 self.combat_started_at = self.next_timestamp;
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
                 // "You control target opponent during their next combat

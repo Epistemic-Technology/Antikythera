@@ -1598,30 +1598,6 @@ impl GameState {
                 self.cast_by_other.push((new, by));
             }
         }
-        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
-        // CR 506.3a): attacking the opponent, planeswalker, or battle its
-        // controller chooses (its ruling), what the first attacking
-        // creature they control attacks first.
-        if let Some(at) = enter.attacking_at
-            && to == Zone::Battlefield
-        {
-            self.enter_attacking(new, at);
-        } else if enter.attacking
-            && to == Zone::Battlefield
-            && let Some(c) = &self.combat
-            && let Some(at) = c
-                .attackers
-                .iter()
-                .find(|a| {
-                    self.objects
-                        .get(a.id)
-                        .is_some_and(|o| o.controller == controller)
-                })
-                .map(|a| a.attacking)
-        {
-            let at = self.choose_entering_defender(controller, at);
-            self.enter_attacking(new, at);
-        }
         // CR 714.3a: its controller put a lore counter on the Saga as it
         // entered ("During any turn you put a lore counter on this Saga").
         if to == Zone::Battlefield && self.objects[new].counters(CounterKind::Lore) > 0 {
@@ -1955,6 +1931,33 @@ impl GameState {
             // "This creature can't be blocked if you had another Wizard
             // enter ..." reads the list.
             self.cbump();
+        }
+        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
+        // CR 506.3a): attacking the opponent, planeswalker, or battle its
+        // controller chooses (its ruling), what the first attacking
+        // creature they control attacks first. Now that it is on the
+        // battlefield, where it is seen whether it is a creature (CR
+        // 506.3a), and before its enters event.
+        if let Some(at) = enter.attacking_at
+            && to == Zone::Battlefield
+        {
+            self.enter_attacking(new, at);
+        } else if enter.attacking
+            && to == Zone::Battlefield
+            && let Some(c) = &self.combat
+            && let Some(at) = c
+                .attackers
+                .iter()
+                .find(|a| {
+                    self.objects
+                        .get(a.id)
+                        .is_some_and(|o| o.controller == controller)
+                })
+                .map(|a| a.attacking)
+        {
+            let at = self.entering_default(Some(at));
+            let at = self.choose_entering_defender(controller, at);
+            self.enter_attacking(new, at);
         }
         self.emit(Event::ZoneChange {
             old: id,
@@ -4970,6 +4973,7 @@ impl GameState {
         if self.pool.card_grants || self.pool.get(self.objects[card].def).mayhem.is_some() {
             self.mayhem_discarded.push(card);
         }
+        self.discarded_this_turn.push(card);
     }
 
     /// "When you discard this card" (CR 701.9): triggers from the card
@@ -5406,6 +5410,7 @@ impl GameState {
         }
         self.note_combat_left(id);
         self.remove_from_combat(id);
+        self.stop_being_attacked(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {
             let o = &self.objects[id];

@@ -245,6 +245,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -330,6 +331,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -380,6 +382,7 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                attacks_opponent: false,
                 other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
@@ -430,6 +433,7 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        attacks_opponent: false,
         other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
@@ -551,6 +555,7 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -725,6 +730,10 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling the effects of a `whenever ... attacks an opponent`
+    /// trigger: what enters "tapped and attacking that opponent" has that
+    /// player to attack (CR 508.4).
+    attacks_opponent: bool,
     /// Compiling what an Aura or Equipment says of "other" creatures: other
     /// than the one it is attached to (`ObjFilter::not_attached`).
     other_host: bool,
@@ -7486,7 +7495,7 @@ impl Compiler<'_> {
                 owners,
                 front_up,
                 first: _,
-                enters_attacking: _,
+                enters_attacking,
                 no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
@@ -7558,7 +7567,10 @@ impl Compiler<'_> {
                         if_creature: *if_creature,
                         transformed: *transformed,
                     });
-                    if *attacking {
+                    // "It enters tapped and attacking that player."
+                    if *enters_attacking {
+                        out.push(CoreEffect::EnteredAttackOpponent);
+                    } else if *attacking {
                         out.push(CoreEffect::EnteredAttack);
                     }
                 }
@@ -12664,7 +12676,13 @@ impl Compiler<'_> {
                         attach: attach.map(r),
                     });
                     if *attacking {
-                        out.push(CoreEffect::EnteredAttack);
+                        // "Whenever Kaalia attacks an opponent, ...
+                        // attacking that opponent".
+                        out.push(if self.attacks_opponent {
+                            CoreEffect::EnteredAttackOpponent
+                        } else {
+                            CoreEffect::EnteredAttack
+                        });
                     }
                     // "blocking that creature" (Aetherplasm).
                     if *blocking {
@@ -14303,6 +14321,13 @@ impl Compiler<'_> {
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.attacks_opponent = matches!(
+            a,
+            Ability::Triggered {
+                trigger: Trigger::AttacksOpponent(_),
+                ..
+            }
+        );
         // "If you won" reads the clash a "Whenever you clash" ability
         // triggered on (CR 701.23); nothing else has one.
         let effects = match a {

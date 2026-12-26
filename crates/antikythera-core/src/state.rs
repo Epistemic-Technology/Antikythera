@@ -794,6 +794,10 @@ pub struct GoneFromCombat {
 #[derive(Clone, Debug, Default)]
 pub struct CombatState {
     pub attackers: Vec<Attacker>,
+    /// The permanents being attacked, and whether each was a planeswalker
+    /// and a battle at the last check (CR 506.4: one that stops being what
+    /// was attacked is removed from combat).
+    pub attacked: SmallVec<[(ObjId, bool, bool); 1]>,
     /// Attacking bands (CR 702.22c), two or more creatures each.
     pub bands: Vec<Vec<ObjId>>,
     /// Whether a first-strike combat damage step occurred this combat (CR 510.4).
@@ -2538,9 +2542,9 @@ pub struct GameState {
     /// the stack object: the resolution's `ThisWayLog::granter`. Empty
     /// unless a card with such an ability is in the game.
     pub granters: Vec<(ObjId, ObjId)>,
-    /// Ninjutsu abilities on the stack (CR 702.49c): the card to enter
-    /// attacking, and what the creature returned for the cost was
-    /// attacking.
+    /// Ninjutsu abilities and sneaked spells on the stack (CR 702.49c,
+    /// 702.190b), by the stack object, and what the creature returned for
+    /// the cost was attacking.
     pub ninjutsu: Vec<(ObjId, Target)>,
     /// Spells being cast for their harmonize cost (CR 702.180a), the
     /// creature chosen to tap, and its power then: the generic mana the

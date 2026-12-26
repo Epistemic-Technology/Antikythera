@@ -480,12 +480,6 @@ touch the most played cards come first.
 
 ### Combat
 
-- **Ninjutsu and sneak disagree on when the creature is attacking.** A
-  ninjutsu creature is marked attacking before its enters event, a sneaking
-  one after, so enters triggers that look at attacking creatures see different
-  things. The fix: `enter_sneaking` should enter with `attacking_at` set in
-  its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
-  No card is known to show it.
 - **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
   set from printed keywords only, so with no printed banding on the
   battlefield the band step is skipped (CR 702.22c). For the same reason the
