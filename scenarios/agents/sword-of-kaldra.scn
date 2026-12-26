@@ -1,4 +1,6 @@
-scenario "sword of kaldra pumps and exiles damaged creature" {
+# "(Exile it only if it's still on the battlefield.)": the Hill Giant died of
+# the damage first, and its card in the graveyard is a new object (CR 400.7).
+scenario "sword of kaldra pumps, and leaves a creature that died in the graveyard" {
   battlefield A: "Sword of Kaldra", "Grizzly Bears", 4 "Plains"
   battlefield B: "Hill Giant"
   start turn 1 A precombat_main
@@ -8,6 +10,7 @@ scenario "sword of kaldra pumps and exiles damaged creature" {
   run_to turn 1 postcombat_main
   assert power "Grizzly Bears" 7
   assert toughness "Grizzly Bears" 7
-  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Hill Giant"
+  assert exile B lacks "Hill Giant"
   assert battlefield A contains "Grizzly Bears"
 }

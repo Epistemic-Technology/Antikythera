@@ -1,0 +1,45 @@
+# "This creature doesn't untap during your next untap step" and exert (CR
+# 701.43a) are about one player's next untap step. Ruling (Arbalest Elite): "If
+# another player controls Arbalest Elite during your next untap step, the part of
+# the effect that keeps it from untapping does nothing. It won't try to apply
+# during a future untap step."
+
+scenario "Arbalest Elite: stolen, it untaps in the thief's untap step" {
+  battlefield A: "Arbalest Elite", 3 "Plains", "Eager Cadet"
+  battlefield B: 5 "Island"
+  hand B: "Mind Control"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Eager Cadet"
+  turn 1 declare_attackers A: activate "Arbalest Elite" targeting "Eager Cadet"
+  turn 2 B: cast "Mind Control" targeting "Arbalest Elite"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Arbalest Elite"
+  assert tapped "Arbalest Elite"
+  run_to turn 4 upkeep
+  assert untapped "Arbalest Elite"
+}
+
+scenario "exert: an exerted permanent stolen past its player's untap step untaps in the thief's" {
+  battlefield A: "Steward of Solidarity"
+  battlefield B: 5 "Island"
+  hand B: "Mind Control"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Steward of Solidarity"
+  turn 2 B: cast "Mind Control" targeting "Steward of Solidarity"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Steward of Solidarity"
+  assert tapped "Steward of Solidarity"
+  run_to turn 4 upkeep
+  assert untapped "Steward of Solidarity"
+}
+
+scenario "Arbalest Elite: kept, it stays tapped in its player's next untap step only" {
+  battlefield A: "Arbalest Elite", 3 "Plains", "Eager Cadet"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Eager Cadet"
+  turn 1 declare_attackers A: activate "Arbalest Elite" targeting "Eager Cadet"
+  run_to turn 3 precombat_main
+  assert tapped "Arbalest Elite"
+  run_to turn 5 precombat_main
+  assert untapped "Arbalest Elite"
+}

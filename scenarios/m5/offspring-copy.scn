@@ -1,0 +1,31 @@
+# Offspring (CR 702.175a): "create a token that's a copy of it, except it's 1/1":
+# a copy of the permanent, not of the printed card.
+
+# Its ruling: "the token enters as whatever that creature copied, except it's a
+# 1/1."
+scenario "Prosperous Bandit: a Serra Angel by the time offspring resolves" {
+  battlefield A: 4 "Mountain", "Forest", 2 "Island", "Serra Angel"
+  hand A: "Prosperous Bandit", "Cytoshape"
+  turn 1 A: cast "Prosperous Bandit" kicked
+  turn 1 A: cast "Cytoshape" targeting "Prosperous Bandit" in response to trigger "Prosperous Bandit"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Serra Angel"
+  assert pt newest A "Serra Angel" 1 1
+  assert battlefield A contains 1 "Prosperous Bandit"
+}
+
+# CR 608.2h: gone before the ability resolves, it is copied as it last was.
+scenario "Prosperous Bandit: killed in response, its offspring is still made" {
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Prosperous Bandit"
+  hand B: "Shock"
+  turn 1 A: cast "Prosperous Bandit" kicked
+  turn 1 B: cast "Shock" targeting "Prosperous Bandit" in response to trigger "Prosperous Bandit"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Prosperous Bandit"
+  assert battlefield A contains 1 "Prosperous Bandit"
+  assert pt "Prosperous Bandit" 1 1
+  assert has "Prosperous Bandit" first_strike
+}

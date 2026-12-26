@@ -1,0 +1,2060 @@
+# Audit batch R66: CR 514 (Cleanup Step) and 604 (Handling Static Abilities).
+
+# CR 514 Cleanup Step
+
+# CR 514.1: "if the active player's hand contains more cards than their maximum hand size (normally seven), they discard enough cards"
+scenario "R66 514.1 Reliquary Tower after Null Profusion: the later effect wins, nothing is discarded" {
+  battlefield A: "Null Profusion", "Reliquary Tower"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 9
+}
+
+scenario "R66 514.1 Null Profusion after Reliquary Tower: the maximum is two" {
+  battlefield A: "Reliquary Tower", "Null Profusion"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R66 514.1 a reduction after a set maximum: Null Profusion then Gnat Miser, one card" {
+  battlefield A: "Null Profusion"
+  battlefield B: "Gnat Miser"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 1
+}
+
+scenario "R66 514.1 a reduction before the maximum is set does nothing: Gnat Miser then Null Profusion, two cards" {
+  battlefield A: "Gnat Miser"
+  battlefield B: "Null Profusion"
+  hand B: 9 "Hill Giant"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert hand B count 2
+}
+
+scenario "R66 514.1 a maximum hand size below zero: the whole hand is discarded, no more" {
+  battlefield A: "Thought Devourer", "Thought Eater", "Thought Nibbler"
+  hand A: 5 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert graveyard A contains 5 "Hill Giant"
+}
+
+# 7 - 4 - 3 - 2 + 1 + 2 = 1; CR 107.1b: a calculation uses the negative number along the way
+scenario "R66 514.1 a maximum hand size passing below zero is raised from there" {
+  battlefield A: "Thought Devourer", "Thought Eater", "Thought Nibbler", "Minamo Scrollkeeper", "Trusted Advisor"
+  hand A: 5 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 1
+}
+
+scenario "R66 514.1 only the active player discards" {
+  hand A: 9 "Hill Giant"
+  hand B: 10 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert hand B count 10
+}
+
+# The discard comes first, then damage goes; state-based actions are checked only after both (514.3a).
+scenario "R66 514.1-2 Maro shrinks to its damage as cards are discarded, and lives: damage goes before the check" {
+  battlefield A: "Maro"
+  battlefield B: "Quilled Greatwurm"
+  hand A: 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Maro"
+  turn 1 B: block "Maro" with "Quilled Greatwurm"
+  run_to turn 1 end
+  assert damage "Maro" 7
+  assert pt "Maro" 8 8
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert battlefield A contains "Maro"
+  assert pt "Maro" 7 7
+  assert damage "Maro" 0
+}
+
+# "until end of turn" effects end after the discard: the Demon still has no abilities as the card is discarded.
+scenario "R66 514.1-2 Archfiend of Ifnir turned into a Frog doesn't see the cleanup discard" {
+  battlefield A: "Archfiend of Ifnir"
+  battlefield B: 2 "Island", "Craw Wurm"
+  hand A: 8 "Hill Giant"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "Archfiend of Ifnir"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert pt "Archfiend of Ifnir" 5 4
+  assert counters "Craw Wurm" -1/-1 0
+}
+
+# The trigger is A's (CR 603.3a), and by the time it resolves the Archfiend is back with B.
+scenario "R66 514.1-2 an Archfiend of Ifnir taken for the turn triggers on the discard, then is hit itself" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Archfiend of Ifnir"
+  hand A: 8 "Hill Giant", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Archfiend of Ifnir"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert battlefield B contains "Archfiend of Ifnir"
+  assert counters "Archfiend of Ifnir" -1/-1 1
+  assert counters "Grizzly Bears" -1/-1 0
+}
+
+scenario "R66 514.1-2 Graceful Adept without its abilities for the turn: the hand is limited" {
+  battlefield A: "Graceful Adept"
+  battlefield B: 2 "Island"
+  hand A: 9 "Hill Giant"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "Graceful Adept"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert pt "Graceful Adept" 1 3
+}
+
+scenario "R66 514.1-2 Graceful Adept taken for the turn still lifts its new controller's limit" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Graceful Adept"
+  hand A: 9 "Hill Giant", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Graceful Adept"
+  run_to turn 2 upkeep
+  assert hand A count 9
+  assert battlefield B contains "Graceful Adept"
+}
+
+scenario "R66 514.1-2 Locust Miser taken for the turn doesn't reduce its new controller's maximum" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Locust Miser"
+  hand A: 9 "Hill Giant", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Locust Miser"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R66 514.1 Inspired Idea's reduction, then a later 'maximum hand size is eleven'" {
+  battlefield A: 3 "Island", "Island", "Swamp", 2 "Mountain"
+  hand A: "Inspired Idea", "Cecily, Haunted Mage", 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inspired Idea"
+  turn 1 A: wait
+  turn 1 A: cast "Cecily, Haunted Mage"
+  run_to turn 2 upkeep
+  assert hand A count 11
+}
+
+scenario "R66 514.1 Inspired Idea's reduction after 'maximum hand size is eleven': eight" {
+  battlefield A: 3 "Island", "Cecily, Haunted Mage"
+  hand A: "Inspired Idea", 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inspired Idea"
+  run_to turn 2 upkeep
+  assert hand A count 8
+}
+
+scenario "R66 514.1 Wisdom of Ages after Null Profusion: no maximum for the rest of the game" {
+  battlefield A: "Null Profusion", 7 "Island"
+  hand A: "Wisdom of Ages", 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wisdom of Ages"
+  run_to turn 2 upkeep
+  assert hand A count 10
+}
+
+scenario "R66 514.1 no maximum hand size can't be reduced: Spellbook, then Locust Miser" {
+  battlefield A: "Spellbook"
+  battlefield B: "Locust Miser"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 9
+}
+
+scenario "R66 514.1 the discard is one event: Cryptcaller Chariot triggers once for them all" {
+  battlefield A: "Cryptcaller Chariot"
+  hand A: 10 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: check stack count 1
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert battlefield A contains 3 "Zombie"
+}
+
+scenario "R66 514.3a Megrim: an ability for each card discarded, and the damage can be lethal in the cleanup step" {
+  life A 4
+  battlefield B: "Megrim"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: check stack count 2
+  run_to end
+  assert turn 1
+  assert winner B
+}
+
+# CR 514.2: "all damage marked on permanents (including phased-out permanents) is removed and all "until end of turn" and "this turn" effects end", simultaneously
+scenario "R66 514.2 +3/+3 and -2/-2 end together: no moment with only one of them" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: "Swamp"
+  hand A: "Giant Growth"
+  hand B: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R66 514.2 a phased-out creature loses its damage and its bonus too" {
+  battlefield A: "Hill Giant", "Forest", "Mountain", 2 "Island"
+  hand A: "Shock", "Giant Growth", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check damage "Hill Giant" 2
+  turn 1 A: check pt "Hill Giant" 6 6
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 702.26: it phased out under A's control, so it phases in during A's untap step; the control effect has ended.
+scenario "R66 514.2 control for the turn ends while the creature is phased out" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R66 514.2 a prevention shield for the turn is gone the next turn" {
+  battlefield A: "Plains", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Healing Salve"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 2 targeting "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R66 514.2 a regeneration shield is gone the next turn" {
+  battlefield A: "Swamp", "Drudge Skeletons"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Skeletons"
+  run_to turn 2 untap
+  turn 2 upkeep B: cast "Shock" targeting "Drudge Skeletons"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+# CR 514.3a: a priority in the cleanup step. Magmakin Artillerist triggers on the discard.
+scenario "R66 514.3a an effect 'until end of turn' made in a cleanup step ends in the one that follows" {
+  battlefield A: "Magmakin Artillerist", "Forest"
+  hand A: "Giant Growth", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Giant Growth" targeting "Magmakin Artillerist"
+  turn 1 cleanup A: wait
+  turn 1 cleanup A: check pt "Magmakin Artillerist" 4 7
+  run_to turn 2 upkeep
+  assert life B 19
+  assert hand A count 6
+  assert pt "Magmakin Artillerist" 1 4
+}
+
+scenario "R66 514.3a damage dealt in a cleanup step is removed in the one that follows" {
+  battlefield A: "Magmakin Artillerist", "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Lightning Bolt", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 1 cleanup A: wait
+  turn 1 cleanup A: check damage "Craw Wurm" 3
+  run_to turn 2 upkeep
+  assert damage "Craw Wurm" 0
+}
+
+scenario "R66 514.3a Hobgoblin, Mantled Marauder: the bonus for the cleanup discard ends in the next cleanup step" {
+  battlefield A: "Hobgoblin, Mantled Marauder"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: wait
+  turn 1 cleanup A: check power "Hobgoblin, Mantled Marauder" 5
+  run_to turn 2 upkeep
+  assert power "Hobgoblin, Mantled Marauder" 1
+}
+
+# CR 513.2: the end step is over; "the next end step" is the next turn's.
+scenario "R66 514.3a Sneak Attack in the cleanup step: the creature stays until the next turn's end step" {
+  battlefield A: "Magmakin Artillerist", "Sneak Attack", "Mountain"
+  hand A: "Craw Wurm", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: activate "Sneak Attack"
+  turn 1 cleanup A: choose "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R66 514.3a Otherworldly Journey in the cleanup step: back at the next turn's end step" {
+  battlefield A: "Magmakin Artillerist", 2 "Plains", "Craw Wurm"
+  hand A: "Otherworldly Journey", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Otherworldly Journey" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Craw Wurm"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Craw Wurm"
+  assert counters "Craw Wurm" +1/+1 1
+}
+
+scenario "R66 514.3a Silence in the cleanup step is over by the next turn" {
+  battlefield A: "Magmakin Artillerist", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Silence", 7 "Hill Giant"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Silence"
+  turn 2 upkeep B: cast "Shock" targeting player A
+  run_to turn 2 draw
+  assert life A 18
+}
+
+# Waste Not's {B}{B} comes from a triggered ability on the stack: B gets it in A's cleanup step.
+scenario "R66 514.3a mana made in the cleanup step can be spent there, by either player" {
+  battlefield B: "Waste Not"
+  battlefield A: "Craw Wurm"
+  hand A: 7 "Hill Giant", "Forest"
+  hand B: "Victim of Night"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Forest"
+  turn 1 cleanup B: wait
+  turn 1 cleanup B: cast "Victim of Night" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R66 514.3a mana made in the cleanup step is gone in the next one" {
+  battlefield B: "Waste Not"
+  battlefield A: "Craw Wurm"
+  hand A: 7 "Hill Giant", "Forest"
+  hand B: "Victim of Night"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Forest"
+  illegal turn 2 upkeep B: cast "Victim of Night" targeting "Craw Wurm"
+  run_to turn 2 draw
+  assert battlefield A contains "Craw Wurm"
+}
+
+# 514.3a: "if any state-based actions would be performed and/or any triggered abilities are waiting": actions alone are enough.
+scenario "R66 514.3a a creature dying as its bonus ends gives players priority, with no trigger at all" {
+  battlefield A: "Forest", "Grizzly Bears", 2 "Swamp", "Mountain"
+  hand A: "Giant Growth", 2 "Scar", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 cleanup A: check graveyard A contains "Grizzly Bears"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+}
+
+scenario "R66 514.3a after it died as its bonus ended, morbid counts it: it is still the same turn" {
+  battlefield A: "Forest", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Swamp", "Blood Artist"
+  battlefield A: "Craw Wurm"
+  hand A: "Giant Growth", 2 "Scar"
+  hand B: "Tragic Slip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 cleanup B: trigger "Blood Artist" targeting player A
+  turn 1 cleanup B: cast "Tragic Slip" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Craw Wurm"
+  assert life A 18
+  assert life B 22
+}
+
+# "This turn" effects ended in 514.2, before the creature died in 514.3a.
+scenario "R66 514.2-3a Undying Malice has ended when the creature dies in the cleanup step" {
+  battlefield A: "Forest", "Grizzly Bears", 3 "Swamp"
+  hand A: "Giant Growth", 2 "Scar", "Undying Malice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Undying Malice" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R66 514.2-3a 'when that creature dies this turn' (Blessed Defiance) has ended when it dies in the cleanup step" {
+  battlefield A: "Forest", "Grizzly Bears", 2 "Swamp", "Plains"
+  hand A: "Giant Growth", 2 "Scar", "Blessed Defiance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Blessed Defiance" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R66 514.2-3a Magma Spray's 'would die this turn' has ended when it dies in the cleanup step" {
+  battlefield A: "Forest", "Grizzly Bears", 2 "Swamp", "Mountain"
+  hand A: "Giant Growth", 2 "Scar", "Magma Spray"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Magma Spray" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Scar" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+}
+
+scenario "R66 514.3a Rancor falls off Mutavault, returns to the hand, and the next cleanup step discards again" {
+  battlefield A: "Mutavault", 2 "Forest"
+  hand A: "Rancor", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Rancor" targeting "Mutavault"
+  run_to turn 1 end
+  assert attached "Rancor" to "Mutavault"
+  assert hand A count 7
+  turn 1 cleanup A: discard "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A contains "Rancor"
+  assert hand A count 7
+  assert graveyard A contains 1 "Hill Giant"
+}
+
+scenario "R66 514.3a a legend coming home at cleanup meets its double: the legend rule in the cleanup step" {
+  battlefield A: 3 "Mountain", "Blood Artist"
+  battlefield B: "Isamaru, Hound of Konda", "Vedalken Orrery", "Plains"
+  hand A: "Act of Treason"
+  hand B: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Isamaru, Hound of Konda"
+  turn 1 postcombat_main B: cast "Isamaru, Hound of Konda"
+  # asked with the state before the pass that led to the cleanup step
+  turn 1 end B: keep newest "Isamaru, Hound of Konda"
+  turn 1 cleanup A: trigger "Blood Artist" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert battlefield B contains "Isamaru, Hound of Konda"
+  run_to turn 2 upkeep
+  assert battlefield B contains 1 "Isamaru, Hound of Konda"
+  assert battlefield A lacks "Isamaru, Hound of Konda"
+  assert graveyard B contains 1 "Isamaru, Hound of Konda"
+  assert untapped "Isamaru, Hound of Konda"
+  assert life A 21
+}
+
+# "the beginning of the next cleanup step": cast during a cleanup step, that's the extra one; the sacrifice makes a third.
+scenario "R66 514.3a Spider Climb cast in a cleanup step is sacrificed in the next cleanup step of that turn" {
+  battlefield A: "Magmakin Artillerist", "Forest"
+  hand A: "Spider Climb", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Spider Climb" targeting "Magmakin Artillerist"
+  turn 1 cleanup A: wait
+  turn 1 cleanup A: check toughness "Magmakin Artillerist" 7
+  run_to turn 2 upkeep
+  assert graveyard A contains "Spider Climb"
+  assert toughness "Magmakin Artillerist" 4
+}
+
+scenario "R66 514.2-3a Armor of Thorns is sacrificed after the damage has gone: the creature lives" {
+  battlefield A: "Forest", "Swamp", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Armor of Thorns"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Armor of Thorns" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 3
+  run_to turn 2 upkeep
+  assert graveyard A contains "Armor of Thorns"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R66 514.3a only instants and abilities: no creature spell in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 4 "Mountain"
+  hand A: 8 "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 cleanup A: cast "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R66 514.3a no land in the cleanup step" {
+  battlefield A: "Magmakin Artillerist"
+  hand A: 8 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 cleanup A: play "Mountain"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+# Each trigger brings another cleanup step: a card drawn, discarded again; then a Treasure, and nothing more.
+scenario "R66 514.3a Monument to Endurance: the card drawn is discarded in the second cleanup step, which triggers it again" {
+  battlefield A: "Monument to Endurance"
+  hand A: 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: trigger "Monument to Endurance" mode 1
+  turn 1 cleanup A: trigger "Monument to Endurance" mode 2
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert library A count 39
+  assert graveyard A count 2
+  assert battlefield A contains 1 "Treasure"
+}
+
+# "you may play that card this turn"
+scenario "R66 514.3a Containment Construct: the card discarded at cleanup can be cast in that cleanup step" {
+  battlefield A: "Containment Construct", "Mountain"
+  hand A: "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Shock"
+  turn 1 cleanup A: accept "Containment Construct"
+  turn 1 cleanup A: wait
+  turn 1 cleanup A: cast "Shock" from exile targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+}
+
+scenario "R66 514.3a Containment Construct: the permission is gone the next turn" {
+  battlefield A: "Containment Construct", "Mountain"
+  hand A: "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Shock"
+  turn 1 cleanup A: accept "Containment Construct"
+  illegal turn 2 upkeep A: cast "Shock" from exile targeting player B
+  run_to turn 2 draw
+  assert exile A contains "Shock"
+  assert life B 20
+}
+
+scenario "R66 514.2 a Vehicle stops being a creature as its damage goes" {
+  battlefield A: "Smuggler's Copter", "Hill Giant", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert damage "Smuggler's Copter" 2
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+  assert damage "Smuggler's Copter" 0
+}
+
+scenario "R66 514.3a the active player has priority first in the cleanup step, then the other player" {
+  battlefield A: "Magmakin Artillerist", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", 7 "Hill Giant"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  turn 1 cleanup B: cast "Counterspell" targeting "Shock"
+  run_to turn 2 upkeep
+  assert life B 19
+  assert graveyard A contains "Shock"
+}
+
+scenario "R66 514.1 a hand at the maximum exactly: nothing is discarded, though more was held earlier" {
+  battlefield A: "Null Profusion", "Hill Giant"
+  hand A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 2 upkeep
+  assert hand A count 2
+  assert graveyard A count 0
+}
+
+# Time Stop, CR 724.1: the rest of the turn is skipped, but the cleanup step is not.
+scenario "R66 514.2 an effect 'until your next turn' outlives the cleanup step" {
+  battlefield A: 6 "Island"
+  hand A: "Deep Space Scan", 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deep Space Scan"
+  run_to turn 2 upkeep
+  assert hand A count 10
+  run_to turn 4 upkeep
+  assert hand A count 7
+}
+
+# CR 604 Handling Static Abilities
+
+# CR 604.1-2: a static ability's effect is active only as long as the permanent has it and is there.
+scenario "R66 604.2 Glorious Anthem destroyed: the damaged creature dies at once" {
+  battlefield A: "Glorious Anthem", "Grizzly Bears"
+  battlefield B: "Mountain", 2 "Plains"
+  hand B: "Shock", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: check damage "Grizzly Bears" 2
+  turn 1 B: cast "Disenchant" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R66 604.2 Lord of the Undead dies of 2 damage, then the Zombie it kept alive" {
+  battlefield A: "Lord of the Undead", "Walking Corpse", "Blood Artist"
+  battlefield B: 2 "Mountain"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Lord of the Undead"
+  assert graveyard A contains "Walking Corpse"
+}
+
+# The Lord and the Artist die in one check, the Zombie in the next: the Artist, gone by then, sees only the first two.
+scenario "R66 604.2 the Zombie dies in a second check: a Blood Artist that died in the first doesn't see it" {
+  battlefield A: "Lord of the Undead", "Walking Corpse"
+  battlefield B: 2 "Mountain", "Blood Artist"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  turn 2 B: trigger "Blood Artist" targeting player A
+  turn 2 B: trigger "Blood Artist" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Walking Corpse"
+  assert life A 18
+  assert life B 22
+}
+
+scenario "R66 604.2 Elesh Norn: a creature entering as 0/0 dies, its enters ability still triggers" {
+  battlefield B: "Elesh Norn, Grand Cenobite"
+  battlefield A: 2 "Forest"
+  hand A: "Elvish Visionary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elvish Visionary"
+  assert hand A count 1
+}
+
+scenario "R66 604.2 the lord loses its abilities for the turn: the damaged Zombie dies" {
+  battlefield A: "Lord of the Undead", "Walking Corpse"
+  battlefield B: "Mountain", 2 "Island"
+  hand B: "Shock", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Walking Corpse"
+  turn 1 B: wait
+  turn 1 B: cast "Turn to Frog" targeting "Lord of the Undead"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Walking Corpse"
+  assert pt "Lord of the Undead" 1 1
+}
+
+scenario "R66 604.2 a phased-out lord gives nothing until it is back" {
+  battlefield A: "Lord of the Undead", "Walking Corpse"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Reality Ripple" targeting "Lord of the Undead"
+  run_to turn 2 upkeep
+  assert pt "Walking Corpse" 2 2
+  run_to turn 3 upkeep
+  assert pt "Walking Corpse" 3 3
+}
+
+scenario "R66 604.2 Brawn exiled from the graveyard after blocks: no trample as damage is dealt" {
+  battlefield A: "Craw Wurm", "Forest"
+  graveyard A: "Brawn"
+  battlefield B: "Grizzly Bears", "Swamp"
+  hand B: "Cremate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 declare_blockers A: check has "Craw Wurm" trample
+  turn 1 declare_blockers B: cast "Cremate" targeting "Brawn"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert has not "Craw Wurm" trample
+}
+
+scenario "R66 604.2 Brawn left in the graveyard: 4 damage tramples over" {
+  battlefield A: "Craw Wurm", "Forest"
+  graveyard A: "Brawn"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Craw Wurm" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R66 604.2 Anger under Blood Moon: a nonbasic land is the Mountain it needs" {
+  battlefield A: "Blood Moon", "Mutavault", 2 "Forest"
+  graveyard A: "Anger"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R66 604.2 Wonder under Blood Moon: a nonbasic Island is no Island" {
+  battlefield A: "Tropical Island", "Grizzly Bears"
+  graveyard A: "Wonder"
+  battlefield B: 3 "Mountain", "Vedalken Orrery"
+  hand B: "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 B: cast "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R66 604.2 Mark of Asylum destroyed in response: the damage isn't prevented" {
+  battlefield A: "Mark of Asylum", "Grizzly Bears"
+  battlefield B: 2 "Mountain", 2 "Plains"
+  hand B: "Pyroclasm", "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  turn 2 B: cast "Disenchant" targeting "Mark of Asylum" in response to "Pyroclasm"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R66 604.2 Mark of Asylum entering in response: the damage is prevented" {
+  battlefield A: "Vedalken Orrery", 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Mark of Asylum"
+  hand B: "Pyroclasm"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pyroclasm"
+  turn 2 A: cast "Mark of Asylum" in response to "Pyroclasm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R66 604.2 Containment Priest entering in response to Sneak Attack's ability: the creature is exiled" {
+  battlefield A: "Sneak Attack", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Craw Wurm"
+  hand B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sneak Attack"
+  turn 1 B: cast "Containment Priest" in response to trigger "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Craw Wurm"
+}
+
+# Its effect still applies to everything destroyed together with it (its ruling exiles itself too).
+scenario "R66 604.2 Rest in Peace destroyed with the rest: all are exiled, the sorcery isn't" {
+  battlefield A: "Rest in Peace", "Grizzly Bears", 6 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Akroma's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rest in Peace"
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Akroma's Vengeance"
+}
+
+# Its ruling (CR 613.6): it goes on, as its effect applies in layer 4, before the ability is lost in layer 6.
+scenario "R66 604.2 Magus of the Moon without its ability: nonbasic lands are still Mountains" {
+  battlefield A: "Magus of the Moon", "Mutavault"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Mutavault" mountain
+  turn 1 B: cast "Turn to Frog" targeting "Magus of the Moon"
+  run_to turn 1 end
+  assert pt "Magus of the Moon" 1 1
+  assert no_abilities "Magus of the Moon"
+  assert is "Mutavault" mountain
+}
+
+# CR 604.3: characteristic-defining abilities.
+scenario "R66 604.3 Nightmare taken for the turn counts its new controller's Swamps" {
+  battlefield A: 3 "Mountain", "Swamp"
+  battlefield B: "Nightmare", 5 "Swamp"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Nightmare" 5 5
+  turn 1 A: cast "Act of Treason" targeting "Nightmare"
+  run_to turn 1 end
+  assert pt "Nightmare" 1 1
+  run_to turn 2 upkeep
+  assert pt "Nightmare" 5 5
+}
+
+# 604.3a (2): "acquired by the object it affects as the result of a copy effect"
+scenario "R66 604.3a Cytoshape: a creature that becomes a copy of Maro counts its own controller's hand" {
+  battlefield A: "Forest", 2 "Island", "Hill Giant"
+  battlefield B: "Maro"
+  hand A: "Cytoshape", 5 "Craw Wurm"
+  hand B: 2 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Maro"
+  run_to turn 1 end
+  assert pt A "Maro" 5 5
+  assert pt B "Maro" 2 2
+}
+
+scenario "R66 604.3a Humility: Maro and a token made with a defining ability are 1/1" {
+  battlefield A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  battlefield B: 4 "Plains", "Vedalken Orrery", "Maro"
+  hand A: "Kalonian Twingrove"
+  hand B: "Humility", 4 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kalonian Twingrove"
+  turn 1 A: wait
+  turn 1 A: check pt all "Kalonian Twingrove" 6 6
+  turn 1 A: check pt "Treefolk Warrior" 6 6
+  turn 1 end B: cast "Humility"
+  run_to turn 2 upkeep
+  assert pt "Kalonian Twingrove" 1 1
+  assert pt "Treefolk Warrior" 1 1
+  assert pt "Maro" 1 1
+}
+
+scenario "R66 604.3a a Clone of the Twingrove's token has the token's ability" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Vedalken Orrery", 4 "Island", 2 "Forest"
+  hand A: "Kalonian Twingrove"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kalonian Twingrove"
+  turn 1 end B: cast "Clone"
+  turn 1 end B: copy A "Treefolk Warrior"
+  run_to turn 2 upkeep
+  assert pt B "Treefolk Warrior" 2 2
+  assert battlefield B lacks "Kalonian Twingrove"
+}
+
+# 604.3a (2): an ability an effect gives a permanent isn't characteristic-defining: it applies in layer 7b by timestamp,
+# and Humility's older effect in layers 6 and 7b comes before the animation's.
+scenario "R66 604.3a Svogthos animated under an older Humility keeps the size its later effect gives it" {
+  battlefield A: "Humility", "Svogthos, the Restless Tomb", 3 "Swamp", 2 "Forest"
+  graveyard A: 3 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Svogthos, the Restless Tomb" ability 2
+  run_to turn 1 end
+  assert is "Svogthos, the Restless Tomb" creature
+  assert pt "Svogthos, the Restless Tomb" 3 3
+}
+
+scenario "R66 604.3a Svogthos animated, then Humility: 1/1" {
+  battlefield A: "Svogthos, the Restless Tomb", 3 "Swamp", 2 "Forest", 4 "Plains"
+  graveyard A: 3 "Hill Giant"
+  hand A: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Svogthos, the Restless Tomb"  ability 2
+  turn 1 A: wait
+  turn 1 A: check pt "Svogthos, the Restless Tomb" 3 3
+  turn 1 A: cast "Humility"
+  run_to turn 1 end
+  assert pt "Svogthos, the Restless Tomb" 1 1
+}
+
+scenario "R66 604.3a Chimeric Mass animated under an older Humility: its size is the counters" {
+  battlefield A: "Humility", "Chimeric Mass" with 4 charge, "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chimeric Mass"
+  run_to turn 1 end
+  assert pt "Chimeric Mass" 4 4
+}
+
+# Under Opalescence the Hospitality is an ability-less 1/1 from Humility; the later effect gives it the ability and size.
+scenario "R66 604.3a Beorn's Hospitality made a Bear under an older Humility" {
+  battlefield A: "Humility", "Beorn's Hospitality", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Beorn's Hospitality"
+  run_to turn 1 end
+  assert pt "Beorn's Hospitality" 7 7
+  assert is "Beorn's Hospitality" bear
+}
+
+# CR 613.6: the color is defined in layer 5, before the ability is lost in layer 6.
+scenario "R66 604.3 Sphinx of the Guildpact under Humility: 1/1 without flying, still all colors" {
+  battlefield A: "Sphinx of the Guildpact", "Humility"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Sphinx of the Guildpact" 1 1
+  assert has not "Sphinx of the Guildpact" flying
+  assert is "Sphinx of the Guildpact" white
+  assert is "Sphinx of the Guildpact" green
+}
+
+scenario "R66 604.3 Mistform Ultimus under Humility is still a Goblin" {
+  battlefield A: "Mistform Ultimus", "Humility"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Mistform Ultimus" 1 1
+  assert is "Mistform Ultimus" goblin
+}
+
+scenario "R66 604.3 Sphinx of the Guildpact is a blue spell: Red Elemental Blast counters it" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Sphinx of the Guildpact"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sphinx of the Guildpact"
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Sphinx of the Guildpact"
+  run_to turn 1 end
+  assert graveyard A contains "Sphinx of the Guildpact"
+}
+
+scenario "R66 604.3 Sphinx of the Guildpact in the hand is a black card for Contagion" {
+  battlefield B: "Grizzly Bears"
+  hand A: "Contagion", "Sphinx of the Guildpact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Contagion" alternative targeting "Grizzly Bears" dividing 2
+  run_to turn 1 end
+  assert exile A contains "Sphinx of the Guildpact"
+  assert life A 19
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R66 604.3 outside the game: Glittering Wish finds Sphinx of the Guildpact, all colors" {
+  battlefield A: "Forest", "Plains"
+  sideboard A: "Sphinx of the Guildpact"
+  hand A: "Glittering Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 end
+  assert hand A contains "Sphinx of the Guildpact"
+}
+
+scenario "R66 604.3 outside the game: Glittering Wish can't find Brood Butcher, devoid" {
+  battlefield A: "Forest", "Plains"
+  sideboard A: "Brood Butcher"
+  hand A: "Glittering Wish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "R66 604.3 in the library: the top card Sphinx of the Guildpact is black for Vampire Nocturnus" {
+  battlefield A: "Vampire Nocturnus"
+  library A: "Sphinx of the Guildpact", "Forest", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Vampire Nocturnus" 5 4
+}
+
+# 604.3a (5): an ability that applies only if a condition is met isn't characteristic-defining, so it works on the battlefield only.
+scenario "R66 604.3a in the library Possessed Aven isn't black, though threshold is met" {
+  battlefield A: "Vampire Nocturnus", "Possessed Aven"
+  library A: "Possessed Aven", "Forest", "Forest"
+  graveyard A: 7 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Possessed Aven" black
+  assert pt "Vampire Nocturnus" 3 3
+}
+
+scenario "R66 604.3a in the hand Possessed Aven is blue for Force of Will and not black for Contagion" {
+  battlefield B: "Grizzly Bears"
+  graveyard A: 7 "Forest"
+  hand A: "Contagion", "Possessed Aven"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Contagion" alternative targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "R66 604.3 Imperial Recruiter: Maro in the library counts its owner's hand of two cards" {
+  battlefield A: 3 "Mountain"
+  library A: "Forest", "Maro", "Forest"
+  hand A: "Imperial Recruiter", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imperial Recruiter"
+  turn 1 A: choose "Maro"
+  run_to turn 1 end
+  assert hand A contains "Maro"
+}
+
+scenario "R66 604.3 Imperial Recruiter: with three cards in the hand Maro's power is 3, and it isn't found" {
+  battlefield A: 3 "Mountain"
+  library A: "Forest", "Maro", "Forest"
+  hand A: "Imperial Recruiter", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imperial Recruiter"
+  run_to turn 1 end
+  assert library A contains "Maro"
+  assert hand A count 3
+}
+
+scenario "R66 604.3 Reveillark returns Tarmogoyf while its power in the graveyard is 2" {
+  battlefield A: "Reveillark"
+  graveyard A: "Tarmogoyf"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Tarmogoyf"
+  run_to turn 1 end
+  assert battlefield A contains "Tarmogoyf"
+}
+
+scenario "R66 604.3 Reveillark can't return Tarmogoyf at power 3" {
+  battlefield A: "Reveillark"
+  graveyard A: "Tarmogoyf"
+  graveyard B: "Forest"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Reveillark"
+  run_to turn 1 end
+  assert graveyard A contains "Tarmogoyf"
+}
+
+# CR 604.4
+scenario "R66 604.4 Crown of the Ages moves Holy Strength: the first creature loses it at once and dies" {
+  battlefield A: "Hill Giant", "Holy Strength" on "Hill Giant", "Grizzly Bears", "Crown of the Ages", 4 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 begin_combat A: check damage "Hill Giant" 3
+  turn 1 begin_combat A: activate "Crown of the Ages" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 4
+}
+
+scenario "R66 604.4 an Aura moved by an ability that doesn't target the creature: Skulking Ghost isn't sacrificed" {
+  battlefield A: "Hill Giant", "Holy Strength" on "Hill Giant", "Skulking Ghost", "Crown of the Ages", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of the Ages" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Skulking Ghost"
+  assert pt "Skulking Ghost" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R66 604.4 shroud from Lightning Greaves: the Morningstar attached already goes on applying" {
+  battlefield A: "Grizzly Bears", "Vulshok Morningstar", "Lightning Greaves", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vulshok Morningstar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Vulshok Morningstar" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Vulshok Morningstar" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" shroud
+}
+
+scenario "R66 604.4 Pacifism isn't stopped by hexproof: the creature still can't attack" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ranger's Guile" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R66 604.4 the Morningstar moves: the damaged creature it leaves dies" {
+  battlefield A: "Grizzly Bears", "Vulshok Morningstar", "Hill Giant", 4 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vulshok Morningstar" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check damage "Grizzly Bears" 2
+  turn 1 postcombat_main A: activate "Vulshok Morningstar" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "R66 604.4 Magnetic Theft: the opponent's creature has the bonus though the Equipment is yours" {
+  battlefield A: "Vulshok Morningstar", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Magnetic Theft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Magnetic Theft" targeting "Vulshok Morningstar", "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+  assert battlefield A contains "Vulshok Morningstar"
+}
+
+scenario "R66 604.4 Darksteel Garrison moves: the land it leaves can be destroyed" {
+  battlefield A: "Forest", "Plains", "Darksteel Garrison", 6 "Island"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Darksteel Garrison" targeting "Forest"
+  turn 1 A: wait
+  turn 1 A: check has "Forest" indestructible
+  turn 1 A: activate "Darksteel Garrison" targeting "Plains"
+  turn 1 A: wait
+  turn 1 A: check has "Plains" indestructible
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Forest"
+}
+
+# CR 604.5: static abilities that apply on the stack
+scenario "R66 604.5 Humility doesn't reach a creature spell: Dragonlord Dromoka still can't be countered" {
+  battlefield A: 5 "Forest", "Plains", "Humility"
+  battlefield B: 2 "Island"
+  hand A: "Dragonlord Dromoka"
+  hand B: "Essence Scatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonlord Dromoka"
+  turn 1 B: cast "Essence Scatter" targeting "Dragonlord Dromoka"
+  run_to turn 1 end
+  assert battlefield A contains "Dragonlord Dromoka"
+  assert graveyard B contains "Essence Scatter"
+}
+
+scenario "R66 604.5 a copy of Volcanic Fallout can't be countered either" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Volcanic Fallout", "Twincast"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volcanic Fallout"
+  turn 1 A: cast "Twincast" targeting "Volcanic Fallout"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Counterspell" targeting any "Volcanic Fallout"
+  run_to turn 1 end
+  assert graveyard B contains "Counterspell"
+  assert life A 16
+  assert life B 16
+}
+
+scenario "R66 604.5 an additional cost is paid from the graveyard too: Bone Splinters under Past in Flames" {
+  battlefield A: 4 "Mountain", "Swamp", "Llanowar Elves"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Bone Splinters"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Bone Splinters" from graveyard sacrificing "Llanowar Elves" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Llanowar Elves"
+  assert exile A contains "Bone Splinters"
+}
+
+scenario "R66 604.5 no creature to sacrifice: Bone Splinters can't be cast from the graveyard" {
+  battlefield A: 4 "Mountain", "Swamp"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Bone Splinters"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Bone Splinters" from graveyard targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R66 604.5 Omniscience doesn't pay an additional cost: Corpse Lunge with an empty graveyard" {
+  battlefield A: "Omniscience"
+  battlefield B: "Craw Wurm"
+  hand A: "Corpse Lunge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Corpse Lunge" free targeting "Craw Wurm"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R66 604.5 Force of Will's alternative cost works from the top of the library" {
+  battlefield A: "Future Sight"
+  library A: "Force of Will", "Forest", "Forest"
+  hand A: "Air Elemental"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Force of Will" alternative targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert exile A contains "Air Elemental"
+  assert life A 19
+}
+
+# Flashback is itself an alternative cost (CR 118.9a, 702.34a): only one may be used.
+scenario "R66 604.5 Pyrokinesis with flashback: not for its own alternative cost" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Pyrokinesis"
+  hand A: "Past in Flames", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Pyrokinesis"
+  run_to turn 1 end
+  assert graveyard A contains "Pyrokinesis"
+}
+
+# CR 604.6: abilities that apply wherever the card could be cast from
+scenario "R66 604.6 cascade into Feast of Blood without two Vampires: it can't be cast" {
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Craw Wurm"
+  library A: "Forest", "Feast of Blood", "Forest", "Forest"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert battlefield B contains "Craw Wurm"
+  assert library A contains "Feast of Blood"
+  assert life A 20
+}
+
+scenario "R66 604.6 cascade into Feast of Blood with two Vampires: it can" {
+  battlefield A: 3 "Mountain", "Forest", 2 "Vampire Nighthawk"
+  battlefield B: "Craw Wurm"
+  library A: "Forest", "Feast of Blood", "Forest", "Forest"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert life A 24
+}
+
+scenario "R66 604.6 cascade into Illusory Angel: the spell with cascade is the other spell cast this turn" {
+  battlefield A: 3 "Mountain", "Forest"
+  library A: "Forest", "Illusory Angel", "Forest", "Forest"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert battlefield A contains "Illusory Angel"
+}
+
+scenario "R66 604.6 Savage Beating with flashback is still for combat on your turn only" {
+  battlefield A: 9 "Mountain", "Grizzly Bears"
+  graveyard A: "Savage Beating"
+  hand A: "Past in Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Savage Beating" from graveyard mode 1
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Savage Beating" from graveyard mode 1
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Savage Beating"
+}
+
+scenario "R66 604.6 rebound: Rally the Troops can't be cast in the upkeep, and stays in exile" {
+  battlefield A: "Cast Through Time", "Plains", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant"
+  hand A: "Rally the Troops"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Rally the Troops"
+  run_to turn 2 postcombat_main
+  assert untapped "Grizzly Bears"
+  run_to turn 3 draw
+  assert exile A contains "Rally the Troops"
+}
+
+scenario "R66 604.6 Necrologia is for your end step only, free or not" {
+  battlefield A: "Omniscience"
+  hand A: "Necrologia"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Necrologia" free
+  turn 1 end A: cast "Necrologia" free x 3
+  run_to turn 2 upkeep
+  assert life A 17
+  assert hand A count 3
+}
+
+# CR 604.7: static abilities can't use last known information
+scenario "R66 604.7 Phyrexian Ingester: the exiled card leaves exile, and the bonus is gone" {
+  battlefield A: 7 "Plains", "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Phyrexian Ingester", "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Ingester"
+  turn 1 A: trigger "Phyrexian Ingester" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check pt "Phyrexian Ingester" 9 7
+  turn 1 A: cast "Pull from Eternity" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert pt "Phyrexian Ingester" 3 3
+}
+
+scenario "R66 604.7 Strata Scythe: the exiled card leaves exile, and the bonus is gone" {
+  battlefield A: 7 "Plains", "Grizzly Bears", 2 "Forest"
+  library A: "Forest", "Island"
+  hand A: "Strata Scythe", "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strata Scythe"
+  turn 1 A: choose "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Strata Scythe" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 4 4
+  turn 1 A: cast "Pull from Eternity" targeting auto
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R66 604.7 Keen-Eyed Curator: a fourth card type that leaves exile no longer counts" {
+  battlefield A: "Keen-Eyed Curator", 5 "Plains"
+  graveyard A: "Shock", "Forest", "Hill Giant", "Glorious Anthem"
+  hand A: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Keen-Eyed Curator" targeting "Shock"
+  turn 1 A: activate "Keen-Eyed Curator" targeting "Forest"
+  turn 1 A: activate "Keen-Eyed Curator" targeting "Hill Giant"
+  turn 1 A: activate "Keen-Eyed Curator" targeting "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: check pt "Keen-Eyed Curator" 7 7
+  turn 1 A: cast "Pull from Eternity" targeting "Shock"
+  run_to turn 1 end
+  assert pt "Keen-Eyed Curator" 3 3
+  assert has not "Keen-Eyed Curator" trample
+}
+
+scenario "R66 604.7 Mirror Golem: the exiled card leaves exile, and the protection is gone" {
+  battlefield A: 6 "Plains"
+  graveyard A: "Hill Giant"
+  battlefield B: "Plains", "Swamp", "Mountain"
+  hand A: "Mirror Golem"
+  hand B: "Pull from Eternity", "Prodigal Sorcerer"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirror Golem"
+  turn 1 A: trigger "Mirror Golem" targeting "Hill Giant"
+  illegal turn 1 begin_combat B: activate "Prodigal Sorcerer" targeting "Mirror Golem"
+  turn 1 postcombat_main B: cast "Pull from Eternity" targeting "Hill Giant"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: activate "Prodigal Sorcerer" targeting "Mirror Golem"
+  run_to turn 1 end
+  assert damage "Mirror Golem" 1
+}
+
+scenario "R66 604.7 Death-Mask Duplicant: the exiled flyer leaves exile, and it can't fly" {
+  battlefield A: "Death-Mask Duplicant", "Island", "Plains"
+  graveyard A: "Air Elemental"
+  hand A: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Death-Mask Duplicant" targeting "Air Elemental"
+  turn 1 A: wait
+  turn 1 A: check has "Death-Mask Duplicant" flying
+  turn 1 A: cast "Pull from Eternity" targeting "Air Elemental"
+  run_to turn 1 end
+  assert has not "Death-Mask Duplicant" flying
+}
+
+scenario "R66 604.7 Urborg Scavengers: the exiled flyer is shuffled away by Riftsweeper, and they can't fly" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Air Elemental"
+  battlefield B: 2 "Forest"
+  hand A: "Urborg Scavengers"
+  hand B: "Riftsweeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urborg Scavengers"
+  turn 1 A: trigger "Urborg Scavengers" targeting "Air Elemental"
+  run_to turn 1 end
+  assert has "Urborg Scavengers" flying
+  turn 2 B: cast "Riftsweeper"
+  run_to turn 2 end
+  assert library A contains "Air Elemental"
+  assert has not "Urborg Scavengers" flying
+  assert counters "Urborg Scavengers" +1/+1 1
+}
+
+scenario "R66 604.7 soulbond: the partner dies, and Wingcrafter's flying goes with the pair" {
+  battlefield A: "Island", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Wingcrafter"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  run_to turn 1 begin_combat
+  assert has "Wingcrafter" flying
+  assert has "Grizzly Bears" flying
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert has not "Wingcrafter" flying
+}
+
+scenario "R66 604.2 Linvala, Keeper of Silence under Gemrazer: opposing creatures' abilities can't be activated" {
+  battlefield A: "Forest", "Forest", "Forest", "Linvala, Keeper of Silence"
+  hand A: "Gemrazer"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Linvala, Keeper of Silence"
+  turn 1 A: accept "Gemrazer"
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R66 604.2 Collector Ouphe under Gemrazer: no artifact abilities" {
+  battlefield A: "Forest", "Forest", "Forest", "Collector Ouphe"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Rod of Ruin", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Collector Ouphe"
+  turn 1 A: accept "Gemrazer"
+  illegal turn 2 B: activate "Rod of Ruin" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R66 604.2 Kinjalli's Sunwing under Gemrazer: the opponent's creature enters tapped" {
+  battlefield A: "Forest", "Forest", "Forest", "Kinjalli's Sunwing"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Kinjalli's Sunwing"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R66 604.2 Leonin Arbiter under Gemrazer: no library is searched unless {2} is paid" {
+  battlefield A: "Forest", "Forest", "Forest", "Leonin Arbiter"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Leonin Arbiter"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 2 "Forest"
+}
+
+scenario "R66 604.2 Aven Mindcensor under Gemrazer: an opponent searches only the top four cards" {
+  battlefield A: "Forest", "Forest", "Forest", "Aven Mindcensor"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Swamp"
+  library B: 6 "Swamp", "Forest", "Swamp"
+  hand B: "Rampant Growth"
+  battlefield B: 2 "Forest"
+  library B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Aven Mindcensor"
+  turn 1 A: accept "Gemrazer"
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 3 "Swamp"
+}
+
+scenario "R66 604.2 Steaming Sauna's door locked: Roaring Furnace alone doesn't lift the hand size" {
+  battlefield A: "Roaring Furnace"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R66 604.2 Steaming Sauna unlocked: no maximum hand size" {
+  battlefield A: "Roaring Furnace", 5 "Island"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Steaming Sauna"
+  run_to turn 2 upkeep
+  # and a card drawn at the beginning of A's end step
+  assert hand A count 10
+}
+
+scenario "R66 604.2 Spellbook phased out: the hand is limited to seven" {
+  battlefield A: "Spellbook"
+  battlefield B: 2 "Island"
+  hand A: 9 "Hill Giant"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Reality Ripple" targeting "Spellbook"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R66 514.1 a creature that is a copy of Thought Eater for the turn reduces the maximum in that cleanup step" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Thought Eater", 3 "Tropical Island"
+  hand A: 7 "Hill Giant"
+  hand B: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 B: choose "Thought Eater"
+  run_to turn 2 upkeep
+  assert hand A count 4
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R66 514.1 Thought Eater under Humility reduces nothing" {
+  battlefield A: "Thought Eater", "Humility"
+  hand A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R66 604.6 Isochron Scepter: a copy of Rally the Troops can't be cast in the main phase" {
+  battlefield A: 4 "Plains", "Grizzly Bears" tapped
+  hand A: "Rally the Troops", "Isochron Scepter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Rally the Troops"
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert tapped "Isochron Scepter"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R66 604.6 Serra Avenger exiled to be played: not in the first turn" {
+  battlefield A: 5 "Plains", 3 "Mountain"
+  library A: "Serra Avenger", "Forest", "Forest", "Forest"
+  hand A: "Act on Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Serra Avenger" from exile
+  run_to turn 1 end
+  assert exile A contains "Serra Avenger"
+}
+
+scenario "R66 604.6 cascade into Serra Avenger in the first turn: it can't be cast" {
+  battlefield A: 3 "Mountain", "Forest"
+  library A: "Forest", "Serra Avenger", "Forest"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert library A contains "Serra Avenger"
+}
+
+scenario "R66 514.3a an Equipment left on a land that stops being a creature: that action alone gives players priority" {
+  battlefield A: "Mutavault", 3 "Mountain", "Bonesplitter"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: check attached "Bonesplitter" to "Mutavault"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+}
+
+# The mana was kept through the end step; its effect ends in 514.2, but a pool empties only as a step ends (CR 500.5).
+scenario "R66 514.2-3a Savage Ventmaw's mana can still be spent in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Savage Ventmaw"
+  hand A: "Lightning Bolt", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Savage Ventmaw"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 12
+}
+
+scenario "R66 514.2 Savage Ventmaw's mana is gone by the next turn" {
+  battlefield A: "Magmakin Artillerist", "Savage Ventmaw"
+  hand A: "Lightning Bolt", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Savage Ventmaw"
+  turn 1 cleanup A: discard "Hill Giant"
+  illegal turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 draw
+  assert life B 15
+}
+
+scenario "R66 604.3 in the hand: Nightmare with five Swamps has power 5 for Sacellum Godspeaker" {
+  battlefield A: "Sacellum Godspeaker", 5 "Swamp"
+  hand A: "Nightmare", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Sacellum Godspeaker"
+  turn 1 A: activate "Sacellum Godspeaker"
+  turn 1 A: choose "Nightmare"
+  turn 1 A: cast "Giant Growth" targeting "Sacellum Godspeaker"
+  run_to turn 1 end
+  assert pt "Sacellum Godspeaker" 5 5
+}
+
+scenario "R66 604.3 in the hand: Maro counts itself for Meek Attack, 2/2 with one other card" {
+  battlefield A: "Meek Attack", 2 "Mountain"
+  hand A: "Maro", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Meek Attack"
+  turn 1 A: choose "Maro"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Maro"
+  assert pt "Maro" 1 1
+}
+
+scenario "R66 604.3 in the hand: Maro is 3/3 with two other cards, too big for Meek Attack" {
+  battlefield A: "Meek Attack", 2 "Mountain"
+  hand A: "Maro", 2 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Meek Attack"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Maro"
+}
+
+scenario "R66 604.3 in the graveyard: Reborn Hope returns Sphinx of the Guildpact, multicolored" {
+  battlefield A: "Forest", "Plains"
+  graveyard A: "Sphinx of the Guildpact"
+  hand A: "Reborn Hope"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reborn Hope" targeting "Sphinx of the Guildpact"
+  run_to turn 1 end
+  assert hand A contains "Sphinx of the Guildpact"
+}
+
+scenario "R66 604.3 in the graveyard: Reborn Hope can't target Brood Butcher, devoid" {
+  battlefield A: "Forest", "Plains"
+  graveyard A: "Brood Butcher"
+  hand A: "Reborn Hope"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Reborn Hope" targeting "Brood Butcher"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R66 604.3 in the library: Ancient Stirrings may take Ghostfire, colorless, but not Sphinx of the Guildpact" {
+  battlefield A: "Forest"
+  library A: "Sphinx of the Guildpact", "Forest", "Ghostfire", "Grizzly Bears", "Hill Giant", "Shock"
+  hand A: "Ancient Stirrings"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancient Stirrings"
+  illegal turn 1 A: choose "Sphinx of the Guildpact"
+  turn 1 A: choose "Ghostfire"
+  run_to turn 1 end
+  assert hand A contains "Ghostfire"
+}
+
+scenario "R66 604.3 in the hand: Withering Gaze counts Sphinx of the Guildpact as a green card" {
+  battlefield A: 3 "Island"
+  hand A: "Withering Gaze"
+  hand B: "Sphinx of the Guildpact", "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Withering Gaze" targeting player B
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+# In the graveyard it counts itself: 1/2, at most the Dungeon Warden's 2.
+scenario "R66 604.3 Grenzo: Tarmogoyf from the bottom of the library has power 1 in the graveyard" {
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Swamp"
+  library A: "Forest", "Tarmogoyf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 end
+  assert battlefield A contains "Tarmogoyf"
+}
+
+scenario "R66 604.3 Grenzo: Tarmogoyf at power 3 stays in the graveyard" {
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Swamp"
+  library A: "Forest", "Tarmogoyf"
+  graveyard B: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 end
+  assert graveyard A contains "Tarmogoyf"
+}
+
+scenario "R66 604.3 Chrome Mox with Ghostfire imprinted makes no mana: a colorless card" {
+  hand A: "Chrome Mox", "Ghostfire", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chrome Mox"
+  turn 1 A: choose "Ghostfire"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Ghostfire"
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 end
+  assert hand A contains "Raging Goblin"
+}
+
+scenario "R66 604.4 Aura Graft moves Control Magic: the first creature goes home, another is taken" {
+  battlefield A: "Hill Giant", 2 "Island"
+  battlefield B: "Control Magic" on "Hill Giant", "Craw Wurm"
+  hand A: "Aura Graft"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield B contains "Hill Giant"
+  turn 1 A: cast "Aura Graft" targeting "Control Magic"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Control Magic"
+}
+
+scenario "R66 604.2 Turn to Frog on Dragonlord Dromoka: opponents can cast spells again during that turn" {
+  battlefield A: "Dragonlord Dromoka"
+  battlefield B: "Mountain"
+  battlefield A: 2 "Island"
+  hand A: "Turn to Frog"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Dragonlord Dromoka"
+  turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert life A 18
+}
+
+scenario "R66 604.2 Platinum Angel destroyed at 0 life: the player loses at the next check" {
+  life A 2
+  battlefield A: "Platinum Angel"
+  battlefield B: "Mountain", 3 "Plains"
+  hand B: "Shock", "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: check life A 0
+  turn 2 B: check not game_over
+  turn 2 B: cast "Disenchant" targeting "Platinum Angel"
+  run_to end
+  assert turn 2
+  assert winner B
+}
+
+scenario "R66 604.2 Thought Eater on top of Gemrazer still reduces the maximum hand size" {
+  battlefield A: 3 "Forest", "Thought Eater"
+  hand A: "Gemrazer", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Thought Eater"
+  turn 1 A: decline "Gemrazer"
+  run_to turn 2 upkeep
+  assert has "Thought Eater" trample
+  assert hand A count 4
+}
+
+# CR 723.1, 723.5: the player controlling the turn makes this choice too.
+scenario "R66 514.1 Mindslaver: the controller of the turn chooses the discard" {
+  battlefield A: "Mindslaver", 4 "Mountain"
+  hand B: "Craw Wurm", 7 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 cleanup A: discard "Craw Wurm"
+  turn 2 cleanup A: discard "Island"
+  run_to turn 3 upkeep
+  assert hand B count 7
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Island"
+}
+
+# "This ability triggers only once each turn": the second cleanup step is in the same turn.
+scenario "R66 514.3a Dying to Serve: one Zombie, though a second cleanup step discards again" {
+  battlefield A: "Dying to Serve", "Monument to Endurance"
+  hand A: 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: trigger "Monument to Endurance" mode 1
+  turn 1 cleanup A: trigger "Monument to Endurance" mode 2
+  run_to turn 2 upkeep
+  assert graveyard A count 2
+  assert battlefield A contains 1 "Zombie"
+}
+
+# CR 724.1: the trigger is exiled from the stack, and a new cleanup step follows.
+scenario "R66 514.3a Time Stop in the cleanup step: the discard trigger is exiled, and the turn ends" {
+  battlefield A: "Magmakin Artillerist", 6 "Island"
+  hand A: "Time Stop", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert exile A contains "Time Stop"
+  assert hand A count 6
+}
+
+scenario "R66 514.3a Lightning Reflexes and Time Stop: the cleanup step isn't skipped, so the Aura is sacrificed" {
+  battlefield A: "Grizzly Bears", 2 "Mountain", 6 "Island"
+  hand A: "Lightning Reflexes", "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Lightning Reflexes" targeting "Grizzly Bears"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check pt "Grizzly Bears" 3 2
+  turn 1 declare_attackers A: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Reflexes"
+  assert exile A contains "Time Stop"
+}
+
+scenario "R66 514.2-3a Skullcrack's 'damage can't be prevented this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 3 "Mountain"
+  battlefield B: "Mark of Asylum", "Grizzly Bears"
+  hand A: "Skullcrack", "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Shock"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R66 514.2-3a a regeneration shield is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Mountain"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main B: activate "Drudge Skeletons"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting "Drudge Skeletons"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "R66 514.2-3a Flamehold Grappler's copy of 'the next spell this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Island", 2 "Mountain", "Plains"
+  hand A: "Flamehold Grappler", "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flamehold Grappler"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+}
+
+scenario "R66 514.2-3a Past in Flames's flashback is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 5 "Mountain"
+  graveyard A: "Shock"
+  hand A: "Past in Flames", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 end A: check can_cast "Shock"
+  illegal turn 1 cleanup A: cast "Shock" from graveyard targeting player B
+  run_to turn 2 upkeep
+  assert life B 19
+}
+
+scenario "R66 514.2-3a Silence is over for the other player in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Silence", 8 "Hill Giant"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence"
+  turn 1 cleanup B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert life A 18
+}
+
+scenario "R66 514.2-3a Skullcrack's 'can't gain life this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Skullcrack", 8 "Hill Giant"
+  hand B: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 cleanup B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 2 upkeep
+  assert life B 19
+}
+
+scenario "R66 514.2 Ancient Adamantoise's damage stays through two cleanup steps" {
+  battlefield A: "Ancient Adamantoise"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 upkeep
+  assert damage "Ancient Adamantoise" 3
+  assert life A 20
+}
+
+scenario "R66 604.2 Archon of Emeria on top of Gemrazer: one spell a turn, and the opponent's nonbasic land enters tapped" {
+  battlefield A: "Forest", "Forest", "Forest", "Archon of Emeria"
+  hand A: "Gemrazer"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Shock", "Mutavault"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Archon of Emeria"
+  turn 1 A: decline "Gemrazer"
+  turn 2 B: play "Mutavault"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert tapped "Mutavault"
+  assert life A 18
+}
+
+scenario "R66 604.2 Rampaging Ferocidon on top of Gemrazer: nobody gains life" {
+  battlefield A: "Forest", "Forest", "Forest", "Rampaging Ferocidon"
+  hand A: "Gemrazer"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Rampaging Ferocidon"
+  turn 1 A: decline "Gemrazer"
+  turn 2 B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Healing Salve"
+  assert life B 20
+}
+
+scenario "R66 604.2 Vryn Wingmare on top of Gemrazer: noncreature spells cost {1} more" {
+  battlefield A: "Forest", "Forest", "Forest", "Vryn Wingmare"
+  hand A: "Gemrazer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Vryn Wingmare"
+  turn 1 A: decline "Gemrazer"
+  illegal turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand B contains "Shock"
+}
+
+scenario "R66 604.2 Dragonlord Dromoka on top of Gemrazer: opponents can't cast spells during your turn" {
+  battlefield A: "Forest", "Forest", "Forest", "Dragonlord Dromoka"
+  hand A: "Gemrazer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Dragonlord Dromoka"
+  turn 1 A: decline "Gemrazer"
+  illegal turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert life A 20
+}
+
+scenario "R66 604.2 Platinum Angel on top of Gemrazer: its controller can't lose at 0 life" {
+  battlefield A: "Forest", "Forest", "Forest", "Platinum Angel"
+  hand A: "Gemrazer"
+  life A 2
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Platinum Angel"
+  turn 1 A: decline "Gemrazer"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 0
+  assert not game_over
+}
+
+scenario "R66 604.2 Sigarda, Host of Herons on top of Gemrazer: an opponent's Edict does nothing" {
+  battlefield A: "Forest", "Forest", "Forest", "Sigarda, Host of Herons"
+  hand A: "Gemrazer"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Sigarda, Host of Herons"
+  turn 1 A: decline "Gemrazer"
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Sigarda, Host of Herons"
+}
+
+scenario "R66 604.2 Courser of Kruphix on top of Gemrazer: lands are played from the top of the library" {
+  battlefield A: "Forest", "Forest", "Forest", "Courser of Kruphix"
+  hand A: "Gemrazer"
+  library A: "Mountain", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Courser of Kruphix"
+  turn 1 A: decline "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert life A 21
+  assert known B "Island"
+}
+
+scenario "R66 604.2 Goblin Electromancer on top of Gemrazer: instants cost {1} less" {
+  battlefield A: 2 "Forest", 2 "Mountain", "Goblin Electromancer"
+  hand A: "Gemrazer", "Lightning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Goblin Electromancer"
+  turn 1 A: decline "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R66 604.2 Oracle of Mul Daya on top of Gemrazer: two lands a turn" {
+  battlefield A: "Forest", "Forest", "Forest", "Oracle of Mul Daya"
+  hand A: "Gemrazer", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Oracle of Mul Daya"
+  turn 1 A: decline "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Island"
+}

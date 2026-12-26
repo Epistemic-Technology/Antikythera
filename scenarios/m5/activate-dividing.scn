@@ -19,3 +19,26 @@ scenario "Chandra, Flameshaper: the other division" {
   assert graveyard B contains "Craw Wurm"
   assert damage "Hill Giant" 2
 }
+
+scenario "Meteor Swarm: X can't be nine" {
+  # Ruling: "Because there is a maximum of eight targets, X can't be greater than 8."
+  battlefield A: 12 "Mountain"
+  battlefield B: "Llanowar Elves", "Elvish Mystic", "Fyndhorn Elves", "Mogg Fanatic", "Savannah Lions", "Elite Vanguard", "Raging Goblin", "Walking Corpse", "Hill Giant"
+  hand A: "Meteor Swarm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Meteor Swarm" x 9
+  run_to turn 1 begin_combat
+  assert hand A contains "Meteor Swarm"
+}
+
+scenario "Meteor Swarm: X may be eight" {
+  battlefield A: 12 "Mountain"
+  battlefield B: "Llanowar Elves", "Elvish Mystic", "Fyndhorn Elves", "Mogg Fanatic", "Savannah Lions", "Elite Vanguard", "Raging Goblin", "Walking Corpse", "Hill Giant"
+  hand A: "Meteor Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meteor Swarm" x 8 targeting "Llanowar Elves", "Elvish Mystic", "Fyndhorn Elves", "Mogg Fanatic", "Savannah Lions", "Elite Vanguard", "Raging Goblin", "Walking Corpse"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard B contains "Raging Goblin"
+  assert battlefield B contains "Hill Giant"
+}

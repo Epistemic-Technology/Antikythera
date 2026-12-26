@@ -213,6 +213,8 @@ impl GameState {
             if !b {
                 self.deal_damage(source, Target::Player(opp), 1, false);
             }
+            // Each repetition's damage is an event of its own.
+            self.settle_damage();
             if (a && b) || self.result.is_some() {
                 break;
             }

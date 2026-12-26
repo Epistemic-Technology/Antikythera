@@ -51,7 +51,7 @@ impl GameState {
             let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
             let ex = self.except_over(x, was);
             for id in copiers {
-                let def = self.undesignated_def(def, Some(self.copiable(id).def));
+                let def = self.undesignated_def(def, Some(id));
                 self.mark_copy(id);
                 self.set_copy_def(id, def, ex, sized);
                 self.renew_abilities(id);
@@ -107,7 +107,7 @@ impl GameState {
             if Some(id) == of_obj {
                 continue;
             }
-            let (before, own) = self.before_copy(id);
+            let before = self.before_copy(id);
             // CR 611.2b: a copy effect lasting while its source is
             // there, or attached, doesn't begin if it isn't.
             let source_on = self
@@ -126,10 +126,11 @@ impl GameState {
             match (of_obj, left) {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
                 (None, Some((d, ex, sz))) => {
-                    let d = self.undesignated_def(d, Some(before.def));
+                    let d = self.undesignated_def(d, Some(id));
                     let ex = self.except_over(x, ex);
                     self.mark_copy(id);
                     self.set_copy_def(id, d, ex, sz);
+                    self.objects[id].chosen = crate::state::Chosen::None;
                     self.renew_abilities(id);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }
@@ -142,7 +143,7 @@ impl GameState {
             };
             self.temp_copy(
                 id,
-                (before, own),
+                before,
                 next_turn_of,
                 linked,
                 until == CopyUntil::NextEndStep,

@@ -942,13 +942,7 @@ impl GameState {
         // "Instant and sorcery spells you cast from your hand have
         // cascade", "Spells you cast from your graveyard cost {2} less":
         // from there, or cast from it.
-        let from_ok = cc.from == crate::card::SpellFrom::Anywhere
-            || cc
-                .from
-                .allows(self.objects.get(id).and_then(|c| match c.zone {
-                    Zone::Stack => c.cast.cast_from(),
-                    z => Some(z),
-                }));
+        let from_ok = self.from_ok(cc.from, id, p);
         // "Creature spells you cast with mana value 6 or greater": the
         // mana value isn't a characteristic `matches` sees.
         let mv_ok = cc
@@ -1101,6 +1095,13 @@ impl GameState {
     pub(in crate::engine) fn own_additional_of(&self, spell: ObjId) -> &Cost {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
+        // Offering's sacrifice (CR 702.48a); such a card has no additional
+        // cost of its own.
+        if let Some(c) = def.offering.as_deref()
+            && self.offered.contains(&spell)
+        {
+            return c;
+        }
         // "Flashback—Sacrifice three creatures.": the flashback cost's
         // chosen permanents are settled like an additional cost's (CR
         // 702.34a, 601.2h); such a card has no additional cost of its own.
@@ -1365,22 +1366,6 @@ impl GameState {
         {
             req.add(&self.pool.get(o.def).mana_cost.requirements(x));
         }
-        if x > 0
-            && req.generic >= x
-            && let Some(o) = self.objects.get(source)
-            && let Some(c) =
-                self.pool
-                    .get(o.def)
-                    .ability_ids
-                    .iter()
-                    .find_map(|a| match self.pool.ability(*a) {
-                        AbilityDef::XManaColor(c) => Some(*c),
-                        _ => None,
-                    })
-        {
-            req.generic -= x;
-            req.colored[c as usize] += x;
-        }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, true, &mut req);
@@ -1388,6 +1373,7 @@ impl GameState {
                 self.static_target_cost(p, source, ab, targets, true, &mut req);
             }
         }
+        let before = req.generic;
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
             && let Some(o) = self.objects.get(source)
             && o.zone == Zone::Battlefield
@@ -1400,6 +1386,11 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, false, &mut req);
+        }
+        if x > 0
+            && let Some(o) = self.objects.get(source)
+        {
+            self.color_x(self.pool.get(o.def), x, before, &mut req);
         }
         if self.pool.life_for_mana && self.cost_change_sources > 0 {
             self.activation_pay_life(p, &mut req);
@@ -1852,24 +1843,17 @@ impl GameState {
         }
     }
 
-    /// The reduction of a cost `req` of `spell` (the card or the spell)
-    /// by the permanent `c` sacrificed for it: emerge's by its mana value,
-    /// generic mana only (CR 702.119a); offering's by its mana cost,
-    /// colored mana included, any excess off generic (CR 702.48c, 118.7).
-    pub(in crate::engine) fn reduce_for_sacrifice(
-        &self,
-        spell: ObjId,
-        req: &mut ManaRequirement,
-        c: ObjId,
-    ) {
-        let card = self.pool.get(self.objects[spell].card);
-        if card.offering {
-            let by = &self.pool.get(self.objects[c].def).mana_cost;
-            req.reduce_by(by);
-        } else {
-            let mv = self.mana_value(&self.objects[c]);
-            adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
-        }
+    /// Emerge's reduction of a cost `req` by the permanent `c` sacrificed
+    /// for it: its mana value, generic mana only (CR 702.119a).
+    pub(in crate::engine) fn reduce_for_emerge(&self, req: &mut ManaRequirement, c: ObjId) {
+        let mv = self.mana_value(&self.objects[c]);
+        adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
+    }
+
+    /// Offering's: its mana cost, colored mana included, any excess off
+    /// generic (CR 702.48c, 118.7).
+    pub(in crate::engine) fn reduce_for_offering(&self, req: &mut ManaRequirement, c: ObjId) {
+        req.reduce_by(&self.pool.get(self.objects[c].def).mana_cost);
     }
 
     /// Whether `t` matches a target-cost filter (a permanent's current
@@ -1933,15 +1917,18 @@ impl GameState {
     ) -> ManaRequirement {
         let obj = &self.objects[spell];
         let mut req = self.spell_requirements(spell, self.x_of(spell));
-        // CR 702.119a: emerge's cost is reduced by the sacrificed
+        let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some()) else {
+            return req;
+        };
+        // CR 702.48c: offering's cost is reduced by the sacrificed
+        // permanent's mana cost; CR 702.119a: emerge's by the sacrificed
         // creature's mana value (generic mana only, CR 601.2f).
-        // CR 702.48c: offering's by its mana cost.
-        if ((self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
-            && obj.alt == AltCast::AltCost
-            || obj.alt == AltCast::Granted && self.granted_emerge(spell))
-            && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
+        if self.offered.contains(&spell) {
+            self.reduce_for_offering(&mut req, c);
+        } else if self.pool.get(obj.def).emerge && obj.alt == AltCast::AltCost
+            || obj.alt == AltCast::Granted && self.granted_emerge(spell)
         {
-            self.reduce_for_sacrifice(spell, &mut req, c);
+            self.reduce_for_emerge(&mut req, c);
         }
         req
     }

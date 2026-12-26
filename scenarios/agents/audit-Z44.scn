@@ -1,0 +1,2028 @@
+# Aetherjacket: "Destroy another target artifact. Activate only as a sorcery."
+scenario "Z44 Aetherjacket destroys another artifact, sacrificed as a cost" {
+  battlefield A: "Aetherjacket", 2 "Plains"
+  battlefield B: "Rod of Ruin"
+  turn 1 A: activate "Aetherjacket" targeting "Rod of Ruin"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Aetherjacket"
+  assert graveyard B contains "Rod of Ruin"
+}
+scenario "Z44 Aetherjacket can't target itself" {
+  battlefield A: "Aetherjacket", 2 "Plains"
+  illegal turn 1 A: activate "Aetherjacket" targeting "Aetherjacket"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aetherjacket"
+}
+scenario "Z44 Aetherjacket only at sorcery speed" {
+  battlefield A: "Aetherjacket", 2 "Plains"
+  battlefield B: "Rod of Ruin"
+  turn 1 begin_combat A: check cannot_activate "Aetherjacket"
+  turn 2 precombat_main A: check cannot_activate "Aetherjacket"
+  run_to turn 2 postcombat_main
+}
+# Ambush Viper: flash in as a blocker, deathtouch kills the bigger attacker.
+scenario "Z44 Ambush Viper flashed in blocks and kills the attacker" {
+  hand A: "Ambush Viper"
+  battlefield A: 2 "Forest"
+  battlefield B: "Axegrinder Giant"
+  start turn 2 B
+  turn 2 B: attack "Axegrinder Giant"
+  turn 2 declare_attackers A: cast "Ambush Viper"
+  turn 2 A: block "Axegrinder Giant" with "Ambush Viper"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Ambush Viper"
+  assert graveyard B contains "Axegrinder Giant"
+}
+# Arcus Acolyte
+scenario "Z44 Arcus Acolyte grants outlast only to creatures without a +1/+1 counter" {
+  battlefield A: "Arcus Acolyte", "Grizzly Bears", "Hill Giant" with 1 +1/+1, 3 "Forest"
+  battlefield B: "Elvish Warrior"
+  turn 1 A: check can_activate "Grizzly Bears"
+  turn 1 A: check cannot_activate "Hill Giant"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Grizzly Bears"
+}
+# CR 113.7a: the activated ability exists independently of its source.
+scenario "Z44 Arcus Acolyte leaving doesn't stop a granted outlast already activated" {
+  battlefield A: "Arcus Acolyte", "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Arcus Acolyte"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Arcus Acolyte"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+# CR 302.6: outlast has {T}, so a creature that came this turn can't.
+scenario "Z44 Arcus Acolyte's outlast needs a creature without summoning sickness, and sorcery timing" {
+  battlefield A: "Arcus Acolyte", 4 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  turn 1 A: check can_activate "Arcus Acolyte"
+  turn 1 begin_combat A: check cannot_activate "Arcus Acolyte"
+  run_to turn 1 postcombat_main
+}
+scenario "Z44 Axegrinder Giant is a plain 6/4 Giant Warrior" {
+  battlefield A: 6 "Mountain"
+  hand A: "Axegrinder Giant"
+  turn 1 A: cast "Axegrinder Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Axegrinder Giant" 6 4
+  assert is "Axegrinder Giant" giant
+  assert is "Axegrinder Giant" warrior
+}
+# Beneath the Sands
+scenario "Z44 Beneath the Sands finds a basic land tapped, not a nonbasic one" {
+  battlefield A: 3 "Forest"
+  hand A: "Beneath the Sands"
+  library A: "Lonely Sandbar", "Hill Giant", "Island", "Plains"
+  turn 1 A: cast "Beneath the Sands"
+  illegal turn 1 A: choose "Lonely Sandbar"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert library A count 3
+}
+scenario "Z44 Beneath the Sands cycles at instant speed" {
+  battlefield A: 2 "Forest"
+  hand A: "Beneath the Sands"
+  library A: "Hill Giant", "Island", "Plains"
+  turn 2 upkeep A: activate "Beneath the Sands"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Beneath the Sands"
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}
+# Bloodscent
+scenario "Z44 Bloodscent forces every able creature to block, not a tapped one" {
+  battlefield A: "Axegrinder Giant", "Hill Giant", 4 "Forest"
+  battlefield B: "Grizzly Bears", "Elvish Warrior", "Child of Night" tapped
+  start turn 1 A precombat_main
+  hand A: "Bloodscent"
+  turn 1 A: cast "Bloodscent" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant", "Axegrinder Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains "Hill Giant"
+}
+scenario "Z44 Bloodscent: an able creature can't block another attacker instead" {
+  battlefield A: "Axegrinder Giant", "Hill Giant", 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bloodscent"
+  turn 1 A: cast "Bloodscent" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant", "Axegrinder Giant"
+  illegal turn 1 B: block "Axegrinder Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+# CR 509.1c: a ground creature isn't able to block a flying target.
+scenario "Z44 Bloodscent on a flier doesn't bind creatures that can't block it" {
+  battlefield A: "Serra Angel", "Hill Giant", 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Bloodscent"
+  turn 1 A: cast "Bloodscent" targeting "Serra Angel"
+  turn 1 A: attack "Serra Angel", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Grizzly Bears"
+}
+# Brine Comber
+scenario "Z44 Brine Comber: an Aura spell targeting it makes a second Spirit, other spells don't" {
+  battlefield A: 3 "Plains", 3 "Island", 2 "Forest"
+  hand A: "Brine Comber", "Flight", "Giant Growth"
+  turn 1 A: cast "Brine Comber"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Spirit"
+  turn 1 A: cast "Giant Growth" targeting "Brine Comber"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Spirit"
+  turn 1 A: cast "Flight" targeting "Brine Comber"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert has "Brine Comber" flying
+}
+# The Comber's controller makes the token, whoever cast the Aura spell.
+scenario "Z44 Brine Comber targeted by an opponent's Aura spell gives its controller the Spirit" {
+  battlefield A: "Brine Comber"
+  battlefield B: 3 "Plains"
+  hand B: "Pacifism"
+  turn 2 B: cast "Pacifism" targeting "Brine Comber"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield B lacks "Spirit"
+}
+# CR 702.103b: a bestowed spell is an Aura spell.
+scenario "Z44 Brine Comber sees a bestowed spell as an Aura spell" {
+  battlefield A: "Brine Comber", 5 "Island"
+  hand A: "Nimbus Naiad"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Brine Comber"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Spirit"
+}
+scenario "Z44 Brinebound Gift cast onto a Brine Comber triggers the Comber and itself as it enters" {
+  battlefield A: "Brine Comber", "Plains", "Island"
+  graveyard A: "Brine Comber"
+  turn 1 A: cast "Brine Comber" disturbed targeting "Brine Comber"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert attached "Brinebound Gift" to "Brine Comber"
+}
+scenario "Z44 Brinebound Gift: enchanted creature targeted by another Aura spell, then the Aura is exiled" {
+  battlefield A: "Grizzly Bears", "Plains", 2 "Island", "Mountain"
+  graveyard A: "Brine Comber"
+  hand A: "Flight", "Shock"
+  turn 1 A: cast "Brine Comber" disturbed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Spirit"
+  turn 1 A: cast "Flight" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Spirit"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert exile A contains "Brine Comber"
+  assert graveyard A lacks "Brine Comber"
+}
+# CR 608.2b then 702.146b/the Aura's own ability: an Aura spell with an illegal
+# target doesn't resolve and would go to the graveyard "from anywhere": exiled.
+scenario "Z44 Brinebound Gift whose target left is exiled from the stack" {
+  battlefield A: "Grizzly Bears", "Plains", "Island"
+  battlefield B: "Mountain"
+  graveyard A: "Brine Comber"
+  hand B: "Shock"
+  turn 1 A: cast "Brine Comber" disturbed targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Brine Comber"
+  assert battlefield A lacks "Spirit"
+}
+# Canyon Vaulter: only "during your main phase", the crewed Vehicle.
+scenario "Z44 Canyon Vaulter crews a Vehicle in its main phase" {
+  battlefield A: "Canyon Vaulter", "Sky Skiff", "Bomat Bazaar Barge"
+  turn 1 A: activate "Bomat Bazaar Barge"
+  run_to turn 1 begin_combat
+  assert has "Bomat Bazaar Barge" flying
+  assert has not "Canyon Vaulter" flying
+  run_to turn 2 upkeep
+  assert has not "Bomat Bazaar Barge" flying
+}
+scenario "Z44 Canyon Vaulter crewing at the beginning of combat gives no flying" {
+  battlefield A: "Canyon Vaulter", "Bomat Bazaar Barge"
+  turn 1 begin_combat A: activate "Bomat Bazaar Barge"
+  run_to turn 1 declare_attackers
+  assert is "Bomat Bazaar Barge" creature
+  assert has not "Bomat Bazaar Barge" flying
+}
+scenario "Z44 Canyon Vaulter crewing during the opponent's main phase gives no flying" {
+  battlefield A: "Canyon Vaulter", "Bomat Bazaar Barge"
+  turn 2 precombat_main A: activate "Bomat Bazaar Barge"
+  run_to turn 2 begin_combat
+  assert is "Bomat Bazaar Barge" creature
+  assert has not "Bomat Bazaar Barge" flying
+}
+# The crew cost has been paid; the trigger is independent of its source.
+scenario "Z44 Canyon Vaulter killed in response: the Vehicle still gains flying" {
+  battlefield A: "Canyon Vaulter", "Bomat Bazaar Barge"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Bomat Bazaar Barge"
+  turn 1 precombat_main B: cast "Shock" targeting "Canyon Vaulter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Canyon Vaulter"
+  assert has "Bomat Bazaar Barge" flying
+}
+scenario "Z44 Child of Night gains life as lifelink damage is dealt" {
+  battlefield A: "Child of Night"
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+}
+# Combustion Man
+scenario "Z44 Combustion Man: the permanent's controller takes damage equal to his power now" {
+  battlefield A: "Combustion Man", "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Craw Wurm"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Combustion Man"
+  answer B: yes
+  run_to turn 1 declare_blockers
+  assert battlefield B contains "Craw Wurm"
+  assert life B 13
+}
+scenario "Z44 Combustion Man: declining destroys the permanent" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Craw Wurm"
+  answer B: no
+  run_to turn 1 declare_blockers
+  assert graveyard B contains "Craw Wurm"
+  assert life B 20
+}
+# CR 608.2h: last known information for his power; CR 113.7a he still deals it.
+scenario "Z44 Combustion Man gone: he still deals damage equal to his last known power" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Craw Wurm", 2 "Swamp"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Craw Wurm"
+  turn 1 declare_attackers B: cast "Devour in Shadow" targeting "Combustion Man"
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Combustion Man"
+  assert battlefield B contains "Craw Wurm"
+  # 6 life for Devour in Shadow, 4 damage
+  assert life B 10
+}
+scenario "Z44 Combustion Man: the choice is the target's controller's, his own controller's for his own permanent" {
+  battlefield A: "Combustion Man", "Forest"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Forest"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert life A 16
+  assert life B 16
+}
+# Crowned Ceratok
+scenario "Z44 Crowned Ceratok gives trample only to your creatures with a +1/+1 counter" {
+  battlefield A: "Crowned Ceratok", "Hill Giant" with 1 +1/+1, "Grizzly Bears"
+  battlefield B: "Elvish Warrior" with 1 +1/+1
+  run_to turn 1 precombat_main
+  assert has "Hill Giant" trample
+  assert has "Crowned Ceratok" trample
+  assert has not "Grizzly Bears" trample
+  assert has not "Elvish Warrior" trample
+}
+scenario "Z44 Crowned Ceratok killed before damage: no trample" {
+  battlefield A: "Crowned Ceratok", "Hill Giant" with 2 +1/+1
+  battlefield B: "Elvish Warrior", 2 "Swamp"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Elvish Warrior"
+  turn 1 declare_blockers B: cast "Devour in Shadow" targeting "Crowned Ceratok"
+  run_to turn 1 postcombat_main
+  # 3 life for Devour in Shadow, no trample damage
+  assert life B 17
+}
+# Deadeye Quartermaster
+scenario "Z44 Deadeye Quartermaster finds a Vehicle, not another artifact, and reveals it" {
+  battlefield A: 4 "Island"
+  hand A: "Deadeye Quartermaster"
+  library A: "Rod of Ruin", "Earthrumbler", "Enormous Energy Blade", "Island"
+  turn 1 A: cast "Deadeye Quartermaster"
+  illegal turn 1 A: choose "Rod of Ruin"
+  turn 1 A: choose "Earthrumbler"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Earthrumbler"
+  assert known B "Earthrumbler"
+  assert library A count 3
+}
+scenario "Z44 Deadeye Quartermaster may be declined" {
+  battlefield A: 4 "Island"
+  hand A: "Deadeye Quartermaster"
+  library A: "Earthrumbler", "Island"
+  turn 1 A: cast "Deadeye Quartermaster"
+  turn 1 A: decline "Deadeye Quartermaster"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 2
+}
+# Devour in Shadow
+scenario "Z44 Devour in Shadow: toughness as last on the battlefield, regeneration no use" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Odious Trow", 3 "Forest"
+  hand A: "Devour in Shadow"
+  hand B: "Giant Growth"
+  turn 1 A: cast "Devour in Shadow" targeting "Odious Trow"
+  turn 1 precombat_main B: cast "Giant Growth" targeting "Odious Trow"
+  turn 1 precombat_main B: activate "Odious Trow"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Odious Trow"
+  assert life A 16
+}
+# "You lose life equal to that creature's toughness" doesn't depend on its destruction.
+scenario "Z44 Devour in Shadow on an indestructible creature still costs the life" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Darksteel Myr"
+  hand A: "Devour in Shadow"
+  turn 1 A: cast "Devour in Shadow" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert life A 19
+}
+scenario "Z44 Devour in Shadow whose target left costs no life (CR 608.2b)" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Shock Troops"
+  hand A: "Devour in Shadow"
+  turn 1 A: cast "Devour in Shadow" targeting "Shock Troops"
+  turn 1 precombat_main B: activate "Shock Troops" targeting "Shock Troops"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+# Dragonlord Ojutai
+scenario "Z44 Dragonlord Ojutai untapped has hexproof" {
+  battlefield A: "Dragonlord Ojutai"
+  battlefield B: 2 "Swamp"
+  hand B: "Devour in Shadow"
+  illegal turn 1 precombat_main B: cast "Devour in Shadow" targeting "Dragonlord Ojutai"
+  run_to turn 1 postcombat_main
+  assert has "Dragonlord Ojutai" hexproof
+}
+scenario "Z44 Dragonlord Ojutai attacking is tapped and can be targeted; untapped again the spell does nothing" {
+  battlefield A: "Dragonlord Ojutai", "Forest"
+  battlefield B: 2 "Swamp"
+  hand A: "Vitalize"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Dragonlord Ojutai"
+  turn 1 declare_attackers B: cast "Devour in Shadow" targeting "Dragonlord Ojutai"
+  turn 1 declare_attackers A: cast "Vitalize" in response to "Devour in Shadow"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dragonlord Ojutai"
+  assert life B 15
+}
+scenario "Z44 Dragonlord Ojutai takes one of three, the rest go to the bottom unrevealed" {
+  battlefield A: "Dragonlord Ojutai"
+  library A: "Shock", "Hill Giant", "Flight", "Island", "Swamp"
+  turn 1 A: attack "Dragonlord Ojutai"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+  assert library A count 4
+  assert unknown B "Hill Giant"
+  assert known A "Shock"
+  assert unknown A "Island"
+}
+scenario "Z44 Dragonlord Ojutai with one card in the library puts it into the hand" {
+  battlefield A: "Dragonlord Ojutai"
+  library A: "Shock"
+  turn 1 A: attack "Dragonlord Ojutai"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert library A count 0
+  assert not game_over
+}
+# Earthrumbler
+scenario "Z44 Earthrumbler animated by exiling a card attacks as a 7/6 vigilant trampler" {
+  battlefield A: "Earthrumbler"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Shock", "Hill Giant"
+  turn 1 A: activate "Earthrumbler" ability 1
+  turn 1 A: attack "Earthrumbler"
+  turn 1 B: block "Earthrumbler" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Earthrumbler" to "Grizzly Bears" 2, player B 5
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert untapped "Earthrumbler"
+  assert life B 15
+  assert is "Earthrumbler" "Vehicle"
+  run_to turn 2 upkeep
+  assert is not "Earthrumbler" creature
+}
+scenario "Z44 Earthrumbler can't exile an instant or an opponent's card" {
+  battlefield A: "Earthrumbler"
+  graveyard A: "Shock"
+  graveyard B: "Hill Giant"
+  illegal turn 1 A: activate "Earthrumbler" ability 1
+  run_to turn 1 postcombat_main
+  assert is not "Earthrumbler" creature
+}
+# Enormous Energy Blade
+scenario "Z44 Enormous Energy Blade taps the creature it becomes attached to, even an opponent's" {
+  battlefield A: "Enormous Energy Blade", 1 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Magnetic Theft"
+  battlefield A: "Mountain"
+  turn 1 A: cast "Magnetic Theft" targeting "Enormous Energy Blade", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Enormous Energy Blade" to "Hill Giant"
+  assert tapped "Hill Giant"
+  assert pt "Hill Giant" 7 3
+}
+# CR 701.3b: attaching to what it's already attached to does nothing.
+scenario "Z44 Enormous Energy Blade equipped again to the same creature doesn't trigger" {
+  battlefield A: "Hill Giant", "Enormous Energy Blade" on "Hill Giant", 2 "Mountain"
+  turn 1 A: activate "Enormous Energy Blade" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+}
+# "that creature" is the one it became attached to at the trigger, not its later host.
+scenario "Z44 Enormous Energy Blade moved in response: both triggers tap their own creature" {
+  battlefield A: "Enormous Energy Blade", "Hill Giant", "Grizzly Bears", 3 "Mountain"
+  hand A: "Magnetic Theft"
+  turn 1 A: activate "Enormous Energy Blade" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: cast "Magnetic Theft" targeting "Enormous Energy Blade", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Enormous Energy Blade" to "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}
+# Fanatical Firebrand
+scenario "Z44 Fanatical Firebrand with haste throws itself the turn it comes" {
+  battlefield A: "Mountain"
+  hand A: "Fanatical Firebrand"
+  turn 1 A: cast "Fanatical Firebrand"
+  turn 1 A: wait
+  turn 1 A: activate "Fanatical Firebrand" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Fanatical Firebrand"
+}
+scenario "Z44 Fanatical Firebrand tapped can't be sacrificed" {
+  battlefield A: "Fanatical Firebrand"
+  turn 1 A: attack "Fanatical Firebrand"
+  turn 1 declare_attackers A: check cannot_activate "Fanatical Firebrand"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+# Fireborn Knight
+scenario "Z44 Fireborn Knight pumped in the first strike step deals more regular damage" {
+  battlefield A: "Fireborn Knight", 2 "Mountain", 2 "Plains"
+  turn 1 A: attack "Fireborn Knight"
+  turn 1 first_strike_damage A: activate "Fireborn Knight"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Fireborn Knight" 3 4
+  run_to turn 2 upkeep
+  assert pt "Fireborn Knight" 2 3
+}
+# Fractured Loyalty
+scenario "Z44 Fractured Loyalty: an opponent's spell takes the creature before resolving, for good" {
+  battlefield A: "Hill Giant", "Fractured Loyalty" on "Hill Giant"
+  battlefield B: "Forest", "Plains"
+  hand B: "Giant Growth", "Disenchant"
+  battlefield B: "Plains"
+  turn 1 precombat_main B: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Disenchant" targeting "Fractured Loyalty"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Fractured Loyalty"
+}
+scenario "Z44 Fractured Loyalty: an opponent's activated ability counts too" {
+  battlefield A: "Hill Giant", "Fractured Loyalty" on "Hill Giant"
+  battlefield B: "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 1
+}
+# The Aura spell targets the creature before the Aura is on the battlefield.
+scenario "Z44 Fractured Loyalty cast on an opponent's creature doesn't trigger for itself, a second one does" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: 2 "Fractured Loyalty"
+  turn 1 A: cast "Fractured Loyalty" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Hill Giant"
+  turn 1 A: cast "Fractured Loyalty" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+scenario "Z44 Fractured Loyalty: the creature gone in response stays in its owner's graveyard" {
+  battlefield A: "Shock Troops", "Fractured Loyalty" on "Shock Troops"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  turn 1 precombat_main B: cast "Giant Growth" targeting "Shock Troops"
+  turn 1 precombat_main A: activate "Shock Troops" targeting player B in response to "Giant Growth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock Troops"
+  assert battlefield B lacks "Shock Troops"
+  assert life B 18
+}
+# General Ferrous Rokiric (hexproof from monocolored; CR 105.2)
+scenario "Z44 General Ferrous Rokiric can't be targeted by an opponent's monocolored spell" {
+  battlefield A: "General Ferrous Rokiric"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  illegal turn 1 precombat_main B: cast "Shock" targeting "General Ferrous Rokiric"
+  run_to turn 1 postcombat_main
+}
+scenario "Z44 General Ferrous Rokiric can't be targeted by a monocolored permanent's ability" {
+  battlefield A: "General Ferrous Rokiric"
+  battlefield B: "Prodigal Sorcerer"
+  illegal turn 1 precombat_main B: activate "Prodigal Sorcerer" targeting "General Ferrous Rokiric"
+  run_to turn 1 postcombat_main
+}
+scenario "Z44 General Ferrous Rokiric can be targeted by a colorless source" {
+  battlefield A: "General Ferrous Rokiric"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  turn 1 precombat_main B: activate "Rod of Ruin" targeting "General Ferrous Rokiric"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "General Ferrous Rokiric"
+}
+scenario "Z44 General Ferrous Rokiric can be targeted by a multicolored spell and by his controller" {
+  battlefield A: "General Ferrous Rokiric", "Forest"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Giant Growth"
+  hand B: "Lightning Helix"
+  turn 1 A: cast "Giant Growth" targeting "General Ferrous Rokiric"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Helix" targeting "General Ferrous Rokiric"
+  run_to turn 1 postcombat_main
+  assert damage "General Ferrous Rokiric" 3
+}
+# A hybrid card is both colors (CR 202.2d); a monocolored spell makes nothing.
+scenario "Z44 General Ferrous Rokiric: a hybrid creature spell is multicolored, a mono one isn't" {
+  battlefield A: "General Ferrous Rokiric", 5 "Mountain", 1 "Plains"
+  hand A: "Fireborn Knight", "Fanatical Firebrand"
+  turn 1 A: cast "Fanatical Firebrand"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Golem"
+  turn 1 A: cast "Fireborn Knight"
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains 1 "Golem"
+  turn 1 A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert pt "Golem" 4 4
+  assert is "Golem" red
+  assert is "Golem" white
+  assert is "Golem" artifact
+}
+# Casting one half of a split card: only that half's colors (CR 709.3b).
+scenario "Z44 General Ferrous Rokiric: half of a split card is monocolored, both fused are multicolored" {
+  battlefield A: "General Ferrous Rokiric", "Hill Giant", 4 "Mountain", 4 "Island"
+  hand A: 2 "Turn // Burn"
+  turn 1 A: cast "Burn" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Golem"
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Golem"
+  assert life B 16
+}
+# Gnarlroot Trapper
+scenario "Z44 Gnarlroot Trapper's mana casts only Elf creature spells and costs 1 life" {
+  battlefield A: "Gnarlroot Trapper", "Forest"
+  hand A: "Elvish Warrior", "Grizzly Bears"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: activate "Gnarlroot Trapper" ability 1
+  turn 1 A: cast "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Warrior"
+  assert life A 19
+}
+scenario "Z44 Gnarlroot Trapper's mana doesn't cast a non-Elf creature" {
+  battlefield A: "Gnarlroot Trapper", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Gnarlroot Trapper" ability 1
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+# CR 702.73: a changeling is an Elf in every zone.
+scenario "Z44 Gnarlroot Trapper's mana casts a changeling" {
+  battlefield A: "Gnarlroot Trapper", "Forest"
+  hand A: "Woodland Changeling"
+  turn 1 A: activate "Gnarlroot Trapper" ability 1
+  turn 1 A: cast "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Woodland Changeling"
+}
+# CR 119.8: a player whose life total can't change can't pay life.
+scenario "Z44 Gnarlroot Trapper can't pay life under Platinum Emperion" {
+  battlefield A: "Gnarlroot Trapper", "Platinum Emperion"
+  illegal turn 1 A: activate "Gnarlroot Trapper" ability 1
+  run_to turn 1 postcombat_main
+  assert untapped "Gnarlroot Trapper"
+}
+scenario "Z44 Gnarlroot Trapper gives an attacking Elf deathtouch" {
+  battlefield A: "Gnarlroot Trapper", "Elvish Warrior"
+  battlefield B: "Axegrinder Giant"
+  turn 1 A: attack "Elvish Warrior"
+  turn 1 B: block "Elvish Warrior" with "Axegrinder Giant"
+  turn 1 declare_blockers A: activate "Gnarlroot Trapper" ability 2 targeting "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Axegrinder Giant"
+}
+scenario "Z44 Gnarlroot Trapper can't target an Elf that isn't attacking" {
+  battlefield A: "Gnarlroot Trapper", "Elvish Warrior", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers A: activate "Gnarlroot Trapper" ability 2 targeting "Elvish Warrior"
+  run_to turn 1 postcombat_main
+}
+# Griffin Rider
+scenario "Z44 Griffin Rider needs a Griffin creature you control" {
+  battlefield A: "Griffin Rider"
+  battlefield B: "Abbey Griffin"
+  run_to turn 1 precombat_main
+  assert pt "Griffin Rider" 1 1
+  assert has not "Griffin Rider" flying
+}
+scenario "Z44 Griffin Rider: a changeling is a Griffin; one bonus however many" {
+  battlefield A: "Griffin Rider", "Woodland Changeling", "Abbey Griffin"
+  run_to turn 1 precombat_main
+  assert pt "Griffin Rider" 4 4
+  assert has "Griffin Rider" flying
+}
+scenario "Z44 Griffin Rider loses the bonus when the Griffin dies: damage kills it (CR 704.5g)" {
+  battlefield A: "Griffin Rider", "Abbey Griffin"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  turn 1 precombat_main B: cast "Shock" targeting "Griffin Rider"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Shock" targeting "Abbey Griffin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Griffin Rider"
+  assert graveyard A contains "Abbey Griffin"
+}
+# Harvest Season
+scenario "Z44 Harvest Season counts tapped creatures as it resolves, not tapped lands" {
+  battlefield A: "Hill Giant" tapped, "Grizzly Bears" tapped, "Elvish Warrior", 3 "Forest"
+  battlefield B: "Craw Wurm" tapped
+  start turn 1 A precombat_main
+  hand A: "Harvest Season"
+  library A: "Island", "Swamp", "Plains", "Mountain", "Lonely Sandbar"
+  turn 1 A: cast "Harvest Season"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert tapped "Swamp"
+  assert library A count 3
+}
+scenario "Z44 Harvest Season may stop early" {
+  battlefield A: "Hill Giant" tapped, "Grizzly Bears" tapped, 3 "Forest"
+  start turn 1 A precombat_main
+  hand A: "Harvest Season"
+  library A: "Island", "Swamp", "Plains"
+  turn 1 A: cast "Harvest Season"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+scenario "Z44 Harvest Season with no tapped creature finds nothing" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  hand A: "Harvest Season"
+  library A: "Island", "Swamp"
+  turn 1 A: cast "Harvest Season"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert graveyard A contains "Harvest Season"
+}
+# Hissing Miasma
+scenario "Z44 Hissing Miasma: each attacker costs its controller 1 life, one attacking a planeswalker doesn't" {
+  battlefield A: "Hissing Miasma", "Jace Beleren"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Elvish Warrior"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 B: attack "Elvish Warrior" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 15
+}
+scenario "Z44 Hissing Miasma doesn't mind its own controller's attack" {
+  battlefield A: "Hissing Miasma", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+}
+# CR 608.2h: "its controller" is the last known controller once it's gone.
+scenario "Z44 Hissing Miasma: the attacker killed in response, its controller still loses 1" {
+  battlefield A: "Hissing Miasma", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+# HYDRA Troopers
+scenario "Z44 HYDRA Troopers killed in response counts among the two creature cards" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "HYDRA Troopers"
+  hand B: "Shock"
+  graveyard A: "Hill Giant", "Shock"
+  turn 1 A: cast "HYDRA Troopers"
+  turn 1 precombat_main B: cast "Shock" targeting "HYDRA Troopers" in response to trigger "HYDRA Troopers"
+  run_to turn 1 postcombat_main
+  assert tapped "Villain"
+  assert pt "Villain" 2 1
+  assert has "Villain" menace
+  assert graveyard A count 3
+}
+scenario "Z44 HYDRA Troopers with one creature card mills two, and makes nothing even if they are creatures" {
+  battlefield A: 3 "Swamp"
+  hand A: "HYDRA Troopers"
+  graveyard A: "Hill Giant"
+  graveyard B: "Hill Giant"
+  library A: "Grizzly Bears", "Craw Wurm", "Island"
+  turn 1 A: cast "HYDRA Troopers"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Villain"
+  assert graveyard A count 3
+  assert library A count 1
+}
+# Inspiring Overseer
+scenario "Z44 Inspiring Overseer: a player who can't gain life still draws" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Erebos, God of the Dead"
+  hand A: "Inspiring Overseer"
+  library A: "Shock", "Island"
+  turn 1 A: cast "Inspiring Overseer"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A contains "Shock"
+}
+scenario "Z44 Inspiring Overseer killed in response still gives the life and the card" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Inspiring Overseer"
+  hand B: "Shock"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Inspiring Overseer"
+  turn 1 precombat_main B: cast "Shock" targeting "Inspiring Overseer" in response to trigger "Inspiring Overseer"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A contains "Forest"
+}
+# Kabira Crossroads
+scenario "Z44 Kabira Crossroads enters tapped, gains 2 and later makes white mana" {
+  hand A: "Kabira Crossroads", "Lay Down Arms"
+  battlefield A: "Plains"
+  turn 1 A: play "Kabira Crossroads"
+  turn 1 A: wait
+  turn 1 A: check tapped "Kabira Crossroads"
+  turn 1 A: check life A 22
+  run_to turn 1 postcombat_main
+}
+# Kitsune Loreweaver
+scenario "Z44 Kitsune Loreweaver counts the hand as each activation resolves, then keeps it" {
+  battlefield A: "Kitsune Loreweaver", 4 "Plains", "Forest"
+  hand A: "Shock", "Hill Giant", "Giant Growth"
+  turn 1 A: activate "Kitsune Loreweaver"
+  turn 1 A: cast "Giant Growth" targeting "Kitsune Loreweaver"
+  turn 1 A: wait
+  turn 1 A: check pt "Kitsune Loreweaver" 5 6
+  turn 1 A: activate "Kitsune Loreweaver"
+  run_to turn 1 postcombat_main
+  assert pt "Kitsune Loreweaver" 5 8
+  run_to turn 2 upkeep
+  assert pt "Kitsune Loreweaver" 2 1
+}
+# Lay Down Arms
+scenario "Z44 Lay Down Arms counts any land with the Plains type and the creature's controller gains 3" {
+  battlefield A: "Plains", "Tundra"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lay Down Arms"
+  turn 1 A: cast "Lay Down Arms" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life B 23
+  assert life A 20
+}
+scenario "Z44 Lay Down Arms can't target a creature with greater mana value" {
+  battlefield A: 2 "Plains", "Forest"
+  battlefield B: "Elvish Warrior", "Hill Giant", 3 "Plains"
+  hand A: "Lay Down Arms"
+  illegal turn 1 A: cast "Lay Down Arms" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+# CR 608.2b: the target is checked again on resolution.
+scenario "Z44 Lay Down Arms does nothing when a Plains is gone by its resolution" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears", 2 "Mountain"
+  hand A: "Lay Down Arms"
+  hand B: "Seismic Stomp", "Fissure"
+  battlefield B: 3 "Mountain"
+  turn 1 A: cast "Lay Down Arms" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Fissure" targeting newest A "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 20
+}
+# Lonely Sandbar
+scenario "Z44 Lonely Sandbar enters tapped and cycles for blue" {
+  battlefield A: "Island"
+  hand A: 2 "Lonely Sandbar"
+  library A: "Shock", "Forest"
+  turn 1 A: play "Lonely Sandbar"
+  turn 1 A: check tapped "Lonely Sandbar"
+  turn 1 A: activate "Lonely Sandbar"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A contains "Lonely Sandbar"
+}
+# Make a Stand: CR 611.2c, the set of creatures is fixed as it resolves.
+scenario "Z44 Make a Stand doesn't reach a creature that comes later" {
+  battlefield A: "Hill Giant", 3 "Plains", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Make a Stand", "Ambush Viper"
+  turn 1 A: cast "Make a Stand"
+  turn 1 A: wait
+  turn 1 A: cast "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 3
+  assert has "Hill Giant" indestructible
+  assert pt "Ambush Viper" 2 1
+  assert has not "Ambush Viper" indestructible
+  assert pt "Grizzly Bears" 2 2
+}
+# CR 702.12b: indestructible doesn't stop death by 0 toughness.
+scenario "Z44 Make a Stand: lethal damage doesn't destroy, 0 toughness still kills" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Plains"
+  battlefield B: "Axegrinder Giant", "Swamp"
+  hand A: "Make a Stand"
+  hand B: "Disfigure"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Axegrinder Giant"
+  turn 1 declare_blockers A: cast "Make a Stand"
+  turn 1 end_combat B: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 6
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Axegrinder Giant"
+}
+# Merchant of Many Hats
+scenario "Z44 Merchant of Many Hats: activated twice, the second does nothing" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Merchant of Many Hats"
+  turn 1 A: activate "Merchant of Many Hats"
+  turn 1 A: activate "Merchant of Many Hats"
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Merchant of Many Hats"
+}
+scenario "Z44 Merchant of Many Hats works only from the graveyard" {
+  battlefield A: 6 "Swamp", "Merchant of Many Hats"
+  exile A: "Merchant of Many Hats"
+  illegal turn 1 A: activate "Merchant of Many Hats"
+  run_to turn 1 postcombat_main
+}
+# CR 400.7: exiled in response, it isn't in the graveyard to return.
+scenario "Z44 Merchant of Many Hats exiled in response stays in exile" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Relic of Progenitus", "Island"
+  graveyard A: "Merchant of Many Hats"
+  turn 1 A: activate "Merchant of Many Hats"
+  turn 1 precombat_main B: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Merchant of Many Hats"
+  assert hand A lacks "Merchant of Many Hats"
+}
+# Molten-Tail Masticore
+scenario "Z44 Molten-Tail Masticore with an empty hand is sacrificed" {
+  battlefield A: "Molten-Tail Masticore", 2 "Mountain"
+  # regeneration doesn't save it from a sacrifice (CR 701.21a)
+  turn 1 upkeep A: activate "Molten-Tail Masticore" ability 2
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Molten-Tail Masticore"
+}
+scenario "Z44 Molten-Tail Masticore: discarding keeps it, and only its controller's upkeep asks" {
+  battlefield A: "Molten-Tail Masticore"
+  hand A: "Shock", "Island"
+  turn 1 upkeep A: accept "Molten-Tail Masticore"
+  turn 1 upkeep A: discard "Shock"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Molten-Tail Masticore"
+  assert graveyard A contains "Shock"
+  assert hand A count 1
+}
+scenario "Z44 Molten-Tail Masticore: its controller may decline to discard" {
+  battlefield A: "Molten-Tail Masticore"
+  hand A: "Shock"
+  turn 1 upkeep A: decline "Molten-Tail Masticore"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Molten-Tail Masticore"
+  assert hand A contains "Shock"
+}
+# Exiling a creature card is a cost; the ability resolves without its source.
+scenario "Z44 Molten-Tail Masticore destroyed in response still deals 4" {
+  battlefield A: "Molten-Tail Masticore", 4 "Mountain"
+  battlefield B: "Forest", "Mountain"
+  hand A: "Island"
+  hand B: "Ancient Grudge"
+  graveyard A: "Hill Giant", "Shock"
+  turn 1 A: activate "Molten-Tail Masticore" ability 1 targeting player B
+  turn 1 precombat_main B: cast "Ancient Grudge" targeting "Molten-Tail Masticore"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Molten-Tail Masticore"
+  assert life B 16
+}
+scenario "Z44 Molten-Tail Masticore needs a creature card in its controller's graveyard" {
+  battlefield A: "Molten-Tail Masticore", 4 "Mountain"
+  hand A: "Island"
+  graveyard A: "Shock"
+  graveyard B: "Hill Giant"
+  illegal turn 1 A: activate "Molten-Tail Masticore" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+# Nasty End
+scenario "Z44 Nasty End sacrificing a nonlegendary creature draws two" {
+  battlefield A: "Grizzly Bears", "Stonebrow, Krosan Hero", 2 "Swamp"
+  hand A: "Nasty End"
+  turn 1 A: cast "Nasty End" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+scenario "Z44 Nasty End can't be cast without a creature" {
+  battlefield A: 2 "Swamp", "Rod of Ruin"
+  hand A: "Nasty End"
+  illegal turn 1 A: cast "Nasty End"
+  run_to turn 1 postcombat_main
+}
+# CR 707.10: a copy has the same costs paid; the sacrificed creature was legendary for it too.
+scenario "Z44 Nasty End copied: the copy draws three too" {
+  battlefield A: "Stonebrow, Krosan Hero", 2 "Swamp", 2 "Island"
+  hand A: "Nasty End", "Twincast"
+  turn 1 A: cast "Nasty End" sacrificing "Stonebrow, Krosan Hero"
+  turn 1 A: cast "Twincast" targeting "Nasty End"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}
+# Last known information: legendary as it last existed on the battlefield.
+scenario "Z44 Nasty End twice, a legend and its nonlegendary copy: three and two cards" {
+  battlefield A: "Stonebrow, Krosan Hero", 8 "Swamp", 4 "Island"
+  hand A: 2 "Nasty End", "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Stonebrow, Krosan Hero"
+  turn 1 A: wait
+  turn 1 A: cast "Nasty End" sacrificing "Stonebrow, Krosan Hero"
+  turn 1 A: wait
+  turn 1 A: cast "Nasty End" sacrificing "Stonebrow, Krosan Hero"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spark Double"
+  assert hand A count 5
+}
+# Odious Trow
+scenario "Z44 Odious Trow regenerates from lethal damage: tapped, out of combat, damage removed" {
+  battlefield A: "Odious Trow", 2 "Forest"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Odious Trow"
+  turn 2 declare_blockers A: activate "Odious Trow"
+  run_to turn 2 postcombat_main
+  assert tapped "Odious Trow"
+  assert damage "Odious Trow" 0
+  assert life A 20
+}
+# CR 701.19: one shield saves it once; two shields twice.
+scenario "Z44 Odious Trow's one shield is used up by the first destruction" {
+  battlefield A: "Odious Trow", 2 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  turn 1 A: activate "Odious Trow"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Odious Trow"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: check battlefield A contains "Odious Trow"
+  turn 1 begin_combat B: cast "Shock" targeting "Odious Trow"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Odious Trow"
+}
+# CR 701.19: regeneration doesn't replace dying from 0 toughness.
+scenario "Z44 Odious Trow's shield doesn't help against 0 toughness" {
+  battlefield A: "Odious Trow", 2 "Swamp"
+  battlefield B: "Swamp"
+  hand B: "Disfigure"
+  turn 1 A: activate "Odious Trow"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Disfigure" targeting "Odious Trow"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Odious Trow"
+}
+# Ostrich-Horse
+scenario "Z44 Ostrich-Horse with no land milled gets the counter" {
+  battlefield A: 3 "Forest"
+  hand A: "Ostrich-Horse"
+  graveyard A: "Island"
+  library A: "Shock", "Hill Giant", "Flight", "Swamp"
+  turn 1 A: cast "Ostrich-Horse"
+  run_to turn 1 postcombat_main
+  assert counters "Ostrich-Horse" +1/+1 1
+  assert graveyard A contains "Island"
+  assert graveyard A count 4
+}
+scenario "Z44 Ostrich-Horse: the land may be left there for the counter" {
+  battlefield A: 3 "Forest"
+  hand A: "Ostrich-Horse"
+  library A: "Shock", "Island", "Flight", "Swamp"
+  turn 1 A: cast "Ostrich-Horse"
+  turn 1 A: decline "Ostrich-Horse"
+  run_to turn 1 postcombat_main
+  assert counters "Ostrich-Horse" +1/+1 1
+  assert hand A count 0
+}
+# CR 701.17c: a milled card is found in the public zone it went to instead.
+scenario "Z44 Ostrich-Horse with Rest in Peace takes the land from exile" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Rest in Peace"
+  hand A: "Ostrich-Horse"
+  library A: "Shock", "Island", "Flight", "Swamp"
+  turn 1 A: cast "Ostrich-Horse"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert exile A count 2
+  assert counters "Ostrich-Horse" +1/+1 0
+}
+# Persistent Specimen
+scenario "Z44 Persistent Specimen returns tapped at instant speed" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Persistent Specimen"
+  turn 2 upkeep A: activate "Persistent Specimen"
+  run_to turn 2 precombat_main
+  assert tapped "Persistent Specimen"
+}
+scenario "Z44 Persistent Specimen exiled in response doesn't return" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Relic of Progenitus", "Island"
+  graveyard A: "Persistent Specimen"
+  turn 1 A: activate "Persistent Specimen"
+  turn 1 precombat_main B: activate "Relic of Progenitus" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Persistent Specimen"
+  assert battlefield A lacks "Persistent Specimen"
+}
+# Powerstone Fracture
+scenario "Z44 Powerstone Fracture sacrifices an artifact and destroys a planeswalker" {
+  battlefield A: "Rod of Ruin", 2 "Swamp"
+  battlefield B: "Jace Beleren"
+  hand A: "Powerstone Fracture"
+  turn 1 A: cast "Powerstone Fracture" sacrificing "Rod of Ruin" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rod of Ruin"
+  assert graveyard B contains "Jace Beleren"
+}
+scenario "Z44 Powerstone Fracture needs something to sacrifice" {
+  battlefield A: 2 "Swamp", "Pacifism"
+  battlefield B: "Hill Giant"
+  hand A: "Powerstone Fracture"
+  illegal turn 1 A: cast "Powerstone Fracture" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+# CR 601.2c/h: targets are chosen before costs are paid, so the only creature may be both.
+scenario "Z44 Powerstone Fracture may target the creature sacrificed for it" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  hand A: "Powerstone Fracture"
+  turn 1 A: cast "Powerstone Fracture" sacrificing "Grizzly Bears" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Powerstone Fracture"
+}
+# Quest for the Goblin Lord
+scenario "Z44 Quest for the Goblin Lord: the fifth counter turns on +2/+0 for all your creatures" {
+  battlefield A: "Quest for the Goblin Lord" with 4 quest, "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fanatical Firebrand"
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: cast "Fanatical Firebrand"
+  run_to turn 1 postcombat_main
+  assert counters "Quest for the Goblin Lord" quest 5
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Fanatical Firebrand" 3 1
+  assert pt "Hill Giant" 3 3
+}
+scenario "Z44 Quest for the Goblin Lord: the counter is optional, other creatures and opposing Goblins don't count" {
+  battlefield A: "Quest for the Goblin Lord", 2 "Mountain", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Fanatical Firebrand", "Grizzly Bears"
+  hand B: "Fanatical Firebrand"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Fanatical Firebrand"
+  turn 1 A: decline "Quest for the Goblin Lord"
+  turn 2 B: cast "Fanatical Firebrand"
+  run_to turn 2 postcombat_main
+  assert counters "Quest for the Goblin Lord" quest 0
+}
+scenario "Z44 Quest for the Goblin Lord: several Goblin tokens trigger once each" {
+  battlefield A: "Quest for the Goblin Lord" with 3 quest, 3 "Mountain"
+  hand A: "Dragon Fodder"
+  turn 1 A: cast "Dragon Fodder"
+  run_to turn 1 postcombat_main
+  assert counters "Quest for the Goblin Lord" quest 5
+  assert pt all "Goblin" 3 1
+}
+# Reach the Horizon
+scenario "Z44 Reach the Horizon: two cards must have different names" {
+  battlefield A: 4 "Forest"
+  hand A: "Reach the Horizon"
+  library A: "Island", "Island", "Swamp", "Lonely Sandbar"
+  turn 1 A: cast "Reach the Horizon"
+  turn 1 A: choose "Island"
+  illegal turn 1 A: choose "Island"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert tapped "Swamp"
+  assert library A count 2
+}
+scenario "Z44 Reach the Horizon: a snow basic has another name; one or none may be found" {
+  battlefield A: 4 "Forest"
+  hand A: "Reach the Horizon"
+  library A: "Island", "Snow-Covered Island", "Lonely Sandbar"
+  turn 1 A: cast "Reach the Horizon"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Snow-Covered Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snow-Covered Island"
+  assert battlefield A contains "Island"
+}
+# Reviving Dose
+scenario "Z44 Reviving Dose draws though its controller can't gain life" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Erebos, God of the Dead"
+  hand A: "Reviving Dose"
+  library A: "Shock", "Island"
+  turn 1 A: cast "Reviving Dose"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A contains "Shock"
+}
+scenario "Z44 Reviving Dose gains 3 and draws" {
+  battlefield A: 3 "Plains"
+  hand A: "Reviving Dose"
+  library A: "Shock", "Island"
+  turn 2 upkeep A: cast "Reviving Dose"
+  run_to turn 2 precombat_main
+  assert life A 23
+  assert hand A contains "Shock"
+}
+# Ruin in Their Wake
+scenario "Z44 Ruin in Their Wake with Wastes: the card may still go to the hand" {
+  battlefield A: "Wastes", 2 "Forest"
+  hand A: "Ruin in Their Wake"
+  library A: "Island", "Swamp"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 A: choose "Island"
+  turn 1 A: decline "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert known B "Island"
+}
+scenario "Z44 Ruin in Their Wake: an opponent's Wastes doesn't count" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Wastes"
+  hand A: "Ruin in Their Wake"
+  library A: "Island", "Swamp"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+# Devoid: colorless, so Rokiric doesn't count it and it isn't green.
+scenario "Z44 Ruin in Their Wake is colorless on the stack" {
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Ruin in Their Wake"
+  hand B: "Ceremonious Rejection"
+  turn 1 A: cast "Ruin in Their Wake"
+  turn 1 precombat_main B: cast "Ceremonious Rejection" targeting "Ruin in Their Wake"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ruin in Their Wake"
+  assert hand A count 0
+}
+# Savor the Moment
+scenario "Z44 Savor the Moment: no untap in the extra turn, upkeep and draw as usual, then the normal order" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain" tapped
+  start turn 1 A precombat_main
+  hand A: "Savor the Moment"
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 2 precombat_main
+  assert tapped_count "Island" 3
+  assert hand A count 1
+  assert tapped "Mountain"
+  run_to turn 3 upkeep
+  assert untapped "Mountain"
+  assert tapped_count "Island" 3
+  run_to turn 4 upkeep
+  assert untapped_count "Island" 3
+}
+# Each extra turn created skips its own untap step.
+scenario "Z44 Savor the Moment twice: two extra turns, neither untaps" {
+  battlefield A: 6 "Island"
+  hand A: 2 "Savor the Moment"
+  turn 1 A: cast "Savor the Moment"
+  turn 1 A: wait
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 2 precombat_main
+  assert hand A count 1
+  assert tapped_count "Island" 6
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert tapped_count "Island" 6
+  run_to turn 4 upkeep
+  assert hand B count 0
+}
+# Sejiri Merfolk
+scenario "Z44 Sejiri Merfolk with a nonbasic Plains has first strike and lifelink" {
+  battlefield A: "Sejiri Merfolk", "Tundra"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Sejiri Merfolk"
+  turn 1 B: block "Sejiri Merfolk" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sejiri Merfolk"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 22
+}
+scenario "Z44 Sejiri Merfolk: an opponent's Plains doesn't count" {
+  battlefield A: "Sejiri Merfolk", "Island"
+  battlefield B: "Plains"
+  run_to turn 1 precombat_main
+  assert has not "Sejiri Merfolk" first_strike
+  assert has not "Sejiri Merfolk" lifelink
+}
+# Shock Troops
+scenario "Z44 Shock Troops blocks, then is sacrificed; the attacker stays blocked" {
+  battlefield A: "Shock Troops"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Shock Troops"
+  turn 2 declare_blockers A: activate "Shock Troops" targeting player B
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+# CR 608.2h: the source's color is last known: red.
+scenario "Z44 Shock Troops can't target a creature with protection from red" {
+  battlefield A: "Shock Troops"
+  battlefield B: "Silver Knight"
+  illegal turn 1 A: activate "Shock Troops" targeting "Silver Knight"
+  run_to turn 1 postcombat_main
+}
+scenario "Z44 Shock Troops can't be sacrificed under Angel of Jubilation" {
+  battlefield A: "Shock Troops"
+  battlefield B: "Angel of Jubilation"
+  illegal turn 1 A: activate "Shock Troops" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shock Troops"
+}
+# Sky Crier
+scenario "Z44 Sky Crier: both players draw" {
+  battlefield A: "Sky Crier", 4 "Plains"
+  turn 1 A: activate "Sky Crier" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 1
+}
+scenario "Z44 Sky Crier can't be activated without a legal opponent, nor aimed at its controller" {
+  battlefield A: "Sky Crier", 4 "Plains"
+  battlefield B: "Leyline of Sanctity"
+  illegal turn 1 A: activate "Sky Crier" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+# CR 608.2b: the only target illegal on resolution, nobody draws.
+scenario "Z44 Sky Crier: the opponent gains hexproof in response, nobody draws" {
+  battlefield A: "Sky Crier", 4 "Plains"
+  battlefield B: 3 "Forest", 2 "Plains"
+  hand B: "Dawn Charm", "Leyline of Sanctity", "Blossoming Calm"
+  turn 1 A: activate "Sky Crier" targeting player B
+  turn 1 precombat_main B: cast "Blossoming Calm"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 2
+  assert life B 22
+}
+scenario "Z44 Sky Crier under a draw limit: the opponent who drew this turn doesn't, its controller does" {
+  battlefield A: "Sky Crier", 8 "Plains", "Narset, Parter of Veils"
+  turn 1 A: activate "Sky Crier" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Sky Crier" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 1
+}
+# Sootstoke Kindler
+scenario "Z44 Sootstoke Kindler gives a fresh red creature haste" {
+  battlefield A: "Sootstoke Kindler", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Sootstoke Kindler" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" haste
+}
+scenario "Z44 Sootstoke Kindler can't target a green creature" {
+  battlefield A: "Sootstoke Kindler", "Grizzly Bears"
+  illegal turn 1 A: activate "Sootstoke Kindler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+# Splatter Technique
+scenario "Z44 Splatter Technique hits each creature and planeswalker, no player" {
+  battlefield A: "Hill Giant", 2 "Island", 3 "Mountain"
+  battlefield B: "Craw Wurm", "Axegrinder Giant", "Jace Beleren" with 2 loyalty
+  hand A: "Splatter Technique"
+  turn 1 A: cast "Splatter Technique" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Axegrinder Giant"
+  assert graveyard B contains "Jace Beleren"
+  assert life A 20
+  assert life B 20
+}
+scenario "Z44 Splatter Technique draws four" {
+  battlefield A: 2 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Splatter Technique"
+  turn 1 A: cast "Splatter Technique" mode 1
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert damage "Hill Giant" 0
+}
+# Stonebrow, Krosan Hero
+scenario "Z44 Stonebrow triggers for himself and other tramplers, not for others" {
+  battlefield A: "Stonebrow, Krosan Hero", "Crowned Ceratok", "Hill Giant"
+  turn 1 A: attack "Stonebrow, Krosan Hero", "Crowned Ceratok", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Stonebrow, Krosan Hero" 6 6
+  assert pt "Crowned Ceratok" 6 5
+  assert pt "Hill Giant" 3 3
+  assert life B 5
+}
+# The creature needs trample as it attacks, not afterwards.
+scenario "Z44 Stonebrow: trample lost with the trigger on the stack doesn't matter, gained later doesn't help" {
+  battlefield A: "Stonebrow, Krosan Hero", "Crowned Ceratok", "Hill Giant" with 1 +1/+1, "Grizzly Bears", "Forest"
+  battlefield B: 2 "Swamp"
+  hand A: "Rancor"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Devour in Shadow" targeting "Crowned Ceratok"
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" trample
+  assert pt "Hill Giant" 6 6
+  assert pt "Grizzly Bears" 2 2
+}
+# Surtland Frostpyre
+scenario "Z44 Surtland Frostpyre scries, then deals 2 to each creature as a colorless source" {
+  battlefield A: "Surtland Frostpyre", 3 "Island", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Silver Knight", "Hill Giant"
+  library A: "Shock", "Forest", "Swamp"
+  turn 1 A: activate "Surtland Frostpyre"
+  turn 1 A: scry "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Surtland Frostpyre"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Silver Knight"
+  assert damage "Hill Giant" 2
+  assert life B 20
+}
+# {T} is part of the cost, so it can't also pay the red mana.
+scenario "Z44 Surtland Frostpyre can't pay for its own ability" {
+  battlefield A: "Surtland Frostpyre", 4 "Island"
+  turn 1 A: check cannot_activate "Surtland Frostpyre"
+  run_to turn 1 postcombat_main
+}
+# Tectonic Hazard
+scenario "Z44 Tectonic Hazard hits the opponent and their creatures only" {
+  battlefield A: "Fanatical Firebrand", "Mountain"
+  battlefield B: "Fanatical Firebrand", "Hill Giant", "Leyline of Sanctity"
+  hand A: "Tectonic Hazard"
+  turn 1 A: cast "Tectonic Hazard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fanatical Firebrand"
+  assert graveyard B contains "Fanatical Firebrand"
+  assert damage "Hill Giant" 1
+  assert life B 19
+  assert life A 20
+}
+# The Seriema
+scenario "Z44 The Seriema: at seven counters other tapped legendary creatures are indestructible" {
+  battlefield A: "The Seriema" with 7 charge, "Stonebrow, Krosan Hero" tapped, "General Ferrous Rokiric", "Grizzly Bears" tapped
+  battlefield B: "Dragonlord Ojutai" tapped
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "The Seriema" creature
+  assert has "The Seriema" flying
+  assert pt "The Seriema" 5 5
+  assert has "Stonebrow, Krosan Hero" indestructible
+  assert has not "General Ferrous Rokiric" indestructible
+  assert has not "Grizzly Bears" indestructible
+  assert has not "Dragonlord Ojutai" indestructible
+  assert has not "The Seriema" indestructible
+}
+scenario "Z44 The Seriema: stationing with a legendary creature reaches seven and protects it" {
+  battlefield A: "The Seriema" with 3 charge, "Stonebrow, Krosan Hero"
+  turn 1 A: check has not "The Seriema" flying
+  turn 1 A: activate "The Seriema"
+  run_to turn 1 begin_combat
+  assert counters "The Seriema" charge 7
+  assert tapped "Stonebrow, Krosan Hero"
+  assert has "Stonebrow, Krosan Hero" indestructible
+}
+scenario "Z44 The Seriema finds only a legendary creature card" {
+  battlefield A: 3 "Plains"
+  hand A: "The Seriema"
+  library A: "Grizzly Bears", "Jace Beleren", "Combustion Man", "Island"
+  turn 1 A: cast "The Seriema"
+  illegal turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Combustion Man"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Combustion Man"
+  assert known B "Combustion Man"
+  assert is not "The Seriema" creature
+}
+# Tomb Trawler
+scenario "Z44 Tomb Trawler puts any card of its controller's graveyard under the library" {
+  battlefield A: "Tomb Trawler", 2 "Mountain"
+  graveyard A: "Shock"
+  library A: "Island"
+  turn 1 A: activate "Tomb Trawler" targeting "Shock"
+  turn 3 draw A: check hand A contains "Island"
+  turn 3 draw A: check library A contains "Shock"
+  run_to turn 3 precombat_main
+}
+scenario "Z44 Tomb Trawler can't target an opponent's card" {
+  battlefield A: "Tomb Trawler", 2 "Mountain"
+  graveyard A: "Hill Giant"
+  graveyard B: "Shock"
+  illegal turn 1 A: activate "Tomb Trawler" targeting B "Shock"
+  run_to turn 1 postcombat_main
+}
+# Two-Headed Giant: whatever the coins, exactly one of three outcomes. Killed in
+# response it gains nothing and nothing breaks.
+scenario "Z44 Two-Headed Giant killed in response" {
+  battlefield A: "Two-Headed Giant"
+  battlefield B: 2 "Swamp"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Two-Headed Giant"
+  turn 1 declare_attackers B: cast "Devour in Shadow" targeting "Two-Headed Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Two-Headed Giant"
+  assert life B 16
+}
+# CR 705.3: Krark's Thumb replaces each flip; keeping heads twice is double strike.
+scenario "Z44 Two-Headed Giant with a Krark's Thumb, seed 1" {
+  seed 1
+  battlefield A: "Two-Headed Giant", "Krark's Thumb"
+  turn 1 A: attack "Two-Headed Giant"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert has "Two-Headed Giant" double_strike
+  assert has not "Two-Headed Giant" menace
+}
+# Vampire Slayer
+scenario "Z44 Vampire Slayer dies fighting a Vampire and still destroys it" {
+  battlefield A: "Vampire Slayer"
+  battlefield B: "Vito's Inquisitor", "Hill Giant"
+  turn 1 A: attack "Vampire Slayer"
+  turn 1 B: block "Vampire Slayer" with "Vito's Inquisitor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vampire Slayer"
+  assert graveyard B contains "Vito's Inquisitor"
+}
+scenario "Z44 Vampire Slayer doesn't destroy a Giant" {
+  battlefield A: "Vampire Slayer"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Vampire Slayer"
+  turn 1 B: block "Vampire Slayer" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+# Prevented damage isn't dealt (CR 615.6).
+scenario "Z44 Vampire Slayer's damage prevented: no destruction" {
+  battlefield A: "Vampire Slayer"
+  battlefield B: "Vito's Inquisitor", "Forest"
+  hand B: "Fog"
+  turn 1 A: attack "Vampire Slayer"
+  turn 1 B: block "Vampire Slayer" with "Vito's Inquisitor"
+  turn 1 declare_blockers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Vito's Inquisitor"
+}
+# Noncombat damage counts, and a changeling is a Vampire.
+scenario "Z44 Vampire Slayer fighting a changeling destroys it" {
+  battlefield A: "Vampire Slayer", 2 "Forest"
+  battlefield B: "Woodland Changeling" with 3 +1/+1
+  hand A: "Prey Upon"
+  turn 1 A: cast "Prey Upon" targeting "Vampire Slayer", "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Woodland Changeling"
+}
+# Vito's Inquisitor
+scenario "Z44 Vito's Inquisitor can't sacrifice itself; an artifact will do" {
+  battlefield A: "Vito's Inquisitor", "Rod of Ruin", 2 "Swamp"
+  turn 1 A: activate "Vito's Inquisitor" sacrificing "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Vito's Inquisitor"
+  run_to turn 1 postcombat_main
+  assert pt "Vito's Inquisitor" 4 4
+  assert has "Vito's Inquisitor" menace
+  run_to turn 2 upkeep
+  assert pt "Vito's Inquisitor" 4 4
+  assert has not "Vito's Inquisitor" menace
+}
+# The two instructions are independent: no counter under Solemnity, still menace.
+scenario "Z44 Vito's Inquisitor under Solemnity still gains menace" {
+  battlefield A: "Vito's Inquisitor", "Rod of Ruin", "Swamp"
+  battlefield B: "Solemnity"
+  turn 1 A: activate "Vito's Inquisitor" sacrificing "Rod of Ruin"
+  run_to turn 1 begin_combat
+  assert pt "Vito's Inquisitor" 3 3
+  assert has "Vito's Inquisitor" menace
+}
+# War Elemental
+scenario "Z44 War Elemental is sacrificed when only its controller was dealt damage" {
+  battlefield A: 4 "Mountain"
+  hand A: "War Elemental", "Shock"
+  turn 1 A: cast "Shock" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "War Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "War Elemental"
+}
+scenario "Z44 War Elemental: damage dealt with its trigger on the stack saves it and grows it" {
+  battlefield A: 4 "Mountain"
+  hand A: "War Elemental", "Shock"
+  turn 1 A: cast "War Elemental"
+  turn 1 A: cast "Shock" targeting player B in response to trigger "War Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "War Elemental"
+  assert counters "War Elemental" +1/+1 2
+}
+# Loss of life isn't damage (CR 120.2).
+scenario "Z44 War Elemental: an opponent who only lost life was not dealt damage" {
+  battlefield A: 3 "Mountain", "Hissing Miasma", 2 "Swamp"
+  hand A: "War Elemental", "Sign in Blood"
+  turn 1 A: cast "Sign in Blood" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "War Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "War Elemental"
+}
+scenario "Z44 War Elemental grows by simultaneous combat damage from several attackers" {
+  battlefield A: "War Elemental", "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "War Elemental", "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert counters "War Elemental" +1/+1 6
+}
+# Wingcrafter
+scenario "Z44 Wingcrafter unpaired when the partner changes controller (CR 702.95e)" {
+  battlefield A: 1 "Island", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Wingcrafter"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: choose "Hill Giant"
+  turn 1 begin_combat A: check has "Hill Giant" flying
+  turn 1 begin_combat A: check has "Wingcrafter" flying
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert has not "Hill Giant" flying
+  assert has not "Wingcrafter" flying
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert has not "Hill Giant" flying
+}
+# Zealot's Conviction
+scenario "Z44 Zealot's Conviction: your own poison doesn't count, three on an opponent does" {
+  battlefield A: "Hill Giant", "Zealot's Conviction" on "Hill Giant"
+  poison A: 5
+  poison B: 2
+  run_to turn 1 precombat_main
+  assert pt "Hill Giant" 4 4
+  assert has not "Hill Giant" first_strike
+}
+scenario "Z44 Zealot's Conviction corrupted: flashed in before blocks' damage it wins the fight" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: "Axegrinder Giant"
+  poison B: 3
+  hand A: "Zealot's Conviction"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Axegrinder Giant"
+  turn 1 declare_blockers A: cast "Zealot's Conviction" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Axegrinder Giant"
+  assert pt "Grizzly Bears" 4 3
+}
+# Further interactions the texts imply.
+# CR 608.2h: legendary as it last existed on the battlefield, not on the card.
+scenario "Z44 Nasty End under Leyline of Singularity: any sacrificed creature was legendary" {
+  battlefield A: "Leyline of Singularity", "Grizzly Bears", 2 "Swamp"
+  hand A: "Nasty End"
+  turn 1 A: cast "Nasty End" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+# CR 510.2: combat damage is dealt at once, so the opponent is dealt damage once:
+# one trigger, one extra counter.
+scenario "Z44 War Elemental with Hardened Scales: simultaneous damage is one trigger" {
+  battlefield A: "War Elemental", "Hill Giant", "Grizzly Bears", "Hardened Scales"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert counters "War Elemental" +1/+1 6
+}
+# CR 120.3b: damage from a source with infect gives poison, and is still damage.
+scenario "Z44 War Elemental counts infect damage" {
+  battlefield A: "Plague Stinger", 3 "Mountain", "War Elemental"
+  hand A: "War Elemental"
+  turn 1 A: attack "Plague Stinger"
+  turn 1 postcombat_main A: cast "War Elemental"
+  run_to turn 1 end
+  assert poison B 1
+  assert life B 20
+  assert counters oldest A "War Elemental" +1/+1 1
+  assert battlefield A contains 2 "War Elemental"
+}
+scenario "Z44 Griffin Rider that is itself a Griffin counts itself" {
+  battlefield A: "Griffin Rider", 5 "Island"
+  hand A: "Xenograft"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Griffin
+  run_to turn 1 postcombat_main
+  assert is "Griffin Rider" griffin
+  assert pt "Griffin Rider" 4 4
+}
+# CR 702.95: the pair is unaffected by lost abilities, but Wingcrafter's static ability is gone.
+scenario "Z44 Wingcrafter without abilities gives neither creature flying" {
+  battlefield A: "Island", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand A: "Wingcrafter"
+  hand B: "Turn to Frog"
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: choose "Hill Giant"
+  turn 1 begin_combat B: check has "Hill Giant" flying
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" flying
+  assert has not "Wingcrafter" flying
+  run_to turn 2 upkeep
+  assert has "Hill Giant" flying
+}
+# CR 704.7, 701.8: everything is destroyed at once; the tapped legend was indestructible.
+scenario "Z44 The Seriema destroyed together with the board: the tapped legend survives" {
+  battlefield A: "The Seriema" with 7 charge, "Stonebrow, Krosan Hero" tapped, "General Ferrous Rokiric", 4 "Plains"
+  start turn 1 A precombat_main
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stonebrow, Krosan Hero"
+  assert graveyard A contains "The Seriema"
+  assert graveyard A contains "General Ferrous Rokiric"
+}
+scenario "Z44 Two Molten-Tail Masticores with one card in hand: one is sacrificed" {
+  battlefield A: 2 "Molten-Tail Masticore"
+  hand A: "Shock"
+  run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Molten-Tail Masticore"
+  assert graveyard A contains "Shock"
+}
+# The rule concerns "all creatures", also one that comes after it resolved.
+scenario "Z44 Bloodscent also binds a creature that enters later" {
+  battlefield A: "Axegrinder Giant", "Hill Giant", 4 "Forest"
+  battlefield B: 2 "Forest"
+  hand A: "Bloodscent"
+  hand B: "Ambush Viper"
+  turn 1 A: cast "Bloodscent" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant", "Axegrinder Giant"
+  turn 1 declare_attackers B: cast "Ambush Viper"
+  illegal turn 1 B: block "Axegrinder Giant" with "Ambush Viper"
+  run_to turn 1 postcombat_main
+}
+# The controller as it left the battlefield, not the owner.
+scenario "Z44 Lay Down Arms on a stolen creature: the thief gains the life" {
+  battlefield A: 2 "Plains"
+  battlefield B: 4 "Island"
+  battlefield A: "Grizzly Bears", "Control Magic" on "Grizzly Bears"
+  hand A: "Lay Down Arms"
+  run_to turn 1 upkeep
+  turn 1 A: cast "Lay Down Arms" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert exile A contains "Grizzly Bears"
+}
+scenario "Z44 Lay Down Arms on a creature B took from A: B gains, A's exile" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand A: "Lay Down Arms"
+  hand B: "Control Magic"
+  start turn 2 B
+  turn 2 B: cast "Control Magic" targeting "Grizzly Bears"
+  turn 3 A: cast "Lay Down Arms" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 23
+  assert life A 20
+  assert exile A contains "Grizzly Bears"
+}
+# Combustion Man's lifelink as he last existed (CR 702.15c, 608.2h).
+scenario "Z44 Combustion Man killed with a lifelink Aura on: his damage still gains life" {
+  battlefield A: "Combustion Man", "Lifelink" on "Combustion Man"
+  battlefield B: "Craw Wurm", 2 "Swamp"
+  hand B: "Devour in Shadow"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Craw Wurm"
+  turn 1 declare_attackers B: cast "Devour in Shadow" targeting "Combustion Man"
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert life A 24
+}
+# CR 608.2b: no legal target, so the ability doesn't resolve and nobody is asked.
+scenario "Z44 Combustion Man's target gone: no damage" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Shock Troops"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Shock Troops"
+  turn 1 declare_attackers B: activate "Shock Troops" targeting player A
+  run_to turn 1 declare_blockers
+  assert life B 20
+  assert life A 18
+}
+# The Vampire is judged as the damage is dealt; bounced and returned it is a new object.
+scenario "Z44 Vampire Slayer's victim blinked in response is not destroyed" {
+  battlefield A: "Vampire Slayer"
+  battlefield B: "Vito's Inquisitor", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: attack "Vampire Slayer"
+  turn 1 B: block "Vampire Slayer" with "Vito's Inquisitor"
+  turn 1 combat_damage B: cast "Cloudshift" targeting "Vito's Inquisitor"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Vito's Inquisitor"
+}
+# "that spell or ability's controller": also when its controller already controls it.
+scenario "Z44 Fractured Loyalty: own spell changes nothing; the creature stolen for a turn by it stays" {
+  battlefield A: "Hill Giant", "Fractured Loyalty" on "Hill Giant", "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Act of Treason"
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Z44 Platinum Emperion: Devour in Shadow costs no life" {
+  battlefield A: "Platinum Emperion", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Devour in Shadow"
+  turn 1 A: cast "Devour in Shadow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+# Counters removed: the bonus is judged continuously.
+scenario "Z44 Quest for the Goblin Lord losing its counters loses the bonus" {
+  battlefield A: "Quest for the Goblin Lord" with 5 quest, "Grizzly Bears"
+  battlefield B: "Vampire Hexmage"
+  turn 1 A: check pt "Grizzly Bears" 4 2
+  turn 1 precombat_main B: activate "Vampire Hexmage" targeting "Quest for the Goblin Lord"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+scenario "Z44 Splatter Technique copied keeps its mode" {
+  battlefield A: 6 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Splatter Technique", "Twincast"
+  turn 1 A: cast "Splatter Technique" mode 1
+  turn 1 A: cast "Twincast" targeting "Splatter Technique"
+  run_to turn 1 postcombat_main
+  assert hand A count 8
+  assert damage "Hill Giant" 0
+}
+# CR 707.2, 611: HYDRA Troopers' token doubled, both tapped.
+scenario "Z44 HYDRA Troopers with Doubling Season: two tapped Villains" {
+  battlefield A: 3 "Swamp", "Doubling Season"
+  hand A: "HYDRA Troopers"
+  graveyard A: 2 "Hill Giant"
+  turn 1 A: cast "HYDRA Troopers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Villain"
+  assert tapped all "Villain"
+}
+# "basic land cards and/or Town cards with different names".
+scenario "Z44 Reach the Horizon finds a Town beside a basic" {
+  battlefield A: 4 "Forest"
+  hand A: "Reach the Horizon"
+  library A: "Island", "Treno, Dark City", "Zanarkand, Ancient Metropolis", "Hill Giant"
+  turn 1 A: cast "Reach the Horizon"
+  turn 1 A: choose "Treno, Dark City"
+  turn 1 A: choose "Zanarkand, Ancient Metropolis"
+  run_to turn 1 postcombat_main
+  assert tapped "Treno, Dark City"
+  assert tapped "Zanarkand, Ancient Metropolis"
+  assert library A count 2
+}
+scenario "Z44 Ostrich-Horse: the land taken from among the milled cards is known to all" {
+  battlefield A: 3 "Forest"
+  hand A: "Ostrich-Horse"
+  library A: "Shock", "Island", "Flight", "Swamp"
+  turn 1 A: cast "Ostrich-Horse"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert known B "Island"
+  assert counters "Ostrich-Horse" +1/+1 0
+}
+# "that spell or ability's controller": a triggered ability too.
+scenario "Z44 Fractured Loyalty: a triggered ability's target too" {
+  battlefield A: "Hill Giant", "Fractured Loyalty" on "Hill Giant"
+  battlefield B: "Combustion Man"
+  start turn 2 B
+  turn 2 B: attack "Combustion Man"
+  turn 2 B: trigger "Combustion Man" targeting "Hill Giant"
+  answer B: yes
+  run_to turn 2 postcombat_main
+  # B now controls it, so B is asked and takes the 4 damage
+  assert battlefield B contains "Hill Giant"
+  assert life B 16
+  assert life A 16
+}
+# The grant lasts until end of turn.
+scenario "Z44 Gnarlroot Trapper: deathtouch ends with the turn" {
+  battlefield A: "Gnarlroot Trapper", "Elvish Warrior"
+
+  turn 1 A: attack "Elvish Warrior"
+  turn 1 declare_attackers A: activate "Gnarlroot Trapper" ability 2 targeting "Elvish Warrior"
+  run_to turn 1 declare_blockers
+  assert has "Elvish Warrior" deathtouch
+  run_to turn 2 upkeep
+  assert has not "Elvish Warrior" deathtouch
+}
+# CR 120.8/615: damage prevented; the player still chose to have it dealt.
+scenario "Z44 Combustion Man: his damage prevented still saves the permanent" {
+  battlefield A: "Combustion Man"
+  battlefield B: "Craw Wurm"
+  hand B: "Safe Passage"
+  battlefield B: 3 "Plains"
+  turn 1 A: attack "Combustion Man"
+  turn 1 A: trigger "Combustion Man" targeting "Craw Wurm"
+  turn 1 declare_attackers B: cast "Safe Passage"
+  answer B: yes
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert life B 20
+}
+scenario "Z44 Aetherjacket's target gone: the sacrifice was still paid" {
+  battlefield A: "Aetherjacket", 2 "Plains"
+  battlefield B: "Molten-Tail Masticore", "Chromatic Star", "Forest"
+  turn 1 A: activate "Aetherjacket" targeting "Chromatic Star"
+  turn 1 precombat_main B: activate "Chromatic Star"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Aetherjacket"
+  assert battlefield B contains "Molten-Tail Masticore"
+}
+scenario "Z44 Kitsune Loreweaver with an empty hand gets +0/+0" {
+  battlefield A: "Kitsune Loreweaver", 2 "Plains"
+  turn 1 A: activate "Kitsune Loreweaver"
+  run_to turn 1 postcombat_main
+  assert pt "Kitsune Loreweaver" 2 1
+}
+# Two Miasmas trigger separately.
+scenario "Z44 Two Hissing Miasmas cost 1 life each per attacker" {
+  battlefield A: 2 "Hissing Miasma"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 15
+}
+scenario "Z44 Canyon Vaulter saddling a Mount in the main phase gives it flying" {
+  battlefield A: "Canyon Vaulter", "Bridled Bighorn"
+  turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert tapped "Canyon Vaulter"
+  assert has "Bridled Bighorn" flying
+}
+# CR 614.8 / 702.89: umbra armor replaces the destruction; the life loss is separate.
+scenario "Z44 Devour in Shadow on a creature with umbra armor: the Aura dies, the life is lost" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant", "Hyena Umbra" on "Hill Giant"
+  hand A: "Devour in Shadow"
+  turn 1 A: cast "Devour in Shadow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Hyena Umbra"
+  # its toughness as the life loss happens: the Umbra is gone, 3
+  assert life A 17
+}
+# CR 113.7a / 608.2h: "that creature" is the one enchanted as it became the target.
+scenario "Z44 Fractured Loyalty destroyed in response to its trigger: the creature still changes hands" {
+  battlefield A: "Hill Giant", "Fractured Loyalty" on "Hill Giant"
+  battlefield B: "Forest", 2 "Plains"
+  hand B: "Giant Growth", "Disenchant"
+  turn 1 precombat_main B: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Disenchant" targeting "Fractured Loyalty"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fractured Loyalty"
+  assert battlefield B contains "Hill Giant"
+}
+scenario "Z44 The Seriema losing its charge counters is no longer a creature nor a protector" {
+  battlefield A: "The Seriema" with 7 charge, "Stonebrow, Krosan Hero" tapped
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Vampire Hexmage" targeting "The Seriema"
+  run_to turn 1 begin_combat
+  assert is not "The Seriema" creature
+  assert has not "The Seriema" flying
+  assert has not "Stonebrow, Krosan Hero" indestructible
+}
+# Yasharn, players can't sacrifice nonland permanents to cast spells.
+scenario "Z44 Powerstone Fracture can't be cast under Yasharn" {
+  battlefield A: "Rod of Ruin", 2 "Swamp"
+  battlefield B: "Yasharn, Implacable Earth"
+  hand A: "Powerstone Fracture"
+  illegal turn 1 A: cast "Powerstone Fracture" targeting "Yasharn, Implacable Earth"
+  run_to turn 1 postcombat_main
+}
+# Blinked in response to its upkeep trigger, the new Masticore isn't sacrificed.
+scenario "Z44 Molten-Tail Masticore blinked in response survives though nothing is discarded" {
+  battlefield A: "Molten-Tail Masticore", "Plains"
+  hand A: "Cloudshift", "Shock"
+  turn 1 upkeep A: cast "Cloudshift" targeting "Molten-Tail Masticore"
+  turn 1 upkeep A: decline "Molten-Tail Masticore"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Molten-Tail Masticore"
+  assert hand A contains "Shock"
+}
+# The changed target of
+# an Aura spell also makes the Comber a target (CR 115.7).
+scenario "Z44 Brine Comber becomes the target when an Aura spell is redirected to it" {
+  battlefield A: "Brine Comber", 2 "Island", "Hill Giant"
+  battlefield B: 2 "Plains"
+  hand A: "Redirect"
+  hand B: "Pacifism"
+  turn 2 B: cast "Pacifism" targeting "Hill Giant"
+  turn 2 precombat_main A: cast "Redirect" targeting "Pacifism"
+  turn 2 precombat_main A: choose "Brine Comber"
+  run_to turn 2 postcombat_main
+  assert attached "Pacifism" to "Brine Comber"
+  assert battlefield A contains 1 "Spirit"
+}
+# CR 603.2e, 509.1c: Bloodscent and menace: a lone able creature can't satisfy the block.
+scenario "Z44 Bloodscent on a creature with menace: one possible blocker isn't able to block" {
+  battlefield A: "Vito's Inquisitor", "Rod of Ruin", "Swamp", 4 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodscent"
+  turn 1 A: activate "Vito's Inquisitor" sacrificing "Rod of Ruin"
+  turn 1 A: wait
+  turn 1 A: cast "Bloodscent" targeting "Vito's Inquisitor"
+  turn 1 A: attack "Vito's Inquisitor", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Grizzly Bears"
+}
