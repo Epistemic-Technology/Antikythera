@@ -4952,21 +4952,23 @@ impl GameState {
             }
             return;
         }
-        // Mayhem a permanent may give it later this turn (Green Goblin's
-        // "Each nonland card in your graveyard has mayhem."): remembered
-        // in a game with such a grant.
-        let mayhem =
-            self.pool.get(self.objects[card].def).mayhem.is_some() || self.pool.card_grants;
         let new = self.move_object(card, Zone::Graveyard, true);
         if self
             .objects
             .get(new)
             .is_some_and(|o| o.zone == Zone::Graveyard)
         {
-            if mayhem {
-                self.mayhem_discarded.push(new);
-            }
-            self.discarded_this_turn.push(new);
+            self.note_discarded(new);
+        }
+    }
+
+    /// Remember `card`, in a graveyard, as discarded this turn.
+    pub(super) fn note_discarded(&mut self, card: ObjId) {
+        // Mayhem a permanent may give it later this turn (Green Goblin's
+        // "Each nonland card in your graveyard has mayhem."): remembered
+        // in a game with such a grant.
+        if self.pool.card_grants || self.pool.get(self.objects[card].def).mayhem.is_some() {
+            self.mayhem_discarded.push(card);
         }
     }
 
