@@ -1597,7 +1597,29 @@ impl GameState {
         id: ObjId,
     ) -> bool {
         def.cast_only
-            .is_none_or(|c| self.condition_now(self.pool.condition(c), p, id))
+            .is_none_or(|c| self.condition_to_cast(self.pool.condition(c), p, id))
+    }
+
+    /// Whether `cond`, a condition on casting the card `id`, holds for `p`.
+    /// The spell is on the stack by the time it is checked (CR 601.2a,
+    /// 601.2e), so a card cast from the graveyard doesn't count itself there
+    /// (Proft, Sinister Mastermind's and Swift Reckoning's rulings).
+    fn condition_to_cast(
+        &self,
+        cond: &crate::card::StaticCondition,
+        p: PlayerId,
+        id: ObjId,
+    ) -> bool {
+        self.condition_now(cond, p, id)
+            && (!cond.counts_graveyard()
+                || self
+                    .objects
+                    .get(id)
+                    .is_none_or(|o| o.zone != Zone::Graveyard)
+                || {
+                    let (st, spell) = self.once_cast(id, p);
+                    st.condition_now(cond, p, spell)
+                })
     }
 
     /// `timing_ok` for a way of casting that only permanent cards have
@@ -1688,7 +1710,7 @@ impl GameState {
     #[inline(never)]
     fn flash_conditional(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
         def.flash_if
-            .is_some_and(|c| self.condition_now(self.pool.condition(c), p, id))
+            .is_some_and(|c| self.condition_to_cast(self.pool.condition(c), p, id))
             || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
     }
 
