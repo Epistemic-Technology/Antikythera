@@ -29,7 +29,7 @@ it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 105 |
-| 3. The engine chooses for the player | 19 |
+| 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 159 |
@@ -758,6 +758,13 @@ hand first.
 
 ### Replacement and prevention
 
+- **A limited shield over one recipient takes damage in the engine's order.**
+  When several sources deal damage to it at once, its player chooses which
+  the shield prevents (CR 615.7): "Prevent the next 3 damage that would be
+  dealt to any target this turn" with two attackers unblocked. Only shields
+  over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
+  and those only about combat damage and plain damage instructions
+  (`announce_damage`), not a fight or "each creature deals damage ...".
 - **A finality counter's exile is not offered as a replacement choice.** It is
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
