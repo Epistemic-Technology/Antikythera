@@ -1,0 +1,61 @@
+# "..., if this card is in your graveyard, ..." is an intervening "if": it is
+# checked again as the ability resolves, and if the card has left the
+# graveyard the ability does nothing, so nothing is paid (CR 603.4).
+
+scenario "Blood Operative: gone from the graveyard as the ability resolves, nothing is paid" {
+  # "if this card is in your graveyard" is checked again on resolution (CR 603.4).
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant", "Tormod's Crypt"
+  hand A: "Deadly Visit"
+  graveyard A: "Blood Operative"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadly Visit" targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert exile A contains "Blood Operative"
+}
+
+scenario "Master of Death: gone from the graveyard, no life is paid" {
+  # "At the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life."
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Master of Death"
+  start turn 1 A untap
+  turn 1 upkeep B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 precombat_main
+  assert exile A contains "Master of Death"
+  assert life A 20
+}
+
+scenario "Pyrewild Shaman: gone from the graveyard, no mana is paid" {
+  battlefield A: "Grizzly Bears", 2 "Forest", 2 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Pyrewild Shaman"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Pyrewild Shaman"
+  assert tapped_count "Forest" 0
+  assert tapped_count "Mountain" 0
+}
+
+scenario "Genesis: gone from the graveyard, no mana is paid" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Genesis", "Grizzly Bears"
+  start turn 1 A untap
+  turn 1 upkeep B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 precombat_main
+  assert exile A contains "Genesis"
+  assert tapped_count "Forest" 0
+}
+
+scenario "Master of Death: still in the graveyard, it returns for 1 life" {
+  graveyard A: "Master of Death"
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert hand A contains "Master of Death"
+  assert life A 19
+}
