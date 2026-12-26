@@ -85,13 +85,6 @@ touch the most played cards come first.
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
-- **A resolving effect that casts a card free never offers its prototype.**
-  Cascade or "you may cast it without paying its mana cost" into Blitz
-  Automaton gives the 6/4 only, and judges its mana value as 7; the prototyped
-  spell should be offered too, judged by its own characteristics (CR 718.3,
-  702.160). A static permission does (`free_cast_options`). A fix adds
-  `prototype_face` to the faces `cast_free` tries (`effect_cast_faces`); the
-  two options would show the same name.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above

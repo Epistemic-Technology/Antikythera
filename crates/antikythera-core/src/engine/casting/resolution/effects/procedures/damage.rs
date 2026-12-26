@@ -272,7 +272,7 @@ impl GameState {
     /// resolution is over, if it can be (Omen Machine: no choice but the
     /// face).
     fn cast_forced(&mut self, card: ObjId, p: PlayerId) {
-        let mut faces = self.effect_cast_faces(card);
+        let mut faces = self.resolving_cast_faces(card);
         faces.retain(|f| self.exile_castable_as(p, card, AltCast::Free, *f));
         if faces.is_empty() {
             return;

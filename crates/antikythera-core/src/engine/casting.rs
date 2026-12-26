@@ -6577,6 +6577,14 @@ impl GameState {
         out
     }
 
+    /// `effect_cast_faces` as a resolving effect lets it be cast: as a
+    /// prototyped spell too (CR 702.160a, 718.3).
+    pub(super) fn resolving_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
+        let mut faces = self.effect_cast_faces(card);
+        faces.extend(self.pool.get(self.objects[card].def).prototype_face);
+        faces
+    }
+
     /// The faces `p` may cast `card` as `alt`'s way as an effect resolves.
     pub(super) fn castable_faces(
         &self,
@@ -6584,7 +6592,7 @@ impl GameState {
         card: ObjId,
         alt: AltCast,
     ) -> SmallVec<[crate::card::CardRef; 3]> {
-        let mut faces = self.effect_cast_faces(card);
+        let mut faces = self.resolving_cast_faces(card);
         faces.retain(|f| self.exile_castable_as(p, card, alt, *f));
         faces
     }
@@ -6605,7 +6613,15 @@ impl GameState {
             _ => {
                 let labels = faces
                     .iter()
-                    .map(|f| format!("cast {}", self.pool.get(*f).name))
+                    .map(|f| {
+                        // The same name as the card's.
+                        let how = if self.pool.get(main).prototype_face == Some(*f) {
+                            " prototyped"
+                        } else {
+                            ""
+                        };
+                        format!("cast {}{how}", self.pool.get(*f).name)
+                    })
                     .collect();
                 let k = self.choose_mid_labeled(
                     p,
@@ -6650,7 +6666,7 @@ impl GameState {
         shown: ObjId,
     ) -> Option<crate::card::CardRef> {
         let main = self.objects[card].def;
-        let mut faces = self.effect_cast_faces(card);
+        let mut faces = self.resolving_cast_faces(card);
         if faces.as_slice() == [main] {
             return (fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown))
                 .then_some(main);
