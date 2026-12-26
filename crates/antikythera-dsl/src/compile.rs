@@ -233,6 +233,7 @@ pub fn add_card(
             eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
+            transfigure: None,
             station: None,
             delayed_targets: Vec::new(),
             own_targets: None,
@@ -318,6 +319,7 @@ pub fn add_card(
             implied_used: std::rc::Rc::default(),
             chose_target: None,
             scavenge: None,
+            transfigure: None,
             station: None,
             delayed_targets: Vec::new(),
             own_targets: None,
@@ -368,6 +370,7 @@ pub fn add_card(
                 eot_first: false,
                 choice_names: Vec::new(),
                 scavenge: None,
+                transfigure: None,
                 station: None,
                 delayed_targets: Vec::new(),
                 own_targets: None,
@@ -418,6 +421,7 @@ pub fn add_card(
         eot_first: false,
         choice_names: Vec::new(),
         scavenge: None,
+        transfigure: None,
         station: None,
         delayed_targets: Vec::new(),
         own_targets: None,
@@ -540,6 +544,7 @@ fn add_stages(
             eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
+            transfigure: None,
             station: None,
             delayed_targets: Vec::new(),
             own_targets: None,
@@ -693,6 +698,8 @@ struct Compiler<'a> {
     choice_names: Vec<String>,
     /// Scavenge's count (the card's power), once added to the counts.
     scavenge: Option<u8>,
+    /// The count that is a transfiguring permanent's mana value.
+    transfigure: Option<u8>,
     /// Station's count (the tapped creature's power), likewise.
     station: Option<u8>,
     /// A delayed ability's own targets (`you earthbend 4`), gathered as its
@@ -1714,6 +1721,19 @@ impl Compiler<'_> {
                     // last existed in the graveyard.
                     counts.push(antikythera_core::card::CountExpr::SourcePower);
                     self.scavenge = u8::try_from(counts.len() - 1).ok();
+                }
+                Ability::Mechanic(Mechanic::Transfigure(_)) => {
+                    // CR 702.71a: "the same mana value as this permanent",
+                    // as it was when sacrificed: a permanent with the
+                    // ability of another card has its own.
+                    counts.push(antikythera_core::card::CountExpr::MovedStat {
+                        verb: antikythera_core::card::ThisWay::Sacrificed,
+                        stat: antikythera_core::card::Stat::ManaValue,
+                        greatest: false,
+                        total: false,
+                        there: false,
+                    });
+                    self.transfigure = u8::try_from(counts.len() - 1).ok();
                 }
                 // CR 702.133a: jump-start, "You may cast this card from your
                 // graveyard by discarding a card in addition to paying its
@@ -16335,7 +16355,19 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // sorcery." The discarded card's mana value is the
                 // printed card's.
                 Mechanic::Transfigure(cost) => {
-                    let mv = u8::try_from(self.card.cost.mana_value()).unwrap_or(u8::MAX);
+                    let Some(i) = self.transfigure else {
+                        return self.err("too many counts for transfigure");
+                    };
+                    let mut status = antikythera_core::card::StatusQuals::default();
+                    status.bound = Some(antikythera_core::card::StatBound {
+                        stat: antikythera_core::card::Stat::ManaValue,
+                        cmp: antikythera_core::card::Cmp::Exactly,
+                        n: antikythera_core::card::Num::Count(i),
+                        strict: false,
+                        its_controller: false,
+                        granted: false,
+                        as_it_left: false,
+                    });
                     let ability = Ability::Activated {
                         cost: Cost {
                             mana: cost.clone(),
@@ -16348,7 +16380,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         effects: vec![Sentence::new(vec![Effect::Search {
                             filter: Filter {
                                 types: vec![antikythera_core::card::CardType::Creature],
-                                mana_value: Some((antikythera_core::card::Cmp::Exactly, mv)),
+                                status,
                                 ..Filter::default()
                             },
                             count: Num::N(1),

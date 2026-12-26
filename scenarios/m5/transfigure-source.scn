@@ -1,0 +1,23 @@
+# CR 702.71a: "the same mana value as this permanent".
+
+scenario "702.71a transfigure of another permanent reads that permanent's mana value" {
+  # "with the same mana value as this permanent": Experiment Kraj's is 6, not Fleshwrither's 4.
+  battlefield A: "Experiment Kraj", "Fleshwrither" with 1 +1/+1, 3 "Swamp"
+  library A: "Hill Giant", "Colossal Dreadmaw", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Experiment Kraj" ability 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Experiment Kraj"
+  assert battlefield A contains "Colossal Dreadmaw"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "702.71a transfigure: Fleshwrither finds a creature with mana value 4" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Hill Giant", "Colossal Dreadmaw", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert battlefield A contains "Hill Giant"
+}
