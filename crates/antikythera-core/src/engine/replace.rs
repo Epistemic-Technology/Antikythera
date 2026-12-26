@@ -2357,7 +2357,7 @@ impl GameState {
     /// The counter replacement `c` applied to tribute's share of the
     /// counters in `ev` (`Enter::tribute`). Whether that is all of it: the
     /// others are put by a player it doesn't cover.
-    fn replace_tribute(&self, c: &Candidate, ev: &mut Proposed) -> bool {
+    fn replace_tribute(c: &Candidate, ev: &mut Proposed) -> bool {
         let Proposed::ZoneChange {
             to: Zone::Battlefield,
             controller,
@@ -2998,7 +2998,7 @@ impl GameState {
             return Outcome::Event(ev);
         }
         let mut ev = ev;
-        if self.replace_tribute(c, &mut ev) {
+        if Self::replace_tribute(c, &mut ev) {
             self.emit(Event::Replaced { by: c.def });
             return Outcome::Event(ev);
         }
