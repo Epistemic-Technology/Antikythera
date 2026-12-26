@@ -307,7 +307,8 @@ impl GameState {
         if sources.is_empty() {
             let left = match source {
                 Recipient::Source => Some(ctx.source),
-                Recipient::TriggeringObject => ctx.trigger_obj,
+                Recipient::TriggeringObject | Recipient::SameObject => ctx.trigger_obj,
+                Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
                 // "If the enchanted creature leaves the battlefield before
                 // [the] ability resolves, use its power as it last existed"
                 // (Pain for All's ruling).
@@ -392,7 +393,9 @@ impl GameState {
         // "Sacrifice Blazing Torch: Blazing Torch deals 2 damage
         // to any target": the sacrificed Equipment.
         let left = match source {
-            Recipient::TriggeringObject => ctx.trigger_obj,
+            // "Whenever that creature is dealt damage this turn, it deals that
+            // much damage to ..." (Arcbond): dealt lethal damage, it has died.
+            Recipient::TriggeringObject | Recipient::SameObject => ctx.trigger_obj,
             Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
             // "Damage is dealt even if that creature is also not on
             // the battlefield" (Bind the Monster's ruling).
