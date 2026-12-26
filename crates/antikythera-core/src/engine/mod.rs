@@ -2858,6 +2858,14 @@ impl GameState {
                                 || demand.is_some_and(|aim| self.attacks_free(*id, aim))
                         })
                         .collect();
+                    // "Doing so creates additional combat requirements" (CR
+                    // 701.15c): how many each creature that attacks obeys.
+                    // Restricted to fewer attackers than must attack, the
+                    // most requirements count (CR 508.1d).
+                    let owed: Vec<(ObjId, u32)> = must
+                        .iter()
+                        .map(|id| (*id, self.attack_requirements(*id)))
+                        .collect();
                     // "If a creature you control attacks, this creature also
                     // attacks if able." (Ekundu Cyclops).
                     let must = if incremental && must.is_empty() {
@@ -2890,7 +2898,21 @@ impl GameState {
                                 .map(Choice::AddAttacker)
                                 .collect()
                         } else {
-                            must.iter().copied().map(Choice::AddAttacker).collect()
+                            // With room for fewer than must attack, those
+                            // with the most requirements.
+                            let room = self.attacker_cap() - chosen.len();
+                            let mut counts: Vec<u32> = owed.iter().map(|(_, n)| *n).collect();
+                            counts.sort_unstable_by(|a, b| b.cmp(a));
+                            let least = counts.get(room - 1).copied().unwrap_or(0);
+                            must.iter()
+                                .copied()
+                                .filter(|id| {
+                                    owed.iter()
+                                        .find(|o| o.0 == *id)
+                                        .is_none_or(|o| o.1 >= least)
+                                })
+                                .map(Choice::AddAttacker)
+                                .collect()
                         };
                         // CR 506.5: a lone creature that can't attack
                         // alone isn't a declaration to stop at while
@@ -2965,6 +2987,20 @@ impl GameState {
                             .map(Choice::Attackers)
                             .collect();
                     }
+                    // CR 508.1d: of the legal declarations, those obeying
+                    // the most requirements.
+                    let obeyed = |c: &Choice| match c {
+                        Choice::Attackers(s) => owed
+                            .iter()
+                            .filter(|(id, _)| s.contains(id))
+                            .map(|(_, n)| *n)
+                            .sum(),
+                        _ => 0,
+                    };
+                    if owed.len() > 1 {
+                        let most: u32 = options.iter().map(obeyed).max().unwrap_or(0);
+                        options.retain(|c| obeyed(c) == most);
+                    }
                     // "must attack you ... with at least one creature"
                     // (Trove of Temptation): no empty declaration while
                     // another is possible.
@@ -3017,23 +3053,18 @@ impl GameState {
                     let defender = self.opponent(player);
                     let mut options = vec![Choice::AttackTarget(Target::Player(defender))];
                     // CR 701.15b: a goaded creature attacks a player other
-                    // than those who goaded it if able; it can always
-                    // attack the defending player unless that player goaded
-                    // it, so then only that player.
-                    let goaders = self.goaders(attacker);
-                    if goaders.is_empty() || goaders.contains(&defender) {
-                        options.extend(
-                            self.planeswalkers_of(defender)
-                                .map(|pw| Choice::AttackTarget(Target::Object(pw))),
-                        );
-                    }
+                    // than those who goaded it if able: the defending
+                    // player, if one of them is someone else (below).
+                    let to_player = self.goaders(attacker).iter().any(|g| *g != defender);
+                    options.extend(
+                        self.planeswalkers_of(defender)
+                            .map(|pw| Choice::AttackTarget(Target::Object(pw))),
+                    );
                     options.extend(
                         self.attackable_battles(defender)
                             .map(|b| Choice::AttackTarget(Target::Object(b))),
                     );
                     // "Creatures with flying can't attack you" (CR 508.1c).
-                    // (A goaded creature left nothing to attack keeps
-                    // the player, the requirement it can't escape.)
                     if (self.player_static_sources > 0 || !self.attack_bans.is_empty()
                         || !self.attack_bans_until.is_empty())
                         && options.iter().any(|c| {
@@ -3087,6 +3118,17 @@ impl GameState {
                             self.flow = Flow::AttackTargets { chosen, remaining };
                             continue;
                         }
+                    }
+                    // Goaded, it attacks the player while it can and needn't
+                    // pay to (CR 508.1d, 701.15b); attacking a planeswalker
+                    // or a battle isn't attacking a player. (One that must
+                    // attack something else is left only that, above.)
+                    let at_player = Target::Player(defender);
+                    if to_player
+                        && options.contains(&Choice::AttackTarget(at_player))
+                        && self.attacks_free(attacker, Some(at_player))
+                    {
+                        options.retain(|c| *c == Choice::AttackTarget(at_player));
                     }
                     // "No more than one creature can attack this
                     // planeswalker each combat." (Tomik, Orzhov Lawmage):
@@ -4324,6 +4366,27 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// How many requirements `creature` obeys by attacking (CR 508.1d): two
+    /// for each player who goaded it, to attack and to attack another
+    /// player, the second only if the player it can attack is another (CR
+    /// 701.15b-c); and one each for attacking "each combat if able" and for
+    /// an effect that has it attack.
+    fn attack_requirements(&self, creature: ObjId) -> u32 {
+        let defender = self.opponent(self.active_player);
+        let goaders = self.goaders(creature);
+        let goads = goaders.iter().map(|g| 1 + u32::from(*g != defender));
+        // Goaded, it has the keyword from that; its own is on its card.
+        let own = if goaders.is_empty() {
+            self.characteristics(creature).map(|c| c.keywords)
+        } else {
+            let o = self.objects.get(creature);
+            o.map(|o| self.pool.get(o.def).keywords)
+        };
+        goads.sum::<u32>()
+            + u32::from(own.is_some_and(|k| k.contains(Keyword::MustAttack)))
+            + u32::from(self.attack_demand(creature).is_some())
     }
 
     fn after_activated_mode(
