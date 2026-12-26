@@ -74,6 +74,12 @@ touch the most played cards come first.
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
+- **Assist never asks the other player to pay.** "Another player can pay up to
+  {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
+  the opponent, who may then pay any of the generic mana. Nobody is asked, so
+  Huddle Up isn't castable with one Island while the opponent has two. By
+  design (`Mechanic::Assist`): an opponent would seldom agree. The 15 card
+  files with assist.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **Two permissions for the top card of the library: only one is used.** With
@@ -534,6 +540,11 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
+- **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
+  Knight of Grace should give it a "hexproof from black" counter beside first
+  strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
+  `Procedure::DiscardForKeywords` looks for plain hexproof only.
+  `scenarios/m5/indominus-hexproof-from.scn`.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
