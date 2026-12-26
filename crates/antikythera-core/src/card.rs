@@ -10231,6 +10231,12 @@ pub enum Effect {
         /// "you may cast spells from among those cards": spells only.
         #[serde(default)]
         cast_only: bool,
+        /// "you may cast it if it's an instant or sorcery spell" (Nivix,
+        /// Aerie of the Firemind): each way a card can be cast is judged
+        /// as the spell it would be (CR 715.3a-b, 709.3a, 712.11c), and
+        /// only those matching are permitted.
+        #[serde(default)]
+        spell: Option<Box<ObjFilter>>,
         /// "look at the top nine cards of target opponent's library, exile
         /// two of them face down, then put the rest on the bottom of their
         /// library in a random order" (Black Cat, Cunning Thief): with a

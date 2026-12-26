@@ -869,6 +869,7 @@ impl GameState {
             rider,
             by,
             cast_only,
+            spell,
             dig,
             dig_graveyard,
         } = effect
@@ -982,6 +983,13 @@ impl GameState {
             return;
         }
         for new in exiled {
+            let faces = match spell {
+                Some(f) => match self.permitted_faces(f, new, ctx.source, p) {
+                    Some(m) => m,
+                    None => continue,
+                },
+                None => crate::state::PlayableExile::FACES_ALL,
+            };
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.riders |= !rider.is_none();
             e.playable.push(crate::state::PlayableExile {
@@ -996,7 +1004,7 @@ impl GameState {
                 free: false,
                 source: ctx.source,
                 adventure: false,
-                faces: crate::state::PlayableExile::FACES_ALL,
+                faces,
                 rider: *rider,
             });
         }

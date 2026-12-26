@@ -11969,7 +11969,16 @@ impl Compiler<'_> {
                 dig_graveyard,
                 ..
             } => {
-                let cond = cond.as_ref().map(|c| {
+                // "you may cast it if it's an instant or sorcery spell":
+                // about the spell it is cast as, not a condition on the
+                // card.
+                let (spell, cond) = match cond {
+                    Some(crate::ast::StaticCond::CardIs(f)) if *spells => {
+                        (Some(Box::new(self.filter(f))), None)
+                    }
+                    c => (None, c.as_ref()),
+                };
+                let cond = cond.map(|c| {
                     let c = self.static_cond(c);
                     self.pool.intern_condition(c)
                 });
@@ -11983,6 +11992,7 @@ impl Compiler<'_> {
                     rider: core_rider(rider.as_ref()),
                     by: by.map(r),
                     cast_only: *spells,
+                    spell,
                     dig: *dig,
                     dig_graveyard: *dig_graveyard,
                 };

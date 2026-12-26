@@ -1,0 +1,39 @@
+# "you may cast it if it's an instant or sorcery spell" (Nivix, Aerie of
+# the Firemind): what is judged is the spell it is cast as (CR 715.3a,
+# 709.3a, 712.11c).
+
+scenario "Nivix: an exiled Adventure card may be cast as its instant, not as the creature" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 5 "Mountain"
+  library A: "Bonecrusher Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: cast "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Nivix: half of a split card" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 4 "Mountain"
+  library A: "Fire // Ice", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Fire" targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Nivix: a modal card's sorcery back, not its artifact front" {
+  battlefield A: "Nivix, Aerie of the Firemind", 2 "Island", 2 "Mountain", 5 "Forest", "Swamp"
+  library A: "Pestilent Cauldron // Restorative Burst", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nivix, Aerie of the Firemind" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: cast "Pestilent Cauldron"
+  turn 1 A: cast "Restorative Burst"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
