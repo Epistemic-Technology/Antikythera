@@ -1,0 +1,33 @@
+# "This spell costs {3} less to cast for each other spell cast this turn"
+# (Thrasta, Tempest's Roar): a spell isn't among those cast until its costs
+# are paid (CR 601.2f, 601.2i), so while they are worked out none of those
+# counted is its own.
+
+scenario "Thrasta: {3} less for each other spell this turn, whoever cast it" {
+  # Oracle: "This spell costs {3} less to cast for each other spell cast this turn." Three spells: {10}{G}{G} becomes {1}{G}{G}.
+  battlefield A: 3 "Forest", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Thrasta, Tempest's Roar", 2 "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Thrasta, Tempest's Roar"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thrasta, Tempest's Roar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thrasta, Tempest's Roar"
+}
+
+scenario "Thrasta: one earlier spell takes off {3}" {
+  battlefield A: "Mountain", 9 "Forest"
+  hand A: "Thrasta, Tempest's Roar", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thrasta, Tempest's Roar"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thrasta, Tempest's Roar"
+}

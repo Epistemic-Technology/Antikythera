@@ -361,30 +361,7 @@ impl GameState {
     /// Whether the spell's own conditional cost change (the pool's
     /// condition `cond`, `CardDef::cond_cost`) applies to `p` casting `id`.
     pub(in crate::engine) fn cond_cost_holds(&self, p: PlayerId, cond: u16, id: ObjId) -> bool {
-        let cond = self.pool.condition(cond);
-        // "If you've cast another instant or sorcery spell this turn": the
-        // spell being cast isn't cast until its costs are paid (CR
-        // 601.2i), so it is never among the spells counted, even once it
-        // is on the stack paying them.
-        if let crate::card::StaticCondition::Happened { count, cmp, n } = cond
-            && count.kind == crate::card::TurnEvent::Cast
-            && count.other
-            && let Some(filter) = &count.filter
-        {
-            let cast = self
-                .casts_this_turn()
-                .filter(|s| {
-                    s.caster == p
-                        && filter.matches_characteristics(&s.chars)
-                        && filter
-                            .mana_value
-                            .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
-                })
-                .count();
-            cmp.holds(u32::try_from(cast).unwrap_or(u32::MAX), *n)
-        } else {
-            self.condition_now(cond, p, id)
-        }
+        self.condition_now(self.pool.condition(cond), p, id)
     }
 
     /// The colored mana the spell's own reduction takes off

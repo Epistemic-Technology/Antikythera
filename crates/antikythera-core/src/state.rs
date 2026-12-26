@@ -3563,6 +3563,9 @@ impl GameState {
     /// such a spell became, matching (`TurnCount::other` of spells cast):
     /// a spell as its cast was recorded, a permanent by its card's printed
     /// values with the types `you`'s spells are given (`add_zone_types_for`).
+    /// A spell still being cast isn't among the spells cast yet (CR 601.2i),
+    /// so there is nothing of its own to leave out while its costs are
+    /// worked out (Thrasta, Tempest's Roar).
     fn own_cast(
         &self,
         you: PlayerId,
@@ -3579,7 +3582,8 @@ impl GameState {
             .is_some_and(|o| {
                 o.cast.cast_from().is_some()
                     && o.controller == you
-                    && (o.zone == Zone::Stack || o.timestamp >= self.turn_started_at)
+                    && o.zone == Zone::Battlefield
+                    && o.timestamp >= self.turn_started_at
                     && {
                         let mut c = self.printed(o.def);
                         self.add_zone_types_for(you, &mut c);
