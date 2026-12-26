@@ -4125,7 +4125,7 @@ impl<'a> Ctx<'a> {
             .cloned()
             .unwrap_or_default();
         // "this creature and each creature it's blocking" (Gomazoa).
-        if f.same != Some(SameRef::NamedThis) {
+        if f.same != Some(SameRef::SameNameAsThis) {
             return format!("each {}", filter_phrase(&f, self.card, false));
         }
         f.same = None;

@@ -7493,7 +7493,8 @@ pub enum Recipient {
     /// single graveyard into their owners' libraries."). Only in a
     /// library put.
     SourceAndTargets(usize, usize),
-    /// `this and each other creature named this`: the source and the
+    /// `this and each other creature with same name as this`: the source
+    /// and the
     /// `g`th group as one subject, "This creature and each other creature
     /// with the same name as it get +3/+3 until end of turn." (Cylian
     /// Sunsinger); only for `gets`.

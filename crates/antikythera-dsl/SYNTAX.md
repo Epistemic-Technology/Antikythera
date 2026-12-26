@@ -737,10 +737,11 @@ spell from their graveyard to the battlefield", Bloodbond March: every
 player's graveyard, under the cards' owners' control). After a reveal,
 `if it is with same name as card in your graveyard card, ...` prints "If
 it has the same name as a card in your graveyard, ..." (Candles of
-Leng). As a subject, `this and each other creature named this gets
-+3/+3` prints "This creature and each other creature with the same name
+Leng). As a subject, `this and each other creature with same name as this
+gets +3/+3` prints "This creature and each other creature with the same name
 as it get +3/+3 until end of turn." (Cylian Sunsinger: the source, then
-the others, any controller's); only with `gets`. `additional cost blight X` prints "As an additional cost to
+the others, any controller's, by the name the source has as it resolves
+or last had); only with `gets`. `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a
