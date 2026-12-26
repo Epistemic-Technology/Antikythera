@@ -17909,21 +17909,29 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.121a: "Whenever this creature attacks, it gets +1/+1
         // until end of turn for each opponent you attacked with a creature
         // this combat." With one opponent, +1/+1 if that player was
-        // attacked.
+        // attacked; it triggers whatever this creature attacked.
         Mechanic::Melee => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
-            condition: Some(crate::ast::TrigCond::Core(
-                antikythera_core::card::Condition::AttackedOpponent,
-            )),
+            condition: None,
             targets: Vec::new(),
-            effects: one(E::Pump {
-                power: 1,
-                toughness: 1,
-                to: Recipient::Source,
-            }),
+            effects: one(E::IfCondition(
+                // Attackers that have left combat still count (its ruling).
+                StaticCond::CountAtLeast(
+                    Box::new(crate::ast::CountExpr::Seat(
+                        antikythera_core::card::SeatCount::AttackedThisCombat,
+                    )),
+                    1,
+                ),
+                one(E::Pump {
+                    power: 1,
+                    toughness: 1,
+                    to: Recipient::Source,
+                }),
+                crate::ast::IfWording::Lead,
+            )),
         },
         // CR 702.163a: "When this Equipment enters, create a 2/2 red Rebel
         // creature token, then attach this Equipment to it."
