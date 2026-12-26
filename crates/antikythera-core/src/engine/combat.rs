@@ -414,8 +414,7 @@ impl GameState {
             };
             let life = ways.get(k).copied();
             let req = Self::annex_requirement(tax, phyrexian, life);
-            let sources = self.mana_sources(p);
-            self.pay_from(p, &req, &sources, None);
+            self.pay(p, &req);
         } else {
             self.pay_tax_chosen(p, tax);
         }
