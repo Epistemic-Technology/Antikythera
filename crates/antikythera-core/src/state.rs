@@ -827,6 +827,10 @@ pub struct GoneFromCombat {
 #[derive(Clone, Debug, Default)]
 pub struct CombatState {
     pub attackers: Vec<Attacker>,
+    /// The permanents being attacked, and whether each was a planeswalker
+    /// and a battle at the last check (CR 506.4: one that stops being what
+    /// was attacked is removed from combat).
+    pub attacked: SmallVec<[(ObjId, bool, bool); 1]>,
     /// Attacking bands (CR 702.22c), two or more creatures each.
     pub bands: Vec<Vec<ObjId>>,
     /// Whether a first-strike combat damage step occurred this combat (CR 510.4).
@@ -1029,6 +1033,15 @@ pub struct ContinuousEffect {
     pub duration: Duration,
     pub affected: Affected,
     pub parts: SmallVec<[Modification; 2]>,
+}
+
+/// A text-changing effect on one object (`GameState::text_changes`).
+#[derive(Copy, Clone, Debug)]
+pub struct TextChange {
+    pub obj: ObjId,
+    pub map: crate::card::TextMap,
+    pub timestamp: Timestamp,
+    pub duration: Duration,
 }
 
 /// An effect that made a spell on the stack a color
@@ -1291,6 +1304,18 @@ pub fn targets_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [TargetSpec] {
     }
 }
 
+/// What the targets of `o`, on the stack, may be changed to, or a copy's
+/// chosen anew from: `targets_in`, but for "You can't choose an untapped
+/// creature as this spell's target as you cast it.", which is about the
+/// cast alone (Enthralling Hold's ruling).
+pub fn new_target_specs(pool: &CardPool, o: &GameObject) -> Vec<TargetSpec> {
+    let def = pool.get(o.def);
+    if o.ability.is_none() && def.cast_target_tapped {
+        return def.enchant().into_iter().collect();
+    }
+    targets_in(pool, o).to_vec()
+}
+
 /// `GameState::effects_of` for an object, from any handle on the pool.
 pub fn effects_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [crate::card::Effect] {
     if let Some(a) = o.ability {
@@ -1391,14 +1416,13 @@ impl Characteristics {
     }
 
     /// Whether this object has protection from something with `source`'s
-    /// colors (CR 702.16b–e). `opposing`: the source's controller is an
-    /// opponent of this object's ("protection from creatures your opponents
-    /// control").
+    /// colors (CR 702.16b–e). `opposing`: whether the source's controller is
+    /// an opponent ("protection from creatures your opponents control").
     #[inline]
     pub fn protected_from(
         &self,
         source: &Characteristics,
-        opposing: bool,
+        opposing: ProtectionOpposes,
         pool: &crate::card::CardPool,
         spell: bool,
         source_mana_value: impl FnOnce() -> u32,
@@ -1418,7 +1442,7 @@ impl Characteristics {
                         self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
                         crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
-                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
+                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing.judge(f))
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's, with X as
                             // chosen for a spell on the stack (CR 202.3e),
@@ -1877,6 +1901,38 @@ pub struct CastSeen {
 /// `GameState::except_pairs`, not a definition.
 const EXCEPT_PAIR: u32 = 1 << 31;
 
+/// Whether a source's controller is an opponent, for an object's protection
+/// abilities that name opponents.
+#[derive(Copy, Clone, Debug)]
+pub struct ProtectionOpposes {
+    /// "from creatures your opponents control", a quality of the source: an
+    /// opponent of the object's controller now (Crypsis's ruling).
+    pub now: bool,
+    /// "from each of your opponents", the players themselves: given by a
+    /// resolved spell or ability, they are fixed as it resolves (Cliffside
+    /// Rescuer's ruling).
+    pub players: bool,
+}
+
+impl ProtectionOpposes {
+    /// The same for either wording.
+    pub fn all(opposes: bool) -> Self {
+        ProtectionOpposes {
+            now: opposes,
+            players: opposes,
+        }
+    }
+
+    /// The one for the protection from `f`.
+    fn judge(self, f: &crate::card::ObjFilter) -> bool {
+        if f.names_players() {
+            self.players
+        } else {
+            self.now
+        }
+    }
+}
+
 /// A copy effect that ends (`GameState::temp_copies`).
 /// A resolved "<permanents> target player controls don't untap during
 /// their next untap step" (`GameState::untap_locks`): the group and what
@@ -1995,6 +2051,12 @@ pub struct LinkedExile {
     /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
     /// exiled with `source`, not with it (CR 607.2a).
     pub host: Option<ObjId>,
+    /// Exiled by an ability the permanent no longer has, a copy effect
+    /// having begun or ended since: no ability it has now is linked to
+    /// that one (CR 607.5), so `source` names nothing. The permanent, and
+    /// its definition then if the end of a copy effect can bring the
+    /// ability back (`GameState::shelve_links`).
+    pub shelved: Option<(ObjId, Option<CardRef>)>,
 }
 
 impl Moved {
@@ -2707,9 +2769,9 @@ pub struct GameState {
     /// the stack object: the resolution's `ThisWayLog::granter`. Empty
     /// unless a card with such an ability is in the game.
     pub granters: Vec<(ObjId, ObjId)>,
-    /// Ninjutsu abilities on the stack (CR 702.49c): the card to enter
-    /// attacking, and what the creature returned for the cost was
-    /// attacking.
+    /// Ninjutsu abilities and sneaked spells on the stack (CR 702.49c,
+    /// 702.190b), by the stack object, and what the creature returned for
+    /// the cost was attacking.
     pub ninjutsu: Vec<(ObjId, Target)>,
     /// Spells being cast with a permanent sacrificed for their offering
     /// (CR 702.48a), which `additional_of` then asks for.
@@ -2823,6 +2885,12 @@ pub struct GameState {
     /// Spells and abilities that have resolved this turn; at
     /// `MAX_RESOLUTIONS_PER_TURN` the game is a draw.
     pub resolutions_this_turn: u32,
+    /// Rounds of triggered abilities put on the stack one after another
+    /// without a player having priority, each round triggered by the one
+    /// before going there (CR 603.3b), and when the current one began.
+    /// Nothing resolves in such a chain, so it has a cap of its own:
+    /// `MAX_RESOLUTIONS_PER_TURN` rounds are a draw (CR 104.4b).
+    pub trigger_rounds: (u32, Timestamp),
     /// Generic mana the next spell each player casts this turn costs less
     /// ("the next spell you cast this turn costs {1} less to cast"), by
     /// player index like `spells_this_turn`; zero in most games.
@@ -3191,6 +3259,17 @@ pub struct GameState {
     /// the effect's duration (CR 400.7a). Stale entries are dropped as one
     /// is added.
     pub spell_colors: Vec<SpellColor>,
+    /// Resolved text-changing effects on spells and permanents (CR 612).
+    pub text_changes: Vec<TextChange>,
+    /// Whether `sync_text` has anything to do: a text-changing effect
+    /// applies, or did until just now.
+    pub text_active: bool,
+    /// Tokens whose text names the permanent that created them, with it
+    /// (Gutter Grime, `CountExpr::MakerCounters`).
+    pub token_makers: Vec<(ObjId, ObjId)>,
+    /// The player whose loss of life Enduring Angel just replaced, and the
+    /// event it was part of (`batch_from`).
+    pub kept_at_three: Option<(PlayerId, Timestamp)>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -3404,6 +3483,9 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// The spell whose cast began last, the card it was and the zone it was
+    /// in, for a cast undone (CR 733.1).
+    pub cast_origin: Option<(ObjId, ObjId, Zone)>,
     /// How many casts and activations have been undone (CR 726) this game.
     /// Nothing in the game reads it: the legality check (`engine/legality.rs`)
     /// compares it before and after an action.
@@ -3464,6 +3546,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards exiled face down that are still there, each with the spell
+    /// or ability that exiled it, or itself: those one exiled are one pile
+    /// (CR 406.4).
+    pub exile_piles: Vec<(ObjId, ObjId)>,
     /// Emblems with a permission to play the cards exiled with the
     /// permanent that made them, each with that permanent (Tibalt, Cosmic
     /// Impostor). An emblem never leaves the command zone.
@@ -3595,6 +3681,18 @@ pub struct GameState {
     /// controller controlled this turn (valiant's "for the first time
     /// each turn"), recorded only while `valiant_watchers` is nonzero.
     pub targeted_by_controller: Vec<ObjId>,
+    /// Objects that have become the target of a spell or ability this turn,
+    /// kept while a card in the game asks whether one is the first
+    /// (`CardPool::first_targets`).
+    pub targeted_this_turn: Vec<ObjId>,
+    /// The `CardPool::cast_snapshots` conditions that held as a permanent
+    /// spell without one of its own was cast, by the spell and then the
+    /// permanent it became.
+    pub cast_held: Vec<(ObjId, u16)>,
+    /// Delayed triggers about another object made once their source had
+    /// left: the source and the ability. Only these find the card it became
+    /// (CR 400.7j, 603.7c).
+    pub delayed_after_move: Vec<(ObjId, AbilityId)>,
     /// Triggered abilities waiting to be put on the stack (CR 603.3).
     pub pending_triggers: Vec<PendingTrigger>,
     /// Delayed triggered abilities waiting for their event (CR 603.7).
@@ -3659,6 +3757,13 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The objects entering the battlefield now, or put there or elsewhere
+    /// by the same instruction, that may still be where they were: no
+    /// choice made as one of them enters can move another (CR 614.13a),
+    /// and cards milled or exiled from the top of a library then are the
+    /// ones under them (CR 614.13c). An instruction drops what it added
+    /// (`GameState::apply_effect`).
+    pub entering: Vec<ObjId>,
     /// The permanents whose held enters events are happening now
     /// (`release_enters`): they entered at once, so none was on the
     /// battlefield as another of the cards left a graveyard (CR 603.10a).
@@ -3667,6 +3772,17 @@ pub struct GameState {
     /// rule (CR 704.5k), until state-based actions are checked. Kept only
     /// with a world card in the game (`CardPool::worlds`).
     pub worlds_at_once: Vec<ObjId>,
+    /// The permanents that had the supertype world at the last check of
+    /// state-based actions, each with the time it got it (CR 704.5k). Kept
+    /// as `worlds_at_once` is.
+    pub world_since: Vec<(ObjId, Timestamp)>,
+    /// `next_timestamp` as of that check: what entered since has a later
+    /// timestamp.
+    pub worlds_judged: Timestamp,
+    /// The permanents that have left the battlefield in the event now being
+    /// carried out, for what lasts "until this leaves the battlefield"
+    /// (`Engine::end_untils`). Empty between events.
+    pub left_until: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
@@ -3682,6 +3798,12 @@ pub struct GameState {
     /// Set by a resolving "End the turn." (CR 724.1): once the resolution
     /// is over, the game skips to the cleanup step.
     pub end_turn: bool,
+    /// The extra turns (by their place in `extra_turns`) whose untap step
+    /// is skipped (Savor the Moment).
+    pub skip_untap_extra: Vec<usize>,
+    /// "Skip the untap step of that turn": this turn is such an extra
+    /// turn, its untap step still to come.
+    pub skip_untap_turn: bool,
     /// Extra turns to come (CR 500.7), the next last: each player takes
     /// them directly after the current turn, the most recently created
     /// first.
@@ -4487,6 +4609,49 @@ impl GameState {
         self.sba_dirty = true;
     }
 
+    /// The counters of `kind` on the permanent that created `token` (CR
+    /// 607.2), 0 once it has left.
+    pub fn maker_counters(&self, token: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.token_makers
+            .iter()
+            .find(|(t, _)| *t == token)
+            .and_then(|(_, maker)| self.objects.get(*maker))
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map_or(0, |o| o.counters(kind))
+    }
+
+    /// Remember that `maker` created `token`, if the token's text names it.
+    pub(crate) fn note_maker(&mut self, token: ObjId, maker: ObjId) {
+        if self
+            .objects
+            .get(token)
+            .is_some_and(|o| self.names_maker(o.def))
+        {
+            self.token_makers.push((token, maker));
+            self.cbump();
+        }
+    }
+
+    /// `to` is now a copy of `of`: if that is a token whose text names its
+    /// maker, so does the copy's.
+    pub(crate) fn copy_maker(&mut self, of: ObjId, to: ObjId) {
+        if let Some((_, maker)) = self.token_makers.iter().find(|(t, _)| *t == of).copied() {
+            self.token_makers.retain(|(t, _)| *t != to);
+            self.token_makers.push((to, maker));
+            self.cbump();
+        }
+    }
+
+    fn names_maker(&self, def: CardRef) -> bool {
+        self.pool.get(def).ability_ids.iter().any(|a| {
+            matches!(self.pool.ability(*a), crate::card::AbilityDef::Static(s)
+            if s.parts.iter().any(|p| matches!(p, crate::card::Modification::CdaPt {
+                count: crate::card::CountExpr::MakerCounters(_),
+                ..
+            })))
+        })
+    }
+
     /// X of a spell on the stack (CR 107.3), or as it last existed there
     /// once it has left (CR 608.2h); 0 if none was chosen.
     pub fn x_of(&self, spell: ObjId) -> u32 {
@@ -4728,7 +4893,8 @@ impl GameState {
     pub fn is_transformed(&self, o: &GameObject) -> bool {
         o.zone == Zone::Battlefield && o.def != o.card && {
             let d = self.pool.get(o.card);
-            d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.def)
+            d.layout == crate::card::Layout::Transform
+                && d.faces.first() == Some(&self.pool.unchanged_text(o.def))
         }
     }
 
@@ -4792,6 +4958,18 @@ impl GameState {
         self.objects
             .get(id)
             .map_or(&[], |o| targets_in(&self.pool, o))
+    }
+
+    /// What the targets of `id`, on the stack, may be changed to
+    /// (`new_target_specs`), those of text spliced onto it among them (CR
+    /// 702.47c).
+    pub(crate) fn new_targets_of(&self, id: ObjId) -> Vec<TargetSpec> {
+        if self.splices.iter().any(|s| s.spell == id) {
+            return self.targets_of(id).to_vec();
+        }
+        self.objects
+            .get(id)
+            .map_or_else(Vec::new, |o| new_target_specs(&self.pool, o))
     }
 
     /// The modes a stack object chooses among: a modal spell's, or a modal
@@ -6623,16 +6801,21 @@ impl GameState {
             })
     }
 
-    /// `search_limit` for `p`, who controls the searching spell or ability,
-    /// in `library`: none of their own under "Spells and abilities your
-    /// opponents control can't cause their controller to search their
-    /// library." (Ashiok, Dream Render).
-    pub fn search_limit_in(&self, p: PlayerId, library: PlayerId) -> usize {
-        if p == library && self.self_search_banned(p) {
-            0
-        } else {
-            self.search_limit(p)
+    /// How many cards from the top of `lib`'s library `searcher` may search
+    /// by the resolving spell or ability: `search_limit`, and none of their
+    /// own by one they control under `self_search_banned`. With 0 they
+    /// can't search it, and haven't (Leonin Arbiter's, Ashiok's rulings).
+    pub fn search_cap(&self, searcher: PlayerId, lib: PlayerId) -> usize {
+        if searcher == lib
+            && self
+                .this_way
+                .as_ref()
+                .is_some_and(|w| w.controller == Some(searcher))
+            && self.self_search_banned(searcher)
+        {
+            return 0;
         }
+        self.search_limit(searcher)
     }
 
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).
@@ -7114,6 +7297,46 @@ impl GameState {
         })
     }
 
+    /// Whether the exile an object brings by itself (`own_exile`) and
+    /// another replacement of its move to a graveyard could meet, their
+    /// controller choosing (CR 616.1): some effect in play replaces such
+    /// moves with anything but a plain exile, and an object has its own, or
+    /// something may resolve that gives it one.
+    fn own_exile_may_meet(&self, action: Option<&crate::decision::Choice>) -> bool {
+        use crate::card::{AbilityDef, Replacement, ReplacementAbility};
+        // `replaces_kind`'s bit for a move to a graveyard.
+        let other = |r: &ReplacementAbility| {
+            replaces_kind(&r.replaces) & (1 << 4) != 0
+                && !(r.replacement == Replacement::Instead(Zone::Exile) && r.then.is_empty())
+        };
+        let granted = self.grant_sources > 0;
+        let met = self.replacements.iter().any(|e| other(&e.ability))
+            || (self.replacement_sources > 0
+                && self.battlefield.iter().any(|id| {
+                    (granted || self.flags_of(&self.objects[*id]).has_replacements())
+                        && self.characteristics(*id).is_some_and(|c| {
+                            c.abilities.iter().any(|a| {
+                                matches!(self.pool.ability(*a),
+                                    AbilityDef::Replacement(r) if other(r))
+                            })
+                        })
+                }));
+        met && ((!self.stack.is_empty() && !self.stack_stays(action))
+            || self.objects.values().any(|o| self.own_exile(o)))
+    }
+
+    /// Whether `o` is exiled instead if it would be put into a graveyard,
+    /// by its own card ("If this would be put into a graveyard from
+    /// anywhere, exile it instead.", a disturbed card's back face, CR
+    /// 702.146), by a finality counter (CR 122.1h), or because it was
+    /// unearthed or returned so (CR 702.84a). Not whether it has lost the
+    /// card's ability (`graveyard_exile_lost`).
+    pub(crate) fn own_exile(&self, o: &GameObject) -> bool {
+        self.pool.get(o.def).graveyard_exile
+            || (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave()))
+    }
+
     /// Whether an action with nothing new entering could meet the legend
     /// rule (CR 704.5j): two permanents share the name of a legend, or could
     /// come to. Each counts under every legendary name it could have without
@@ -7339,6 +7562,14 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If that spell would be put into your graveyard, exile it
+            // instead" and another replacement of the same move, the card's
+            // own included, as the spell resolves or is countered.
+            || ((self.own_graveyard_replacers > 0 || replacers >= 1)
+                && !self.stack.is_empty()
+                && !self.stack_stays(action)
+                && self.stack.iter().any(|s| self.exiled_for_graveyard(*s)))
+            || (replacers >= 1 && self.own_exile_may_meet(action))
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             // "you may prevent X of that damage" (Battletide Alchemist):
@@ -7605,18 +7836,25 @@ impl GameState {
     /// rare card in the game: a merged permanent's owner orders its cards
     /// as they go to a library or graveyard (CR 730.3); counters given to
     /// a player with two replacements of them (Vorinclex and Winding
-    /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
-    /// creature its player owns dies in the same check asks which happens.
+    /// Constrictor) ask their order; what replaces a loss of the game
+    /// (Lich's Mirror, Exquisite Archangel) asks which of two applies, and
+    /// whether a creature dying in the same check does so first.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
+            // The order of its two cards (CR 712.21a).
+            || !self.melded.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
                 && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
-            || (self.pool.loss_shufflers
+            || (self.pool.loss_replacers
                 && self.player_static_sources > 0
                 && self.player_static_in_play(|k| {
-                    k == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                    matches!(
+                        k,
+                        crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                            | crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    )
                 }))
     }
 
@@ -8353,6 +8591,20 @@ impl GameState {
     #[inline]
     pub fn entering_together(&self) -> bool {
         self.held_enters.as_ref().is_some_and(|h| !h.is_empty())
+    }
+
+    /// The top card of `p`'s library but for those entering the battlefield
+    /// now (`GameState::entering`): what is milled, or exiled from the top
+    /// of the library, as a permanent enters from there (CR 614.13c:
+    /// Breeding Pool played off the library with Ashiok, Wicked
+    /// Manipulator).
+    pub fn library_top_below_entering(&self, p: PlayerId) -> Option<ObjId> {
+        self.player(p)
+            .library
+            .iter()
+            .rev()
+            .copied()
+            .find(|c| !self.entering.contains(c))
     }
 
     /// `add_zone_types` for a spell or card of `who`'s with
@@ -9740,30 +9992,34 @@ impl GameState {
         })
     }
 
-    /// Whether what `by` controls is an opponent's for the protection of the
-    /// permanent `id`, with characteristics `c` ("protection from each of
-    /// your opponents", `Characteristics::protected_from`). Given by a
-    /// resolved spell or ability, the players are the opponents of its
-    /// controller, whoever controls the permanent now (Cliffside Rescuer's
-    /// ruling).
+    /// Whose opponent `by` is for the protection of the permanent `id`, with
+    /// characteristics `c` (`Characteristics::protected_from`).
     #[inline]
-    pub(crate) fn protection_opposes(&self, c: &Characteristics, id: ObjId, by: PlayerId) -> bool {
-        let now = self.objects[id].controller != by;
-        if c.has(Keyword::ProtectionFromFilter) && !self.effects.is_empty() {
-            self.given_protection_opposes(id, by).unwrap_or(now)
-        } else {
-            now
+    pub(crate) fn protection_opposes(
+        &self,
+        c: &Characteristics,
+        id: ObjId,
+        by: PlayerId,
+    ) -> ProtectionOpposes {
+        let mut o = ProtectionOpposes::all(self.objects[id].controller != by);
+        if c.has(Keyword::ProtectionFromFilter)
+            && !self.effects.is_empty()
+            && let Some(given) = self.given_protection_opposes(id, by)
+        {
+            o.players = given;
         }
+        o
     }
 
-    /// `protection_opposes` by the effects that gave `id` a protection from
-    /// what some players control; `None` without one.
+    /// Whether `by` is one of the players the resolved spells and abilities
+    /// that gave `id` "protection from each of your opponents" named: the
+    /// opponents of their controllers. `None` if none did.
     #[cold]
     fn given_protection_opposes(&self, id: ObjId, by: PlayerId) -> Option<bool> {
         let gives = |m: &crate::card::Modification| {
             matches!(m, crate::card::Modification::AddAbility(a)
                 if matches!(self.pool.ability(*a),
-                    crate::card::AbilityDef::Protection(f) if f.who.is_some()))
+                    crate::card::AbilityDef::Protection(f) if f.names_players()))
         };
         self.effects
             .iter()
@@ -10101,9 +10357,13 @@ impl GameState {
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
         ) || last.object.controller == p)
-            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, || {
-                self.mana_value(o)
-            })
+            && !was.protected_from(
+                &a,
+                ProtectionOpposes::all(last.object.controller != p),
+                &self.pool,
+                false,
+                || self.mana_value(o),
+            )
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with
@@ -10274,7 +10534,7 @@ impl GameState {
         if self.no_mana_cost_copy(o) {
             return 0;
         }
-        let d = self.pool.get(o.def);
+        let d = self.pool.get(self.pool.unchanged_text(o.def));
         if o.def != o.card {
             // CR 202.3b, c: a copy, though its own card has that face too.
             if self.excepts(o.except).any(|x| x == self.pool.back_copy) {
@@ -10349,9 +10609,9 @@ impl GameState {
         let into = &*self.pool.get(o.def).name;
         self.pool.get(o.card).abilities.iter().find_map(|a| {
             a.all_effects().into_iter().find_map(|e| match e {
-                crate::card::Effect::Meld { partner, into: i } if &**i == into => {
-                    self.pool.lookup(partner)
-                }
+                crate::card::Effect::Meld {
+                    partner, into: i, ..
+                } if &**i == into => self.pool.lookup(partner),
                 _ => None,
             })
         })
@@ -11302,11 +11562,17 @@ impl GameState {
             // "Exile Emergency Powers. Addendum — If you cast this spell
             // during your main phase, ...": the spell as it last existed,
             // once the resolution has moved it.
-            C::AsCast(_) => self
-                .objects
-                .get(source)
-                .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .is_some_and(|o| o.cast.as_cast()),
+            C::AsCast(inner) => {
+                self.objects
+                    .get(source)
+                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                    .is_some_and(|o| o.cast.as_cast())
+                    // Cast as another card, now a copy of this one.
+                    || self
+                        .cast_held
+                        .iter()
+                        .any(|(id, c)| *id == source && *self.pool.condition(*c) == **inner)
+            }
             // Judged on the whole declaration (`GameState::set_rules_allow`).
             C::OthersInCombat { .. } => true,
             // "as long as defending player has a rad counter".
@@ -11556,8 +11822,8 @@ impl GameState {
                     })
             }
             C::SneakPaidThisTurn(_) => {
-                self.objects
-                    .get(source)
+                // As she last existed if she has left (CR 608.2h).
+                self.object_or_lki(source)
                     .is_some_and(|o| o.alt == AltCast::Sneak)
                     && self.entered_this_turn.iter().any(|(_, id)| *id == source)
             }
@@ -11748,6 +12014,29 @@ impl GameState {
                             .is_some_and(|l| self.lki_status_ok(filter, host, l))
                     }
                 }),
+            C::HappilyEverAfter => {
+                let mut colors = ColorSet::default();
+                let mut types = self
+                    .player(you)
+                    .graveyard
+                    .iter()
+                    .map(|id| &self.objects[*id])
+                    .filter(|o| o.kind != ObjKind::Token)
+                    .fold(crate::card::TypeSet::default(), |t, o| {
+                        t.union(self.card_types(o))
+                    });
+                for id in &self.battlefield {
+                    if self.objects[*id].controller == you
+                        && let Some(c) = self.characteristics(*id)
+                    {
+                        colors = colors.union(c.colors);
+                        types = types.union(c.types);
+                    }
+                }
+                colors.iter().count() == 5
+                    && types.len() >= 6
+                    && self.player(you).life >= self.starting_life
+            }
             C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
                 .objects
@@ -12117,6 +12406,7 @@ impl GameState {
             // card's rulings), not a later combat's beginning.
             C::During(
                 t @ (crate::card::TurnTime::BeforeAttackers
+                | crate::card::TurnTime::YourTurnBeforeAttackers
                 | crate::card::TurnTime::BeforeCombatDamage
                 | crate::card::TurnTime::OpponentBeforeAttackers
                 | crate::card::TurnTime::OpponentBeforeCombat),
@@ -14625,10 +14915,8 @@ mod tests {
             std::mem::size_of::<Flow>(),
             std::mem::size_of::<Event>()
         );
-        // 144 since the chosen mode outgrew five bits (thirty-five sets of
-        // modes: Planewide Celebration) and `CastInfo` its four bytes;
-        // packing `CastInfo` to five bytes did not bring it back
-        // (2026-12-26).
+        // 144 since `CastInfo` outgrew its four bytes: a byte each for the
+        // times multikicker and replicate were paid (2026-12-26).
         assert!(o <= 144, "GameObject is {o} bytes");
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).

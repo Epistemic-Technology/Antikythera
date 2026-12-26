@@ -250,6 +250,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -335,6 +336,7 @@ pub fn add_card(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -385,6 +387,7 @@ pub fn add_card(
                 token: None,
                 cast_snapshot: None,
                 granting: false,
+                attacks_opponent: false,
                 other_host: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
@@ -435,6 +438,7 @@ pub fn add_card(
         token,
         cast_snapshot: None,
         granting: false,
+        attacks_opponent: false,
         other_host: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
@@ -559,6 +563,7 @@ fn add_stages(
             token: None,
             cast_snapshot: None,
             granting: false,
+            attacks_opponent: false,
             other_host: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
@@ -733,6 +738,10 @@ struct Compiler<'a> {
     /// Compiling the mods of a static ability of the attached permanent
     /// ("enchanted", "equipped"): a quoted ability may name its `granter`.
     granting: bool,
+    /// Compiling the effects of a `whenever ... attacks an opponent`
+    /// trigger: what enters "tapped and attacking that opponent" has that
+    /// player to attack (CR 508.4).
+    attacks_opponent: bool,
     /// Compiling what an Aura or Equipment says of "other" creatures: other
     /// than the one it is attached to (`ObjFilter::not_attached`).
     other_host: bool,
@@ -2265,9 +2274,7 @@ impl Compiler<'_> {
             if let Some((n, false)) = top {
                 let creature = self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
-                    mods: vec![Mod::AddTypes(vec![
-                        antikythera_core::card::CardType::Creature,
-                    ])],
+                    mods: self.station_creature(),
                     condition: Some(StaticCond::SourceCounters {
                         kind: antikythera_core::card::CounterKind::Charge,
                         n,
@@ -3889,6 +3896,20 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
+            // "choose one and Glorfindel gets +1/+1 until end of turn."
+            ModeHead::Boosted => {
+                for m in &mut singles {
+                    m.effects.insert(
+                        0,
+                        CoreEffect::Pump {
+                            power: 1,
+                            toughness: 1,
+                            to: CoreRecipient::Source,
+                        },
+                    );
+                }
+                return Ok(singles);
+            }
             ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
@@ -4959,6 +4980,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::HappilyEverAfter => StaticCondition::HappilyEverAfter,
             StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
@@ -5433,6 +5455,7 @@ impl Compiler<'_> {
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
+            A::MakerCounters(kind, _) => C::MakerCounters(*kind),
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
@@ -5876,6 +5899,14 @@ impl Compiler<'_> {
             shift: 0,
             they_target: false,
             other_of_enchanted: false,
+            their_graveyard: ts.iter().any(|t| {
+                matches!(t, Target::Many { .. })
+                    && matches!(t.base(), Target::GraveyardCard { filter, .. }
+                    if matches!(
+                        filter.that_player,
+                        Some(antikythera_core::card::ThatPlayer::Target(_))
+                    ))
+            }),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -6994,6 +7025,7 @@ impl Compiler<'_> {
                 look: *look,
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
+            ChoiceKind::ColorWord => CoreChoiceKind::ColorWord,
             ChoiceKind::Parity => CoreChoiceKind::Parity,
             ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
@@ -7519,7 +7551,7 @@ impl Compiler<'_> {
                 owners,
                 front_up,
                 first: _,
-                enters_attacking: _,
+                enters_attacking,
                 no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
@@ -7591,7 +7623,10 @@ impl Compiler<'_> {
                         if_creature: *if_creature,
                         transformed: *transformed,
                     });
-                    if *attacking {
+                    // "It enters tapped and attacking that player."
+                    if *enters_attacking {
+                        out.push(CoreEffect::EnteredAttackOpponent);
+                    } else if *attacking {
                         out.push(CoreEffect::EnteredAttack);
                     }
                 }
@@ -8703,6 +8738,12 @@ impl Compiler<'_> {
                 place: *place,
                 by: match wording {
                     crate::ast::LibraryWording::By(who) => Some(r(*who)),
+                    // "in any order": yours to choose.
+                    _ if self.tmap.their_graveyard
+                        && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
                     _ => None,
                 },
             }),
@@ -9243,6 +9284,7 @@ impl Compiler<'_> {
                     who: r(*who),
                     filter,
                     optional: *may,
+                    choose_only: *words == crate::ast::HandWords::BySearch,
                     exile: exile.is_some(),
                     until: *until,
                     top: *top,
@@ -9269,11 +9311,16 @@ impl Compiler<'_> {
             }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld {
-                partner, into, pay, ..
+                partner,
+                into,
+                pay,
+                attacking,
+                ..
             } => {
                 let meld = CoreEffect::Meld {
                     partner: partner.as_str().into(),
                     into: into.as_str().into(),
+                    attacking: *attacking,
                 };
                 // "you may pay {3}{B}{G}. If you do, exile them, then meld
                 // them into ...": the payment, then the meld.
@@ -9421,6 +9468,7 @@ impl Compiler<'_> {
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
                         up_to: false,
+                        exactly: m.exactly,
                     })
                 });
                 let filter = self.filter(filter);
@@ -9745,6 +9793,17 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => out.push(CoreEffect::ChangeText {
+                to: r(*to),
+                colors: *colors,
+                lands: *lands,
+                until_eot: *until_eot,
+            }),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -12731,7 +12790,13 @@ impl Compiler<'_> {
                         attach: attach.map(r),
                     });
                     if *attacking {
-                        out.push(CoreEffect::EnteredAttack);
+                        // "Whenever Kaalia attacks an opponent, ...
+                        // attacking that opponent".
+                        out.push(if self.attacks_opponent {
+                            CoreEffect::EnteredAttackOpponent
+                        } else {
+                            CoreEffect::EnteredAttack
+                        });
                     }
                     // "blocking that creature" (Aetherplasm).
                     if *blocking {
@@ -13290,6 +13355,28 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 combat: *combat,
             },
+            Trigger::CastOrActivateX => {
+                let mut filter = antikythera_core::card::ObjFilter {
+                    types: antikythera_core::card::TypeSet::default(),
+                    any_types: antikythera_core::card::TypeSet::of([
+                        antikythera_core::card::CardType::Instant,
+                        antikythera_core::card::CardType::Sorcery,
+                    ]),
+                    ..antikythera_core::card::ObjFilter::default()
+                };
+                filter.status.x_in_cost = true;
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                    TriggerSpec::Activates {
+                        whose: Who::You,
+                        kind: antikythera_core::card::ActivationKind::XCost,
+                    },
+                )))
+            }
             Trigger::CastsFiltered {
                 whose,
                 filter,
@@ -14318,6 +14405,23 @@ impl Compiler<'_> {
         }))
     }
 
+    /// What a Spacecraft's highest striation makes it (CR 721.2b): a
+    /// creature with the printed base power and toughness, which apply in
+    /// layer 7b with the station ability's timestamp (CR 613.6), after an
+    /// older Humility's. Nothing without a power and toughness box.
+    fn station_creature(&self) -> Vec<Mod> {
+        let Some((power, toughness)) = self.card.pt else {
+            return Vec::new();
+        };
+        vec![
+            Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]),
+            Mod::SetPt {
+                power: antikythera_core::card::PtValue::Fixed(power),
+                toughness: antikythera_core::card::PtValue::Fixed(toughness),
+            },
+        ]
+    }
+
     /// A keyword's activated ability, compiled directly (ninjutsu from the
     /// hand; scavenge, embalm, eternalize from the graveyard as a sorcery).
     fn keyword_ability(
@@ -14412,6 +14516,13 @@ impl Compiler<'_> {
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.attacks_opponent = matches!(
+            a,
+            Ability::Triggered {
+                trigger: Trigger::AttacksOpponent(_),
+                ..
+            }
+        );
         // "If you won" reads the clash a "Whenever you clash" ability
         // triggered on (CR 701.23); nothing else has one.
         let effects = match a {
@@ -14881,7 +14992,7 @@ impl Compiler<'_> {
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
-                    Trigger::TargetedFirstTime | Trigger::AttacksWithPower { first: true, .. }
+                    Trigger::AttacksWithPower { first: true, .. }
                 ) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else {
@@ -16732,8 +16843,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // attacks that opponent this turn if able. They gain haste.
                 // Sacrifice them at the beginning of the next end step.
                 // Activate only as a sorcery." One token: the game has one
-                // opponent, and "attacks this turn if able" is attacking
-                // whatever it can.
+                // opponent, whom the token must attack, not a planeswalker of
+                // theirs.
                 Mechanic::Encore(cost) => {
                     let Some(token) = self.token else {
                         return self.err("the token is missing");
@@ -16771,10 +16882,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                                 tapped: false,
                                 attached: None,
                             },
-                            CoreEffect::Grant {
-                                keywords: KeywordSet::NONE
-                                    .with(antikythera_core::card::Keyword::MustAttack),
-                                to: CoreRecipient::CreatedTokens,
+                            CoreEffect::AttackDemand {
+                                who: antikythera_core::card::DemandWho::Creature(
+                                    CoreRecipient::CreatedTokens,
+                                ),
+                                aim: antikythera_core::card::DemandAim::Opponent,
+                                span: antikythera_core::card::DemandSpan::ThisTurn,
                             },
                             // "The tokens gain haste.", with no duration
                             // (CR 611.2a).
@@ -17115,10 +17228,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             }
             Ability::Solved(inner) => return self.ability(inner),
             Ability::StationLevel { n, keywords } => {
-                let mut mods = Vec::new();
-                if self.card.pt.is_some() {
-                    mods.push(Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]));
-                }
+                let mut mods = self.station_creature();
                 mods.push(Mod::AddKeywords(keywords.clone()));
                 return self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
@@ -18042,21 +18152,29 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.121a: "Whenever this creature attacks, it gets +1/+1
         // until end of turn for each opponent you attacked with a creature
         // this combat." With one opponent, +1/+1 if that player was
-        // attacked.
+        // attacked; it triggers whatever this creature attacked.
         Mechanic::Melee => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
-            condition: Some(crate::ast::TrigCond::Core(
-                antikythera_core::card::Condition::AttackedOpponent,
-            )),
+            condition: None,
             targets: Vec::new(),
-            effects: one(E::Pump {
-                power: 1,
-                toughness: 1,
-                to: Recipient::Source,
-            }),
+            effects: one(E::IfCondition(
+                // Attackers that have left combat still count (its ruling).
+                StaticCond::CountAtLeast(
+                    Box::new(crate::ast::CountExpr::Seat(
+                        antikythera_core::card::SeatCount::AttackedThisCombat,
+                    )),
+                    1,
+                ),
+                one(E::Pump {
+                    power: 1,
+                    toughness: 1,
+                    to: Recipient::Source,
+                }),
+                crate::ast::IfWording::Lead,
+            )),
         },
         // CR 702.163a: "When this Equipment enters, create a 2/2 red Rebel
         // creature token, then attach this Equipment to it."
@@ -19347,6 +19465,10 @@ struct TargetMap {
     /// other creature." (Venomous Fangs): the triggering object is never the
     /// enchanted creature.
     other_of_enchanted: bool,
+    /// A variable group of cards in a target player's graveyard, which are
+    /// put on top of their library "in any order" (Drafna's Restoration):
+    /// the spell's controller chooses it.
+    their_graveyard: bool,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,

@@ -90,3 +90,26 @@ scenario "web-slinging: Spider-Man India counters and flying on a creature spell
   assert counters "Hill Giant" +1/+1 1
   assert has "Hill Giant" flying
 }
+
+scenario "a given web-slinging counts as casting Scarlet Spider using web-slinging" {
+  # "If Scarlet Spider was cast using web-slinging": his own or another's.
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Scarlet Spider, Ben Reilly"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Scarlet Spider, Ben Reilly" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert counters "Scarlet Spider, Ben Reilly" +1/+1 2
+}
+
+scenario "a given web-slinging counts as casting Spiders-Man using web-slinging" {
+  # "if they were cast using web-slinging": whichever web-slinging it was.
+  battlefield A: "Amazing Spider-Man", "Forest", "Plains", "Island", "Grizzly Bears"
+  hand A: "Spiders-Man, Heroic Horde"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Spiders-Man, Heroic Horde" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert life A 23
+  assert battlefield A contains 2 "Spider"
+}

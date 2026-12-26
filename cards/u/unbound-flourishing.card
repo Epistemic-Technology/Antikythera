@@ -1,0 +1,7 @@
+card "Unbound Flourishing" {
+  oracle_id 4db030f5-d7c4-4aa0-ae2e-12943e2683d7
+  cost {2}{G}
+  type Enchantment
+  triggered whenever you cast noninstant nonsorcery spell with X cost: procedure double its X
+  triggered whenever you cast instant or sorcery or activate an ability with X cost: copy that spell new targets
+}

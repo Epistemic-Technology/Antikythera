@@ -544,7 +544,7 @@ impl GameState {
             (ObjKind::Ability, Some(sa)) => sa.source,
             _ => obj,
         };
-        let specs: Vec<TargetSpec> = self.targets_of(obj).to_vec();
+        let specs = self.new_targets_of(obj);
         let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
             return;
         };
@@ -623,7 +623,7 @@ impl GameState {
             (ObjKind::Ability, Some(sa)) => sa.source,
             _ => obj,
         };
-        let specs: Vec<TargetSpec> = self.targets_of(obj).to_vec();
+        let specs = self.new_targets_of(obj);
         // Nor a target whose "target" word already names `new` with
         // another; a like word of its own may (CR 115.3).
         let free_targets = self.free_targets_of(obj);
@@ -749,7 +749,7 @@ impl GameState {
             (ObjKind::Ability, Some(sa)) => sa.source,
             _ => obj,
         };
-        let specs: Vec<TargetSpec> = self.targets_of(obj).to_vec();
+        let specs = self.new_targets_of(obj);
         // CR 115.3: two like "target" words may name one object here too.
         let free_targets = self.free_targets_of(obj);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;

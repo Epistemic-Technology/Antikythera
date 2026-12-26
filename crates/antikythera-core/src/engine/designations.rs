@@ -328,16 +328,14 @@ impl GameState {
     /// for a permanent that has just come or got its abilities back, and
     /// the state-based action of start your engines! (CR 702.179a): a
     /// permanent with it gives its controller a speed of 1.
-    pub(super) fn designation_sba(&mut self) -> bool {
+    ///
+    /// `marked` are the permanents that ask for it as the check began
+    /// (`designation_marks`): one that dies in the same check counts (CR
+    /// 704.3).
+    pub(super) fn designation_sba(&mut self, marked: &[(ObjId, PlayerId, Marks)]) -> bool {
         let mut acted = false;
         let mut all = Marks::NONE;
-        let marked: SmallVec<[(PlayerId, Marks); 4]> = self
-            .battlefield
-            .iter()
-            .map(|id| (self.objects[*id].controller, self.marks_in_force(*id)))
-            .filter(|(_, m)| !m.is_empty())
-            .collect();
-        for (p, m) in marked {
+        for &(_, p, m) in marked {
             all.0 |= m.0;
             if m.has(Marks::ENGINES) && self.desig.speed(p) == 0 {
                 self.set_speed(p, 1);
@@ -354,6 +352,17 @@ impl GameState {
             acted = true;
         }
         self.turn_day_and_nightbound() || acted
+    }
+
+    /// The permanents `designation_sba` is about.
+    pub(super) fn designation_marks(&self) -> SmallVec<[(ObjId, PlayerId, Marks); 4]> {
+        self.battlefield
+            .iter()
+            .filter_map(|id| {
+                let m = self.marks_in_force(*id);
+                (!m.is_empty()).then_some((*id, self.objects[*id].controller, m))
+            })
+            .collect()
     }
 
     // ----- day and night ----------------------------------------------------

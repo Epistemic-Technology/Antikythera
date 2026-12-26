@@ -2,6 +2,110 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  hand A: "Endless One"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
+  answer A: x 3
+  turn 1 begin_combat A: check counters A "Endless One" +1/+1 6
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX_MultipleTimes" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: 2 "Unbound Flourishing"
+  hand A: "Endless One"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
+  answer A: x 3
+  answer A: "Whenever you cast a permanent spell"
+  turn 1 begin_combat A: check counters A "Endless One" +1/+1 12
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnCastInstantOrSorcery_MustCopy" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  hand A: "Banefire"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check life A 20
+  turn 1 precombat_main A: cast "Banefire" any_cost targeting player A
+  answer A: x 3
+  answer A: yes
+  target A: player B
+  turn 1 begin_combat A: check life A 17
+  turn 1 begin_combat B: check life B 17
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnCastPermanent_MustIgnoreAdditionCost" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  hand A: "Bond of Agony"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bond of Agony" any_cost targeting auto
+  answer A: x 3
+  turn 1 begin_combat A: check life A 17
+  turn 1 begin_combat B: check life B 14
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  battlefield A: "Helix Pinnacle"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check counters A "Helix Pinnacle" tower 0
+  turn 1 precombat_main A: activate "Helix Pinnacle" targeting auto
+  answer A: x 3
+  turn 1 begin_combat A: check counters A "Helix Pinnacle" tower 6
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1_MultipleTimes" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: 2 "Unbound Flourishing"
+  battlefield A: "Helix Pinnacle"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check counters A "Helix Pinnacle" tower 0
+  turn 1 precombat_main A: activate "Helix Pinnacle" targeting auto
+  answer A: x 3
+  answer A: "Whenever you cast an instant or sorcery spell"
+  turn 1 begin_combat A: check counters A "Helix Pinnacle" tower 9
+  run_through turn 1 end
+}
+
+scenario "UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2" {
+  # from cards/continuous/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  battlefield A: "Cinder Elemental"
+  battlefield A: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check life A 20
+  turn 1 precombat_main A: activate "Cinder Elemental" targeting player A
+  answer A: x 3
+  answer A: yes
+  target A: player B
+  turn 1 begin_combat A: check life A 17
+  turn 1 begin_combat B: check life B 17
+  run_through turn 1 end
+}
+
 scenario "UnboundFlourishingTest.test_MultipleXInstances" {
   # from cards/continuous/UnboundFlourishingTest.java
   battlefield A: 2 "Swamp"

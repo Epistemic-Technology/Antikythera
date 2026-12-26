@@ -1,0 +1,46 @@
+# "Skip the untap step of that turn" is about the extra turn just made, taken
+# last if another is made after it (CR 500.7), or never.
+
+scenario "Savor the Moment, then Time Warp: Time Warp's turn comes first and untaps" {
+  battlefield A: 8 "Island", "Rod of Ruin"
+  hand A: "Savor the Moment", "Time Warp"
+  turn 1 A: cast "Savor the Moment"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  # turn 2 is Time Warp's
+  run_to turn 2 upkeep
+  assert untapped_count "Island" 8
+  turn 2 A: activate "Rod of Ruin" targeting player B
+  # turn 3 is Savor the Moment's
+  run_to turn 3 upkeep
+  assert tapped "Rod of Ruin"
+  run_to turn 4 upkeep
+  assert hand B count 0
+  assert tapped "Rod of Ruin"
+}
+
+scenario "Savor the Moment under Stranglehold: the next own turn untaps" {
+  battlefield A: 3 "Island"
+  battlefield B: "Stranglehold"
+  hand A: "Savor the Moment"
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 2 precombat_main
+  assert hand B count 1
+  run_to turn 3 upkeep
+  assert untapped_count "Island" 3
+}
+
+# Avizoa's ruling: "the next untap step that you are not skipping for any
+# other reason" (CR 614.10a).
+scenario "Savor the Moment: another skip owed waits for the next untap step" {
+  battlefield A: "Avizoa", 3 "Island", "Mountain" tapped
+  hand A: "Savor the Moment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Avizoa"
+  turn 1 A: wait
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 4 upkeep
+  assert tapped "Mountain"
+  run_to turn 6 upkeep
+  assert untapped "Mountain"
+}

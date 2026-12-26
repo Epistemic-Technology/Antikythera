@@ -79,6 +79,13 @@ impl GameState {
                 }
                 self.cbump();
             }
+            P::DoubleItsX => {
+                let spell = ctx.trigger_obj;
+                if let Some(x) = self.x_values.iter_mut().find(|(s, _)| Some(*s) == spell) {
+                    x.1 = x.1.saturating_mul(2);
+                    self.cbump();
+                }
+            }
             P::RichestTakesThis => {
                 // CR 608.2: if no one player has the most as it resolves,
                 // the intervening "if" has already stopped it.

@@ -289,6 +289,15 @@ impl GameState {
         if options.is_empty() {
             return;
         }
+        // A cast from a zone other than the hand just undone isn't offered
+        // again until something changes (from the hand, `priority_options`
+        // sees to it).
+        if let Some((card, version)) = self.undone_cast
+            && version == self.version
+            && self.objects.get(card).is_some_and(|o| o.zone != Zone::Hand)
+        {
+            options.retain(|c| self.spell_cast_by(c).is_none_or(|(id, _)| id != card));
+        }
         let pro = self.prohibitions(p);
         if pro.any() {
             options.retain(|c| !self.prohibited(p, &pro, c));
@@ -301,6 +310,33 @@ impl GameState {
     pub(in crate::engine) fn choice_prohibited(&self, p: PlayerId, c: &Choice) -> bool {
         let pro = self.prohibitions(p);
         pro.any() && self.prohibited(p, &pro, c)
+    }
+
+    /// CR 305.2b, 305.3, 101.2: whether `p` may play the land `card` as a
+    /// spell or ability that lets them resolves: on their own turn, with a
+    /// land play left, and no "can't" rule against it ("Players can't play
+    /// lands", a banned name).
+    pub(in crate::engine) fn may_play_land_resolving(&self, p: PlayerId, card: ObjId) -> bool {
+        self.active_player == p
+            && self.may_play_another_land(p)
+            && !self.choice_prohibited(p, &Choice::PlayLand(card))
+    }
+
+    /// `may_play_land_resolving` for one land face of `card`: `land` is its
+    /// front, or the back of a modal double-faced card (`land_back`; CR
+    /// 712.12), which has a name of its own to be banned.
+    pub(in crate::engine) fn may_play_land_face_resolving(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        land: crate::card::CardRef,
+    ) -> bool {
+        if self.objects.get(card).is_some_and(|o| o.def == land) {
+            return self.may_play_land_resolving(p, card);
+        }
+        self.active_player == p
+            && self.may_play_another_land(p)
+            && !self.choice_prohibited(p, &Choice::CastFace { card, face: 0 })
     }
 
     /// Whether one of the rules `pro` forbids `p` the priority action `c`:
@@ -2040,12 +2076,14 @@ impl GameState {
     }
 
     /// Whether `p` may cast the spell `id` as though it had flash by
-    /// something other than its own "flash if" (`CardDef::flash_if`).
+    /// something other than its own "flash if" (`CardDef::flash_if`) or
+    /// "if you cast it any time a sorcery couldn't" (`flash_cleanup`).
     #[cold]
     #[inline(never)]
-    pub(super) fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
+    pub(in crate::engine) fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
         let mut def = self.pool.get(self.objects[id].def).clone();
         def.flash_if = None;
+        def.flash_cleanup = false;
         self.has_flash(p, &def, id)
     }
 
@@ -2369,15 +2407,29 @@ impl GameState {
         if def.sneak.is_none() && !(self.card_grants_live() && self.granted_sneak(id).is_some()) {
             return false;
         }
-        if self.step != crate::turn::Step::DeclareBlockers
-            || p != self.active_player
-            || def.additional.sacrifice.is_some()
-            || def.additional_or.is_some()
-            || self.unblocked_attackers(p).is_empty()
-        {
+        if self.step != crate::turn::Step::DeclareBlockers || p != self.active_player {
             return false;
         }
-        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &self.cost_changers()) {
+        let changers = self.cost_changers();
+        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &changers) {
+            return false;
+        }
+        // CR 118.9d: an additional cost is paid too, by another permanent
+        // than the attacker returned.
+        let basis = self.offer_basis(p, id, def, AltCast::Sneak);
+        let beside = |other: bool, own: &crate::card::Cost| {
+            !self.sneak_returns(p, own, id).is_empty()
+                && (def.additional_or.is_none() || {
+                    let req = self.cost_of(&CostBasis { other, ..basis }, &changers);
+                    self.cost_option_payable(p, own, id, sources, req, false)
+                })
+        };
+        if !beside(false, &def.additional)
+            && !def
+                .additional_or
+                .as_deref()
+                .is_some_and(|own| beside(true, own))
+        {
             return false;
         }
         self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Sneak))

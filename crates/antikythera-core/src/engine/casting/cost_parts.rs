@@ -92,6 +92,12 @@ impl GameState {
                     || self.player(p).hand.iter().any(|c| *c != this)
             }
             C::LifeOrMana => self.payable_cost_life(p) >= 2 || self.two_payable(p),
+            // CR 119.8: a cost that has a player who can't gain life gain
+            // some can't be paid.
+            C::OpponentGainsFive => {
+                let q = self.opponent(p);
+                !self.cant_gain_life(q) && !self.life_cant_change(q)
+            }
             C::DiscardIslandAndOther => {
                 let hand = self.hand_chars(p, this);
                 hand.len() >= 2 && hand.iter().any(|(_, c)| self.is_island(c))
@@ -245,6 +251,9 @@ impl GameState {
                 self.sacrifice_for_cost_together(picks);
             }
             C::CreatureCardOrLife => self.pay_creature_card_or_life(p, this),
+            C::OpponentGainsFive => {
+                self.gain_life(self.opponent(p), 5 * times);
+            }
             C::LifeOrMana => {
                 let life = self.payable_cost_life(p) >= 2;
                 let mana = self.two_payable(p);

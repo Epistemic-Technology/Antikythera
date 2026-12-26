@@ -765,6 +765,28 @@ impl GameState {
         if left {
             abouts.push(Target::Object(ctx.source));
         }
+        // "Counter target spell. ... where X is that spell's mana value."
+        // (Plasm Capture): the trigger is about the spell as it last existed
+        // on the stack (CR 608.2h), with its X (CR 202.3e), not about the
+        // card it became; a copy of a spell became none.
+        let spell_left = match about {
+            Recipient::Target(i) if ctx.legal.get(i).copied().unwrap_or(false) => ctx
+                .targets
+                .get(i)
+                .and_then(|t| match t {
+                    Target::Object(id) if !self.objects.contains_key(*id) => Some(*id),
+                    _ => None,
+                })
+                .filter(|id| {
+                    self.lki
+                        .get(id)
+                        .is_some_and(|l| l.object.zone == Zone::Stack && l.object.ability.is_none())
+                }),
+            _ => None,
+        };
+        if let Some(id) = spell_left {
+            abouts = smallvec::smallvec![Target::Object(id)];
+        }
         // "... for each of those cards that are still exiled": the
         // cards this resolution exiled, remembered for it.
         let returns_both = matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
@@ -892,13 +914,16 @@ impl GameState {
             };
             // "That card": the object it became after the effect
             // that moved it (CR 400.7 exceptions).
-            let Some(id) = (if lki_copy || left {
+            let Some(id) = (if lki_copy || left || spell_left.is_some() {
                 Some(id)
             } else {
                 self.current_object(id)
             }) else {
                 continue;
             };
+            if id != ctx.source && !self.objects.contains_key(ctx.source) {
+                self.delayed_after_move.push((ctx.source, ability));
+            }
             self.delayed_triggers.push(DelayedTrigger {
                 controller: ctx.controller,
                 ability: StackAbility {
@@ -974,17 +999,18 @@ impl GameState {
         leaving: &[ObjId],
     ) {
         use crate::card::ChooseAct;
-        // CR 610.3a: the source has already left: nothing is exiled.
-        if matches!(act, ChooseAct::ExileUntil { .. })
-            && on_battlefield(self, Target::Object(ctx.source)).is_none()
-        {
+        // CR 610.3b: the source has already left: nothing is exiled.
+        if matches!(act, ChooseAct::ExileUntil { .. }) && !self.not_left(ctx.source) {
             return;
         }
         if act == ChooseAct::Destroy {
             self.destroy_together(leaving.iter().copied(), true);
             return;
         }
-        let together = self.begin_together(leaving.len());
+        // The source alone too: its link is made once it has left
+        // (`end_untils`).
+        let itself = matches!(act, ChooseAct::ExileUntil { .. }) && leaving.contains(&ctx.source);
+        let together = self.begin_together(if itself { 2 } else { leaving.len() });
         for &id in leaving {
             if on_battlefield(self, Target::Object(id)).is_none() {
                 continue;
@@ -1105,6 +1131,14 @@ impl GameState {
             ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
+            } else if matches!(
+                act,
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard
+            ) {
+                let Some(id) = self.pick_exiled(p, &cands, up_to) else {
+                    break;
+                };
+                id
             } else {
                 let mut options: Vec<Choice> = cands
                     .iter()
@@ -1464,6 +1498,7 @@ impl GameState {
                 puts.push((id, owner, host));
             }
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);

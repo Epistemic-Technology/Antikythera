@@ -1939,6 +1939,7 @@ impl GameState {
                     .get(ctx.source)
                     .map_or(0, |o| o.counters(*kind));
             }
+            CountExpr::MakerCounters(kind) => return self.maker_counters(ctx.source, *kind),
             CountExpr::ItsBushido => {
                 return self.characteristics(ctx.source).map_or(0, |c| {
                     let counts = &self.pool.get(c.def).counts;
@@ -1958,7 +1959,8 @@ impl GameState {
             // Animosity): the triggering creature, else the source.
             CountExpr::SharesTypeWithIt(f) => {
                 let it = ctx.trigger_obj.unwrap_or(ctx.source);
-                let Some(me) = self.characteristics(it) else {
+                // As it last existed if it has left (CR 608.2h).
+                let Some(me) = self.characteristics_or_lki(it) else {
                     return 0;
                 };
                 let f = &*self.chosen_filter(f, ctx);
@@ -4255,6 +4257,7 @@ impl GameState {
             .partition(|id| self.pool.get(self.objects[*id].def).is_aura());
         for group in [others, auras] {
             let together = self.begin_together(group.len());
+            self.entering.extend(&group);
             for id in group {
                 if in_library(self, id) {
                     self.put_onto_battlefield(id, p);
@@ -4614,6 +4617,7 @@ impl GameState {
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
+                    self.note_maker(new, ctx.source);
                     ctx.created_tokens.push(new);
                 }
             }
@@ -4852,7 +4856,7 @@ impl GameState {
                 .player(p)
                 .hand
                 .iter()
-                .filter(|id| !picks.contains(id))
+                .filter(|id| !picks.contains(id) && !self.entering.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -6405,6 +6409,7 @@ impl GameState {
                         turn: self.turn_number,
                         on_return: None,
                         host: None,
+                        shelved: None,
                     });
                 }
             }
@@ -6622,10 +6627,21 @@ impl GameState {
     /// both are still the pair's cards in exile (CR 701.42b-c: a token, or
     /// a card a replacement moved elsewhere, isn't melded; the cards stay
     /// where they are).
-    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str) {
+    /// `attacking`: only if both are attacking, and what they become
+    /// attacks too (CR 508.4), the player, planeswalker or battle its
+    /// controller chooses.
+    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str, attacking: bool) {
         let Some(other) = self.meld_partner(source, you) else {
             return;
         };
+        let at = self
+            .combat
+            .as_ref()
+            .and_then(|c| c.attacker(other).and(c.attacker(source)))
+            .map(|a| a.attacking);
+        if attacking && at.is_none() {
+            return;
+        }
         let Some(into) = self.pool.lookup(into) else {
             return;
         };
@@ -6651,7 +6667,17 @@ impl GameState {
             return;
         }
         self.objects[a].def = into;
-        let new = self.put_onto_battlefield(a, you);
+        let at = at.filter(|_| attacking && you == self.active_player);
+        let at = at.map(|d| self.choose_entering_defender(you, d));
+        let new = self.put_onto_battlefield_with(
+            a,
+            you,
+            crate::engine::replace::Enter {
+                tapped: attacking,
+                attacking_at: at,
+                ..crate::engine::replace::Enter::default()
+            },
+        );
         if self
             .objects
             .get(new)
@@ -7361,6 +7387,13 @@ impl GameState {
     /// Whether the way `spell` was cast exiles it instead of putting it
     /// into a graveyard as it leaves the stack.
     fn cast_to_be_exiled(&self, spell: ObjId) -> bool {
+        self.exiled_off_stack(spell) || self.exiled_for_graveyard(spell)
+    }
+
+    /// Whether `spell` is exiled instead of being put anywhere else as it
+    /// leaves the stack: no other replacement of a move to a graveyard has
+    /// anything to replace.
+    fn exiled_off_stack(&self, spell: ObjId) -> bool {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
         self.flashback_exiles(spell, o)
@@ -7368,7 +7401,17 @@ impl GameState {
             // whatever let it be.
             || (o.cast.cast_from() == Some(Zone::Graveyard)
                 && self.pool.get(o.def).keywords.contains(Keyword::Aftermath))
-            || o.alt == AltCast::FreeExile
+    }
+
+    /// Whether what let `spell` be cast says "if that spell would be put
+    /// into your graveyard, exile it instead": one replacement of that
+    /// move, beside any other (CR 616.1; Nexus of Fate cast for Torrential
+    /// Gearhulk).
+    pub(crate) fn exiled_for_graveyard(&self, spell: ObjId) -> bool {
+        let Some(o) = self.objects.get(spell) else {
+            return false;
+        };
+        o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
             })
@@ -7516,8 +7559,8 @@ impl GameState {
         self.move_object(id, Zone::Exile, true)
     }
 
-    /// CR 702.34a: a spell cast with flashback is exiled instead of going
-    /// anywhere else as it leaves the stack.
+    /// `spell` leaves the stack for its owner's graveyard, or where the way
+    /// it was cast puts it instead (CR 702.34a: with flashback, exile).
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
         // CR 704.5e: a copy of a spell ceases to exist off the stack. What it
         // did may have triggered an ability that asks who controlled it
@@ -7527,8 +7570,11 @@ impl GameState {
             self.remove_from_game(spell);
             return;
         }
-        let zone = if self.cast_to_be_exiled(spell) {
+        let zone = if self.exiled_off_stack(spell) {
             Zone::Exile
+        } else if self.exiled_for_graveyard(spell) {
+            self.leave_resolved(spell, OwnWay::Cast.bit());
+            return;
         } else if self.exile_casts.as_ref().is_some_and(|e| {
             e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.bottom)
         }) {
@@ -8299,19 +8345,8 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
         const MAX_X: u32 = MAX_X_TRIED;
-        if matches!(
-            self.objects[spell].alt,
-            AltCast::Free
-                | AltCast::Suspend
-                | AltCast::FreeExile
-                | AltCast::PayLife
-                | AltCast::PayEnergy
-                | AltCast::PayOne
-                | AltCast::DiscardCost
-                | AltCast::Airbend
-                | AltCast::Waterbend
-                | AltCast::Granted
-        ) && !self.x_in_additional_cost(spell)
+        if self.objects[spell].alt.x_is_zero()
+            && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
         {
             return vec![Choice::X(0)];
@@ -8998,6 +9033,9 @@ impl GameState {
         }
         for target in targets {
             self.emit(Event::Targeted { target, by: obj });
+            if self.pool.first_targets && !self.targeted_this_turn.contains(&target) {
+                self.targeted_this_turn.push(target);
+            }
             // Valiant: the first time each turn its controller targets it
             // (the trigger above saw it unrecorded).
             if self.valiant_watchers > 0
@@ -9055,12 +9093,9 @@ impl GameState {
             // A search of the library like any other (CR 701.23): "If an
             // opponent searched their library this turn" sees it, and Aven
             // Mindcensor's "searches the top four cards" limits it.
-            let limit = self.search_limit_in(p, p);
-            if limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(p, p);
             let lib = &self.player(p).library;
-            let skip = lib.len().saturating_sub(limit);
+            let skip = lib.len().saturating_sub(self.search_cap(p, p));
             for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
@@ -9606,11 +9641,8 @@ impl GameState {
         {
             // CR 702.49a-b: and reveal the card.
             self.reveal_in_hand(sa.source);
-            // An earlier activation that never resolved (countered) left
-            // its entry behind.
-            self.ninjutsu.retain(|(c, _)| *c != sa.source);
             if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(s)) {
-                self.ninjutsu.push((sa.source, at.attacking));
+                self.ninjutsu.push((obj, at.attacking));
             }
             if self.objects.contains_key(s) {
                 self.move_object(s, Zone::Hand, false);
@@ -10087,9 +10119,12 @@ impl GameState {
         let leaving: SmallVec<[ObjId; 4]> = match sacrifice {
             Some(first) => {
                 let caster = self.objects[spell].controller;
+                let sneak = self.objects[spell].alt == AltCast::Sneak;
                 let add = self.chosen_cost_of(spell);
                 let (n, cands) = match &add.sacrifice {
-                    Some(SacCost::Filter(f)) if add.chosen_count() > 1 && add.gives_up_chosen() => {
+                    Some(SacCost::Filter(f))
+                        if !sneak && add.chosen_count() > 1 && add.gives_up_chosen() =>
+                    {
                         let cands = self.sacrifice_candidates(
                             caster,
                             f,
@@ -10103,15 +10138,16 @@ impl GameState {
                 let mut kept = self
                     .cost_reserve(&cands, n, Some(first), |_| true)
                     .unwrap_or_default();
-                // Beside a granted cost, the additional cost's too.
-                if self.objects[spell].alt == AltCast::Granted {
+                // Beside a granted cost or sneak, the additional cost's too.
+                if sneak || self.objects[spell].alt == AltCast::Granted {
                     let own = self.additional_of(spell);
                     if let Some(SacCost::Filter(f)) = &own.sacrifice
                         && own.sacrifice_any == 0
                         && own.gives_up_chosen()
-                        && self
-                            .granted_alt_rest(spell)
-                            .is_some_and(|c| c.sacrifice.is_some())
+                        && (sneak
+                            || self
+                                .granted_alt_rest(spell)
+                                .is_some_and(|c| c.sacrifice.is_some()))
                     {
                         let mut others = self.sacrifice_candidates(
                             caster,
@@ -10471,6 +10507,22 @@ impl GameState {
             };
             self.pay_other_costs(caster, &c, spell, None, None);
         }
+        // CR 702.190a: sneak returns the chosen unblocked attacker; the
+        // permanent will attack what it was attacking.
+        if self.objects[spell].alt == AltCast::Sneak
+            && let Some(c) = sacrifice.take()
+        {
+            self.ninjutsu.retain(|(s, _)| *s != spell);
+            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(c)) {
+                self.ninjutsu.push((spell, at.attacking));
+            }
+            if self.objects.contains_key(c) {
+                self.move_object(c, Zone::Hand, false);
+            }
+            // The spell's own additional cost beside it (CR 118.9d).
+            let own = self.additional_of(spell).clone();
+            self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
+        }
         // CR 118.9: a granted alternative cost's other parts ("collect
         // evidence 10").
         if self.objects[spell].alt == AltCast::Granted
@@ -10482,7 +10534,15 @@ impl GameState {
             } else {
                 None
             };
-            self.pay_other_costs(caster, &c, spell, pick, None);
+            if c.web_slinging() {
+                // "the mana value of the returned creature" (Scarlet
+                // Spider).
+                self.pay_costs_recorded(spell, |s| {
+                    s.pay_other_costs(caster, &c, spell, pick, None);
+                });
+            } else {
+                self.pay_other_costs(caster, &c, spell, pick, None);
+            }
             // The spell's own additional cost beside it (CR 118.9d): what
             // the cast chose paid the granted cost.
             if c.sacrifice.is_some() {
@@ -10594,18 +10654,6 @@ impl GameState {
         // your hand") pays the alternative cost when it asks for one.
         let alt_discard = alt.filter(|a| a.cost.discard > 0).and(discard);
         let add_discard = if alt_discard.is_some() { None } else { discard };
-        // CR 702.190a: sneak returns the chosen unblocked attacker; the
-        // permanent will attack what it was attacking.
-        let sneak = self.objects[spell].alt == AltCast::Sneak;
-        if sneak && let Some(c) = sacrifice {
-            self.ninjutsu.retain(|(s, _)| *s != spell);
-            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(c)) {
-                self.ninjutsu.push((spell, at.attacking));
-            }
-            if self.objects.contains_key(c) {
-                self.move_object(c, Zone::Hand, false);
-            }
-        }
         // CR 702.188a: web-slinging returns the chosen tapped creature.
         let web = self.objects[spell].alt == AltCast::WebSlinging;
         if web
@@ -10618,11 +10666,17 @@ impl GameState {
                 s.move_object(c, Zone::Hand, false);
             });
         }
-        let add_sacrifice = if alt.is_some() || sneak || web {
+        let add_sacrifice = if alt.is_some() || web {
             None
         } else {
             sacrifice
         };
+        // CR 702.188a: cast for web-slinging a permanent gives it, it was
+        // cast using web-slinging all the same (Scarlet Spider's "if he was
+        // cast using web-slinging"), whatever becomes of the giver.
+        if self.objects[spell].alt == AltCast::Granted && self.cast_web_slinging(spell) {
+            self.objects[spell].alt = AltCast::WebSlinging;
+        }
         let other = self.objects[spell].cast.other_cost();
         // CR 118.9, 119.4: "pay life equal to its mana value rather than pay
         // its mana cost" (X is 0).
@@ -11329,7 +11383,9 @@ impl GameState {
             let target = obj.targets.first().copied();
             let legal = target
                 .is_some_and(|t| self.is_legal_target_for(obj.controller, spec, t, Some(spell)));
-            if !legal && self.pool.get(obj.card).bestow_face == Some(obj.def) {
+            if !legal
+                && self.pool.get(obj.card).bestow_face == Some(self.pool.unchanged_text(obj.def))
+            {
                 // CR 702.103e (608.3b): a bestowed Aura spell with an
                 // illegal target stops being bestowed and resolves as the
                 // enchantment creature spell it is.
@@ -11371,13 +11427,8 @@ impl GameState {
             if !self.spell_grants.is_empty() {
                 self.apply_spell_grants(spell, new);
             }
-            if let Some(Target::Object(t)) = target
-                && self.objects.contains_key(new)
-            {
-                self.objects[new].attached_to = Some(t);
-                // Before the event: its triggers read characteristics.
-                self.cbump();
-                self.emit(Event::Attached { obj: new, to: t });
+            if matches!(target, Some(Target::Object(_))) {
+                self.enchant_as_entered(new, target);
             }
             self.cbump();
             return;
@@ -11399,7 +11450,7 @@ impl GameState {
         // CR 702.96a: an overloaded spell's "target" reads "each".
         let overloaded = (obj.alt == AltCast::Overload)
             .then(|| pool.get(obj.card))
-            .filter(|c| c.overload_face == Some(obj.def))
+            .filter(|c| c.overload_face == Some(self.pool.unchanged_text(obj.def)))
             .and_then(|c| c.cast_targets().first().copied());
         if let Some((specs, effects)) = parts {
             let specs = spliced.as_ref().map_or(specs, |s| s.targets.as_slice());
@@ -11714,7 +11765,15 @@ impl GameState {
             let o = &self.objects[spell];
             (pool.get(o.def), o.cast, o.controller)
         };
-        if cast.copy() {
+        if def.keywords.contains(Keyword::Paradigm) && !cast.adventure() {
+            // "Exile this spell" is part of its resolution, before what
+            // rebound or another effect would replace (its being put into
+            // a graveyard as the last part, CR 608.2n), and a copy's
+            // controller has paradigm too (CR 702.192a, 707.10).
+            self.exile_on_resolve.retain(|(s, _)| *s != spell);
+            self.exile_then_on_resolve.retain(|e| e.spell != spell);
+            self.paradigm(spell);
+        } else if cast.copy() {
             // CR 707.10a: a copy ceases to exist off the stack (no
             // buyback to hand, no adventure in exile).
             self.leave_stack(spell);
@@ -11724,8 +11783,6 @@ impl GameState {
             self.finish_own_way(spell, ways);
         } else if cast.adventure() {
             self.finish_adventure(spell);
-        } else if def.keywords.contains(Keyword::Paradigm) {
-            self.paradigm(spell);
         } else if !(def.keywords.contains(Keyword::Cipher) && self.encode(spell, controller)) {
             self.leave_stack(spell);
             // CR 702.55a: haunt on an instant or sorcery triggers as it
@@ -11921,31 +11978,15 @@ impl GameState {
             .iter()
             .position(|(s, _)| *s == spell)
             .map(|i| self.ninjutsu.remove(i).1);
-        let new = self.put_onto_battlefield_with(
+        self.put_onto_battlefield_with(
             spell,
             controller,
             super::replace::Enter {
                 tapped: true,
-                counters: None,
-                haste: false,
-                prepared: false,
+                attacking_at: at,
                 ..Default::default()
             },
         );
-        if self
-            .objects
-            .get(new)
-            .is_some_and(|o| o.zone == Zone::Battlefield)
-        {
-            let defender = at.unwrap_or_else(|| {
-                Target::Player(
-                    self.players_in_game()
-                        .find(|q| *q != controller)
-                        .unwrap_or(controller),
-                )
-            });
-            self.enter_attacking(new, defender);
-        }
     }
 
     /// CR 702.96a: an overloaded spell's effects, once for each object
@@ -12332,7 +12373,7 @@ impl GameState {
         else {
             return Vec::new();
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, o);
         let Some(current) = o.targets.iter().copied().find(|t| !t.is_none()) else {
             return Vec::new();
         };
@@ -12376,6 +12417,14 @@ impl GameState {
         self.copy_ability_from(orig, of, controller, new_targets, retarget)
     }
 
+    /// What the creature returned for the ninjutsu ability or sneaked spell
+    /// `of` was attacking, for its copy (CR 707.10).
+    fn copy_ninjutsu(&mut self, of: ObjId, copy: ObjId) {
+        if let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of) {
+            self.ninjutsu.push((copy, at));
+        }
+    }
+
     /// `copy_ability_object` of `orig`, the ability `of` as it is or as it
     /// last existed on the stack.
     fn copy_ability_from(
@@ -12408,6 +12457,7 @@ impl GameState {
         if self.moved_source_known.contains(&of) {
             self.moved_source_known.push(copy);
         }
+        self.copy_ninjutsu(of, copy);
         self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
@@ -12453,7 +12503,7 @@ impl GameState {
     }
 
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs: Vec<TargetSpec> = self.targets_of(copy).to_vec();
+        let specs = self.new_targets_of(copy);
         // CR 115.3: two like "target" words may name one object here too.
         let free_targets = self.free_targets_of(copy);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
@@ -12615,10 +12665,8 @@ impl GameState {
         }
         // CR 702.190b: what the creature returned for the sneak cost was
         // attacking, for the copy too.
-        if orig.alt == AltCast::Sneak
-            && let Some(&(_, at)) = self.ninjutsu.iter().find(|(s, _)| *s == of)
-        {
-            self.ninjutsu.push((copy, at));
+        if orig.alt == AltCast::Sneak {
+            self.copy_ninjutsu(of, copy);
         }
         // As it last existed on the stack, if it has left (CR 608.2h).
         if let Some(x) = self
@@ -12626,6 +12674,14 @@ impl GameState {
             .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
         {
             self.x_values.push((copy, x));
+        }
+        // "If this spell was kicked, it has split second.": so is the copy
+        // (CR 707.10).
+        if let Some((kw, cond)) = self.pool.get(orig.def).keywords_if {
+            let c = self.pool.condition(cond).clone();
+            if self.condition_for(&c, controller, copy, None) {
+                self.spell_gains.push((copy, kw));
+            }
         }
         self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
@@ -12826,7 +12882,8 @@ impl GameState {
             .paradigms
             .iter()
             .any(|(p, c, _)| *p == controller && self.pool.get(*c).name == name);
-        let new = self.move_object(spell, Zone::Exile, true);
+        // CR 707.10a: a copy of the spell ceases to exist in exile.
+        let new = self.exile_from_stack(spell);
         if !first {
             return;
         }
@@ -13058,7 +13115,7 @@ impl GameState {
                     self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::CardType(types[k.min(types.len() - 1)]);
             }
-            ChoiceKind::Colors => (
+            ChoiceKind::Colors | ChoiceKind::ColorWord => (
                 DecisionKind::ChooseColor,
                 Color::ALL.into_iter().map(Choice::Color).collect(),
             ),
@@ -13472,7 +13529,7 @@ impl GameState {
         let of = candidates.get(k).copied()?;
         let (def, except, sized) = {
             let t = &self.objects[of];
-            (t.def, t.except, t.sized)
+            (self.pool.unchanged_text(t.def), t.except, t.sized)
         };
         let def = self.undesignated_def(def, Some(obj));
         // "If you do, it enters with additional counters on it equal to
@@ -14571,10 +14628,9 @@ impl GameState {
                 self.linked_exiles
                     .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
                 out.extend(
-                    self.linked_exiles
-                        .iter()
-                        .filter(|l| l.source == ctx.source)
-                        .map(|l| Target::Object(l.card)),
+                    self.exiled_with_or_before(ctx.source)
+                        .into_iter()
+                        .map(Target::Object),
                 );
             }
             Recipient::ExiledCardOwner => {
@@ -15864,8 +15920,8 @@ impl GameState {
     }
 
     /// `Effect::RevealEachUnlessLife` (Sword-Point Diplomacy). The cards
-    /// go by library order, not an order the controller chooses (its
-    /// ruling).
+    /// were revealed, so every player still knows those put into the hand
+    /// (CR 701.20a).
     #[cold]
     #[inline(never)]
     fn reveal_each_unless_life(&mut self, ctx: &mut EffectCtx, count: u8, life: u8) {
@@ -15885,8 +15941,7 @@ impl GameState {
             .copied()
             .collect();
         for &id in &top {
-            let d = self.objects[id].def;
-            self.emit(Event::Revealed { obj: id, def: d });
+            self.reveal_in_library(id);
         }
         let life_n = i32::from(life);
         let mut rest = Vec::new();
@@ -15931,7 +15986,12 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Library)
             {
-                self.move_object(id, Zone::Hand, false);
+                let new = self.move_object(id, Zone::Hand, false);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Hand
+                {
+                    o.revealed = u8::MAX;
+                }
             }
         }
         for id in rest {
@@ -16320,6 +16380,8 @@ impl GameState {
     pub(super) fn end_together(&mut self, started: bool) {
         if started {
             self.lookback = None;
+            // "Until this leaves the battlefield" (CR 610.3): now.
+            self.end_untils();
         }
     }
 
@@ -16490,6 +16552,7 @@ impl GameState {
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
+        let entering = self.entering.len();
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is
         // its own: what entered before it has entered.
@@ -16532,6 +16595,7 @@ impl GameState {
         if !holding {
             self.held_enters = None;
         }
+        self.entering.truncate(entering);
         // An instruction inside this one set its own kind.
         self.batch_kind = kind;
         self.effect_controller = outer;
@@ -16671,8 +16735,12 @@ impl GameState {
             }
             Effect::Scry { count, who } => self.scry_effect(ctx, *count, *who),
             Effect::Search { .. } => self.search_effect(ctx, effect),
-            Effect::Meld { partner, into } => {
-                self.meld(ctx.source, ctx.controller, partner, into);
+            Effect::Meld {
+                partner,
+                into,
+                attacking,
+            } => {
+                self.meld(ctx.source, ctx.controller, partner, into, *attacking);
             }
             Effect::Flip { what } => self.flip_effect(ctx, *what),
             Effect::Transform { what } => self.transform_effect(ctx, *what),
@@ -16953,11 +17021,11 @@ impl GameState {
             Effect::Strip { keywords, to } => self.strip_effect(ctx, *keywords, *to),
             Effect::PutInLibrary {
                 what,
-                place: _,
+                place: crate::card::LibraryPlace::Shuffle,
                 by: Some(by),
             } => self.shuffles_into_library_effect(ctx, *by, *what),
-            Effect::PutInLibrary { what, place, .. } => {
-                self.put_in_library_effect(ctx, *what, *place);
+            Effect::PutInLibrary { what, place, by } => {
+                self.put_in_library_effect(ctx, *what, *place, by.is_some());
             }
             Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
             Effect::CantBeTargeted { what, ban } => self.cant_be_targeted_effect(ctx, *what, *ban),
@@ -17079,6 +17147,12 @@ impl GameState {
             Effect::Unattach { what } => self.unattach_effect(ctx, *what),
             Effect::Animate { .. } => self.animate_effect(ctx, effect),
             Effect::Assimilated { to, borg } => self.assimilated_effect(ctx, *to, *borg),
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => self.change_text_effect(ctx, *to, *colors, *lands, *until_eot),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -17615,7 +17689,10 @@ impl GameState {
             Effect::CreatedBlock { what } | Effect::EnteredBlock { what } => {
                 self.created_block_effect(ctx, *what, effect);
             }
-            Effect::CreatedAttack | Effect::EnteredAttack | Effect::CreatedAttackOpponent => {
+            Effect::CreatedAttack
+            | Effect::EnteredAttack
+            | Effect::CreatedAttackOpponent
+            | Effect::EnteredAttackOpponent => {
                 self.created_attack_effect(ctx, effect);
             }
             Effect::EnterAttacking => self.enter_attacking_effect(ctx),
@@ -17624,10 +17701,10 @@ impl GameState {
     }
 
     /// CR 303.4f: an Aura put onto the battlefield other than by
-    /// resolving is attached to an object or player `chooser` chooses that it could
-    /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
-    /// Aura; `Err(())` when there is nothing to enchant (it stays where it
-    /// is, CR 303.4g).
+    /// resolving is attached to an object or player `chooser` chooses that
+    /// it could enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't
+    /// an Aura; `Err(())` when there is nothing to enchant (it stays where
+    /// it is, CR 303.4g).
     pub(super) fn aura_host_for(
         &mut self,
         card: ObjId,
@@ -18156,6 +18233,9 @@ impl GameState {
         let mut last = None;
         // CR 303.4g, 614.17: a card that can't enter stays where it is.
         let mut stayed = false;
+        if matches!(to, CardDest::Battlefield { .. }) {
+            self.entering.extend(&cards);
+        }
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -18541,7 +18621,16 @@ impl GameState {
             self.players_in_game().filter(|q| *q != p).collect();
         for q in opponents {
             let mut more: SmallVec<[Target; 4]> = smallvec::smallvec![Target::Player(q)];
-            more.extend(self.planeswalkers_of(q).map(Target::Object));
+            // One that "can't be attacked" too: that is about declaring
+            // attackers (CR 508.4c).
+            more.extend(
+                self.permanents_of(q)
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
+                    .map(Target::Object),
+            );
             more.extend(self.attackable_battles(q).map(Target::Object));
             for t in more {
                 if t != default {

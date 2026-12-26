@@ -1,0 +1,29 @@
+# Melee triggers whatever the creature attacks; only an opponent attacked
+# counts for the bonus (CR 702.121a).
+
+scenario "Deputized Protester: melee triggers when only a planeswalker is attacked" {
+  # Ruling: "Melee will trigger if the creature with melee attacks a planeswalker. However, the
+  # effect counts only opponents (and not planeswalkers) that you attacked".
+  # of the trigger instead of the count of the bonus.
+  battlefield A: "Deputized Protester"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Deputized Protester" at "Jace Beleren"
+  turn 1 declare_attackers A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert pt "Deputized Protester" 2 1
+}
+
+# The bonus counts opponents attacked by any creature of yours, and one that
+# has left combat since (ruling: as the ability resolves, those you attacked).
+scenario "Menagerie Liberator: at a planeswalker, another creature at the player" {
+  battlefield A: "Menagerie Liberator", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty, "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Menagerie Liberator" at "Jace Beleren", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Menagerie Liberator" 4 3
+}

@@ -617,17 +617,13 @@ pub(crate) fn entering_loses_granted(
     LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
 }
 
-/// `loses_printed_abilities` for `obj` entering under `controller`, judged
-/// as it would exist on the battlefield (CR 614.12).
+/// Whether `obj`, entering under `controller`, would have lost the
+/// abilities of its rules text, judged as it would exist on the battlefield
+/// (CR 614.12).
 pub(crate) fn entering_loses_printed(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
-    let ask = Loss {
-        id: obj,
-        granted: None,
-        lost: false,
-    };
-    ask.ask(|| {
-        let _ = compute_entering(state, obj, controller);
-    })
+    compute_entering(state, obj, controller)
+        .supertypes
+        .printed_lost()
 }
 
 thread_local! {
@@ -1921,6 +1917,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::SourceDamagedOtherCreature
         | StaticCondition::TriggerIs(_)
+        | StaticCondition::HappilyEverAfter
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         StaticCondition::PairedWithSoulbond => state.paired_with_soulbond(source),
@@ -3356,6 +3353,7 @@ fn per_count(
             .map_or(0, |o| o.counters(*kind) as usize),
         // "for each point of bushido it has": its abilities as layer 6
         // left them.
+        CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
             let c = &work.chars[*wi];
             let counts = &state.pool.get(c.def).counts;

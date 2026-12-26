@@ -1656,6 +1656,8 @@ impl GameState {
     /// The attackers are declared (CR 508.1): their "attacks" triggers,
     /// then priority.
     pub(super) fn announce_attackers(&mut self) {
+        // What is attacked, and as what (`CombatState::attacked`).
+        self.drop_noncreatures_from_combat();
         let events: SmallVec<[(ObjId, Target); 4]> = self
             .combat
             .as_ref()
@@ -1739,16 +1741,50 @@ impl GameState {
         if other { self.opponent(own) } else { own }
     }
 
+    /// Whether a creature put onto the battlefield attacking `at` would be
+    /// attacking it (CR 506.3c, 508.4a): a player the active player
+    /// attacks, a planeswalker such a player controls, or a battle one
+    /// protects, on the battlefield now.
+    pub(super) fn entering_can_attack(&self, at: Target) -> bool {
+        let foe = |p: PlayerId| p != self.active_player && self.players_in_game().any(|q| q == p);
+        let id = match at {
+            Target::Player(p) => return foe(p),
+            Target::Object(id) => id,
+        };
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Battlefield) else {
+            return false;
+        };
+        self.characteristics(id).is_some_and(|c| {
+            c.is_planeswalker() && foe(o.controller)
+                || c.is_battle() && self.protector(id).is_some_and(foe)
+        })
+    }
+
+    /// What a creature entering attacking attacks unless its controller
+    /// chooses otherwise (CR 508.4): `like` (what the source of the effect
+    /// attacks) if it still can be, else the defending player.
+    pub(super) fn entering_default(&self, like: Option<Target>) -> Target {
+        like.filter(|t| self.entering_can_attack(*t))
+            .unwrap_or_else(|| Target::Player(self.opponent(self.active_player)))
+    }
+
     /// A creature put onto the battlefield attacking (CR 506.3a): it was
     /// never declared as an attacker, so "whenever ... attacks" doesn't
     /// see it (CR 508.4); after blockers are declared it is unblocked.
+    /// It isn't attacking if it isn't a creature or is a battle too (CR
+    /// 506.3a, 506.3f), if its controller isn't the attacking player (CR
+    /// 506.3b), or if what it would attack can't be (CR 506.3c, 508.4a).
     pub(super) fn enter_attacking(&mut self, id: ObjId, target: Target) {
-        let Some(c) = self.combat.as_mut() else {
+        let able = self.combat.is_some()
+            && self.is_fighting_creature(id)
+            && self.objects[id].controller == self.active_player
+            && self.entering_can_attack(target);
+        let Some(c) = self.combat.as_mut().filter(|_| able) else {
             return;
         };
         // Two effects may each say it enters attacking (Hanweir
         // Garrison's tokens under Kira Nerys, Firebrand).
-        if !self.objects.contains_key(id) || c.attackers.iter().any(|a| a.id == id) {
+        if c.attackers.iter().any(|a| a.id == id) {
             return;
         }
         c.attackers.push(Attacker {

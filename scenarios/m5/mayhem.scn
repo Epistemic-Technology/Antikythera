@@ -71,3 +71,16 @@ scenario "Mayhem: a flash creature in response, on another player's turn" {
   run_to turn 2 end
   assert battlefield A contains "Swarm, Being of Bees"
 }
+
+scenario "a madness card not cast was discarded: Green Goblin's mayhem" {
+  # CR 400.7k, 702.35c: "if the exiled card wasn't cast and was moved to a
+  # public zone, effects referencing the discarded card can find that card."
+  # The mayhem cost is Basking Rootwalla's mana cost, {G}.
+  battlefield A: "Green Goblin", "Wild Mongrel", "Forest"
+  hand A: "Basking Rootwalla"
+  turn 1 A: activate "Wild Mongrel" discarding "Basking Rootwalla"
+  turn 1 A: decline "Basking Rootwalla"
+  turn 1 postcombat_main A: cast "Basking Rootwalla" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Basking Rootwalla"
+}

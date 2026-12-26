@@ -344,6 +344,11 @@ impl GameState {
         let Some(curse) = self.pool.subtype_lookup("Curse") else {
             return;
         };
+        // "You may search ..., then shuffle.": one who can't search can't
+        // choose to, and doesn't shuffle.
+        if self.search_cap(me, me) == 0 {
+            return;
+        }
         let q = self.attached_player_of(ctx.source);
         let names: Vec<crate::card::NameId> = self
             .battlefield
@@ -367,9 +372,7 @@ impl GameState {
                 let new = self.put_onto_battlefield(c, me);
                 self.aura_hosted = false;
                 if self.is_in(new, Zone::Battlefield) {
-                    self.objects[new].targets.clear();
-                    self.objects[new].targets.push(Target::Player(q));
-                    self.cbump();
+                    self.enchant_as_entered(new, Some(Target::Player(q)));
                 }
             }
         }
@@ -482,8 +485,7 @@ impl GameState {
         if !self.is_in(new, Zone::Battlefield) {
             return None;
         }
-        self.objects[new].attached_to = Some(host);
-        self.cbump();
+        self.enchant_as_entered(new, Some(Target::Object(host)));
         Some(new)
     }
 

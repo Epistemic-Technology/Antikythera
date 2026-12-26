@@ -663,7 +663,16 @@ impl GameState {
         if !self.offer_exile_cast(card, alt) && kind == crate::card::ExileCast::Madness {
             // Marks the move for `madness_uncast` (CR 400.7k).
             self.objects[card].alt = AltCast::Madness;
-            self.move_object(card, Zone::Graveyard, true);
+            let new = self.move_object(card, Zone::Graveyard, true);
+            // CR 400.7k, 702.35c: effects about the discarded card find it
+            // there ("if you discarded this card this turn").
+            if self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+            {
+                self.note_discarded(new);
+            }
         }
     }
 
@@ -1083,7 +1092,12 @@ impl GameState {
         {
             return None;
         }
-        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+        (0..u8::try_from(d.faces.len()).unwrap_or(0))
+            // "Can't play lands", a banned name (CR 101.2).
+            .filter(|face| {
+                !self.choice_prohibited(o.owner, &Choice::CastFace { card, face: *face })
+            })
+            .find_map(|i| self.land_face(card, i))
     }
 
     /// The suspend trigger's "you may play it" for a card with a land face
@@ -1761,7 +1775,7 @@ impl GameState {
             })
         {
             ctx.did = false;
-            if self.active_player == p && self.may_play_another_land(p) {
+            if self.may_play_land_resolving(p, card) {
                 let k = self.choose_mid(
                     p,
                     DecisionKind::CastFromExile { card },
@@ -1963,7 +1977,6 @@ impl GameState {
             return false;
         };
         let p = ctx.controller;
-        let turn = self.active_player == p;
         let mut cards: Vec<(ObjId, SmallVec<[crate::card::CardRef; 2]>)> = Vec::new();
         for target in self.recipients(ctx, r) {
             let Target::Object(card) = target else {
@@ -1982,7 +1995,8 @@ impl GameState {
             };
             let front = self.pool.get(def).is_land();
             let back = self.land_back(card);
-            if !front && !(back.is_some() && turn && self.may_play_another_land(p)) {
+            if !front && !back.is_some_and(|land| self.may_play_land_face_resolving(p, card, land))
+            {
                 continue;
             }
             cards.push((card, front.then_some(def).into_iter().chain(back).collect()));
@@ -1992,9 +2006,7 @@ impl GameState {
         }
         ctx.did = false;
         for (card, mut lands) in cards {
-            if !turn || !self.may_play_another_land(p) {
-                lands.clear();
-            }
+            lands.retain(|land| self.may_play_land_face_resolving(p, card, *land));
             let mut spells = self.castable_faces(p, card, alt);
             spells.retain(|f| !self.pool.get(*f).is_land());
             if lands.is_empty() && spells.is_empty() {
