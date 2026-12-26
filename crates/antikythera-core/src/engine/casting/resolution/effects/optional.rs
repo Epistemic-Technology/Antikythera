@@ -405,6 +405,7 @@ impl GameState {
         let mut doing: SmallVec<[PlayerId; 4]> = SmallVec::new();
         // "Each player who doesn't loses 3 life."
         let mut declined: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut done = false;
         for &p in &players {
             ctx.controller = if have_you { you } else { p };
             let possible = effects.iter().all(|e| match e {
@@ -430,13 +431,17 @@ impl GameState {
                 for e in effects {
                     self.apply_effect(ctx, e);
                 }
+                // "If they do" is false of what couldn't be done (a counter
+                // under Solemnity; CR 608.2c).
+                done |= ctx.did;
             }
         }
         if together && !doing.is_empty() {
             ctx.did = true;
             self.each_player_steps(ctx, &doing, effects);
+            done = true;
         }
-        ctx.did = !doing.is_empty();
+        ctx.did = done;
         ctx.controller = you;
         if let Some(l) = &mut self.this_way {
             l.asked.clear();
@@ -1519,6 +1524,8 @@ impl GameState {
                 !no_cost(self, a)
                     && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
+                    // A player who can't get counters can't pay with them.
+                    && (a.poison == 0 || !self.player_cant_get_counters(p))
                     && self.costs_payable(p, &a.cost, src, crate::card::PaidFor::Other)
                     // "... unless you sacrifice a creature" of an
                     // opponent's: not with Sigarda, Host of Herons.
