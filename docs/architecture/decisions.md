@@ -37,6 +37,10 @@ Repeating is safe because the random generator is part of the state.
 - An effect that can ask must be listed in `Effect::asks`. If the engine had made no copy, a debug build fails with "mid-event decision without a snapshot"; a release build takes the first option.
 - While such a question is open, the state shown is the one from before the action. Cards the player has just looked at are marked as seen.
 
+## Loops
+
+When a player has made the same choices twice in a row and used nothing up, `step` puts a question of its own in front of the game's next decision: how many more times to repeat them (`LoopCount`), and then whether the opponent accepts (`LoopResponse`, `LoopPlace`). `Engine::loop_question` tells such a question from the game's. Option `n` of `LoopCount` is `n` times. The lists are long, so `Decision::listed` cuts them short. A position that keeps coming back with nothing chosen is a draw. The code is in [`engine/loops.rs`](../../crates/antikythera-core/src/engine/loops.rs), the reasoning in [Loops](../decisions/loops.md).
+
 ## Hidden information
 
 `GameState::observe` returns a `GameView`: what one player may know. `visible_to` decides it for one object, and `GameObject::revealed` remembers which players have seen a hidden card. The code is in [`view.rs`](../../crates/antikythera-core/src/view.rs).
@@ -51,7 +55,7 @@ The choices are option numbers. They mean the same game only to a build that lis
 
 | Field | Holds | Checked on replay |
 |---|---|---|
-| `format` | `RECORD_FORMAT` (now 1). Absent in records from before the field: those are "unversioned" | A newer format than this build's is a mismatch |
+| `format` | `RECORD_FORMAT` (now 2). Absent in records from before the field: those are "unversioned" | A newer format than this build's is a mismatch |
 | `engine_version` | `ENGINE_VERSION`, the workspace's Cargo version | Must be equal |
 | `cards` | `card_fingerprint` of the decks and sideboards: a hash of each distinct card's name, cost, types, power and toughness and rules text, every face | Must be equal, if the record has it |
 | `trace` | Optional. For each decision: the player, the kind, the number of options, a hash of the options' text and a hash of the chosen option's text. A hash of the state every 50 decisions (`STATE_HASH_EVERY`) and at the end | Each decision and state hash is compared |

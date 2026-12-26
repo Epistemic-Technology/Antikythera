@@ -6,7 +6,7 @@
 //! deck (a person or a model) can fix it in one pass.
 //!
 //! Not checked yet: a companion's deck-building condition (CR 702.139).
-//! That belongs with declaring a companion, which the match layer will do.
+//! That belongs with declaring a companion, which nothing does yet.
 
 use std::collections::HashMap;
 use std::fmt;

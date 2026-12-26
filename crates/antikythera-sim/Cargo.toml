@@ -11,6 +11,7 @@ description = "Batch simulation, fuzzing, and benchmarks for Antikythera"
 antikythera-agents = { path = "../antikythera-agents" }
 antikythera-core = { path = "../antikythera-core" }
 antikythera-formats = { path = "../antikythera-formats" }
+antikythera-match = { path = "../antikythera-match" }
 rand.workspace = true
 rand_chacha.workspace = true
 rayon.workspace = true

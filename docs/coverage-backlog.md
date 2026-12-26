@@ -1074,7 +1074,8 @@ what to build next.
 - **Companion.** [0] Revealing a companion from the sideboard and putting it
   into hand for {3} (CR 702.139a); companion lines are text only today, so
   Lurrus of the Dream-Den and the other companions play as ordinary cards.
-  Needs sideboards in games first.
+  A match has the sideboard and a place to declare one
+  ([decisions/matches.md](decisions/matches.md)).
 
 ## Keyword mechanics
 

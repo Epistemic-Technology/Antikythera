@@ -127,6 +127,16 @@ pub(in crate::engine) enum Idle {
 }
 
 impl EffectCtx {
+    /// Target `n`, unless it was illegal as the spell or ability began to
+    /// resolve: "If part of the effect requires information about an
+    /// illegal target, it fails to determine any such information." (CR
+    /// 608.2b). One this resolution has moved since is still known.
+    pub fn known_target(&self, n: usize) -> Option<&Target> {
+        self.targets
+            .get(n)
+            .filter(|_| self.legal.get(n) != Some(&false))
+    }
+
     /// The context of an effect of `source` that `controller` controls,
     /// with no targets, nothing that set it off, X of 0, and nothing done
     /// yet. Set what differs with struct update syntax:

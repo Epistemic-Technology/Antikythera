@@ -1,0 +1,27 @@
+scenario "Master Skald: the targeted artifact creature exiled for the cost isn't returned" {
+  # Ruling: "you could exile that card as the triggered ability is resolving, but if you do, you won't return it to your hand."
+  battlefield A: 5 "Plains"
+  hand A: "Master Skald"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Master Skald"
+  turn 1 A: trigger "Master Skald" targeting "Ornithopter"
+  turn 1 A: accept "Master Skald"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ornithopter"
+  assert hand A count 0
+}
+
+scenario "Master Skald: with another creature card exiled, the target is returned" {
+  battlefield A: 5 "Plains"
+  hand A: "Master Skald"
+  graveyard A: "Hill Giant", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Master Skald"
+  turn 1 A: trigger "Master Skald" targeting "Ornithopter"
+  turn 1 A: accept "Master Skald"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A contains "Ornithopter"
+}

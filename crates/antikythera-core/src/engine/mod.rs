@@ -10,6 +10,7 @@ mod combat;
 mod control;
 mod designations;
 pub mod legality;
+mod loops;
 mod mutate;
 mod objects;
 mod replace;
@@ -20,6 +21,7 @@ mod triggers;
 pub(crate) use replace::Key as ReplacementKey;
 
 use combat::{block_assignments, block_choices, subsets};
+pub use loops::MAX_REPETITIONS;
 
 use std::sync::Arc;
 
@@ -60,6 +62,11 @@ pub struct GameConfig {
     /// Great Creator). Empty, or missing for a player, means none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sideboards: Vec<Vec<CardRef>>,
+    /// The player who takes the first turn, where something outside the
+    /// game settled it (a match's play/draw choice, CR 103.1). `None`: the
+    /// seed settles it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_player: Option<PlayerId>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -154,6 +161,8 @@ pub struct Engine {
     /// State copies taken before an action, and how many of them met a
     /// question (`snapshot_counts`).
     snapshots: (u32, u32),
+    /// The turn's decisions, once they may be a loop (CR 732).
+    loops: loops::LoopWatch,
 }
 
 impl Engine {
@@ -161,7 +170,11 @@ impl Engine {
     pub fn new(pool: Arc<CardPool>, config: &GameConfig) -> Engine {
         assert_eq!(config.decks.len(), 2, "M1 supports exactly two players");
         let mut rng = ChaCha8Rng::seed_from_u64(config.seed);
-        let starting_player = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        // The coin is flipped even when it decides nothing, so that a seed
+        // shuffles the same either way.
+        let flipped = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        let starting_player = config.starting_player.unwrap_or(flipped);
+        assert!(starting_player.0 < 2, "no such starting player");
         let mut state = GameState::blank(
             pool,
             starting_player,
@@ -215,6 +228,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -439,6 +453,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -488,8 +503,10 @@ impl Engine {
         self.snapshot = None;
         self.state.determinize(viewer, seed);
         if self.state.mid.pending.is_none() {
+            let asked = std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw));
             self.current = self.state.run();
             self.redirect();
+            self.loop_after_determinize(asked);
         }
     }
 
@@ -535,19 +552,41 @@ impl Engine {
 
     /// Apply the chosen option of the current decision and run to the next.
     pub fn step(&mut self, choice: ChoiceId) -> Result<&StepResult, EngineError> {
-        let options = match &self.current {
-            StepResult::Decision(d) => d.options.len(),
-            StepResult::Over(_) => return Err(EngineError::GameOver),
+        let StepResult::Decision(d) = &self.current else {
+            return Err(EngineError::GameOver);
         };
-        if choice as usize >= options {
-            return Err(EngineError::BadChoice { choice, options });
+        let Some(option) = d.options.get(choice as usize) else {
+            return Err(EngineError::BadChoice {
+                choice,
+                options: d.options.len(),
+            });
+        };
+        let may_loop = self.may_loop(d.kind, option);
+        self.history.push(choice);
+        if may_loop && self.loop_question() {
+            self.answer_loop(choice as usize);
+            return Ok(&self.current);
         }
+        if may_loop {
+            self.note_for_loops(choice as usize);
+        }
+        self.take(choice);
+        if may_loop {
+            self.look_for_loop();
+        }
+        Ok(&self.current)
+    }
+
+    /// Take option `choice`, which the current decision has.
+    #[inline(always)]
+    #[allow(clippy::inline_always)] // every step
+    fn take(&mut self, choice: ChoiceId) {
         // The decision is taken, not its option cloned: `advance` always
         // sets `current` anew.
         let StepResult::Decision(decision) =
             std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw))
         else {
-            unreachable!("checked above");
+            return;
         };
         let player = self.controlled.take().unwrap_or(decision.player);
         let mut options = decision.options;
@@ -558,7 +597,6 @@ impl Engine {
         if options.capacity() <= 64 {
             self.state.spare_options = options;
         }
-        self.history.push(choice);
         if let Some(snap) = self.snapshot.take() {
             // Answering a question met in the middle of an event: replay the
             // action that raised it from the state before it (the current
@@ -570,7 +608,6 @@ impl Engine {
         } else {
             self.advance(Some((player, option)), Vec::new());
         }
-        Ok(&self.current)
     }
 
     /// Apply `action` (if any) and run to the next decision. If a decision
@@ -7071,6 +7108,7 @@ mod tests {
             seed,
             logging: true,
             sideboards: Vec::new(),
+            starting_player: None,
         }
     }
 

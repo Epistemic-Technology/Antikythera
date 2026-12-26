@@ -2010,6 +2010,12 @@ pub struct LastKnown {
     /// What was attached to it as it left the battlefield ("destroy all
     /// Equipment attached to that creature", CR 608.2h).
     pub attached: SmallVec<[ObjId; 2]>,
+    /// What it was attached to (`object.attached_to`) had left the
+    /// battlefield before it did, so it last existed there attached to
+    /// nothing (an Aura put into the graveyard for it, CR 704.5m).
+    pub host_left: bool,
+    /// The number of times it had mutated (`GameState::times_mutated`).
+    pub mutations: u8,
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
@@ -2045,12 +2051,12 @@ pub struct AfterDamage {
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
-/// the game is a draw. CR 104.4b makes a loop of mandatory actions a
-/// draw; a loop a player could leave must be given a finite count instead
-/// (CR 732.2a), which the engine does not model, so a player who never
-/// stops draws too. No turn of ordinary play comes near this, and each
-/// repetition may add an until-end-of-turn effect, so the cap also bounds
-/// how long one turn can take.
+/// the game is a draw. The backstop behind `engine::loops`, which finds a
+/// loop of mandatory actions (CR 104.4b) long before if it repeats exactly,
+/// and has an optional one repeated as often as its player says (CR 732.2):
+/// those repetitions aren't counted here. No turn of ordinary play comes
+/// near this, and each repetition may add an until-end-of-turn effect, so
+/// the cap also bounds how long one turn can take.
 pub const MAX_RESOLUTIONS_PER_TURN: u32 = 1000;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -6278,6 +6284,18 @@ impl GameState {
             })
     }
 
+    /// `search_limit` for `p`, who controls the searching spell or ability,
+    /// in `library`: none of their own under "Spells and abilities your
+    /// opponents control can't cause their controller to search their
+    /// library." (Ashiok, Dream Render).
+    pub fn search_limit_in(&self, p: PlayerId, library: PlayerId) -> usize {
+        if p == library && self.self_search_banned(p) {
+            0
+        } else {
+            self.search_limit(p)
+        }
+    }
+
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).
     pub fn lands_controlled(&self, p: PlayerId) -> u32 {
         let n = self
@@ -7844,12 +7862,15 @@ impl GameState {
         }
     }
 
-    /// "the number of times this creature has mutated" (CR 702.140d).
+    /// "the number of times this creature has mutated" (CR 702.140d), as
+    /// it is or as it last existed on the battlefield (CR 608.2h).
     pub fn times_mutated(&self, id: ObjId) -> u32 {
         self.merged
             .iter()
             .find(|m| m.perm == id)
-            .map_or(0, |m| u32::from(m.mutations))
+            .map(|m| m.mutations)
+            .or_else(|| self.lki.get(&id).map(|l| l.mutations))
+            .map_or(0, u32::from)
     }
 
     /// "Creatures you control are the chosen type in addition to their
@@ -11114,9 +11135,15 @@ impl GameState {
                         })
                 })
             }
+            // An Aura whose host left before it did was attached to nothing
+            // as it last existed (Historian's Wisdom's ruling).
             C::AttachedIs(filter) => self
                 .object_or_lki(source)
                 .and_then(|o| o.attached_to)
+                .filter(|_| {
+                    self.objects.contains_key(source)
+                        || !self.lki.get(&source).is_some_and(|l| l.host_left)
+                })
                 .is_some_and(|host| {
                     self.object_or_lki(host).is_some_and(|h| {
                         self.characteristics_or_lki(host).is_some_and(|c| {
@@ -12297,6 +12324,9 @@ impl GameState {
     /// it in `trigger_rel_ok`, not as a target is first listed.
     pub(crate) fn count_reads_trigger(&self, b: crate::card::StatBound, source: ObjId) -> bool {
         use crate::card::CountExpr;
+        if b.as_it_left {
+            return true;
+        }
         let crate::card::Num::Count(i) = b.n else {
             return false;
         };
@@ -12847,6 +12877,7 @@ impl GameState {
             && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b, s)
             && (trigger_obj.is_some()
+                || b.as_it_left
                 || self.count_reads_amount(b, s)
                 || self.count_is_this_way(b, s))
             && let Some(controller) = self
@@ -12856,8 +12887,9 @@ impl GameState {
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
             // What was done "this way" was counted as the reflexive ability
-            // triggered (`reflexive_effect`).
-            let v = b.threshold(if self.count_is_this_way(b, s) {
+            // triggered (`reflexive_effect`), as was what the battlefield
+            // held before the source left it (`count_as_it_left`).
+            let v = b.threshold(if b.as_it_left || self.count_is_this_way(b, s) {
                 trigger_amount
             } else {
                 self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
