@@ -2784,7 +2784,25 @@ impl GameState {
                     log.moved
                         .iter()
                         .filter(|m| m.is(*verb))
-                        .map(|m| self.stat_value(m.old, *stat))
+                        .filter_map(|m| {
+                            // A card that wasn't a permanent is read where
+                            // it went (Tarmogoyf in the graveyard, CR
+                            // 604.3).
+                            let was = self.lki.get(&m.old).map(|l| l.object.zone);
+                            let id = if was == Some(Zone::Battlefield) {
+                                m.old
+                            } else {
+                                m.new
+                            };
+                            // "the greatest power among creature cards put
+                            // into your graveyard this way" (Discerning
+                            // Taste): not a Vehicle card's.
+                            (*stat == crate::card::Stat::ManaValue
+                                || self
+                                    .characteristics_or_lki(id)
+                                    .is_some_and(|c| c.is_creature()))
+                            .then(|| self.stat_value(id, *stat))
+                        })
                         .max()
                         .unwrap_or(0)
                 });
