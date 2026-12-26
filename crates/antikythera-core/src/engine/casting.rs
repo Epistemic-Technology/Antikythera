@@ -6566,26 +6566,13 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return false;
         }
-        let d = self.pool.get(o.def);
-        // CR 712.3: a modal double-faced card may transform too.
-        if !matches!(d.layout, Layout::Transform | Layout::ModalDfc) {
-            return false;
-        }
-        let Some(other) = d.faces.first().copied() else {
-            return false;
+        let top = self.other_face(o.def, o.card);
+        let under = if o.marks & crate::state::OBJ_MERGED == 0 {
+            SmallVec::new()
+        } else {
+            self.components_turning(id)
         };
-        // CR 701.27c: only a permanent represented by a double-faced card
-        // or token transforms; a copy of one (Clone) doesn't.
-        if !matches!(
-            self.pool.get(o.card).layout,
-            Layout::Transform | Layout::ModalDfc
-        ) {
-            return false;
-        }
-        // CR 701.27d: it doesn't transform into an instant or sorcery
-        // face.
-        let od = self.pool.get(other);
-        if od.is_instant() || od.is_sorcery() {
+        if top.is_none() && under.is_empty() {
             return false;
         }
         // "Enchanted creature can't attack, block, or transform."
@@ -6595,24 +6582,47 @@ impl GameState {
         {
             return false;
         }
-        let legendary = d.is_legendary();
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, legendary, false);
-        self.objects[id].def = other;
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, self.pool.get(other).is_legendary(), true);
+        self.turn_faces(id, top, &under);
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...": applied as it transforms, before
         // anything triggers on the transformation.
-        if let Some(effects) = self.pool.get(other).as_transforms.clone() {
-            let mut ctx = EffectCtx::new(id, self.objects[id].controller);
-            self.apply_effects(&mut ctx, &effects, &[]);
+        for face in top.into_iter().chain(under.iter().map(|(_, f)| *f)) {
+            if let Some(effects) = self.pool.get(face).as_transforms.clone() {
+                let mut ctx = EffectCtx::new(id, self.objects[id].controller);
+                self.apply_effects(&mut ctx, &effects, &[]);
+            }
         }
         self.emit(Event::Transformed { obj: id });
         true
+    }
+
+    /// The face a permanent's component of the card `card`, now `def`,
+    /// turns to as it transforms, if it can.
+    pub(super) fn other_face(
+        &self,
+        def: crate::card::CardRef,
+        card: crate::card::CardRef,
+    ) -> Option<crate::card::CardRef> {
+        // CR 712.3: a modal double-faced card may transform too.
+        // CR 701.27c: only a permanent represented by a double-faced card
+        // or token transforms; a copy of one (Clone) doesn't.
+        let two = |c| {
+            matches!(
+                self.pool.get(c).layout,
+                Layout::Transform | Layout::ModalDfc
+            )
+        };
+        if !two(def) || !two(card) {
+            return None;
+        }
+        // CR 701.27d: it doesn't transform into an instant or sorcery
+        // face.
+        let other = self.pool.get(def).faces.first().copied()?;
+        let od = self.pool.get(other);
+        (!od.is_instant() && !od.is_sorcery()).then_some(other)
     }
 
     /// A suspended card a resolving effect acts on ("Remove two time

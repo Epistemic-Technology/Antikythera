@@ -187,6 +187,57 @@ impl GameState {
         }
     }
 
+    /// CR 730.2i: the double-faced components under the merged permanent
+    /// `id`'s top one that can transform, each with its other face.
+    pub(super) fn components_turning(
+        &self,
+        id: ObjId,
+    ) -> SmallVec<[(ObjId, crate::card::CardRef); 1]> {
+        self.merged
+            .iter()
+            .find(|m| m.perm == id)
+            .map(|m| {
+                m.cards
+                    .iter()
+                    .filter_map(|c| {
+                        let o = self.objects.get(*c)?;
+                        Some((*c, self.other_face(o.def, o.card)?))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The permanent `id`'s top component turns to `top`, if it does, and
+    /// those under it to the faces `under` gives (CR 730.2i): it keeps the
+    /// abilities of the components under its top one (CR 702.140e).
+    pub(super) fn turn_faces(
+        &mut self,
+        id: ObjId,
+        top: Option<crate::card::CardRef>,
+        under: &[(ObjId, crate::card::CardRef)],
+    ) {
+        self.count_permanent(id, false);
+        let was = self.objects[id].def;
+        if let Some(top) = top {
+            self.objects[id].def = top;
+        }
+        for (c, face) in under {
+            self.objects[*c].def = *face;
+        }
+        if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
+            if !under.is_empty() {
+                self.read_components(i);
+            }
+            if let Some(top) = top
+                && self.merged[i].top == was
+            {
+                self.merged[i].top = top;
+            }
+        }
+        self.count_permanent(id, true);
+    }
+
     /// The index of `id`'s entry in `GameState::merged`, made (with no
     /// components, for definition `top`) if it has none.
     fn merged_entry(&mut self, id: ObjId, top: crate::card::CardRef) -> usize {
