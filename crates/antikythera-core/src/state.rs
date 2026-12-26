@@ -1618,6 +1618,76 @@ pub struct EntersAs {
 }
 
 /// What a resolution did "this way" (CR 608.2c).
+/// The results of damage dealt at once (CR 120.3), worked out together once
+/// all of it has been dealt (CR 120.4c): what one source's damage does
+/// doesn't show as the next source's is judged.
+#[derive(Clone, Debug, Default)]
+pub struct DamageResults {
+    /// The life each player loses (CR 120.3a).
+    pub losses: Vec<(PlayerId, u32)>,
+    /// The poison counters each player is given, and by whom (CR 120.3b,
+    /// 120.3g).
+    pub poison: Vec<(PlayerId, Option<PlayerId>, u32)>,
+    /// The loyalty and defense counters removed (CR 120.3c, 120.3h).
+    pub removed: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// The damage dealt to each permanent, for the excess (CR 120.10).
+    pub dealt: Vec<DamageDealt>,
+}
+
+/// The damage dealt at once to one permanent (`DamageResults::dealt`).
+#[derive(Copy, Clone, Debug)]
+pub struct DamageDealt {
+    pub to: ObjId,
+    /// Its controller as it was dealt the damage.
+    pub controller: PlayerId,
+    /// The damage that would have been lethal before any of it was dealt,
+    /// for a creature.
+    pub lethal: Option<u32>,
+    /// The loyalty of a planeswalker or the defense of a battle, the lesser
+    /// if it is both, before any of it was dealt.
+    pub counters: Option<u32>,
+    pub total: u32,
+    /// Some of it came from a source with deathtouch (CR 702.2c).
+    pub deathtouch: bool,
+    /// All of it is combat damage.
+    pub combat: bool,
+}
+
+impl DamageDealt {
+    /// The least damage that would have been lethal, or taken every loyalty
+    /// or defense counter: for several of the types, the lesser, so the
+    /// excess is the greatest (CR 120.10).
+    #[must_use]
+    pub fn enough(&self) -> u32 {
+        let lethal = self
+            .lethal
+            .map(|n| if self.deathtouch { n.min(1) } else { n });
+        lethal
+            .into_iter()
+            .chain(self.counters)
+            .min()
+            .unwrap_or(u32::MAX)
+    }
+
+    /// The excess damage dealt (CR 120.10).
+    #[must_use]
+    pub fn excess(&self) -> u32 {
+        self.total.saturating_sub(self.enough())
+    }
+}
+
+/// One change of a life total among the results of damage dealt at once
+/// (`GameState::life_results`).
+#[derive(Copy, Clone, Debug)]
+pub struct LifeResult {
+    pub player: PlayerId,
+    pub delta: i32,
+    /// Life lost to damage, which a life floor caps (Worship).
+    pub floor: bool,
+    /// The lifelink source it is gained from (`GameState::life_source`).
+    pub source: Option<ObjId>,
+}
+
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent records
 pub struct ThisWayLog {
@@ -3444,11 +3514,6 @@ pub struct GameState {
     /// still to be dealt, before anything applies to it. The shield's
     /// player chooses which damage it takes (CR 615.7), knowing the rest.
     pub damage_ahead: Vec<DamageAssignment>,
-    /// The excess (CR 120.4a: beyond lethal damage, or beyond its loyalty
-    /// for a planeswalker) of the damage to a permanent whose
-    /// `Event::Damage` is being emitted, judged before the damage was
-    /// dealt ("is dealt excess damage" triggers).
-    pub damage_excess: u32,
     /// The kind of the last instruction applied, when it is one that a
     /// card joins with "and" into one event ("create a Snake, a Wolf and
     /// an Elephant", "exile it and all Auras attached to it", "return up
@@ -3531,6 +3596,25 @@ pub struct GameState {
     pub damage_sacrificed: Vec<ObjId>,
     /// The timestamp before anything triggered on that damage.
     pub damage_batch_from: Timestamp,
+    /// While `lifelink_batch` is open: the damage's other results waiting
+    /// for the rest of it.
+    pub damage_results: DamageResults,
+    /// One damage is being replaced, prevented and dealt: an instruction
+    /// carried out now follows from that (CR 615.5), and doesn't end the
+    /// damage being dealt at once (`Engine::settle_damage`).
+    pub damage_open: bool,
+    /// While `lifelink_batch` is open, from the first damage on, where
+    /// something may replace or prevent some of it: every permanent as it
+    /// was before any of it was dealt (CR 510.2). Counters put or removed
+    /// for one source's damage (Phytohydra, Vigor, Phantom Tiger) come too
+    /// late for what the others deal at the same time.
+    pub damage_frozen: Vec<(ObjId, Characteristics)>,
+    /// `characteristics` reads `damage_frozen`: damage dealt at once is
+    /// being replaced, prevented or dealt.
+    pub damage_judging: bool,
+    /// While the results of damage dealt at once are replaced (CR 120.4c):
+    /// the life they gain and lose, which changes all at once (CR 120.4d).
+    pub life_results: Option<Vec<LifeResult>>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -7476,6 +7560,11 @@ impl GameState {
             }
             return Some(c);
         }
+        if self.damage_judging
+            && let Some(c) = self.frozen_characteristics(id)
+        {
+            return Some(c);
+        }
         // The hit path stays small: called about 4,000 times a game, its
         // register saves and stack frame were a fifth of its cost while the
         // miss path (a layer pass) was inline.
@@ -7505,6 +7594,17 @@ impl GameState {
         #[cfg(debug_assertions)]
         self.check_cache_hit(id, obj, out);
         out
+    }
+
+    /// The permanent `id` as it was before the damage being dealt at once
+    /// (`damage_frozen`).
+    #[cold]
+    #[inline(never)]
+    fn frozen_characteristics(&self, id: ObjId) -> Option<Characteristics> {
+        self.damage_frozen
+            .iter()
+            .find(|(x, _)| *x == id)
+            .map(|(_, c)| *c)
     }
 
     /// The power and toughness the characteristic-defining ability of

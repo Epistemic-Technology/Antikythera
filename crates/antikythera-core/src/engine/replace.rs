@@ -4976,6 +4976,9 @@ impl GameState {
             effects,
             instead,
         } = after;
+        // These see what has changed, unlike the rest of the damage dealt at
+        // once (`GameState::damage_frozen`).
+        let judging = std::mem::replace(&mut self.damage_judging, false);
         let mut ctx = EffectCtx {
             targets,
             legal,
@@ -5021,6 +5024,7 @@ impl GameState {
         self.shield_batch = batch;
         self.shield_counter_batch = counters;
         self.damage_ahead = ahead;
+        self.damage_judging = judging;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
         if instead {
@@ -5031,19 +5035,13 @@ impl GameState {
         }
     }
 
-    /// Whether damage can be redirected to `t` (CR 614.9): a creature or
-    /// planeswalker on the battlefield, or a player still in the game.
+    /// Whether damage can be redirected to `t` (CR 614.9): a creature,
+    /// planeswalker or battle on the battlefield, or a player still in the
+    /// game.
     fn can_be_redirected_to(&self, t: Target) -> bool {
         match t {
             Target::Player(p) => self.player(p).lost.is_none(),
-            Target::Object(id) => {
-                self.objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && self.characteristics(id).is_some_and(|c| {
-                        c.is_creature() || c.types.contains(crate::card::CardType::Planeswalker)
-                    })
-            }
+            Target::Object(id) => self.can_be_dealt_damage(id),
         }
     }
 
