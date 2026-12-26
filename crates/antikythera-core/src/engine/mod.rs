@@ -2841,7 +2841,9 @@ impl GameState {
                             }
                         })
                         .filter(|set| {
-                            self.set_legal(set, false) && !self.attacks_alone_illegally(set)
+                            self.set_legal(set, false)
+                                && !self.attacks_alone_illegally(set)
+                                && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
                         })
                         .filter(|set| self.attack_set_affordable(set))
                         .filter(|set| {
@@ -2856,7 +2858,9 @@ impl GameState {
                         options = subsets(&eligible)
                             .into_iter()
                             .filter(|set| {
-                                self.set_legal(set, false) && !self.attacks_alone_illegally(set)
+                                self.set_legal(set, false)
+                                    && !self.attacks_alone_illegally(set)
+                                    && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
                             })
                             .filter(|set| self.attack_set_affordable(set))
                             .map(Choice::Attackers)
@@ -3088,7 +3092,12 @@ impl GameState {
                         }
                         if !improving.is_empty() {
                             options = improving;
-                        } else if self.block_set_legal(&chosen) {
+                        } else if self.block_set_legal(&chosen)
+                            && !self
+                                .combat
+                                .as_ref()
+                                .is_some_and(|c| c.blocks_refused(&chosen))
+                        {
                             options.push(Choice::Done);
                         }
                         if options.is_empty() {
@@ -3127,6 +3136,7 @@ impl GameState {
                         block_assignments(&blockers, &can_block, &caps)
                             .into_iter()
                             .filter(|s| self.block_set_legal(s))
+                            .filter(|s| !self.combat.as_ref().is_some_and(|c| c.blocks_refused(s)))
                             .collect();
                     if !reqs.is_empty() {
                         // CR 509.1c: only declarations obeying the most
@@ -4584,6 +4594,8 @@ impl GameState {
             .unwrap_or(0)
     }
 
+    /// Where the part of `spell`'s targets that target `index` belongs to
+    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
     fn splice_segment(&self, spell: ObjId, index: usize) -> usize {
         if self.splices.is_empty() {
             return 0;
@@ -4594,8 +4606,6 @@ impl GameState {
         let mut start = crate::state::targets_in(&self.pool, &self.objects[spell]).len();
         let mut seg = 0;
         for (_, d) in &sp.cards {
-    /// Where the part of `spell`'s targets that target `index` belongs to
-    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
             if index < start {
                 break;
             }

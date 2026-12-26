@@ -820,11 +820,30 @@ pub struct CombatState {
     /// The total power of the creatures declared as attackers this
     /// combat, as they were declared (pack tactics).
     pub attacked_power: i32,
+    /// Declarations another player made (Odric, Master Tactician; Master
+    /// Warcraft) whose costs the creatures' controller wouldn't pay: they
+    /// aren't proposed again.
+    pub refused_blocks: Vec<Vec<(ObjId, ObjId)>>,
+    pub refused_attacks: Vec<Vec<ObjId>>,
 }
 
 impl CombatState {
     pub fn attacker(&self, id: ObjId) -> Option<&Attacker> {
         self.attackers.iter().find(|a| a.id == id)
+    }
+
+    /// Whether these blocks were proposed and refused (`refused_blocks`).
+    pub fn blocks_refused(&self, set: &[(ObjId, ObjId)]) -> bool {
+        self.refused_blocks
+            .iter()
+            .any(|r| r.len() == set.len() && r.iter().all(|x| set.contains(x)))
+    }
+
+    /// `blocks_refused` for attackers.
+    pub fn attack_refused(&self, set: &[ObjId]) -> bool {
+        self.refused_attacks
+            .iter()
+            .any(|r| r.len() == set.len() && r.iter().all(|x| set.contains(x)))
     }
 
     /// The other creatures in `id`'s attacking band (CR 702.22).

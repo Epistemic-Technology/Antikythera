@@ -1498,6 +1498,36 @@ impl GameState {
             tax = self.attack_tax(&set);
             dues = self.attack_dues(&set);
         }
+        // CR 508.1d: no one has to pay for an attack another player chose
+        // for them (Master Warcraft).
+        let p = self.active_player;
+        if self.combat_decider(p, true) != p {
+            let costs = |s: &Self, set: &[(ObjId, Target)]| {
+                s.attack_tax(set) > 0
+                    || s.attack_dues(set) != (0, 0)
+                    || s.attack_cost_cards > 0
+                        && set.iter().any(|(id, _)| !s.attack_costs_of(*id).is_empty())
+            };
+            let ids: Vec<ObjId> = set.iter().map(|(id, _)| *id).collect();
+            if costs(self, &set) {
+                if self.combat.as_ref().is_some_and(|c| c.attack_refused(&ids)) {
+                    while costs(self, &set) {
+                        set.pop();
+                    }
+                    tax = 0;
+                    dues = (0, 0);
+                } else if !self.pays_for_proposal(p, ids[0]) {
+                    if let Some(c) = self.combat.as_mut() {
+                        c.refused_attacks.push(ids);
+                    }
+                    self.flow = crate::state::Flow::DeclareAttackers {
+                        chosen: Vec::new(),
+                        incremental: false,
+                    };
+                    return;
+                }
+            }
+        }
         if !set.is_empty() {
             let n = u32::try_from(set.len()).unwrap_or(u32::MAX);
             self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
@@ -1714,7 +1744,27 @@ impl GameState {
         });
     }
 
+    /// Whether `p` pays what the attack or block another player declared
+    /// with `p`'s creatures costs. "Its controller can choose to pay that
+    /// cost or not. If that player decides to not pay that cost, you must
+    /// propose a new set of blocking creatures." (Odric, Master
+    /// Tactician's ruling).
+    #[cold]
+    fn pays_for_proposal(&mut self, p: PlayerId, creature: ObjId) -> bool {
+        use crate::decision::{Choice, DecisionKind};
+        let def = self.objects[creature].def;
+        self.choose_mid(
+            p,
+            DecisionKind::PayOrCounter { def },
+            vec![Choice::Accept, Choice::Decline],
+        ) == 0
+    }
+
     pub(super) fn finish_blocks(&mut self, mut blocks: Vec<(ObjId, ObjId)>) {
+        let defender = self.opponent(self.active_player);
+        let proposed = (self.attack_rule_sources > 0
+            && self.combat_decider(defender, false) != defender)
+            .then(|| blocks.clone());
         // CR 506.5: "can't block alone".
         if self.blocks_alone_illegally(&blocks) {
             blocks.clear();
@@ -1748,11 +1798,29 @@ impl GameState {
         }
         // CR 509.1d, 509.1f-g: block taxes; a declaration that can't pay
         // them drops its last blocks until it can.
-        let defender = self.opponent(self.active_player);
         let mut tax = self.block_tax(&blocks);
         while tax > 0 && !self.can_pay_generic(defender, tax) {
             blocks.pop();
             tax = self.block_tax(&blocks);
+        }
+        if tax > 0
+            && let Some(set) = proposed
+        {
+            if self.combat.as_ref().is_some_and(|c| c.blocks_refused(&set)) {
+                while tax > 0 {
+                    blocks.pop();
+                    tax = self.block_tax(&blocks);
+                }
+            } else if !self.pays_for_proposal(defender, blocks[0].0) {
+                if let Some(c) = self.combat.as_mut() {
+                    c.refused_blocks.push(set);
+                }
+                self.flow = crate::state::Flow::DeclareBlockers {
+                    chosen: Vec::new(),
+                    incremental: false,
+                };
+                return;
+            }
         }
         self.pay_tax_chosen(defender, tax);
         let mut newly_blocked: SmallVec<[ObjId; 4]> = SmallVec::new();
