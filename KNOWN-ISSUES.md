@@ -737,6 +737,17 @@ hand first.
 - **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
   Titans' Nest's graveyard ability aren't used during payment; a player must
   activate them first.
+- **Payment never activates a mana ability of a card in a graveyard.** With
+  a Mountain and Jack-o'-Lantern ("{1}, Exile this card from your graveyard:
+  Add one mana of any color.", the only card with one) in the graveyard,
+  Fugitive Wizard isn't offered; the Lantern must be activated first. Sewer
+  Crocodile's ability, {3} less with five mana values among cards in its
+  controller's graveyard, then costs {3}{U} if the Lantern was one of the
+  five, though its cost is locked in before mana abilities are activated (CR
+  601.2f-h, 602.2b; its ruling). Cards in a hand are looked at
+  (`ability_mana`, `hand_mana_cards`); for a graveyard, a fix must also keep
+  the card from paying twice, for its mana and as a card exiled for the same
+  cost (delve, escape, collecting evidence), which `Barred` can't say.
 - **Payment can't foresee a triggered mana ability that adds mana for a
   restricted-mana source.** Roxanne, Starfall Savant's "one mana of any type
   that artifact token produced" is not counted for a permanent whose mana
