@@ -124,7 +124,7 @@ impl GameState {
                 );
             }
             if def.is_land() {
-                if sorcery_timing && self.may_play_another_land(p) {
+                if self.land_timing(p, def, *id, sorcery_timing) && self.may_play_another_land(p) {
                     options.push(Choice::PlayLand(*id));
                 }
                 // CR 702.168a, 708.4: a land card with disguise (Branch of
@@ -192,11 +192,17 @@ impl GameState {
             }
             // CR 118.9: an alternative cost a permanent gives the spells
             // its controller casts (Leyline of Mutation).
-            if self.pool.alt_grants
-                && !changers.is_empty()
-                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAlt(*id));
+            if self.pool.alt_grants && !changers.is_empty() {
+                self.granted_alt_options(
+                    p,
+                    def,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
             }
             // Most cards have no other way to be cast from the hand.
             if !def.other_casts {
@@ -361,7 +367,9 @@ impl GameState {
                 let def = self.pool.get(o.def);
                 // CR 715.3d: a land on an adventure is played, not cast.
                 if def.is_land() {
-                    if sorcery_timing && self.may_play_another_land(p) {
+                    if self.land_timing(p, def, *id, sorcery_timing)
+                        && self.may_play_another_land(p)
+                    {
                         options.push(Choice::PlayLand(*id));
                     }
                     continue;
@@ -371,11 +379,17 @@ impl GameState {
                 }
                 // CR 118.9: or for an alternative cost a permanent gives a
                 // spell cast from exile (another Tlincalli Hunter).
-                if self.pool.alt_grants
-                    && !changers.is_empty()
-                    && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-                {
-                    options.push(Choice::CastAlt(*id));
+                if self.pool.alt_grants && !changers.is_empty() {
+                    self.granted_alt_options(
+                        p,
+                        def,
+                        *id,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        |_| true,
+                        &mut options,
+                    );
                 }
             }
         }
@@ -530,7 +544,7 @@ impl GameState {
                     self.face_down_option(p, pe.card, sorcery_timing, &sources, &mut options);
                 }
                 if def.is_land() {
-                    if sorcery_timing
+                    if self.land_timing(p, def, pe.card, sorcery_timing)
                         && self.may_play_another_land(p)
                         && !pe.cast_only
                         && !options.contains(&Choice::PlayLand(pe.card))
@@ -590,19 +604,18 @@ impl GameState {
                 if self.pool.alt_grants
                     && !changers.is_empty()
                     && !pe.adventure
-                    && pe.allows_face(None)
                     && o.zone == Zone::Exile
-                    && !options.contains(&Choice::CastAlt(pe.card))
-                    && self.granted_alt_castable(
+                {
+                    self.granted_alt_options(
                         p,
                         def,
                         pe.card,
                         sorcery_timing,
                         &sources,
                         &changers,
-                    )
-                {
-                    options.push(Choice::CastAlt(pe.card));
+                        |prototyped| pe.allows_face(prototyped.then_some(0)),
+                        &mut options,
+                    );
                 }
                 // CR 118.9a: the card's own alternative costs. A permission
                 // to play it that waives no cost leaves the player these
@@ -770,7 +783,9 @@ impl GameState {
             if !perms.is_empty() {
                 let def = self.pool.get(self.objects[top].def);
                 if def.is_land() {
-                    if sorcery_timing && self.may_play_another_land(p) {
+                    if self.land_timing(p, def, top, sorcery_timing)
+                        && self.may_play_another_land(p)
+                    {
                         options.push(Choice::PlayLand(top));
                     }
                 } else if self.top_castable(
@@ -992,12 +1007,17 @@ impl GameState {
             }
             // CR 118.9a: for an alternative cost too, a permanent's or its
             // own ("You may also pay alternative costs", Kethis's ruling).
-            if self.pool.alt_grants
-                && !changers.is_empty()
-                && !options.contains(&Choice::CastAlt(*id))
-                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAlt(*id));
+            if self.pool.alt_grants && !changers.is_empty() {
+                self.granted_alt_options(
+                    p,
+                    def,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
             }
             self.own_way_options(
                 p,
@@ -1180,7 +1200,7 @@ impl GameState {
                     // graveyard if you discarded it this turn. Timing rules
                     // still apply." (CR 305.1).
                     if def.mayhem.is_some() && def.is_land() {
-                        if sorcery_timing
+                        if self.land_timing(p, def, *id, sorcery_timing)
                             && self.mayhem_discarded.contains(id)
                             && self.may_play_another_land(p)
                             && !options.contains(&Choice::PlayLand(*id))
@@ -6824,10 +6844,9 @@ impl GameState {
             }
         }
         if self.pool.alt_grants && !changers.is_empty() {
-            if def.layout != Layout::Split
-                && self.granted_alt_castable(p, def, card, true, &sources, &changers)
-            {
-                ways.push(Choice::CastAlt(card));
+            if def.layout != Layout::Split {
+                let both = |_| true;
+                self.granted_alt_options(p, def, card, true, &sources, &changers, both, &mut ways);
             }
             let any = |_| true;
             self.granted_alt_faces(p, card, true, &sources, &changers, any, &mut ways);
@@ -7687,18 +7706,18 @@ impl GameState {
                 {
                     continue;
                 }
-                // CR 606.5: a −N cost needs N loyalty.
+                // CR 606.5: a −N cost needs N loyalty; a +N cost can't be
+                // paid where the counters can't be put (CR 118.3;
+                // Solemnity's ruling, a planeswalker that is a creature).
                 if ab.is_loyalty() {
-                    let need = u32::try_from(
-                        -ab.cost.loyalty
-                            - if self.player_static_sources > 0 {
-                                i32::from(self.loyalty_cost_add(p))
-                            } else {
-                                0
-                            },
-                    )
-                    .unwrap_or(0);
-                    if o.counters(CounterKind::Loyalty) < need {
+                    let mut net = ab.cost.loyalty;
+                    if self.player_static_sources > 0 {
+                        net += i32::from(self.loyalty_cost_add(p));
+                    }
+                    let need = u32::try_from(-net).unwrap_or(0);
+                    if o.counters(CounterKind::Loyalty) < need
+                        || (net > 0 && self.counters_denied(id, CounterKind::Loyalty))
+                    {
                         continue;
                     }
                 }
@@ -8313,9 +8332,8 @@ impl GameState {
         // can't exceed the other cards in hand.
         let add = self.additional_of(spell);
         let max_x = if add.discard_x {
-            let n = self
-                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
-                .len();
+            // (Without the card jump-start or retrace discards, CR 601.2h.)
+            let n = self.discards_beside_rider(caster, spell, &add);
             max_x.min(u32::try_from(n).unwrap_or(MAX_X))
         } else {
             max_x
@@ -14959,7 +14977,10 @@ impl GameState {
             self.equipment_could_attach(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
             // CR 301.6: a Fortification attaches only to a land.
-            !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())
+            // Not to one with protection from it (CR 702.16d).
+            !c.is_creature()
+                && self.characteristics(host).is_some_and(|h| h.is_land())
+                && !self.protected_attachment(obj, host)
         } else {
             false
         };
@@ -17493,7 +17514,7 @@ impl GameState {
     }
 
     /// CR 303.4f: an Aura put onto the battlefield other than by
-    /// resolving is attached to an object `chooser` chooses that it could
+    /// resolving is attached to an object or player `chooser` chooses that it could
     /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
     /// Aura; `Err(())` when there is nothing to enchant (it stays where it
     /// is, CR 303.4g).
@@ -17501,7 +17522,7 @@ impl GameState {
         &mut self,
         card: ObjId,
         chooser: PlayerId,
-    ) -> Result<Option<ObjId>, ()> {
+    ) -> Result<Option<Target>, ()> {
         self.aura_host_among(card, chooser, false)
     }
 
@@ -17512,30 +17533,55 @@ impl GameState {
         card: ObjId,
         chooser: PlayerId,
         creatures_only: bool,
-    ) -> Result<Option<ObjId>, ()> {
+    ) -> Result<Option<Target>, ()> {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
-        // Not a permanent entering at the same time (CR 303.4f: one on
-        // the battlefield; Living End returning an Aura with creatures).
-        let together = self.entering_together();
-        let options: Vec<Choice> = self
-            .battlefield
-            .iter()
-            .copied()
-            .filter(|h| self.could_enchant(card, spec, *h, chooser))
-            .filter(|h| !together || !self.entered_together(*h))
-            .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
-            .map(|h| Choice::Target(Target::Object(h)))
-            .collect();
+        let options: Vec<Choice> =
+            if creatures_only && matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
+                Vec::new()
+            } else {
+                self.aura_hosts(card, spec, chooser)
+                    .into_iter()
+                    .filter(|t| {
+                        !creatures_only
+                            || matches!(t, Target::Object(h) if self.is_creature_on_battlefield(*h))
+                    })
+                    .map(Choice::Target)
+                    .collect()
+            };
         if options.is_empty() {
             return Err(());
         }
         let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
         match options[k] {
-            Choice::Target(Target::Object(h)) => Ok(Some(h)),
+            Choice::Target(t) => Ok(Some(t)),
             _ => Ok(None),
         }
+    }
+
+    /// The objects or players the Aura `card`, entering under `p`'s control
+    /// with the enchant ability `spec`, could enchant (CR 303.4f, 702.5d,
+    /// 702.16c).
+    fn aura_hosts(&self, card: ObjId, spec: TargetSpec, p: PlayerId) -> Vec<Target> {
+        if matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
+            return self
+                .players_in_game()
+                .filter(|q| spec == TargetSpec::Player || *q != p)
+                .filter(|q| !self.player_shielded_from_aura(*q, card, p))
+                .map(Target::Player)
+                .collect();
+        }
+        // Not a permanent entering at the same time (CR 303.4f: one on
+        // the battlefield; Living End returning an Aura with creatures).
+        let together = self.entering_together();
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|h| self.could_enchant(card, spec, *h, p))
+            .filter(|h| !together || !self.entered_together(*h))
+            .map(Target::Object)
+            .collect()
     }
 
     /// `Effect::MoveCounters` (CR 122.5).
@@ -18063,16 +18109,7 @@ impl GameState {
                         },
                     );
                     stayed |= new == id;
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
+                    self.enchant_as_entered(new, host);
                     new
                 }
                 // "Put the exiled cards not cast this way on the bottom of

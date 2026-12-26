@@ -460,7 +460,10 @@ impl GameState {
                         // CR 301.6, 704.5n: so does a Fortification
                         // attached to anything but a land; 704.5p: and
                         // what is none of these.
+                        // Nor may it have protection from the
+                        // Fortification (CR 702.16d).
                         c.has_subtype(Subtype::FORTIFICATION)
+                            && !self.protected_attachment(id, t)
                             && self
                                 .objects
                                 .get(t)

@@ -9,7 +9,7 @@ use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, CardGrant, CardType, Cost,
     GrantedWay, GraveRider, ObjFilter, PaidFor, SacCost, TypeSet,
 };
-use crate::decision::Choice;
+use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaCost;
 use crate::state::{AltCast, GameState, Zone};
@@ -889,11 +889,17 @@ impl GameState {
         if def.other_casts {
             self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
         }
-        if self.pool.alt_grants
-            && !changers.is_empty()
-            && self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
-        {
-            ways.push(Choice::CastAlt(id));
+        if self.pool.alt_grants && !changers.is_empty() {
+            self.granted_alt_options(
+                p,
+                def,
+                id,
+                sorcery_timing,
+                sources,
+                changers,
+                |_| true,
+                &mut ways,
+            );
         }
         if ways.is_empty() {
             return;
@@ -943,6 +949,34 @@ impl GameState {
             }
         }
         all.len() >= (c.discard + own.discard) as usize
+    }
+
+    /// How many cards `p` may discard for `own`, a cost of `spell`'s, and
+    /// still have one for the retrace or jump-start it is cast by
+    /// (`grave_cast_spells`): the most X can be for "discard X cards".
+    pub(in crate::engine) fn discards_beside_rider(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        own: &Cost,
+    ) -> usize {
+        let mut all = self.discard_candidates(p, own.discard_filter.as_ref(), spell);
+        let most = all.len();
+        let rider = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .map(|(_, r)| r.cost())
+            .filter(|c| c.discard > 0);
+        let Some(c) = rider else {
+            return most;
+        };
+        for o in self.discard_candidates(p, c.discard_filter.as_ref(), spell) {
+            if !all.contains(&o) {
+                all.push(o);
+            }
+        }
+        most.min(all.len().saturating_sub(c.discard as usize))
     }
 
     /// Whether `p` could pay an additional cost of the card `id`'s own
@@ -1104,7 +1138,7 @@ impl GameState {
             // CR 601.3, 305.1: "During your turn, you may play cards from
             // your graveyard." (Hades), a land with a land play.
             if def.is_land() {
-                if sorcery_timing
+                if self.land_timing(p, def, id, sorcery_timing)
                     && !options.contains(&Choice::PlayLand(id))
                     && self.grave_permission(p, id).is_some_and(|r| r.lands)
                     && self.may_play_another_land(p)
@@ -1996,8 +2030,7 @@ impl GameState {
     }
 
     /// Whether `p` may cast the card `id` as `def` now for an alternative
-    /// cost a permanent gives it (`granted_alt`; `Choice::CastAlt` of a
-    /// card without one of its own): with its usual timing, the cost's
+    /// cost a permanent gives it (`granted_alt`): with its usual timing, the cost's
     /// other parts payable ("collect evidence 10"), the rest of its
     /// costs payable, and its targets available.
     #[cold]
@@ -2011,7 +2044,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.alt_cost.is_some() || def.is_land() {
+        if def.is_land() {
             return false;
         }
         let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
@@ -2055,6 +2088,58 @@ impl GameState {
             return false;
         }
         self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Granted))
+    }
+
+    /// The options to cast the card `id`, `def`, for an alternative cost a
+    /// permanent gives it (`granted_alt_castable`): `Choice::CastAlt`, or
+    /// apart from it where that is a way of the card's own. A prototype
+    /// card may be cast normally or prototyped, each judged by its own mana
+    /// cost and characteristics (CR 718.3, 718.3a). `allowed`: whether the
+    /// card (`false`), or its prototype, may be cast from there.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::engine) fn granted_alt_options(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        allowed: impl Fn(bool) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let whole = if def.alt_cost.is_none() {
+            Choice::CastAlt(id)
+        } else {
+            Choice::CastFaceAlt {
+                card: id,
+                face: GRANTED_WHOLE,
+            }
+        };
+        if allowed(false)
+            && !options.contains(&whole)
+            && self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
+        {
+            options.push(whole);
+        }
+        let Some(f) = def.prototype_face else {
+            return;
+        };
+        let prototyped = Choice::CastFaceAlt {
+            card: id,
+            face: GRANTED_PROTOTYPED,
+        };
+        let face = self.pool.get(f);
+        if allowed(true)
+            && !options.contains(&prototyped)
+            && self.as_face(id, f, || {
+                self.granted_alt_castable(p, face, id, sorcery_timing, sources, changers)
+            })
+        {
+            options.push(prototyped);
+        }
     }
 
     /// `granted_alt_castable` for the other faces of the card `id` that are

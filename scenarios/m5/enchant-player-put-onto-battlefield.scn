@@ -1,0 +1,43 @@
+# CR 303.4f, 702.5d: an Aura with "enchant player" put onto the battlefield without being cast is attached to a
+# player its controller chooses; with none it could enchant, it stays where it is (CR 303.4g).
+
+scenario "Replenish attaches a Curse to a player with hexproof" {
+  battlefield A: 4 "Plains"
+  hand A: "Replenish"
+  graveyard A: "Curse of Bloodletting"
+  battlefield B: "Leyline of Sanctity"
+  answer A: "player B"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Curse of Bloodletting"
+}
+
+scenario "Sun Titan returns a Curse, attached to a player" {
+  battlefield A: "Sun Titan"
+  graveyard A: "Curse of the Pierced Heart"
+  turn 1 A: attack "Sun Titan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Curse of the Pierced Heart"
+}
+
+scenario "Curse of the Pierced Heart returned by Sun Titan: the player chosen is enchanted" {
+  battlefield A: "Sun Titan"
+  graveyard A: "Curse of the Pierced Heart"
+  answer A: "player B"
+  turn 1 A: attack "Sun Titan"
+  # Its trigger is about the enchanted player's upkeep.
+  run_to turn 2 precombat_main
+  assert life B 13
+  assert life A 20
+}
+
+# "Enchant opponent": player B is the only choice. Hexproof doesn't matter, as nothing is targeted.
+scenario "Psychic Possession returned by Replenish enchants the opponent, hexproof or not" {
+  battlefield A: 4 "Plains"
+  hand A: "Replenish"
+  graveyard A: "Psychic Possession"
+  battlefield B: "Leyline of Sanctity"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Psychic Possession"
+}

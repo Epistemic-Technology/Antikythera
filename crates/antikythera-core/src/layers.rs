@@ -614,6 +614,19 @@ pub(crate) fn entering_loses_granted(
     LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
 }
 
+/// `loses_printed_abilities` for `obj` entering under `controller`, judged
+/// as it would exist on the battlefield (CR 614.12).
+pub(crate) fn entering_loses_printed(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
+    let ask = Loss {
+        id: obj,
+        granted: None,
+        lost: false,
+    };
+    ask.ask(|| {
+        let _ = compute_entering(state, obj, controller);
+    })
+}
+
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects

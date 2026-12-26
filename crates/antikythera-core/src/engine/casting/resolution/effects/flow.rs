@@ -1447,7 +1447,7 @@ impl GameState {
         cards: &[ObjId],
         enter: crate::engine::replace::Enter,
     ) {
-        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::with_capacity(cards.len());
+        let mut puts: Vec<(ObjId, PlayerId, Option<Target>)> = Vec::with_capacity(cards.len());
         for &id in cards {
             let owner = self.objects[id].owner;
             if let Ok(host) = self.aura_host_among(id, owner, false) {
@@ -1457,16 +1457,7 @@ impl GameState {
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);
-            if let Some(h) = host
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
+            self.enchant_as_entered(new, host);
             ctx.created = Some(new);
         }
     }

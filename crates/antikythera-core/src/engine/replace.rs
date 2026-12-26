@@ -2251,6 +2251,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                         None => {
                             enter.slots().flatten().any(|(_, n)| n > 0)
@@ -2258,6 +2259,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters(o.def))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                     } && Self::covers_putter(
                         &r.replaces,
@@ -2400,7 +2402,7 @@ impl GameState {
                         .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
                         || self.objects.get(*obj).is_some_and(|o| {
                             self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
-                        }))
+                        }) && !self.own_counters_lost(*obj, *ctl))
                         && Self::covers_putter(
                             &r.replaces,
                             controller,
@@ -5780,7 +5782,9 @@ impl GameState {
             .as_ref()
             .is_some_and(|w| w.entering_as.contains(&obj));
         if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() && !as_said {
-            let mut c = self.printed(o.def);
+            // (With a token copy's exceptions: "except it's an artifact in
+            // addition to its other types", CR 707.9b.)
+            let mut c = self.printed_with_except(o.def, o.except, o.sized);
             self.add_zone_types_for(controller, &mut c);
             return c;
         }

@@ -503,8 +503,7 @@ impl GameState {
         // CR 303.4f: an Aura put onto the battlefield without being cast
         // is attached to an object its controller chooses that it could
         // enchant; with none it stays where it is (CR 303.4g). An effect
-        // that attaches it itself says so (`aura_hosted`); "enchant
-        // player" is that effect's to place.
+        // that attaches it itself says so (`aura_hosted`).
         let hosted = std::mem::take(&mut self.aura_hosted);
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
@@ -540,12 +539,7 @@ impl GameState {
                     && o.kind != ObjKind::Token
                     && o.zone != Zone::Stack
                     && o.zone != Zone::Battlefield
-                    && self.pool.get(o.def).enchant().is_some_and(|s| {
-                        !matches!(
-                            s,
-                            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
-                        )
-                    }) =>
+                    && self.pool.get(o.def).enchant().is_some() =>
             {
                 if let Ok(h) = self.aura_host_for(id, controller) {
                     h
@@ -574,47 +568,39 @@ impl GameState {
             && let Some(o) = self.objects.get(id)
             && o.zone == Zone::Stack
             && o.targets.is_empty()
-            && let Some(spec) = self.pool.get(o.def).enchant()
+            && self.pool.get(o.def).enchant().is_some()
+            && let Ok(Some(h)) = self.aura_host_for(id, controller)
         {
-            let players = match spec {
-                crate::card::TargetSpec::Player => Some(false),
-                crate::card::TargetSpec::Opponent => Some(true),
-                _ => None,
-            };
-            if let Some(opponents) = players {
-                let options: Vec<crate::decision::Choice> = self
-                    .players_in_game()
-                    .filter(|p| !opponents || *p != controller)
-                    // CR 303.4f, 702.16c: a player it could enchant.
-                    .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
-                    .map(|p| crate::decision::Choice::Target(Target::Player(p)))
-                    .collect();
-                if !options.is_empty() {
-                    let k = self.choose_mid(
-                        controller,
-                        crate::decision::DecisionKind::ChooseCard,
-                        options.clone(),
-                    );
-                    if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
-                        self.objects[id].targets.push(*t);
-                    }
-                }
-            } else if let Ok(Some(h)) = self.aura_host_for(id, controller) {
-                self.objects[id].targets.push(Target::Object(h));
-            }
+            self.objects[id].targets.push(h);
         }
         let new = self.put_onto_battlefield_inner(id, controller, enter);
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
-        }
+        self.enchant_as_entered(new, host);
         new
+    }
+
+    /// The Aura `new`, just put onto the battlefield, is attached to
+    /// `host`, the object or player chosen as it entered
+    /// (`aura_host_among`; CR 303.4f), if both are there.
+    pub(super) fn enchant_as_entered(&mut self, new: ObjId, host: Option<Target>) {
+        if !self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return;
+        }
+        match host {
+            Some(Target::Object(h)) if self.objects.contains_key(h) => {
+                self.objects[new].attached_to = Some(h);
+            }
+            // (`GameObject::attached_player`.)
+            Some(p @ Target::Player(_)) => {
+                self.objects[new].targets.clear();
+                self.objects[new].targets.push(p);
+            }
+            _ => return,
+        }
+        self.cbump();
     }
 
     /// What `id` enters as a copy of, chosen before it is put onto the
@@ -707,6 +693,17 @@ impl GameState {
         def
     }
 
+    /// Whether `id`, entering under `controller`, would have lost the
+    /// abilities that have it enter with its own counters
+    /// (`entering_counters`): loyalty, defense and lore counters come from
+    /// intrinsic abilities (CR 306.5b, 310.4b, 714.3a-b), which go with the
+    /// others under Humility or Dress Down (CR 614.12).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn own_counters_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        crate::layers::entering_loses_printed(self, id, controller)
+    }
+
     /// Whether a permanent of `def` enters with counters by its own rules
     /// (`entering_counters`): loyalty, defense, a Saga's lore counter,
     /// modular, graft, vanishing, fading.
@@ -779,7 +776,12 @@ impl GameState {
                 None => counters.push((kind, n)),
             }
         }
-        // Its own rules' counters, apart from those the event gives.
+        // Its own rules' counters, apart from those the event gives. All of
+        // them come from abilities, which it may enter without (Xu-Ifit;
+        // Humility, `own_counters_lost`).
+        if no_abilities {
+            return counters;
+        }
         let mut own: SmallVec<[(CounterKind, u32); 2]> = SmallVec::new();
         let mut add = |kind: CounterKind, n: u32| {
             if n == 0 {
@@ -821,12 +823,9 @@ impl GameState {
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.
-        // All of them abilities, which a card may enter without (Xu-Ifit).
-        if !no_abilities {
-            add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
-            add(CounterKind::Time, d.vanishing);
-            add(CounterKind::Fade, d.fading);
-        }
+        add(CounterKind::PlusOnePlusOne, d.modular + d.graft);
+        add(CounterKind::Time, d.vanishing);
+        add(CounterKind::Fade, d.fading);
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
@@ -1081,6 +1080,11 @@ impl GameState {
             && crate::layers::compute_entering(self, id, controller)
                 .supertypes
                 .printed_lost();
+        // So do the abilities that have it enter with counters.
+        let counters_lost = to == Zone::Battlefield
+            && self.objects[id].zone != Zone::Battlefield
+            && self.enters_with_own_counters(self.objects[id].def)
+            && self.own_counters_lost(id, controller);
         // CR 401.5: every player saw the revealed top card, and knows it in
         // the hand it goes to.
         let shown = to == Zone::Hand
@@ -1308,7 +1312,7 @@ impl GameState {
             to,
             enter,
             life_symbols,
-            follow.iter().any(removes_abilities),
+            counters_lost || follow.iter().any(removes_abilities),
             loyalty,
         );
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
@@ -5537,6 +5541,8 @@ impl GameState {
             && let Some(c) = self.characteristics(id)
             && c.is_battle()
             && c.has_subtype(crate::card::Subtype::SIEGE)
+            // (An ability it may have lost: Dress Down.)
+            && !self.printed_abilities_lost(id)
         {
             let ability = self.pool.builtin(crate::card::Builtin::SiegeDefeated);
             let controller = self.objects[id].controller;
