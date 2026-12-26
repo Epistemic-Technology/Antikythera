@@ -39,6 +39,7 @@ fn is_ward(effects: &[crate::card::Effect]) -> bool {
     )
 }
 
+#[allow(clippy::struct_excessive_bools)] // independent records
 struct Watcher {
     source: ObjId,
     controller: PlayerId,
