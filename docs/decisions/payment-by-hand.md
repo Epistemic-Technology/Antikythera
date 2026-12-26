@@ -37,7 +37,7 @@ taps (CR 702.51a), and announce how hybrid and Phyrexian symbols are paid
   (`Choice::TapForMana`), also for restricted mana.
 - **Two other costs ask too**: the creatures a teamwork cost taps, and the
   permanents "remove counters from among" takes them from (CR 601.2h).
-- **The record says who paid by hand** (`GameRecord::by_hand`), so a replay
+- **The record says who paid by hand** (`GameRecord::by_hand`, `MatchRecord::by_hand`), so a replay
   asks the same questions. It is left out when nobody did; older records
   read as before.
 

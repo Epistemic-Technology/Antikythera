@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers" {
-  # Not asked here: a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead"); the creatures tapped are the engine's pick, here the test's (KNOWN-ISSUES: Teamwork's creatures are chosen for the player)
+  # Not asked here: a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
   # from cards/single/msh/TeamworkTest.java
   hand A: "Go Nuts!"
   battlefield A: "Forest"
@@ -35,8 +35,10 @@ scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers
 }
 
 scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
-  skip "known issue: Teamwork's creatures are chosen for the player (ran: 0 of 1 'Agent Maria Hill' on the battlefield are untapped)"
+  # Not asked here: a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
   # from cards/single/msh/TeamworkTest.java
+  pay_by_hand A
+  pay_by_hand B
   hand A: "Go Nuts!"
   battlefield A: "Forest"
   battlefield A: "Agent Maria Hill"
@@ -46,7 +48,7 @@ scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
   library A: "Island"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   answer A: "1"
   answer A: "2"
   target A: "Silvercoat Lion"

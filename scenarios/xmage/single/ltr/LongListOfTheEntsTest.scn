@@ -1,0 +1,47 @@
+# Converted from XMage's cards/single/ltr/LongListOfTheEntsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LongListOfTheEntsTest.test_SimplePlay" {
+  # from cards/single/ltr/LongListOfTheEntsTest.java
+  hand A: "Long List of the Ents"
+  battlefield A: 3 "Forest"
+  hand A: "Memnite"
+  hand A: "Augmenting Automaton"
+  hand A: "Grizzly Bears"
+  hand A: "Bear Cub"
+  hand A: "Woodland Changeling"
+  hand A: "Llanowar Elves"
+  hand A: "Balduvian Bears"
+  hand A: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Long List of the Ents" any_cost targeting auto
+  answer A: "Construct"
+  turn 1 postcombat_main A: cast "Memnite" any_cost targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Augmenting Automaton" any_cost targeting auto
+  answer A: "Bear"
+  turn 3 postcombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  answer A: "Warrior"
+  turn 5 postcombat_main A: cast "Bear Cub" any_cost targeting auto
+  answer A: "Centaur"
+  turn 7 postcombat_main A: cast "Centaur Courser" any_cost targeting auto
+  answer A: "Druid"
+  turn 9 postcombat_main A: cast "Balduvian Bears" any_cost targeting auto
+  turn 9 postcombat_main A: wait
+  turn 9 postcombat_main B: wait
+  turn 9 postcombat_main A: cast "Llanowar Elves" any_cost targeting auto
+  answer A: "Elf"
+  turn 11 postcombat_main A: cast "Woodland Changeling" any_cost targeting auto
+  run_through turn 12 end
+  assert counters any A "Memnite" +1/+1 1
+  assert counters any A "Augmenting Automaton" +1/+1 0
+  assert counters any A "Grizzly Bears" +1/+1 1
+  assert counters any A "Bear Cub" +1/+1 0
+  assert counters any A "Centaur Courser" +1/+1 1
+  assert counters any A "Balduvian Bears" +1/+1 0
+  assert counters any A "Llanowar Elves" +1/+1 1
+  assert counters any A "Woodland Changeling" +1/+1 1
+}

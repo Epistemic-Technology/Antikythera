@@ -1294,6 +1294,10 @@ impl Runner {
                 // a copy": the options are the things to pick and a
                 // refusal. `no` refuses; `yes` only says a pick follows.
                 Queued::YesNo(yes) => {
+                    // How a cost is paid is no yes or no.
+                    if matches!(d.kind, DecisionKind::PayMana { .. }) {
+                        break;
+                    }
                     // "How many times" (multikicker, replicate, Phyrexian
                     // mana paid with life): XMage asks once for each, so
                     // the answer is the run of `yes` before a `no`.
@@ -4504,18 +4508,12 @@ impl Runner {
         }
         // A land's own mana ability (`{T}: Add {G}`), which payment uses
         // without its being offered as an activation.
+        // `illegal activate` is about its other abilities.
         if found.is_none()
+            && !a.illegal
             && targets.is_empty()
             && let Some(k) = self.tap_option(d, source, None)
         {
-            if a.illegal {
-                return fail(
-                    a.line,
-                    format!(
-                        "activating \"{source}\" was legal but the scenario says it must not be"
-                    ),
-                );
-            }
             if let Some(i) = self.actions.iter().position(|x| x.line == a.line) {
                 self.fired[i] = true;
             }

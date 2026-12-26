@@ -10,6 +10,9 @@
 #           without the answer; the note says why it isn't asked. Read the
 #           test first: a choice the rules give the player that the engine
 #           makes for them needs a KNOWN-ISSUES.md entry
+#   pay     the test counts on how a cost is paid, which XMage's own payment
+#           happens to do; the note says how: `cast "X" => "Forest", "Island"`,
+#           several separated by `;`, each a `pay with` line after that action
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
@@ -18,7 +21,6 @@ VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clu
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
-ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	Which lands pay a cost is chosen for the player
 BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"Whenever you cast a spell using mana produced by this" sees only the permanents payment tapped for the spell
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
@@ -51,7 +53,6 @@ HeartstoneTest.testSigilTracer	prompt	whether to change the copy's target is ask
 NowhereToRunTest.testWardOnOwnCreatures	prompt	a cost that can't be paid isn't asked about
 LimitPerTurnTest.test_LimitOncePerTurn	prompt	payment picks which mana the source makes
 LimitPerTurnTest.test_MultipleScarecrows	prompt	payment picks which mana the source makes
-WaterbendTest.testJustMana	prompt	payment picks what waterbend taps, here the lands ("Waterbend's payment is chosen for the player", KNOWN-ISSUES.md)
 ConditionalManaTest.testNormalUse	prompt	payment picks which mana the source makes
 ConditionalManaTest.testConditionalManaCantSoftCounter	prompt	a cost that can't be paid isn't asked about
 PhyrexianManaTest.testKrrikOnlyUsableByController	prompt	the life is the only way to pay, so it is paid unasked
@@ -108,39 +109,24 @@ PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	rules	M
 ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking
 CipherTest.testStolenIdentity	prompt	with one creature to encode the spell on the engine takes it unasked
 ConspireTest.testConspire_AI_can	rules	CR 702.78a: paying conspire is optional; the test scripts no choice and asserts that XMage's AI pays it
-EchoTest.testEchoTriggerChecksIdentity	engine	Which lands pay a cost is chosen for the player
-ManaWasSpentToCastTest.testSnowMana2	engine	Which lands pay a cost is chosen for the player
-CopySpellTest.copySpellWithKicker	engine	Which lands pay a cost is chosen for the player
 WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
 CastFromGraveyardOnceTest.testDanithaMDFC	engine	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face
 EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
-GainAbilitiesTest.testGainAbilityControlledSpells	engine	Which creatures convoke taps is chosen for the player
 CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
 DefilersTest.testDoubleReduceOne	engine	Life for colored mana is paid only when the mana falls short
-CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	engine	Which lands pay a cost is chosen for the player
-SanctifierEnVecTest.testReplacementWithPaintersServant	engine	Which lands pay a cost is chosen for the player
-ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	engine	Which lands pay a cost is chosen for the player
-PoolingVenomTest.testOwnLand	engine	Which lands pay a cost is chosen for the player
-ThousandYearStormTest.test_GetControlNotCounts	engine	Which lands pay a cost is chosen for the player
-ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	engine	Which lands pay a cost is chosen for the player
 PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cost paid as a spell or ability resolves
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
 AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	prompt	with one legal pick the engine takes it unasked
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
-DawnhandDissidentTest.testBasic	prompt	payment picks which creatures the counters come from ("Remove counters from among creatures you control" picks the creatures, KNOWN-ISSUES.md)
 AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
 EmrakulTheWorldAnewTest.test_Protection_Spells	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
 VolatileStormdrakeTest.test_CanBeTargetted_BySpell	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
-TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead"); the creatures tapped are the engine's pick, here the test's (KNOWN-ISSUES: Teamwork's creatures are chosen for the player)
-TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	engine	Teamwork's creatures are chosen for the player
-ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard	engine	Which lands pay a cost is chosen for the player
 TheCloneSagaTest.test_Normal	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
 LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)
 GracefulTakedownTest.twoCreaturesDealingDamage	engine	Scenario runner: queued targets are taken in the order the engine asks for them
-AshPartyCrasherTest.celebrationBearThenItself	engine	Which lands pay a cost is chosen for the player
 AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary	engine	A search doesn't see flash given to cards in a library
 LeylineOfTheVoidTest.testGrindstoneProgenius	rules	the whole library is exiled, as Helm of Obedience's ruling says; the test counts the 71 cards of XMage's default library, and the converted one has 30
 ConspiracyTheoristTest.test_ExileOneOfDiscardedAndCast	prompt	whether to exile a card and which one is a single question
@@ -158,14 +144,10 @@ MisdirectionTest.test_MisdirectionCantTargetToIllegal	prompt	with nothing legal 
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_SeasonFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 DoublingSeasonTest.test_LoyaltyCounters_SeasonAndPir_PirFirst	rules	Doubling Season and Pir change the counters a planeswalker enters with (CR 614.1c, 306.5b); Chandra starts on the battlefield and never enters, so she has her printed 4, where XMage's set-up makes her enter
 OverlaidTerrainTest.test_Mana	prompt	payment picks which mana the source makes
-RebornHeroTest.test_ReturnUnderYourControl	engine	Which lands pay a cost is chosen for the player
-BalothPrimeTest.test_Simple	engine	Which lands pay a cost is chosen for the player
 ThePrincessTakesFlightTest.test_TokenCopy	prompt	the chapter's trigger is not named by XMage's text for it; either order gives the same
 ReplicateTest.testMultipleInstancesReplicate	engine	Only one instance of replicate can be paid
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
-AttachmentTest.testProtectionPreventsAttachment	engine	Which lands pay a cost is chosen for the player
-AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	engine	Which lands pay a cost is chosen for the player
 FluctuatorTest.testFluctuatorReducedBy2	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
 FluctuatorTest.testTwoFluctuatorsReduceBy4	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
 CostModificationTest.testFluctuator	rules	CR 117.1: casting and cycling are optional; the test scripts no action and asserts that XMage's AI casts Silvercoat Lion and cycles Akroma's Vengeance
@@ -183,3 +165,17 @@ ThievesAuctionTest.test_ModalDoubleFaced_FrontFace	prompt	the last card left in 
 ThievesAuctionTest.test_ModalDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
 ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
 KnowledgePoolTest.testKnowledgePool	prompt	with no other card exiled with Knowledge Pool there is no spell to cast, so nothing is asked; passes without the no
+ThousandYearStormTest.test_GetControlNotCounts	pay	cast "Lay Claim" => "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard	pay	cast "Akoum Warrior" => "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain"
+RebornHeroTest.test_ReturnUnderYourControl	pay	cast "Act of Treason" => "Mountain", "Mountain", "Mountain"
+AshPartyCrasherTest.celebrationBearThenItself	pay	cast "Grizzly Bears" => "Forest", "Forest"
+AttachmentTest.testProtectionPreventsAttachment	pay	activate "Candlestick" => "Island", "Island"; cast "Agoraphobia" => "Island", "Island"
+AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	pay	cast "Captured by the Consulate" => "Plains", "Plains", "Plains", "Plains"
+ManaWasSpentToCastTest.testSnowMana2	pay	activate "Rimefeather Owl" => "Snow-Covered Mountain", "Island"
+GainAbilitiesTest.testGainAbilityControlledSpells	pay	cast "Pestilent Spirit" => "Hoarding Broodlord", "Sol Ring"
+SanctifierEnVecTest.testReplacementWithPaintersServant	pay	cast "Painter's Servant" => "Wastes", "Wastes"
+CopySpellTest.copySpellWithKicker	pay	cast "Thieving Skydiver" => "Island", "Forest", "Forest"
+CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	pay	cast "Grizzly Bears" => "Forest", "Forest"
+TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
+TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead")
+DawnhandDissidentTest.testBasic	prompt	the engine picks which creatures the counters come from unless the player pays by hand (scenarios/m5/payment-by-hand.scn)

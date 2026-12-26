@@ -1,0 +1,133 @@
+# Converted from XMage's cards/single/m21/IdolOfEnduranceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IdolOfEnduranceTest.testIdolCast" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Idol of Endurance"
+  graveyard A: "Squire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from graveyard any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squire"
+}
+
+scenario "IdolOfEnduranceTest.testIdolCast2" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Idol of Endurance"
+  graveyard A: "Squire"
+  graveyard A: "Glory Seeker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check cannot_cast "Glory Seeker"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squire"
+}
+
+scenario "IdolOfEnduranceTest.testIdolLeaves" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Idol of Endurance"
+  hand A: "Disenchant"
+  graveyard A: "Squire"
+  graveyard A: "Glory Seeker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Disenchant" any_cost targeting any "Idol of Endurance"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squire"
+  assert battlefield A lacks "Idol of Endurance"
+  assert graveyard A contains 1 "Glory Seeker"
+}
+
+scenario "IdolOfEnduranceTest.testIdolPanharmonicon" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 7 "Plains"
+  battlefield A: "Panharmonicon"
+  battlefield A: 2 "Boneyard Wurm"
+  hand A: "Idol of Endurance"
+  hand A: "Disenchant"
+  graveyard A: "Squire"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Boneyard Wurm" any_cost targeting auto
+  turn 1 precombat_main A: cast "Disenchant" any_cost targeting any "Idol of Endurance"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Boneyard Wurm"
+  assert battlefield A lacks "Idol of Endurance"
+  assert graveyard A contains 1 "Squire"
+  assert graveyard A contains 1 "Boneyard Wurm"
+}
+
+scenario "IdolOfEnduranceTest.testIdolTwice" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 8 "Plains"
+  battlefield A: "Voltaic Key"
+  hand A: "Idol of Endurance"
+  graveyard A: "Squire"
+  graveyard A: "Glory Seeker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Voltaic Key" targeting any "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Glory Seeker" from graveyard any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squire"
+  assert battlefield A contains 1 "Glory Seeker"
+}
+
+scenario "IdolOfEnduranceTest.testIdolTwice2" {
+  # from cards/single/m21/IdolOfEnduranceTest.java
+  battlefield A: 8 "Plains"
+  battlefield A: "Voltaic Key"
+  hand A: "Idol of Endurance"
+  graveyard A: "Squire"
+  graveyard A: "Glory Seeker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Idol of Endurance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Voltaic Key" targeting any "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Glory Seeker" from graveyard any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Squire"
+  assert battlefield A contains 1 "Glory Seeker"
+}

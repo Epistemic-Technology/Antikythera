@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/vow/CemeteryIlluminatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CemeteryIlluminatorTest.testCreature" {
+  # from cards/single/vow/CemeteryIlluminatorTest.java
+  graveyard A: "Walking Corpse"
+  hand A: "Cemetery Illuminator"
+  battlefield A: 8 "Tundra"
+  library A: "Lonesome Unicorn", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cemetery Illuminator" any_cost targeting auto
+  answer A: "Walking Corpse"
+  turn 1 postcombat_main A: check can_cast "Lonesome Unicorn"
+  turn 1 postcombat_main A: check cannot_cast "Rider in Need"
+  turn 1 postcombat_main A: cast "Lonesome Unicorn" any_cost targeting auto
+  run_through turn 1 end
+  assert exile A contains 1 "Walking Corpse"
+  assert battlefield A contains 1 "Cemetery Illuminator"
+  assert battlefield A contains 1 "Lonesome Unicorn"
+}
+
+scenario "CemeteryIlluminatorTest.testSorcery" {
+  # from cards/single/vow/CemeteryIlluminatorTest.java
+  graveyard A: "Sign in Blood"
+  hand A: "Cemetery Illuminator"
+  battlefield A: 8 "Tundra"
+  library A: "Lonesome Unicorn", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cemetery Illuminator" any_cost targeting auto
+  answer A: "Sign in Blood"
+  turn 1 postcombat_main A: check cannot_cast "Lonesome Unicorn"
+  turn 1 postcombat_main A: check can_cast "Rider in Need"
+  turn 1 postcombat_main A: cast "Rider in Need" any_cost targeting auto
+  run_through turn 1 end
+  assert exile A contains 1 "Sign in Blood"
+  assert battlefield A contains 1 "Cemetery Illuminator"
+  assert battlefield A contains 1 "Knight"
+}
