@@ -1252,7 +1252,7 @@ impl GameState {
         // Ouphe's ruling) and goes with the rest.
         let enters = |s: &Self, id: ObjId| s.aura_has_host(id, p) && !s.enter_banned(id);
         let fielded = onto.is_some() && !*onto_or_hand && sac_x != Some(None);
-        let takes = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
+        let eligible = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
             (!fielded || enters(s, id)) && matches(s, f, id)
         };
         // "You may cast a spell from among them without paying its mana
@@ -1313,14 +1313,14 @@ impl GameState {
             let ok: Vec<ObjId> = top
                 .iter()
                 .copied()
-                .filter(|id| takes(self, f, *id))
+                .filter(|id| eligible(self, f, *id))
                 .collect();
             taken = self.dig_per(p, &ok, *per);
         } else if *all {
             taken = top
                 .iter()
                 .copied()
-                .filter(|id| takes(self, filter.as_ref(), *id))
+                .filter(|id| eligible(self, filter.as_ref(), *id))
                 .collect();
         } else {
             // Up to `take` cards matching the filter, one at a time,
@@ -1337,7 +1337,7 @@ impl GameState {
             // over only for an `also` card, which may be passed
             // over only once one is taken.
             let either = !*optional && also.is_some() && also2.is_none();
-            let also_there = either && top.iter().any(|id| takes(self, also.as_ref(), *id));
+            let also_there = either && top.iter().any(|id| eligible(self, also.as_ref(), *id));
             let picks: Vec<(Option<&crate::card::ObjFilter>, bool)> =
                 std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
                     .map(|f| (f, *optional || any || also_there))
@@ -1378,7 +1378,7 @@ impl GameState {
                             && if *cast {
                                 !cast_faces(self, f, *id).is_empty()
                             } else {
-                                takes(self, f, *id)
+                                eligible(self, f, *id)
                             }
                             && bound.is_none_or(|b| used + mv(self, *id) <= b)
                             && !powers.contains(&power(self, *id))
