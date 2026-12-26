@@ -2,5 +2,5 @@ card "Artifact Mutation" {
   oracle_id e77e8768-3ea8-44f9-aba6-1e023e006946
   cost {R}{G}
   type Instant
-  spell: destroy target artifact without regeneration; create count where mana value of that destroyed artifact "1/1 green Saproling creature"
+  spell: destroy target artifact without regeneration; create count where mana value of that target 1 "1/1 green Saproling creature"
 }

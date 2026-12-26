@@ -236,6 +236,7 @@ pub fn add_dungeons(pool: &mut CardPool) {
                 rider: crate::card::CastRider::default(),
                 by: None,
                 cast_only: false,
+                spell: None,
                 dig: 0,
                 dig_graveyard: false,
             }],

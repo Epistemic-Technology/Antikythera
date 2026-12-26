@@ -20604,6 +20604,25 @@ impl P {
                     attacker,
                 })
             }
+            // `creatures you control assign combat damage as though unblocked
+            // this turn` (Predatory Focus, after `you may`).
+            "assign"
+                if subject == Recipient::EachCreatureYouControl
+                    && self.eat_words(&[
+                        "combat",
+                        "damage",
+                        "as",
+                        "though",
+                        "unblocked",
+                        "this",
+                        "turn",
+                    ]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CombatAsUnblocked,
+                })
+            }
             // "The "legend rule" doesn't apply to permanents you control
             // this turn." (CR 704.5j; Hall of Echoes).
             "ignore" if self.at_words(&["legend", "rule", "this", "turn"]) => {

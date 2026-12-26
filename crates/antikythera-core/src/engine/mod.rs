@@ -1703,7 +1703,7 @@ impl GameState {
                         .collect();
                     // Not bargaining may cost more ("costs {2} less to
                     // cast if it's bargained"): only if still payable.
-                    if self.spell_payable(player, spell, &self.spell_requirements(spell, 0)) {
+                    if self.spell_payable(player, spell, &self.open_requirements(spell, 0)) {
                         options.push(Choice::Decline);
                     }
                     return StepResult::Decision(Decision {
@@ -1928,7 +1928,7 @@ impl GameState {
                     // Not enough yet for the cost with X 0 (Thalia's tax):
                     // the cast was offered counting on another card.
                     let mut options = Vec::new();
-                    let basis = self.spell_basis(spell, 0, false, 0);
+                    let basis = self.open_basis(spell, 0, false, 0);
                     let req = self.cost_of(&basis, &self.cost_changers());
                     let ps = self.player(player);
                     if self.payable(
@@ -2305,15 +2305,44 @@ impl GameState {
                                 && chosen.get(i).is_some_and(|t| !t.is_none())
                         }),
                     };
-                    if let Some(first) = first_of_group
-                        && matches!(
-                            self.pool.base_spec(spec),
-                            TargetSpec::GraveyardCard {
-                                who: crate::card::Who::Any,
-                                graveyards: false,
-                                ..
+                    let single_graveyard = matches!(
+                        self.pool.base_spec(spec),
+                        TargetSpec::GraveyardCard {
+                            who: crate::card::Who::Any,
+                            graveyards: false,
+                            ..
+                        }
+                    );
+                    // "Exile four target cards from a single graveyard"
+                    // (Pestilent Cauldron): the first only from a
+                    // graveyard with enough for them all (CR 601.2c: its
+                    // ruling, "you must be able to target four cards in a
+                    // single graveyard").
+                    let group = specs[next_target..]
+                        .iter()
+                        .take_while(|s| **s == spec)
+                        .count();
+                    if single_graveyard
+                        && first_of_group.is_none()
+                        && many.is_none()
+                        && !optional
+                        && group > 1
+                        && !free(next_target)
+                    {
+                        let owner = |c: &Choice| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                self.objects.get(*id).map(|o| o.owner)
                             }
-                        )
+                            _ => None,
+                        };
+                        let owners: Vec<_> = options.iter().map(owner).collect();
+                        options.retain(|c| {
+                            let o = owner(c);
+                            owners.iter().filter(|x| **x == o).count() >= group
+                        });
+                    }
+                    if let Some(first) = first_of_group
+                        && single_graveyard
                         && let Some(Target::Object(first)) =
                             self.objects[spell].targets.get(first).copied()
                     {
@@ -2608,7 +2637,13 @@ impl GameState {
                         }
                         options.push(Choice::Done);
                     }
-                    if options.is_empty() && many.is_none() && !cost_checked {
+                    // (Not a card from another graveyard for a "single
+                    // graveyard" group: the activation is undone.)
+                    if options.is_empty()
+                        && many.is_none()
+                        && !cost_checked
+                        && !(single_graveyard && (group > 1 || first_of_group.is_some()))
+                    {
                         // Checked when offered (`targets_available`); keep
                         // going rather than stall if that ever falls short.
                         options = self
@@ -4316,7 +4351,7 @@ impl GameState {
     fn unpaid_optional_payable(&self, spell: ObjId) -> bool {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
-        let req = self.spell_requirements(spell, 0);
+        let req = self.open_requirements(spell, 0);
         self.payable_tapping(p, &sources, &req, None, &[])
     }
 
@@ -4441,7 +4476,7 @@ impl GameState {
         // CR 601.2f: the total cost has the additional cost in it before
         // any reduction applies (Arcane Melee takes {2} off the waterbend
         // cost's mana where the spell's own has less generic mana).
-        let mut basis = self.spell_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
+        let mut basis = self.open_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
         basis.cast = cast;
         let req = self.cost_of(&basis, &self.cost_changers());
         self.payable_tapping(o.controller, &sources, &req, None, &[])

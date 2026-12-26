@@ -1,0 +1,45 @@
+# "attach it to a creature you control": only one it can be attached to may
+# be chosen (CR 701.3b, 608.2d); with none it stays unattached (Stonehewer
+# Giant's ruling), and an Aura to be put onto the battlefield attached
+# stays where it is (CR 303.4g).
+
+scenario "Quest for the Holy Relic: O-Naginata, only a creature with power 3" {
+  battlefield A: "Quest for the Holy Relic" with 5 quest, "Grizzly Bears", "Hill Giant"
+  library A: "O-Naginata", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quest for the Holy Relic"
+  turn 1 A: choose "O-Naginata"
+  run_to turn 1 begin_combat
+  assert attached "O-Naginata" to "Hill Giant"
+}
+
+scenario "Quest for the Holy Relic: with no legal creature it stays unattached" {
+  battlefield A: "Quest for the Holy Relic" with 5 quest, "Grizzly Bears"
+  library A: "O-Naginata", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quest for the Holy Relic"
+  turn 1 A: choose "O-Naginata"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "O-Naginata"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Stonehewer Giant: a creature with protection from artifacts isn't offered" {
+  battlefield A: "Tel-Jilad Chosen", "Stonehewer Giant", 2 "Plains"
+  library A: "Bonesplitter", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stonehewer Giant"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Stonehewer Giant"
+}
+
+scenario "Nomad Mythmaker: a creature the Aura can't enchant isn't offered" {
+  battlefield A: "White Knight", "Nomad Mythmaker", "Grizzly Bears", "Plains"
+  graveyard A: "Unholy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nomad Mythmaker" targeting "Unholy Strength"
+  illegal turn 1 A: choose "White Knight"
+  run_to turn 1 begin_combat
+  assert attached "Unholy Strength" to "Nomad Mythmaker"
+}

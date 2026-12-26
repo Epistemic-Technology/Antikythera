@@ -7453,7 +7453,7 @@ impl Compiler<'_> {
                     };
                     let filter = self.filter(f);
                     out.push(CoreEffect::ChooseAct {
-                        act: antikythera_core::card::ChooseAct::Choose,
+                        act: antikythera_core::card::ChooseAct::Host(r(*what)),
                         filter,
                         count: antikythera_core::card::Num::N(1),
                         up_to: false,
@@ -8155,12 +8155,6 @@ impl Compiler<'_> {
                     return self.err("`chosen` names no filter");
                 };
                 let filter = self.filter(f);
-                out.push(CoreEffect::ChooseAct {
-                    act: antikythera_core::card::ChooseAct::Choose,
-                    filter,
-                    count: antikythera_core::card::Num::N(1),
-                    up_to: false,
-                });
                 // "Search your library for an Equipment card, put it onto
                 // the battlefield, attach it to a creature you control"
                 // (Stonehewer Giant): the choice becomes the resolution's
@@ -8170,6 +8164,14 @@ impl Compiler<'_> {
                     CoreRecipient::CreatedObject => CoreRecipient::PutOntoBattlefieldThisWay,
                     w => w,
                 };
+                // Only one it can be attached to: "If there is no legal
+                // creature ..., the Equipment remains unattached."
+                out.push(CoreEffect::ChooseAct {
+                    act: antikythera_core::card::ChooseAct::Host(what),
+                    filter,
+                    count: antikythera_core::card::Num::N(1),
+                    up_to: false,
+                });
                 out.push(CoreEffect::Attach { what, to: r(*to) });
             }
             Effect::Attach { what, to } => out.push(CoreEffect::Attach {
@@ -11979,7 +11981,16 @@ impl Compiler<'_> {
                 dig_graveyard,
                 ..
             } => {
-                let cond = cond.as_ref().map(|c| {
+                // "you may cast it if it's an instant or sorcery spell":
+                // about the spell it is cast as, not a condition on the
+                // card.
+                let (spell, cond) = match cond {
+                    Some(crate::ast::StaticCond::CardIs(f)) if *spells => {
+                        (Some(Box::new(self.filter(f))), None)
+                    }
+                    c => (None, c.as_ref()),
+                };
+                let cond = cond.map(|c| {
                     let c = self.static_cond(c);
                     self.pool.intern_condition(c)
                 });
@@ -11993,6 +12004,7 @@ impl Compiler<'_> {
                     rider: core_rider(rider.as_ref()),
                     by: by.map(r),
                     cast_only: *spells,
+                    spell,
                     dig: *dig,
                     dig_graveyard: *dig_graveyard,
                 };

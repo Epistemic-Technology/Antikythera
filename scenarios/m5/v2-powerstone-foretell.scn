@@ -1,0 +1,42 @@
+# "This mana can't be spent to cast nonartifact spells.": foretelling is a
+# special action, not casting (CR 116.2h, 702.143a), so it may pay for it.
+
+scenario "Powerstone: pays for foretelling Sarulf's Packmate, not for casting it" {
+  battlefield A: 2 "Powerstone", 2 "Forest"
+  hand A: "Sarulf's Packmate", "Augury Raven"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sarulf's Packmate"
+  # {2} each: the Forests pay for one of them only.
+  turn 1 A: foretell "Sarulf's Packmate"
+  turn 1 A: foretell "Augury Raven"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sarulf's Packmate"
+  assert exile A contains "Augury Raven"
+}
+
+scenario "The Mightstone and Weakstone: pays for foretelling" {
+  battlefield A: "The Mightstone and Weakstone"
+  hand A: "Sarulf's Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Sarulf's Packmate"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sarulf's Packmate"
+}
+
+scenario "Hydraulic Helper: pays for foretelling" {
+  battlefield A: 2 "Hydraulic Helper"
+  hand A: "Sarulf's Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Sarulf's Packmate"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sarulf's Packmate"
+}
+
+scenario "Heartwood Crafter: mana not to cast spells from the hand pays for foretelling" {
+  battlefield A: 2 "Heartwood Crafter"
+  hand A: "Sarulf's Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Sarulf's Packmate"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Sarulf's Packmate"
+}

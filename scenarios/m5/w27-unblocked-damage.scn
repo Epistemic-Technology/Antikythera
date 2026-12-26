@@ -105,7 +105,6 @@ scenario "Predatory Focus: this turn, blocked creatures you control may hit the 
   turn 1 A: cast "Predatory Focus"
   turn 1 A: attack "Grizzly Bears"
   turn 1 B: block "Grizzly Bears" with "Hill Giant"
-  turn 1 A: assign "Grizzly Bears" to player B 2
   run_to turn 1 postcombat_main
   assert life B 18
 }

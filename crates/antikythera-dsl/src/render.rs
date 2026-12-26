@@ -12219,11 +12219,12 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
         ),
         CountExpr::TargetStat { n, that: true, .. }
         | CountExpr::TargetManaValue { n, that: true, .. }
-            if ctx
-                .target_noun
-                .get(*n)
-                .is_some_and(|t| t == "card" || t == "permanent" || t == "spell")
-                && !(*n < 64 && ctx.exiled_creatures & (1 << *n) != 0) =>
+            if ctx.target_noun.get(*n).is_some_and(|t| {
+                matches!(
+                    t.as_str(),
+                    "card" | "permanent" | "spell" | "artifact" | "enchantment" | "land"
+                )
+            }) && !(*n < 64 && ctx.exiled_creatures & (1 << *n) != 0) =>
         {
             phrase.sub_n(
                 "that creature's",
@@ -21379,30 +21380,6 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(*to);
                 return Clause::imperative(lure_sentence(&o, true));
             }
-            // "You may have creatures you control assign their combat
-            // damage this turn as though they weren't blocked." (Predatory
-            // Focus): a spell's grant, the rule printed with the turn
-            // inside; a permanent's quotes the rule (Garruk, Savage
-            // Herald).
-            if keywords.as_slice() == [Keyword::AssignsAsUnblocked]
-                && ctx.card.types.iter().any(|t| {
-                    matches!(
-                        t,
-                        antikythera_core::card::CardType::Instant
-                            | antikythera_core::card::CardType::Sorcery
-                    )
-                })
-            {
-                let o = ctx.subj(*to);
-                let (its, it) = if ctx.verb(*to, "s", "") == "s" {
-                    ("its", "it")
-                } else {
-                    ("their", "they")
-                };
-                return Clause::imperative(format!(
-                    "you may have {o} assign {its} combat damage this turn as though {it} weren't blocked"
-                ));
-            }
             let s = ctx.subj(*to);
             // "Target creature attacks or blocks this turn if able."
             // (Hustle): on its controller's turn it attacks, on another's
@@ -24923,7 +24900,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     format!("choose {} on the battlefield", permanents())
                 }
-                ChooseAct::Choose => format!("choose {}", permanents()),
+                // `Host`: compiled from an attachment to a chosen permanent,
+                // which prints its own words.
+                ChooseAct::Choose | ChooseAct::Host(_) => format!("choose {}", permanents()),
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
                 ChooseAct::FromBatch => format!("choose {} from among them", cards()),
@@ -30669,6 +30648,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::YouMay(inner) => {
             if let [one] = inner.as_slice()
                 && let [
+                    e @ Effect::PlayerRule {
+                        kind: antikythera_core::card::PlayerRuleKind::CombatAsUnblocked,
+                        ..
+                    },
+                ] = one.effects.as_slice()
+            {
+                let rule = clause(e, ctx).text;
+                return Clause::imperative(format!("you may have {rule}"));
+            }
+            if let [one] = inner.as_slice()
+                && let [
                     Effect::BecomeCopy {
                         of,
                         except,
@@ -31520,6 +31510,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ..
         } => Clause::imperative(
             "until your next turn, your life total can't change".to_string(),
+        ),
+        // "You may have creatures you control assign their combat damage
+        // this turn as though they weren't blocked." (Predatory Focus):
+        // `Effect::YouMay` words it whole.
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CombatAsUnblocked,
+            ..
+        } => Clause::imperative(
+            "creatures you control assign their combat damage this turn as though they weren't blocked"
+                .to_string(),
         ),
         // "Spells you control can't be countered this turn." (Veil of
         // Summer).

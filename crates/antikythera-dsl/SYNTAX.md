@@ -2546,7 +2546,12 @@ turn, damage that would reduce your life total to less than 1 reduces it to
 your life total can't change", Flare of Fortitude; `until your next turn`
 likewise, Teferi's Protection): the statics `you can't
 lose the game`, `life floor 1`, and `your life total can't change` for the
-controller until the turn ends.
+controller until the turn ends. `you may creatures you control assign
+combat damage as though unblocked this turn` ("You may have creatures you
+control assign their combat damage this turn as though they weren't
+blocked.", Predatory Focus): chosen as it resolves, then every blocked
+attacker the controller controls that turn, those that come later too,
+assigns its damage as an unblocked one does, with no choice of its own.
 `you win game` ("You win the game.", CR 104.2b): every opponent loses,
 unless one of them can't lose the game (Platinum Angel).
 `redistribute life totals` ("Redistribute any number of players' life
@@ -4969,7 +4974,8 @@ untap all lands you control", Sword of Feast and Famine),
 `gain control of <what>`, `attach to <what>` (this: "attach this Equipment to ..."),
 `attach this to chosen creature you control` ("attach it to a creature
 you control", after `transform this then`: Sidequest: Play Blitzball; the
-controller chooses the creature as it resolves, not targeted, CR 608.2d),
+controller chooses the creature as it resolves, not targeted, CR 608.2d,
+among those it can be attached to; with none it stays as it is),
 `attach it to <what>` (in a trigger about another object, that object:
 "Whenever an Equipment you control enters, you may attach it to target
 creature you control"), `attach <what> to <what>` ("Attach target Equipment you control to target
@@ -5544,7 +5550,8 @@ it is cast; `search Equipment card to battlefield unshuffled, then
 attach that card to chosen creature you control, then shuffle`: "Search
 your library for an Equipment card, put it onto the battlefield, attach
 it to a creature you control, then shuffle.", Stonehewer Giant, the
-creature chosen as it resolves; a search's filter prints "a creature card
+creature chosen as it resolves among those the Equipment can be attached
+to; a search's filter prints "a creature card
 with power or toughness 6 or greater" (Rootless Yew), "up to two creature
 and/or planeswalker cards" (Samut, the Tested), "any number of cards that
 have mana value 9" (Grozoth), "up to two land cards that each have a
@@ -7091,7 +7098,8 @@ do` then sees:
 - `return target Aura or Equipment card from your graveyard to battlefield
   attached to chosen creature you control` ("... attached to a creature
   you control", One Last Job): the host is chosen as the card returns (CR
-  303.4f), not targeted; with none, the card stays where it is
+  303.4f) among those it can be attached to, not targeted; with none, an
+  Aura stays where it is and an Equipment enters unattached
 - `return this and target land card from your graveyard to battlefield
   tapped` in an ability that works from the graveyard ("Return this card
   and target land card from your graveyard to the battlefield tapped.",

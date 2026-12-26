@@ -8,7 +8,7 @@
 //! (`mana_sources`, `restricted_sources`). Payments that activate mana
 //! abilities with costs of their own are in `engine/ability_mana.rs`.
 
-use super::{CostBasis, EffectCtx, adjust_generic, ways};
+use super::{CostBasis, EffectCtx, ways};
 use crate::card::{
     AbilityDef, ActivatedAbility, Cost, CounterKind, Effect, Keyword, KeywordSet, SacCost,
     TargetSpec,
@@ -1371,7 +1371,7 @@ impl GameState {
                     || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell))
             })
             .filter(|(i, c)| {
-                let req = self.spell_requirements_as(spell, 0, *i == 1);
+                let req = self.open_requirements_as(spell, *i == 1, o.cast.mode());
                 if let Some(g) = &granted {
                     if !self.payable_beside(o.controller, g, c, spell) {
                         return false;
@@ -1523,7 +1523,7 @@ impl GameState {
 
     pub(in crate::engine) fn kicker_payable(&self, spell: ObjId) -> bool {
         let cast = self.objects[spell].cast;
-        self.kicker_payable_as(&self.spell_basis(spell, 0, cast.other_cost(), cast.mode()))
+        self.kicker_payable_as(&self.open_basis(spell, 0, cast.other_cost(), cast.mode()))
     }
 
     /// Whether the kicker could be paid on top of what the spell costs cast
@@ -1580,13 +1580,15 @@ impl GameState {
     /// any reduction, so a reduction the mana cost has no generic mana for
     /// (Ruby Medallion and Burst Lightning's {R}) comes off the kicker.
     /// Flashback pays them too (CR 702.34a replaces the mana cost only).
+    /// A reduction a target still to be chosen could bring (Killian, Ink
+    /// Duelist) counts.
     fn requirements_with(
         &self,
         spell: ObjId,
         choose: impl FnOnce(&mut crate::state::CastInfo),
     ) -> ManaRequirement {
         let cast = self.objects[spell].cast;
-        let mut basis = self.spell_basis(spell, 0, cast.other_cost(), cast.mode());
+        let mut basis = self.open_basis(spell, 0, cast.other_cost(), cast.mode());
         choose(&mut basis.cast);
         self.cost_of(&basis, &self.cost_changers())
     }
@@ -1871,15 +1873,12 @@ impl GameState {
         let AbilityDef::Activated(ab) = self.pool.ability(sa.ability) else {
             return true;
         };
-        let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), o.controller);
         // With earlier targets chosen, `t` is a later one.
-        let first = o.targets.first().copied().unwrap_or(t);
-        self.reduce_for_target(o.controller, sa.source, ab, first, &mut req);
-        if self.target_taxed(ab) {
-            let mut targets = o.targets.clone();
-            targets.push(t);
-            self.static_target_cost(o.controller, sa.source, ab, &targets, &mut req);
-        }
+        let mut targets = o.targets.clone();
+        targets.push(t);
+        let x = self.x_of(obj);
+        let mut req = self.activation_mana_x(sa.source, ab, x, o.controller, &targets);
+        self.reduce_for_targets(o.controller, sa.source, ab, &targets, &mut req);
         let mut sources = self.ability_sources(o.controller, sa.source, ab);
         if ab.cost.tap {
             sources.retain(|(s, _)| !source_is(*s, sa.source));
@@ -2112,7 +2111,11 @@ impl GameState {
         if self.pool.get(o.def).strive.is_none() {
             return true;
         }
-        let req = self.spell_requirements_weighing(spell, self.x_of(spell), ways::Weighed::Target);
+        let b = CostBasis {
+            weighed: ways::Weighed::Target,
+            ..self.spell_basis(spell, self.x_of(spell), o.cast.other_cost(), o.cast.mode())
+        };
+        let req = self.cost_of(&b, &self.cost_changers());
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
@@ -2134,28 +2137,13 @@ impl GameState {
         if def.target_cost.is_none() && !statics {
             return true;
         }
-        // `spell_requirements` counts the targets chosen so far.
-        let mut req = self.spell_requirements(spell, self.x_of(spell));
-        if let Some(tc) = &def.target_cost {
-            let fits = |t: &Target| self.target_fits(&tc.1, *t, o.controller, spell);
-            if !o.targets.iter().any(fits)
-                && (fits(&t)
-                    || (tc.0 < 0
-                        && later.iter().any(|s| {
-                            self.legal_targets(o.controller, *s, Some(spell))
-                                .iter()
-                                .any(fits)
-                        })))
-            {
-                adjust_generic(&mut req, tc.0);
-                ways::reduce_colors(&mut req, def.target_cost_colors);
-            }
-        }
-        // "Spells your opponents cast that target this creature cost {2}
-        // more to cast." of permanents in play.
-        if statics {
-            adjust_generic(&mut req, self.target_cost_change_delta(spell, t, later));
-        }
+        // Judged with the rest of the cost, so that what the target adds is
+        // added before anything is taken off (CR 601.2f).
+        let b = CostBasis {
+            targets: ways::CostTargets::Next(t, later),
+            ..self.spell_basis(spell, self.x_of(spell), o.cast.other_cost(), o.cast.mode())
+        };
+        let req = self.cost_of(&b, &self.cost_changers());
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
@@ -2731,9 +2719,10 @@ impl GameState {
                 r.allows_abilities(src, how)
                     || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
             }
-            Spend::Foretell => r.foretell,
             // "This mana can't be spent to cast nonartifact spells." bars
-            // nothing that isn't casting a spell.
+            // nothing that isn't casting a spell: foretelling is a special
+            // action (CR 116.2h), as those below are.
+            Spend::Foretell => r.wording == crate::card::SpendWording::CantCast || r.foretell,
             // "pay a mana cost to turn a manifested creature face up, or
             // pay a morph cost": not every way up.
             Spend::Special(how) => {
@@ -5307,15 +5296,10 @@ impl GameState {
                 let AbilityDef::Activated(ab) = self.pool.ability(sa.ability) else {
                     return Vec::new();
                 };
-                let mut req = self.activation_mana_x(sa.source, ab, self.x_of(spell), p);
-                if self.target_reduces(ab)
-                    && let Some(t) = self.objects[spell].targets.first().copied()
-                {
-                    self.reduce_for_target(p, sa.source, ab, t, &mut req);
-                    if self.target_taxed(ab) {
-                        let targets = self.objects[spell].targets.clone();
-                        self.static_target_cost(p, sa.source, ab, &targets, &mut req);
-                    }
+                let targets = &self.objects[spell].targets;
+                let mut req = self.activation_mana_x(sa.source, ab, self.x_of(spell), p, targets);
+                if self.target_reduces(ab) {
+                    self.reduce_for_targets(p, sa.source, ab, targets, &mut req);
                 }
                 (req, self.ability_sources(p, sa.source, ab), Some(sa.source))
             }

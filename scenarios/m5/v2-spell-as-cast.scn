@@ -1,0 +1,146 @@
+# A rule about spells of a kind judges the spell as it is cast (CR 601.3e),
+# not the card: an Aura if bestowed (702.103b), the prototype's mana cost,
+# color, power, and toughness (718.3b), the Adventure alone (715.3b), a
+# colorless creature of mana value 0 face down (708.2a).
+
+scenario "Steel Golem: a bestowed card is an Aura spell, not a creature spell" {
+  battlefield A: "Steel Golem", 6 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nimbus Naiad"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Steel Golem"
+  run_to turn 1 postcombat_main
+  assert attached "Nimbus Naiad" to "Steel Golem"
+  assert pt "Steel Golem" 5 6
+}
+
+scenario "Grid Monitor: an Adventure is no creature spell, its creature is" {
+  battlefield A: "Grid Monitor", 3 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Steel Golem: a face-down spell is a creature spell" {
+  battlefield A: "Steel Golem", 3 "Island"
+  hand A: "Willbender"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Willbender" face_down
+  run_to turn 1 postcombat_main
+  assert hand A contains "Willbender"
+}
+
+scenario "Nullhide Ferox: a bestowed card is a noncreature spell" {
+  battlefield A: "Nullhide Ferox", 6 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Nullhide Ferox"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nimbus Naiad"
+  assert pt "Nullhide Ferox" 6 6
+}
+
+scenario "Nikya of the Old Ways: a bestowed card can't be cast, the creature can" {
+  battlefield A: "Nikya of the Old Ways", 6 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Void Winnower: a prototyped spell is judged by its prototype mana value" {
+  battlefield B: "Void Winnower"
+  battlefield A: 3 "Plains"
+  hand A: "Steel Seraph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steel Seraph" prototyped
+  run_to turn 1 begin_combat
+  assert pt "Steel Seraph" 3 3
+}
+
+scenario "Void Winnower: the same card for {6} has an even mana value, an even prototype too" {
+  battlefield B: "Void Winnower"
+  battlefield A: 7 "Plains"
+  hand A: "Steel Seraph", "Autonomous Assembler"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Steel Seraph"
+  illegal turn 1 A: cast "Autonomous Assembler" prototyped
+  turn 1 A: cast "Autonomous Assembler"
+  run_to turn 1 begin_combat
+  assert hand A contains "Steel Seraph"
+  assert battlefield A contains "Autonomous Assembler"
+}
+
+scenario "Thalia, Guardian of Thraben: a bestowed card costs {1} more" {
+  battlefield B: "Thalia, Guardian of Thraben"
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 begin_combat
+  assert tapped_count "Island" 3
+}
+
+scenario "Nylea, Keen-Eyed: creature spells cost {1} less, a bestowed one doesn't" {
+  battlefield A: "Nylea, Keen-Eyed", 4 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 begin_combat
+  assert tapped_count "Island" 2
+}
+
+scenario "Transcendent Envoy: Aura spells cost {1} less, a bestowed one too" {
+  battlefield A: "Transcendent Envoy", 4 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Transcendent Envoy"
+  run_to turn 1 begin_combat
+  assert attached "Nimbus Naiad" to "Transcendent Envoy"
+  assert tapped_count "Island" 4
+}
+
+scenario "It That Heralds the End: a prototype is blue with mana value 3, no colorless spell of 7" {
+  battlefield A: "It That Heralds the End", 2 "Island"
+  hand A: "Arcane Proxy"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Arcane Proxy" prototyped
+  run_to turn 1 begin_combat
+  assert hand A contains "Arcane Proxy"
+}
+
+scenario "It That Heralds the End: the whole card costs {1} less" {
+  battlefield A: "It That Heralds the End", 6 "Island"
+  hand A: "Arcane Proxy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Proxy"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Arcane Proxy"
+}
+
+scenario "Sram, Senior Edificer: a bestowed card is an Aura spell" {
+  battlefield A: "Sram, Senior Edificer", 5 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Sram, Senior Edificer"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "Zendikar Resurgent: a bestowed card is no creature spell" {
+  battlefield A: "Zendikar Resurgent", 5 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 4
+  assert hand A count 0
+}

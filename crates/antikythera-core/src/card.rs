@@ -10228,6 +10228,12 @@ pub enum Effect {
         /// "you may cast spells from among those cards": spells only.
         #[serde(default)]
         cast_only: bool,
+        /// "you may cast it if it's an instant or sorcery spell" (Nivix,
+        /// Aerie of the Firemind): each way a card can be cast is judged
+        /// as the spell it would be (CR 715.3a-b, 709.3a, 712.11c), and
+        /// only those matching are permitted.
+        #[serde(default)]
+        spell: Option<Box<ObjFilter>>,
         /// "look at the top nine cards of target opponent's library, exile
         /// two of them face down, then put the rest on the bottom of their
         /// library in a random order" (Black Cat, Cunning Thief): with a
@@ -11856,6 +11862,13 @@ pub enum ChooseAct {
     RemoveCounter(CounterKind),
     /// "sacrifice a creature" (permanents you control).
     Sacrifice,
+    /// "attach it to a creature you control", "return target Aura card
+    /// ... attached to a creature you control": a permanent matching the
+    /// filter that this recipient, about to be attached or put onto the
+    /// battlefield attached, could legally be attached to (CR 303.4f,
+    /// 303.4i, 701.3b). It becomes "it", as with `Choose`; with none, the
+    /// thing stays unattached, or stays where it is if an Aura.
+    Host(Recipient),
     /// "untap up to two lands" (tapped permanents; anyone's unless the
     /// filter names a controller).
     Untap,
@@ -13360,6 +13373,12 @@ pub enum PlayerRuleKind {
     /// "The "legend rule" doesn't apply to permanents you control this
     /// turn." (CR 704.5j).
     NoLegendRule,
+    /// "You may have creatures you control assign their combat damage this
+    /// turn as though they weren't blocked." (Predatory Focus, chosen as
+    /// it resolves; CR 510.1c, 611.2c): every blocked attacker the player
+    /// controls, then or later in the turn, assigns its combat damage as an
+    /// unblocked creature does, with no choice of its own.
+    CombatAsUnblocked,
     /// "Players can't cast spells this turn." (CR 101.2; Bilbo's Gambit).
     CantCastSpells,
     /// "Your opponents can't cast spells or activate planeswalkers'

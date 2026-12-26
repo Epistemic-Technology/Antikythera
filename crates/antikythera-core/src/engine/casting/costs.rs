@@ -4,8 +4,9 @@
 //! special action costs. `cost_of` (`ways`) adds a spell's parts up for
 //! both the offer and the payment; nothing here pays (`payment`).
 
-use super::{EffectCtx, grants};
-use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost, TargetSpec};
+use super::ways::CostTargets;
+use super::{CostBasis, EffectCtx, grants};
+use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
 use crate::state::{AltCast, Characteristics, GameState, Target, Zone};
@@ -412,17 +413,16 @@ impl GameState {
             .collect()
     }
 
-    /// CR 601.2f: how much more (or, below zero, less) generic mana `def`
-    /// costs `p` to cast as the card `id`, from its own text and from
+    /// CR 601.2f: how much more (or, below zero, less) generic mana `basis`'s
+    /// way of casting costs, from the spell's own text and from
     /// `changers`' static abilities.
     pub(in crate::engine) fn cost_delta(
         &self,
-        p: PlayerId,
-        def: &crate::card::CardDef,
-        id: ObjId,
+        basis: &CostBasis,
         changers: &[ObjId],
         chosen_x: u32,
     ) -> i32 {
+        let (p, def, id) = (basis.p, basis.def, basis.id);
         let mut d = -i32::from(self.next_spell_less[p.index().min(3)]);
         if !self.turn_spell_changes.is_empty() {
             d -= self.turn_spell_less(p, def, id, chosen_x);
@@ -460,7 +460,7 @@ impl GameState {
         // "Creatures you control have 'Spells your opponents cast that
         // target this creature cost {1} more to cast.'" (Callaphe).
         if self.pool.granted_target_costs {
-            d = d.saturating_add(self.granted_target_costs(p, def, id, changers, chosen_x));
+            d = d.saturating_add(self.granted_target_costs(basis, changers, chosen_x));
         }
         for src in changers {
             let o = &self.objects[*src];
@@ -471,7 +471,7 @@ impl GameState {
                     // "Spells your opponents cast that target this creature
                     // cost {2} more to cast.": by the spell's targets.
                     if let Some(ct) = &cc.target {
-                        let times = self.cost_target_times(ct, cc.generic, p, def, id, *src);
+                        let times = self.cost_target_times(ct, cc.generic, basis, *src);
                         d += cc
                             .generic
                             .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
@@ -523,14 +523,7 @@ impl GameState {
     /// current abilities but its printed ones, which `cost_delta` counts.
     #[cold]
     #[inline(never)]
-    fn granted_target_costs(
-        &self,
-        p: PlayerId,
-        def: &crate::card::CardDef,
-        id: ObjId,
-        changers: &[ObjId],
-        x: u32,
-    ) -> i32 {
+    fn granted_target_costs(&self, b: &CostBasis, changers: &[ObjId], x: u32) -> i32 {
         let targets = |a: &crate::card::AbilityId| matches!(self.pool.ability(*a), AbilityDef::CostChange(cc) if cc.target.is_some());
         let grants = |src: &ObjId| {
             self.pool
@@ -554,9 +547,9 @@ impl GameState {
             for a in chars.abilities.iter().filter(|a| !printed.contains(a)) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(ct) = &cc.target
-                    && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
+                    && self.cost_change_applies_as(cc, b.p, b.def, b.id, *src, x, false)
                 {
-                    let times = self.cost_target_times(ct, cc.generic, p, def, id, *src);
+                    let times = self.cost_target_times(ct, cc.generic, b, *src);
                     d = d.saturating_add(
                         cc.generic
                             .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX)),
@@ -655,119 +648,20 @@ impl GameState {
     }
 
     /// How many times the cost change `ct` of `src` (`generic` more or,
-    /// below zero, less) applies to `def`, the card or spell `id` (CR
-    /// 601.2f): a spell on the stack by its targets, each object or player
-    /// once; a card offered by the targets it could have: a reduction if
-    /// one could fit, an increase if one must.
+    /// below zero, less) applies to `b`'s spell (CR 601.2f): by its
+    /// targets, each object or player once (`target_times`).
     #[cold]
     #[inline(never)]
-    pub(in crate::engine) fn cost_target_times(
+    fn cost_target_times(
         &self,
         ct: &crate::card::CostTarget,
         generic: i32,
-        p: PlayerId,
-        def: &crate::card::CardDef,
-        id: ObjId,
+        b: &CostBasis,
         src: ObjId,
     ) -> u32 {
-        let Some(o) = self.objects.get(id) else {
-            return 0;
-        };
-        let n = if o.zone == Zone::Stack {
-            let ts = &o.targets;
-            ts.iter()
-                .enumerate()
-                .filter(|(i, t)| !ts[..*i].contains(t) && self.cost_target_fits(ct, **t, src))
-                .count()
-        } else {
-            let specs = def.cast_targets();
-            specs
-                .iter()
-                .filter(|s| {
-                    let legal = self.legal_targets(p, **s, Some(id));
-                    if generic < 0 {
-                        legal.iter().any(|t| self.cost_target_fits(ct, *t, src))
-                    } else {
-                        !matches!(s, crate::card::TargetSpec::UpTo(_))
-                            && !legal.is_empty()
-                            && legal.iter().all(|t| self.cost_target_fits(ct, *t, src))
-                    }
-                })
-                .count()
-        };
+        let n = self.target_times(b, generic, |t| self.cost_target_fits(ct, t, src));
         let n = u32::try_from(n).unwrap_or(u32::MAX);
         if ct.each { n } else { n.min(1) }
-    }
-
-    /// How much generic mana choosing `t` as `spell`'s next target adds
-    /// to (below zero, takes off) its cost by the cost changes that look
-    /// at targets (`CostChange::target`), the specs in `later` still to
-    /// be chosen: a reduction a later target could still give counts.
-    #[cold]
-    #[inline(never)]
-    pub(in crate::engine) fn target_cost_change_delta(
-        &self,
-        spell: ObjId,
-        t: Target,
-        later: &[TargetSpec],
-    ) -> i32 {
-        let o = &self.objects[spell];
-        let def = self.pool.get(o.def);
-        let p = o.controller;
-        let mut d = 0i32;
-        // A cost change granted by another permanent's static (Jubilant
-        // Skybonder): every permanent's current abilities.
-        let granted = self.pool.granted_target_costs;
-        let sources = if granted {
-            self.battlefield
-                .iter()
-                .chain(self.emblems.iter())
-                .copied()
-                .collect()
-        } else {
-            self.cost_changers()
-        };
-        for src in sources {
-            let ids = match self.characteristics(src) {
-                Some(chars) if granted => chars.abilities,
-                _ => self.pool.get(self.objects[src].def).ability_ids,
-            };
-            for a in &ids {
-                let AbilityDef::CostChange(cc) = self.pool.ability(*a) else {
-                    continue;
-                };
-                let Some(ct) = &cc.target else { continue };
-                if !self.cost_change_applies(cc, p, def, spell, src) {
-                    continue;
-                }
-                let ts = &o.targets;
-                let have = ts
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, x)| !ts[..*i].contains(x) && self.cost_target_fits(ct, **x, src))
-                    .count();
-                let mut more = usize::from(!ts.contains(&t) && self.cost_target_fits(ct, t, src));
-                if !ct.each {
-                    more = usize::from(have == 0 && more > 0);
-                }
-                // A reduction a later target could still bring.
-                if cc.generic < 0
-                    && (ct.each || have + more == 0)
-                    && later.iter().any(|s| {
-                        self.legal_targets(p, *s, Some(spell))
-                            .iter()
-                            .any(|x| self.cost_target_fits(ct, *x, src))
-                    })
-                {
-                    more += 1;
-                }
-                d = d.saturating_add(
-                    cc.generic
-                        .saturating_mul(i32::try_from(more).unwrap_or(i32::MAX)),
-                );
-            }
-        }
-        d
     }
 
     /// Makes the colored symbols the cost changers in play let `p` pay
@@ -1301,7 +1195,37 @@ impl GameState {
     /// The mana a spell being cast costs with X fixed: its mana cost (or
     /// its flashback cost, CR 702.34a) plus its kicker if kicked.
     pub(in crate::engine) fn spell_requirements(&self, spell: ObjId, x: u32) -> ManaRequirement {
-        self.spell_requirements_as(spell, x, self.objects[spell].cast.other_cost())
+        let cast = self.objects[spell].cast;
+        self.cost_of(
+            &self.spell_basis(spell, x, cast.other_cost(), cast.mode()),
+            &self.cost_changers(),
+        )
+    }
+
+    /// `spell_basis` before `spell`'s targets are chosen: "Spells you cast
+    /// that target a creature cost {2} less" (Killian) counts if one could
+    /// be, for a kicker, a mode, or X that only that makes payable.
+    pub(in crate::engine) fn open_basis(
+        &self,
+        spell: ObjId,
+        x: u32,
+        other: bool,
+        mode: u8,
+    ) -> CostBasis<'_> {
+        CostBasis {
+            targets: CostTargets::Open,
+            ..self.spell_basis(spell, x, other, mode)
+        }
+    }
+
+    /// What `spell` costs with X as `x`, its targets not yet chosen
+    /// (`open_basis`).
+    pub(in crate::engine) fn open_requirements(&self, spell: ObjId, x: u32) -> ManaRequirement {
+        let cast = self.objects[spell].cast;
+        self.cost_of(
+            &self.open_basis(spell, x, cast.other_cost(), cast.mode()),
+            &self.cost_changers(),
+        )
     }
 
     /// The splice costs of the cards spliced onto `spell` (CR 702.47a,
@@ -1340,56 +1264,36 @@ impl GameState {
         }
     }
 
-    /// `spell_requirements`, paying the second of two additional costs if
-    /// `other` (CR 601.2b, 601.2f: the total cost includes it).
-    pub(in crate::engine) fn spell_requirements_as(
+    /// What `spell` costs being cast, its targets not yet chosen, paying
+    /// the second of two additional costs if `other` (CR 601.2b, 601.2f:
+    /// the total cost includes it), with `mode` chosen, for a spree
+    /// spell's mode costs (CR 702.172a): `cost_of` the spell, the
+    /// requirement its offer judged.
+    pub(in crate::engine) fn open_requirements_as(
         &self,
         spell: ObjId,
-        x: u32,
-        other: bool,
-    ) -> ManaRequirement {
-        self.spell_requirements_mode(spell, x, other, self.objects[spell].cast.mode())
-    }
-
-    /// `spell_requirements_as` with `mode` chosen, for a spree spell's
-    /// mode costs (CR 702.172a): `cost_of` the spell as it is being cast,
-    /// the requirement its offer judged.
-    pub(in crate::engine) fn spell_requirements_mode(
-        &self,
-        spell: ObjId,
-        x: u32,
         other: bool,
         mode: u8,
     ) -> ManaRequirement {
         self.cost_of(
-            &self.spell_basis(spell, x, other, mode),
+            &self.open_basis(spell, 0, other, mode),
             &self.cost_changers(),
         )
     }
 
-    /// `spell_requirements` with `weighed` chosen too (CR 601.2f: before
-    /// the cost is reduced).
-    pub(super) fn spell_requirements_weighing(
-        &self,
-        spell: ObjId,
-        x: u32,
-        weighed: super::ways::Weighed,
-    ) -> ManaRequirement {
-        let cast = self.objects[spell].cast;
-        let b = super::ways::CostBasis {
-            weighed,
-            ..self.spell_basis(spell, x, cast.other_cost(), cast.mode())
-        };
-        self.cost_of(&b, &self.cost_changers())
-    }
-
-    /// `spell_requirements` with the card `card` spliced onto it too.
+    /// `open_requirements` with the card `card` spliced onto the spell too
+    /// (CR 601.2f: its cost added before the total is reduced).
     pub(in crate::engine) fn spell_requirements_splicing(
         &self,
         spell: ObjId,
         card: crate::card::CardRef,
     ) -> ManaRequirement {
-        self.spell_requirements_weighing(spell, 0, super::ways::Weighed::Splice(card))
+        let cast = self.objects[spell].cast;
+        let b = CostBasis {
+            weighed: super::ways::Weighed::Splice(card),
+            ..self.open_basis(spell, 0, cast.other_cost(), cast.mode())
+        };
+        self.cost_of(&b, &self.cost_changers())
     }
 
     /// The mana an activated ability of `source` costs `p`, its
@@ -1401,14 +1305,17 @@ impl GameState {
         ab: &ActivatedAbility,
         p: PlayerId,
     ) -> ManaRequirement {
-        // "X can't be 0": the least it may cost is with X 1; "X is the
-        // mana value of that card": X is that (Soul Foundry).
-        let x = if ab.cost.x_exiled_mv {
+        self.activation_mana_x(source, ab, self.least_x(source, ab), p, &[])
+    }
+
+    /// "X can't be 0": the least `ab` may cost is with X 1; "X is the mana
+    /// value of that card": X is that (Soul Foundry).
+    fn least_x(&self, source: ObjId, ab: &ActivatedAbility) -> u32 {
+        if ab.cost.x_exiled_mv {
             self.exiled_mv_x(source).unwrap_or(0)
         } else {
             u32::from(ab.cost.x_not_zero)
-        };
-        self.activation_mana_x(source, ab, x, p)
+        }
     }
 
     /// "X is the mana value of the exiled card" (Soul Foundry, Prototype
@@ -1422,14 +1329,16 @@ impl GameState {
             .reduce(|a, b| a + b)
     }
 
-    /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana
-    /// on X." pays X as that many black symbols.
+    /// `activation_mana` with X as `x` (CR 107.3) and `targets` chosen;
+    /// "Spend only black mana on X." pays X as that many black symbols.
+    /// What the targets take off comes after (`reduce_for_targets`).
     pub(in crate::engine) fn activation_mana_x(
         &self,
         source: ObjId,
         ab: &ActivatedAbility,
         x: u32,
         p: PlayerId,
+        targets: &[Target],
     ) -> ManaRequirement {
         // CR 118.9d, 601.2f: an alternative cost of {0} takes the place of
         // the printed mana before any increase or reduction. It has no {X},
@@ -1469,6 +1378,9 @@ impl GameState {
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, true, &mut req);
+            if !targets.is_empty() && self.target_taxed(ab) {
+                self.static_target_cost(p, source, ab, targets, true, &mut req);
+            }
         }
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
             && let Some(o) = self.objects.get(source)
@@ -1728,8 +1640,9 @@ impl GameState {
     /// control cost {2} more to activate.", "Equip abilities you activate
     /// that target enchanted creature cost {3} less to activate." (CR
     /// 601.2f by way of 602.2b): what the static abilities on the
-    /// battlefield that look at targets change in `ab`, an ability of
-    /// `source` that `p` activates with `targets`, each once.
+    /// battlefield that look at targets add to (`more_pass`) or take off
+    /// `ab`, an ability of `source` that `p` activates with `targets`,
+    /// each once.
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn static_target_cost(
@@ -1738,65 +1651,82 @@ impl GameState {
         source: ObjId,
         ab: &ActivatedAbility,
         targets: &[Target],
+        more_pass: bool,
         req: &mut ManaRequirement,
     ) {
         use crate::card::{AbilitySources, PlayerStaticKind, RulePlayers};
-        // Increases before reductions (CR 601.2f).
-        for more_pass in [true, false] {
-            for id in &self.battlefield {
-                let holder = &self.objects[*id];
-                if !self.flags_of(holder).has_player_static() {
+        for id in &self.battlefield {
+            let holder = &self.objects[*id];
+            if !self.flags_of(holder).has_player_static() {
+                continue;
+            }
+            let you = holder.controller;
+            for a in self.printed_in_force(*id) {
+                let AbilityDef::PlayerStatic {
+                    kind:
+                        PlayerStaticKind::ActivationCost {
+                            sources,
+                            by,
+                            more,
+                            class,
+                            activator,
+                            target: Some(f),
+                            ..
+                        },
+                    condition,
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let f = self.pool.filter(*f);
+                let aimed = targets.iter().any(|t| {
+                    matches!(t, Target::Object(x) if !f.enchanted
+                        || holder.attached_to == Some(*x))
+                        && self.target_fits(f, *t, you, *id)
+                });
+                if *more != more_pass
+                    || !aimed
+                    || !class.includes(ab)
+                    || match activator {
+                        Some(RulePlayers::You) => p != you,
+                        Some(RulePlayers::Opponents) => p == you,
+                        _ => false,
+                    }
+                    || match sources {
+                        AbilitySources::Filter(s) => {
+                            !self.filter_matches(self.pool.filter(*s), source, *id, you)
+                        }
+                        _ => false,
+                    }
+                    || condition
+                        .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
+                {
                     continue;
                 }
-                let you = holder.controller;
-                for a in self.printed_in_force(*id) {
-                    let AbilityDef::PlayerStatic {
-                        kind:
-                            PlayerStaticKind::ActivationCost {
-                                sources,
-                                by,
-                                more,
-                                class,
-                                activator,
-                                target: Some(f),
-                                ..
-                            },
-                        condition,
-                    } = self.pool.ability(*a)
-                    else {
-                        continue;
-                    };
-                    let f = self.pool.filter(*f);
-                    let aimed = targets.iter().any(|t| {
-                        matches!(t, Target::Object(x) if !f.enchanted
-                            || holder.attached_to == Some(*x))
-                            && self.target_fits(f, *t, you, *id)
-                    });
-                    if *more != more_pass
-                        || !aimed
-                        || !class.includes(ab)
-                        || match activator {
-                            Some(RulePlayers::You) => p != you,
-                            Some(RulePlayers::Opponents) => p == you,
-                            _ => false,
-                        }
-                        || match sources {
-                            AbilitySources::Filter(s) => {
-                                !self.filter_matches(self.pool.filter(*s), source, *id, you)
-                            }
-                            _ => false,
-                        }
-                        || condition
-                            .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
-                    {
-                        continue;
-                    }
-                    if *more {
-                        req.generic += u32::from(*by);
-                    } else {
-                        req.generic -= u32::from(*by).min(req.generic);
-                    }
+                if *more {
+                    req.generic += u32::from(*by);
+                } else {
+                    req.generic -= u32::from(*by).min(req.generic);
                 }
+            }
+        }
+    }
+
+    /// What `targets` take off the cost `req` of `ab`, an ability of
+    /// `source` (their increases are in it already, `activation_mana_x`).
+    #[cold]
+    pub(in crate::engine) fn reduce_for_targets(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        targets: &[Target],
+        req: &mut ManaRequirement,
+    ) {
+        if let Some(t) = targets.first() {
+            self.reduce_for_target(p, source, ab, *t, req);
+            if self.target_taxed(ab) {
+                self.static_target_cost(p, source, ab, targets, false, req);
             }
         }
     }
@@ -1804,7 +1734,7 @@ impl GameState {
     /// CR 601.2f (by way of 602.2b): what `t` as the first target takes
     /// off the cost of `ab`, an ability of `source`.
     #[cold]
-    pub(in crate::engine) fn reduce_for_target(
+    fn reduce_for_target(
         &self,
         p: PlayerId,
         source: ObjId,
@@ -1873,14 +1803,16 @@ impl GameState {
         let Some(spec) = ab.targets.first() else {
             return req;
         };
+        let taxed = self.target_taxed(ab);
         self.legal_targets(p, *spec, Some(source))
             .into_iter()
             .map(|t| {
-                let mut r = req;
-                self.reduce_for_target(p, source, ab, t, &mut r);
-                if self.target_taxed(ab) {
-                    self.static_target_cost(p, source, ab, &[t], &mut r);
-                }
+                let mut r = if taxed {
+                    self.activation_mana_x(source, ab, self.least_x(source, ab), p, &[t])
+                } else {
+                    req
+                };
+                self.reduce_for_targets(p, source, ab, &[t], &mut r);
                 r
             })
             .min_by_key(ManaRequirement::total)

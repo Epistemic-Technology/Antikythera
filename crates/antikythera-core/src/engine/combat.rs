@@ -1964,12 +1964,13 @@ impl GameState {
                 .copied()
                 .filter(|b| self.is_creature_on_battlefield(*b))
                 .collect();
+            // "creatures you control assign their combat damage this turn
+            // as though they weren't blocked" (Predatory Focus).
+            let blocked = a.blocked && !self.as_unblocked(a.id);
             // "You may have this creature assign its combat damage as
             // though it weren't blocked" (CR 510.1c-d): its controller
             // chooses, blocked or not by live creatures.
-            if a.blocked
-                && c.has(Keyword::AssignsAsUnblocked)
-                && self.attack_target_live(a).is_some()
+            if blocked && c.has(Keyword::AssignsAsUnblocked) && self.attack_target_live(a).is_some()
             {
                 queue.push(a.id);
                 continue;
@@ -1981,7 +1982,7 @@ impl GameState {
                 queue.push(a.id);
                 continue;
             }
-            if !a.blocked {
+            if !blocked {
                 if let Some(target) = self.attack_target_live(a) {
                     assigned.push(DamageAssignment {
                         source: a.id,
@@ -2148,6 +2149,28 @@ impl GameState {
             .collect()
     }
 
+    /// Whether the attacker `id` assigns its combat damage as though it
+    /// weren't blocked by an effect on its controller
+    /// (`PlayerRuleKind::CombatAsUnblocked`).
+    fn as_unblocked(&self, id: ObjId) -> bool {
+        !self.player_rules.is_empty()
+            && self.player_rule(
+                self.objects[id].controller,
+                crate::card::PlayerRuleKind::CombatAsUnblocked,
+            )
+    }
+
+    /// The attacker `id` as it deals combat damage: unblocked if
+    /// `as_unblocked`.
+    fn dealing_attacker(&self, id: ObjId) -> Option<crate::state::Attacker> {
+        let mut a = self.combat.as_ref()?.attacker(id)?.clone();
+        if a.blocked && self.as_unblocked(id) {
+            a.blocked = false;
+            a.blockers.clear();
+        }
+        Some(a)
+    }
+
     /// All legal divisions of an attacker's damage (CR 510.1c, 702.19b),
     /// or of a blocker's that blocks several attackers (CR 510.1d).
     /// `assigned` is what others assign in the same step.
@@ -2156,12 +2179,7 @@ impl GameState {
         attacker: ObjId,
         assigned: &[DamageAssignment],
     ) -> Vec<Vec<(Target, u32)>> {
-        let Some(a) = self
-            .combat
-            .as_ref()
-            .and_then(|c| c.attacker(attacker))
-            .cloned()
-        else {
+        let Some(a) = self.dealing_attacker(attacker) else {
             return self.blocker_divisions(attacker);
         };
         let c = self.characteristics(attacker).expect("attacker exists");

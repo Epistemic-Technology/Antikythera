@@ -1,0 +1,41 @@
+# "target cards from a single graveyard": each target of the group is in the
+# graveyard the first is in (CR 601.2c).
+
+scenario "Pestilent Cauldron: four cards in one graveyard are needed" {
+  # "You must be able to target four cards in a single graveyard in order
+  # to activate Pestilent Cauldron's last ability."
+  battlefield A: "Pestilent Cauldron", 4 "Wastes"
+  graveyard A: "Shock", "Opt", "Murder"
+  graveyard B: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Pestilent Cauldron" ability 3 targeting "Shock", "Opt", "Murder", "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A count 3
+  assert graveyard B count 3
+  assert untapped "Pestilent Cauldron"
+}
+
+scenario "Pestilent Cauldron: the first target is only in a graveyard with four" {
+  battlefield A: "Pestilent Cauldron", 4 "Wastes"
+  graveyard A: "Shock", "Opt", "Murder"
+  graveyard B: "Forest", "Island", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Pestilent Cauldron" ability 3 targeting "Shock", "Opt", "Murder", "Forest"
+  turn 1 A: activate "Pestilent Cauldron" ability 3 targeting "Forest", "Island", "Swamp", "Mountain"
+  run_to turn 1 begin_combat
+  assert graveyard A count 3
+  assert graveyard B count 0
+  assert exile B count 4
+}
+
+scenario "Rag Dealer: up to three from one graveyard, not two" {
+  battlefield A: "Rag Dealer", 3 "Swamp"
+  graveyard A: "Shock"
+  graveyard B: "Forest", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Rag Dealer" targeting "Forest", "Shock"
+  turn 1 A: activate "Rag Dealer" targeting "Forest", "Island"
+  run_to turn 1 begin_combat
+  assert graveyard A count 1
+  assert exile B count 2
+}

@@ -3456,12 +3456,18 @@ impl GameState {
             act,
             ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none())
-            || act == ChooseAct::Choose
+            || matches!(act, ChooseAct::Choose | ChooseAct::Host(_))
             // "attach an Equipment that was attached to Zack Fair":
             // whoever controls it.
             || (matches!(act, ChooseAct::AttachToTarget(_))
                 && filter.who.is_none()
                 && filter.attached_to == Some(crate::card::AttachedTo::Source));
+        // What is to be attached to the permanent chosen; none yet (an
+        // earlier part of the same offer makes it) restricts nothing.
+        let guests = match act {
+            ChooseAct::Host(what) => self.named_objects(ctx, what).unwrap_or_default(),
+            _ => SmallVec::new(),
+        };
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -3492,6 +3498,7 @@ impl GameState {
             | ChooseAct::Exile
             | ChooseAct::ExileUntil { .. }
             | ChooseAct::Choose
+            | ChooseAct::Host(_)
             | ChooseAct::RemoveCounter(_)
             | ChooseAct::AttachToTarget(_)
             | ChooseAct::AttachToCreated => self
@@ -3541,6 +3548,8 @@ impl GameState {
                         && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
+                        && (guests.is_empty()
+                            || guests.iter().any(|g| self.could_put_on(*g, *id, p)))
                 })
                 .collect(),
             ChooseAct::Discard
@@ -4591,6 +4600,22 @@ impl GameState {
             Effect::Behold(b) => {
                 self.behold_candidates(ctx.controller, b, ctx.source).len() >= b.n as usize
             }
+            // "Put a plague counter on this artifact or remove a plague
+            // counter from it": "You can't choose to remove a counter if
+            // there isn't one there." (Plague Boiler's ruling; CR 608.2d).
+            // "Remove all" takes one, as does "up to".
+            Effect::RemoveCounters { kind, count, to } => {
+                let n = if *count == crate::card::Num::N(crate::card::REMOVE_ALL) {
+                    1
+                } else {
+                    self.eval_num(*count, ctx).max(1)
+                };
+                self.counters_there(ctx, *to, *kind, n)
+            }
+            Effect::RemoveCounterChosen { to, kind, .. } => {
+                self.counters_there(ctx, *to, kind.unwrap_or(CounterKind::Any), 1)
+            }
+            Effect::RemoveAllCounters { to } => self.counters_there(ctx, *to, CounterKind::Any, 1),
             // "or unlock a locked door of a Room you control".
             Effect::Door {
                 own: true,
@@ -4606,6 +4631,56 @@ impl GameState {
             }),
             _ => true,
         }
+    }
+
+    /// Whether one of `to` (a permanent, a suspended card, or the source
+    /// in exile, as `remove_counters_effect` finds them) has `n` counters
+    /// of `kind` to remove.
+    fn counters_there(
+        &self,
+        ctx: &EffectCtx,
+        to: crate::card::Recipient,
+        kind: CounterKind,
+        n: u32,
+    ) -> bool {
+        self.named_objects(ctx, to).is_none_or(|ids| {
+            ids.into_iter().any(|id| {
+                let o = &self.objects[id];
+                (o.zone == Zone::Battlefield
+                    || self.is_suspended(o)
+                    || o.zone == Zone::Exile && id == ctx.source)
+                    && o.counters(kind) >= n
+            })
+        })
+    }
+
+    /// The objects `r` names one by one, as `recipients` finds them, for a
+    /// question asked before the effect happens; `None` for a group, which
+    /// is found only as it is acted on.
+    fn named_objects(&self, ctx: &EffectCtx, r: Recipient) -> Option<SmallVec<[ObjId; 2]>> {
+        let target = |i: usize| match ctx.targets.get(i) {
+            Some(Target::Object(id)) if ctx.legal.get(i).copied().unwrap_or(false) => Some(*id),
+            _ => None,
+        };
+        let mut out: SmallVec<[ObjId; 2]> = match r {
+            Recipient::Source => self.source_now(ctx).into_iter().collect(),
+            Recipient::Target(i) => target(i).into_iter().collect(),
+            Recipient::Targets(first, n) => (usize::from(first)..)
+                .take(usize::from(n))
+                .filter_map(target)
+                .collect(),
+            Recipient::CreatedObject => ctx.created.into_iter().collect(),
+            Recipient::PutOntoBattlefieldThisWay => self
+                .this_way
+                .iter()
+                .flat_map(|log| &log.moved)
+                .filter(|m| m.is(crate::card::ThisWay::PutOntoBattlefield))
+                .map(|m| m.new)
+                .collect(),
+            _ => return None,
+        };
+        out.retain(|id| self.objects.contains_key(*id));
+        Some(out)
     }
 
     /// `p` discards `n` cards of their choice (CR 701.9), one at a time.
@@ -8338,6 +8413,13 @@ impl GameState {
             None if add.sacrifice_any > 0 && add.taps_chosen() => add.sacrifice.as_ref(),
             _ => None,
         };
+        // "This spell costs {3} less to cast if it targets ..." with {X}
+        // (Torch Breath), "Spells you cast that target a creature cost {2}
+        // less" (Killian): X is chosen before the targets (CR 601.2b-c),
+        // so an X the reduction would pay for is offered while there could
+        // be such a target; the targets that can't then pay for it are
+        // refused (`target_payable`).
+        let untargeted = ability.is_none() && self.objects[spell].targets.is_empty();
         // "This spell costs {1} less to cast for each creature tapped this
         // way": a greater X can be cheaper.
         let reduces = ability.is_none()
@@ -8350,41 +8432,25 @@ impl GameState {
                 .is_some_and(|c| c.times == crate::card::Num::X)
             // "Colorless spells you cast with mana value 7 or greater cost
             // {1} less": likewise.
-            || ability.is_none() && self.mana_value_lowers_cost(spell);
+            || ability.is_none() && self.mana_value_lowers_cost(spell)
+            // "This spell costs {3} less to cast if it targets ..." of a
+            // spell with a target of mana value X (Lullmage's Domination):
+            // only some X have a target that brings the reduction.
+            || untargeted
+                && !x_specs.is_empty()
+                && (self.pool.get(self.objects[spell].def).target_cost.is_some()
+                    || self.pool.target_cost_changes && self.cost_change_sources > 0);
         // CR 702.119a: a granted emerge's cost has the mana cost's {X}
         // (CR 107.3a), lowered by the creature that will be sacrificed.
         let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
             .then(|| self.printed(self.objects[spell].def));
-        // "This spell costs {3} less to cast if it targets ..." with {X}
-        // (Lullmage's Domination, Torch Breath): X is chosen before the
-        // targets (CR 601.2b-c), so an X the reduction would pay for is
-        // offered while some object could be such a target; the targets
-        // that can't then pay for it are refused (`target_payable`).
-        let target_less = match ability {
-            None if self.objects[spell].targets.is_empty() => self
-                .pool
-                .get(self.objects[spell].def)
-                .target_cost
-                .as_deref()
-                .filter(|tc| tc.0 < 0)
-                .filter(|tc| {
-                    self.battlefield
-                        .iter()
-                        .chain(self.stack.iter())
-                        .any(|id| self.target_fits(&tc.1, Target::Object(*id), caster, spell))
-                })
-                .map(|tc| tc.0),
-            _ => None,
-        };
         let pays_at = |x: u32| {
             let sources = by_x.get(x as usize).or(by_x.last()).unwrap_or(&sources);
-            let mut req = match ability {
-                Some((source, a)) => self.activation_mana_x(source, a, x, caster),
+            let req = match ability {
+                Some((source, a)) => self.activation_mana_x(source, a, x, caster, &[]),
+                None if untargeted => self.open_requirements(spell, x),
                 None => self.spell_requirements(spell, x),
             };
-            if let Some(less) = target_less {
-                adjust_generic(&mut req, less);
-            }
             if let Some(printed) = &emerge {
                 return !self
                     .emerge_options(
@@ -8961,12 +9027,8 @@ impl GameState {
             let payable: Vec<Choice> = with_targets
                 .iter()
                 .filter(|i| {
-                    let req = self.spell_requirements_mode(
-                        spell,
-                        0,
-                        other,
-                        u8::try_from(**i).unwrap_or(0),
-                    );
+                    let mode = u8::try_from(**i).unwrap_or(0);
+                    let req = self.open_requirements_as(spell, other, mode);
                     // As the offer judged it (`basis_payable`): mana from
                     // activated mana abilities counts.
                     let ps = self.player(o.controller);
@@ -9061,9 +9123,8 @@ impl GameState {
                     // "Escalate—Tap an untapped creature you control.": not
                     // one the mana needs (CR 601.2h).
                     if c.taps_chosen() {
-                        let req = self.spell_requirements_mode(
+                        let req = self.open_requirements_as(
                             spell,
-                            0,
                             o.cast.other_cost(),
                             u8::try_from(*i).unwrap_or(0),
                         );
@@ -9082,12 +9143,8 @@ impl GameState {
                 // What the spell costs with this mode (`cost_of`: the
                 // entwine or escalate cost on top of what it costs the way
                 // it is cast).
-                let req = self.spell_requirements_mode(
-                    spell,
-                    0,
-                    o.cast.other_cost(),
-                    u8::try_from(*i).unwrap_or(0),
-                );
+                let mode = u8::try_from(*i).unwrap_or(0);
+                let req = self.open_requirements_as(spell, o.cast.other_cost(), mode);
                 self.spell_payable(o.controller, spell, &req)
             })
             .map(|(i, _)| Choice::Mode(i))
@@ -9185,15 +9242,10 @@ impl GameState {
         // Judged before its cost sacrifices it.
         let treasure = ab.is_mana_ability() && self.is_treasure(sa.source);
         let mut sources = self.ability_sources(controller, sa.source, ab);
-        let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), controller);
-        if self.target_reduces(ab)
-            && let Some(t) = self.objects[obj].targets.first().copied()
-        {
-            self.reduce_for_target(controller, sa.source, ab, t, &mut req);
-            if self.target_taxed(ab) {
-                let targets = self.objects[obj].targets.clone();
-                self.static_target_cost(controller, sa.source, ab, &targets, &mut req);
-            }
+        let targets = &self.objects[obj].targets;
+        let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), controller, targets);
+        if self.target_reduces(ab) {
+            self.reduce_for_targets(controller, sa.source, ab, targets, &mut req);
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {
